@@ -160,17 +160,20 @@ class="item" data-screen="{{ index }}" style="left:0;top:{{ index * steps[slot] 
 </div>
 </div>
 
-{# the place, the title and the subtitle, centred together in the banner #}
+{# the place, the title and the subtitle, centred together in the banner, which widens with them (up to the frame)
+   and leaves them room inside the 74 px pattern at each end #}
 {% set first = (110 - (20 if kicker else 0) - 46 - (24 if subtitle else 0)) // 2 %}
-{% set title_top = first + (20 if kicker else 0) %}
-<div class="banner" style="left:{{ (ox + 150)|g }}px;top:10px;width:500px;height:116px;box-sizing:border-box;border:3px solid {{ theme.edge }};border-radius:18px;background:{{ theme.panel }};overflow:hidden;color:#fff;{{ shadow }}">
-  <svg width="494" height="110" viewBox="0 0 494 110" style="position:absolute;left:0;top:0">{{ pattern("outro-banner", false, [[0, 74], [420, 494]], 110) }}<rect x="4" y="4" width="486" height="102" rx="12" fill="none" stroke="{{ theme.gold }}" stroke-width="1"/></svg>
+<div class="banner" style="left:0;right:0;margin:0 auto;top:10px;width:max-content;min-width:500px;max-width:{{ (width - 40)|g }}px;height:116px;box-sizing:border-box;padding:{{ first }}px 96px 0;text-align:center;border:3px solid {{ theme.edge }};border-radius:18px;background:{{ theme.panel }};overflow:hidden;color:#fff;{{ shadow }}">
+  {% for side in ["left", "right"] %}
+  <svg width="74" height="110" viewBox="0 0 74 110" style="position:absolute;{{ side }}:0;top:0">{{ pattern("outro-banner-" ~ side, false, [[0, 74]], 110) }}</svg>
+  {% endfor %}
+  <div style="left:4px;top:4px;right:4px;bottom:4px;border:1px solid {{ theme.gold }};border-radius:12px"></div>
   {% if kicker %}
-  <div class="fit" style="left:20px;top:{{ first }}px;width:454px;height:20px;text-align:center;font-size:14px;font-weight:700;line-height:20px;color:{{ theme.gold }}">{{ kicker }}</div>
+  <div class="fit" style="position:relative;height:20px;font-size:14px;font-weight:700;line-height:20px;color:{{ theme.gold }}">{{ kicker }}</div>
   {% endif %}
-  <div class="fit" style="left:20px;top:{{ title_top }}px;width:454px;height:46px;text-align:center;font-size:38px;font-weight:900;line-height:46px">{{ title }}</div>
+  <div class="fit" style="position:relative;height:46px;font-size:38px;font-weight:900;line-height:46px">{{ title }}</div>
   {% if subtitle %}
-  <div class="fit" style="left:20px;top:{{ title_top + 48 }}px;width:454px;height:22px;text-align:center;font-size:15px;font-weight:700;line-height:22px">{{ subtitle }}</div>
+  <div class="fit" style="position:relative;margin-top:2px;height:22px;font-size:15px;font-weight:700;line-height:22px">{{ subtitle }}</div>
   {% endif %}
 </div>
 </div>
