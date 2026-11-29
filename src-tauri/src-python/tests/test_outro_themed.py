@@ -189,6 +189,33 @@ def test_the_banner_shows_the_place_the_title_and_the_subtitle(tmp_path):
     assert all(text in html for text in heading.values())
 
 
+@pytest.mark.parametrize("title", ["葛城修験", "Tomogashima Island and Kada Area", "A very long walking course name " * 4])
+def test_the_banner_widens_and_leaves_room_between_its_words_and_the_patterns(tmp_path, title):
+    from playwright.sync_api import sync_playwright
+
+    html = ot.page_html(two_screens(tmp_path), mine(), {"title": title, "kicker": "Wakayama", "subtitle": "Japan"},
+                        (1280, 720))
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True, args=["--disable-gpu"])
+        banner, lines = ot.open_page(browser, html, (1280, 720)).evaluate("""() => {
+            const box = e => { const r = e.getBoundingClientRect(); return [r.left, r.right]; };
+            return [box(document.querySelector('.banner')), [...document.querySelectorAll('.banner .fit')].map(e => {
+                const words = document.createRange(); words.selectNodeContents(e);
+                return [...box(words), parseFloat(getComputedStyle(e).fontSize)];
+            })];
+        }""")
+        browser.close()
+
+    frame, left, right = 1280 * 600 / 720, *banner
+    assert (left + right) / 2 == pytest.approx(frame / 2, abs=1)
+    assert 500 - 1 <= right - left <= frame - 40 + 1
+    if len(title) < 40:  # it has the room: the box grows and the words keep their size, 22 px inside the patterns
+        assert lines[1][2] == 38
+        assert all(left + 98 <= x0 and x1 <= right - 98 for x0, x1, _ in lines), lines
+    else:  # longer than the frame allows: shrunk
+        assert lines[1][2] < 38
+
+
 def test_the_cards_fill_the_middle_80_percent(tmp_path):
     from playwright.sync_api import sync_playwright
 
