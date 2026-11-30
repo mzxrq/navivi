@@ -1,4 +1,4 @@
-"""The themed scroll outro: one place at a time, held, then every box rolls its contents on to the next.
+"""The themed scroll outro: one place at a time, held, then every box cross-fades to the next at once.
 Used for a project with a themed hud.json; otherwise outrocard.py draws its own scroll."""
 
 from __future__ import annotations
@@ -20,10 +20,6 @@ from services.vdoprocessing.route_inputs import same_place, stopby_labels
 
 
 _HEIGHT = 600  # the layout's height; video px = layout px * height / 600
-_BOXES = 6  # that roll, one after another (designs/outro)
-# Each box's turn: the next place's number and card (the last two) lead, so they never still show the place
-# that is arriving above them.
-_TURNS = (2, 3, 4, 5, 0, 1)
 _SEEK_JS = "t => document.getAnimations().forEach(a => { a.pause(); a.currentTime = t * 1000; })"
 # A description keeps its size: its box grows with it, from 3 lines to the 7 that still fit the screen.
 _GROW_JS = """() => {
@@ -49,6 +45,7 @@ class Screen(NamedTuple):
     photo: Optional[str]
     km: Optional[float]  # of the leg arriving here; None when no leg does
     minutes: Optional[int]
+    mode: str = ""  # how that leg is travelled
 
 
 def _description(waypoint: Dict[str, Any]) -> str:
@@ -88,6 +85,7 @@ def themed_screens(
         screens.append(Screen(
             badge, clean_label(wp), _description(wp), outrocard._first_image(wp),
             leg["km"] if leg else None, leg["minutes"] if leg else None,
+            model.normalize_mode(leg.get("mode")) if leg else "",
         ))
     return screens
 
@@ -114,16 +112,14 @@ def _seconds() -> Tuple[float, float, float]:
     return tuple(frames / tuning.INTRO_FPS for frames in _timing(tuning.INTRO_FPS))
 
 
-def scroll_keyframes(count: int, delay: float = 0.0, length: Optional[float] = None) -> List[Tuple[float, int]]:
-    """(percent of the whole animation, screen shown) at each end of every hold, for a box that starts `delay`
-    seconds into each roll and takes `length` seconds (None: the whole roll)."""
+def scroll_keyframes(count: int) -> List[Tuple[float, int]]:
+    """(percent of the whole animation, screen shown) at each end of every hold."""
     first, roll, hold = _seconds()
-    length = roll if length is None else length
     seconds = animation_seconds(count)
     frames = [(0.0, 0)]
     for index in range(1, count):
-        leave = first + (index - 1) * (roll + hold) + delay
-        frames += [(leave, index - 1), (leave + length, index)]
+        leave = first + (index - 1) * (roll + hold)
+        frames += [(leave, index - 1), (leave + roll, index)]
     frames.append((seconds, count - 1))
     # Rounded down: a held frame must be at or past its keyframe, or the screen before still shows.
     return [(min(100.0, math.floor(at / seconds * 1e6 + 1e-3) / 1e4), index) for at, index in frames]
@@ -173,18 +169,18 @@ def page_html(screens: List[Screen], theme: Dict, heading: Dict, size: Tuple[int
             "badge": s.badge, "name": s.name, "description": s.description, "photo": _photo_uri(s.photo, left - 8, scale),
             "known": known, "km": outrocard._fmt_km(s.km) if known else unknown_km,
             "time": video_text.format_duration(labels, s.minutes * 60) if known else unknown_time,
+            "mode": s.mode, "mode_name": labels["themed_hud"]["modes"].get(s.mode, ""),
         })
     for item, following in zip(shown, shown[1:] + [None]):
-        item["next"] = following and {key: following[key] for key in ("badge", "name", "photo", "known", "km", "time")}
+        item["next"] = following and {key: following[key] for key in (
+            "badge", "name", "photo", "known", "km", "time", "mode", "mode_name")}
     return cards._card(
-        "outro", styles.DEFAULT, theme, width, _HEIGHT, screens=shown, left=left,
+        "outro", styles.DEFAULT, theme, width, _HEIGHT, screens=shown, left=left, mode_icons=cards.mode_icons(),
         kicker=heading.get("kicker") or "", title=heading.get("title") or "", subtitle=heading.get("subtitle") or "",
         distance_label=labels["distance_label"], time_label=labels["duration_fallback"],
         unknown_km=unknown_km, unknown_time=unknown_time,
         keyframes=scroll_keyframes(len(screens)), seconds=animation_seconds(len(screens)),
         start_label=labels["themed_hud"]["start"],
-        rolls=[scroll_keyframes(len(screens), turn * tuning.OUTRO_THEMED_BOX_STAGGER_SECONDS,
-                                tuning.OUTRO_THEMED_BOX_ROLL_SECONDS) for turn in _TURNS],
     ).html
 
 
