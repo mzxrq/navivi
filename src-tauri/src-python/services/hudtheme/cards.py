@@ -24,11 +24,11 @@ class Card(NamedTuple):
 
 
 def _card(kind: str, style: str, theme: Dict, width: int, height: int, **data) -> Card:
-    def pattern(name: str, pale: bool, rects: Sequence[Tuple[float, float]], tall) -> Markup:
-        """The theme's background pattern over the (left, right) stretches of a card."""
+    def pattern(name: str, pale: bool, rects: Sequence[Tuple[float, float]], tall, color: str = "") -> Markup:
+        """The theme's background pattern over the (left, right) stretches of a card; `color` overrides its own."""
         ident = f"pat-{theme['id']}-{name}"
         defs = string.Template(theme["pattern"]).substitute(
-            id=ident, scale=1.154 if pale else 1, color=theme["pattern_pale" if pale else "pattern_dark"])
+            id=ident, scale=1.154 if pale else 1, color=color or theme["pattern_pale" if pale else "pattern_dark"])
         return Markup(f"<defs>{defs}</defs>" + "".join(
             f'<rect x="{a:g}" y="0" width="{b - a:g}" height="{tall}" fill="url(#{ident})"/>' for a, b in rects))
 
@@ -40,6 +40,12 @@ def _card(kind: str, style: str, theme: Dict, width: int, height: int, **data) -
 def _walker(colour: str) -> Markup:
     icon = _MODE_ICON_SVG["walking"].replace('fill="#111"', f'fill="{colour}"')
     return Markup(icon.replace("<svg ", '<svg x="19" y="24" width="30" height="30" ', 1))
+
+
+def mode_icons() -> Dict[str, Markup]:
+    """Each travel mode's picture, in the colour of the text around it."""
+    return {mode: Markup(icon.replace("#111", "currentColor").replace("<svg ", '<svg width="16" height="16" ', 1))
+            for mode, icon in _MODE_ICON_SVG.items()}
 
 
 def _mode_color(theme: Dict, mode: str) -> str:

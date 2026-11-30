@@ -99,9 +99,9 @@ Filters: `words` (break only between words), `units` (small units beside numbers
 | `place` | `glyph`, `name` |
 | `compass` | `degrees`, `name` |
 | `leg_rail` | `from_glyph`, `to_glyph`, `share` (0 to 1), `vias`: list of (share, glyph), `color`, `icon`, `layer` |
-| `outro` | `screens`: list of `badge`, `name`, `description`, `photo` (a data URI or ""), `known`, `km`, `time`, `next` (`badge`, `name`, `photo`, or none); `kicker`, `title`, `subtitle`; `distance_label`, `time_label`, `unknown_km`, `unknown_time`, `start_label` (shown on the first place, which no leg arrives at); `left` (photo column width), `rolls` (for each of six boxes, in rolling order: (percent, screen) at each end of every hold), `keyframes` (the same for the whole step), `seconds` |
+| `outro` | `screens`: list of `badge`, `name`, `description`, `photo` (a data URI or ""), `known`, `km`, `time`, `mode` (the arriving leg's: "walking", "ferry"…, or ""), `mode_name`, `next` (`badge`, `name`, `photo`, `known`, `km`, `time`, `mode`, `mode_name`, or none); `mode_icons` (mode → its picture); `kicker`, `title`, `subtitle`; `distance_label`, `time_label`, `unknown_km`, `unknown_time`, `start_label` (shown on the first place, which no leg arrives at); `left` (photo column width), `keyframes` ((percent, screen) at each end of every hold), `seconds` |
 
-The outro file is a whole animated page, 600 high: it is animated by CSS animations lasting `seconds` that follow `rolls` and `keyframes` (the video code pauses them all and sets their time). Each `class="desc"` text must sit in an element with `data-screen="N"` inside an element with `class="about"`: the video code grows the text from three lines up to seven and sets `--h-N` (the box's height for screen N) on `.about`. `body.bare` must hide everything but the background.
+The outro file is a whole animated page, 600 high: it is animated by CSS animations lasting `seconds` that follow `keyframes` (the video code pauses them all and sets their time). Each `class="desc"` text must sit in an element with `data-screen="N"` inside an element with `class="about"`: the video code grows the text from three lines up to seven and sets `--h-N` (the box's height for screen N) on `.about`. `body.bare` must hide everything but the background.
 
 ## Your own picture
 
@@ -119,7 +119,7 @@ theme's own picture, with a warning in the render log.
 
 A picture name can bring two more drawings, both optional, under the same two folders as above:
 `pattern\<name>.svg` replaces the theme's pattern (same format as a theme's `pattern.svg`), and
-`backdrop\<name>.svg` replaces the scroll outro's sea background (one `<svg>` filling a frame 600 high, drawn for
+A theme with `washi_top`, `washi_bottom`, `washi_ink` (the waves) and `washi_accent` (the stop circle, divider and ferry pill) colors ("mine") draws the scroll outro on plain paper with a faint wave band instead of the sea. `backdrop\<name>.svg` replaces either background (one `<svg>` filling a frame 600 high, drawn for
 light projects). The theme's colors do not change. `katsuragi` has both.
 
 ## Names on the strip

@@ -24,7 +24,11 @@
     "line": "#7E332B",
     "walker": "#333333",
     "icon": "#111",
-    "road": "#80625D"
+    "road": "#80625D",
+    "washi_top": "#F7F3EB",
+    "washi_bottom": "#EDE5D8",
+    "washi_ink": "#6E6560",
+    "washi_accent": "#2B4C7E"
   },
   "mode_colors": {
     "walking": "#CC6256",
@@ -58,7 +62,11 @@
       "label": "#1A1A1A",
       "walker": "#FFFFFF",
       "icon": "#FFFFFF",
-      "road": "#222222"
+      "road": "#222222",
+      "washi_top": "#1C1B19",
+      "washi_bottom": "#121110",
+      "washi_ink": "#A89F96",
+      "washi_accent": "#3F66A0"
     },
     "mode_colors": {
       "walking": "#C45A4E",

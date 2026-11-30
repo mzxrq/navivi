@@ -67,12 +67,12 @@ def test_without_a_brief_a_screen_has_no_figures():
     assert [(s.km, s.minutes) for s in ot.themed_screens(stops, None)] == [(None, None), (None, None)]
 
 
-def test_each_screen_holds_and_then_scrolls():
+def test_each_screen_holds_and_then_cross_fades():
     times = ot.frame_times(3, 30)
-    assert len(times) == 75 + 2 * (24 + 45)
+    assert len(times) == 75 + 2 * (12 + 57)
     assert times[:75] == [0.0] * 75
     assert times == sorted(times)
-    assert len(set(times)) == 1 + 2 * 24  # holds repeat one picture
+    assert len(set(times)) == 1 + 2 * 12  # holds repeat one picture
     assert len(ot.frame_times(1, 30)) == 75
     assert ot.scroll_keyframes(1) == [(0.0, 0), (100.0, 0)]
     assert [i for _, i in ot.scroll_keyframes(3)] == [0, 0, 1, 1, 2, 2]
@@ -102,6 +102,14 @@ def mine():
     from services.hudtheme import model
 
     return model.load_theme("mine")
+
+
+def test_each_leg_shows_how_it_is_travelled(tmp_path):
+    brief = {"legs": [{"km": 7.7, "minutes": 20, "mode": "ferry"}]}
+    assert [s.mode for s in ot.themed_screens([wp(34.0, "A"), wp(34.1, "B")], brief)] == ["", "ferry"]
+    screens = [two_screens(tmp_path)[0], ot.Screen("E", "B", "", None, 7.7, 20, "ferry")]
+    html = ot.page_html(screens, mine(), {"title": "T"}, (640, 360))
+    assert html.count('class="mode"') == 2  # its own card and the one announcing it; none for the start
 
 
 def test_names_and_descriptions_are_text_not_markup(tmp_path):
@@ -305,38 +313,34 @@ def test_the_themed_clip_has_every_screen_then_the_logos(tmp_path, monkeypatch):
     assert (piped[-1] != piped[0]).any()
 
 
-def test_each_box_rolls_one_after_another():
+def test_a_step_is_a_hold_then_a_short_cross_fade():
     seconds = ot.animation_seconds(3)
     assert seconds == pytest.approx(7.1)
-    for slot in range(6):
-        keys = ot.scroll_keyframes(3, slot * 0.07, 0.42)
-        assert [i for _, i in keys] == [0, 0, 1, 1, 2, 2]
-        assert keys[1][0] * seconds / 100 == pytest.approx(2.5 + slot * 0.07, abs=1e-4)
-        assert keys[2][0] * seconds / 100 == pytest.approx(2.92 + slot * 0.07, abs=1e-4)
+    keys = ot.scroll_keyframes(3)
+    assert [i for _, i in keys] == [0, 0, 1, 1, 2, 2]
+    assert [keys[1][0] * seconds / 100, keys[2][0] * seconds / 100] == pytest.approx([2.5, 2.9], abs=1e-4)
 
 
 def test_a_tuned_hold_stays_still_however_many_screens(monkeypatch):
     monkeypatch.setattr(ot.tuning, "OUTRO_THEMED_HOLD_SECONDS", 1.55)  # not a whole number of frames
     times = ot.frame_times(30, 30)
     held = times[-1] / ot.animation_seconds(30) * 100
-    for slot in range(6):
-        keys = ot.scroll_keyframes(30, slot * 0.07, 0.42)
-        arrivals = {index: percent for percent, index in reversed(keys)}  # each place's first keyframe
-        assert arrivals[29] <= held
+    arrivals = {index: percent for percent, index in reversed(ot.scroll_keyframes(30))}  # each place's first keyframe
+    assert arrivals[29] <= held
 
 
 BOXES = ("photo", "now", "stats", "about", "upcoming", "next")
 
 
 def _at(page, t):
-    """Each box (and the route line) at animation time t: where it is, how visible, how far rolled."""
+    """Each box (and the route line) at animation time t: where it is, how visible, how visible each place in it is."""
     page.evaluate(ot._SEEK_JS, t)
     return page.evaluate("""names => Object.fromEntries(names.map(name => {
         const e = document.querySelector('.' + name);
         if (!e) return [name, null];
-        const r = e.getBoundingClientRect(), strip = e.querySelector('.strip');
+        const r = e.getBoundingClientRect();
         return [name, { top: r.top, height: r.height, opacity: +getComputedStyle(e).opacity,
-                        roll: strip ? new DOMMatrix(getComputedStyle(strip).transform).m42 : 0 }];
+                        places: [...e.querySelectorAll('.item')].map(i => +getComputedStyle(i).opacity) }];
     }))""", [*BOXES, "route"])
 
 
@@ -352,30 +356,23 @@ def _shown(screens, times):
     return found
 
 
-def test_the_boxes_stay_put_and_their_contents_roll_one_after_another(tmp_path):
+def test_every_box_shows_the_same_place_at_the_same_moment(tmp_path):
     one = two_screens(tmp_path)
     long = one[0]._replace(description="長い説明です。" * 30)
     times = ot.frame_times(3, 30)
     held, moving, second, last = _shown(
-        [long, one[0], one[1]], (0.0, times[75 + 3], times[75 + 40], times[-1]))
+        [long, one[0], one[1]], (0.0, times[75 + 5], times[75 + 40], times[-1]))
 
-    for name in BOXES:
-        assert held[name]["top"] == moving[name]["top"] == second[name]["top"]
-    assert [held[n]["roll"] for n in BOXES] == [0] * 6
-    assert [second[n]["roll"] for n in BOXES] == pytest.approx([-210, -70, -210, -270, -60, -90])
-    assert moving["next"]["roll"] < 0 and moving["stats"]["roll"] == 0  # the next card makes way first
+    for frame in (held, moving, second, last):
+        for name in BOXES:
+            assert frame[name]["top"] == held[name]["top"]  # the boxes stay put
+            assert frame[name]["places"] == frame["photo"]["places"], name
+        assert sum(frame["photo"]["places"]) == pytest.approx(1, abs=0.01)
+    assert held["photo"]["places"] == [1, 0, 0] and second["photo"]["places"] == [0, 1, 0]
+    assert 0 < moving["photo"]["places"][1] < 1 and moving["photo"]["places"][2] == 0  # never a place ahead
     assert (held["about"]["height"], second["about"]["height"]) == pytest.approx((234, 122))
     assert [second[n]["opacity"] for n in ("upcoming", "next", "route")] == [1] * 3
     assert [last[n]["opacity"] for n in ("upcoming", "next", "route")] == [0] * 3
-
-
-def test_the_next_card_never_lags_behind_the_card_above_it(tmp_path):
-    one = two_screens(tmp_path)
-    shown = _shown([one[0], one[1], one[0]], ot.frame_times(3, 30)[75:75 + 24])
-
-    for frame in shown:  # a lagging next card would show the place that is already arriving above it
-        main, preview = frame["stats"]["roll"] / -210, frame["next"]["roll"] / -90
-        assert preview >= min(main, 0.99) - 0.01, (main, preview)
 
 
 def test_the_first_place_says_start_instead_of_empty_figures(tmp_path):
@@ -413,10 +410,14 @@ def test_the_storyboard_file_says_which_words_go_on_each_title_line():
     assert {shipped.title_top, shipped.title_center, shipped.title_bottom} <= {"location", "title", "subtitle", "none"}
 
 
-def test_the_outros_background_is_a_little_blurred(tmp_path):
-    html = ot.page_html(two_screens(tmp_path), mine(), {"title": "T", "kicker": ""}, (640, 360))
-    background = html.split("<svg", 1)[1].split(">", 1)[0]  # the first drawing on the page: the scenery
-    assert "blur(" in background and html.count("blur(") == 1  # the cards stay sharp
+@pytest.mark.parametrize("theme_id, blurs", [("sea", 1), ("mine", 0)])
+def test_only_scenery_is_blurred_paper_stays_crisp(tmp_path, theme_id, blurs):
+    from services.hudtheme import model
+
+    theme = model.load_theme(theme_id)
+    html = ot.page_html(two_screens(tmp_path), theme, {"title": "T", "kicker": ""}, (640, 360))
+    assert html.count("blur(") == blurs  # never the cards
+    assert ("outro-washi" in html) == (not blurs)
 
 
 def test_nothing_looks_like_a_button_to_scroll_with(tmp_path):
