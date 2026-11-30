@@ -1660,3 +1660,8 @@ QWEN3_COST = {"request": 5.0, "char": 0.85, "startup": 40.0}
 # [NOTE] [Legs] A Mapillary street photo pops up as a small card at each turn of a walking leg (settings.street_photos_at_turns).
 # Needs the app-wide Mapillary token; turns without coverage just show no card.
 STREET_PHOTOS_AT_TURNS = False
+
+# The editor's "Lower under voice" music (ffmpeg sidechaincompress, keyed by the video's own sound): sound over
+# `threshold` (about -34 dBFS) pushes the music down, about 12 dB under ordinary narration; it comes back over
+# `release` ms, long enough not to pump between words.
+MUSIC_DUCK_COMPRESSOR = "threshold=0.02:ratio=8:attack=50:release=600"

@@ -719,6 +719,9 @@ export function Inspector(p: InspectorProps) {
             <Row label={t`Volume`}>
               <Slider label={t`Music volume`} format={percent} value={timeline.music.volume} min={0} max={1} step={0.05} onCommit={(v) => commit({ ...timeline, music: { ...timeline.music!, volume: v } })} />
             </Row>
+            <Row label={t`Lower under voice`}>
+              <Switch checked={!!timeline.music.duck} onChange={(duck) => commit({ ...timeline, music: { ...timeline.music!, duck } })} label={t`Lower under voice`} />
+            </Row>
           </>
         ) : (
           <p className="text-[12px] text-zinc-400">{t`No music. Use Music in the toolbar.`}</p>

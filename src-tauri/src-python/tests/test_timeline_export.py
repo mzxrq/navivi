@@ -78,3 +78,26 @@ def test_an_export_into_a_folder_with_an_apostrophe_works(media):
     out = folder / "trip.mp4"
     VideoExporter.concat_from_timeline(timeline, str(out))
     assert abs(FFmpegManager.get_media_duration(str(out)) - 8.0) < 0.3
+
+
+@pytest.mark.parametrize("duck, drop", [(True, (6, 40)), (False, (-1, 1))])
+def test_ducked_music_dips_under_the_voice_and_comes_back(tmp_path, duck, drop):
+    # A 1 s "voice" (1 kHz) then silence, over steady 200 Hz music.
+    _run("-f", "lavfi", "-i", "color=c=red:s=320x180:r=30:d=6", "-f", "lavfi", "-i",
+         "sine=frequency=1000:duration=1,volume=2,apad=whole_dur=6", "-pix_fmt", "yuv420p", str(tmp_path / "v.mp4"))
+    _run("-f", "lavfi", "-i", "sine=frequency=200:duration=2", str(tmp_path / "music.wav"))
+    out = tmp_path / "v.mp4"
+    music = {"path": str(tmp_path / "music.wav"), "volume": 0.5, "duck": duck}
+
+    VideoExporter._finish_timeline_output(FFMPEG, {"music": music, "burn_subtitles": False}, str(out), tmp_path)
+
+    def music_db(start):
+        heard = subprocess.run(
+            [FFMPEG, "-ss", str(start), "-t", "0.5", "-i", str(out),
+             "-af", "lowpass=f=300,lowpass=f=300,lowpass=f=300,volumedetect", "-f", "null", "-"],
+            capture_output=True, text=True, check=True).stderr
+        return float(heard.split("mean_volume:")[1].split("dB")[0])
+
+    assert drop[0] < music_db(4.5) - music_db(0.4) < drop[1]
+    assert 5.8 < FFmpegManager.get_media_duration(str(out)) < 6.3  # still as long as the video
+
