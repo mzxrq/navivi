@@ -233,7 +233,7 @@ def _leg_fingerprint_parts(
     if quiet:
         parts["quiet_stopby"] = h(quiet)  # a stop-by whose narration was emptied re-renders only the legs passing it
     if quiet or leg_kwargs.get("ripple_dest"):
-        parts["ripple"] = h([quiet, bool(leg_kwargs.get("ripple_dest")), 1])  # their places send out rings (v1)
+        parts["ripple"] = h([quiet, bool(leg_kwargs.get("ripple_dest")), 2])  # their places send out a ring (v2: once)
     # A connected or walked-past stop-by cuts the leg and the next piece opens on its photo and a camera move; only
     # those legs re-render when that opening changes (v3: a brief re-open and a shorter hop, which delayed the
     # narration; v4: the camera moves only when the next stretch doesn't fit the frame; v5: a glide, no zoom-out hop; v6: the next-stop card stays on the stop-by; v7: the
