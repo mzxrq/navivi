@@ -47,9 +47,14 @@ describe("layout", () => {
     const { placed, total } = layout(timeline([seg("a"), seg("b", { trimOut: 5, audio: "b.wav", audioOffset: 2, audioDuration: 9 })]));
     expect(placed.map((p) => [p.start, p.length])).toEqual([
       [0, 10],
-      [10, 11],
+      [10, 11.5],
     ]);
-    expect(total).toBe(21);
+    expect(total).toBe(21.5);
+  });
+
+  it("leaves a pause after a voice that ends with its clip, before the next one speaks", () => {
+    const { placed } = layout(timeline([seg("a", { audio: "a.wav", audioOffset: 2, audioDuration: 8 }), seg("b")]));
+    expect(placed[1].start).toBe(10.5);
   });
 
   it("never lets a trimmed clip get shorter than the minimum", () => {
