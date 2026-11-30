@@ -782,6 +782,9 @@ class _OverviewRenderMixin:
             ap["border_color"] = pin_color_for_border or self.graphics.marker_color
             ap["badge_label"] = pin_label
             ap["leader_straight"] = True  # every style's overview cards (popup_box._draw_leader_line)
+            if pin_color_for_border == tuning.PERMIT_PIN_COLOR:  # in amber it read as a branch of the route
+                ap["leader_line_color"] = tuning.STOPBY_PIN_COLOR
+                ap["leader_dashed"] = True
 
     def _ov_obstacle_arrays(self, points: List, active_popups: List[Dict]):
         """(route_avoid_points, route_obstacle_arr, recap_obstacle_arr): the static footprint (full route line + every

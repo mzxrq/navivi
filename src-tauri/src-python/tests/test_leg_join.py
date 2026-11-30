@@ -240,3 +240,29 @@ def test_the_line_of_the_leg_before_fades_away_as_the_camera_settles():
     assert shown == sorted(shown, reverse=True) and 0.0 < shown[22] < 1.0
     assert shown[-1] == 0.0  # gone before the walk starts
     assert _prior_trail_opacity(0, 1) == 0.0
+
+
+def test_a_departure_name_hides_while_the_zoomed_out_view_puts_it_on_the_destinations():
+    from services.vdoprocessing.pydeckrecorder.pedestrian import _pill_opacity
+
+    def pill(lon):
+        return {"lon": lon, "lat": 34.0, "offset": [0, -80], "icon": {"width": 280, "height": 72}}
+
+    here, there = pill(135.000), pill(135.004)  # about 370 m apart
+    assert _pill_opacity(here, there, (135.002, 34.0, 13.0, 0.0), (1920, 1080)) == 0.0
+    assert _pill_opacity(here, there, (135.002, 34.0, 17.0, 0.0), (1920, 1080)) == 1.0
+
+
+def test_a_permit_stopbys_leader_is_dashed():
+    import numpy as np
+
+    from services.mapfetcher.graphicengine.popup_box import _PopupBoxMixin as Box
+
+    for dashed in (False, True):
+        frame = np.zeros((200, 20, 3), np.uint8)
+        Box._draw_leader_line(
+            frame, {"x": 10, "y": 5, "leader_straight": True, "leader_dashed": dashed,
+                    "leader_line_color": (255, 255, 255)}, 0, 150, 20, 40)
+        gaps = int((frame[10:140, 10, 0] == 0).sum())
+        assert (gaps > 20) if dashed else (gaps == 0), gaps
+
