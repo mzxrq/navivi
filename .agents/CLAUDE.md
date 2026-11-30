@@ -191,8 +191,8 @@ tidied the first time they are opened (Rust `tidy_project_folder`), and Python r
   on every quiet pin too busy, 2026-11-30); a stop-by
   with a `permitNote` (stop editor) is amber and at `{permit}` (else just after the pins) `spatial_renderer/permit.py`
   dims the rest and shows the note in a banner styled like the stop-by notices (no connecting line: the user can't
-  control what it would link). Walking legs send the
-  same rings from a `quiet` landmark or quiet destination (`pydeckrecorder/ripple.py`, drawn on the captured frames).
+  control what it would link). Walking legs send one
+  such ring (`LEG_RIPPLE_COUNT`) from a `quiet` landmark or quiet destination (`pydeckrecorder/ripple.py`, drawn on the captured frames).
   The intro dissolves into the overview (0.3 s, `timeline_step._apply_fades`).
   The GL ending stays a hard cut (a crossfade was tried 2026-11-21; the user preferred the cut).
   Cluster zoom is off unless a style's storyboard file says `"cluster_zoom": true` (all three say false since
