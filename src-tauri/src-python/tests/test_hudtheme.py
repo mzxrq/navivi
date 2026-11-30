@@ -254,10 +254,10 @@ def test_the_leg_banner_gives_this_legs_distance_and_time():
 def test_the_compass_shows_the_heading_and_keeps_the_ids_the_leg_page_updates():
     card = cards.compass_card(model.load_theme("sea"), 47.3, JA)
 
-    assert "北東 47°" in card.html and 'rotate(47 42 42)' in card.html
+    assert ">47°</div>" in card.html and ">北東</text>" in card.html and 'rotate(47 42 42)' in card.html
     for ident in ("hud-compass-pointer", "hud-compass-letter", "hud-compass-label"):
         assert f'id="{ident}"' in card.html
-    assert "NE 360" not in cards.compass_card(model.load_theme("sea"), 359.7, EN).html
+    assert ">360°" not in cards.compass_card(model.load_theme("sea"), 359.7, EN).html
 
 
 @pytest.mark.parametrize("modes", [1, 2, 3, 4])

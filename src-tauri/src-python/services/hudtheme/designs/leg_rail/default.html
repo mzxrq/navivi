@@ -2,7 +2,7 @@
    video moves itself (data-rail: where the line starts and ends, and its height): the "bar", the "walked" line
    with the discs on it, cut off at the traveller, and the "walker", one picture of the circle and its figure. #}
 {% from "parts/macros.html" import disc with context %}
-{% set x0, x1, y = 50.0, 586.0, 41.0 %}
+{% set x0, x1, y = 50.0, 618.0, 32.0 %}
 {% set rail = "%g %g %g"|format(x0, x1, y) %}
 {% set line = "M" ~ (x0|g) ~ " " ~ (y|g) ~ "H" ~ (x1|g) %}
 {% if layer == "walker" %}
@@ -10,14 +10,14 @@
 <svg width="44" height="44" viewBox="0 0 44 44"><circle cx="22" cy="22" r="20" fill="{{ theme.label }}" stroke="{{ color }}" stroke-width="3"/><g transform="translate(10 10)">{{ icon }}</g></svg>
 </div>
 {% else %}
-<div class="card" data-rail="{{ rail }}" style="width:636px;height:82px;border-radius:26px;color:{{ theme.ink }}{{ ";box-shadow:none" if layer == "walked" }}">
-<svg width="636" height="82" viewBox="0 0 636 82">
+<div class="card" data-rail="{{ rail }}" style="width:668px;height:64px;border-radius:22px;color:{{ theme.ink }}{{ ";box-shadow:none" if layer == "walked" }}">
+<svg width="668" height="64" viewBox="0 0 668 64">
 {% if layer == "walked" %}
 <path d="{{ line }}" stroke="{{ color }}" stroke-width="7" stroke-linecap="round"/>
 {% else %}
-<rect width="636" height="82" fill="{{ theme.pale }}"/>{{ pattern("leg", true, [[0, 636]], 82) }}<path d="{{ line }}" stroke="{{ color }}" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 11"/>
+<rect width="668" height="64" fill="{{ theme.pale }}"/>{{ pattern("leg", true, [[0, 668]], 64) }}<path d="{{ line }}" stroke="{{ color }}" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 11"/>
 {% endif %}
-{{ disc(30, y, 17, from_glyph, 16) }}{{ disc(606, y, 17, to_glyph, 16) }}
+{{ disc(30, y, 17, from_glyph, 16) }}{{ disc(638, y, 17, to_glyph, 16) }}
 {# Stop-bys a few metres apart would cover each other: each stands at least a disc's width past the one before. #}
 {% set marks = [x0] %}
 {% for position, glyph in vias %}

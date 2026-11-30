@@ -135,7 +135,7 @@ def leg_rail_card(theme: Dict, from_glyph: str, to_glyph: str, share: float,
     video can move them without drawing them again."""
     mode = model.normalize_mode(mode)
     icon = _MODE_ICON_SVG.get(mode, _MODE_ICON_SVG["walking"]).replace("#111", theme["icon"])
-    width, height = (44, 44) if layer == "walker" else (636, 82)
+    width, height = (44, 44) if layer == "walker" else (668, 64)
     return _card("leg_rail", style, theme, width, height, from_glyph=str(from_glyph), to_glyph=str(to_glyph),
                  share=min(1.0, max(0.0, share)), vias=[(s, str(g)) for s, g in vias],
                  color=_mode_color(theme, mode), layer=layer,
