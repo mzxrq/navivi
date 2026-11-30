@@ -18,7 +18,7 @@ logger = setup_logger(__name__)
 
 FILE_NAME = "hud.json"
 # Bump when the themed look changes, so themed projects render again.
-RENDER_VERSION = 7  # 7: the overview's pop-up cards and notices in the cards' font
+RENDER_VERSION = 8  # 8: leg cards resized and realigned
 MIN_SCALE, MAX_SCALE = 0.5, 2.0
 _NOTICE_EDGE = (18 * 568 / 1080, 28 * 568 / 1080)  # where the app itself puts its banners
 BOTH_AXES = [f"{v}-{h}" for v in ("top", "middle", "bottom") for h in ("left", "center", "right")]
@@ -44,11 +44,11 @@ DEFAULTS: Dict[str, Entry] = {
     "strip": Entry("bottom-right", 16, 14),
     "notices": Entry("bottom-left", *_NOTICE_EDGE),
     # the walking legs
-    "next": Entry("top-left", 16, 14),
-    "leg_banner": Entry("bottom-right", 16, 14),  # this leg's own figures
-    "compass": Entry("top-right", 16, 100),
+    "next": Entry("top-left", 16, 14, scale=1.15),
+    "leg_banner": Entry("bottom-right", 16, 14, scale=1.4),  # this leg's own figures
+    "compass": Entry("top-right", 16, 122),
     "leg_rail": Entry("bottom-left", 16, 14),
-    "remaining": Entry("top-right", 16, 14),  # what is left of the whole route, with the picture
+    "remaining": Entry("top-right", 16, 14, scale=1.3),  # what is left of the whole route, with the picture
     # the attraction clips (on the walking legs' artboard)
     "place": Entry("top-left", 16, 14),
 }

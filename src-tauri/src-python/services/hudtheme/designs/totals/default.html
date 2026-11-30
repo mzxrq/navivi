@@ -3,21 +3,40 @@
 {% set label = "font-size:11px;font-weight:900;color:" ~ theme.gold %}
 {% set size = 30 if most_km < 100 else 24 %}
 {% macro number(left, text, shown=true) -%}
-<div class="num fit same" style="left:{{ left + dx }}px;top:27px;width:80px;height:40px;line-height:40px;font-size:{{ size }}px{{ "" if shown else ";visibility:hidden" }}">{{ text|units(counting) }}</div>
+<div class="num fit same" style="left:{{ left + dx }}px;top:21px;width:80px;height:40px;line-height:40px;font-size:{{ size }}px{{ "" if shown else ";visibility:hidden" }}">{{ text|units(counting) }}</div>
 {%- endmacro %}
-<div class="card" style="width:{{ width }}px;height:76px;border:3px solid {{ theme.edge }};border-radius:{{ "16px" if leg else "24px 16px 16px 24px" }};color:#fff">
+{% macro distance_icon(style="") -%}
+<svg width="32" height="32" viewBox="0 0 32 32" style="{{ style }}"><circle cx="16" cy="16" r="16" fill="#fff"/><path d="M9 22C17 25 11 14 17 15S19 19 23 10" fill="none" stroke="{{ theme.line }}" stroke-width="2" stroke-linecap="round" stroke-dasharray="2 3.5"/><circle cx="8" cy="22" r="3.5" fill="{{ theme.start }}"/><circle cx="23.5" cy="9.5" r="3.5" fill="{{ theme.accent }}"/></svg>
+{%- endmacro %}
+{% macro flag_icon(style="") -%}
+<svg width="32" height="32" viewBox="0 0 32 32" style="{{ style }}"><circle cx="16" cy="16" r="16" fill="#fff"/><path d="M11 25V7" stroke="{{ theme.line }}" stroke-width="2.4" stroke-linecap="round"/><path d="M12.5 7.5H24L20.5 12L24 16.5H12.5Z" fill="{{ theme.accent }}"/></svg>
+{%- endmacro %}
+{% macro pin_icon(style="") -%}
+<svg width="32" height="32" viewBox="0 0 32 32" style="{{ style }}"><circle cx="16" cy="16" r="16" fill="#fff"/><path d="M16 26C13 22.5 8.5 18 8.5 13.5A7.5 7.5 0 0 1 23.5 13.5C23.5 18 19 22.5 16 26Z" fill="{{ theme.accent }}"/><circle cx="16" cy="13.5" r="3" fill="#fff"/></svg>
+{%- endmacro %}
+{% macro time_icon(style="") -%}
+<svg width="32" height="32" viewBox="0 0 32 32" style="{{ style }}"><circle cx="16" cy="16" r="16" fill="#fff"/><path d="M16 16V3.5A12.5 12.5 0 {{ clock_large }} 1 {{ clock_end }}Z" fill="{{ theme.clock }}"/><path d="M16 2V5M30 16H27M16 30V27M2 16H5" stroke="{{ theme.line }}" stroke-width="1.6" stroke-linecap="round"/><path d="M16 16V7M16 16L{{ clock_end }}" stroke="{{ theme.line }}" stroke-width="1.8" stroke-linecap="round"/></svg>
+{%- endmacro %}
 {% if leg %}
-<svg width="{{ width }}" height="76" viewBox="0 0 {{ width }} 76"><rect width="{{ width }}" height="76" fill="{{ theme.panel }}"/></svg>
+{# As big as its figures, the same room kept all round. #}
+<div class="card row" style="display:flex;align-items:center;gap:14px;width:max-content;padding:16px 18px;border:3px solid {{ theme.edge }};border-radius:16px;background:{{ theme.panel }};color:#fff">
+{% for icon, name, value in [(pin_icon, distance_label, distance), (time_icon, time_label, time)] %}
+{% if not loop.first %}<div style="width:1px;align-self:stretch;background:{{ theme.pattern_dark }}"></div>{% endif %}
+<div style="display:flex;align-items:center;gap:6px">{{ icon("display:block") }}<div style="padding-bottom:5px"><div style="line-height:14px;{{ label }}">{{ name }}</div><div class="num" style="height:24px;line-height:24px;font-size:{{ size }}px">{{ value|units }}</div></div></div>
+{% endfor %}
+</div>
 {% else %}
+<div class="card" style="width:{{ width }}px;height:76px;border:3px solid {{ theme.edge }};border-radius:24px 16px 16px 24px;color:#fff">
 <svg width="372" height="76" viewBox="0 0 372 76">{{ scene }}<path d="M96 0Q110 9.5 96 19T96 38T96 57T96 76H372V0Z" fill="{{ theme.panel }}"/><path d="M96 0Q110 9.5 96 19T96 38T96 57T96 76" fill="none" stroke="{{ theme.edge }}" stroke-width="3"/></svg>
-{% endif %}
-<svg width="32" height="32" viewBox="0 0 32 32" style="left:{{ 110 + dx }}px;top:22px"><circle cx="16" cy="16" r="16" fill="#fff"/><path d="M9 22C17 25 11 14 17 15S19 19 23 10" fill="none" stroke="{{ theme.line }}" stroke-width="2" stroke-linecap="round" stroke-dasharray="2 3.5"/><circle cx="8" cy="22" r="3.5" fill="{{ theme.start }}"/><circle cx="23.5" cy="9.5" r="3.5" fill="{{ theme.accent }}"/></svg>
-{% call box(148 + dx, 10, 82, 16, label, ' class="fit"') %}{{ distance_label }}{% endcall %}
+{# What is left ends at a flag, this leg at a pin: the two figures cards are told apart at a glance. #}
+{{ (flag_icon if counting else distance_icon)("left:%dpx;top:19px"|format(110 + dx)) }}
+{% call box(148 + dx, 14, 82, 16, label, ' class="fit"') %}{{ distance_label }}{% endcall %}
 {{ number(148, distance) }}
-<div style="left:{{ 232 + dx }}px;top:16px;width:1px;height:44px;background:{{ theme.pattern_dark }}"></div>
-<svg width="32" height="32" viewBox="0 0 32 32" style="left:{{ 242 + dx }}px;top:22px"><circle cx="16" cy="16" r="16" fill="#fff"/><path d="M16 16V3.5A12.5 12.5 0 {{ clock_large }} 1 {{ clock_end }}Z" fill="{{ theme.clock }}"/><path d="M16 2V5M30 16H27M16 30V27M2 16H5" stroke="{{ theme.line }}" stroke-width="1.6" stroke-linecap="round"/><path d="M16 16V7M16 16L{{ clock_end }}" stroke="{{ theme.line }}" stroke-width="1.8" stroke-linecap="round"/></svg>
-{% call box(280 + dx, 10, 86, 16, label, ' class="fit"') %}{{ time_label }}{% endcall %}
+<div style="left:{{ 232 + dx }}px;top:13px;width:1px;height:44px;background:{{ theme.pattern_dark }}"></div>
+{{ time_icon("left:%dpx;top:19px"|format(242 + dx)) }}
+{% call box(280 + dx, 14, 86, 16, label, ' class="fit"') %}{{ time_label }}{% endcall %}
 {{ number(280, time) }}
 {# Unseen: the size the figures start at, kept while they count down. #}
 {% if counting %}{{ number(148, most_distance, false) }}{{ number(280, most_time, false) }}{% endif %}
 </div>
+{% endif %}
