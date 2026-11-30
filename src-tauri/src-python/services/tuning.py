@@ -145,6 +145,25 @@ RAIL_END_COLOR: Tuple[int, int, int] = (50, 50, 200)  # red (BGR): the "E" mark 
 DRAWN_PIN_COLOR: Tuple[int, int, int] = (70, 150, 200)  # muted ochre — drawn-route waypoints
 STOPBY_PIN_COLOR: Tuple[int, int, int] = (28, 38, 51)  # #33261c dark brown — stop-by waypoints
 CLOSED_PIN_COLOR: Tuple[int, int, int] = (55, 60, 185)  # muted red, with a "×" — closed places (editor: Closed)
+PERMIT_PIN_COLOR: Tuple[int, int, int] = (20, 156, 232)  # amber (BGR): a stop-by with a permit note
+# The course overview's permit warning (spatial_renderer/permit.py), at {permit}; px on a 1080p frame.
+PERMIT_DIM = 0.45  # how much the map outside the spotlight darkens
+PERMIT_SPOT_RADIUS_PX = 130
+PERMIT_TITLE_FONT_PX = 25
+PERMIT_NOTE_FONT_PX = 32
+PERMIT_NOTE_MAX_WIDTH_PX = 640  # a longer note wraps
+PERMIT_FADE_SECONDS = 0.8
+# Course overview: rings keep going out from the optional and no-narration pins once the map sits still.
+COURSE_QUIET_RIPPLE_STEP_SECONDS = 0.6
+# {distance} spoken before {end}: the trace waits at the last stop and runs the last stretch at {end}.
+COURSE_GOAL_LEG_SECONDS = 2.5
+# Walking legs: rings from a place with no attraction narration as the walker reaches it (pydeckrecorder/ripple.py).
+LEG_RIPPLE_COUNT = 3
+LEG_RIPPLE_GAP_SECONDS = 0.6
+LEG_RIPPLE_SECONDS = 0.9
+LEG_RIPPLE_RADIUS_PX = 64  # how far a ring gets, on a 1080p frame
+# The intro dissolves into the overview.
+OVERVIEW_FADE_IN_SECONDS = 0.3
 # Walk-style overview: the summary hold lasts at least this long past {closed}, so the red pins are seen.
 CLOSED_HOLD_SECONDS = 3.0
 # Start and end this close (degrees, ~30 m) make a loop route: the E pin is drawn half green, half red.

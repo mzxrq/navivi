@@ -294,7 +294,8 @@ class _PinMixin:
         if wp["data"].get("inaccessible"):
             return "×", tuning.CLOSED_PIN_COLOR, None
         if wp["data"].get("is_stopby"):
-            return wp["data"].get("stopby_label") or "・", self._STOPBY_PIN_COLOR, None
+            color = tuning.PERMIT_PIN_COLOR if wp["data"].get("permit_note") else self._STOPBY_PIN_COLOR
+            return wp["data"].get("stopby_label") or "・", color, None
         if wp["index"] == 0:
             return "S", self._START_PIN_COLOR, None
         if wp["index"] == total_points - 1:

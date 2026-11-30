@@ -510,6 +510,9 @@ def _apply_fades(tracks: list, ordered: list, attraction_fade_seconds: float) ->
                 and not (Path(source).parent / f"{leg.group(0)}nofade").exists()
             ):
                 tracks[k]["fade_into_next_seconds"] = attraction_fade_seconds
+    for k in range(len(ordered) - 1):
+        if Path(ordered[k][2]).name == tuning.INTRO_OUTPUT_FILENAME and ordered[k + 1][0] == "overview":
+            tracks[k]["fade_into_next_seconds"] = tuning.OVERVIEW_FADE_IN_SECONDS
     # The goodbye dissolves into the outro card instead of cutting to it.
     # (The finale, already a pull-back to the whole route, cuts to it.)
     if (len(ordered) > 1 and Path(ordered[-1][2]).name == tuning.OUTRO_OUTPUT_FILENAME

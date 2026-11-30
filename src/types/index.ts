@@ -47,6 +47,7 @@ export interface Waypoint {
   isStopBy?: boolean;
   isStreetView?: boolean; // a photo card on the leg that passes it (job_config street_views); also isStopBy, never routed
   inaccessible?: boolean; // "Closed": a stop-by that can't be visited any more; its narration is the reason
+  permitNote?: string; // a stop-by that needs a permit: amber pin, and the course overview's warning badge says this
   drawStyle?: "linear" | "spline"; // legacy: a "spline" leg with no customRouteCurve reads as every anchor smooth
   customRouteCurve?: AnchorCurve[]; // parallel to customRoute; ignored when its length differs
   viaPoints?: [number, number][]; // intermediate routing nudge points for the outgoing leg

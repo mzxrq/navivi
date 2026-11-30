@@ -72,7 +72,7 @@ LEG_FAR_STOPBY_VERSION = 3
 # A leg is reused unless its waypoints' route inputs (see route_inputs.py) or
 # the render version changed, or its files are missing. Not "latlon": the app
 # can save a different line for the same waypoints.
-_LEG_CHECKPOINT_PARTS = ("route_inputs", "render_version", "photos", "video_text", "kw.leg_elevations", "return_stop", "closed", "quiet_stopby", "stopby_reopen", "pops_after", "join", "hud")
+_LEG_CHECKPOINT_PARTS = ("route_inputs", "render_version", "photos", "video_text", "kw.leg_elevations", "return_stop", "closed", "quiet_stopby", "ripple", "stopby_reopen", "pops_after", "join", "hud")
 # The stops' names on the leg's banner and its narration timing (fix.md #9). Compared only when the leg's
 # record has them, so a leg rendered before these were checked is not re-rendered for it.
 _LEG_RECORDED_PARTS = ("kw.route_chain", "kw.target_duration_seconds", "kw.start_cue_seconds", "kw.arrival_wait_seconds")
@@ -232,6 +232,8 @@ def _leg_fingerprint_parts(
     quiet = [lm.get("label") for lm in leg_kwargs.get("landmarks") or [] if lm.get("quiet")]
     if quiet:
         parts["quiet_stopby"] = h(quiet)  # a stop-by whose narration was emptied re-renders only the legs passing it
+    if quiet or leg_kwargs.get("ripple_dest"):
+        parts["ripple"] = h([quiet, bool(leg_kwargs.get("ripple_dest")), 1])  # their places send out rings (v1)
     # A connected or walked-past stop-by cuts the leg and the next piece opens on its photo and a camera move; only
     # those legs re-render when that opening changes (v3: a brief re-open and a shorter hop, which delayed the
     # narration; v4: the camera moves only when the next stretch doesn't fit the frame; v5: a glide, no zoom-out hop; v6: the next-stop card stays on the stop-by; v7: the
@@ -921,6 +923,8 @@ class RouteAnimator:
         # "already rendered" is checked by the whole prefix.
         leg_glob_prefix = f"02_waypoint_{leg_file_num:02d}_"
         leg_kwargs = self._leg_base_kwargs(ctx, res_data, leg_mode, landmarks, photos)
+        if photos.dest_quiet:
+            leg_kwargs["ripple_dest"] = True  # only when set, so the other legs keep their fingerprint
         self._add_optional_leg_kwargs(leg_kwargs, res_data)
         self._add_leg_joins(leg_kwargs, ctx, i, res_data, res_sequence, photos, prev_end_view, leg_glob_prefix)
         return _LegPlan(

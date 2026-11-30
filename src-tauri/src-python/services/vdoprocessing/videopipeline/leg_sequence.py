@@ -15,6 +15,7 @@ from services.mapfetcher.graphicengine.pinimage import marker_for
 from services.vdoprocessing.route_inputs import route_inputs_hash, same_place, stopby_labels
 from services.vdoprocessing.stopby_visits import visits_stopby
 
+from .audio_step import no_narration_stop
 from .helpers import (
     _project_route_to_pixels,
     _resolve_leg_geometry_from_cache,
@@ -696,6 +697,9 @@ def _waypoint_popup(wp: dict, idx: int, count: int, pin_image, audio_seconds) ->
         "is_skipped": wp_skipped,
         # A closed place (the editor's "Closed"): a red × pin, shown after the stop-bys at {closed}.
         "inaccessible": bool(wp.get("inaccessible")),
+        # Amber pin and, at {permit}, the course overview's warning badge with this text.
+        **({"permit_note": wp["permitNote"].strip()} if (wp.get("permitNote") or "").strip() else {}),
+        **({"silent": True} if no_narration_stop(wp) else {}),  # no attraction narration: its pin sends out rings
         # The editor's "Pause at Location" (default on): off, the overview walker doesn't stop here.
         "pause_at_waypoint": wp.get("pauseAtWaypoint") is not False,
         # A CONNECTED stop-by is one the route runs through: an ordinary stop that merely LOOKS different. An

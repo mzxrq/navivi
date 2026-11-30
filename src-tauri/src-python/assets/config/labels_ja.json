@@ -57,6 +57,7 @@
     "places_value": "{count}か所",
     "longest": "最長区間"
   },
+  "permit_notice_title": "許可が必要です",
   "stopby_notice_title": "追加の見どころ",
   "stopby_notice_body": "ルートの近くにある追加の見どころです。\n立ち寄るかどうかは自由。\n時間や体力に合わせて決めてください。",
   "closed_notice_title": "訪問できない場所",

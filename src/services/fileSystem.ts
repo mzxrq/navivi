@@ -282,6 +282,7 @@ export const saveProjectData = async (
         isStopBy: wp.isStopBy || false,
         connectToRoute: wp.connectToRoute || false,
         inaccessible: wp.inaccessible || undefined,
+        permitNote: wp.permitNote?.trim() || undefined,
         skipAssetGeneration: wp.skipAssetGeneration ?? undefined,
         lockNarrationAudio: wp.lockNarrationAudio ?? undefined,
         pauseAtWaypoint: wp.pauseAtWaypoint ?? undefined,
