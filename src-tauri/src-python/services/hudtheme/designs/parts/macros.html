@@ -7,7 +7,7 @@
    `left`, at most `widest` px before they wrap) and a `strip` px band of pattern that text never enters. #}
 {% macro grow(name, width, height, radius, strip, left, widest, top, bottom, badge) -%}
 <div class="card grow" style="min-width:{{ width }}px;min-height:{{ height }}px;border-radius:{{ radius }}px;background:{{ theme.panel }};color:#fff">
-<svg data-wave="1" width="{{ strip }}" height="100%" style="left:auto;right:0">{{ pattern(name, false, [[0, strip]], "100%") }}</svg>
+<svg data-wave="1" width="{{ strip }}" height="100%" style="left:auto;right:0;-webkit-mask-image:linear-gradient(to right,transparent,#000)">{{ pattern(name, false, [[0, strip]], "100%") }}</svg>
 <div style="left:4px;top:4px;right:4px;bottom:4px;border:1px solid {{ theme.gold }};border-radius:{{ radius - 3 }}px"></div>
 {{ badge }}
 <div class="flow" style="margin:{{ top }}px {{ strip + 14 }}px {{ bottom }}px {{ left }}px;max-width:{{ widest }}px">{{ caller() }}</div>

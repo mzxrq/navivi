@@ -187,7 +187,8 @@ tidied the first time they are opened (Rust `tidy_project_folder`), and Python r
   stop-bys and closed places come up one by one across their sentence (`_set_reveal_times`, with a ring `_draw_ripple`),
   and the walked stops' cards fade away entirely (`_BADGE_DIM` 0, the user's choice 2026-11-30).
   To the end of the map: `{distance}` said before `{end}` makes the trace wait at the last stop and run the last leg at
-  `{end}` (`course.hold_for_goal`); once still, pins ring in turn (optional and no-attraction-narration ones); a stop-by
+  `{end}` (`course.hold_for_goal`); repeating rings go only to permit places, from the warning on (the user found rings
+  on every quiet pin too busy, 2026-11-30); a stop-by
   with a `permitNote` (stop editor) is amber and at `{permit}` (else just after the pins) `spatial_renderer/permit.py`
   dims the rest and shows the note in a banner styled like the stop-by notices (no connecting line: the user can't
   control what it would link). Walking legs send the

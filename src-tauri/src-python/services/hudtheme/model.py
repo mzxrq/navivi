@@ -18,6 +18,7 @@ MOUNTAIN_CLIMB_M = 300.0
 _CLIMB_STEP_M = 3.0  # smaller rises are GPS jitter
 _MIN_WALK_SHARE = 0.05  # a shorter walk with no numbered stop (pier to station) gets no segment of its own
 _EVEN_SHARE = 0.5  # of the strip's width split evenly between segments, so a short one still fits its chip
+_MIN_END_SHARE = 0.22  # a first or last segment with a chip: room between its name and the S or E beside it
 _PIER_SHARE = 0.02  # of the route: a stop this close to a stretch counts as touching it
 
 Stop = Tuple[float, str, str]  # (distance along the route, pin glyph, name)
@@ -222,9 +223,14 @@ def strip_spans(segments: Sequence[Segment], x0: float, x1: float) -> List[Tuple
     """Each segment's (left, right) on the progress strip."""
     n = len(segments)
     length = sum(s.end - s.start for s in segments) or 1.0
+    shares = [_EVEN_SHARE / n + (1 - _EVEN_SHARE) * (s.end - s.start) / length for s in segments]
+    short = [i for i in {0, n - 1} if n > 2 and segments[i].glyphs and shares[i] < _MIN_END_SHARE]
+    if short:  # the others give up the room, each in proportion
+        given = sum(_MIN_END_SHARE - shares[i] for i in short)
+        rest = sum(v for i, v in enumerate(shares) if i not in short)
+        shares = [_MIN_END_SHARE if i in short else v * (rest - given) / rest for i, v in enumerate(shares)]
     spans, x = [], float(x0)
-    for i, s in enumerate(segments):
-        share = _EVEN_SHARE / n + (1 - _EVEN_SHARE) * (s.end - s.start) / length
+    for i, share in enumerate(shares):
         right = float(x1) if i == n - 1 else x + (x1 - x0) * share
         spans.append((x, right))
         x = right

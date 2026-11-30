@@ -145,6 +145,12 @@ RAIL_END_COLOR: Tuple[int, int, int] = (50, 50, 200)  # red (BGR): the "E" mark 
 DRAWN_PIN_COLOR: Tuple[int, int, int] = (70, 150, 200)  # muted ochre — drawn-route waypoints
 STOPBY_PIN_COLOR: Tuple[int, int, int] = (28, 38, 51)  # #33261c dark brown — stop-by waypoints
 CLOSED_PIN_COLOR: Tuple[int, int, int] = (55, 60, 185)  # muted red, with a "×" — closed places (editor: Closed)
+# A two-line pop-up card breaks a Japanese place name here, so no word is cut: before one of these words, after a
+# space or one of these characters (友ヶ島|野奈浦桟橋, タカノス山|展望台).
+CARD_NAME_BREAK_BEFORE = (
+    "小展望台", "展望台", "桟橋", "神社", "広場", "公園", "砲台跡", "行者堂", "不動明王", "灯台", "城跡", "古墳", "温泉",
+)
+CARD_NAME_BREAK_AFTER = " ・）)島嶋山峰"
 PERMIT_PIN_COLOR: Tuple[int, int, int] = (20, 156, 232)  # amber (BGR): a stop-by with a permit note
 # The course overview's permit warning (spatial_renderer/permit.py), at {permit}; px on a 1080p frame.
 PERMIT_DIM = 0.45  # how much the map outside the spotlight darkens
@@ -152,9 +158,9 @@ PERMIT_SPOT_RADIUS_PX = 130
 PERMIT_TITLE_FONT_PX = 25
 PERMIT_NOTE_FONT_PX = 32
 PERMIT_NOTE_MAX_WIDTH_PX = 640  # a longer note wraps
+PERMIT_CLEARANCE_PX = 36  # the banner's space from cards, pins and the fixed panels
 PERMIT_FADE_SECONDS = 0.8
-# Course overview: rings keep going out from the optional and no-narration pins once the map sits still.
-COURSE_QUIET_RIPPLE_STEP_SECONDS = 0.6
+COURSE_PERMIT_RIPPLE_STEP_SECONDS = 2.0  # from the permit warning on, a ring from its places this often
 # {distance} spoken before {end}: the trace waits at the last stop and runs the last stretch at {end}.
 COURSE_GOAL_LEG_SECONDS = 2.5
 # Walking legs: rings from a place with no attraction narration as the walker reaches it (pydeckrecorder/ripple.py).

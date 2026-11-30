@@ -1,27 +1,26 @@
 {# The whole route as a schematic: S, each stretch drawn by its mode with its stops, E.
-   data-line is "x0 x1 y": the line the video draws the progress along, in the card's own px. #}
+   data-line is "x0 x1 y": the line the video draws the progress along, in the card's own px.
+   data-walked: the card is also drawn with `walked` set, its route green instead of faded grey, and the video shows
+   that picture up to where the traveller is. Without it the video lays a straight band along data-line. `bare`: drawn
+   without the travel-mode pictures; the video shows that on the stretch the traveller is on. #}
 {% from "parts/macros.html" import box, disc with context %}
 {% set x0, x1, y = 48, 398, 36 %}
 {% set spans = [] %}
 {% for s in segments %}
 {% set _ = spans.append([x0 + s.start * (x1 - x0), x0 + s.end * (x1 - x0)]) %}
 {% endfor %}
-<div class="card" data-line="{{ x0 }} {{ x1 }} {{ y }}" style="width:447px;height:76px;border-radius:22px;color:{{ theme.ink }}">
+{% set road = theme.start if walked else theme.muted %}
+{% set fade = 1 if walked else 0.38 %}
+<div class="card" data-walked data-line="{{ x0 }} {{ x1 }} {{ y }}" style="width:447px;height:76px;border-radius:22px;color:{{ theme.ink }}">
 <svg width="447" height="76" viewBox="0 0 447 76">
 <rect width="447" height="76" fill="{{ theme.pale }}"/>
-{{ pattern("strip", true, [[0, 447]], 76) }}
+<g opacity="0.45">{{ pattern("strip", true, [[0, 447]], 76) }}</g>
 {% for s in segments %}
 {% set left, right = spans[loop.index0] %}
 {% set width = right - left %}
-{% if s.mode == "walking" %}
-{% set n = [1, (width / 28)|round|int]|max %}
-{% set step = width / n %}
-<path d="M{{ left|f1 }} {{ y }}Q{{ (left + step / 2)|f1 }} {{ y - 8 }} {{ (left + step)|f1 }} {{ y }}{% for i in range(2, n + 1) %}T{{ (left + step * i)|f1 }} {{ y }}{% endfor %}" fill="none" stroke="{{ s.color }}" stroke-width="4" stroke-linecap="round"/>
-{% else %}
-<path d="M{{ left|f1 }} {{ y }}{% if s.mode != "driving" %}Q{{ ((left + right) / 2)|f1 }} {{ 2 if width > 90 else 10 }} {% else %}L{% endif %}{{ right|f1 }} {{ y }}" fill="none" stroke="{{ s.color }}" stroke-width="3" stroke-linecap="round" stroke-dasharray="3 7"/>
-{% if s.mode in ("ferry", "driving", "airplane") and width >= 44 %}
-<g transform="translate({{ ((left + right) / 2 - 19.5)|f1 }} {{ 3 if s.mode != "driving" else 14 }}) scale(0.85)">{% include "parts/" ~ s.mode ~ ".svg" %}</g>
-{% endif %}
+<path d="M{{ left|f1 }} {{ y }}L{{ right|f1 }} {{ y }}" fill="none" stroke="{{ road }}" stroke-opacity="{{ fade }}" stroke-width="{{ 4 if s.mode == "walking" else 3 }}" stroke-linecap="round"{% if s.mode != "walking" %} stroke-dasharray="3 7"{% endif %}/>
+{% if not bare and s.mode in ("ferry", "driving", "airplane") and width >= 44 %}
+<g transform="translate({{ ((left + right) / 2 - 19.5)|f1 }} {{ 14 if s.mode == "driving" else 12 }}) scale(0.85)">{% include "parts/" ~ s.mode ~ ".svg" %}</g>
 {% endif %}
 {% endfor %}
 {{ disc(34, y, 14, "S", 13) }}{{ disc(412, y, 14, "E", 13) }}

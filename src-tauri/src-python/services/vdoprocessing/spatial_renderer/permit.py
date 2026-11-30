@@ -30,6 +30,10 @@ def _wrap(draw, text: str, font, width: float) -> List[str]:
     return lines + [line.rstrip()]
 
 
+def _shadow_px(s: float) -> int:
+    return int(24 * s)
+
+
 def banner_sprite(graphics, note: str, s: float) -> np.ndarray:
     """The warning banner (BGRA), drawn like the stop-by notices: an amber titled ribbon over a card with a double
     amber frame, a warning sign and the note. `s` is the frame height / 1080."""
@@ -39,7 +43,7 @@ def banner_sprite(graphics, note: str, s: float) -> np.ndarray:
     probe = ImageDraw.Draw(Image.new("RGBA", (8, 8)))
     lines = _wrap(probe, drawable(note), font, tuning.PERMIT_NOTE_MAX_WIDTH_PX * s)
     line_h, icon = int(font.size * 1.4), int(54 * s)
-    pad, gap, shadow, fold = int(26 * s), int(18 * s), int(24 * s), int(10 * s)
+    pad, gap, shadow, fold = int(26 * s), int(18 * s), _shadow_px(s), int(10 * s)
     ribbon_h, overlap = int(46 * s), int(14 * s)
     title_w = int(probe.textlength(title, font=title_font)) + int(48 * s)
     text_w = int(max(probe.textlength(line, font=font) for line in lines))
@@ -90,18 +94,22 @@ def banner_sprite(graphics, note: str, s: float) -> np.ndarray:
     return np.array(layer)[:, :, [2, 1, 0, 3]]
 
 
-def banner_spot(pin: Point, size: Tuple[int, int], taken: List[Box], w: int, h: int, gap: float) -> Tuple[int, int]:
-    """The spot for a `size` banner nearest `pin` that covers the least of `taken` (none, where there is room)."""
+def banner_spot(
+    pin: Point, size: Tuple[int, int], taken: List[Box], route: List[Box], w: int, h: int, gap: float, edge: int,
+) -> Tuple[int, int]:
+    """The spot for a `size` banner nearest `pin`, `edge` px or more inside the frame, that covers the least of
+    `taken` (none, where there is room) and, among those, the least of the route."""
     bw, bh = size
     best = None
-    for step in range(1, 13):
+    for step in range(1, 31):  # far enough to get past a card to open water
         r = gap * step
         for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, 1), (1, -1), (-1, -1)):
-            x = min(max(pin[0] + dx * (r + bw / 2) - bw / 2, 8), w - bw - 8)
-            y = min(max(pin[1] + dy * (r + bh / 2) - bh / 2, 8), h - bh - 8)
-            covered = sum(max(0.0, min(x + bw, b[2]) - max(x, b[0])) * max(0.0, min(y + bh, b[3]) - max(y, b[1]))
-                          for b in taken)
-            score = (covered, (x + bw / 2 - pin[0]) ** 2 + (y + bh / 2 - pin[1]) ** 2)
+            x = min(max(pin[0] + dx * (r + bw / 2) - bw / 2, edge), w - bw - edge)
+            y = min(max(pin[1] + dy * (r + bh / 2) - bh / 2, edge), h - bh - edge)
+            covered = [
+                sum(max(0.0, min(x + bw, b[2]) - max(x, b[0])) * max(0.0, min(y + bh, b[3]) - max(y, b[1]))
+                    for b in boxes) for boxes in (taken, route)]
+            score = (*covered, (x + bw / 2 - pin[0]) ** 2 + (y + bh / 2 - pin[1]) ** 2)
             if best is None or score < best[0]:
                 best = (score, (int(x), int(y)))
     return best[1]
@@ -110,7 +118,9 @@ def banner_spot(pin: Point, size: Tuple[int, int], taken: List[Box], w: int, h: 
 class PermitCallout:
     """`places`: (pin, note, card box or None) per place needing a permit; `at`: when the warning comes in."""
 
-    def __init__(self, graphics, places: List[Tuple], taken: List[Box], w: int, h: int, at: float):
+    def __init__(
+        self, graphics, places: List[Tuple], taken: List[Box], w: int, h: int, at: float, route: List[Box] = (),
+    ):
         self.graphics, self.at, self.k = graphics, at, h / 1080.0
         spot = int(tuning.PERMIT_SPOT_RADIUS_PX * self.k)
         mask = np.zeros((h, w), np.uint8)
@@ -118,16 +128,18 @@ class PermitCallout:
             cv2.circle(mask, (int(pin[0]), int(pin[1])), spot, 255, -1)
             if card is not None:
                 cv2.rectangle(mask, (int(card[0]), int(card[1])), (int(card[2]), int(card[3])), 255, -1)
-        self.banners, taken = [], list(taken)
+        edge, clear = _shadow_px(self.k), tuning.PERMIT_CLEARANCE_PX * self.k
+        taken = [(x0 - clear, y0 - clear, x1 + clear, y1 + clear) for x0, y0, x1, y1 in taken]
+        self.banners = []
         for note in dict.fromkeys(p[1] for p in places):  # one banner per distinct note, by its first place
             pin = next(p[0] for p in places if p[1] == note)
             sprite = banner_sprite(graphics, note, self.k)
             bh, bw = sprite.shape[:2]
-            x, y = banner_spot(pin, (bw, bh), taken, w, h, 24 * self.k)
-            taken.append((x, y, x + bw, y + bh))
-            self.banners.append((sprite, x, y))
-            edge = int(24 * self.k)  # the sprite's shadow margin stays dimmed
-            cv2.rectangle(mask, (x + edge, y + edge), (x + bw - edge, y + bh - edge), 255, -1)
+            seen = (bw - 2 * edge, bh - 2 * edge)  # without the shadow's margin, which may lie over anything
+            x, y = banner_spot(pin, seen, taken, route, w, h, 24 * self.k, edge)
+            taken.append((x - clear, y - clear, x + seen[0] + clear, y + seen[1] + clear))
+            self.banners.append((sprite, x - edge, y - edge))
+            cv2.rectangle(mask, (x, y), (x + seen[0], y + seen[1]), 255, -1)
         blur = 2 * int(spot * 0.6) + 1
         self.outside = (1.0 - cv2.GaussianBlur(mask, (blur, blur), 0).astype(np.float32) / 255.0)[..., None]
 

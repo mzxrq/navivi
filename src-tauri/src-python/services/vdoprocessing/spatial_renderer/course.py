@@ -895,20 +895,16 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
 
     def _course_ripples(self, scene: _Scene, timing: _Timing) -> List[Tuple[float, int, int, Tuple]]:
         """(time, x, y, color) of each ring: every stop-by and closed place as it comes up, the start as the trace
-        gets back to it, and then, while the map sits still to the end, one pin after another among the optional
-        ones and those with no attraction narration (from the permit warning on, only the places it is about)."""
+        gets back to it, and from the permit warning to the end, again and again, the places it is about."""
         starts = [ap for ap in scene.on_route if ap["index"] == 0]
         goal_at = max(timing.stats_at, timing.trace_end)
         rings = [(goal_at, ap) for ap in starts] + [(ap["course_at"], ap) for ap in scene.extras]
-        quiet = scene.extras + [ap for ap in scene.on_route if ap["data"].get("silent")]
-        permit = [ap for ap in scene.extras if ap["data"].get("permit_note")]
-        t = max([goal_at] + [ap["course_at"] for ap in scene.extras]) + 1.0
-        k = 0
-        while quiet and t + _RIPPLE_SECONDS <= timing.end_at:
-            warned = timing.permit_at is not None and t >= timing.permit_at and permit
-            pins = permit if warned else quiet
-            rings.append((t, pins[k % len(pins)]))
-            t, k = t + tuning.COURSE_QUIET_RIPPLE_STEP_SECONDS, k + 1
+        if timing.permit_at is not None:
+            permit = [ap for ap in timing.stopbys if ap["data"].get("permit_note")]
+            t = max([timing.permit_at] + [ap["course_at"] + _RIPPLE_SECONDS for ap in permit])
+            while t + _RIPPLE_SECONDS <= timing.end_at:
+                rings += [(t, ap) for ap in permit]
+                t += tuning.COURSE_PERMIT_RIPPLE_STEP_SECONDS
         out = []
         for at, ap in rings:
             _, color, _ = self._pin_label_and_color(ap, scene.total_points)
@@ -938,7 +934,8 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         cards = [box for ap in timing.stopbys + timing.closed if (box := card_box(ap))]
         pins = [(x - r, y - 2.5 * r, x + r, y + r) for x, y in map(pin, scene.on_route + scene.extras)]
         route = [(x - 6, y - 6, x + 6, y + 6) for x, y in path[::2]]  # the banner keeps off the line where it can
-        return PermitCallout(self.graphics, places, list(reserved) + cards + pins + route, w, h, timing.permit_at)
+        return PermitCallout(
+            self.graphics, places, list(reserved) + cards + pins, w, h, timing.permit_at, route)
 
     def _draw_ripple(self, frame: np.ndarray, x: int, y: int, color: Tuple, u: float) -> None:
         """One ring growing out of a pin and fading, `u` 0..1 through it."""

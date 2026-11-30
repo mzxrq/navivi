@@ -165,7 +165,7 @@ class="item" data-screen="{{ index }}" style="left:0;top:{{ index * steps[slot] 
 {% set first = (110 - (20 if kicker else 0) - 46 - (24 if subtitle else 0)) // 2 %}
 <div class="banner" style="left:0;right:0;margin:0 auto;top:10px;width:max-content;min-width:500px;max-width:{{ (width - 40)|g }}px;height:116px;box-sizing:border-box;padding:{{ first }}px 96px 0;text-align:center;border:3px solid {{ theme.edge }};border-radius:18px;background:{{ theme.panel }};overflow:hidden;color:#fff;{{ shadow }}">
   {% for side in ["left", "right"] %}
-  <svg width="74" height="110" viewBox="0 0 74 110" style="position:absolute;{{ side }}:0;top:0">{{ pattern("outro-banner-" ~ side, false, [[0, 74]], 110) }}</svg>
+  <svg width="74" height="110" viewBox="0 0 74 110" style="position:absolute;{{ side }}:0;top:0;-webkit-mask-image:linear-gradient(to {{ side }},transparent,#000)">{{ pattern("outro-banner-" ~ side, false, [[0, 74]], 110) }}</svg>
   {% endfor %}
   <div style="left:4px;top:4px;right:4px;bottom:4px;border:1px solid {{ theme.gold }};border-radius:12px"></div>
   {% if kicker %}

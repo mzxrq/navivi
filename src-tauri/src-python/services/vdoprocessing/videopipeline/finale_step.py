@@ -666,7 +666,7 @@ def _hold_frames(scene: _Scene):
             frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         if scene.hud:
             frame = cv2.cvtColor(frame_rgb, cv2.COLOR_RGB2BGR)
-            for card in scene.hud.cards.values():
+            for card in scene.hud.finished():
                 card.paste(frame, alpha=min(1.0, (i + 1) / card_fade))
             frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         if done and i + 1 >= count_frames:
