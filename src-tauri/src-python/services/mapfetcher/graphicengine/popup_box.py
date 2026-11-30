@@ -2,12 +2,14 @@
 
 import math
 import os
+from itertools import accumulate
 from typing import Any, Dict, List, Optional, Tuple
 
 import cv2
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
+from services.localization.japanese_words import phrases
 from services.localization.localization import is_japanese
 from services.mapfetcher.mapgeometry import RouteGeometryProcessor
 from services import tuning
@@ -26,6 +28,20 @@ def fill_card_shape(mask: np.ndarray, x: int, y: int, w: int, h: int) -> None:
     for cx in (x + r, x + w - 1 - r):
         for cy in (y + r, y + h - 1 - r):
             cv2.circle(mask, (cx, cy), r, 255, -1)
+
+
+def _name_breaks(text: str) -> List[int]:
+    """Where a Japanese place name may break onto two lines, two characters or more on each: the tuned points
+    (CARD_NAME_BREAK_BEFORE / _AFTER), else between its words; [] when neither is found."""
+    def fits(i: int) -> bool:
+        return len(text[:i].strip()) >= 2 and len(text[i:].strip()) >= 2
+
+    tuned = [i for i in range(1, len(text)) if fits(i) and (
+        text[i - 1] in tuning.CARD_NAME_BREAK_AFTER or text.startswith(tuning.CARD_NAME_BREAK_BEFORE, i))]
+    if tuned:
+        return tuned
+    words = accumulate(len(word) for word in phrases(text))
+    return [i for i in words if i < len(text) and fits(i)]
 
 
 class _PopupBoxMixin:
@@ -137,10 +153,9 @@ class _PopupBoxMixin:
         self, draw: ImageDraw.ImageDraw, text: str, font: Any, font_candidates: List[str], max_width: float
     ) -> Tuple[List[str], Any]:
         """Fits a popup's label caption within max_width — one line if it
-        already fits, otherwise two, split at whichever character position
-        best balances the two resulting line widths (most labels here are
-        Japanese place names/addresses with no spaces to break on, so a
-        word-boundary wrap isn't an option). Shrinks the font (down to
+        already fits, otherwise two: a Japanese name breaks at a natural point
+        (_name_breaks), other text at a space, whichever best balances the two
+        line widths. Shrinks the font (down to
         _LABEL_MIN_FONT_SIZE) only if the longer of the two lines still
         doesn't fit even after splitting. Returns (lines, font) — `font`
         may be a smaller instance than the one passed in."""
@@ -152,14 +167,15 @@ class _PopupBoxMixin:
         best_split, best_diff = 1, None
         # Text with no Japanese breaks between words ("Katsuragi Mi|kumari" read as two broken words).
         spaces = [i for i, ch in enumerate(text) if ch == " "] if not is_japanese(text) else []
-        for i in spaces or range(1, len(text)):
+        natural = _name_breaks(text) if is_japanese(text) else []
+        for i in spaces or natural or range(1, len(text)):
             diff = abs(
                 draw.textlength(text[:i], font=font) - draw.textlength(text[i:], font=font)
             )
             if best_diff is None or diff < best_diff:
                 best_diff, best_split = diff, i
         lines = [text[:best_split], text[best_split:]]
-        if spaces:
+        if spaces or natural:
             lines = [lines[0].rstrip(), lines[1].lstrip()]
 
         size = font.size

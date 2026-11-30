@@ -62,20 +62,17 @@ def _renderer():
     return renderer
 
 
-def test_the_still_map_keeps_ringing_optional_and_silent_pins_then_the_permit_place():
+def test_only_the_permit_place_keeps_ringing_from_its_warning_on():
     start = _stop(0, 0.0)
-    silent = _stop(2, 600.0, silent=True)
-    spoken = _stop(1, 300.0)
     spot = dict(_stop(4, 0.0, is_stopby=True), course_at=40.0)
     permit = dict(_stop(5, 0.0, is_stopby=True, permit_note="Get a permit"), course_at=41.0)
-    scene = _Scene([start, spoken, silent], [spot, permit], [], {}, set(), {}, {}, 6, 30, None)
+    scene = _Scene([start, _stop(1, 300.0)], [spot, permit], [], {}, set(), {}, {}, 6, 30, None)
     timing = _timing({"extras": 40.0, "permit": 50.0}, [spot, permit])
     rings = _renderer()._course_ripples(scene, timing)
-    quiet = [(at, x) for at, x, _y, _c in rings if at > 42.0]
-    assert quiet[-1][0] > timing.end_at - 2.0  # ringing to the end
-    assert max(b[0] - a[0] for a, b in zip(quiet, quiet[1:])) < 1.0
-    assert {x for at, x in quiet if at < 50.0} == {200, 400, 500}  # not the stop with narration
-    assert {x for at, x in quiet if at >= 50.0} == {500}
+    later = [(at, x) for at, x, _y, _c in rings if at > 42.0]
+    assert {x for _at, x in later} == {500} and later[0][0] == 50.0
+    assert later[-1][0] > timing.end_at - 3.0
+    assert all(b[0] - a[0] == pytest.approx(tuning.COURSE_PERMIT_RIPPLE_STEP_SECONDS) for a, b in zip(later, later[1:]))
 
 
 def test_the_permit_warning_dims_all_but_its_place_and_draws_the_badge():
@@ -89,6 +86,16 @@ def test_the_permit_warning_dims_all_but_its_place_and_draws_the_badge():
     sh, sw = sprite.shape[:2]
     assert 0 <= x <= W - sw and 0 <= y <= H - sh
     assert np.abs(out[y:y + sh, x:x + sw].astype(int) - 200).max() > 100
+
+
+def test_the_banner_keeps_its_distance_from_a_card_even_where_the_route_is_in_the_way():
+    pin, card = (400.0, 300.0), (420, 180, 520, 300)
+    route = [(x - 6, y - 6, x + 6, y + 6) for x in range(0, W, 12) for y in (380, 440, 120)]
+    callout = PermitCallout(GraphicsEngine(), [(pin, "同意書が必要", card)], [card], W, H, 10.0, route)
+    sprite, x, y = callout.banners[0]
+    edge, clear = int(24 * H / 1080), tuning.PERMIT_CLEARANCE_PX * H / 1080
+    x0, y0, x1, y1 = x + edge, y + edge, x + sprite.shape[1] - edge, y + sprite.shape[0] - edge
+    assert x0 >= card[2] + clear - 1 or x1 <= card[0] - clear + 1 or y0 >= card[3] + clear - 1 or y1 <= card[1] - clear + 1
 
 
 def test_a_legs_rings_show_on_their_frames_only():

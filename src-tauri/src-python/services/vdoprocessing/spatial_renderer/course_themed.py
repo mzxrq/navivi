@@ -40,6 +40,24 @@ class _Placed(NamedTuple):
             _blend_card(frame, self.picture[top:bottom, left:right], x + left, y + top, alpha)
 
 
+def _track_rows(todo: np.ndarray, done: np.ndarray, middle: float) -> np.ndarray:
+    """Per picture column, the row of the strip's route: where the two pictures differ, `middle` interpolated over
+    the columns where they don't (dashes, the chips over it)."""
+    differs = np.abs(todo.astype(np.int16) - done.astype(np.int16)).max(axis=2) > 24
+    found = np.flatnonzero(differs.any(axis=0))
+    if not len(found):
+        return np.full(todo.shape[1], middle)
+    rows = [np.flatnonzero(differs[:, x]).mean() for x in found]
+    return np.interp(np.arange(todo.shape[1]), found, rows)
+
+
+def _with_columns(base: _Placed, other: _Placed, c0: int, c1: int) -> _Placed:
+    """`base` with picture columns c0..c1 taken from `other`."""
+    picture = base.picture.copy()
+    picture[:, c0:c1] = other.picture[:, c0:c1]
+    return base._replace(picture=picture)
+
+
 def _overlaps(a: Box, b: Box, gap: float) -> bool:
     return a[0] < b[2] + gap and b[0] < a[2] + gap and a[1] < b[3] and b[1] < a[3]
 
@@ -126,7 +144,8 @@ class ThemedPanels:
             room = max(strip.box[2] - (reach[2] + gap), (reach[0] - gap) - strip.box[0])
             factor = max(_MIN_STRIP_SCALE, min(1.0, room / (strip.box[2] - strip.box[0])))
             card, entry = wanted["strip"]
-            self.cards.update(_render({"strip": (card, entry._replace(scale=entry.scale * factor))}, w, h, unit))
+            wanted["strip"] = card, entry._replace(scale=entry.scale * factor)
+            self.cards.update(_render({"strip": wanted["strip"]}, w, h, unit))
 
         self.line = None
         if "strip" in self.cards:
@@ -136,9 +155,29 @@ class ThemedPanels:
                 self.spans = model.strip_spans(self.segments, self.line[0], self.line[1])
             else:
                 logger.warning("The strip style's data-line is not \"x0 x1 y\": no progress is drawn on it.")
+        # The strip with its route travelled, shown up to the traveller, and the route's row in it. bare: per
+        # segment with a picture of its own (a ferry), both strips without it, for while the traveller is there.
+        self.done: Optional[_Placed] = None
+        self.bare: Dict[int, Tuple[_Placed, _Placed]] = {}
+        if self.line and "data-walked" in wanted["strip"][0].html:
+            entry = wanted["strip"][1]
+            kinds = {"done": {"walked": True}, "plain": {"bare": True}, "passed": {"walked": True, "bare": True}}
+            drawn = _render({name: (cards.strip_card(theme, self.segments, start, end, style=entry.style, **kind), entry)
+                             for name, kind in kinds.items()}, w, h, unit)
+            self.done, strip = drawn["done"], self.cards["strip"]
+            for n, (segment, span) in enumerate(zip(self.segments, self.spans)):
+                if segment.mode != "walking":
+                    c0, c1 = (int(round((render.PAD + x) * strip.scale)) for x in span)
+                    self.bare[n] = (_with_columns(strip, drawn["plain"], c0, c1),
+                                    _with_columns(self.done, drawn["passed"], c0, c1))
+            self.track = _track_rows(strip.picture, self.done.picture, (render.PAD + self.line[2]) * strip.scale)
         # Badges and photo cards are laid out clear of wherever the cards ended up.
         self.reserved: List[Box] = [tuple(float(v) for v in c.box) for c in self.cards.values()]
         self.reserved += [tuple(float(v) for v in b) for b in banners]
+
+    def finished(self) -> List[_Placed]:
+        """Every card as it stands with the whole route behind (the finale's): the strip travelled to its end."""
+        return [self.done if name == "strip" and self.done else card for name, card in self.cards.items()]
 
     @contextmanager
     def banners(self):
@@ -164,8 +203,13 @@ class ThemedPanels:
             u = u * u * (3 - 2 * u)
             self.cards["modes"].paste(frame, alpha=u, dy=-(1 - u) * _SLIDE_PX * self.unit)
         if "strip" in self.cards:
-            self.cards["strip"].paste(frame)
-            self._progress(frame, i, dist, mode, arrived=t >= timing.trace_end)
+            todo, done, arrived = self.cards["strip"], self.done, t >= timing.trace_end
+            on = next((n for n, s in enumerate(self.segments) if dist <= s.end), None)
+            # The traveller's own ferry stands in for the strip's: two of them overlapped as it went by.
+            if on in self.bare and not arrived and mode and model.normalize_mode(mode) == self.segments[on].mode:
+                todo, done = self.bare[on]
+            todo.paste(frame)
+            self._progress(frame, i, dist, mode, arrived, done)
         if self.show_notices:
             with self.banners():
                 for at, kind, offset in ((timing.extras_at if timing.stopbys else None, "stopby", 0),
@@ -177,9 +221,11 @@ class ThemedPanels:
                             y_offset=self.notice_dy)
         return frame
 
-    def _progress(self, frame: np.ndarray, i: int, dist: float, mode: Optional[str], arrived: bool) -> None:
-        """A see-through band over the part of the strip already travelled, and the traveller at its head
-        until it has arrived (it would hide the E)."""
+    def _progress(
+        self, frame: np.ndarray, i: int, dist: float, mode: Optional[str], arrived: bool, done: Optional[_Placed],
+    ) -> None:
+        """The part of the strip already travelled, in its walked picture along the route's own shape (a style
+        without one: a see-through band), and the traveller at its head until it has arrived (it would hide the E)."""
         if self.line is None or mode is None:
             return
         strip, (x0, _, line_y) = self.cards["strip"], self.line
@@ -189,7 +235,19 @@ class ThemedPanels:
         y = int(round(strip.box[1] + line_y * k))
         half = max(2, int(round(5 * k)))
         band = frame[max(0, y - half):y + half, start:max(start, end)]
-        if band.size:
+        if done is not None:
+            pad = render.PAD * k
+            left, top = int(round(strip.box[0] - pad)), int(round(strip.box[1] - pad))
+            c0, c1 = max(0, start - left), max(0, end - left)
+            r0, r1 = int(pad) + 1, int(pad + strip.box[3] - strip.box[1])  # inside the card, not its shadow
+            part = done.picture[r0:r1, c0:c1]
+            x, y0 = left + c0, top + r0
+            part = part[:max(0, frame.shape[0] - y0), :max(0, frame.shape[1] - x)]
+            if part.size and x >= 0 and y0 >= 0:
+                _blend_card(frame, part, x, y0, 1.0)
+            if len(self.track):
+                y = top + int(round(self.track[min(c1, len(self.track) - 1)]))
+        elif band.size:
             colour = np.array([int(self.theme["accent"][j:j + 2], 16) for j in (5, 3, 1)], dtype=np.float32)
             band[:] = np.clip(band * 0.55 + colour * 0.45, 0, 255).astype(np.uint8)
         icon = None if arrived else self.graphics.transport_icon_sprite(i, 0.0, mode, max(4, int(round(30 * k))))

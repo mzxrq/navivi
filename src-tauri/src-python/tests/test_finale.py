@@ -1,6 +1,5 @@
 import math
 from pathlib import Path
-from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import numpy as np
@@ -422,18 +421,22 @@ def test_the_finale_builds_the_overview_hud_from_the_route(tmp_path: Path, monke
 
 
 def test_the_finales_hold_shows_the_hud_over_the_map():
-    from services.vdoprocessing.spatial_renderer.course_themed import _Placed
+    from services.vdoprocessing.spatial_renderer.course_themed import ThemedPanels, _Placed
     from services.vdoprocessing.videopipeline import finale_step
 
     red = np.zeros((40, 60, 4), np.uint8)
     red[..., 2], red[..., 3] = 255, 255  # BGRA
-    panels = SimpleNamespace(cards={"title": _Placed(red, (100.0, 100.0, 160.0, 140.0), 0.0)})
+    green = np.zeros((40, 60, 4), np.uint8)
+    green[..., 1], green[..., 3] = 255, 255
+    panels = ThemedPanels.__new__(ThemedPanels)
+    panels.cards = {"title": _Placed(red, (100.0, 100.0, 160.0, 140.0), 0.0),
+                    "strip": _Placed(red, (200.0, 100.0, 260.0, 140.0), 0.0)}
+    panels.done = _Placed(green, (200.0, 100.0, 260.0, 140.0), 0.0)  # the strip travelled to its end
     maps = [Image.new("RGB", (320, 180))]
     scene = finale_step._Scene(10, (320, 180), maps[0], None, None, maps, [(None, None)], 0.0, 0.0, [], 1.0, 64, 36,
                                hud=panels)
-    panels.cards["title"] = _Placed(red, (100.0, 100.0, 160.0, 140.0), 0.0)
     last = list(finale_step._hold_frames(scene))[-1]
-    assert tuple(last[120, 130]) == (255, 0, 0)
+    assert tuple(last[120, 130]) == (255, 0, 0) and tuple(last[120, 230]) == (0, 255, 0)
 
 
 @pytest.mark.parametrize("stopbys, closed, glyphs", [

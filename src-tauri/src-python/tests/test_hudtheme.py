@@ -438,3 +438,29 @@ def test_the_cards_that_wrap_a_long_name_mark_where_it_may_break():
     for card in (title, next_stop, cards.strip_card(theme, segments, name, name)):
         assert "金剛<wbr>葛城<wbr>山頂<wbr>展望台" in card.html
     assert "card grow" in title.html and "card grow" in next_stop.html  # they get bigger, not smaller type
+
+
+def test_a_short_last_stretch_with_a_stop_keeps_room_beside_the_end():
+    cum, modes = _path(("walking", 3), ("ferry", 8), ("walking", 6), ("ferry", 8), ("walking", 0.8))
+    stops = [(0.0, "S", "a"), (2.0, "1", "b"), (15.0, "2", "c"), (25.2, "3", "d"), (25.8, "E", "a")]
+    segments = model.route_segments(cum, modes, stops)
+
+    spans = model.strip_spans(segments, 0.0, 1.0)
+
+    assert spans[-1][1] - spans[-1][0] >= 0.22 - 1e-9 and spans[-1][1] == 1.0
+    assert all(a[1] == pytest.approx(b[0]) and a[1] > a[0] for a, b in zip(spans, spans[1:]))
+
+
+def test_the_traveller_follows_the_strips_route_where_the_two_pictures_differ():
+    import numpy as np
+
+    from services.vdoprocessing.spatial_renderer.course_themed import _track_rows
+
+    todo = np.zeros((40, 30, 4), np.uint8)
+    done = todo.copy()
+    done[30, 5], done[10, 25] = 255, 255
+
+    rows = _track_rows(todo, done, 20.0)
+
+    assert rows[5] == 30 and rows[15] == pytest.approx(20.0) and rows[25] == 10
+    assert (_track_rows(todo, todo, 20.0) == 20.0).all()

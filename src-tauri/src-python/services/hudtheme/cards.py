@@ -87,13 +87,15 @@ def mode_bar(theme: Dict, modes: Sequence[Tuple[str, float, float]], labels: Dic
 
 
 def strip_card(theme: Dict, segments: Sequence[model.Segment], start: str, end: str,
-               style: str = styles.DEFAULT) -> Card:
+               style: str = styles.DEFAULT, walked: bool = False, bare: bool = False) -> Card:
     """The whole route as a schematic. The progress along it is drawn over this picture, frame by frame (see
-    model.strip_x). Each segment's `start` and `end` are its share (0..1) of the strip's line."""
+    model.strip_x). Each segment's `start` and `end` are its share (0..1) of the strip's line. `walked`: the picture
+    with the route travelled, for a style with data-walked; `bare`: without its ferry (etc.) pictures."""
     spans = model.strip_spans(segments, 0.0, 1.0)
     found = [{"mode": s.mode, "color": _mode_color(theme, s.mode), "glyphs": s.glyphs, "place": s.place,
               "start": left, "end": right} for s, (left, right) in zip(segments, spans)]
-    return _card("strip", style, theme, 447, 76, segments=found, start=str(start or ""), end=str(end or ""))
+    return _card("strip", style, theme, 447, 76, segments=found, start=str(start or ""), end=str(end or ""),
+                 walked=walked, bare=bare)
 
 
 def ferry_card(theme: Dict, style: str = styles.DEFAULT) -> Card:
