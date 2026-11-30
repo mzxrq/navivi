@@ -500,7 +500,14 @@ class _PopupBoxMixin:
             away = math.hypot(point_x - cx, point_y - cy)
             reach = (r - 2) / away if away > r else 0.0
             end = (int(round(cx + (point_x - cx) * reach)), int(round(cy + (point_y - cy) * reach)))
-            cv2.line(working_frame, (point_x, point_y), end, line_color, line_width, cv2.LINE_AA)
+            length = math.hypot(end[0] - point_x, end[1] - point_y)
+            dash = 3 * line_width if popup_info.get("leader_dashed") else max(length, 1)
+            for at in np.arange(0, max(length, 1), dash * 2):  # the round ends eat into the gap
+                a, b = (
+                    (int(round(point_x + (end[0] - point_x) * s)), int(round(point_y + (end[1] - point_y) * s)))
+                    for s in (at / max(length, 1), min(1.0, (at + dash) / max(length, 1)))
+                )
+                cv2.line(working_frame, a, b, line_color, line_width, cv2.LINE_AA)
         elif via is not None:
             via_x, via_y = int(via[0]), int(via[1])
             anchor_x = min(max(via_x, box_x), box_x + total_w)

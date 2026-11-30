@@ -236,11 +236,28 @@ def _piece_glide(start, fit, frames: int) -> list:
     return [tuple(a + (b - a) * t for a, b in zip(start, end)) for t in steps]
 
 
+_PILL_PX = 34  # how tall a place name pill is drawn
+
+
 def _prior_trail_opacity(frame: int, frames: int) -> float:
     """How visible the leg before's line is on glide frame `frame` (0-based) of `frames`: whole while the camera
     sets off, then fading out over the glide's last LEG_PRIOR_TRAIL_FADE_SHARE, gone on its last frame."""
     left = 1.0 - (frame + 1) / max(1, frames)
     return min(1.0, max(0.0, left / tuning.LEG_PRIOR_TRAIL_FADE_SHARE))
+
+
+def _pill_opacity(pill, other, view, output_size) -> float:
+    """How visible `pill` may be beside `other` (each a _label_pill_layer data entry) under camera `view`
+    (lon, lat, zoom, pitch): gone where their boxes touch, whole from 4 px apart (placed pills keep 6)."""
+    boxes = []
+    for entry in (pill, other):
+        x, y = _project_lonlat_to_px(
+            entry["lon"], entry["lat"], view[0], view[1], view[2], output_size, pitch=view[3])
+        w = entry["icon"]["width"] * _PILL_PX / entry["icon"]["height"]
+        x, y = x + entry["offset"][0], y + entry["offset"][1]
+        boxes.append((x - w / 2, y - _PILL_PX / 2, x + w / 2, y + _PILL_PX / 2))
+    (ax0, ay0, ax1, ay1), (bx0, by0, bx1, by1) = boxes
+    return min(1.0, max(0.0, max(bx0 - ax1, ax0 - bx1, by0 - ay1, ay0 - by1) / 4))
 
 
 def _opening_marker_px(start_lonlat, opening_view: Optional[Dict], output_size):
@@ -779,14 +796,13 @@ def render_residential_leg_pydeck(
     # entry is the waypoint this pin marks (the chain is omitted on a leg
     # that has no names at all, in which case the pin just goes unlabelled).
     start_label = (route_chain[0] if route_chain else "") or ""
-    base_layers.extend(
-        _label_pill_layer(
-            [{"lon": start_lon, "lat": start_lat, "text": start_label}],
-            "leg-start-label",
-            size_px=34,
-            pixel_offset_y=8, avoid=route_pts, clear_above=64, clear_side=26, mpp=label_mpp, space=label_space,
-        )
+    start_names = _label_pill_layer(
+        [{"lon": start_lon, "lat": start_lat, "text": start_label}],
+        "leg-start-label",
+        size_px=34,
+        pixel_offset_y=8, avoid=route_pts, clear_above=64, clear_side=26, mpp=label_mpp, space=label_space,
     )
+    base_layers.extend(start_names)
     # Destination pin + name pill, shown for the whole leg (stop-by-cut
     # pieces included) so the viewer sees where the route is headed.
     dest_lat, dest_lon = df_raw.iloc[-1]["lat"], df_raw.iloc[-1]["lon"]
@@ -805,14 +821,13 @@ def render_residential_leg_pydeck(
                 get_size=60, size_units="'pixels'", size_scale=1, pickable=False,
             )
         )
-    base_layers.extend(
-        _label_pill_layer(
-            [{"lon": dest_lon, "lat": dest_lat, "text": dest_label or ""}],
-            "leg-dest-label",
-            size_px=34,
-            pixel_offset_y=8, avoid=route_pts, clear_above=64, clear_side=26, mpp=label_mpp, space=label_space,
-        )
+    dest_names = _label_pill_layer(
+        [{"lon": dest_lon, "lat": dest_lat, "text": dest_label or ""}],
+        "leg-dest-label",
+        size_px=34,
+        pixel_offset_y=8, avoid=route_pts, clear_above=64, clear_side=26, mpp=label_mpp, space=label_space,
     )
+    base_layers.extend(dest_names)
     if prior_trail and prior_label:  # placed last, so it never moves this leg's own names
         base_layers.extend(
             _label_pill_layer(
@@ -869,6 +884,7 @@ def render_residential_leg_pydeck(
             hold_end_card=hold_end_card, progress=progress, chain_badges=chain_badges, stopby_chain=stopby_chain,
             piece_start_cues=piece_start_cues, dest_popup_narration_seconds=dest_popup_narration_seconds,
             themed=themed, ripple_dest=ripple_dest,
+            name_pills=(start_names[0].data[0], dest_names[0].data[0]) if start_names and dest_names else None,
         ))
 
     logger.info(f"Residential leg rendered ({mode}): {produced_paths}")
@@ -903,6 +919,7 @@ async def _record_leg(
     dest_popup_narration_seconds: Optional[float] = None,
     themed: Optional[ThemedLegHud] = None,
     ripple_dest: bool = False,
+    name_pills: Optional[Tuple[Dict, Dict]] = None,
 ):
     """`wait_spots`: [(walk seconds, card, hold seconds)] for {view wait} street views (see _wait_view_plan).
     `hold_end_card`: the arrival photo card (pip) stays up at the end instead of fading: the next leg slides on with it
@@ -1732,6 +1749,12 @@ async def _record_leg(
                     from_view = opening_view or {
                         "lon": first_row["lon"], "lat": first_row["lat"], "zoom": topdown_zoom, "pitch": 0.0,
                     }
+                    def _departure_name_opacity(lon, lat, zoom, pitch) -> float:
+                        # Zoomed out, its pill would sit on the destination's (placed for the walk's own view).
+                        return _pill_opacity(*name_pills, (lon, lat, zoom, pitch), output_size) if name_pills else 1.0
+
+                    warm_opacity = _departure_name_opacity(
+                        from_view["lon"], from_view["lat"], from_view["zoom"], from_view["pitch"])
                     warm_js = f"""
                     if (window.deckgl) {{
                         window.deckgl.setProps({{
@@ -1739,7 +1762,9 @@ async def _record_leg(
                                 longitude: {from_view["lon"]}, latitude: {from_view["lat"]},
                                 zoom: {from_view["zoom"]}, pitch: {from_view["pitch"]}, bearing: 0,
                                 transitionDuration: 0
-                            }}
+                            }},
+                            layers: (window.deckgl.props.layers || []).map(
+                                l => l.id === 'leg-start-label' ? l.clone({{opacity: {warm_opacity}}}) : l)
                         }});
                     }}
                     """
@@ -1855,7 +1880,8 @@ async def _record_leg(
                             // pills above THOSE -- otherwise whichever line/dot
                             // layer happens to be re-appended after them each
                             // frame would paint straight over them.
-                            const fade = l => l.id.startsWith('prior-trail') ? l.clone({{opacity: {_prior_trail_opacity(i, intro_frames)}}}) : l;
+                            const fade = l => l.id.startsWith('prior-trail') ? l.clone({{opacity: {_prior_trail_opacity(i, intro_frames)}}})
+                                : l.id === 'leg-start-label' ? l.clone({{opacity: {_departure_name_opacity(lon, lat, zoom, pitch)}}}) : l;
                             const labelLayers = currentLayers.filter(l => l.id.includes('label')).map(fade);
                             const pinLayers = currentLayers.filter(l => !l.id.includes('label') && (l.id.includes('pin') || l.id.includes('dots'))).map(fade);
                             const staticLayers = currentLayers.filter(l => !['walker-trail', 'walker-dot', 'walker-halo'].includes(l.id) && !l.id.includes('label') && !l.id.includes('pin') && !l.id.includes('dots'))
