@@ -135,8 +135,15 @@ export const trimmedLength = (s: Segment) => Math.max(MIN_SEGMENT, s.trimOut - s
 
 export const isUnlinked = (s: Segment) => !!s.audio && s.audioStart !== undefined;
 
+// Same as Python's tuning.AUDIO_END_HOLD_SECONDS: without it the next clip's voice starts as this one ends.
+const AUDIO_END_HOLD = 0.5;
+
 export const segmentLength = (s: Segment) =>
-  Math.max(trimmedLength(s), s.audio && !isUnlinked(s) ? s.audioOffset + (s.audioDuration ?? 0) : 0, s.heldLength ?? 0);
+  Math.max(
+    trimmedLength(s),
+    s.audio && !isUnlinked(s) ? s.audioOffset + (s.audioDuration ?? 0) + AUDIO_END_HOLD : 0,
+    s.heldLength ?? 0,
+  );
 
 export interface PlacedSegment {
   seg: Segment;
