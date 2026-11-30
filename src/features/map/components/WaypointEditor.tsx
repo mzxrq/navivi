@@ -595,6 +595,21 @@ export function WaypointEditor({
           </div>
         </div>
 
+        {!isCollapsed && isStopBy && !isClosed && !isStreetView && (
+          <label className="flex items-center gap-2 px-4 h-10 border-b border-zinc-100 dark:border-white/5 shrink-0 text-[11px] text-zinc-600 dark:text-zinc-400">
+            <span className="shrink-0">
+              <Trans>Permit note</Trans>
+            </span>
+            <input
+              type="text"
+              value={wp.permitNote ?? ""}
+              onChange={(e) => updateWaypoint(wp.id, { permitNote: e.target.value || undefined })}
+              placeholder={t`Only if a permit is needed: what to get, and where`}
+              className="flex-1 min-w-0 h-7 px-2 rounded-md bg-zinc-100 dark:bg-white/5 text-[13px] text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-navi/30"
+            />
+          </label>
+        )}
+
         {!isCollapsed && (
           <div className="flex-1 min-h-0 flex">
             <div className="flex-1 min-w-0 flex flex-col">

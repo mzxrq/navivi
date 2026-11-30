@@ -312,6 +312,8 @@ Decided: all three styles use the 3D map, viewed straight down (see 8.0). The ex
 
 ### 8.9 Rule: zoom in on clustered pins during the trace (3D)
 
+**Off by default (2026-11-30):** each storyboard file has `"cluster_zoom": false`; set it to `true` for the rules below to apply to that style.
+
 Rule: when several pins sit in the same place (a cluster), the 3D camera zooms in on that place while the trace passes it, the way an interactive map zooms when you fly to a spot. When the trace leaves the cluster, the camera eases back out.
 
 - **Trigger:** two or more stops (numbered or stop-bys) whose screen distance is inside one pin's width at the current zoom. The same rule as the 2D "zooms into groups of 3+ close stops" (section 4.3, step 4), but measured in the 3D view and applied to any count from 2 up. Threshold is a constant in `tuning.py`, not hard-coded.

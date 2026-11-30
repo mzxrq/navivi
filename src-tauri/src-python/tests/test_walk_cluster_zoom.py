@@ -1,5 +1,6 @@
 """Walk the route and Route map zoom in on a cluster of stops as the walker passes it (OVERVIEW_RULES 8.9, 8.18).
 CPU only: no bounding box is captured, so the map is cropped."""
+from dataclasses import replace
 from types import SimpleNamespace
 
 import cv2
@@ -8,7 +9,8 @@ import pytest
 
 from services import tuning
 from services.mapfetcher.graphicengine import GraphicsEngine
-from services.vdoprocessing.spatial_renderer import SpatialRenderer
+from services.vdoprocessing import storyboard
+from services.vdoprocessing.spatial_renderer import SpatialRenderer, overview
 from services.vdoprocessing.spatial_renderer.cluster_zoom import WalkCamera
 
 W, H = 1280, 720
@@ -50,7 +52,7 @@ def test_a_released_walk_camera_returns_to_the_whole_map():
     assert 1.0 < levels[0] < 2.0 and levels[-1] == 1.0 and camera.k == 0
 
 
-def _render(style, xs, tmp_path, monkeypatch, bounding_box=None):
+def _render(style, xs, tmp_path, monkeypatch, bounding_box=None, zoom=True):
     """A tiny finished video over a straight route through stops at `xs`: (the renderer, each camera step)."""
     background, photo = tmp_path / "background.png", tmp_path / "photo.png"
     cv2.imwrite(str(background), np.full((H, W, 3), 200, np.uint8))
@@ -67,6 +69,9 @@ def _render(style, xs, tmp_path, monkeypatch, bounding_box=None):
         return now
 
     monkeypatch.setattr(WalkCamera, "step", spy)
+    if zoom:  # off in the storyboard files
+        monkeypatch.setattr(overview, "storyboard_for",
+                            lambda config: replace(storyboard.for_config(config), cluster_zoom=True))
     config = {"overview_style": style, "duration": 6.0, "enable_ending_highlight": False, "pause": 0.5,
               "summary_hold": 0.5}
     renderer = SpatialRenderer(config, GraphicsEngine(), tmp_path / "out")
@@ -95,6 +100,12 @@ def test_a_walk_overview_zooms_over_a_cluster_of_three_and_of_two_and_ends_whole
     assert len(runs) == 2 and all(max(run) == pytest.approx(FULL) for run in runs)
     assert levels[-1] is None and steps[-1][0].k == 0
     assert renderer._walk_zoom is None  # the recap and ending are never zoomed
+
+
+@pytest.mark.parametrize("style", ["walk", "map"])
+def test_a_walk_overview_does_not_zoom_unless_its_storyboard_says_so(style, tmp_path, monkeypatch):
+    _, steps = _render(style, [60, 330, 355, 380, 1220], tmp_path, monkeypatch, zoom=False)
+    assert steps == []
 
 
 @pytest.mark.parametrize("style", ["walk", "map"])

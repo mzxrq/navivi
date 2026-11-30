@@ -61,6 +61,7 @@
     "places_value_one": "{count} place",
     "longest": "Longest leg"
   },
+  "permit_notice_title": "Permit required",
   "stopby_notice_title": "Optional extras",
   "stopby_notice_body": "These are extra sights near the route.\nStop by if you have time and energy.",
   "closed_notice_title": "Closed",

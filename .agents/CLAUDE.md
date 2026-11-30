@@ -185,9 +185,17 @@ tidied the first time they are opened (Rust `tidy_project_folder`), and Python r
   resampled every 6 px (a ferry leg's raw points are only its ends). The course map is fetched
   `tuning.COURSE_OPEN_ZOOM` wider (`overview_framing._widen`) and the video eases out to it (`course._open_zoom`). After the trace,
   stop-bys and closed places come up one by one across their sentence (`_set_reveal_times`, with a ring `_draw_ripple`),
-  and the walked stops' cards fade to `_BADGE_DIM`.
+  and the walked stops' cards fade away entirely (`_BADGE_DIM` 0, the user's choice 2026-11-30).
+  To the end of the map: `{distance}` said before `{end}` makes the trace wait at the last stop and run the last leg at
+  `{end}` (`course.hold_for_goal`); once still, pins ring in turn (optional and no-attraction-narration ones); a stop-by
+  with a `permitNote` (stop editor) is amber and at `{permit}` (else just after the pins) `spatial_renderer/permit.py`
+  dims the rest and shows the note in a banner styled like the stop-by notices (no connecting line: the user can't
+  control what it would link). Walking legs send the
+  same rings from a `quiet` landmark or quiet destination (`pydeckrecorder/ripple.py`, drawn on the captured frames).
+  The intro dissolves into the overview (0.3 s, `timeline_step._apply_fades`).
   The GL ending stays a hard cut (a crossfade was tried 2026-11-21; the user preferred the cut).
-  Camera moves are real map zooms, in every style (`spatial_renderer/cluster_zoom.py`, 8.9): a cluster is the
+  Cluster zoom is off unless a style's storyboard file says `"cluster_zoom": true` (all three say false since
+  2026-11-30, the user's choice). When on, camera moves are real map zooms (`spatial_renderer/cluster_zoom.py`, 8.9): a cluster is the
   storyboard's `cluster_min_stops` (2) or more stops in route order, each within one pin width
   (`CLUSTER_PIN_WIDTH_RADII` marker radii) of the next on screen (`cluster_views`; true positions, not decluttered
   pins). The course times it by its trace (`course.zoom_view(t)`: the opening ease-out, then `dense_zooms`, held until

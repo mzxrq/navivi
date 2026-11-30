@@ -78,7 +78,7 @@ def _output_is_valid(path, min_bytes: int = 1024) -> bool:
 # stops are plain colour dots; v56: top HUD panels 1.5x bigger; v55: the recap sits on a plain plate and arranges its
 # badges on one lattice in walked order (see CLAUDE.md "overview recap's pill badges"); v54: a return stop takes no
 # number of its own. Older history: git log.
-OVERVIEW_RENDER_VERSION = 84  # v84: free card layout; v83: 3D map background, cluster zoom in every style
+OVERVIEW_RENDER_VERSION = 85  # v85: course goal hold, quiet rings, permit; v84: free card layout; v83: 3D map background, cluster zoom in every style
 # The overview is reused unless one of these changed (or the file is missing).
 # route_waypoints, not the drawn line: see services/vdoprocessing/route_inputs.py.
 # The narration timings too: the walk stops at the voice's cues, so new cue seconds need a new video.
@@ -1014,7 +1014,9 @@ class _OverviewRenderMixin:
     ) -> Optional[WalkCamera]:
         """The camera that zooms in on the clusters of stops the walker passes, or None when there are none."""
         cum = walk.scale.cum_smooth_dist
-        if cum is None:  # shortcut: no travel modes, no distances along the path, no zoom; the pipeline always has them
+        board = storyboard_for(self.config)
+        # shortcut: no travel modes, no distances along the path, no zoom; the pipeline always has them
+        if not board.cluster_zoom or cum is None:
             return None
         within = pin_width(self.graphics)
         stops = []
@@ -1029,7 +1031,7 @@ class _OverviewRenderMixin:
         gl = job.bounding_box is not None and bool(
             resolve_mapbox_token((self._get_job_config() or {}).get("settings")))
         clusters = cluster_views(
-            stops, walk.arr, cum, job.w, job.h, within, storyboard_for(self.config).cluster_min_stops,
+            stops, walk.arr, cum, job.w, job.h, within, board.cluster_min_stops,
             tuning.COURSE_DENSE_ZOOM_MAX_GL if gl else tuning.COURSE_DENSE_ZOOM_MAX)
         if not clusters:
             return None

@@ -584,6 +584,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
           connectToRoute: wp.connectToRoute || false,
           isStreetView: wp.isStreetView || undefined,
           inaccessible: wp.inaccessible || undefined,
+          permitNote: wp.permitNote || undefined,
           skipAssetGeneration: wp.skipAssetGeneration ?? undefined,
           lockNarrationAudio: wp.lockNarrationAudio ?? undefined,
           pauseAtWaypoint: wp.pauseAtWaypoint ?? undefined,

@@ -51,6 +51,7 @@ from .pin_icons import (
     _DEST_PIN_URL, _START_PIN_URL, _TEARDROP_PIN_H, _TEARDROP_PIN_W, LabelSpace, _label_pill_layer, _landmark_layers,
     _leg_pin_url,
 )
+from .ripple import Ring, ripple_frame
 from .stopby_pause import _FRAME_SHOT, _play_stopby_photo_pause, screen_props
 from .themed_leg import ThemedLegHud
 
@@ -401,6 +402,7 @@ def render_residential_leg_pydeck(
     prior_pin: Optional[Dict] = None,
     prior_label: str = "",
     prior_line: bool = True,
+    ripple_dest: bool = False,
 ) -> List[str]:
     """Renders one leg as a straight-down, locked-camera video with a live
     turn-by-turn HUD (destination banner + time/distance card) -- the
@@ -866,7 +868,7 @@ def render_residential_leg_pydeck(
             opening_view=opening_view, end_view_path=end_view_path, wait_spots=wait_spots, prior_trail=prior_trail,
             hold_end_card=hold_end_card, progress=progress, chain_badges=chain_badges, stopby_chain=stopby_chain,
             piece_start_cues=piece_start_cues, dest_popup_narration_seconds=dest_popup_narration_seconds,
-            themed=themed,
+            themed=themed, ripple_dest=ripple_dest,
         ))
 
     logger.info(f"Residential leg rendered ({mode}): {produced_paths}")
@@ -900,6 +902,7 @@ async def _record_leg(
     piece_start_cues: Optional[List[Optional[float]]] = None,
     dest_popup_narration_seconds: Optional[float] = None,
     themed: Optional[ThemedLegHud] = None,
+    ripple_dest: bool = False,
 ):
     """`wait_spots`: [(walk seconds, card, hold seconds)] for {view wait} street views (see _wait_view_plan).
     `hold_end_card`: the arrival photo card (pip) stays up at the end instead of fading: the next leg slides on with it
@@ -913,7 +916,18 @@ async def _record_leg(
     # A leg normally writes into ONE output file; a stop-by's photo pause can cut it into more (frame_sink.py).
     sink = await FrameSink.open(output_path, fps)
     proc_ref, produced_paths, frame_state = sink.proc_ref, sink.produced_paths, sink.frame_state
-    _write_frame, _finalize_clip, _cut_to_new_clip = sink.write, sink.finalize, sink.cut
+    _finalize_clip, _cut_to_new_clip = sink.finalize, sink.cut
+    rings: List[Ring] = []
+
+    async def _write_frame(frame: bytes):
+        await sink.write(ripple_frame(frame, rings, frame_state["count"], fps))
+        frame_state["last"] = frame  # a held frame is repeated without its rings baked in
+
+    def _ring(lon, lat, closed: bool = False, view=None) -> None:
+        """Rings go out from this place, starting on the next frame."""
+        x, y = _project_lonlat_to_px(
+            lon, lat, *(view or (locked_lon, locked_lat, locked_zoom)), output_size, pitch=follow_pitch)
+        rings.append((frame_state["count"], x, y, tuning.CLOSED_PIN_COLOR if closed else (51, 51, 51)))
 
     end_card: Dict[str, Any] = {}  # the card left up at the end (hold_end_card)
 
@@ -1976,6 +1990,8 @@ async def _record_leg(
                         wait_s = float(lm.get("wait_seconds") or 0.0)
                         cuts_before = frame_state["cuts"]
                         await _banner_to(lm.get("label"))
+                        if lm.get("quiet") and lm.get("lat") is not None:
+                            _ring(lm["lon"], lm["lat"], bool(lm.get("inaccessible")), view)
                         await _play_stopby_photo_pause(
                             page, _write_frame, _cut_to_new_clip, fps, html_dir, port,
                             lm, *view, output_size, f"{tag}_{k}",
@@ -2123,6 +2139,14 @@ async def _record_leg(
                         banner_pass.append(max(near, banner_pass[-1] if banner_pass else 0))
                 banner_stretch = {"passed": 0}
 
+                # {frame: places with nothing to tell the walker is nearest there}; one popping up without a walk
+                # to it rings as its card does (_play_followers).
+                ring_at: Dict[int, List[Dict]] = {}
+                for lm in landmarks or []:
+                    if lm.get("quiet") and lm.get("pops_after") is None and lm.get("lat") is not None:
+                        near = ((smooth_df["lat"] - lm["lat"]) ** 2 + (smooth_df["lon"] - lm["lon"]) ** 2)
+                        ring_at.setdefault(int(near.to_numpy().argmin()), []).append(lm)
+
                 async def _draw_walker_frame(index: int):
                     """Draws/writes exactly one walking frame at `index` and
                     returns its PNG bytes, or None if ffmpeg crashed (sets
@@ -2131,6 +2155,9 @@ async def _record_leg(
                     showing-the-card beat (see `_play_stopby_photo_pause`)
                     can call this too, instead of freezing the walker."""
                     nonlocal crashed
+                    for at in [at for at in ring_at if at <= index]:
+                        for lm in ring_at.pop(at):
+                            _ring(lm["lon"], lm["lat"], bool(lm.get("inaccessible")))
                     themed_now["index"] = index
                     row = smooth_df.iloc[index]
                     rem_km = float(remaining_km.iloc[index])
@@ -2440,6 +2467,8 @@ async def _record_leg(
                     await _set_hud_card(total_m, total_min, arrived=True)
                     await _wait_for_paint(page)
                     last_png_bytes = await page.screenshot(**_FRAME_SHOT)
+                    if ripple_dest and dest_lat is not None and dest_lon is not None:
+                        _ring(dest_lon, dest_lat)
 
                     # Brief hold on this plain arrived frame before the
                     # photo takes over -- without it, the clip cuts straight

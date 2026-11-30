@@ -426,7 +426,7 @@ msgstr "A relaxed walking video that follows the GPX track I attach, with Englis
 msgid "A short description of the way the natural voice speaks, written in Japanese. Leave it empty for no style. Changing it regenerates the narration the next time you generate."
 msgstr "A short description of the way the natural voice speaks, written in Japanese. Leave it empty for no style. Changing it regenerates the narration the next time you generate."
 
-#: src/features/map/components/WaypointEditor.tsx:934
+#: src/features/map/components/WaypointEditor.tsx:949
 msgid "A street view is a photo card in the walk that passes it, to show the way. Only its first photo is used."
 msgstr "A street view is a photo card in the walk that passes it, to show the way. Only its first photo is used."
 
@@ -592,7 +592,7 @@ msgstr "Add music"
 msgid "Add new points after this one"
 msgstr "Add new points after this one"
 
-#: src/features/map/components/WaypointEditor.tsx:920
+#: src/features/map/components/WaypointEditor.tsx:935
 msgid "Add photo"
 msgstr "Add photo"
 
@@ -663,7 +663,7 @@ msgstr "Add title here"
 #~ msgid "Add to project"
 #~ msgstr "Add to project"
 
-#: src/features/map/components/WaypointEditor.tsx:713
+#: src/features/map/components/WaypointEditor.tsx:728
 msgid "Add up to 3 images that will pop up during the narration at this stop"
 msgstr "Add up to 3 images that will pop up during the narration at this stop"
 
@@ -742,7 +742,7 @@ msgstr "Adjust Route (Add via points to nudge)"
 msgid "AI assistant"
 msgstr "AI assistant"
 
-#: src/features/map/components/WaypointEditor.tsx:754
+#: src/features/map/components/WaypointEditor.tsx:769
 msgid "AI clip for this photo"
 msgstr "AI clip for this photo"
 
@@ -1144,11 +1144,11 @@ msgstr "Box opacity"
 msgid "Box padding"
 msgstr "Box padding"
 
-#: src/features/map/components/WaypointEditor.tsx:1010
+#: src/features/map/components/WaypointEditor.tsx:1025
 msgid "Boxed"
 msgstr "Boxed"
 
-#: src/features/map/components/WaypointEditor.tsx:1004
+#: src/features/map/components/WaypointEditor.tsx:1019
 msgid "Boxed keeps the photo in a card with its caption; full photo fills the frame."
 msgstr "Boxed keeps the photo in a card with its caption; full photo fills the frame."
 
@@ -1173,8 +1173,8 @@ msgstr "Burn subtitles into the video"
 msgid "Calm"
 msgstr "Calm"
 
-#: src/features/map/components/WaypointEditor.tsx:736
-#: src/features/map/components/WaypointEditor.tsx:879
+#: src/features/map/components/WaypointEditor.tsx:751
+#: src/features/map/components/WaypointEditor.tsx:894
 msgid "Camera Angle"
 msgstr "Camera Angle"
 
@@ -1216,7 +1216,7 @@ msgstr "Cancel"
 #: src/features/map/components/GenerateDialog.tsx:130
 #: src/features/map/components/OverviewNarration.tsx:292
 #: src/features/map/components/Sidebar.tsx:263
-#: src/features/map/components/WaypointEditor.tsx:1084
+#: src/features/map/components/WaypointEditor.tsx:1099
 msgid "Cancel"
 msgstr "Cancel"
 
@@ -1349,7 +1349,7 @@ msgstr "Choose sentences to voice again..."
 msgid "Choose your preferred language for the application"
 msgstr "Choose your preferred language for the application"
 
-#: src/features/map/components/WaypointEditor.tsx:1055
+#: src/features/map/components/WaypointEditor.tsx:1070
 msgid "Choose…"
 msgstr "Choose…"
 
@@ -1793,17 +1793,17 @@ msgstr "Created \"{name}\" from your GPX file. Write the stop scripts with the s
 msgid "Created {0} stops from the document."
 msgstr "Created {0} stops from the document."
 
-#: src/features/map/components/WaypointEditor.tsx:844
-#: src/features/map/components/WaypointEditor.tsx:845
+#: src/features/map/components/WaypointEditor.tsx:859
+#: src/features/map/components/WaypointEditor.tsx:860
 msgid "Credit bottom left"
 msgstr "Credit bottom left"
 
-#: src/features/map/components/WaypointEditor.tsx:844
-#: src/features/map/components/WaypointEditor.tsx:845
+#: src/features/map/components/WaypointEditor.tsx:859
+#: src/features/map/components/WaypointEditor.tsx:860
 msgid "Credit bottom right"
 msgstr "Credit bottom right"
 
-#: src/features/map/components/WaypointEditor.tsx:830
+#: src/features/map/components/WaypointEditor.tsx:845
 msgid "Credit corner"
 msgstr "Credit corner"
 
@@ -1827,7 +1827,7 @@ msgstr "Custom Color"
 #: src/components/ui/AppSettings.tsx:486
 #: src/features/map/components/MapArea.tsx:1019
 #: src/features/map/components/MapArea.tsx:1081
-#: src/features/map/components/WaypointEditor.tsx:1027
+#: src/features/map/components/WaypointEditor.tsx:1042
 msgid "Custom Marker"
 msgstr "Custom Marker"
 
@@ -1866,7 +1866,7 @@ msgid "Default marker for all waypoints. Can be overridden per-stop."
 msgstr "Default marker for all waypoints. Can be overridden per-stop."
 
 #: src/components/ui/AppSettings.tsx:459
-#: src/features/map/components/WaypointEditor.tsx:1039
+#: src/features/map/components/WaypointEditor.tsx:1054
 msgid "Default pin"
 msgstr "Default pin"
 
@@ -1887,7 +1887,7 @@ msgstr "Sets the default pathfinding engine when placing waypoints"
 #: src/features/editor/Inspector.tsx:653
 #: src/features/editor/Inspector.tsx:687
 #: src/features/map/components/DrawBar.tsx:411
-#: src/features/map/components/WaypointEditor.tsx:1091
+#: src/features/map/components/WaypointEditor.tsx:1106
 msgid "Delete"
 msgstr "Delete"
 
@@ -1915,7 +1915,7 @@ msgstr "Delete and generate"
 msgid "Delete point"
 msgstr "Delete point"
 
-#: src/features/map/components/WaypointEditor.tsx:1101
+#: src/features/map/components/WaypointEditor.tsx:1116
 #: src/features/map/hooks/useStopMenus.ts:300
 msgid "Delete stop"
 msgstr "Delete stop"
@@ -1928,7 +1928,7 @@ msgstr "Delete subtitle"
 msgid "Delete this saved version?"
 msgstr "Delete this saved version?"
 
-#: src/features/map/components/WaypointEditor.tsx:1077
+#: src/features/map/components/WaypointEditor.tsx:1092
 msgid "Delete this stop?"
 msgstr "Delete this stop?"
 
@@ -1957,8 +1957,8 @@ msgstr "Describe a trip and I will set up the stops and scripts for you. Attach 
 msgid "Describe how the voice should speak"
 msgstr "Describe how the voice should speak"
 
-#: src/features/map/components/WaypointEditor.tsx:1017
-#: src/features/map/components/WaypointEditor.tsx:1021
+#: src/features/map/components/WaypointEditor.tsx:1032
+#: src/features/map/components/WaypointEditor.tsx:1036
 msgid "Describe in the overview"
 msgstr "Describe in the overview"
 
@@ -2294,7 +2294,7 @@ msgstr "End pin"
 msgid "Ending card"
 msgstr "Ending card"
 
-#: src/features/map/components/WaypointEditor.tsx:674
+#: src/features/map/components/WaypointEditor.tsx:689
 msgid "Ending narration"
 msgstr "Ending narration"
 
@@ -2597,11 +2597,11 @@ msgstr "Find photos of each place"
 msgid "Find photos of each place on Wikimedia Commons"
 msgstr "Find photos of each place on Wikimedia Commons"
 
-#: src/features/map/components/WaypointEditor.tsx:723
+#: src/features/map/components/WaypointEditor.tsx:738
 msgid "Find photos online"
 msgstr "Find photos online"
 
-#: src/features/map/components/WaypointEditor.tsx:874
+#: src/features/map/components/WaypointEditor.tsx:889
 msgid "Find source"
 msgstr "Find source"
 
@@ -2708,7 +2708,7 @@ msgstr "From an itinerary"
 msgid "From narration"
 msgstr "From narration"
 
-#: src/features/map/components/WaypointEditor.tsx:1011
+#: src/features/map/components/WaypointEditor.tsx:1026
 msgid "Full photo"
 msgstr "Full photo"
 
@@ -3002,7 +3002,7 @@ msgstr "Imported {0} photos and generated route."
 msgid "Imported {0} waypoints successfully"
 msgstr "Imported {0} waypoints successfully"
 
-#: src/features/map/components/WaypointEditor.tsx:943
+#: src/features/map/components/WaypointEditor.tsx:958
 msgid "in place of the opening cue also stops the walker at the street view until the card goes."
 msgstr "in place of the opening cue also stops the walker at the street view until the card goes."
 
@@ -3010,11 +3010,11 @@ msgstr "in place of the opening cue also stops the walker at the street view unt
 #~ msgid "In range"
 #~ msgstr "In range"
 
-#: src/features/map/components/WaypointEditor.tsx:937
+#: src/features/map/components/WaypointEditor.tsx:952
 msgid "In the next stop's arriving script, these cues set when the card pops in and when it goes:"
 msgstr "In the next stop's arriving script, these cues set when the card pops in and when it goes:"
 
-#: src/features/map/components/WaypointEditor.tsx:994
+#: src/features/map/components/WaypointEditor.tsx:1009
 msgid "In the overview, the marker waits here while the narration describes this place. Off: it walks on."
 msgstr "In the overview, the marker waits here while the narration describes this place. Off: it walks on."
 
@@ -3224,7 +3224,7 @@ msgstr "Keep working in the timeline editor. Export is available when it finishe
 msgid "Keeps every stop's current voice take. This run won't re-record any of them, even if ticked above."
 msgstr "Keeps every stop's current voice take. This run won't re-record any of them, even if ticked above."
 
-#: src/features/map/components/WaypointEditor.tsx:983
+#: src/features/map/components/WaypointEditor.tsx:998
 msgid "Keeps this stop's current voice take. The pipeline never re-records it, even on a forced regenerate."
 msgstr "Keeps this stop's current voice take. The pipeline never re-records it, even on a forced regenerate."
 
@@ -3452,8 +3452,8 @@ msgstr "Location Name"
 msgid "Lock all narration audio"
 msgstr "Lock all narration audio"
 
-#: src/features/map/components/WaypointEditor.tsx:982
-#: src/features/map/components/WaypointEditor.tsx:988
+#: src/features/map/components/WaypointEditor.tsx:997
+#: src/features/map/components/WaypointEditor.tsx:1003
 msgid "Lock Narration Audio"
 msgstr "Lock Narration Audio"
 
@@ -3484,15 +3484,15 @@ msgstr "Longest leg in the overview"
 msgid "Look of the video"
 msgstr "Look of the video"
 
-#: src/features/map/components/WaypointEditor.tsx:870
+#: src/features/map/components/WaypointEditor.tsx:885
 msgid "Look up where this photo was downloaded from and keep the link"
 msgstr "Look up where this photo was downloaded from and keep the link"
 
-#: src/features/map/components/WaypointEditor.tsx:723
+#: src/features/map/components/WaypointEditor.tsx:738
 msgid "Looking…"
 msgstr "Looking…"
 
-#: src/features/map/components/WaypointEditor.tsx:719
+#: src/features/map/components/WaypointEditor.tsx:734
 msgid "Looks on Wikimedia Commons for free photos of this place. Sends the place name and position to Wikimedia."
 msgstr "Looks on Wikimedia Commons for free photos of this place. Sends the place name and position to Wikimedia."
 
@@ -3667,7 +3667,7 @@ msgstr "Mapbox"
 msgid "Mapillary"
 msgstr "Mapillary"
 
-#: src/features/map/components/WaypointEditor.tsx:957
+#: src/features/map/components/WaypointEditor.tsx:972
 msgid "Marked for Regeneration: Edit image, narration, or route mode, then click Resume Generation"
 msgstr "Marked for Regeneration: Edit image, narration, or route mode, then click Resume Generation"
 
@@ -3828,7 +3828,7 @@ msgstr "Name, position, route mode, scripts and media counts for each stop"
 #: src/features/editor/EditorView.tsx:373
 #: src/features/editor/ExportDialog.tsx:86
 #: src/features/editor/Inspector.tsx:531
-#: src/features/map/components/WaypointEditor.tsx:604
+#: src/features/map/components/WaypointEditor.tsx:619
 msgid "Narration"
 msgstr "Narration"
 
@@ -4059,7 +4059,7 @@ msgstr "No Internet Connection"
 #: src/features/editor/ExportDialog.tsx:87
 #: src/features/editor/ExportDialog.tsx:88
 #: src/features/editor/Inspector.tsx:321
-#: src/features/map/components/WaypointEditor.tsx:740
+#: src/features/map/components/WaypointEditor.tsx:755
 msgid "None"
 msgstr "None"
 
@@ -4135,7 +4135,7 @@ msgstr "Nothing was made: {skipped}"
 msgid "Off"
 msgstr "Off"
 
-#: src/features/map/components/WaypointEditor.tsx:1017
+#: src/features/map/components/WaypointEditor.tsx:1032
 msgid "Off keeps this stop out of the overview narration."
 msgstr "Off keeps this stop out of the overview narration."
 
@@ -4187,6 +4187,10 @@ msgstr "One-time setup"
 #: src/components/ui/ComponentsChecklist.tsx:138
 #~ msgid "Online AI service · your own API key"
 #~ msgstr "Online AI service · your own API key"
+
+#: src/features/map/components/WaypointEditor.tsx:607
+msgid "Only if a permit is needed: what to get, and where"
+msgstr "Only if a permit is needed: what to get, and where"
 
 #: src/features/editor/Inspector.tsx:365
 msgid "Opacity"
@@ -4257,7 +4261,7 @@ msgstr "Open Project Folder..."
 msgid "Open settings"
 msgstr "Open settings"
 
-#: src/features/map/components/WaypointEditor.tsx:861
+#: src/features/map/components/WaypointEditor.tsx:876
 msgid "Open the page this photo came from"
 msgstr "Open the page this photo came from"
 
@@ -4342,8 +4346,8 @@ msgstr "Output"
 msgid "Outro"
 msgstr "Outro"
 
-#: src/features/map/components/WaypointEditor.tsx:692
-#: src/features/map/components/WaypointEditor.tsx:699
+#: src/features/map/components/WaypointEditor.tsx:707
+#: src/features/map/components/WaypointEditor.tsx:714
 msgid "Outro description"
 msgstr "Outro description"
 
@@ -4415,8 +4419,8 @@ msgstr "Paste your key. It is kept in this PC's credential store, never in the p
 msgid "Pause"
 msgstr "Pause"
 
-#: src/features/map/components/WaypointEditor.tsx:993
-#: src/features/map/components/WaypointEditor.tsx:999
+#: src/features/map/components/WaypointEditor.tsx:1008
+#: src/features/map/components/WaypointEditor.tsx:1014
 msgid "Pause at Location"
 msgstr "Pause at Location"
 
@@ -4434,12 +4438,16 @@ msgstr "Percent"
 msgid "Percent; higher gives a softer, feathered edge"
 msgstr "Percent; higher gives a softer, feathered edge"
 
+#: src/features/map/components/WaypointEditor.tsx:601
+msgid "Permit note"
+msgstr "Permit note"
+
 #: src/components/ui/VideoLookSettings.tsx:218
 #: src/components/ui/VideoLookSettings.tsx:219
 #~ msgid "Photo area height"
 #~ msgstr "Photo area height"
 
-#: src/features/map/components/WaypointEditor.tsx:1004
+#: src/features/map/components/WaypointEditor.tsx:1019
 msgid "Photo card"
 msgstr "Photo card"
 
@@ -4454,8 +4462,8 @@ msgstr "Photo clip"
 msgid "Photo clips"
 msgstr "Photo clips"
 
-#: src/features/map/components/WaypointEditor.tsx:825
-#: src/features/map/components/WaypointEditor.tsx:827
+#: src/features/map/components/WaypointEditor.tsx:840
+#: src/features/map/components/WaypointEditor.tsx:842
 msgid "Photo credit"
 msgstr "Photo credit"
 
@@ -4471,7 +4479,7 @@ msgstr "Photo credits (Wikimedia Commons), to include where you publish the vide
 msgid "Photo credits typed in the stop editor appear here after Generate"
 msgstr "Photo credits typed in the stop editor appear here after Generate"
 
-#: src/features/map/components/WaypointEditor.tsx:605
+#: src/features/map/components/WaypointEditor.tsx:620
 msgid "Photos"
 msgstr "Photos"
 
@@ -4508,7 +4516,7 @@ msgstr "Pick one from the list or type its name. Refresh asks the provider what 
 msgid "Pick the leg you want to draw, or select a stop in the list."
 msgstr "Pick the leg you want to draw, or select a stop in the list."
 
-#: src/features/map/components/WaypointEditor.tsx:948
+#: src/features/map/components/WaypointEditor.tsx:963
 msgid "pick the street view with that name instead of the next one passed."
 msgstr "pick the street view with that name instead of the next one passed."
 
@@ -4912,9 +4920,9 @@ msgstr "Remove from List"
 msgid "Remove from queue"
 msgstr "Remove from queue"
 
-#: src/features/map/components/WaypointEditor.tsx:767
-#: src/features/map/components/WaypointEditor.tsx:807
-#: src/features/map/components/WaypointEditor.tsx:808
+#: src/features/map/components/WaypointEditor.tsx:782
+#: src/features/map/components/WaypointEditor.tsx:822
+#: src/features/map/components/WaypointEditor.tsx:823
 msgid "Remove Image"
 msgstr "Remove Image"
 
@@ -5024,7 +5032,7 @@ msgstr "Required for map rendering and 3D terrain"
 #: src/components/ui/VoiceSettings.tsx:508
 #: src/components/ui/VoiceSettings.tsx:524
 #: src/components/view/ProjectSettingsModal.tsx:250
-#: src/features/map/components/WaypointEditor.tsx:1063
+#: src/features/map/components/WaypointEditor.tsx:1078
 msgid "Reset"
 msgstr "Reset"
 
@@ -5078,7 +5086,7 @@ msgstr "Retry"
 
 #: src/components/ui/TitleBar.tsx:321
 #: src/components/view/ProjectManager.tsx:281
-#: src/features/map/components/WaypointEditor.tsx:760
+#: src/features/map/components/WaypointEditor.tsx:775
 #: src/features/map/components/WaypointVideos.tsx:58
 msgid "Reveal in File Explorer"
 msgstr "Reveal in File Explorer"
@@ -5585,11 +5593,11 @@ msgstr "Show video"
 msgid "Show Video"
 msgstr "Show Video"
 
-#: src/features/map/components/WaypointEditor.tsx:826
+#: src/features/map/components/WaypointEditor.tsx:841
 msgid "Shown in the video while this photo is on screen"
 msgstr "Shown in the video while this photo is on screen"
 
-#: src/features/map/components/WaypointEditor.tsx:695
+#: src/features/map/components/WaypointEditor.tsx:710
 msgid "Shown under this place's photo in the themed outro. The box grows with the text, up to about 7 lines."
 msgstr "Shown under this place's photo in the themed outro. The box grows with the text, up to about 7 lines."
 
@@ -5635,8 +5643,8 @@ msgstr "Skip AI voiceover synthesis and pop-up images during generation"
 msgid "Skip for now"
 msgstr "Skip for now"
 
-#: src/features/map/components/WaypointEditor.tsx:966
-#: src/features/map/components/WaypointEditor.tsx:977
+#: src/features/map/components/WaypointEditor.tsx:981
+#: src/features/map/components/WaypointEditor.tsx:992
 msgid "Skip in Video Export"
 msgstr "Skip in Video Export"
 
@@ -5650,7 +5658,7 @@ msgstr "Skipped"
 msgid "Skips asset review and automatically stitches & exports finished video"
 msgstr "Skips asset review and automatically stitches & exports finished video"
 
-#: src/features/map/components/WaypointEditor.tsx:970
+#: src/features/map/components/WaypointEditor.tsx:985
 msgid "Skips this location during video generation"
 msgstr "Skips this location during video generation"
 
@@ -5743,7 +5751,7 @@ msgstr "Spoken over the opening photos, before the map appears. Auto-write start
 msgid "Spoken over this stop's photos once you arrive."
 msgstr "Spoken over this stop's photos once you arrive."
 
-#: src/features/map/components/WaypointEditor.tsx:677
+#: src/features/map/components/WaypointEditor.tsx:692
 msgid "Spoken while the camera pulls back from this last stop to the whole route, before the outro."
 msgstr "Spoken while the camera pulls back from this last stop to the whole route, before the outro."
 
@@ -6196,7 +6204,7 @@ msgstr "The redone clips are ready. Your timeline edits were kept."
 msgid "The sound of your own video, mixed under the narration."
 msgstr "The sound of your own video, mixed under the narration."
 
-#: src/features/map/components/WaypointEditor.tsx:969
+#: src/features/map/components/WaypointEditor.tsx:984
 msgid "The start and destination are always included."
 msgstr "The start and destination are always included."
 
@@ -6486,7 +6494,7 @@ msgstr "Trim"
 msgid "Try again"
 msgstr "Try again"
 
-#: src/features/map/components/WaypointEditor.tsx:642
+#: src/features/map/components/WaypointEditor.tsx:657
 msgid "TTS Pronunciation Dictionary"
 msgstr "TTS Pronunciation Dictionary"
 
@@ -6732,7 +6740,7 @@ msgstr "Video Exported Successfully!"
 msgid "Video style"
 msgstr "Video style"
 
-#: src/features/map/components/WaypointEditor.tsx:606
+#: src/features/map/components/WaypointEditor.tsx:621
 #: src/features/map/components/WaypointVideos.tsx:24
 msgid "Videos"
 msgstr "Videos"
@@ -6893,7 +6901,7 @@ msgstr "Waypoint"
 msgid "Waypoint {0}"
 msgstr "Waypoint {0}"
 
-#: src/features/map/components/WaypointEditor.tsx:801
+#: src/features/map/components/WaypointEditor.tsx:816
 msgid "Waypoint {idx}"
 msgstr "Waypoint {idx}"
 
@@ -6972,7 +6980,7 @@ msgstr "Windows"
 msgid "With height change: {0} km"
 msgstr "With height change: {0} km"
 
-#: src/features/map/components/WaypointEditor.tsx:939
+#: src/features/map/components/WaypointEditor.tsx:954
 msgid "Without them it shows briefly as the walker passes."
 msgstr "Without them it shows briefly as the walker passes."
 
