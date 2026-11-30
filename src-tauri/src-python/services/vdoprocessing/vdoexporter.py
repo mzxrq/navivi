@@ -1308,12 +1308,16 @@ class VideoExporter:
         if music_path and Path(music_path).exists():
             mixed = tmp_dir / "with_music.mp4"
             volume = max(0.0, float(music.get("volume", 0.25)))
+            voice, bed, ducking = "[0:a]", "[m]", ""
+            if music.get("duck"):  # the video's own sound, narration included, presses the music down
+                voice, bed = "[v]", "[d]"
+                ducking = f";[0:a]asplit=2[v][key];[m][key]sidechaincompress={tuning.MUSIC_DUCK_COMPRESSOR}[d]"
             result = subprocess.run(
                 [
                     ffmpeg_cmd, "-y", *tuning.ffmpeg_log_args(), "-i", str(output_path),
                     "-stream_loop", "-1", "-i", str(music_path),
                     "-filter_complex",
-                    f"[1:a]volume={volume:.3f}[m];[0:a][m]amix=inputs=2:duration=first:normalize=0[a]",
+                    f"[1:a]volume={volume:.3f}[m]{ducking};{voice}{bed}amix=inputs=2:duration=first:normalize=0[a]",
                     "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-ar", "44100", "-ac", "2",
                     "-shortest", str(mixed),
                 ],

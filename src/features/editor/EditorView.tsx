@@ -139,7 +139,7 @@ export function EditorView() {
     const rel = toRel(copied);
     const duration = await probeDuration(convertFileSrc((await toAbsoluteProjectPath(rel, dir)).split(String.fromCharCode(92)).join("/")), "audio", 0);
     const current = latestTimeline.current;
-    commit({ ...current, music: { path: rel, label, duration, volume: current.music?.volume ?? 0.25, credit } });
+    commit({ ...current, music: { path: rel, label, duration, volume: current.music?.volume ?? 0.25, duck: current.music?.duck ?? true, credit } });
   };
 
   const useLibraryTrack = async (track: LibraryTrack) => {
@@ -157,7 +157,7 @@ export function EditorView() {
       const [file] = await importMedia("audio", "audio/music");
       if (file) {
         const current = latestTimeline.current;
-        commit({ ...current, music: { path: file.rel, label: file.name, duration: file.duration, volume: current.music?.volume ?? 0.25 } });
+        commit({ ...current, music: { path: file.rel, label: file.name, duration: file.duration, volume: current.music?.volume ?? 0.25, duck: current.music?.duck ?? true } });
       }
     } catch (e: any) {
       showToast(t`Could not add the music: ${e?.message ?? e}`, "error");

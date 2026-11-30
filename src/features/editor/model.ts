@@ -107,6 +107,7 @@ export interface MusicBed {
   label: string;
   duration?: number;
   volume: number;
+  duck?: boolean; // dips under the narration on export
   credit?: string;
 }
 
@@ -516,7 +517,7 @@ export function toManifest(projectName: string, timeline: TimelineData, captionS
     ...(options.saveSrt ? { save_srt: true } : {}),
     // Omitted: the export falls back to the project's saved settings.
     ...(captionStyle ? { caption_style: captionStyle } : {}),
-    music: timeline.music ? { path: timeline.music.path, volume: timeline.music.volume } : null,
+    music: timeline.music ? { path: timeline.music.path, volume: timeline.music.volume, ...(timeline.music.duck ? { duck: true } : {}) } : null,
     editor: { version: EDITOR_VERSION, ...timeline },
   };
 }

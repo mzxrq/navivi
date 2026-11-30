@@ -3512,6 +3512,11 @@ msgstr "Low-spec system detected: {gpuRenderer} (Integrated graphics / no discre
 msgid "Lower turns the camera more gently."
 msgstr "Lower turns the camera more gently."
 
+#: src/features/editor/Inspector.tsx:722
+#: src/features/editor/Inspector.tsx:723
+msgid "Lower under voice"
+msgstr "Lower under voice"
+
 #: src/components/ui/RenderOverlay.tsx:565
 msgid "lowSpecGenSessionMessage"
 msgstr "System in low-spec mode. Opened Waypoint Editor on map to adjust images, script, or route mode before re-running generation"
@@ -3964,7 +3969,7 @@ msgstr "No local models found. To write scripts on this PC, install Ollama and k
 msgid "No models installed"
 msgstr "No models installed"
 
-#: src/features/editor/Inspector.tsx:724
+#: src/features/editor/Inspector.tsx:727
 msgid "No music. Use Music in the toolbar."
 msgstr "No music. Use Music in the toolbar."
 

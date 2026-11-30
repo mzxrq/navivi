@@ -3508,6 +3508,11 @@ msgstr "ロースペックシステムが検出されました: {gpuRenderer} (�
 msgid "Lower turns the camera more gently."
 msgstr "小さくすると、カメラの向きがよりゆるやかに変わります。"
 
+#: src/features/editor/Inspector.tsx:722
+#: src/features/editor/Inspector.tsx:723
+msgid "Lower under voice"
+msgstr "声が入る間は下げる"
+
 #: src/components/ui/RenderOverlay.tsx:565
 msgid "lowSpecGenSessionMessage"
 msgstr "ロースペックモードで実行中です。再生成する前に、マップ上でポイントエディタを開き、画像、スクリプト、またはルートモードを調整してください"
@@ -3960,7 +3965,7 @@ msgstr "ローカルモデルが見つかりません。このPCでスクリプ�
 msgid "No models installed"
 msgstr "インストールされているモデルがありません"
 
-#: src/features/editor/Inspector.tsx:724
+#: src/features/editor/Inspector.tsx:727
 msgid "No music. Use Music in the toolbar."
 msgstr "音楽なし。ツールバーの音楽から追加できます。"
 
