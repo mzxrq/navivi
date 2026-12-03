@@ -44,7 +44,7 @@ def test_the_right_panel_is_what_is_left_over_the_whole_route_in_one_format():
     engine = _engine()
     engine.overview_hud_panels(W, None, **TOTALS)
     labels = video_text.current_labels()
-    rows = [(labels[key].format(distance=d, duration=engine._format_duration_ja(s)), 20, False)
+    rows = [(labels[key].format(distance=d, duration=engine._format_duration_ja(s)), tuning.MIN_TEXT_PX, False)
             for key, d, s in (("overview_remaining_hud", "14.3 km", 600), ("overview_total_hud", "23.9 km", 13680))]
     assert tuple(rows) in [key[0] for key in engine._hud_panels]
 

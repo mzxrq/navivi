@@ -2,7 +2,8 @@
 
 Every card is one given size. No card covers the route line, a pin, a panel or another card. A leader (a straight line
 from a pin to the nearest point of its card) is at most OVERVIEW_CARD_MAX_LEADER_PX long, crosses or lies on no other
-leader, passes under no card and over no other pin. Leaders may cross the route. A card prefers the side facing away
+leader, passes under no card and over no other pin. A leader runs over the drawn route (`route_line`) only when no
+arrangement is found without it (_keep_off_route). A card prefers the side facing away
 from its group of pins. `place_cards` returns None when it finds no such arrangement at that size.
 
 The search is deterministic and bounded by counts (never by time: the same inputs must give the same video)."""
@@ -20,6 +21,7 @@ _CELL = 4  # the occupancy grid's resolution, px
 _STEP = 8  # px between the card spots tried
 _TRIES = 40  # spots tried for one pin before the order is changed
 _RESTARTS = 10  # orders tried at one size
+_FORCE_TRIES = 2  # cards forced back onto a clear leader after the arrangement, at most (_keep_off_route)
 _SAME_PIN_PX = 26  # leaders from pins this close may meet where they start
 _OWN_PIN_PX = 45  # a leader's start, never tested against other pins
 _SHORT_LEADER_PX = 65  # a leader this short is not tested against other pins at all
@@ -142,6 +144,7 @@ def _groups(pins: List[Point], link: float) -> List[List[int]]:
 def place_cards(
     pins: Sequence[Point], w: int, h: int, reserved: Optional[Sequence[Box]], route: Optional[np.ndarray],
     marker_radius: float, card_w: int, card_h: int, others: Sequence[Point] = (),
+    route_line: Optional[np.ndarray] = None,
 ) -> Optional[List[Box]]:
     """One card_w x card_h box per pin, in pin order, or None. `reserved` are the frame's panels; `route` the
     route line's pixel points, dense enough that none of it hides between two; `others` the pins that get no card
@@ -155,12 +158,17 @@ def place_cards(
     scale, r = h / 1080, float(marker_radius)
     gap = tuning.OVERVIEW_CARD_GAP_PX * scale
     grid = _Grid.empty(w, h)
+    lane = _Grid.empty(w, h)  # the route line alone, for the leaders' sake
     for box in reserved or ():
         grid.stamp(*box)
     if route is not None:
         pad = tuning.OVERVIEW_CARD_ROUTE_PAD_PX * scale
         for x, y in np.asarray(route, dtype=float):
             grid.stamp(x - pad, y - pad, x + pad, y + pad)
+    # The leaders keep off the DRAWN line only: `route` also carries keep-off points that are not on the map.
+    if route_line is not None:
+        for x, y in np.asarray(route_line, dtype=float):
+            lane.stamp(x - 3 * scale, y - 3 * scale, x + 3 * scale, y + 3 * scale)
     pad = 6 * scale
     extra = np.array([(float(x), float(y)) for x, y in others]).reshape(-1, 2)
     for x, y in pins + extra.tolist():  # a teardrop stands above its point
@@ -178,15 +186,63 @@ def place_cards(
         boxes, ends = _spots(grid, pin, keep_off, r, w, h, int(card_w), int(card_h))
         if not len(boxes):
             return None
-        spots.append(_preferred(pin, None if alone[i] else pin - middle[i], boxes, ends, scale))
+        spots.append(_preferred(pin, None if alone[i] else pin - middle[i], boxes, ends, scale, lane))
 
-    order = sorted(range(len(pins)), key=lambda i: len(spots[i][0]))  # the most hemmed-in pin first
+    placed, _ = _arrange(at, spots, gap)
+    if placed is not None and route_line is not None:
+        placed = _keep_off_route(at, spots, [_crosses_route(p, e, lane, scale) for p, (_, e) in zip(at, spots)],
+                                 gap) or placed
+    return None if placed is None else [tuple(float(v) for v in placed[i]) for i in range(len(pins))]
+
+
+def _arrange(pins: np.ndarray, spots: list, gap: float) -> Tuple[Optional[dict], Optional[int]]:
+    """`_deal` over a few orders, the most hemmed-in pin first; (None, the pin last left with none) when all fail."""
+    order, stuck = sorted(range(len(pins)), key=lambda i: len(spots[i][0])), None
     for _ in range(_RESTARTS):
-        placed, stuck = _deal(at, spots, order, gap)
+        placed, stuck = _deal(pins, spots, order, gap)
         if placed is not None:
-            return [tuple(float(v) for v in placed[i]) for i in range(len(pins))]
+            return placed, None
         order.remove(stuck)
         order.insert(0, stuck)
+    return None, stuck
+
+
+def _keep_off_route(pins: np.ndarray, spots: list, crossed: List[np.ndarray], gap: float) -> Optional[dict]:
+    """`_relax_onto_route`, then each card still across the route in turn forced onto a clear leader, kept whenever
+    fewer leaders cross that way: relaxing one card at a time can give up on the wrong one."""
+    def across(found: dict) -> List[int]:
+        return [i for i in sorted(found) if crossed[i][(spots[i][0] == found[i]).all(1)].any()]
+
+    best = _relax_onto_route(pins, spots, crossed, gap)
+    forced: set = set()
+    tries = _FORCE_TRIES  # a count, not a time: the same inputs must give the same video
+    while best is not None and tries > 0:
+        for i in across(best):
+            if crossed[i].all() or tries <= 0:
+                continue
+            tries -= 1
+            keep = forced | {i}
+            fixed = [(b[~crossed[k]], e[~crossed[k]]) if k in keep else (b, e) for k, (b, e) in enumerate(spots)]
+            left = [crossed[k][~crossed[k]] if k in keep else crossed[k] for k in range(len(spots))]
+            found = _relax_onto_route(pins, fixed, left, gap) or _arrange(pins, fixed, gap)[0]
+            if found is not None and len(across(found)) < len(across(best)):
+                best, forced = found, keep
+                break
+        else:
+            break
+    return best
+
+
+def _relax_onto_route(pins: np.ndarray, spots: list, crossed: List[np.ndarray], gap: float) -> Optional[dict]:
+    """An arrangement where every card that has a spot with a leader clear of the route uses one. A card is let
+    across the route again, one at a time, only while no arrangement is found without it."""
+    held = {i: (boxes[~hit], ends[~hit]) for i, ((boxes, ends), hit) in enumerate(zip(spots, crossed))
+            if hit.any() and not hit.all()}
+    while held:
+        placed, stuck = _arrange(pins, [held.get(i, spots[i]) for i in range(len(pins))], gap)
+        if placed is not None:
+            return placed
+        del held[stuck if stuck in held else min(held, key=lambda i: len(held[i][0]))]
     return None
 
 
@@ -211,9 +267,31 @@ def _spots(grid: _Grid, pin: np.ndarray, others: np.ndarray, r: float, w: int, h
     return np.stack([x, y, x + cw, y + ch], 1)[~over], ends[~over]
 
 
-def _preferred(pin: np.ndarray, outward: Optional[np.ndarray], boxes: np.ndarray, ends: np.ndarray, scale: float):
-    """The spots best first: the shortest leader, plus a charge for pointing back toward the group's middle."""
+def _crosses_route(pin: np.ndarray, ends: np.ndarray, lane: _Grid, scale: float) -> np.ndarray:
+    """Which leaders (pin to each of `ends`) run over the route line: sampled along their length, past the pin's own
+    start (the pin stands on the line)."""
+    length = np.hypot(*(ends - pin).T)
+    start = pin + (ends - pin) * np.minimum(1, _OWN_PIN_PX * scale / np.maximum(length, 1e-9))[:, None]
+    hit = np.zeros(len(ends), bool)
+    rows, cols = lane.cells.shape
+    # sampled no further apart than a cell, or a leader could step right over the line and pass for clear
+    for t in np.linspace(0.0, 1.0, int(math.ceil(float(length.max(initial=0.0)) / _CELL)) + 1):
+        p = start + (ends - start) * t
+        r = np.clip((p[:, 1] // _CELL).astype(int), 0, rows - 1)
+        c = np.clip((p[:, 0] // _CELL).astype(int), 0, cols - 1)
+        hit |= (lane.cells[r, c] > 0) & (length > _OWN_PIN_PX * scale)
+    return hit
+
+
+def _preferred(
+    pin: np.ndarray, outward: Optional[np.ndarray], boxes: np.ndarray, ends: np.ndarray, scale: float,
+    lane: Optional[_Grid] = None,
+):
+    """The spots best first: the shortest leader, plus a charge for pointing back toward the group's middle and a
+    big one for a leader over the route line (a card goes round to the other side while it can)."""
     cost = np.hypot(*(ends - pin).T)
+    if lane is not None:
+        cost = cost + tuning.OVERVIEW_CARD_LEADER_ROUTE_PX * scale * _crosses_route(pin, ends, lane, scale)
     if outward is not None and np.hypot(*outward) >= 1:
         toward = (boxes[:, :2] + boxes[:, 2:]) / 2 - pin
         cos = (toward @ outward) / (np.hypot(*toward.T) * np.hypot(*outward) + 1e-9)

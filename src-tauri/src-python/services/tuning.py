@@ -155,8 +155,10 @@ PERMIT_PIN_COLOR: Tuple[int, int, int] = (20, 156, 232)  # amber (BGR): a stop-b
 # The course overview's permit warning (spatial_renderer/permit.py), at {permit}; px on a 1080p frame.
 PERMIT_DIM = 0.45  # how much the map outside the spotlight darkens
 PERMIT_SPOT_RADIUS_PX = 130
-PERMIT_TITLE_FONT_PX = 25
-PERMIT_NOTE_FONT_PX = 32
+PERMIT_PULSE_SECONDS = 1.2  # one beat of the ring round a place needing a permit
+COURSE_END_UI_FADE_SECONDS = 0.8  # the overview's last frame, banners and all, fading into the ending's zoom
+PERMIT_TITLE_FONT_PX = 36
+PERMIT_NOTE_FONT_PX = 36
 PERMIT_NOTE_MAX_WIDTH_PX = 640  # a longer note wraps
 PERMIT_CLEARANCE_PX = 36  # the banner's space from cards, pins and the fixed panels
 PERMIT_FADE_SECONDS = 0.8
@@ -193,9 +195,26 @@ DEFAULT_CARD_BORDER_COLOR: Tuple[int, int, int] = (230, 230, 230)  # light gray
 # 0: every card (popup and summary) reads its edge from its soft drop shadow alone,
 # matching the popup card's deliberately borderless look instead of a drawn outline.
 DEFAULT_CARD_BORDER_THICKNESS = 0
+# Smallest text anywhere in the video, px at 1080p (about 13 pt on a phone held sideways). A card caption that
+# cannot be this big is left off the card (the pin number and the narration carry the name).
+MIN_TEXT_PX = 36
+# Course overview "spotlight": as a stop's card pops up it grows to SPOTLIGHT_WIDTH_PX (photo width at 1080p) with the
+# name inside the photo at SPOTLIGHT_FONT_PX, holds, then settles back to its small card (SPOTLIGHT_SECONDS in all,
+# SPOTLIGHT_EASE_SECONDS each way). The small cards are as big as 20 of them fit; this is where the name is readable.
+SPOTLIGHT_WIDTH_PX = 380  # 420 had no spot clear of both the route and the pins once the banners were up
+SPOTLIGHT_FONT_PX = 44
+SPOTLIGHT_SECONDS = 3.0
+SPOTLIGHT_EASE_SECONDS = 0.5
+# Course overview: spotlights never overlap, and a card is not drawn at all until its turn. Every card gets one: a
+# stop said soon after another gets what is left until the next cue, but never less than SPOTLIGHT_MIN_SECONDS (a crowd
+# of stops runs a little behind the voice).
+SPOTLIGHT_MIN_SECONDS = 1.6
+# The walk / map overviews cannot see the stops ahead, so a card reached while a spotlight is up waits for it (the
+# walker has moved on by then) and goes without if that would be more than this long.
+SPOTLIGHT_WALK_MAX_DELAY_SECONDS = 3.0
 # Photo caption size, as a multiple of settings.map_font_size.
-POPUP_LABEL_FONT_SCALE_BESIDE = 0.9  # "beside the pin" card
-POPUP_LABEL_FONT_SCALE_CORNER = 0.95  # fixed HUD-corner card
+POPUP_LABEL_FONT_SCALE_BESIDE = 1.5  # "beside the pin" card
+POPUP_LABEL_FONT_SCALE_CORNER = 1.6  # fixed HUD-corner card
 # Name chip beside each pin as the route animates (prebake_landmark_sprite).
 WAYPOINT_LABEL_FONT_SCALE = 0.85
 # Summary-card text, px at the card's 2x render scale.
@@ -344,6 +363,13 @@ OVERVIEW_CARD_FREE_MAX_PINS = 30  # more cards than this in one group: no free l
 OVERVIEW_CARD_GAP_PX = 4
 OVERVIEW_CARD_EDGE_PX = 16
 OVERVIEW_CARD_ROUTE_PAD_PX = 10
+# The pin-number badge on a card's top-left corner: its size at 1080p and how much of it sticks out past the card
+# (up and left). Cards are laid out that much further from the banners, so the badge never runs into one.
+CARD_BADGE_PX = 56
+CARD_BADGE_OUT = 0.3
+# A card whose leader would run over the route line is ranked this much worse (px of leader), so it goes round to
+# the other side of the line whenever it has a spot there within reach; it still takes the crossing one when it has none.
+OVERVIEW_CARD_LEADER_ROUTE_PX = 400
 # The smallest card the free layout is tried at (a share of the 210 px card at 1080p); smaller than this, or where
 # no size works, the cards go to the nearest free spots instead (popups._layout_ring_search).
 OVERVIEW_CARD_FREE_MIN_SCALE = 0.45
@@ -383,6 +409,10 @@ OVERVIEW_RECAP_HOLD_SECONDS = 3.0
 # The progress rail starts NOTICE_RAIL_GAP frame px right of the last notice up; with less room than
 # RAIL_MIN_WIDTH_PX (on a 1080p frame) for its markers it is not drawn.
 NOTICE_RAIL_GAP = 24
+# Stop-by / closed-place notice text, px at 1080p. Sized for older viewers (was 26 / 21, regular weight).
+NOTICE_CROSSFADE_SECONDS = 0.8  # course overview: one notice's lit places and banner fading into the next one's
+NOTICE_TITLE_FONT_PX = 42
+NOTICE_BODY_FONT_PX = 36
 RAIL_MIN_WIDTH_PX = 240
 # With "Cards stay up" off, a card closes when the next one pops, though never before it was up this long.
 COURSE_CARD_MIN_SECONDS = 1.8
@@ -546,7 +576,7 @@ POPUP_NEAR_OFF_SIDE_PX = 40
 STOPBY_NOTICE_TITLE = LABELS_JA["stopby_notice_title"]
 # Line breaks are kept (a long line still wraps to the card).
 STOPBY_NOTICE_BODY = LABELS_JA["stopby_notice_body"]
-STOPBY_NOTICE_RIBBON_COLOR: Tuple[int, int, int] = (40, 110, 220)  # BGR, warm orange ribbon
+STOPBY_NOTICE_RIBBON_COLOR: Tuple[int, int, int] = (24, 24, 24)  # BGR, black ribbon with white text
 STOPBY_NOTICE_FADE_SECONDS = 0.6
 # A leg piece after a stop-by opens on its photo fullscreen, shrinks into its card above the marker, holds
 # the card, then the walk resumes.

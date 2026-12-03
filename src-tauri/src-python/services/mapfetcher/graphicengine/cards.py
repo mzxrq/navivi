@@ -193,10 +193,10 @@ class _CardMixin:
         body box). Shared by the drawing and by `stopby_notice_box`."""
         s = h / 1080.0
         margin = int(28 * s)
-        title_font = self._card_font(self.FONT_CANDIDATES_BOLD, int(26 * s))
-        body_font = self._card_font(self.FONT_CANDIDATES_REGULAR, int(21 * s))
+        title_font = self._card_font(self.FONT_CANDIDATES_BOLD, int(tuning.NOTICE_TITLE_FONT_PX * s))
+        body_font = self._card_font(self.FONT_CANDIDATES_BOLD, int(tuning.NOTICE_BODY_FONT_PX * s))
         probe = ImageDraw.Draw(Image.new("RGB", (8, 8)))
-        icon_d = int(26 * s)
+        icon_d = int(38 * s)
         text_x0 = int(22 * s) + icon_d + int(14 * s)
         # As wide as its longest line (so the given line breaks hold), within
         # a sensible range; anything longer still wraps.
@@ -231,7 +231,7 @@ class _CardMixin:
         body_x0 = margin
         body_y1 = h - margin
         body_y0 = body_y1 - body_h
-        ribbon_h = int(50 * s)
+        ribbon_h = int(66 * s)
         ribbon_x0 = body_x0 - int(10 * s)
         ribbon_y1 = body_y0 + int(12 * s)  # overlaps the body card's top edge
         ribbon = (ribbon_x0, ribbon_y1 - ribbon_h, ribbon_x0 + title_w + int(44 * s), ribbon_y1)
@@ -294,7 +294,7 @@ class _CardMixin:
         # body card (stopby_notice_colors: a dark themed video's surface and text)
         body_fill, text_fill = getattr(self, "stopby_notice_colors", None) or ((255, 255, 255, 245), (45, 45, 45, 255))
         d.rounded_rectangle(body, radius=int(16 * s), fill=body_fill)
-        icon_d = int(26 * s)
+        icon_d = int(38 * s)
         ix = body[0] + int(22 * s)
         iy = body[1] + int(18 * s) + int(body_font.size * 1.45 - icon_d) // 2 + int(4 * s)
         # The pin will be drawn via self.draw_marker on the BGR frame afterwards
@@ -1591,11 +1591,11 @@ class _CardMixin:
         OVERVIEW_HUD_TITLE_MAX_WIDTH of the frame is cut short with an ellipsis."""
         labels = getattr(self, "summary_card_labels", None) or video_text.current_labels()
         title = (title or "").strip()
-        left = self._hud_panel(((title, 20, False),))
+        left = self._hud_panel(((title, tuning.MIN_TEXT_PX, False),))
         keep = len(title)
         while left is not None and left.size[0] > frame_w * tuning.OVERVIEW_HUD_TITLE_MAX_WIDTH and keep > 1:
             keep -= 1
-            left = self._hud_panel(((title[:keep].rstrip() + "…", 20, False),))
+            left = self._hud_panel(((title[:keep].rstrip() + "…", tuning.MIN_TEXT_PX, False),))
 
         rows = []
         for key, km, seconds in (("overview_remaining_hud", remaining_km, remaining_seconds),
@@ -1606,7 +1606,7 @@ class _CardMixin:
             # nothing left is "0 min": _format_duration_ja never says less than 1 second
             duration = (self._format_duration_ja(seconds) if seconds > 0
                         else labels["duration_minutes"].format(m=0))
-            rows.append((labels[key].format(distance=distance, duration=duration), 20, False))
+            rows.append((labels[key].format(distance=distance, duration=duration), tuning.MIN_TEXT_PX, False))
         return left, self._hud_panel(tuple(rows))
 
     def render_overview_hud(

@@ -14,6 +14,7 @@ from services import tuning
 from services.vdoprocessing.route_inputs import is_stopby_label
 from services.vdoprocessing.storyboard import for_config as storyboard_for
 
+from . import spotlight
 from .base import logger
 from .card_spots import place_cards
 
@@ -1613,6 +1614,7 @@ A connected stop-by is loose as well: the walker passes every
         route_obstacles: Optional[np.ndarray] = None,
         max_scale: Optional[float] = None,
         others: Sequence[Tuple[float, float]] = (),
+        route_line: Optional[np.ndarray] = None,
     ) -> List[Dict]:
         """The overview's cards, every one the same size: placed freely round their pins with short
         leaders (card_spots), or - where no size down to OVERVIEW_CARD_FREE_MIN_SCALE fits that way -
@@ -1623,7 +1625,8 @@ A connected stop-by is loose as well: the walker passes every
         if not popups:
             return []
         pins = [(p.get("pin_x", p["x"]), p.get("pin_y", p["y"])) for p in popups]
-        scale, chosen = (self._free_search(pins, w, h, reserved_boxes, route_obstacles, max_scale, others)
+        reserved_boxes = spotlight.clear_of_badges(reserved_boxes, h)  # a card's pin badge sticks out of its corner
+        scale, chosen = (self._free_search(pins, w, h, reserved_boxes, route_obstacles, max_scale, others, route_line)
                          or self._layout_ring_search(pins, w, h, reserved_boxes, route_obstacles, max_scale))
         placed = []
         for i, x0, y0 in chosen:
@@ -1638,13 +1641,14 @@ A connected stop-by is loose as well: the walker passes every
     def _free_search(
         self, pins: List[Tuple[float, float]], w: int, h: int, reserved_boxes, route_obstacles,
         max_scale: Optional[float] = None, others: Sequence[Tuple[float, float]] = (),
+        route_line: Optional[np.ndarray] = None,
     ) -> Optional[Tuple[float, List[Tuple[int, float, float]]]]:
         """(card scale, [(pin index, x, y)]) of the free layout at the largest size that has one, or None. Every size
         is tried from the largest down: a size can fit where a smaller one does not."""
         scale = (max_scale or tuning.OVERVIEW_CARD_MAX_SCALE) * h / 1080
         while scale >= tuning.OVERVIEW_CARD_FREE_MIN_SCALE * h / 1080:
             boxes = place_cards(pins, w, h, reserved_boxes, route_obstacles, float(self.graphics.marker_radius),
-                                *self.graphics.beside_card_footprint(scale), others=others)
+                                *self.graphics.beside_card_footprint(scale), others=others, route_line=route_line)
             if boxes is not None:
                 logger.info("Free layout: %d card(s) at scale %.2f.", len(pins), scale)
                 return scale, [(i, b[0], b[1]) for i, b in enumerate(boxes)]
@@ -2905,6 +2909,22 @@ A connected stop-by is loose as well: the walker passes every
         if popup.get("stay_box") and not big:
             hud["beside_box"], hud["card_scale"] = popup["stay_box"], popup["stay_scale"]
             hud["leg_card"] = False  # a card that stays shows its photo
+        if big:
+            hud.pop("card_badge", None)
+        elif popup.get("spot_center") and popup.get("pop_frame") is not None and getattr(self, "_spot_ctx", None):
+            # The walk's spotlight: the card grows to a big one with its name inside, from the frame the walker reached it.
+            video, fps, frame_w, frame_h = self._spot_ctx
+            start = popup.get("spot_start")
+            if start is None:  # one spotlight at a time: a card reached while another is up waits for it, or goes without
+                start = max(popup["pop_frame"], self.__dict__.get("_spot_free", 0))
+                if (start - popup["pop_frame"]) / fps > tuning.SPOTLIGHT_WALK_MAX_DELAY_SECONDS:
+                    start = math.inf
+                else:
+                    self._spot_free = start + int(tuning.SPOTLIGHT_SECONDS * fps)
+                popup["spot_start"] = start
+            u = spotlight.smoothstep(spotlight.phase((video.frames_written - start) / fps))
+            if u > 0:
+                hud = spotlight.grown_hud(self.graphics, hud, u, popup["spot_center"], frame_w, frame_h)
         return hud
 
     def _composite_baked_popups(
