@@ -53,9 +53,10 @@ def _mode_color(theme: Dict, mode: str) -> str:
 
 
 def title_card(theme: Dict, title: str, loop: bool, start: str, end: str, labels: Dict,
-               style: str = styles.DEFAULT) -> Card:
+               style: str = styles.DEFAULT, size: Tuple[int, int] = (260, 68)) -> Card:
+    """`size`: the card's smallest (width, height); a long title still makes it wider."""
     words = labels["themed_hud"]
-    return _card("title", style, theme, 260, 68, title=str(title or ""), loop=loop, start=str(start or ""),
+    return _card("title", style, theme, *size, title=str(title or ""), loop=loop, start=str(start or ""),
                  end=str(end or ""), stamp=words["loop" if loop else "one_way"],
                  route=f'{words["base"]}　{start}' if loop else f"{start} → {end}")
 
@@ -80,15 +81,14 @@ def totals_card(theme: Dict, distance_km: float, seconds: float, labels: Dict, r
 
 def mode_bar(theme: Dict, modes: Sequence[Tuple[str, float, float]], labels: Dict,
              style: str = styles.DEFAULT) -> Card:
-    """Distance and time per travel mode as one slim card, two modes to a row: the recap frame needs its room for
-    photo cards. `modes` is model.mode_cards(); the picture alone says which mode a group is."""
+    """Distance and time per travel mode as one slim card, one mode to a row. `modes` is model.mode_cards(); the picture alone says which mode a group is."""
     found = []
     for mode, distance_km, seconds in modes:
         mode = model.normalize_mode(mode)
         found.append({"mode": mode, "color": _mode_color(theme, mode), "walker": _walker(theme["walker"]),
                       "distance": _fmt_distance(distance_km),
                       "time": video_text.format_duration(labels, seconds)})
-    width, height = 186 * min(2, len(modes)), 32 * ((len(modes) + 1) // 2) + 8
+    width, height = 240, 40 * len(modes) + 8
     return _card("modes", style, theme, width, height, modes=found)
 
 

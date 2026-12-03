@@ -264,7 +264,7 @@ def test_the_compass_shows_the_heading_and_keeps_the_ids_the_leg_page_updates():
 def test_the_default_layout_keeps_the_overview_cards_apart(modes):
     size = (1010, layout.OVERVIEW_HEIGHT)  # a 16:9 frame in artboard px
     sizes = {"title": (515, 96), "totals": (372, 76), "strip": (447, 76),
-             "modes": (186 * min(modes, 2), 40 if modes <= 2 else 72)}
+             "modes": (240, 40 * modes + 8)}
 
     boxes = [(*layout.place(layout.DEFAULTS[name], s, size, 1.0), *s) for name, s in sizes.items()]
 
@@ -296,7 +296,7 @@ def test_the_mode_bar_is_one_slim_card_however_many_modes():
 
     one, bar = cards.mode_bar(theme, four[:1], JA), cards.mode_bar(theme, four, JA)
 
-    assert (one.width, one.height) == (186, 40) and (bar.width, bar.height) == (372, 72)
+    assert (one.width, one.height) == (240, 48) and (bar.width, bar.height) == (240, 168)  # one mode to a row
     for mode, _, _ in four:
         assert theme["mode_colors"][mode] in bar.html
     assert bar.html.count('1.2<span class="u">km</span>') == 4 and "10分" in bar.html.replace('<span class="u">分</span>', "分")
@@ -320,8 +320,7 @@ def test_icons_distances_and_time_pills_line_up_in_columns():
     for part in ("icon", "distance", "time"):
         boxes = re.findall(rf'data-part="{part}"[^>]*?left:([\d.]+)px;[^>]*?width:([\d.]+)px', html)
         assert len(boxes) == 4
-        # walking over driving, airplane over ferry: the same left edge and width in each column
-        assert boxes[0] == boxes[2] and boxes[1] == boxes[3] and boxes[0] != boxes[1]
+        assert len(set(boxes)) == 1  # one column: every row has the same left edge and width
 
 
 def test_the_attraction_clips_place_banner_numbers_the_stop_and_grows_with_the_name():

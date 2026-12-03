@@ -7,9 +7,10 @@ import re
 from contextlib import contextmanager
 from typing import Dict, List, NamedTuple, Optional, Sequence, Tuple
 
+import cv2
 import numpy as np
 
-from services import video_text
+from services import tuning, video_text
 from services.hudtheme import cards, layout, model, render
 from services.logger.logger import setup_logger
 from services.mapfetcher.graphicengine.cards import _blend_card
@@ -127,7 +128,8 @@ class ThemedPanels:
                 wanted[name] = (build(entry.style), entry)
 
         if title:
-            want("title", lambda s: cards.title_card(theme, title, loop, start, end, labels, style=s))
+            size = (372, 76) if hud.get("title_as_totals") else (260, 68)  # the totals card's own size
+            want("title", lambda s: cards.title_card(theme, title, loop, start, end, labels, style=s, size=size))
         if km is not None and seconds is not None:
             want("totals", lambda s: cards.totals_card(theme, km, seconds, labels, style=s))
         if used:
@@ -190,6 +192,27 @@ class ThemedPanels:
         finally:
             graphics.equal_stopby_notices, graphics.stopby_notice_colors = saved
 
+    def _beckon(self, frame: np.ndarray, box: Box, since: float) -> None:
+        """An outline pulsing out of the card at `box`, COURSE_BAR_PULSES times from `since` = 0: it draws the eye to
+        the figures being spoken while the map stands still."""
+        beat = since / tuning.PERMIT_PULSE_SECONDS
+        if not 0 <= beat < tuning.COURSE_BAR_PULSES:
+            return
+        step, k = beat % 1.0, frame.shape[0] / 1080.0
+        grow = int((6 + 18 * step) * k)
+        x0, y0, x1, y1 = (int(v) for v in box)
+        x0, y0, x1, y1 = x0 - grow, y0 - grow, x1 + grow, y1 + grow
+        r = min(int(40 * k) + grow, (y1 - y0) // 2, (x1 - x0) // 2)
+        accent = tuple(int(self.theme["accent"][i:i + 2], 16) for i in (5, 3, 1))  # "#RRGGBB" to BGR
+        over, thick = frame.copy(), max(2, int(7 * k))
+        for a, b in (((x0 + r, y0), (x1 - r, y0)), ((x0 + r, y1), (x1 - r, y1)),
+                     ((x0, y0 + r), (x0, y1 - r)), ((x1, y0 + r), (x1, y1 - r))):
+            cv2.line(over, a, b, accent, thick, cv2.LINE_AA)
+        for centre, turn in (((x0 + r, y0 + r), 180), ((x1 - r, y0 + r), 270), ((x1 - r, y1 - r), 0),
+                             ((x0 + r, y1 - r), 90)):
+            cv2.ellipse(over, centre, (r, r), turn, 0, 90, accent, thick, cv2.LINE_AA)
+        cv2.addWeighted(over, 1.0 - step, frame, step, 0, dst=frame)
+
     def compose(
         self, frame: np.ndarray, i: int, t: float, dist: float, mode: Optional[str], timing, slide_seconds: float,
     ) -> np.ndarray:
@@ -202,6 +225,7 @@ class ThemedPanels:
             u = min(1.0, (t - timing.stats_at) / slide_seconds)
             u = u * u * (3 - 2 * u)
             self.cards["modes"].paste(frame, alpha=u, dy=-(1 - u) * _SLIDE_PX * self.unit)
+            self._beckon(frame, self.cards["modes"].box, t - timing.stats_at - slide_seconds)
         if "strip" in self.cards:
             todo, done, arrived = self.cards["strip"], self.done, t >= timing.trace_end
             on = next((n for n, s in enumerate(self.segments) if dist <= s.end), None)

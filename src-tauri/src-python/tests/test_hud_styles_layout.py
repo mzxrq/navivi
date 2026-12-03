@@ -351,9 +351,6 @@ def test_the_keep_clear_boxes_follow_the_cards_wherever_they_are_put():
     assert abs((box[0] + box[2]) / 2 - 640) < 1 and tuple(box) in moved.reserved
     assert usual.notice_dx == pytest.approx(0, abs=2) and usual.notice_dy == pytest.approx(0, abs=2)
     assert moved.notice_dy < -300 and len(moved.reserved) == len(moved.cards) + 2
-    # The strip gives way to the banners at the foot, and keeps its size once they are elsewhere.
-    assert usual.cards["strip"].scale <= moved.cards["strip"].scale
-    # (No longer checked: the 36 px notices span most of the frame, so the strip, off by default, cannot clear them.)
     assert getattr(usual.graphics, "equal_stopby_notices", False) is False  # restored
 
 

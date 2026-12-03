@@ -111,6 +111,15 @@ The picture on the totals card and the outro comes with the theme. A project can
 { "theme": "sea", "scene": "katsuragi" }
 ```
 
+A photo works too (`.jpg`, `.jpeg`, `.png` or `.webp`): name a file in the project folder, or give its full path
+(write backslashes twice, or use `/`):
+
+```json
+{ "theme": "mine", "scene": "kada.jpg" }
+```
+
+It is cropped from its middle to the 110 x 76 canvas below, so keep the subject near the centre, a little to the left.
+
 `katsuragi` is built in. For your own, put `<name>.svg` in `Documents\Navivi\Styles\scene\` and name it in
 `hud.json`; a file there wins over a built-in one of the same name. Draw on a 110 x 76 canvas: either bare SVG shapes,
 or a whole `<svg width="110" height="76" viewBox="0 0 110 76">`. The totals card rounds off the left side and covers

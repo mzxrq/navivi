@@ -14,6 +14,8 @@
 .card.row div { position: static; }
 .card .num { display: flex; align-items: baseline; font-weight: 900; }
 .card .u { font-size: 12px; margin: 0 1px 0 2px; }
+.card.units-15 .u { font-size: 15px; }  /* the course overview's bottom cards: units a phone can read */
+.card.units-14 .u { font-size: 14px; }
 .card .d { flex: none; display: inline-block; width: 0.52em; text-align: center; }  /* the widest digit is 0.51 */
 .card .ring { display: inline-block; box-sizing: border-box; width: 19px; height: 19px;
               border: 1.5px solid #fff; border-radius: 50%; font-size: 10px; line-height: 16px; color: #fff;

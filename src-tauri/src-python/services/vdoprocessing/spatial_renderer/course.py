@@ -1015,6 +1015,18 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         starts = [ap for ap in scene.on_route if ap["index"] == 0]
         goal_at = max(timing.stats_at, timing.trace_end)
         rings = [(goal_at, ap) for ap in starts] + [(ap["course_at"], ap) for ap in scene.extras]
+        # The goal keeps ringing while the map stands still, from when it is reached until the stop-bys come.
+        t = goal_at + tuning.COURSE_GOAL_RIPPLE_STEP_SECONDS
+        while timing.extras_at is not None and t + _RIPPLE_SECONDS <= timing.extras_at:
+            rings += [(t, ap) for ap in starts]
+            t += tuning.COURSE_GOAL_RIPPLE_STEP_SECONDS
+        # A stop-by's pin rings for as long as its big card is up: bunched pins can be told apart.
+        stopbys = {ap["index"]: ap for ap in timing.stopbys}
+        for index, start, end in self._spot_schedule(scene):
+            t = start + _RIPPLE_SECONDS  # its first ring is the one it came up with
+            while index in stopbys and t + _RIPPLE_SECONDS <= end:
+                rings.append((t, stopbys[index]))
+                t += _RIPPLE_SECONDS
         if timing.permit_at is not None:
             permit = [ap for ap in timing.stopbys if ap["data"].get("permit_note")]
             t = max([timing.permit_at] + [ap["course_at"] + _RIPPLE_SECONDS for ap in permit])
