@@ -155,6 +155,8 @@ PERMIT_PIN_COLOR: Tuple[int, int, int] = (20, 156, 232)  # amber (BGR): a stop-b
 # The course overview's permit warning (spatial_renderer/permit.py), at {permit}; px on a 1080p frame.
 PERMIT_DIM = 0.45  # how much the map outside the spotlight darkens
 PERMIT_SPOT_RADIUS_PX = 130
+COURSE_GOAL_RIPPLE_STEP_SECONDS = 1.2  # the goal's rings while the course overview's map stands still
+COURSE_BAR_PULSES = 4  # outlines the walk / ferry bar sends out once it is up
 PERMIT_PULSE_SECONDS = 1.2  # one beat of the ring round a place needing a permit
 COURSE_END_UI_FADE_SECONDS = 0.8  # the overview's last frame, banners and all, fading into the ending's zoom
 PERMIT_TITLE_FONT_PX = 36
@@ -209,9 +211,6 @@ SPOTLIGHT_EASE_SECONDS = 0.5
 # stop said soon after another gets what is left until the next cue, but never less than SPOTLIGHT_MIN_SECONDS (a crowd
 # of stops runs a little behind the voice).
 SPOTLIGHT_MIN_SECONDS = 1.6
-# The walk / map overviews cannot see the stops ahead, so a card reached while a spotlight is up waits for it (the
-# walker has moved on by then) and goes without if that would be more than this long.
-SPOTLIGHT_WALK_MAX_DELAY_SECONDS = 3.0
 # Photo caption size, as a multiple of settings.map_font_size.
 POPUP_LABEL_FONT_SCALE_BESIDE = 1.5  # "beside the pin" card
 POPUP_LABEL_FONT_SCALE_CORNER = 1.6  # fixed HUD-corner card

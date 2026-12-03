@@ -300,6 +300,12 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
         frame this loop writes gets it, regardless of which branch (walk,
         holds, batches) produced it — same reasoning as the stop-by notice
         it's drawn alongside."""
+        themed = getattr(self, "_walk_themed", None)
+        if themed is not None:
+            frame = frame.copy()
+            for card in themed.cards.values():
+                card.paste(frame)
+            return self._apply_rail(frame)
         total_km = getattr(self, "_hud_total_distance_km", None)
         total_s = getattr(self, "_hud_total_duration_seconds", None)
         frac = getattr(self, "_hud_progress_frac", None)
@@ -613,10 +619,13 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
         )
         for popup in standing_cards:
             popup.update(standing=True, hud_corner=None, beside_box=popup["stay_box"])
+            popup["spot_from"] = s.video.frames_written  # the intro's cards take their turn as the walk begins
             card = self._make_baked_popup(popup, CARD_STAYS_SECONDS, fps)
             card["frames_left"] -= card["fade_frames"]  # already faded in, over the intro
             s.baked_popups.append(card)
         tracker.begin_substeps(s.total_stops)
+        self._spot_ctx = (s.video, fps, w, h)  # what the cards' spotlight reads (popups.walk_card_hud)
+        self._spot_free = 0  # the frame the spotlight now up ends at
         self._walk_zoom = (camera, s) if camera else None
         self._play_start_batch(s)
 
@@ -638,6 +647,7 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
         while camera and camera.k:
             s.video.write(self.last_frame)
         self._walk_zoom = None
+        self._spot_ctx = None
         return s.pre_popup_frame
 
     def _play_start_batch(self, s: _WalkState) -> None:
@@ -1191,6 +1201,8 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
         base_beside_box = None if stays else hud_triggered.get("beside_box")  # a fixed card doesn't slide
         for i in range(total_hold_frames):
             alpha = 0.0 if no_card else min(1.0, (i + 1) / fade_in_frames)
+            if stays:  # re-read every frame: its spotlight grows and settles while the map is held
+                hud_triggered = self.walk_card_hud(popup, s.w, s.h, s.route_obstacles, None)
             if base_beside_box:
                 bx, by = base_beside_box
                 # Reuses _popup_slide_offset_y via a throwaway bp-shaped dict of this loop's progress.
@@ -1233,7 +1245,9 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
         ):
             return
         beat = s.last_beat
-        for _ in range(int(tuning.RECAP_CARD_HOLD_SECONDS * s.fps)):
+        # long enough for the cards still waiting for their big turn
+        behind = self.__dict__.get("_spot_free", 0) - s.video.frames_written
+        for _ in range(max(int(tuning.RECAP_CARD_HOLD_SECONDS * s.fps), behind)):
             held = s.frame_before_popups.copy()
             held, s.baked_popups = self._composite_baked_popups(
                 held, s.baked_popups, s.w, s.h, s.route_obstacles,

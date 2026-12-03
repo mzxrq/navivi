@@ -931,6 +931,13 @@ class _PopupBoxMixin:
         line_only: bool = False,
         skip_line: bool = False,
     ) -> np.ndarray:
+        if popup_info.get("waiting"):  # a walk card whose turn has not come: neither it nor its leader
+            return target_frame
+        return self._render_popup_box(target_frame, popup_info, alpha, line_only, skip_line)
+
+    def _render_popup_box(
+        self, target_frame: np.ndarray, popup_info: Dict, alpha: float, line_only: bool, skip_line: bool,
+    ) -> np.ndarray:
         """`alpha` (0-1) fades the whole card — image, caption, leader
         line, shadow — as one unit by blending the fully-composited result
         back with `target_frame`, rather than needing every drawn piece to

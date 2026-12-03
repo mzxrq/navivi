@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+import base64
+import io
 import json
 import os
 from pathlib import Path
 from typing import Dict, List, NamedTuple, Optional, Sequence, Tuple
+
+from PIL import Image, ImageOps
 
 from services import tuning
 from services.hudtheme import styles
@@ -52,10 +56,32 @@ def pin_color(theme: Dict, glyph) -> str:
     return theme["pins"][kind]
 
 
+PHOTO_SUFFIXES = (".jpg", ".jpeg", ".png", ".webp")
+_SCENE_SIZE = (110, 76)  # card px of the picture's canvas
+_SCENE_SCALE = 6  # photo px per card px: the totals card is drawn at up to about 3x
+
+
+def _photo_scene(path: str) -> Optional[str]:
+    """A photo as the card's picture: cropped from its middle to the canvas, carried inside the drawing."""
+    try:
+        with Image.open(path) as photo:
+            fitted = ImageOps.fit(ImageOps.exif_transpose(photo).convert("RGB"),
+                                  (_SCENE_SIZE[0] * _SCENE_SCALE, _SCENE_SIZE[1] * _SCENE_SCALE), Image.LANCZOS)
+    except (OSError, ValueError) as error:
+        logger.warning("Photo %s cannot be read (%s); using the theme's own picture.", path, error)
+        return None
+    data = io.BytesIO()
+    fitted.save(data, "JPEG", quality=90)
+    return (f'<image href="data:image/jpeg;base64,{base64.b64encode(data.getvalue()).decode("ascii")}" '
+            f'width="{_SCENE_SIZE[0]}" height="{_SCENE_SIZE[1]}" preserveAspectRatio="xMidYMid slice"/>')
+
+
 def _named_scene(name: Optional[str]) -> Optional[str]:
-    """The picture `<name>.svg` from a scene folder (the user's, then ours), or None."""
+    """The photo at `name`, or the picture `<name>.svg` from a scene folder (the user's, then ours), or None."""
     if not name:
         return None
+    if name.lower().endswith(PHOTO_SUFFIXES):
+        return _photo_scene(name)
     path = styles.find("scene", name)
     try:
         if path is not None:

@@ -18,7 +18,7 @@ logger = setup_logger(__name__)
 
 FILE_NAME = "hud.json"
 # Bump when the themed look changes, so themed projects render again.
-RENDER_VERSION = 16  # 16: course overview banners bigger, totals bottom right, no strip; 15: leg cards, no leg rail
+RENDER_VERSION = 21  # 21: bigger loop / one-way badge; 20: bigger totals figures; 19: bigger totals labels; 18: bigger bottom cards, walk / ferry at the bottom left; 17: white border on the title card, a photo as the picture; 16: course overview banners bigger, totals bottom right, no strip; 15: leg cards, no leg rail
 MIN_SCALE, MAX_SCALE = 0.5, 2.0
 _NOTICE_EDGE = (18 * 568 / 1080, 28 * 568 / 1080)  # where the app itself puts its banners
 BOTH_AXES = [f"{v}-{h}" for v in ("top", "middle", "bottom") for h in ("left", "center", "right")]
@@ -40,9 +40,9 @@ DEFAULTS: Dict[str, Entry] = {
     # the course overview
     # Bigger so the figures and labels read on a phone; the modes bar sits under the (taller) totals card.
     "title": Entry("top-left", 16, 14, scale=1.4),
-    "totals": Entry("bottom-right", 16, 14, scale=1.3),  # a little smaller than the title
-    "modes": Entry("bottom-right", 16, 122, scale=1.3),  # sits on the totals card
-    "strip": Entry("bottom-left", 16, 14, show=False),  # the progress strip: its labels were too small for a phone
+    "totals": Entry("bottom-right", 16, 14, scale=1.45),
+    "modes": Entry("bottom-left", 16, 14, scale=1.45),  # walk / ferry, one to a row
+    "strip": Entry("top-left", 16, 124, show=False),  # the progress strip: its labels were too small for a phone
     "notices": Entry("bottom-left", *_NOTICE_EDGE),
     # the walking legs
     "next": Entry("top-left", 16, 14, scale=1.15),
@@ -122,6 +122,10 @@ def read(project_dir) -> Optional[Dict]:
                        ", ".join(model.theme_ids()))
         return None
     scene, names = data.get("scene"), data.get("names")
+    if isinstance(scene, str) and scene.lower().endswith(model.PHOTO_SUFFIXES):
+        # a photo: a full path, or a file in the project folder, or in Styles/scene
+        found = next((p for p in (Path(project_dir) / scene, styles.user_dir() / "scene" / scene) if p.is_file()), None)
+        scene = str(found) if found else scene
     return {"theme": data["theme"], "layout": data.get("layout") or {},
             **({"scene": scene} if isinstance(scene, str) else {}),
             **({"names": names} if isinstance(names, dict) else {})}
@@ -130,10 +134,13 @@ def read(project_dir) -> Optional[Dict]:
 def fingerprint(project_dir) -> Optional[str]:
     """Changes whenever a themed video would look different: hud.json, any style or theme file. None when the
     project is not themed."""
-    if read(project_dir) is None:
+    found = read(project_dir)
+    if found is None:
         return None
     digest = hashlib.sha256(str(RENDER_VERSION).encode())
     files = [Path(project_dir) / FILE_NAME]
+    if str(found.get("scene", "")).lower().endswith(model.PHOTO_SUFFIXES):
+        files.append(Path(found["scene"]))  # swapping the photo's contents changes the look too
     for folder in (styles.BUILTIN_DIR, styles.user_dir(), model.THEMES_DIR):
         files += sorted(p for p in folder.rglob("*") if p.suffix in (".html", ".svg", ".css", ".json")
                         and p.parent.name != "outro")  # the outro is remade every render; its look is not a leg's

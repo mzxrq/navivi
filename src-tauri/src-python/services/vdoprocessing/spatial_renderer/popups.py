@@ -2911,20 +2911,26 @@ A connected stop-by is loose as well: the walker passes every
             hud["leg_card"] = False  # a card that stays shows its photo
         if big:
             hud.pop("card_badge", None)
-        elif popup.get("spot_center") and popup.get("pop_frame") is not None and getattr(self, "_spot_ctx", None):
-            # The walk's spotlight: the card grows to a big one with its name inside, from the frame the walker reached it.
+        elif popup.get("spot_center") and getattr(self, "_spot_ctx", None):
+            reached = popup.get("spot_from", popup.get("pop_frame"))
+            if reached is None:
+                return hud
+            # The walk's spotlight, the course's rule: every card gets a turn, one at a time, and is not drawn until it.
+            # A card reached while another is up waits and takes a shorter turn, so a crowd runs less far behind.
             video, fps, frame_w, frame_h = self._spot_ctx
-            start = popup.get("spot_start")
-            if start is None:  # one spotlight at a time: a card reached while another is up waits for it, or goes without
-                start = max(popup["pop_frame"], self.__dict__.get("_spot_free", 0))
-                if (start - popup["pop_frame"]) / fps > tuning.SPOTLIGHT_WALK_MAX_DELAY_SECONDS:
-                    start = math.inf
-                else:
-                    self._spot_free = start + int(tuning.SPOTLIGHT_SECONDS * fps)
-                popup["spot_start"] = start
-            u = spotlight.smoothstep(spotlight.phase((video.frames_written - start) / fps))
-            if u > 0:
-                hud = spotlight.grown_hud(self.graphics, hud, u, popup["spot_center"], frame_w, frame_h)
+            if popup.get("spot_turn") is None:
+                free = self.__dict__.get("_spot_free", 0)
+                start = max(reached, free)
+                seconds = tuning.SPOTLIGHT_MIN_SECONDS if free > reached else tuning.SPOTLIGHT_SECONDS
+                popup["spot_turn"] = (start, start + int(seconds * fps))
+                self._spot_free = popup["spot_turn"][1]
+            start, end = popup["spot_turn"]
+            if video.frames_written < start:
+                hud["waiting"] = True
+                return hud
+            u = spotlight.smoothstep(spotlight.phase((video.frames_written - start) / fps, 0.0, (end - start) / fps))
+            if video.frames_written < end:  # never 0: it first appears already growing
+                hud = spotlight.grown_hud(self.graphics, hud, max(0.01, u), popup["spot_center"], frame_w, frame_h)
         return hud
 
     def _composite_baked_popups(
