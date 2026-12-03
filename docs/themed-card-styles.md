@@ -34,7 +34,7 @@ the project's own light/dark setting. Only `theme` is required.
 | `next` | leg | `next` | top-left |
 | `leg_banner` | leg | `totals` | bottom-right (this leg's distance and time) |
 | `compass` | leg | `compass` | top-right, under the totals |
-| `leg_rail` | leg | `leg_rail` | bottom-left |
+| `leg_rail` | leg | `leg_rail` | bottom-left, hidden unless shown |
 | `remaining` | leg | `totals` | top-right (what is left of the route, with the picture) |
 | `outro` | outro | `outro` | the whole frame (no `hud.json` layout entry) |
 | `place` | attraction clip | `place` | top-left (600-high frame, like the legs) |
