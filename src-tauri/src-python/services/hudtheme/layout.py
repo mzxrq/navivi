@@ -18,7 +18,7 @@ logger = setup_logger(__name__)
 
 FILE_NAME = "hud.json"
 # Bump when the themed look changes, so themed projects render again.
-RENDER_VERSION = 15  # 15: no leg progress rail, remaining card 1.25, leg figures card 1.55; 8: leg cards resized and realigned
+RENDER_VERSION = 16  # 16: course overview banners bigger, totals bottom right, no strip; 15: leg cards, no leg rail
 MIN_SCALE, MAX_SCALE = 0.5, 2.0
 _NOTICE_EDGE = (18 * 568 / 1080, 28 * 568 / 1080)  # where the app itself puts its banners
 BOTH_AXES = [f"{v}-{h}" for v in ("top", "middle", "bottom") for h in ("left", "center", "right")]
@@ -38,10 +38,11 @@ OVERVIEW_HEIGHT = 568
 LEG_HEIGHT = 600
 DEFAULTS: Dict[str, Entry] = {
     # the course overview
-    "title": Entry("top-left", 16, 14),
-    "totals": Entry("top-right", 16, 14),
-    "modes": Entry("top-right", 16, 96),
-    "strip": Entry("bottom-right", 16, 14),
+    # Bigger so the figures and labels read on a phone; the modes bar sits under the (taller) totals card.
+    "title": Entry("top-left", 16, 14, scale=1.4),
+    "totals": Entry("bottom-right", 16, 14, scale=1.3),  # a little smaller than the title
+    "modes": Entry("bottom-right", 16, 122, scale=1.3),  # sits on the totals card
+    "strip": Entry("bottom-left", 16, 14, show=False),  # the progress strip: its labels were too small for a phone
     "notices": Entry("bottom-left", *_NOTICE_EDGE),
     # the walking legs
     "next": Entry("top-left", 16, 14, scale=1.15),

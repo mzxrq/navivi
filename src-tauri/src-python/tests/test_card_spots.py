@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 
 from services import tuning
+from services.vdoprocessing.spatial_renderer import card_spots
 from services.vdoprocessing.spatial_renderer.card_spots import crossing, place_cards
 
 W, H, R = 1920, 1080, 20.0
@@ -101,6 +102,15 @@ def test_cards_sit_on_the_far_side_of_their_pin_from_the_group():
 
 def test_a_pin_with_no_room_within_the_limit_gives_no_layout():
     assert place_cards([(960, 540)], W, H, [(600, 180, 1320, 900)], None, R, CW, CH) is None
+
+
+def test_no_leader_steps_over_the_route_unseen():
+    pin = np.array((960.0, 540.0))
+    lane = card_spots._Grid.empty(W, H)
+    for x in range(0, W, 3):
+        lane.stamp(x - 3, 397, x + 3, 403)  # a thin line the long leaders below have to cross
+    ends = np.array([(960.0, float(y)) for y in range(180, 390, 7)])
+    assert card_spots._crosses_route(pin, ends, lane, 1.0).all()
 
 
 def test_two_pins_on_one_spot_both_get_a_card():

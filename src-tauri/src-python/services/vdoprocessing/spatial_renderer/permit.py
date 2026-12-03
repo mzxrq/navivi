@@ -9,6 +9,8 @@ from PIL import Image, ImageDraw, ImageFilter
 from services import tuning, video_text
 from services.mapfetcher.graphicengine.glyphs import drawable
 
+from .notice_callouts import _free_spot
+
 Point = Tuple[float, float]
 Box = Tuple[float, float, float, float]
 
@@ -131,23 +133,39 @@ class PermitCallout:
         edge, clear = _shadow_px(self.k), tuning.PERMIT_CLEARANCE_PX * self.k
         taken = [(x0 - clear, y0 - clear, x1 + clear, y1 + clear) for x0, y0, x1, y1 in taken]
         self.banners = []
+        self.radius = float(graphics.marker_radius)
+        self.pins = [p[0] for p in places]
+        r, apart = self.radius, 60 * self.k  # room round each pin for its pulsing ring
+        taken += [(px - r - apart, py - 2.5 * r - apart, px + r + apart, py + r + apart) for px, py in self.pins]
         for note in dict.fromkeys(p[1] for p in places):  # one banner per distinct note, by its first place
             pin = next(p[0] for p in places if p[1] == note)
             sprite = banner_sprite(graphics, note, self.k)
             bh, bw = sprite.shape[:2]
             seen = (bw - 2 * edge, bh - 2 * edge)  # without the shadow's margin, which may lie over anything
-            x, y = banner_spot(pin, seen, taken, route, w, h, 24 * self.k, edge)
+            x, y = _free_spot(pin, seen, taken, route, w, h, edge, 0)
             taken.append((x - clear, y - clear, x + seen[0] + clear, y + seen[1] + clear))
             self.banners.append((sprite, x - edge, y - edge))
             cv2.rectangle(mask, (x, y), (x + seen[0], y + seen[1]), 255, -1)
         blur = 2 * int(spot * 0.6) + 1
         self.outside = (1.0 - cv2.GaussianBlur(mask, (blur, blur), 0).astype(np.float32) / 255.0)[..., None]
 
+    def _point_at_places(self, frame: np.ndarray, t: float, u: float) -> None:
+        """A ring pulsing out of the pin of every place needing the permit, faded in by `u`."""
+        amber = tuple(int(c) for c in tuning.PERMIT_PIN_COLOR)
+        beat = ((t - self.at) / tuning.PERMIT_PULSE_SECONDS) % 1.0
+        ring = frame.copy()
+        for px, py in self.pins:
+            cv2.circle(ring, (int(px), int(py - 1.8 * self.radius)), int(self.radius * (1.3 + 1.7 * beat)), amber,
+                       max(2, int(7 * self.k)), cv2.LINE_AA)
+        fade = u * (1.0 - beat)
+        cv2.addWeighted(ring, fade, frame, 1.0 - fade, 0, dst=frame)
+
     def draw(self, frame: np.ndarray, t: float) -> np.ndarray:
         u = _ease((t - self.at) / tuning.PERMIT_FADE_SECONDS)
         if u <= 0:
             return frame
         frame = (frame * (1.0 - u * tuning.PERMIT_DIM * self.outside)).astype(np.uint8)
+        self._point_at_places(frame, t, u)
         for sprite, x, y in self.banners:
             shown = sprite.copy()
             shown[:, :, 3] = (shown[:, :, 3] * u).astype(np.uint8)

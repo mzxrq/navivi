@@ -57,7 +57,8 @@ def _renderer(config):
     renderer = SpatialRenderer.__new__(SpatialRenderer)
     renderer.config = config
     renderer.graphics = SimpleNamespace(
-        marker_radius=20, beside_card_footprint=_size,
+        marker_radius=20, marker_color=(200, 80, 0), beside_card_footprint=_size, BESIDE_CARD_BASE_W=210,
+        popup_card_geometry=lambda hud, w, h: (*hud["beside_box"], *_size(hud["card_scale"])),
         stopby_notice_box=lambda w, h, kind="stopby", offset_x=0: (20, h - 120, 320, h - 20),
         route_progress_rail_height=lambda h: 73,
     )
@@ -272,7 +273,7 @@ def test_cards_keep_off_a_route_drawn_between_two_far_apart_points():
 def test_the_free_layout_is_used_where_it_fits(monkeypatch):
     seen = []
     monkeypatch.setattr(popups_module, "place_cards",
-                        lambda pins, w, h, reserved, route, r, cw, ch, others=(): seen.append((cw, ch)) or [
+                        lambda pins, w, h, reserved, route, r, cw, ch, others=(), route_line=None: seen.append((cw, ch)) or [
                             (10.0 + 400 * i, 20.0, 10.0 + 400 * i + cw, 20.0 + ch) for i in range(len(pins))])
     cards = _layout()._layout_ring_cards(_pins(3), 1920, 1080)
     assert [c["beside_box"] for c in cards] == [(10, 20), (410, 20), (810, 20)]
@@ -288,7 +289,7 @@ def test_when_nothing_fits_freely_every_card_still_gets_a_spot(monkeypatch):
 def test_the_largest_size_that_fits_wins_even_when_the_next_one_down_would_not(monkeypatch):
     calls = []
 
-    def fake(pins, w, h, reserved, route, r, cw, ch, others=()):
+    def fake(pins, w, h, reserved, route, r, cw, ch, others=(), route_line=None):
         calls.append(cw)
         return [(10.0 + 400 * i, 20.0, 10.0 + 400 * i + cw, 20.0 + ch)
                 for i in range(len(pins))] if len(calls) == 4 else None
@@ -304,7 +305,7 @@ def test_the_largest_size_that_fits_wins_even_when_the_next_one_down_would_not(m
 def test_pins_without_a_photo_are_handed_to_the_layout(monkeypatch, style):
     seen = []
 
-    def fake(pins, w, h, reserved, route, r, cw, ch, others=()):
+    def fake(pins, w, h, reserved, route, r, cw, ch, others=(), route_line=None):
         seen.append(list(others))
         return None
 

@@ -105,6 +105,8 @@ class _PopupBoxMixin:
         target_img_w = int(self.BESIDE_CARD_BASE_W * card_scale)
         target_img_h = int(target_img_w / target_ratio)
         text_block_h = 0
+        if has_label and self.font_size * tuning.POPUP_LABEL_FONT_SCALE_BESIDE * card_scale < tuning.MIN_TEXT_PX:
+            has_label = False  # too small to read on a phone: the card carries its photo only
         if has_label:
             font_size = max(
                 11, int(self.font_size * tuning.POPUP_LABEL_FONT_SCALE_BESIDE * card_scale)
@@ -180,10 +182,20 @@ class _PopupBoxMixin:
 
         size = font.size
         longest = max(draw.textlength(line, font=font) for line in lines)
-        while longest > max_width and size > self._LABEL_MIN_FONT_SIZE:
-            size = max(self._LABEL_MIN_FONT_SIZE, int(size * 0.9))
+        readable = size >= tuning.MIN_TEXT_PX  # a caption at the phone floor keeps its size and wraps instead
+        floor = tuning.MIN_TEXT_PX if readable else self._LABEL_MIN_FONT_SIZE
+        while longest > max_width and size > floor:
+            size = max(floor, int(size * 0.9))
             font = self._card_font(font_candidates, size)
             longest = max(draw.textlength(line, font=font) for line in lines)
+        if readable and longest > max_width:  # still too wide at the floor size: more lines, never smaller text
+            lines, row = [], ""
+            for ch in text:
+                if row and draw.textlength(row + ch, font=font) > max_width:
+                    lines.append(row.strip())
+                    row = ""
+                row += ch
+            lines.append(row.strip())
         return lines, font
 
     def slide_to_card(self, data: Dict, photo: np.ndarray) -> np.ndarray:
@@ -220,11 +232,15 @@ class _PopupBoxMixin:
         caption strip below it; the label overlays the photo itself instead (see render_popup_box), so it adds
         no extra height here.
         """
+        if popup_info.get("spot_label"):
+            return 0, 0  # the name is drawn inside the photo
         has_label = (
             RouteGeometryProcessor.is_real_label(popup_info.get("label"))
             and bool(popup_info.get("show_label", True))
         )
         is_cover = str((popup_info.get("data") or {}).get("image_display", "")).lower() == "cover"
+        if has_label and not is_cover and font_size < tuning.MIN_TEXT_PX:
+            has_label = False  # too small to read on a phone: photo only
         text_block_h = 0
         if has_label and not is_cover:
             probe_draw = ImageDraw.Draw(Image.new("RGBA", (1, 1)))
@@ -745,6 +761,51 @@ class _PopupBoxMixin:
             )
             line_y += label_font.size + line_gap
 
+    def _draw_card_badge(self, base_pil: Image.Image, badge: Tuple[str, Tuple[int, int, int]], x: int, y: int, h: int) -> None:
+        """The pin's own number (or S / E / +1) in its colour on the card's top-left corner, so a card that is too small
+        to carry its name can still be matched to its pin. `badge` = (text, BGR colour)."""
+        text, color = badge
+        d = max(24, int(tuning.CARD_BADGE_PX * h / 1080))
+        k = 4  # supersampled, then shrunk, for a smooth edge
+        disc = Image.new("RGBA", (d * k, d * k), (0, 0, 0, 0))
+        ImageDraw.Draw(disc).ellipse([0, 0, d * k - 1, d * k - 1], fill=(255, 255, 255, 255))
+        ImageDraw.Draw(disc).ellipse([3 * k, 3 * k, d * k - 3 * k - 1, d * k - 3 * k - 1], fill=tuple(color[2::-1]) + (255,))
+        font = self._card_font(self.FONT_CANDIDATES_BOLD, int(d * 0.68) * k)
+        draw = ImageDraw.Draw(disc)
+        text = drawable(text)
+        while draw.textlength(text, font=font) > d * k * 0.74 and font.size > 8 * k:
+            font = self._card_font(self.FONT_CANDIDATES_BOLD, font.size - k)
+        box = draw.textbbox((0, 0), text, font=font)
+        draw.text(((d * k - (box[2] - box[0])) / 2 - box[0], (d * k - (box[3] - box[1])) / 2 - box[1]),
+                  text, font=font, fill=(255, 255, 255, 255))
+        disc = disc.resize((d, d), Image.LANCZOS)
+        base_pil.paste(disc, (int(x - d * tuning.CARD_BADGE_OUT), int(y - d * tuning.CARD_BADGE_OUT)), disc)
+
+    def _draw_spot_label(
+        self, base_pil: Image.Image, draw: ImageDraw.ImageDraw, lines: List[str], font: Any,
+        photo_x: int, photo_y: int, pw: int, ph: int, mask: Image.Image, grown: float = 1.0,
+    ) -> None:
+        """The spotlight card's name: centred over a dark band at the foot of the photo (fading in above it).
+        `grown` (0..1) scales the band's room with the text, which grows with the photo as one piece."""
+        line_h = int(font.size * 1.2)
+        text_h = line_h * len(lines)
+        band = min(ph, text_h + int(34 * grown))
+        fade = min(ph - band, int(40 * grown))
+        top = ph - band - fade
+        scrim = Image.new("RGBA", (pw, ph), (0, 0, 0, 0))
+        scrim_draw = ImageDraw.Draw(scrim)
+        for gy in range(top, ph):
+            k = min(1.0, (gy - top) / fade) if fade else 1.0
+            scrim_draw.line([(0, gy), (pw, gy)], fill=(0, 0, 0, int(200 * k)))
+        scrim.putalpha(ImageChops.multiply(scrim.getchannel("A"), mask.crop((0, 0, pw, ph))))
+        base_pil.paste(scrim, (photo_x, photo_y), scrim)
+        y = photo_y + ph - int(17 * grown) - text_h
+        for line in lines:
+            x = photo_x + (pw - draw.textlength(line, font=font)) / 2
+            draw.text((x + 1, y + 2), line, font=font, fill=(0, 0, 0, 160))
+            draw.text((x, y), line, font=font, fill=(255, 255, 255, 255))
+            y += line_h
+
     def _draw_caption_label(
         self, draw: ImageDraw.ImageDraw, label_lines: List[str], label_font: Any, box_x: int, total_w: int,
         line_y: float,
@@ -770,11 +831,20 @@ class _PopupBoxMixin:
 
         label_text = popup_info.get("label")
         is_cover = str(popup_info["data"].get("image_display", "")).lower() == "cover"
+        spot = bool(popup_info.get("spot_label"))  # the spotlight card: the name inside the photo, big
+        is_cover = is_cover or spot
         font = self._card_label_font(popup_info, is_beside, card_scale, is_cover, ph)
+        grown = 1.0  # how far the spotlight card is through its growth: the name and its band scale with the photo
+        if spot:
+            full = tuning.SPOTLIGHT_WIDTH_PX * (h / 1080.0) / self.BESIDE_CARD_BASE_W
+            grown = max(0.05, min(1.0, card_scale / full))
+            font = self._card_font(self.FONT_CANDIDATES_BOLD, max(9, int(tuning.SPOTLIGHT_FONT_PX * h / 1080 * grown)))
         has_label = (
             RouteGeometryProcessor.is_real_label(label_text)
             and bool(popup_info.get("show_label", True))
         )
+        if has_label and not is_cover and font.size < tuning.MIN_TEXT_PX:
+            has_label = False  # same rule as _caption_block, so the drawn card matches its footprint
 
         # Composited on the card's own patch (the shadow's reach below), not the whole frame: a full-frame
         # canvas and two full-frame conversions per card per frame made each card cost ~28 ms.
@@ -812,13 +882,18 @@ class _PopupBoxMixin:
                 self.FONT_CANDIDATES_BOLD if is_cover else self.FONT_CANDIDATES_REGULAR,
                 max(1, (pw - 20) if is_cover else (total_w - 16)),
             )
-            if is_cover:
+            if spot:
+                self._draw_spot_label(
+                    base_pil, draw_text_layer, label_lines, label_font, photo_x, photo_y, pw, ph, mask, grown)
+            elif is_cover:
                 self._draw_cover_label(
                     base_pil, draw_text_layer, label_lines, label_font, photo_x, photo_y, pw, ph, mask
                 )
             else:
                 self._draw_caption_label(draw_text_layer, label_lines, label_font, box_x, total_w, photo_y + ph + 10)
 
+        if popup_info.get("card_badge"):
+            self._draw_card_badge(base_pil, popup_info["card_badge"], photo_x, photo_y, h)
         working_frame[ry0:ry1, rx0:rx1] = cv2.cvtColor(np.array(base_pil), cv2.COLOR_RGBA2BGR)
         return working_frame
 

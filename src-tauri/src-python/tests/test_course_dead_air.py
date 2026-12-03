@@ -80,7 +80,7 @@ def test_the_permit_warning_dims_all_but_its_place_and_draws_the_badge():
     pin = (900.0, 200.0)
     callout = PermitCallout(GraphicsEngine(), [(pin, "管理事務所で同意書が必要", None)], [], W, H, 10.0)
     assert np.array_equal(callout.draw(frame.copy(), 9.0), frame)
-    out = callout.draw(frame.copy(), 15.0)
+    out = callout.draw(frame.copy(), 15.7)  # the pulsing ring is wide then, clear of the pin's own point
     assert out[700, 60, 0] < 140 and out[int(pin[1]), int(pin[0]), 0] > 185
     sprite, x, y = callout.banners[0]
     sh, sw = sprite.shape[:2]
