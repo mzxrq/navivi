@@ -91,7 +91,7 @@ def test_the_figures_keep_their_size_when_they_lose_a_digit():
 
 def test_one_traveller_slides_along_a_bar_drawn_once(monkeypatch):
     monkeypatch.setattr(video_text, "current_labels", lambda: video_text.labels_for("ja"))
-    hud = _prepared(_hud())
+    hud = _prepared(_hud(_RAIL_ON))
 
     at = lambda share: {i[0]: i for i in hud.items(share, 0.0, (0, 1)) if i[0].startswith("leg_rail")}
     first, near, further = at(0.5), at(0.501), at(0.502)
@@ -111,9 +111,12 @@ def test_a_users_rail_style_without_layers_is_still_drawn_step_by_step(monkeypat
     (tmp_path / "leg_rail").mkdir()
     (tmp_path / "leg_rail" / "mine.html").write_text(
         '<div class="card" style="width:636px;height:82px">{{ (share * 100)|f1 }}</div>', encoding="utf-8")
-    hud = _prepared(_hud({"leg_rail": {"style": "mine"}}))
+    hud = _prepared(_hud({"leg_rail": {"show": True, "style": "mine"}}))
 
     assert [i[0] for i in hud.items(0.5, 0.0, (0, 1)) if i[0].startswith("leg_rail")] == ["leg_rail"]
+
+
+_RAIL_ON = {"leg_rail": {"show": True}}  # off by default
 
 
 def _prepared(hud, frame=(1280, 720)):
@@ -126,7 +129,7 @@ def _prepared(hud, frame=(1280, 720)):
 
 def test_only_the_cards_that_changed_are_swapped(monkeypatch):
     monkeypatch.setattr(video_text, "current_labels", lambda: video_text.labels_for("ja"))
-    hud = _prepared(_hud())
+    hud = _prepared(_hud(_RAIL_ON))
 
     first = hud.items(0.0, 0.0, (0, 1))
     same = hud.items(0.0, 1.0, (0, 1))  # one degree: the same compass picture
@@ -142,7 +145,7 @@ def test_only_the_cards_that_changed_are_swapped(monkeypatch):
 
 
 def test_hidden_cards_are_neither_drawn_nor_kept_clear_of():
-    hud = _hud({"compass": {"show": False}, "leg_rail": {"anchor": "top-center"}})
+    hud = _hud({"compass": {"show": False}, "leg_rail": {"show": True, "anchor": "top-center"}})
 
     assert len(hud.room((1280, 720))) == len(CARDS) - 1
     _prepared(hud)
@@ -155,6 +158,7 @@ def test_the_walks_totals_sit_on_top_and_this_legs_figures_below():
 
     assert entries["remaining"].anchor == "top-right" and entries["leg_banner"].anchor == "bottom-right"
     assert entries["compass"].anchor == "top-right" and entries["compass"].y > entries["remaining"].y + 76
+    assert not entries["leg_rail"].show
 
 
 def test_a_themed_leg_renders_again_when_the_figures_on_its_cards_change():
