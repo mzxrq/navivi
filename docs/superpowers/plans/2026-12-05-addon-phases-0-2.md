@@ -40,9 +40,9 @@ again after copying. Everything marked "sketch" has not been run.
 `course._SPOT_SCHEDULES` is keyed by `id(scene)` at module level. A second course render in the same process can
 reuse the first one's schedule; it made one of 28 comparison scenarios differ once on 2026-12-05.
 
-- [ ] Test first (`tests/test_course_spot_cache.py`): put an entry in `_SPOT_SCHEDULES` under `id(scene)` of a new
-      scene object, start a course render's setup, and assert the stale entry is not returned.
-- [ ] Fix: `_SPOT_SCHEDULES.clear()` where a course render starts. (Better, if cheap: keep the cache on the renderer.)
+- [x] Test first (`tests/test_course_spot_cache.py`): put stale entries in the spot caches, start a course render,
+      and assert they are gone.
+- [x] Fix: clear `_SPOT_SCHEDULES`, `_spot_centers` and `_zoom_card_sides` where a course render starts.
 - [ ] Commit `fix: a course render no longer reuses another render's spotlight schedule`.
 
 ### Task 0.3: the frame comparison as a tool

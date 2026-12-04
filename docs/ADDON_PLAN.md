@@ -23,6 +23,8 @@ natural seam), then scenes (the real change), and overview styles last (they nee
 
 ## 2. Decisions I need from you
 
+**Decided 2026-12-05: all six recommendations below are accepted.**
+
 Read these first. Each has my recommendation; the rest of the plan assumes it.
 
 | # | Question | Recommendation | Why |
