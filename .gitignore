@@ -102,6 +102,7 @@ dist-ssr
 !README.md
 !docs/
 !docs/*.md
+!docs/superpowers/plans/*.md
 !.agents/*.md
 !.agents/handover/*.md
 !.claude/CLAUDE.md
@@ -125,6 +126,7 @@ src-tauri/src-python/**/*.mp4
 src-tauri/src-python/**/*.wav
 src-tauri/src-python/**/*.jpg
 src-tauri/src-python/**/*.png
+!src-tauri/src-python/tests/golden/*.png
 src-tauri/src-python/logs
 
 # Playwright output
