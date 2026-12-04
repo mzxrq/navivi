@@ -1,6 +1,6 @@
 # Navivi refactoring plan
 
-Date: 2026-11-26. Status: **proposal, nothing started**.
+Date: 2026-11-26. Status: **Phase 0 written (2026-12-04); golden frames not yet confirmed on CI**.
 
 This is the roadmap. Each phase gets its own detailed task plan (`docs/superpowers/plans/`) just before it starts,
 because the code will have moved by then.
@@ -57,11 +57,13 @@ first: they edit the same renderer files as Phases 1 and 2 here. Recommended: fi
 
 ## Phase 0: safety net
 
-- [ ] Golden frames: `tests/test_golden_frames.py` renders the last overview frame for walk, map and course from a
+- [x] Golden frames: `tests/test_golden_frames.py` renders the last overview frame for walk, map and course from a
       small made-up project on a plain background (CPU only, no network), and compares it to a saved image.
-- [ ] Golden outputs for the pure planners: timeline JSON, overview script, narration cue plan.
-- [ ] Record the test run time, so a slowdown shows.
-- [ ] Add a CI step that runs ruff, pytest, tsc and `npm test` if one of them is missing from `ci.yml`.
+- [x] Golden outputs for the pure planners: timeline JSON, overview script, narration cue plan.
+- [x] Record the test run time, so a slowdown shows.
+      2026-12-04, local serial: 1,962 tests, 23 min (one run; an earlier run without the 6 golden tests took 12 min,
+      so machine load varies). CI Python job: 12.5 min before the golden tests. The golden tests add about 1 min (1,963 tests with the one added after review).
+- [x] Add a CI step that runs ruff, pytest, tsc and `npm test` if one of them is missing from `ci.yml`.
 
 Done when: a one-pixel layout change or a changed timeline field fails a test.
 
