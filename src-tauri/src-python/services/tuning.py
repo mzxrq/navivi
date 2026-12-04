@@ -1523,7 +1523,7 @@ OUTRO_SUMMARY_VALUE_FONT_SIZE = 30
 OUTRO_PANEL_COLOR: Tuple[int, int, int] = (31, 42, 64)
 OUTRO_CHIP_COLOR: Tuple[int, int, int] = (45, 58, 86)
 OUTRO_SUMMARY_HOLD_SECONDS = 4.0
-# The end card: every image in assets/image/logo side by side, each on its own white plate (PLATE_COLOR None =
+# The end card: every image in assets/image/logo side by side on one white plate (PLATE_COLOR None =
 # no plates), scaled down to MAX_WIDTH of the frame if needed.
 OUTRO_LOGO_HEIGHT = 80
 OUTRO_LOGO_MAX_WIDTH = 0.8
