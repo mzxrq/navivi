@@ -7,6 +7,7 @@ from services import tuning, video_text
 from services.mapfetcher.graphicengine import GraphicsEngine
 from services.mapfetcher.graphicengine.cards import rail_left
 from services.vdoprocessing.spatial_renderer import SpatialRenderer
+from services.vdoprocessing.spatial_renderer.pins import PinPainter
 
 W, H, GAP = 1920, 1080, tuning.NOTICE_RAIL_GAP
 MARKS = [(0.0, "S", (0, 128, 0)), (0.5, "1", (200, 100, 0)), (1.0, "E", (0, 0, 200))]
@@ -43,6 +44,7 @@ def _walk():
     renderer = SpatialRenderer.__new__(SpatialRenderer)
     renderer.config = {}
     renderer.graphics = GraphicsEngine()
+    renderer.pins = PinPainter(renderer.graphics)
     return renderer
 
 

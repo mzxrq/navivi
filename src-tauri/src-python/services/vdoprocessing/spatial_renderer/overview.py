@@ -789,7 +789,7 @@ class _OverviewRenderMixin:
             _reproject_popups(active_popups, extent, w, h)
         _number_popups(active_popups, points)
         self._ov_attach_groups(active_popups, fps)
-        self._declutter_pins(active_popups, route=points)
+        self.pins.declutter(active_popups, route=points)
         self._ov_style_badges(active_popups, len(points))
         _apply_job_overrides(active_popups, self._get_job_waypoints())
         return active_popups
@@ -812,8 +812,8 @@ class _OverviewRenderMixin:
         """Card border = the waypoint's own pin color, and its badge shows the glyph its pin does ("S", "E", "+1" or
         its visit number). Set once here: nearly every card downstream starts from a .copy() of these entries."""
         for ap in active_popups:
-            pin_label, pin_color_for_border, _ = self._pin_label_and_color(ap, total_points)
-            # None for a plain numbered pin not yet "arrived" (see _pin_color): fall back to the base color.
+            pin_label, pin_color_for_border, _ = self.pins.label_and_color(ap, total_points)
+            # None for a plain numbered pin not yet "arrived" (see pins.color): fall back to the base color.
             LeaderStyle.stamp(ap, border_color=pin_color_for_border or self.graphics.marker_color)
             ap["badge_label"] = pin_label
             LeaderStyle.stamp(ap, leader_straight=True)  # every style's overview cards (popup_box._draw_leader_line)
@@ -823,13 +823,13 @@ class _OverviewRenderMixin:
     def _ov_obstacle_arrays(self, points: List, active_popups: List[Dict]):
         """(route_avoid_points, route_obstacle_arr, recap_obstacle_arr): the static footprint (full route line + every
         pin), computed once from the whole route so a waypoint's card lands in the same corner whenever it triggers."""
-        # pin_x/pin_y (set by _declutter_pins) are the lookup key, so this stays right if pins get nudged apart.
+        # pin_x/pin_y (set by pins.declutter) are the lookup key, so this stays right if pins get nudged apart.
         route_avoid_points = list(points) + [
             Place.from_popup(p).pin for p in active_popups
         ]
         route_obstacle_arr = _route_obstacle_array(route_avoid_points)
         # Pin centers alone under-protect a pin's drawn silhouette (cards composite after pins and would erase it).
-        pin_obstacles = self._pin_obstacle_points(active_popups)
+        pin_obstacles = self.pins.obstacle_points(active_popups)
         # Pins alone, for the "photo straight above its pin" check in _layout_beside_popups.
         self._layout_pin_obstacles = pin_obstacles
         if len(pin_obstacles):
@@ -887,7 +887,7 @@ class _OverviewRenderMixin:
         for c in intro.cards:
             out = self.graphics.render_popup_box(out, c, alpha=alpha, line_only=True)
         for wp in intro.active_popups:
-            self._draw_pin(out, wp, intro.n_points)
+            self.pins.draw(out, wp, intro.n_points)
         for c in intro.cards:
             out = self.graphics.render_popup_box(out, c, alpha=alpha, skip_line=True)
         return out
@@ -922,7 +922,7 @@ class _OverviewRenderMixin:
         start_popup["data"]["arrived"] = True
         # Every marker up front, so the whole route's stops are visible before the animation begins.
         for wp in active_popups:
-            self._draw_pin(intro_frame, wp, n_points)
+            self.pins.draw(intro_frame, wp, n_points)
         clean_frame = intro_frame
         # Clean beat first, so the video opens on the route itself rather than cutting straight to a photo.
         clean_hold_sec = min(
@@ -1101,7 +1101,7 @@ class _OverviewRenderMixin:
             fw, fh = self.graphics.beside_card_footprint(spot.stay_scale)
             boxes[id(ap)] = (bx, by, bx + fw, by + fh)
         for ap in carded:
-            label = self._pin_label_and_color(ap, n_points)
+            label = self.pins.label_and_color(ap, n_points)
             if str(label[0]) not in ("・", ""):
                 CardStyle.stamp(ap, card_badge=(str(label[0]), tuple(label[1] or self.graphics.marker_color)[:3]))
             if not spotlit:

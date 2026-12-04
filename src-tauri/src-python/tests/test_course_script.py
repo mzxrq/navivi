@@ -247,8 +247,7 @@ def test_the_brief_lists_closed_places_for_the_outro():
 
 def test_a_closed_place_gets_a_red_cross_pin():
     from services import tuning
-    from services.vdoprocessing.spatial_renderer.pins import _PinMixin
+    from services.vdoprocessing.spatial_renderer.pins import PinPainter
 
-    pins = _PinMixin.__new__(_PinMixin)
     wp = {"index": 3, "data": {"is_stopby": True, "inaccessible": True}}
-    assert _PinMixin._pin_label_and_color(pins, wp, 10) == ("×", tuning.CLOSED_PIN_COLOR, None)
+    assert PinPainter(None).label_and_color(wp, 10) == ("×", tuning.CLOSED_PIN_COLOR, None)

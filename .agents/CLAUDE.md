@@ -185,7 +185,7 @@ tidied the first time they are opened (Rust `tidy_project_folder`), and Python r
   the route and pins together (`_slots_slide_bands`), and the start's badge claims the free cell nearest its pin
   before the matching (`_recap_cards_lock_start`). A badge pays for the route it buries (`_recap_cards_route_cover`,
   `_ROUTE_COVER_PULL_PX`, per badge WIDTH of line) and far more for a pin head it hides (`_recap_cards_pin_cover`);
-  one left more than `_BADGE_FAR_PX` from its pin sets `badge_far` and `_draw_recap_dot` then draws the numbered pin.
+  one left more than `_BADGE_FAR_PX` from its pin sets `badge_far` and `PinPainter.draw_dot` then draws the numbered pin.
   A cluster's head is picked by the pins its whole block would hide.
 - The course overview passes its drawn path to the layout
   resampled every 6 px (a ferry leg's raw points are only its ends). The course map is fetched

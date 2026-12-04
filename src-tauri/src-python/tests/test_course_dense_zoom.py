@@ -104,8 +104,8 @@ def test_zoom_lets_go_before_the_trace_head_leaves_the_view():
 
 
 class _Course(_CourseOverviewMixin, _PopupMixin):
-    def _pin_label_and_color(self, wp, total_points):  # the pin mixin is not part of this stand-in
-        return "・", (0, 0, 0), None  # no number: no card badge
+    # a stand-in for the pins: no number, so no card badge
+    pins = SimpleNamespace(label_and_color=lambda wp, total_points: ("・", (0, 0, 0), None))
 
 
 def _course(cards, zooms):

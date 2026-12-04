@@ -11,7 +11,7 @@ from services.vdoprocessing import outrocard
 from services.vdoprocessing.outrocard import _draw_leg_ends, _polaroid, _route_badges
 from services.vdoprocessing.pydeckrecorder.pedestrian import _pin_stop_number
 from services.vdoprocessing.route_inputs import is_stopby_label, stop_is_numbered, stopby_labels
-from services.vdoprocessing.spatial_renderer.pins import _PinMixin
+from services.vdoprocessing.spatial_renderer.pins import PinPainter
 from services.vdoprocessing.videopipeline.leg_sequence import _waypoint_popup, inject_waypoint_popups
 from services.vdoprocessing.videopipeline.render_look import overview_pin_glyphs
 
@@ -71,8 +71,8 @@ def test_the_overview_pins_and_popups_carry_the_stop_by_number():
     popup = _waypoint_popup({"isStopBy": True, "_stopby_label": "+4"}, 2, 5, None, None)
     assert popup["stopby_label"] == "+4"
     assert _stopby_marker({"_stopby_label": "+4"}, 0)["stopby_label"] == "+4"
-    pins = type("P", (_PinMixin,), {"_STOPBY_PIN_COLOR": (0, 0, 0)})()
-    assert pins._pin_label_and_color({"index": 2, "data": popup}, 9)[0] == "+4"
+    pins = PinPainter(None)
+    assert pins.label_and_color({"index": 2, "data": popup}, 9)[0] == "+4"
 
 
 def test_the_overview_counts_stop_bys_as_the_legs_do_with_a_separate_start():

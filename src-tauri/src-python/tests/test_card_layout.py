@@ -8,12 +8,12 @@ from services import tuning
 from services.mapfetcher.graphicengine.popup_box import _PopupBoxMixin, fill_card_shape
 from services.vdoprocessing.spatial_renderer import SpatialRenderer, popups as popups_module
 from services.vdoprocessing.spatial_renderer.overview import _standing_cards
-from services.vdoprocessing.spatial_renderer.pins import _PinMixin
+from services.vdoprocessing.spatial_renderer.pins import PinPainter
 from services.vdoprocessing.spatial_renderer.popups import _PopupMixin, zoom_card_alphas
 
 
-class _Layout(_PopupMixin, _PinMixin):
-    _is_loop_route = False
+class _Layout(_PopupMixin):
+    pass
 
 
 def _size(scale=1.0, *a, **k):
@@ -24,6 +24,7 @@ def _layout():
     layout = _Layout()
     layout.config = {}
     layout.graphics = SimpleNamespace(marker_radius=20, beside_card_footprint=_size)
+    layout.pins = PinPainter(layout.graphics)
     return layout
 
 
@@ -63,6 +64,7 @@ def _renderer(config):
         route_progress_rail_height=lambda h: 73,
     )
     renderer._get_job_config = lambda: {}
+    renderer.pins = PinPainter(renderer.graphics, is_loop_route=lambda: renderer._is_loop_route)
     return renderer
 
 
@@ -136,8 +138,8 @@ def test_a_standing_cards_pin_shows_before_the_walker_arrives():
     renderer, popups = _renderer({}), _stops()
     popups[-1]["standing"] = True
     drawn = []
-    renderer._draw_pin = lambda frame, wp, n, **k: drawn.append(wp["index"])
-    renderer._pin_pop_scale, renderer._pop_now = lambda *a: 1.0, 0
+    renderer.pins.draw = lambda frame, wp, n, **k: drawn.append(wp["index"])
+    renderer.pins.pop_scale, renderer._pop_now = lambda *a: 1.0, 0
     renderer._draw_arrived_pins(SimpleNamespace(active_popups=popups, n_points=5, fps=30), None)
     assert drawn == [0, 4]
 
@@ -159,7 +161,7 @@ def test_the_recap_marks_every_place_with_its_pin_and_draws_cards_as_the_walk_di
             p["data"].pop("popup_image", None)
     renderer._ov_layout_stay_cards(popups, popups[-1], 1920, 1080, [], None)
     pins, cards = [], []
-    renderer._draw_pin = lambda frame, wp, n, **k: pins.append(wp["index"])
+    renderer.pins.draw = lambda frame, wp, n, **k: pins.append(wp["index"])
     renderer.graphics.render_popup_box = lambda frame, info, **k: cards.append(info) or frame
     renderer._render_recap_frame(np.zeros((1080, 1920, 3), np.uint8), popups, group_popups=renderer._recap_cards(popups))
     assert pins == [0, 1, 2, 3, 4]  # the stop-by with no photo too
@@ -211,7 +213,7 @@ def test_the_course_cuts_leader_lines_only_under_the_rounded_card():
 @pytest.mark.parametrize("style", ["walk", "map", "course"])
 def test_every_overview_card_has_a_straight_leader(style):
     renderer, popups = _renderer({"overview_style": style}), _stops()
-    renderer._pin_label_and_color = lambda wp, total: ("1", (0, 0, 0), None)
+    renderer.pins.label_and_color = lambda wp, total: ("1", (0, 0, 0), None)
     renderer.graphics.marker_color = (0, 0, 0)
     renderer._ov_style_badges(popups, len(popups))
     assert all(p["leader_straight"] for p in popups)

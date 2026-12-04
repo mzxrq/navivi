@@ -1,0 +1,61 @@
+# Refactoring Phase 2: composition instead of mixins
+
+> **For agentic workers:** REQUIRED SUB-SKILL: superpowers:executing-plans. Steps use checkbox (`- [ ]`) syntax.
+
+**Goal:** `SpatialRenderer` and `GraphicsEngine` hold collaborators and delegate; no `_...Mixin` class is left and no
+module is over about 800 lines.
+
+**Architecture:** one collaborator at a time, leaves first. A collaborator gets what it needs in `__init__` (the
+graphics engine, colors, small callables) and never reaches back into the renderer's other methods unless the task
+says so. Callers change to `self.<name>.<method>`; no forwarding aliases stay behind.
+
+**Spec:** `docs/REFACTORING_PLAN.md`, Phase 2.
+
+## Global Constraints
+
+- Frames and videos do not change; no render version bump. A golden that needs updating: stop and ask.
+- One task, one commit, no `Co-Authored-By` lines. Nothing pushed.
+- `main.py` arguments and JSON output, `job_config.json` and `timeline.json` stay as they are.
+- Edit files directly; UTF-8 without BOM. No GPU step without asking.
+
+## Checks for every task
+
+From `src-tauri/src-python`: `python -m ruff check .`, `python -m pytest -q tests`, and
+`python ../../.agents/scratch/framediff.py . <out.json>` compared with the output made from the code before Phase 2
+(every frame equal).
+
+## Review Focus
+
+- `finale_step` and tests build layout objects without a `SpatialRenderer`: they must still get the collaborators.
+- Per-project pin colors must still reach every collaborator that draws pins.
+- `_is_loop_route` reads `job_config.json` lazily; a collaborator must not read it at construction.
+- Tests that stubbed a mixin method must stub the collaborator, or they silently test nothing.
+
+## Tasks (in order; each is expanded here when it starts)
+
+### Task 1: `PinPainter`
+
+**Files:** `spatial_renderer/pins.py`, `base.py`, `__init__.py`, every caller of a pin method,
+`videopipeline/finale_step.py`, the tests that use `_PinMixin`.
+
+**Produces:** `pins.PinPainter(graphics, config=None, is_loop_route=lambda: False)` with `color`, `obstacle_points`,
+`declutter`, `pop_scale` (static), `draw`, `draw_dot_color`, `draw_dot`, `label_and_color`, and the colors
+`start_color`, `end_color`, `drawn_color`, `stopby_color`. The renderer holds it as `self.pins`.
+`_build_freeze_frame` is not pin code: it moves to `overview_animation.py`.
+
+- [x] Test first: `tests/test_pin_painter.py` (default colors, project colors, loop-route "E" split)
+- [x] Move the code, change callers and tests, delete `_PinMixin`
+- [x] Checks; commit `refactor: pins are their own object, not a renderer mixin`
+
+Done 2026-12-05: 2,000 tests pass, ruff clean, all 4,464 comparison frames (28 scenarios) equal. The finale's recap
+layout is now a plain `_PopupMixin()` with its own `pins`.
+
+### Task 2: pacing becomes plain functions (`overview_pacing.py`)
+### Task 3: `CardPainter` and `HudPainter` out of `GraphicsEngine` (`popup_box.py`, `cards.py`)
+### Task 4: `CardLayout` (`popups.py`, `card_spots.py`); the pill lattice in its own file
+### Task 5: `Ending` (`transitions.py`)
+### Task 6: `CourseOverview` (`course.py`)
+### Task 7: `WalkOverview` (`overview.py`, `overview_animation.py`)
+### Task 8: `LegMapRenderer` (`waypoints.py`)
+### Task 9: the remaining `GraphicsEngine` mixins
+### Task 10: typed `OverviewSettings` instead of `self.config` reads

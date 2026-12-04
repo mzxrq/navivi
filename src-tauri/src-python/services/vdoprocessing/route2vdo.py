@@ -399,7 +399,7 @@ class RouteAnimator:
             # project's job_config.json rarely sets "marker_color"
             # explicitly, every not-yet-arrived numbered pin (and every
             # popup card border, which falls back to this same color —
-            # see pins.py's _pin_color/_pin_label_and_color) rendered red
+            # see PinPainter.color/label_and_color) rendered red
             # instead of the intended blue in every real render. Falling
             # back to the SAME tuning.py defaults GraphicsEngineBase
             # itself already uses keeps this consistent regardless of

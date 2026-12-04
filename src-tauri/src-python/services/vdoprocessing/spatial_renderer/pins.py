@@ -1,7 +1,7 @@
 """Waypoint pin coloring and drawing."""
 
 import math
-from typing import Dict, List
+from typing import Callable, Dict, List, Optional
 
 import cv2
 import numpy as np
@@ -20,42 +20,20 @@ def _nearest_on_route(px: float, py: float, route: np.ndarray) -> tuple:
     return float(q[i, 0]), float(q[i, 1]), math.sqrt(float(d2[i]))
 
 
-class _PinMixin:
-    # The pins' role colours (base.py's renderer overrides them per project in __init__).
-    _START_PIN_COLOR = tuning.START_PIN_COLOR
-    _END_PIN_COLOR = tuning.END_PIN_COLOR
-    _DRAWN_PIN_COLOR = tuning.DRAWN_PIN_COLOR
-    _STOPBY_PIN_COLOR = tuning.STOPBY_PIN_COLOR
+class PinPainter:
+    """Colors, places and draws the waypoint pins."""
 
-    def _build_freeze_frame(
-        self,
-        current_bg: np.ndarray,
-        path_history: List,
-        mode_history: List[str],
-        last_leg_boundary: int,
-        active_popups: List[Dict],
-        total_points: int,
-    ) -> np.ndarray:
-        """Background + route line (respecting hide_route_on_popup) + pins
-        for ONLY already-arrived waypoints — used for the arrival pause and
-        popup when hide_upcoming_pins_on_popup is on, so a route with many
-        stops doesn't bury the one that just triggered under a scatter of
-        still-ahead pins."""
-        base = current_bg.copy()
-        if self.hide_route_on_popup:
-            self.graphics.draw_path(
-                base,
-                path_history[: last_leg_boundary + 1],
-                mode_history[: last_leg_boundary + 1],
-            )
-        else:
-            self.graphics.draw_path(base, path_history, mode_history)
-        for wp in active_popups:
-            if wp["data"].get("arrived"):
-                self._draw_pin(base, wp, total_points)
-        return base
+    def __init__(self, graphics, config: Optional[Dict] = None, is_loop_route: Callable[[], bool] = lambda: False):
+        self.graphics = graphics
+        self._is_loop_route = is_loop_route  # asked per draw: the project is read only when an end pin needs it
+        # Role colors, per project through settings (BGR already, see render_look._project_color).
+        config = config or {}
+        self.start_color = tuple(config.get("start_pin_color") or tuning.START_PIN_COLOR)
+        self.end_color = tuple(config.get("end_pin_color") or tuning.END_PIN_COLOR)
+        self.drawn_color = tuple(config.get("drawn_pin_color") or tuning.DRAWN_PIN_COLOR)
+        self.stopby_color = tuple(config.get("stopby_pin_color") or tuning.STOPBY_PIN_COLOR)
 
-    def _pin_color(self, wp: Dict):
+    def color(self, wp: Dict):
         """Arrived waypoints get GraphicsEngine.arrived_marker_color; ones
         still ahead keep the default marker_color (return None so
         draw_marker falls back to it). "arrived" (set the instant the
@@ -65,7 +43,7 @@ class _PinMixin:
         change never lags behind the real arrival."""
         return self.graphics.arrived_marker_color if wp["data"].get("arrived") else None
 
-    def _pin_obstacle_points(
+    def obstacle_points(
         self, pins: List[Dict], cols: int = 3, rows: int = 4
     ) -> np.ndarray:
         """A grid of points covering each pin's DRAWN silhouette, for use as
@@ -116,7 +94,7 @@ class _PinMixin:
     # A stop this close to the drawn route (px) is on it, and its pin stays on it when nudged.
     _PIN_ON_ROUTE_PX = 12.0
 
-    def _pin_draw_half_width(self, wp: Dict) -> float:
+    def _half_width(self, wp: Dict) -> float:
         """Half the width of this waypoint's DRAWN pin, matching
         drawing.py's draw_marker: a stop-by renders as a small dot
         (0.65 * marker_radius) inside a 3px white ring, everything else as
@@ -124,7 +102,7 @@ class _PinMixin:
         radius = float(self.graphics.marker_radius)
         return radius + 4.0
 
-    def _declutter_pins(self, active_popups: List[Dict], route=None) -> None:
+    def declutter(self, active_popups: List[Dict], route=None) -> None:
         """Nudges pins apart by the MINIMUM amount needed so no pin is
         drawn completely underneath another, storing the result as
         "pin_x"/"pin_y" (separate from the real "x"/"y", which trigger
@@ -169,7 +147,7 @@ class _PinMixin:
             for wp in active_popups
         ]
 
-        half_w = [self._pin_draw_half_width(wp) for wp in active_popups]
+        half_w = [self._half_width(wp) for wp in active_popups]
         max_shift = float(self.graphics.marker_radius) * self._PIN_DECLUTTER_MAX_SHIFT_RATIO
         pad = self._PIN_DECLUTTER_PADDING
 
@@ -191,7 +169,7 @@ class _PinMixin:
                         # Two pins on (essentially) the same pixel are the
                         # same real-world place, not a cluster that needs
                         # separating — a loop route's "E" sits exactly on
-                        # its "S" by definition, and _pin_label_and_color
+                        # its "S" by definition, and label_and_color
                         # already handles that deliberately with a single
                         # half-green/half-red pin. Pushing them apart
                         # would replace that one honest marker with two
@@ -221,7 +199,7 @@ class _PinMixin:
         stamp_pins()
 
     @staticmethod
-    def _pin_pop_scale(wp: Dict, now_frame: int, fps: float) -> float:
+    def pop_scale(wp: Dict, now_frame: int, fps: float) -> float:
         """Size of a pin that popped in at wp["pop_frame"] (the video frame the
         walker reached it), `now_frame` frames into the video: grows from
         nothing with a slight overshoot (ease-out-back) over
@@ -237,15 +215,15 @@ class _PinMixin:
         c1 = 1.2  # gentler settle than the standard back-ease 1.70158 — less "app marker", more editorial
         return 1 + (c1 + 1) * (t - 1) ** 3 + c1 * (t - 1) ** 2
 
-    def _draw_pin(
+    def draw(
         self, frame: np.ndarray, wp: Dict, total_points: int, scale: float = 1.0,
     ) -> None:
         """Draws one waypoint's pin at its real position (wp["x"]/wp["y"]
-        — "pin_x"/"pin_y" is the same point now, see _declutter_pins).
+        — "pin_x"/"pin_y" is the same point now, see declutter).
 
         Label/color precedence matches the map editor's own MapArea.tsx
         exactly: a stop-by waypoint (wp["data"]["is_stopby"]) ALWAYS renders
-        with its "+N" (data["stopby_label"], else "・") in STOPBY_PIN_COLOR — even if it happens to be the
+        with its "+N" (data["stopby_label"], else "・") in stopby_color — even if it happens to be the
         route's literal first/last point — since the frontend's isStopBy
         branch is checked before start/end labeling and returns
         unconditionally. Otherwise the very first/last points of the route
@@ -253,7 +231,7 @@ class _PinMixin:
         shows its precomputed visit order (wp["order"] — assigned once in
         overview.py's active_popups setup, skipping stop-by waypoints in the
         count the same way MapArea.tsx's normalIndex does)."""
-        label, pin_color, split_color = self._pin_label_and_color(wp, total_points)
+        label, pin_color, split_color = self.label_and_color(wp, total_points)
         px, py = (int(v) for v in Place.from_popup(wp).pin)
         # A closed place is a circle, not a teardrop: it is not a stop on the
         # walk, and the recap marks every stop it did make with a dot.
@@ -263,18 +241,18 @@ class _PinMixin:
             scale=scale, image=wp.get("data", {}).get("pin_image"),
         )
 
-    def _draw_recap_dot_color(
+    def draw_dot_color(
         self, frame: np.ndarray, px: int, py: int, color, scale: float = 1.0,
     ) -> None:
         """Plain color dot, no number and no teardrop tail — the recap
-        family's marker shape (see _draw_recap_dot) for a caller that
+        family's marker shape (see draw_dot) for a caller that
         already has its own color/position rather than a waypoint dict
         (e.g. the ending highlight's own S/E marker, transitions.py)."""
         radius = max(2, int(self.graphics.marker_radius * 0.45 * scale))
         cv2.circle(frame, (int(px), int(py)), radius, color, -1, cv2.LINE_AA)
         cv2.circle(frame, (int(px), int(py)), radius, (255, 255, 255), 2, cv2.LINE_AA)
 
-    def _draw_recap_dot(
+    def draw_dot(
         self, frame: np.ndarray, wp: Dict, total_points: int, scale: float = 1.0,
     ) -> None:
         """Plain color dot for the recap screen's "pill badge" style — no
@@ -284,14 +262,14 @@ class _PinMixin:
         Unless the badge sat far from it (`badge_far`, see _layout_recap_cards): then the number
         on both is what ties them together."""
         if known(BadgeStyle.from_popup(wp).badge_far):
-            self._draw_pin(frame, wp, total_points, scale=scale)
+            self.draw(frame, wp, total_points, scale=scale)
             return
-        _, pin_color, _ = self._pin_label_and_color(wp, total_points)
+        _, pin_color, _ = self.label_and_color(wp, total_points)
         px, py = (int(v) for v in Place.from_popup(wp).pin)
-        self._draw_recap_dot_color(frame, px, py, pin_color, scale)
+        self.draw_dot_color(frame, px, py, pin_color, scale)
 
-    def _pin_label_and_color(self, wp: Dict, total_points: int):
-        """Factored out of _draw_pin so other frame elements (e.g. the
+    def label_and_color(self, wp: Dict, total_points: int):
+        """Factored out of draw so other frame elements (e.g. the
         end-of-video recap's leader lines, see _render_recap_frame) can be
         colored to match a waypoint's own pin without duplicating its
         S/E/stop-by precedence rules. Returns (label, color, split_color)
@@ -299,10 +277,10 @@ class _PinMixin:
         if wp["data"].get("inaccessible"):
             return "×", tuning.CLOSED_PIN_COLOR, None
         if wp["data"].get("is_stopby"):
-            color = tuning.PERMIT_PIN_COLOR if wp["data"].get("permit_note") else self._STOPBY_PIN_COLOR
+            color = tuning.PERMIT_PIN_COLOR if wp["data"].get("permit_note") else self.stopby_color
             return wp["data"].get("stopby_label") or "・", color, None
         if wp["index"] == 0:
-            return "S", self._START_PIN_COLOR, None
+            return "S", self.start_color, None
         if wp["index"] == total_points - 1:
             # A short route where the route's literal last point is ALSO
             # its first real numbered stop (order 1 — e.g. start -> one
@@ -310,14 +288,14 @@ class _PinMixin:
             # of being overwritten to "E"; the number is more useful here
             # than a redundant end marker.
             if wp.get("order") == 1:
-                return 1, self._END_PIN_COLOR, None
+                return 1, self.end_color, None
             # A loop route's "E" sits on the exact same real-world spot as
             # "S" — a plain solid red pin there loses that it's also the
             # departure point. Half green (start)/half red (end) says
             # "you're back where you started" at a glance, on the one pin
             # that actually represents both.
-            if self._is_loop_route:
-                return "E", self._START_PIN_COLOR, self._END_PIN_COLOR
-            return "E", self._END_PIN_COLOR, None
+            if self._is_loop_route():
+                return "E", self.start_color, self.end_color
+            return "E", self.end_color, None
         # `pin_color`: its recap badge's own color (popups._recap_cards_match_pin_colors).
-        return wp.get("order"), known(BadgeStyle.from_popup(wp).pin_color) or self._pin_color(wp), None
+        return wp.get("order"), known(BadgeStyle.from_popup(wp).pin_color) or self.color(wp), None

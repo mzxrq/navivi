@@ -5,6 +5,7 @@ from unittest.mock import MagicMock
 import numpy as np
 
 from services.vdoprocessing.spatial_renderer import SpatialRenderer
+from services.vdoprocessing.spatial_renderer.pins import PinPainter
 
 
 def test_static_highlight_zooms_toward_the_stop_on_the_highlight_image(monkeypatch):
@@ -13,6 +14,7 @@ def test_static_highlight_zooms_toward_the_stop_on_the_highlight_image(monkeypat
     r.graphics.read_image_safe.return_value = np.zeros((90, 160, 3), np.uint8)
     r.graphics.beside_card_footprint.return_value = (10, 10)
     r.graphics.render_popup_box.side_effect = lambda frame, *a, **k: frame
+    r.pins = PinPainter(r.graphics)
     r.config, r.transition_cfg, r.last_frame = {}, {}, np.zeros((90, 160, 3), np.uint8)
     r._get_job_config = lambda: {"start_point": {"lat": 35.0, "lng": 139.0}}
     r._fetch_highlight_image = lambda *a, **k: ("h.png", (0, 0, 1, 1))

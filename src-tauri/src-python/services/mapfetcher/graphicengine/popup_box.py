@@ -482,7 +482,7 @@ class _PopupBoxMixin:
     ) -> None:
         """The leader line from a "beside the pin" card back to its pin (or the line's own start point)."""
         # Anchor to the pin's actual on-screen position — when
-        # waypoints cluster, _declutter_pins fans the drawn
+        # waypoints cluster, pins.declutter fans the drawn
         # marker out to "pin_x"/"pin_y", separate from the
         # waypoint's true "x"/"y". Anchoring here to the raw
         # x/y points the leader line at empty space instead of
@@ -665,7 +665,7 @@ class _PopupBoxMixin:
         # to this same color instead of a flat neutral black.
         # `or` (not just a .get default) — a caller can legitimately
         # pass "border_color": None (e.g. a not-yet-"arrived" pin's
-        # own color resolves to None — see pins.py's _pin_color),
+        # own color resolves to None — see PinPainter.color),
         # and a plain dict .get(key, default) only falls back to
         # the default when the KEY is absent, not when it's present
         # with value None.
