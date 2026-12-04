@@ -23,6 +23,15 @@ def _font(size=14):
     return outrocard._load_font(["nonexistent-font-xyz"], size)
 
 
+def test_svg_logo_joins_the_png_ones():
+    px = lambda v: v
+    alone = outrocard._logo_row(px).width
+    (outrocard.LOGO_DIR / "mark.svg").write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 10" width="20" height="10">'
+        '<rect width="20" height="10" fill="#c00"/></svg>', encoding="utf-8")
+    assert outrocard._logo_row(px).width > alone
+
+
 class TestLoadFont:
     def test_falls_back_to_default_when_no_candidate_found(self):
         font = outrocard._load_font(["definitely-not-a-real-font.ttf"], 20)

@@ -17,6 +17,7 @@ than duplicating font-candidate lists.
 
 from __future__ import annotations
 
+import io
 import itertools
 import math
 import random
@@ -211,11 +212,30 @@ def _draw_photo_badge(
 LOGO_DIR = Path(__file__).resolve().parents[2] / "assets" / "image" / "logo"
 
 
+def _svg_image(path: Path, height: int) -> Image.Image:
+    """An SVG logo drawn by headless Chromium (PIL cannot read one), with the system's fonts for its text."""
+    from playwright.sync_api import sync_playwright
+
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True, args=["--disable-gpu"])
+        try:
+            page = browser.new_page()
+            page.set_content(f"<style>body{{margin:0}}svg{{display:block;width:auto;height:{height}px}}</style>"
+                             + path.read_text(encoding="utf-8-sig"))
+            png = page.locator("svg").first.screenshot(omit_background=True)
+        finally:
+            browser.close()
+    return Image.open(io.BytesIO(png)).convert("RGBA")
+
+
 def trimmed_logo(path: Path, height: int) -> Optional[Image.Image]:
     """The logo cropped to its ink (near-white margins dropped) and scaled to
     `height`; None when it can't be read or is blank."""
     try:
-        src = Image.open(path).convert("RGBA")
+        if path.suffix.lower() == ".svg":
+            src = _svg_image(path, height * 4)  # oversized: it is trimmed, then scaled down
+        else:
+            src = Image.open(path).convert("RGBA")
     except Exception as exc:
         logger.warning("Could not read logo '%s': %s", path, exc)
         return None
@@ -230,7 +250,7 @@ def trimmed_logo(path: Path, height: int) -> Optional[Image.Image]:
 
 def _logo_plate(px, max_width: Optional[int] = None) -> Optional[Image.Image]:
     """Every logo in LOGO_DIR, trimmed and scaled to one height, side by side,
-    each on its own rounded plate if OUTRO_LOGO_PLATE_COLOR is set; None when
+    together on one rounded plate if OUTRO_LOGO_PLATE_COLOR is set; None when
     there are none. Scaled down as a whole when wider than `max_width`."""
     plate = _logo_row(px)
     if plate is not None and max_width and plate.width > max_width:
@@ -242,23 +262,20 @@ def _logo_plate(px, max_width: Optional[int] = None) -> Optional[Image.Image]:
 
 def _logo_row(px) -> Optional[Image.Image]:
     height = px(tuning.OUTRO_LOGO_HEIGHT)
-    paths = sorted(LOGO_DIR.glob("*.png")) if LOGO_DIR.is_dir() else []
+    paths = sorted(p for p in LOGO_DIR.glob("*") if p.suffix.lower() in (".png", ".svg"))
     logos = [logo for logo in (trimmed_logo(p, height) for p in paths) if logo is not None]
     if not logos:
         return None
     pad, gap = px(tuning.OUTRO_LOGO_PLATE_PADDING), px(tuning.OUTRO_LOGO_GAP)
-    w = sum(logo.width + 2 * pad for logo in logos) + gap * (len(logos) - 1)
+    w = sum(logo.width for logo in logos) + gap * (len(logos) - 1) + 2 * pad
     plate = Image.new("RGBA", (w, height + 2 * pad), (0, 0, 0, 0))
     draw = ImageDraw.Draw(plate)
+    if tuning.OUTRO_LOGO_PLATE_COLOR is not None:
+        draw.rounded_rectangle([0, 0, w - 1, plate.height - 1], radius=px(16), fill=tuning.OUTRO_LOGO_PLATE_COLOR)
     x = 0
     for logo in logos:
-        if tuning.OUTRO_LOGO_PLATE_COLOR is not None:
-            draw.rounded_rectangle(
-                [x, 0, x + logo.width + 2 * pad - 1, plate.height - 1],
-                radius=px(16), fill=tuning.OUTRO_LOGO_PLATE_COLOR,
-            )
         plate.alpha_composite(logo, (x + pad, pad))
-        x += logo.width + 2 * pad + gap
+        x += logo.width + gap
     return plate
 
 
