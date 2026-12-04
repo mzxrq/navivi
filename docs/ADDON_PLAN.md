@@ -1,0 +1,305 @@
+# Navivi add-on plan: a video maker you extend with add-ons
+
+Date: 2026-12-05. Status: **proposal, nothing built**. Companion to `docs/REFACTORING_PLAN.md`.
+Task-level plan with code for the first three phases: `docs/superpowers/plans/2026-12-05-addon-phases-0-2.md`.
+
+## 1. Summary
+
+**Goal.** Navivi becomes a small **core** that knows projects, timelines, rendering jobs and export. Everything that
+decides *what the video looks and sounds like* is an **add-on**: scenes, overview styles, card designs, photo clip
+effects, voices, script writers, importers. Built-in features become built-in add-ons, so your own add-ons and ours
+use the same door.
+
+**What you get.**
+- A new kind of intro, a new voice or a new photo effect is a new folder, not an edit across the app.
+- Someone else can make a card theme safely, without being able to run code on your PC.
+- A broken add-on fails alone, with its name in the error.
+
+**What it is not.** Not a rewrite, not a new language, not an online store. Videos made by existing projects must look
+the same after every phase.
+
+**Recommended path.** Data add-ons first (safe, and half exists), then voices and photo clips (they already have a
+natural seam), then scenes (the real change), and overview styles last (they need the renderer split first).
+
+## 2. Decisions I need from you
+
+Read these first. Each has my recommendation; the rest of the plan assumes it.
+
+| # | Question | Recommendation | Why |
+|---|---|---|---|
+| Q1 | Who writes add-ons? | **You and your team first**, outsiders only for data add-ons | Code add-ons from strangers need signing and sandboxing: a project of its own |
+| Q2 | May an add-on run Python code? | **Yes, only ones installed by hand**, never from a project or `.nvv` | A shared project must never run code |
+| Q3 | One Python environment or one per add-on? | **One shared**; add-ons with heavy models run their own local server, as TTS already does | Dependency conflicts stay outside the app |
+| Q4 | May an add-on change the order of the video? | **Yes**, through a scene list in the project | This is the point of the change |
+| Q5 | Add-on settings screens | **Generated from a schema** in the manifest, no custom React | No frontend build for an add-on |
+| Q6 | Name on disk | `Documents/Navivi/Addons/<id>/` | Next to the existing `Documents/Navivi/Styles` |
+
+If Q1 is "anyone, from a store", stop after Phase 2 and plan signing and sandboxing before going on.
+
+## 3. Where the code stands today
+
+What already behaves like an add-on, and what blocks it. Paths are under `src-tauri/src-python/`.
+
+| Area | Today | Add-on readiness |
+|---|---|---|
+| Card designs | `services/hudtheme/designs/<card>/<style>.html\|svg`, user files in `Documents/Navivi/Styles` win, Jinja2 sandbox (`styles.py`) | **Ready.** This is the model to copy |
+| Themes | `services/hudtheme/themes/<id>/` (`theme.json`, `scene.svg`) and `<project>/hud.json` | Close: themes load only from the app folder (`model.THEMES_DIR`); a user may override a scene picture, not add a theme |
+| Storyboards | `services/vdoprocessing/storyboards/*.json`, loaded by `storyboard.py` | Names are fixed (`STYLE_NAMES = ("walk","map","course")`), files only from the app folder |
+| Voices | `services/tts/clients.py::make_tts_client` maps `irodori` / `kokoro` / `qwen3`; engines listed in `tuning.TTS_ENGINES` | **Good seam.** A dict of classes with one factory |
+| Photo clips | `services/vdoprocessing/img2vdo.py` (about 1,500 lines) branches on preset sets in `tuning` | Needs a seam: one function per effect |
+| Camera moves | `move_picker.py` scores candidates | Candidates are a fixed list |
+| Pipeline | `videopipeline/pipeline.py::run_full_pipeline`, 7 fixed stages, each a `*_step.py` | **Main blocker.** Scenes are hard-coded calls |
+| Timeline | `timeline_step.build_timeline` takes 22 parameters, one per kind of clip | **Main blocker.** A new scene kind means a new parameter |
+| Overview styles | `SpatialRenderer` = 9 mixins sharing `self`; style chosen by `settings.overview_style` | Needs refactor Phase 2 first |
+| CLI | `main.py` has one `elif` per mode | Add-ons need one generic `run-addon` mode |
+| Settings | `src/types/index.ts` lists each setting; unions like `"walk" \| "course" \| "map"` | UI must read choices from the backend |
+| Progress UI | `tracker.stage()` exactly 7 times; `src/utils/pipelineLog.ts` matches stage titles | Must become a stage list sent by the backend |
+
+Already finished toward this: overview card data has a typed view (`services/vdoprocessing/overview_model.py`).
+
+## 4. Target design
+
+### 4.1 Layers
+
+```
+Frontend (React)          add-on manager, generated settings forms, stage list from the backend
+Rust shell                unchanged: spawn Python, stream logs
+Core (Python)             project + job_config, add-on registry, scene runner, timeline, export, cache, progress
+Add-ons                   scenes, overview styles, clip effects, voices, themes, script writers, importers
+Shared services           map tiles, GraphicsEngine, VideoExporter, FFmpeg, Playwright, local model servers
+```
+
+Rule of dependency: add-ons import the **SDK** (one package, `services/addon_sdk/`), never core internals. Core never
+imports an add-on by name.
+
+### 4.2 Two classes of add-on
+
+| | Data add-on | Code add-on |
+|---|---|---|
+| Contains | JSON, HTML/SVG (sandboxed), images, fonts | Python module |
+| Examples | theme, card design, storyboard, caption style, pin set | voice, photo effect, scene, importer |
+| Risk | Low: sandbox already used by `styles.py` | Full: it is a program on your PC |
+| Install | Drop a folder, or a `.nvaddon` zip | Same, **plus a confirmation that names the risk** |
+| Can a project bring it? | Yes, copied after you accept | **No, never** |
+
+### 4.3 Folder and manifest
+
+```
+Documents/Navivi/Addons/seaside-intro/
+  addon.json
+  main.py            # code add-ons only
+  assets/
+  locales/en.json  ja.json
+  tests/
+```
+
+```json
+{
+  "id": "seaside-intro",
+  "name": "Seaside intro",
+  "version": "1.2.0",
+  "api": 1,
+  "kind": "scene",
+  "entry": "main:SeasideIntro",
+  "renderVersion": 3,
+  "needs": ["ffmpeg"],
+  "settings": {
+    "seconds": {"type": "number", "default": 6, "min": 3, "max": 15, "label": "Length (seconds)"},
+    "tone": {"type": "choice", "choices": ["calm", "lively"], "default": "calm"}
+  }
+}
+```
+
+- `id`: lower case, digits and `-` only (same check as `styles._NAME`), unique. It becomes folder and cache names.
+- `api`: the SDK version it was written for. Core refuses a higher number with a plain message.
+- `renderVersion`: part of every cache key. Raise it when the output changes; this replaces editing constants such as
+  `LEG_RENDER_VERSION` for add-on work.
+- `needs`: checked before the render starts, not half way through.
+
+### 4.4 Interfaces
+
+Small `typing.Protocol`s, one per kind. First draft:
+
+```python
+class Scene(Protocol):
+    def plan(self, ctx: SceneContext) -> ScenePlan: ...      # cheap: how long, what narration, which files
+    def render(self, ctx: SceneContext, plan: ScenePlan) -> list[Clip]: ...
+
+class VoiceEngine(Protocol):
+    languages: tuple[str, ...]
+    def synthesize(self, text: str, voice: str, out: Path) -> Narration: ...
+    def close(self) -> None: ...                              # frees GPU memory
+
+class ClipEffect(Protocol):
+    def render(self, photo: Path, seconds: float, out: Path, opts: dict) -> Path: ...
+
+class ScriptWriter(Protocol):
+    def write(self, route: RouteFacts, language: str) -> str: ...
+
+class Importer(Protocol):
+    extensions: tuple[str, ...]
+    def read(self, path: Path) -> Track: ...
+```
+
+`SceneContext` is the **only** thing an add-on sees: read-only project facts (route, waypoints, settings of this
+add-on), a work folder, and services (`ctx.graphics`, `ctx.video`, `ctx.map`, `ctx.progress`, `ctx.cancelled()`).
+No `JobConfigManager`, no `tuning` import.
+
+`Clip` is what the timeline needs and nothing more: `path`, `kind`, `audio_path`, `subtitle_path`, `texts`,
+`transition_in`, `waypoint_id`. This replaces the 22 parameters of `build_timeline`.
+
+### 4.5 The video becomes a list of scenes
+
+Today the order is written inside `pipeline.py`. Target, stored in `job_config.json`:
+
+```json
+"scenes": [
+  {"use": "navivi.intro"},
+  {"use": "navivi.overview", "settings": {"style": "walk"}},
+  {"use": "navivi.legs", "repeat": "per-leg"},
+  {"use": "navivi.finale"},
+  {"use": "navivi.outro"}
+]
+```
+
+A project without `scenes` gets exactly this default list, so old projects do not change.
+
+The run then has fixed **phases**, not fixed scenes: prepare route → plan all scenes → narration for everything the
+plans asked for → render each scene → build timeline. Narration stays in one phase so the voice model loads once, as
+today (GPU memory is the reason).
+
+### 4.6 Failure, progress, cache
+
+- Every add-on call is wrapped: an exception becomes `{"success": false, "error": "<addon id>: ..."}`. The existing
+  JSON-on-stdout contract does not change.
+- A scene may be marked `"optional": true`: it is skipped with a warning instead of stopping the render.
+- Progress: core sends the stage list first (`render-stages` event), then `stage n`. The frontend stops matching
+  English titles.
+- Cache key per scene: add-on id + `renderVersion` + settings + the route facts the plan read + input file stamps.
+
+## 5. Security rules (do not skip)
+
+1. A project, `.nvv` archive or downloaded theme **never** causes Python to be imported.
+2. Code add-ons load only from the app folder and `Documents/Navivi/Addons`, and only if listed in the app's own
+   enabled list (app database, not `job_config.json`).
+3. Unzipping `.nvaddon`: reject absolute paths, `..`, links; cap total size.
+4. HTML add-on files keep the Jinja2 `SandboxedEnvironment`; pages keep scripts off, as `hudtheme/render.py` does.
+5. Settings values from a project are validated against the manifest schema before an add-on sees them.
+6. The confirmation for a code add-on says plainly: "This add-on can read and change files on this computer."
+
+## 6. Phases
+
+Sizes are rough and relative. Each phase ends with the full test suite green and a frame comparison (below) showing
+no change in existing videos.
+
+### Phase 0: groundwork (small)
+
+- [ ] 0.1 Merge the Phase 1 typed-card work (still uncommitted on `chore/refactor-phase0`).
+- [ ] 0.2 Turn the frame comparison into a tool: a script already exists, `.agents/scratch/framediff.py` (git-ignored);
+      move it to `tests/framediff.py`. It renders small made-up projects and hashes every frame, old tree against new.
+      Render one scenario per process, or fix `course._SPOT_SCHEDULES` first (a cache keyed by `id(scene)` that can
+      leak between renders; see `REFACTORING_PLAN.md` Phase 1).
+- [ ] 0.3 Add fixtures for a leg clip and a themed course overview (not covered yet).
+- [ ] 0.4 Write the public contracts down: `timeline.json` schema, `main.py` modes, Tauri events.
+
+Done when: one command says "videos unchanged" or names the first differing frame.
+
+### Phase 1: registry and data add-ons (medium)
+
+- [ ] 1.1 `services/addons/manifest.py`: read and validate `addon.json`; one error message per bad field.
+- [ ] 1.2 `services/addons/registry.py`: scan built-in and user folders; user wins on equal id only for data add-ons.
+- [ ] 1.3 Card designs and themes: `styles.find` and the theme loader ask the registry. The old `Styles` folder keeps
+      working.
+- [ ] 1.4 Storyboards: replace `STYLE_NAMES` by the registry; the three built-ins keep their names.
+- [ ] 1.5 `main.py addons_list` returns id, name, kind, settings schema, problems.
+- [ ] 1.6 Install and remove a `.nvaddon` (zip), with the path checks of section 5.
+
+Tests: manifest errors, zip traversal rejected, user theme appears, built-in output unchanged.
+Done when: a new card theme is a folder you drop in, and nothing in the app code changes.
+
+### Phase 2: voices and photo clips (medium)
+
+- [ ] 2.1 `services/addon_sdk/`: Protocols, `Narration`, `Clip`, `Progress`. Nothing imports core internals from it.
+- [ ] 2.2 Voices: wrap the three TTS clients as built-in add-ons; `make_tts_client` looks up the registry.
+      Keep `settings.tts.engine` values.
+- [ ] 2.3 Photo clips: split `img2vdo.py` by effect (parallax, still, jump cut, LTX, Wan) **first**, as a pure
+      refactor with its own frame comparison, then register each.
+- [ ] 2.4 Settings UI reads engine and effect choices from `addons_list`; delete the hard-coded unions.
+- [ ] 2.5 Write the example add-ons: "silent voice" and "slow zoom". They are the SDK's tests.
+
+Risk: clip cache keys. Keep the built-ins' keys byte-identical or every project re-renders on the GPU.
+Done when: a new photo effect shows up in the stop editor without any app edit.
+
+### Phase 3: scenes (large, the core change)
+
+- [ ] 3.1 Introduce `Clip` inside the current code: `build_timeline` takes `list[Clip]`; same `timeline.json` out
+      (pin it with the existing golden `timeline.json` plus two more projects).
+- [ ] 3.2 Make intro, outro and finale `Scene`s (they are the most self-contained).
+- [ ] 3.3 The scene runner: default scene list, phases of 4.5; `pipeline.py` shrinks to the runner.
+- [ ] 3.4 Overview and legs become scenes that call the existing renderers unchanged.
+- [ ] 3.5 Attraction clips and sub course become scenes.
+- [ ] 3.6 Stage list event; frontend progress ring and log use it; replace the "7 stages" test with "stages sent =
+      stages announced".
+- [ ] 3.7 Editor: a timeline clip remembers which scene made it, so "render this again" still works.
+
+Risks: narration timing crosses scenes (the overview voice starts on the intro, `overview_voice_start`,
+`move_timed_narration`). Give `ScenePlan` an explicit "my narration starts in the previous scene" field, and test it.
+Done when: reordering or removing scenes in `job_config.json` works, and the default list reproduces today's video.
+
+### Phase 4: overview styles as add-ons (large, needs refactor Phase 2)
+
+- [ ] 4.1 Finish `REFACTORING_PLAN.md` Phase 2 (composition: `CardLayout`, `CardPainter`, `PinPainter`, `HudPainter`).
+- [ ] 4.2 Define `OverviewStyle` on top of those objects.
+- [ ] 4.3 Port course, then walk, then map. Course first: it is the most separate.
+- [ ] 4.4 Cue words (`{start}`, `{n}`, `{go}`...) are declared by the style, so the script editor can offer them.
+
+Risk: the most behaviour per line in the app. Do not start without Phase 0.3.
+
+### Phase 5: add-on manager UI (medium, can start after Phase 1)
+
+- [ ] 5.1 Settings > Add-ons: list, enable, remove, install from file, error badge with the reason.
+- [ ] 5.2 Generated settings form from the manifest schema, using the existing `Switch`, `Slider`, `ComboBox`.
+- [ ] 5.3 Scene list editor for a project (reorder, add, remove).
+- [ ] 5.4 Lingui strings; add-on names and labels come from the add-on's `locales/`.
+
+Follow the quiet desktop-tool style in `.agents/CLAUDE.md`.
+
+### Phase 6: SDK for authors (small)
+
+- [ ] 6.1 `docs/addons/` guide: one page per kind, with a working example.
+- [ ] 6.2 `python main.py addon_check <folder>`: validates, runs the add-on's tests, renders a preview.
+- [ ] 6.3 Version policy: `api` stays for additive changes; a breaking change raises it and keeps the old one for one
+      release.
+
+## 7. Risks
+
+| Risk | Effect | Guard |
+|---|---|---|
+| Interfaces designed before use | Wrong shape, rewritten later | Port a built-in to each interface before publishing it |
+| Cache keys change | Hours of GPU re-rendering for existing projects | Test: old key == new key for built-ins |
+| Packaged app has a fixed Python runtime | An add-on needing a new library cannot import it | Check `needs` early; heavy tools run as local servers (Q3) |
+| Code add-on abused through a shared project | Code runs on someone's PC | Section 5, with a test per rule |
+| Performance in per-frame code | Slower renders | Add-on interfaces are per clip, never per frame |
+| Two ways forever (old settings and scene list) | Double maintenance | Old settings are read into the scene list at load, in one place |
+
+## 8. What I would not do
+
+- No add-on hooks into every function ("events everywhere"). Five interfaces you can name beat fifty hooks.
+- No dependency-injection framework, no plugin library: a folder scan and `importlib` are enough.
+- No custom React from add-ons.
+- No online store before there are add-ons to put in it.
+
+## 9. Suggested first week
+
+1. Answer section 2.
+2. Commit the Phase 1 work; do Phase 0.2 (frame comparison tool).
+3. Phase 1.1 to 1.3: a user theme folder loaded through the registry. It is small, safe and visible, and it proves
+   the manifest.
+4. Then plan Phase 2 in detail under `docs/superpowers/plans/`, as the refactor plan does for its phases.
+
+## 10. Not checked
+
+- How the packaged (setup program) Python runtime treats extra libraries.
+- Frontend internals beyond the settings types, `pipelineLog.ts` and the feature folders: Phase 5 needs its own
+  reading pass.
+- The branch structure of `img2vdo.py` beyond the preset checks; Phase 2.3 starts by reading it.
