@@ -157,10 +157,12 @@ def heard_pattern(pitches: List[Optional[float]]) -> str:
 
 def check_take(wav_path, sentence_kana: str, word_kana: str, pattern: str, occurrence: int = 0) -> Optional[dict]:
     """{"score", "heard", "pitches"} for the word in one take; None when the word is not in the sentence."""
-    import soundfile as sf
+    from scipy.io import wavfile  # not soundfile: the app's Python lacks it, and the ImportError lost the line's audio
 
-    samples, rate = sf.read(wav_path if hasattr(wav_path, "read") else str(wav_path), always_2d=True)
-    f0 = f0_track(samples.mean(axis=1), rate)
+    rate, samples = wavfile.read(wav_path)
+    if samples.ndim > 1:
+        samples = samples.mean(axis=1)
+    f0 = f0_track(samples, rate)  # any sample scale: loudness and autocorrelation are both relative
     frames = word_frames(f0, sentence_kana, word_kana, occurrence)
     if frames is None:
         return None
