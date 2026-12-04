@@ -42,6 +42,9 @@ python main.py render_timeline <timeline.json> [output_video]
 
 pytest was fully green on 2026-10-05 (the earlier known failures in `test_introclip.py` and `test_route_brief.py` no longer fail).
 
+Goldens (`tests/golden/`: last overview frames, timeline, tour scripts) are rewritten with
+`NAVIVI_UPDATE_GOLDENS=1`; look at the diff before committing. A refactor that needs a golden updated: stop and ask.
+
 E2E: `tests/e2e/*.spec.ts` (Playwright) mocks `window.__TAURI_INTERNALS__`. `npm run e2e` runs them in the installed
 Edge (`playwright.config.ts`, no browser download), reusing a dev server on :1420 or starting `npm run dev`.
 
