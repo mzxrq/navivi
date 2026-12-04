@@ -136,7 +136,7 @@ def test_a_scroll_ends_with_the_next_screen_exactly_in_place(tmp_path):
     difference = abs(last.astype(int) - expected.astype(int))
     assert difference[79:84].max() == 0  # nothing of the screen before is left under the title
     # gradients dither a level or two apart after a scroll, and a few edge pixels smooth differently
-    assert (difference.max(axis=2) > 4).sum() <= 20
+    assert (difference.max(axis=2) > 4).sum() <= 60  # the circle's digit, slid into place, among them
 
 
 def test_the_backdrop_is_the_artwork_alone(tmp_path):
@@ -173,7 +173,7 @@ def test_a_long_description_grows_its_box_and_keeps_its_size(tmp_path, text, lin
         browser.close()
     assert found["size"] == "15px"
     assert lines[0] * 28 <= found["height"] <= lines[1] * 28 and found["height"] % 28 == 0
-    assert found["card"] == found["height"] + 38 and found["width"] <= 335
+    assert found["card"] == found["height"] + 38 and found["width"] <= 355
     assert found["bottom"] <= 590  # on the screen, however long the text
     if lines[1] < 7:
         assert found["all"] <= found["height"] + 1  # every word shows
@@ -216,12 +216,12 @@ def test_the_banner_widens_and_leaves_room_between_its_words_and_the_patterns(tm
 
     frame, left, right = 1280 * 600 / 720, *banner
     assert (left + right) / 2 == pytest.approx(frame / 2, abs=1)
-    assert 500 - 1 <= right - left <= frame - 40 + 1
+    assert 640 - 1 <= right - left <= frame - 40 + 1
     if len(title) < 40:  # it has the room: the box grows and the words keep their size, 22 px inside the patterns
-        assert lines[1][2] == 38
+        assert lines[1][2] == 52
         assert all(left + 98 <= x0 and x1 <= right - 98 for x0, x1, _ in lines), lines
     else:  # longer than the frame allows: shrunk
-        assert lines[1][2] < 38
+        assert lines[1][2] < 52
 
 
 def test_the_cards_fill_the_middle_80_percent(tmp_path):
@@ -232,10 +232,13 @@ def test_the_cards_fill_the_middle_80_percent(tmp_path):
         browser = p.chromium.launch(headless=True, args=["--disable-gpu"])
         page = ot.open_page(browser, html, (1280, 720))
         photo, stats = page.locator(".photo").first.bounding_box(), page.locator(".stats").first.bounding_box()
+        dot = page.locator(".dot").first.bounding_box()
         browser.close()
     width = 1280 * 600 / 720
     assert photo["x"] == pytest.approx(width * 0.1, abs=0.5)
     assert stats["x"] + stats["width"] == pytest.approx(width * 0.9, abs=0.5)
+    assert dot["x"] + dot["width"] / 2 == pytest.approx(width / 2, abs=0.5)  # the route line is in the middle
+    assert dot["y"] + dot["height"] / 2 == pytest.approx(photo["y"] + photo["height"] / 2, abs=1)
 
 
 @pytest.fixture
@@ -329,7 +332,7 @@ def test_a_tuned_hold_stays_still_however_many_screens(monkeypatch):
     assert arrivals[29] <= held
 
 
-BOXES = ("photo", "now", "stats", "about", "upcoming", "next")
+BOXES = ("photo", "stats", "about", "next")
 
 
 def _at(page, t):
@@ -341,7 +344,7 @@ def _at(page, t):
         const r = e.getBoundingClientRect();
         return [name, { top: r.top, height: r.height, opacity: +getComputedStyle(e).opacity,
                         places: [...e.querySelectorAll('.item')].map(i => +getComputedStyle(i).opacity) }];
-    }))""", [*BOXES, "route"])
+    }))""", [*BOXES])
 
 
 def _shown(screens, times):
@@ -371,15 +374,15 @@ def test_every_box_shows_the_same_place_at_the_same_moment(tmp_path):
     assert held["photo"]["places"] == [1, 0, 0] and second["photo"]["places"] == [0, 1, 0]
     assert 0 < moving["photo"]["places"][1] < 1 and moving["photo"]["places"][2] == 0  # never a place ahead
     assert (held["about"]["height"], second["about"]["height"]) == pytest.approx((234, 122))
-    assert [second[n]["opacity"] for n in ("upcoming", "next", "route")] == [1] * 3
-    assert [last[n]["opacity"] for n in ("upcoming", "next", "route")] == [0] * 3
+    assert [second[n]["opacity"] for n in ("next",)] == [1]
+    assert [last[n]["opacity"] for n in ("next",)] == [0]
 
 
 def test_the_first_place_says_start_instead_of_empty_figures(tmp_path):
     html = ot.page_html(two_screens(tmp_path), mine(), {"title": "T", "kicker": ""}, (640, 360))
 
     assert "--.-" not in html and html.count("スタート") == 1
-    stats = html.split('<div class="stats"')[1].split('<div class="upcoming"')[0]
+    stats = html.split('<div class="stats"')[1].split('<div class="next"')[0]
     assert stats.count("距離") == 1  # only the place a leg arrives at has figures
 
 
@@ -427,7 +430,32 @@ def test_nothing_looks_like_a_button_to_scroll_with(tmp_path):
 def test_a_single_screen_has_no_next_place(tmp_path):
     screens = two_screens(tmp_path)[:1]
     only = _shown(screens, (0.0,))[0]
-    assert [only[n]["opacity"] for n in ("upcoming", "next", "route")] == [0] * 3
+    assert [only[n]["opacity"] for n in ("next",)] == [0]
+
+
+def test_only_the_route_strip_scrolls_one_place_a_step(tmp_path):
+    from playwright.sync_api import sync_playwright
+
+    one = two_screens(tmp_path)
+    html = ot.page_html([one[0], one[1], one[0]], mine(), {"title": "T", "kicker": ""}, (1280, 720))
+    times = ot.frame_times(3, 30)
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True, args=["--disable-gpu"])
+        page = ot.open_page(browser, html, (1280, 720))
+        found = []
+        for t in (0.0, times[75 + 5], times[-1]):
+            page.evaluate(ot._SEEK_JS, t)
+            found.append(page.evaluate("""() => [...document.querySelectorAll('.dot')].map(e => {
+                const r = e.getBoundingClientRect();
+                return [r.top + r.height / 2, r.width, +getComputedStyle(e).opacity];
+            })"""))
+        browser.close()
+    start, moving, end = found
+    here, ahead = start[0][0], start[1][0]
+    assert ahead - here == pytest.approx(157) and start[1][1] < start[0][1]  # the next one waits below, smaller
+    assert here < moving[1][0] < ahead  # on its way up
+    assert end[2][0] == pytest.approx(here) and end[2][1] == pytest.approx(start[0][1])
+    assert [d[2] for d in end] == [0, 0, 1]  # the places passed are gone
 
 
 def test_a_stop_without_a_description_fades_its_box(tmp_path):

@@ -931,10 +931,12 @@ class RouteAnimator:
             kwargs=leg_kwargs, num=leg_file_num, prefix=leg_glob_prefix,
             output_path=str(self.out_dir / f"{leg_glob_prefix}{safe_suffix}.mp4"),
             connected_ids=connected_landmark_ids, dest_id=res_data.get("end_waypoint_id"),
-            themed=self._themed_leg_hud(ctx, i, leg_mode, res_sequence),
+            themed=self._themed_leg_hud(ctx, i, leg_mode, res_sequence, leg_kwargs.get("dest_popup_image")),
         )
 
-    def _themed_leg_hud(self, ctx: "_ResContext", i: int, leg_mode: str, res_sequence: List[Dict]):
+    def _themed_leg_hud(
+        self, ctx: "_ResContext", i: int, leg_mode: str, res_sequence: List[Dict], photo: Optional[str] = None,
+    ):
         """The leg's themed HUD for a project with a `hud` config, else None (the classic HUD)."""
         hud = self.config.get("hud")
         if not hud:
@@ -950,7 +952,7 @@ class RouteAnimator:
         return ThemedLegHud(
             hud, theme_id, leg_mode, ctx.leg_totals[i],
             after=(sum(km for km, _ in later), sum(s for _, s in later)),
-            stopby_glyphs=_stopby_pin_numbers(res_sequence[i]),
+            stopby_glyphs=_stopby_pin_numbers(res_sequence[i]), photo=photo,
         )
 
     def _write_piece_plan(self, plan: "_LegPlan", piece_paths) -> None:

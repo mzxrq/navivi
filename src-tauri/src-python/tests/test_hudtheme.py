@@ -3,6 +3,7 @@
 import re
 
 import pytest
+from PIL import Image
 
 from services import video_text
 from services.hudtheme import cards, layout, model
@@ -463,3 +464,12 @@ def test_the_traveller_follows_the_strips_route_where_the_two_pictures_differ():
 
     assert rows[5] == 30 and rows[15] == pytest.approx(20.0) and rows[25] == 10
     assert (_track_rows(todo, todo, 20.0) == 20.0).all()
+
+
+def test_what_is_left_pictures_the_place_ahead_or_nothing(tmp_path):
+    Image.new("RGB", (40, 30), "red").save(tmp_path / "ahead.jpg")
+    theme, photo = model.load_theme("sea"), model.photo_scene(str(tmp_path / "ahead.jpg"))
+    shown = cards.totals_card(theme, 8.0, 600, JA, remaining=True, photo=photo)
+    bare = cards.totals_card(theme, 8.0, 600, JA, remaining=True)
+    assert shown.width == 372 and "data:image/jpeg" in shown.html
+    assert bare.width == 276 and str(theme["scene"]) not in bare.html

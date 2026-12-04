@@ -61,14 +61,14 @@ _SCENE_SIZE = (110, 76)  # card px of the picture's canvas
 _SCENE_SCALE = 6  # photo px per card px: the totals card is drawn at up to about 3x
 
 
-def _photo_scene(path: str) -> Optional[str]:
+def photo_scene(path: str) -> Optional[str]:
     """A photo as the card's picture: cropped from its middle to the canvas, carried inside the drawing."""
     try:
         with Image.open(path) as photo:
             fitted = ImageOps.fit(ImageOps.exif_transpose(photo).convert("RGB"),
                                   (_SCENE_SIZE[0] * _SCENE_SCALE, _SCENE_SIZE[1] * _SCENE_SCALE), Image.LANCZOS)
     except (OSError, ValueError) as error:
-        logger.warning("Photo %s cannot be read (%s); using the theme's own picture.", path, error)
+        logger.warning("Photo %s cannot be read (%s); leaving it out.", path, error)
         return None
     data = io.BytesIO()
     fitted.save(data, "JPEG", quality=90)
@@ -81,7 +81,7 @@ def _named_scene(name: Optional[str]) -> Optional[str]:
     if not name:
         return None
     if name.lower().endswith(PHOTO_SUFFIXES):
-        return _photo_scene(name)
+        return photo_scene(name)
     path = styles.find("scene", name)
     try:
         if path is not None:
