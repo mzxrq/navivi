@@ -20,6 +20,7 @@ from services import tuning
 from .base import logger
 from .cluster_zoom import (
     WalkCamera, _ClusterZoomMixin, crop_zoom, moved_to, pin_head_box, pin_in_view, view_key, zoomed_pin)
+from .overview_pacing import mode_at_fraction
 from .overview_timing import warp_path
 from .popups import CARD_STAYS_SECONDS, zoom_card_alphas
 from services.vdoprocessing.overview_model import (
@@ -789,10 +790,10 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
         leg_color = None
         if s.cum is not None:
             frac = s.cum[current_frame] / s.total_dist
-            mode = self._mode_at_fraction(s.mode_breakpoints, frac)
+            mode = mode_at_fraction(s.mode_breakpoints, frac)
             color_breakpoints = getattr(self, "_color_breakpoints", None)
             if color_breakpoints:
-                leg_color = self._mode_at_fraction(color_breakpoints, frac)
+                leg_color = mode_at_fraction(color_breakpoints, frac)
             self._hud_progress_frac = frac
         else:
             mode = "walking"

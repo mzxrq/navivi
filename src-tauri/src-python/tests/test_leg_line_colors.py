@@ -1,5 +1,5 @@
 from services.mapfetcher.graphicengine.drawing import _DrawingMixin
-from services.vdoprocessing.spatial_renderer.overview_pacing import _OverviewPacingMixin
+from services.vdoprocessing.spatial_renderer.overview_pacing import build_mode_breakpoints, mode_at_fraction
 from services.vdoprocessing.videopipeline.helpers import _build_point_colors, leg_line_color_rgb
 
 
@@ -32,6 +32,6 @@ def test_drawing_uses_leg_color_over_mode_color():
 def test_color_breakpoints_reuse_the_mode_breakpoint_rules():
     points = [(0, 0), (1, 0), (2, 0), (3, 0)]
     colors = [None, None, (5, 5, 5), (5, 5, 5)]
-    breakpoints = _OverviewPacingMixin._build_mode_breakpoints(points, colors)
-    assert _OverviewPacingMixin._mode_at_fraction(breakpoints, 0.1) is None
-    assert _OverviewPacingMixin._mode_at_fraction(breakpoints, 0.9) == (5, 5, 5)
+    breakpoints = build_mode_breakpoints(points, colors)
+    assert mode_at_fraction(breakpoints, 0.1) is None
+    assert mode_at_fraction(breakpoints, 0.9) == (5, 5, 5)
