@@ -561,6 +561,10 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
     ) -> str:
         """Renders the course overview video; with `preview_only`, just its last frame (laid out exactly as the video
         is) to a PNG beside `overview_path`, no GL captures and no video, for a quick look at the badges."""
+        # An earlier render's spots: a new scene can get a dead one's id().
+        _SPOT_SCHEDULES.clear()
+        self.__dict__.pop("_spot_centers", None)
+        self.__dict__.pop("_zoom_card_sides", None)
         cues = dict(self.config.get("overview_cue_seconds") or {})
         audio_seconds = float(self.config.get("overview_audio_seconds") or 0.0)
         total_points = len(points)
