@@ -31,6 +31,7 @@ from services.vdoprocessing.overview_model import (
     ABSENT, CardSpot, CardState, CardStyle, LeaderStyle, Place, PlaceTiming, known,
 )
 from .overview_animation import _HudWriter
+from .overview_pacing import build_mode_breakpoints, build_overview_path, mode_at_fraction
 from .overview_timing import (
     AUDIO_MATCH_TOLERANCE_SECONDS,
     MAX_WALK_SPEEDUP,
@@ -218,7 +219,7 @@ class _PathScale(NamedTuple):
 class _Walk(NamedTuple):
     """The animated path with its distance bookkeeping; leg capping and cue retiming each return a new one."""
 
-    path: object  # smooth_path as _build_overview_path returned it (later: the capped/warped one)
+    path: object  # smooth_path as build_overview_path returned it (later: the capped/warped one)
     arr: np.ndarray
     scale: _PathScale
 
@@ -1147,7 +1148,7 @@ class _OverviewRenderMixin:
         cum_smooth_dist, total_smooth_dist = walk.scale.cum_smooth_dist, walk.scale.total_smooth_dist
         modes = (
             [
-                self._mode_at_fraction(mode_breakpoints, cum_smooth_dist[i] / total_smooth_dist)
+                mode_at_fraction(mode_breakpoints, cum_smooth_dist[i] / total_smooth_dist)
                 for i in range(len(walk.path))
             ]
             if total_smooth_dist else None
@@ -1379,10 +1380,11 @@ class _OverviewRenderMixin:
         """(smooth_path, mode_breakpoints, cum_smooth_dist, total_smooth_dist); also stashes the color breakpoints
         and the lat/lon route the ending highlight redraws."""
         smooth_path, mode_breakpoints, cum_smooth_dist, total_smooth_dist = (
-            self._build_overview_path(points, point_modes, num_frames)
+            build_overview_path(
+                points, point_modes, num_frames, self._mode_speed_factor, self._default_mode_speed_factor)
         )
         self._color_breakpoints = (
-            self._build_mode_breakpoints(points, point_colors)
+            build_mode_breakpoints(points, point_colors)
             if point_colors and any(point_colors)
             else []
         )

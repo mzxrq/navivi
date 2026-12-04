@@ -51,6 +51,10 @@ Done 2026-12-05: 2,000 tests pass, ruff clean, all 4,464 comparison frames (28 s
 layout is now a plain `_PopupMixin()` with its own `pins`.
 
 ### Task 2: pacing becomes plain functions (`overview_pacing.py`)
+
+- [x] Done 2026-12-05: `build_mode_breakpoints`, `mode_at_fraction`, `build_overview_path` (speed factors passed in);
+      `_OverviewPacingMixin` is gone. 2,000 tests pass, ruff clean, all 4,464 comparison frames equal.
+
 ### Task 3: `CardPainter` and `HudPainter` out of `GraphicsEngine` (`popup_box.py`, `cards.py`)
 ### Task 4: `CardLayout` (`popups.py`, `card_spots.py`); the pill lattice in its own file
 ### Task 5: `Ending` (`transitions.py`)

@@ -27,6 +27,7 @@ from .course_themed import ThemedPanels, themed_panels
 from .notice_callouts import NoticeCallouts
 from .base import logger
 from .card_spots import densify
+from .overview_pacing import mode_at_fraction
 from .permit import PermitCallout
 from .cluster_zoom import (
     _ClusterZoomMixin, cluster_views, moved_to, pin_width, smoothstep as _smoothstep,
@@ -681,7 +682,7 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
             for ap in on_route
         })
         xs, fs = [k[0] for k in knots], np.maximum.accumulate([k[1] for k in knots])
-        return [self._mode_at_fraction(mode_breakpoints, float(np.interp(c, xs, fs))) for c in cum]
+        return [mode_at_fraction(mode_breakpoints, float(np.interp(c, xs, fs))) for c in cum]
 
     def _course_panels(
         self, summary: Optional[Dict], w: int, h: int, on_route: List[Dict], timing: _Timing,
