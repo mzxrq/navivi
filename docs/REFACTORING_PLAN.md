@@ -101,9 +101,9 @@ Done when: renderer modules read no popup dictionary keys. **Met for the card ke
 Checked 2026-12-05: 1,996 tests pass, ruff is clean, and every frame of 27 overview scenarios plus the finale matches
 the code before the refactor (`.agents/scratch/framediff.py <src-python dir> <out.json>`).
 
-Found, not fixed (was there before): `course._SPOT_SCHEDULES` is keyed by `id(scene)` at module level, so a second
-course render in one process can reuse the first one's spotlight schedule. Fix: clear it when a course render
-starts. It gets its own `fix:` commit.
+Found and fixed 2026-12-05 (was there before): `course._SPOT_SCHEDULES` is keyed by `id(scene)` at module level, so
+a second course render in one process could reuse the first one's spotlight schedule. It is now cleared when a course
+render starts, with the renderer's two spot caches (`tests/test_course_spot_cache.py`).
 
 ## Phase 2: composition instead of mixins
 
