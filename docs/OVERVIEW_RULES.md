@@ -746,4 +746,4 @@ Every browser capture uses the GPU: ask first, and use a copy of a project. Auto
 
 - [x] That path ignores all cues; remove it and its setting. Old projects that carry the setting render normally.
 - [x] pytest, ruff, `npx tsc --noEmit` and `npm test` pass. Bump `OVERVIEW_RENDER_VERSION`.
-- [ ] Approved GPU run of all three styles on a copy of a project; check the frames at every cue.
+- [x] Approved GPU run of all three styles on a copy of a project; check the frames at every cue.
