@@ -10,6 +10,7 @@ import numpy as np
 from services import tuning
 
 from .base import logger
+from services.vdoprocessing.overview_model import CardSpot
 
 CARD_SIZE = (768, 432)  # the pop-up's 16:9 photo area
 
@@ -40,7 +41,7 @@ def attach_leg_cards(active_popups: List[Dict], job_config_path: Optional[str], 
     ]
     marker_rgb = tuple(int(v) for v in reversed(graphics.marker_color[:3]))
     for n, ap in enumerate(route):
-        ap["card_scale"] = tuning.OVERVIEW_MAP_CARD_SCALE
+        CardSpot.stamp(ap, card_scale=tuning.OVERVIEW_MAP_CARD_SCALE)
         leg = legs_by_to.get(ap["data"].get("id"))
         if not leg or not n:
             continue

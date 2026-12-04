@@ -485,3 +485,20 @@ def test_finale_voice_needs_only_ffprobe(tmp_path, monkeypatch):
     voice = finale_voice({"settings": {"finale_narration": "おわり。"}}, tmp_path)
 
     assert voice == (wav, pytest.approx(2.0, abs=0.01))
+
+
+def test_the_finale_pop_up_cards_pinned_as_literals():
+    # Pins the card boxes and sizes the ending clip hands its layout (plan Task 9): captured before the typed model.
+    from services.mapfetcher.graphicengine import GraphicsEngine
+    from services.vdoprocessing.videopipeline.finale_step import _recap_badges
+
+    stops = []
+    for i, (badge, mx) in enumerate([("S", 200.0), ("1", 500.0), ("E", 800.0)]):
+        lat, lon = _at(mx, 500.0)
+        stops.append({"lat": lat, "lon": lon, "index": i, "order": i, "badge": badge, "name": f"P{i}",
+                      "photo": tmp_path_photo(), "color": (0, 160, 0), "at": i})
+    cards = _recap_badges(GraphicsEngine(), stops, (0.0, 1000.0, 0.0, 1000.0), (1920, 1080), [], None,
+                          card_style="popup")
+    got = [(c["label"], c["beside_box"], c["card_scale"], c["leader_straight"]) for c in
+           sorted(cards, key=lambda c: c["label"])]
+    assert got == [("P0", (275, 562), 0.55, True), ("P1", (851, 562), 0.55, True), ("P2", (1427, 562), 0.55, True)]

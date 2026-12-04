@@ -15,6 +15,10 @@ from services.mapfetcher.mapgeometry import RouteGeometryProcessor
 from services import tuning
 from services.vdoprocessing.storyboard import of as storyboard_of
 
+from services.vdoprocessing.overview_model import (
+    ABSENT, BadgeStyle, CardSpot, CardState, CardStyle, LeaderStyle, Place, known,
+)
+
 from .glyphs import drawable
 
 CARD_CORNER_RADIUS = 18  # the photo card's corners, in frame pixels (whatever the card's scale)
@@ -235,7 +239,7 @@ class _PopupBoxMixin:
         caption strip below it; the label overlays the photo itself instead (see render_popup_box), so it adds
         no extra height here.
         """
-        if popup_info.get("spot_label"):
+        if known(CardStyle.from_popup(popup_info).spot_label):
             return 0, 0  # the name is drawn inside the photo
         has_label = (
             RouteGeometryProcessor.is_real_label(popup_info.get("label"))
@@ -263,7 +267,7 @@ class _PopupBoxMixin:
         """Where a "beside the pin" card sits: its own spot, else beside the pin on the emptier side, clamped to the frame."""
         margin = self._BESIDE_POPUP_EDGE_MARGIN
         point_x, point_y = int(popup_info["x"]), int(popup_info["y"])
-        beside_box = popup_info.get("beside_box")
+        beside_box = known(CardSpot.from_popup(popup_info).beside_box)
         if beside_box:
             box_x, box_y = beside_box
         else:
@@ -297,9 +301,9 @@ class _PopupBoxMixin:
         caption, when shown (and not the overlaid "cover" style), adds a
         white strip of height below the photo instead."""
         target_ratio = 16.0 / 9.0
-        hud_corner = popup_info.get("hud_corner")
+        hud_corner = known(CardState.from_popup(popup_info).hud_corner)
         is_beside = hud_corner not in self.HUD_CORNERS
-        card_scale = float(popup_info.get("card_scale", 1.0))
+        card_scale = float(CardSpot.from_popup(popup_info).card_scale)
         base_img_w = self.BESIDE_CARD_BASE_W if is_beside else 440
         target_img_w = int(base_img_w * card_scale)
         target_img_h = int(target_img_w / target_ratio)
@@ -312,17 +316,17 @@ class _PopupBoxMixin:
         # want a larger photo via card_scale but NOT a proportionally
         # larger caption) — defaults to 1.0, a no-op, for every ordinary
         # popup.
-        font_scale *= float(popup_info.get("label_font_scale", 1.0))
+        font_scale *= float(CardStyle.from_popup(popup_info).label_font_scale)
         font_size = max(11, int(self.font_size * font_scale * card_scale))
         total_w = target_img_w
         caption_gap, text_block_h = self._caption_block(popup_info, total_w, font_size)
         total_h = target_img_h + caption_gap + text_block_h
-        if popup_info.get("spot_label"):  # a long name widens its card, never makes it taller
-            total_w = max(total_w, popup_info.get("name_w", 0))
-        if popup_info.get("is_pill_badge"):
+        if known(CardStyle.from_popup(popup_info).spot_label):  # a long name widens its card, never makes it taller
+            total_w = max(total_w, known(CardStyle.from_popup(popup_info).name_w, 0))
+        if CardStyle.from_popup(popup_info).is_pill_badge:
             name = drawable(popup_info.get("label") or "")
             total_w, total_h = self.pill_badge_footprint(
-                len(name), popup_info.get("pill_scale", 1.0)
+                len(name), CardStyle.from_popup(popup_info).pill_scale
             )
 
         if not is_beside:
@@ -398,7 +402,7 @@ class _PopupBoxMixin:
         the capsule itself — total_w/total_h already reflect it (see
         pill_badge_footprint), so only the two pieces sized off the fixed
         constants directly (font, line pitch) need it applied here too."""
-        pill_scale = float(popup_info.get("pill_scale", 1.0))
+        pill_scale = float(CardStyle.from_popup(popup_info).pill_scale)
         h, w = working_frame.shape[:2]
         pad = 10
         rx0, ry0 = max(0, box_x - pad), max(0, box_y - pad)
@@ -407,7 +411,7 @@ class _PopupBoxMixin:
         canvas = Image.new("RGBA", (rx1 - rx0, ry1 - ry0), (0, 0, 0, 0))
         radius = total_w / 2.0
 
-        border_color = popup_info.get("border_color") or self.card_border_color
+        border_color = known(LeaderStyle.from_popup(popup_info).border_color) or self.card_border_color
         circle_rgba = tuple(reversed(border_color)) + (255,)
         self._paste_pill_shadow(canvas, bx, by, total_w, total_h, radius, circle_rgba)
         draw = ImageDraw.Draw(canvas)
@@ -487,23 +491,23 @@ class _PopupBoxMixin:
         # from instead of its own pin (the recap's shared
         # line for a cluster of near pins — see
         # _layout_recap_cards), without moving the pin itself.
-        leader_from = popup_info.get("leader_from")
+        leader = LeaderStyle.from_popup(popup_info)
+        leader_from = known(leader.leader_from)
         if leader_from is not None:
             point_x, point_y = int(leader_from[0]), int(leader_from[1])
         else:
-            point_x = int(popup_info.get("pin_x", popup_info["x"]))
-            point_y = int(popup_info.get("pin_y", popup_info["y"]))
+            point_x, point_y = (int(v) for v in Place.from_popup(popup_info).pin)
         # Defaults to the card's own pin color (same as its
         # shadow tint below) rather than a flat neutral gray,
         # so the line, pin and card read as one color family;
         # a caller with several lines on screen at once (e.g.
         # the end-of-video recap) still passes its own
         # "leader_line_color" to tell cards apart.
-        line_color = popup_info.get("leader_line_color") or popup_info.get("border_color") or (130, 130, 130)
+        line_color = known(leader.leader_line_color) or known(leader.border_color) or (130, 130, 130)
         # Callers showing many lines at once (the end-of-video
         # recap) thicken theirs — a 2px hairline gets lost
         # against a busy map once there are a dozen-plus cards.
-        line_width = int(popup_info.get("leader_line_width", 3))
+        line_width = int(known(leader.leader_line_width, 3))
         # "leader_via" (set by _layout_recap_popups for a pin
         # that's part of a tight cluster — see its own
         # _padded_boundary docstring) routes the line through
@@ -516,8 +520,8 @@ class _PopupBoxMixin:
         # actually arriving FROM), not the pin, so that last
         # stretch still reads as "coming from the cluster's
         # edge", not from the pin itself.
-        via = popup_info.get("leader_via")
-        if popup_info.get("leader_straight"):
+        via = known(leader.leader_via)
+        if known(leader.leader_straight):
             # The overview's cards: one straight line from the pin to the nearest point of the card, which is
             # what the layout keeps clear of every other card (popups._ring_attempt).
             # On the ROUNDED card: stopping at the square corner left a gap there. Ends 2 px inside, under it.
@@ -528,7 +532,7 @@ class _PopupBoxMixin:
             reach = (r - 2) / away if away > r else 0.0
             end = (int(round(cx + (point_x - cx) * reach)), int(round(cy + (point_y - cy) * reach)))
             length = math.hypot(end[0] - point_x, end[1] - point_y)
-            dash = 3 * line_width if popup_info.get("leader_dashed") else max(length, 1)
+            dash = 3 * line_width if known(leader.leader_dashed) else max(length, 1)
             for at in np.arange(0, max(length, 1), dash * 2):  # the round ends eat into the gap
                 a, b = (
                     (int(round(point_x + (end[0] - point_x) * s)), int(round(point_y + (end[1] - point_y) * s)))
@@ -619,7 +623,7 @@ class _PopupBoxMixin:
         # Must match popup_card_geometry's own font_scale exactly
         # (that's what text_block_h/total_h were sized against) —
         # see its own comment on label_font_scale.
-        font_scale *= float(popup_info.get("label_font_scale", 1.0))
+        font_scale *= float(CardStyle.from_popup(popup_info).label_font_scale)
         font_size = max(11, int(self.font_size * font_scale * card_scale))
         if is_cover:
             # Sized off the FIXED 1:4 scrim zone (ph // 5 — same
@@ -665,7 +669,7 @@ class _PopupBoxMixin:
         # and a plain dict .get(key, default) only falls back to
         # the default when the KEY is absent, not when it's present
         # with value None.
-        border_color = popup_info.get("border_color") or self.card_border_color
+        border_color = known(LeaderStyle.from_popup(popup_info).border_color) or self.card_border_color
         border_rgba = tuple(reversed(border_color)) + (255,)
 
         # A softer, more pronounced "elevated card" shadow — wider
@@ -849,12 +853,12 @@ class _PopupBoxMixin:
     ) -> np.ndarray:
         """A photo card with its shadow and optional label, composited onto the card's own patch of the frame."""
         h, w = working_frame.shape[:2]
-        pop_img = self._cover_fit(pop_img, total_w, total_h if popup_info.get("name_w") and popup_info.get("spot_label") else None)
+        pop_img = self._cover_fit(pop_img, total_w, total_h if known(CardStyle.from_popup(popup_info).name_w) and known(CardStyle.from_popup(popup_info).spot_label) else None)
         ph, pw = pop_img.shape[:2]
 
         label_text = popup_info.get("label")
         is_cover = str(popup_info["data"].get("image_display", "")).lower() == "cover"
-        spot = bool(popup_info.get("spot_label"))  # the spotlight card: the name inside the photo, big
+        spot = bool(known(CardStyle.from_popup(popup_info).spot_label))  # the spotlight card: the name inside the photo, big
         is_cover = is_cover or spot
         font = self._card_label_font(popup_info, is_beside, card_scale, is_cover, ph)
         grown = 1.0  # how far the spotlight card is through its growth: the name and its band scale with the photo
@@ -862,7 +866,7 @@ class _PopupBoxMixin:
             full = tuning.SPOTLIGHT_WIDTH_PX * (h / 1080.0) / self.BESIDE_CARD_BASE_W
             grown = max(0.05, min(1.0, card_scale / full))
             # a card that stays at its own size (walk) keeps a size a phone can read, whatever the card's
-            size = tuning.CARD_NAME_FONT_PX if popup_info.get("named_card") else tuning.SPOTLIGHT_FONT_PX * grown
+            size = tuning.CARD_NAME_FONT_PX if known(CardStyle.from_popup(popup_info).named_card) else tuning.SPOTLIGHT_FONT_PX * grown
             font = self._card_font(self.FONT_CANDIDATES_BOLD, max(9, int(size * h / 1080)))
         has_label = (
             RouteGeometryProcessor.is_real_label(label_text)
@@ -899,7 +903,7 @@ class _PopupBoxMixin:
         # notch at the top instead of tracing the curve.)
         if has_label:
             draw_text_layer = ImageDraw.Draw(base_pil)
-            if popup_info.get("named_card"):  # a name only a little too long shrinks to stay on one line
+            if known(CardStyle.from_popup(popup_info).named_card):  # a name only a little too long shrinks to stay on one line
                 name = drawable(label_text)
                 width = draw_text_layer.textlength(name, font=font)
                 floor = tuning.CARD_NAME_MIN_SHRINK
@@ -921,7 +925,7 @@ class _PopupBoxMixin:
             )
             if spot:
                 self._draw_spot_label(
-                    base_pil, draw_text_layer, label_lines, label_font, photo_x, photo_y, pw, ph, mask, *((0.6, tuning.CARD_NAME_SHADE, tuning.CARD_NAME_BLUR_PX) if popup_info.get("named_card") else (grown,)))
+                    base_pil, draw_text_layer, label_lines, label_font, photo_x, photo_y, pw, ph, mask, *((0.6, tuning.CARD_NAME_SHADE, tuning.CARD_NAME_BLUR_PX) if known(CardStyle.from_popup(popup_info).named_card) else (grown,)))
             elif is_cover:
                 self._draw_cover_label(
                     base_pil, draw_text_layer, label_lines, label_font, photo_x, photo_y, pw, ph, mask
@@ -929,8 +933,9 @@ class _PopupBoxMixin:
             else:
                 self._draw_caption_label(draw_text_layer, label_lines, label_font, box_x, total_w, photo_y + ph + 10)
 
-        if popup_info.get("card_badge"):
-            self._draw_card_badge(base_pil, popup_info["card_badge"], photo_x, photo_y, h)
+        card_badge = known(CardStyle.from_popup(popup_info).card_badge)
+        if card_badge:
+            self._draw_card_badge(base_pil, card_badge, photo_x, photo_y, h)
         working_frame[ry0:ry1, rx0:rx1] = cv2.cvtColor(np.array(base_pil), cv2.COLOR_RGBA2BGR)
         return working_frame
 
@@ -940,21 +945,22 @@ class _PopupBoxMixin:
         """The leader line and/or card of one popup drawn onto `working_frame`; unchanged when its photo can't be read."""
         h, w = working_frame.shape[:2]
         pop_img = None if line_only else self.read_image_safe(image_path, copy=False)  # only resized below
-        if pop_img is not None and "recap_line_color" not in popup_info and popup_info.get("leg_card", True):
+        if (pop_img is not None and BadgeStyle.from_popup(popup_info).recap_line_color is ABSENT
+                and known(CardState.from_popup(popup_info).leg_card, True)):
             pop_img = self.slide_to_card(popup_info["data"], pop_img)
         if not (line_only or pop_img is not None):
             return working_frame
 
-        hud_corner = popup_info.get("hud_corner")
+        hud_corner = known(CardState.from_popup(popup_info).hud_corner)
         is_beside = hud_corner not in self.HUD_CORNERS
-        card_scale = float(popup_info.get("card_scale", 1.0))
+        card_scale = float(CardSpot.from_popup(popup_info).card_scale)
         box_x, box_y, total_w, total_h = self.popup_card_geometry(popup_info, w, h)
 
-        if is_beside and popup_info.get("draw_leader_line") and not skip_line:
+        if is_beside and known(LeaderStyle.from_popup(popup_info).draw_leader_line) and not skip_line:
             self._draw_leader_line(working_frame, popup_info, box_x, box_y, total_w, total_h)
         if line_only:
             return working_frame
-        if popup_info.get("is_pill_badge"):
+        if CardStyle.from_popup(popup_info).is_pill_badge:
             return self._render_pill_badge(working_frame, popup_info, pop_img, box_x, box_y, total_w, total_h)
         return self._draw_photo_card(
             working_frame, popup_info, pop_img, box_x, box_y, total_w, total_h, is_beside, card_scale

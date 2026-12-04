@@ -13,6 +13,8 @@ from services import tuning
 from services.logger.progress import tracker
 
 from .base import logger
+from services.vdoprocessing.overview_model import ABSENT, CardSpot, Place
+
 from .card_spots import place_cards
 
 
@@ -67,7 +69,8 @@ def crop_zoom(frame: np.ndarray, s: float, x0: float, y0: float) -> np.ndarray:
 def zoomed_pin(ap: Dict, view: Tuple[float, float, float]) -> Tuple[float, float]:
     """Where a stop's pin is in the zoomed frame of `view` (zoom, crop x, crop y)."""
     s, x0, y0 = view
-    return (ap.get("pin_x", ap["x"]) - x0) * s, (ap.get("pin_y", ap["y"]) - y0) * s
+    pin_x, pin_y = Place.from_popup(ap).pin
+    return (pin_x - x0) * s, (pin_y - y0) * s
 
 
 def pin_in_view(ap: Dict, view: Tuple[float, float, float], w: int, h: int) -> bool:
@@ -100,10 +103,11 @@ def moved_to(ap: Dict, view: Tuple[float, float, float]) -> Dict:
     s, x0, y0 = view
     out = dict(ap)
     out["x"], out["y"] = int(round((ap["x"] - x0) * s)), int(round((ap["y"] - y0) * s))
-    if "pin_x" in ap:
+    place = Place.from_popup(ap)
+    if place.pin_x is not ABSENT:
         # The declutter nudge keeps its own pixel size: scaled with the zoom, a pin pushed off its stop read as
         # detached from the route line it sits on.
-        out["pin_x"], out["pin_y"] = out["x"] + ap["pin_x"] - ap["x"], out["y"] + ap["pin_y"] - ap["y"]
+        Place.stamp(out, pin_x=out["x"] + place.pin_x - ap["x"], pin_y=out["y"] + place.pin_y - ap["y"])
     return out
 
 
@@ -214,7 +218,7 @@ class _ClusterZoomMixin:
             route = (route - np.array([x0, y0])) * s
             route = route[((route >= 0) & (route < (w, h))).all(axis=1)]  # off view it would block the edge cells
         keep_off = list(reserved) + [pin_head_box(self.graphics, *at(p)) for p in pins_shown]
-        scale = group[0]["stay_scale"]  # every card has the video's one size
+        scale = CardSpot.from_popup(group[0]).stay_scale  # every card has the video's one size
         card_w, card_h = self.graphics.beside_card_footprint(scale)
         grouped = {id(c) for c in group}
         boxes = place_cards(
@@ -230,5 +234,5 @@ class _ClusterZoomMixin:
                 card_w, card_h)[0]
         placed = {group[i]["index"]: (int(x), int(y), scale) for i, x, y in spots}
         for c in group:  # no room anywhere: it keeps its whole-map spot
-            placed.setdefault(c["index"], (*c["stay_box"], scale))
+            placed.setdefault(c["index"], (*CardSpot.from_popup(c).stay_box, scale))
         return placed

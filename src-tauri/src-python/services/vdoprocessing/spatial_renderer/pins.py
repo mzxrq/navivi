@@ -7,6 +7,7 @@ import cv2
 import numpy as np
 
 from services import tuning
+from services.vdoprocessing.overview_model import BadgeStyle, Place, PlaceTiming, known
 
 
 def _nearest_on_route(px: float, py: float, route: np.ndarray) -> tuple:
@@ -85,8 +86,7 @@ class _PinMixin:
         half_w = radius + 4.0
         points = []
         for wp in pins:
-            cx = float(wp.get("pin_x", wp["x"]))
-            cy = float(wp.get("pin_y", wp["y"]))
+            cx, cy = (float(v) for v in Place.from_popup(wp).pin)
             x0, x1 = cx - half_w, cx + half_w
             y0, y1 = cy - (2.5 * radius + 4.0), cy + 4.0
             for i in range(cols):
@@ -154,9 +154,14 @@ class _PinMixin:
         so it moves ALONG the route and never off it (a pin pushed up to 1.5 radii sideways looked unconnected to the line,
         worse once the course video zoomed in). A stop-by off the route is nudged freely as before."""
         n = len(active_popups)
-        for wp in active_popups:
-            wp["pin_x"], wp["pin_y"] = float(wp["x"]), float(wp["y"])
+        pos = [[float(wp["x"]), float(wp["y"])] for wp in active_popups]  # worked on here, stamped once at the end
+
+        def stamp_pins() -> None:
+            for wp, (px, py) in zip(active_popups, pos):
+                Place.stamp(wp, pin_x=px, pin_y=py)
+
         if n < 2:
+            stamp_pins()
             return
         route = np.asarray(route, dtype=float) if route is not None and len(route) > 1 else None
         on_line = [
@@ -174,8 +179,8 @@ class _PinMixin:
                 for j in range(i + 1, n):
                     a, b = active_popups[i], active_popups[j]
                     need = half_w[i] + half_w[j] + pad
-                    dx = b["pin_x"] - a["pin_x"]
-                    dy = b["pin_y"] - a["pin_y"]
+                    dx = pos[j][0] - pos[i][0]
+                    dy = pos[j][1] - pos[i][1]
                     dist = math.hypot(dx, dy)
                     if dist >= need:
                         continue
@@ -194,26 +199,26 @@ class _PinMixin:
                         continue
                     push = (need - dist) / 2.0
                     ux, uy = dx / dist, dy / dist
-                    a["pin_x"] -= ux * push
-                    a["pin_y"] -= uy * push
-                    b["pin_x"] += ux * push
-                    b["pin_y"] += uy * push
+                    pos[i][0] -= ux * push
+                    pos[i][1] -= uy * push
+                    pos[j][0] += ux * push
+                    pos[j][1] += uy * push
                     moved = True
             # Re-clamp every pin back inside its own shift budget after
             # each sweep — applied here rather than inside the pair loop
             # so one pair's push can't be undone mid-sweep by a clamp
             # that a later pair would have relieved anyway.
-            for wp, stays_on_line in zip(active_popups, on_line):
-                ox, oy = wp["pin_x"] - wp["x"], wp["pin_y"] - wp["y"]
+            for k, (wp, stays_on_line) in enumerate(zip(active_popups, on_line)):
+                ox, oy = pos[k][0] - wp["x"], pos[k][1] - wp["y"]
                 shift = math.hypot(ox, oy)
                 if shift > max_shift:
                     scale = max_shift / shift
-                    wp["pin_x"] = wp["x"] + ox * scale
-                    wp["pin_y"] = wp["y"] + oy * scale
+                    pos[k] = [wp["x"] + ox * scale, wp["y"] + oy * scale]
                 if stays_on_line and shift:
-                    wp["pin_x"], wp["pin_y"], _ = _nearest_on_route(wp["pin_x"], wp["pin_y"], route)
+                    pos[k][0], pos[k][1], _ = _nearest_on_route(pos[k][0], pos[k][1], route)
             if not moved:
                 break
+        stamp_pins()
 
     @staticmethod
     def _pin_pop_scale(wp: Dict, now_frame: int, fps: float) -> float:
@@ -221,7 +226,7 @@ class _PinMixin:
         walker reached it), `now_frame` frames into the video: grows from
         nothing with a slight overshoot (ease-out-back) over
         tuning.PIN_POP_SECONDS, then stays at 1. 1 for a pin with no pop."""
-        start = wp.get("pop_frame")
+        start = known(PlaceTiming.from_popup(wp).pop_frame)
         if start is None:
             return 1.0
         duration = max(1.0, tuning.PIN_POP_SECONDS * fps)
@@ -249,7 +254,7 @@ class _PinMixin:
         overview.py's active_popups setup, skipping stop-by waypoints in the
         count the same way MapArea.tsx's normalIndex does)."""
         label, pin_color, split_color = self._pin_label_and_color(wp, total_points)
-        px, py = int(wp.get("pin_x", wp["x"])), int(wp.get("pin_y", wp["y"]))
+        px, py = (int(v) for v in Place.from_popup(wp).pin)
         # A closed place is a circle, not a teardrop: it is not a stop on the
         # walk, and the recap marks every stop it did make with a dot.
         is_circle = bool(wp.get("data", {}).get("inaccessible"))
@@ -278,11 +283,11 @@ class _PinMixin:
         its color; a numbered circle there would just repeat the badge.
         Unless the badge sat far from it (`badge_far`, see _layout_recap_cards): then the number
         on both is what ties them together."""
-        if wp.get("badge_far"):
+        if known(BadgeStyle.from_popup(wp).badge_far):
             self._draw_pin(frame, wp, total_points, scale=scale)
             return
         _, pin_color, _ = self._pin_label_and_color(wp, total_points)
-        px, py = int(wp.get("pin_x", wp["x"])), int(wp.get("pin_y", wp["y"]))
+        px, py = (int(v) for v in Place.from_popup(wp).pin)
         self._draw_recap_dot_color(frame, px, py, pin_color, scale)
 
     def _pin_label_and_color(self, wp: Dict, total_points: int):
@@ -315,4 +320,4 @@ class _PinMixin:
                 return "E", self._START_PIN_COLOR, self._END_PIN_COLOR
             return "E", self._END_PIN_COLOR, None
         # `pin_color`: its recap badge's own color (popups._recap_cards_match_pin_colors).
-        return wp.get("order"), wp.get("pin_color") or self._pin_color(wp), None
+        return wp.get("order"), known(BadgeStyle.from_popup(wp).pin_color) or self._pin_color(wp), None
