@@ -225,6 +225,8 @@ def _leg_fingerprint_parts(
         prior = [leg_kwargs[k] for k in ("prior_pin", "prior_label") if leg_kwargs.get(k)]
         if leg_kwargs.get("prior_line") is False:
             prior.append("no-line")
+        if (leg_kwargs.get("opening_view") or {}).get("card"):
+            prior.append("card-under")  # the carried photo card passes under the banners
         parts["join"] = h([leg_kwargs.get("opening_view"), bool(leg_kwargs.get("end_view_path")), *prior])
     closed = [lm.get("label") for lm in leg_kwargs.get("landmarks") or [] if lm.get("inaccessible")]
     if closed:
