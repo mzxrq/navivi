@@ -226,7 +226,7 @@ def _overview_duration(wp_indices: list, total_distance_km: float, settings: dic
     return overview_duration
 
 
-def _overview_bbox(fetcher, route_df, sub_overview, project_config: dict):
+def _overview_bbox(fetcher, route_df, sub_overview, project_config: dict, project_dir=None):
     """The overview's box; the sub course plays after the main one, so the map is framed to hold both."""
     framed_df = route_df
     if sub_overview:
@@ -234,7 +234,7 @@ def _overview_bbox(fetcher, route_df, sub_overview, project_config: dict):
 
         lat, lon = zip(*sub_overview["track"])
         framed_df = pd.concat([route_df[["latitude", "longitude"]], pd.DataFrame({"latitude": lat, "longitude": lon})])
-    return overview_bounding_box(fetcher, framed_df, project_config)
+    return overview_bounding_box(fetcher, framed_df, project_config, project_dir)
 
 
 def _summary_for_render(cleaned_route: dict, mode_breakdown: dict, mode_duration: dict, leg_stats: list) -> dict:
@@ -301,7 +301,7 @@ def _fetch_overview(job_config_mgr, config_path: Path, route_df, project_config:
     from services.config.sub_course import sub_course_overview
 
     sub_overview = sub_course_overview(project_config, config_path.parent) if render_mode != "residential" else None
-    bbox = _overview_bbox(fetcher, route_df, sub_overview, project_config)
+    bbox = _overview_bbox(fetcher, route_df, sub_overview, project_config, config_path.parent)
 
     map_output_path, extent, (img_w, img_h) = fetcher.fetch_image(
         bounding_box=bbox, output_filename=map_output_path,

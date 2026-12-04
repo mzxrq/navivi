@@ -125,7 +125,7 @@ def test_overview_map(job_config_path: str, output_path: Optional[str] = None) -
     job_config = JobConfigManager(str(config_path))
     fetcher = MapFetcher(job_config=job_config)
     padding = _adaptive_overview_padding(route_df)
-    bbox = overview_bounding_box(fetcher, route_df, job_config.data)
+    bbox = overview_bounding_box(fetcher, route_df, job_config.data, config_path.parent)
     target = output_path or str(
         config_path.parent / "assets" / "image" / "map" / "overview_map_preview.png"
     )

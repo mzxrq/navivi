@@ -27,6 +27,7 @@ from .base import logger
 from .course_themed import themed_panels
 from .card_spots import densify
 from .cluster_zoom import WalkCamera, cluster_views, pin_width
+from .overview_animation import _HudWriter
 from .overview_timing import (
     AUDIO_MATCH_TOLERANCE_SECONDS,
     MAX_WALK_SPEEDUP,
@@ -80,7 +81,7 @@ def _output_is_valid(path, min_bytes: int = 1024) -> bool:
 # stops are plain colour dots; v56: top HUD panels 1.5x bigger; v55: the recap sits on a plain plate and arranges its
 # badges on one lattice in walked order (see CLAUDE.md "overview recap's pill badges"); v54: a return stop takes no
 # number of its own. Older history: git log.
-OVERVIEW_RENDER_VERSION = 87  # v87: card names break at words; v86: permit banner spacing, rings on permit places only, strip fill; v85: course goal hold, quiet rings, permit; v84: free card layout; v83: 3D map background, cluster zoom in every style
+OVERVIEW_RENDER_VERSION = 94  # v94: the closing zoom's card matches the walk's; v93: a long card name widens its card; v92: blurred dark band under card names; v91: card names break before 第; v90: walk recap map not whitened; v89: themed walk recap keeps the title and totals; v88: themed walk totals bottom right, summary top right level with the title, pins clear of it, card badges clear of other cards, walk cards pop at their own size with the name inside (stop_card_spotlight); v87: card names break at words; v86: permit banner spacing, rings on permit places only, strip fill; v85: course goal hold, quiet rings, permit; v84: free card layout; v83: 3D map background, cluster zoom in every style
 # The overview is reused unless one of these changed (or the file is missing).
 # route_waypoints, not the drawn line: see services/vdoprocessing/route_inputs.py.
 # The narration timings too: the walk stops at the voice's cues, so new cue seconds need a new video.
@@ -752,13 +753,13 @@ class _OverviewRenderMixin:
 
     def _ov_walk_theme(self, summary: Optional[Dict], w: int, h: int):
         """The walk overview's title and totals in the project's hud.json design, or None (no hud.json, another
-        overview style, an unknown theme): then the plain top bar is drawn. Totals sit top right here, as the
-        stop-by notices and the recap's summary card keep the foot."""
+        overview style, an unknown theme): then the plain top bar is drawn. Totals sit bottom right here, and the
+        recap's summary card goes top right (_ov_reserved_boxes)."""
         hud = self.config.get("hud")
         if not hud or (self.config.get("overview_style") or tuning.DEFAULT_OVERVIEW_STYLE) != "walk":
             return None
-        # the two top cards the same size, side by side
-        layout = {"title": {"scale": 1.21}, "totals": {"anchor": "top-right", "scale": 1.21},
+        # the title and the totals the same size
+        layout = {"title": {"scale": 1.21}, "totals": {"anchor": "bottom-right", "scale": 1.21},
                   **(hud.get("layout") or {})}
         # where the walk starts and where it ends: the first and last places the route goes to
         names = [str(wp.get("name") or wp.get("label") or "") for wp in self._get_job_waypoints() or []
@@ -793,6 +794,7 @@ class _OverviewRenderMixin:
         """Which stop-bys ride along with which stop (see _attach_stopby_groups). Closed places (red ×) never stop
         the walk: they pop up as it passes, then all come in together at {closed} at the end."""
         sb = storyboard_for(self.config)
+        self._walk_notices = any(ap["data"].get("is_stopby") or ap["data"].get("inaccessible") for ap in active_popups)
         self._closed_popups = []
         if sb.passby_closed:
             self._closed_popups = [ap for ap in active_popups if ap["data"].get("inaccessible")]
@@ -973,27 +975,36 @@ class _OverviewRenderMixin:
                 mode_duration=summary.get("mode_duration"),
             )
         margin = _SUMMARY_CARD_MARGIN_PX
-        reserved_boxes = (
-            [
-                (
-                    w - summary_card.shape[1] - margin,
-                    h - summary_card.shape[0] - margin,
-                    float(w - margin),
-                    float(h - margin),
-                )
+        cards = self._walk_themed.cards if self._walk_themed is not None else {}
+        title, totals = cards.get("title"), cards.get("totals")
+        # the themed totals hold the bottom right corner (unless hud.json moved them), so this card goes top right
+        top = totals is not None and totals.box[1] > h / 2 and totals.box[2] > w / 2
+        self._summary_place = {"corner": "top_right" if top else "bottom_right", "margin": margin}
+        reserved_boxes = []
+        if summary_card is not None:
+            ch, cw = summary_card.shape[:2]
+            x0, y0 = w - cw - margin, h - ch - margin
+            if top:  # the card itself, not its shadow, level with the title's top and the totals' right edge
+                solid = summary_card[:, :, 3] > 200
+                inset_y = int(np.argmax(solid.any(axis=1)))
+                inset_x = int(np.argmax(solid.any(axis=0)[::-1]))
+                x_margin = int(round(w - totals.box[2])) - inset_x
+                y0 = int(round(title.box[1] if title is not None else h - totals.box[3])) - inset_y
+                x0 = w - cw - x_margin
+                self._summary_place.update(margin=x_margin, margin_y=y0)
+            reserved_boxes.append((float(x0), float(y0), float(x0 + cw), float(y0 + ch)))
+        # a themed walk gives the foot to the cards: no progress rail, and no notice without a stop-by
+        if self._walk_themed is None or getattr(self, "_walk_notices", True):
+            reserved_boxes += [
+                tuple(float(v) for v in self.graphics.stopby_notice_box(w, h, kind))
+                for kind in ("stopby", "closed")
             ]
-            if summary_card is not None
-            else []
-        )
-        reserved_boxes += [
-            tuple(float(v) for v in self.graphics.stopby_notice_box(w, h, kind))
-            for kind in ("stopby", "closed")
-        ]
-        first = reserved_boxes[-2]  # ...and the closed one beside the stop-by one
-        beside = int(first[2] - first[0] + tuning.NOTICE_RAIL_GAP * h / 1080)
-        reserved_boxes.append(tuple(float(v) for v in self.graphics.stopby_notice_box(w, h, "closed", beside)))
-        rail = self.graphics.route_progress_rail_height(h) + int(h * 0.03)  # the progress rail's band
-        reserved_boxes.append((0.0, float(h - rail), float(w), float(h)))
+            first = reserved_boxes[-2]  # ...and the closed one beside the stop-by one
+            beside = int(first[2] - first[0] + tuning.NOTICE_RAIL_GAP * h / 1080)
+            reserved_boxes.append(tuple(float(v) for v in self.graphics.stopby_notice_box(w, h, "closed", beside)))
+        if self._walk_themed is None:
+            rail = self.graphics.route_progress_rail_height(h) + int(h * 0.03)  # the progress rail's band
+            reserved_boxes.append((0.0, float(h - rail), float(w), float(h)))
         if self._walk_themed is not None:
             reserved_boxes += [tuple(float(v) for v in card.box) for card in self._walk_themed.cards.values()]
             return summary_card, reserved_boxes
@@ -1037,13 +1048,22 @@ class _OverviewRenderMixin:
             line = densify(route_path)
             route_obstacle_arr = line if route_obstacle_arr is None else np.vstack([line, route_obstacle_arr])
         places = [ap for ap in self._recap_popup_set(active_popups, stop_popup) if ap["data"].get("popup_image")]
+        self.graphics.name_inside = not storyboard_for(self.config).stop_card_spotlight
         copies = [dict(ap) for ap in places]  # the layout stamps its own keys on what it is given
         originals = {id(copy): ap for copy, ap in zip(copies, places)}
+        if self.graphics.name_inside:
+            for copy in copies:
+                if copy.get("label"):
+                    copy["name_w"] = self.graphics.named_card_width(copy["label"], h)
         carded = {id(ap) for ap in places}  # every other pin, a numbered stop with no photo among them
         bare = [(ap.get("pin_x", ap["x"]), ap.get("pin_y", ap["y"])) for ap in active_popups if id(ap) not in carded]
         for copy in self._layout_ring_cards(copies, w, h, reserved_boxes=reserved_boxes,
-                                            route_obstacles=route_obstacle_arr, others=bare, route_line=line):
+                                            route_obstacles=route_obstacle_arr, others=bare, route_line=line,
+                                            max_scale=tuning.OVERVIEW_NAMED_CARD_MAX_SCALE
+                                            if self.graphics.name_inside else None):
             originals[id(copy)].update(stay_box=copy["beside_box"], stay_scale=copy["card_scale"])
+            if "name_w" in copy:
+                originals[id(copy)]["name_w"] = copy["name_w"]
         for ap in active_popups:
             if "stay_box" not in ap:
                 ap["no_card"] = True
@@ -1053,8 +1073,10 @@ class _OverviewRenderMixin:
         self, active_popups: List[Dict], n_points: int, w: int, h: int, reserved_boxes: List,
         route_obstacle_arr: Optional[np.ndarray],
     ) -> None:
-        """Gives every card that stays its pin's number badge and the spot its spotlight card rests at (spotlight.py):
-        clear of the HUD and notices, the route, the pins and the other cards."""
+        """Gives every card that stays its pin's number badge, and then, by the storyboard's stop_card_spotlight: the
+        spot its spotlight card rests at (spotlight.py), clear of the HUD and notices, the route, the pins and the
+        other cards; or the name inside the photo of the card as it is (walk_card_hud)."""
+        spotlit = storyboard_for(self.config).stop_card_spotlight
         carded = [ap for ap in active_popups if ap.get("stay_box")]
         mask = spotlight.route_mask(route_obstacle_arr, w, h)
         integral = spotlight.route_integral(mask) if mask is not None else None
@@ -1068,6 +1090,9 @@ class _OverviewRenderMixin:
             label = self._pin_label_and_color(ap, n_points)
             if str(label[0]) not in ("・", ""):
                 ap["card_badge"] = (str(label[0]), tuple(label[1] or self.graphics.marker_color)[:3])
+            if not spotlit:
+                ap["named_card"] = True  # not "spot_label": the ending's pop-up copies this popup and keeps its look
+                continue
             hud = self.walk_card_hud(ap, 0, 0, None, None)
             bx, by, tw, th = self.graphics.popup_card_geometry(hud, w, h)
             ap["spot_center"] = spotlight.pick_center(
@@ -1117,7 +1142,7 @@ class _OverviewRenderMixin:
 
     def _ov_write_recap_preview(
         self, pre_popup_frame, active_popups: List[Dict], stop_popup: Optional[Dict], w: int, h: int,
-        reserved_boxes: List, recap_obstacle_arr: np.ndarray,
+        reserved_boxes: List, recap_obstacle_arr: np.ndarray, summary_card: Optional[np.ndarray] = None,
     ) -> str:
         """Just the final recap frame as an image, laid out exactly as _render_recap_and_summary does."""
         out_img = str(self.out_dir / "01_overview_recap_preview.png")
@@ -1131,6 +1156,11 @@ class _OverviewRenderMixin:
                 total_points=1 + max((ap["index"] for ap in active_popups), default=0),
             )
         final_frame = self._render_recap_frame(pre_popup_frame, active_popups, group_popups=laid_out)
+        if getattr(self, "_walk_themed", None) is not None:  # the themed cards, as the video's last frame has them
+            if summary_card is not None:
+                final_frame = self.graphics.composite_card_on_frame(
+                    final_frame, summary_card, alpha=1.0, **self._summary_place)
+            final_frame = self._apply_hud(final_frame)
         cv2.imwrite(out_img, final_frame)
         return out_img
 
@@ -1399,7 +1429,7 @@ class _OverviewRenderMixin:
         if job.preview_recap_only:
             pre_popup_frame = self._ov_recap_preview_plate(job.current_bg, walk, job.mode_breakpoints)
             return self._ov_write_recap_preview(
-                pre_popup_frame, active_popups, stop_popup, w, h, reserved_boxes, recap_obstacle_arr
+                pre_popup_frame, active_popups, stop_popup, w, h, reserved_boxes, recap_obstacle_arr, summary_card
             )
         camera = self._ov_walk_camera(job, walk, active_popups, reserved_boxes)
         with tempfile.TemporaryDirectory(prefix="navivi_walk_zoom_") as gl_dir:
@@ -1424,14 +1454,16 @@ class _OverviewRenderMixin:
         pre_popup_frame: np.ndarray,
     ) -> str:
         w, h, fps, audio_cues = job.w, job.h, job.fps, job.audio_cues
+        # a themed walk's recap keeps the title and totals the walk had up
+        recap_video = _HudWriter(video, self) if getattr(self, "_walk_themed", None) is not None else video
         if summary_card is not None:
-            self._ov_wait_for_distance(video, audio_cues, fps)
+            self._ov_wait_for_distance(recap_video, audio_cues, fps)
         outro_hold_sec = self._render_recap_and_summary(
-            video, stop_popup, summary_card, active_popups, w, h, fps,
+            recap_video, stop_popup, summary_card, active_popups, w, h, fps,
             recap_obstacle_arr, reserved_boxes, pre_popup_frame,
         )
         ending = self._ov_fit_ending(video, audio_cues, start_popup, stop_popup, outro_hold_sec, fps)
-        self._ov_hold_summary(video, summary_card, audio_cues, ending.outro_hold_sec, ending.zoom_follows, fps)
+        self._ov_hold_summary(recap_video, summary_card, audio_cues, ending.outro_hold_sec, ending.zoom_follows, fps)
         self._render_sub_course_part(video, fps, job.current_bg, pre_popup_frame)
 
         hard_ended = False

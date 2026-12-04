@@ -39,8 +39,8 @@ def _draw(r):
     r._draw_nearby_waypoints(np.zeros((900, 900, 3), np.uint8), 900, 900, (0, 0, 1, 1), -999, -999)
 
 
-def test_every_style_ends_on_dots_unless_its_file_says_otherwise():
-    assert [of(s).ending_pin_shape for s in ("walk", "map", "course")] == ["dot"] * 3
+def test_every_style_ends_on_teardrops_unless_its_file_says_otherwise():
+    assert [of(s).ending_pin_shape for s in ("walk", "map", "course")] == ["teardrop"] * 3
 
 
 @pytest.mark.parametrize("shape", ["dot", "unknown"])
@@ -71,7 +71,7 @@ def test_the_featured_start_takes_the_same_shape(monkeypatch, shape, drawn):
 
 def test_editing_a_storyboard_renders_the_overview_again(monkeypatch, tmp_path):
     before = overview._overview_fingerprint_parts({}, None, tmp_path / "bg.png", {})
-    edited = of("walk").__class__(**{**of("walk").__dict__, "ending_pin_shape": "teardrop"})
+    edited = of("walk").__class__(**{**of("walk").__dict__, "ending_pin_shape": "dot"})
     monkeypatch.setattr(overview, "storyboard_for", lambda config: edited)
     after = overview._overview_fingerprint_parts({}, None, tmp_path / "bg.png", {})
     assert before["storyboard"] != after["storyboard"]
@@ -81,7 +81,7 @@ def test_a_finished_render_is_not_reused_after_a_storyboard_edit(tmp_path, monke
     config = tmp_path / "job_config.json"
     config.write_text('{"waypoints": [], "settings": {}}', encoding="utf-8")
     before = render_checkpoint._checkpoint_parts(str(config), {}, [], [])
-    edited = of("walk").__class__(**{**of("walk").__dict__, "ending_pin_shape": "teardrop"})
+    edited = of("walk").__class__(**{**of("walk").__dict__, "ending_pin_shape": "dot"})
     monkeypatch.setattr(render_checkpoint, "storyboard_of", lambda style: edited)
     after = render_checkpoint._checkpoint_parts(str(config), {}, [], [])
     assert before["route.storyboard"] != after["route.storyboard"]

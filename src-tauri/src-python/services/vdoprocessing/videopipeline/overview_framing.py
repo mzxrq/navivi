@@ -8,6 +8,7 @@ from typing import Optional
 import numpy as np
 import pandas as pd
 
+from services.hudtheme import layout
 from services.localization.overview_script import course_summary, overview_style
 from services.localization.route_brief import load_brief
 from services.gpsparser.gpscalculator import GPSMath
@@ -133,7 +134,7 @@ def purge_map_images_on_language_change(project_dir, language: Optional[str]) ->
     return purged
 
 
-def overview_bounding_box(fetcher, route_df: pd.DataFrame, project_config: dict) -> dict:
+def overview_bounding_box(fetcher, route_df: pd.DataFrame, project_config: dict, project_dir=None) -> dict:
     """The overview map's box: the route padded by its span; in the "course"
     style also clear of the headline above, and both styles clear of the subtitles below."""
     stops = len(project_config.get("waypoints") or ())
@@ -148,11 +149,16 @@ def overview_bounding_box(fetcher, route_df: pd.DataFrame, project_config: dict)
         )
         bbox = _widen(bbox, tuning.COURSE_OPEN_ZOOM)
     else:
+        top, zoom_out = tuning.OVERVIEW_TOP_BAND_FRACTION, 1.0
+        if (project_dir and overview_style(project_config) == "walk"
+                and layout.project_hud(project_dir, project_config.get("settings") or {}, "")):
+            top, zoom_out = tuning.WALK_THEMED_TOP_BAND_FRACTION, tuning.WALK_THEMED_ZOOM_OUT
         bbox = _reserve_overview_bands(
             bbox, OVERVIEW_FRAME_SIZE,
-            OVERVIEW_FRAME_SIZE[1] * tuning.OVERVIEW_TOP_BAND_FRACTION,
+            OVERVIEW_FRAME_SIZE[1] * top,
             OVERVIEW_FRAME_SIZE[1] * tuning.OVERVIEW_BOTTOM_BAND_FRACTION,
         )
+        bbox = _widen(bbox, zoom_out)
     return bbox
 
 

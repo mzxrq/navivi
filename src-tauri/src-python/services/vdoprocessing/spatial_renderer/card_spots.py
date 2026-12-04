@@ -144,9 +144,9 @@ def _groups(pins: List[Point], link: float) -> List[List[int]]:
 def place_cards(
     pins: Sequence[Point], w: int, h: int, reserved: Optional[Sequence[Box]], route: Optional[np.ndarray],
     marker_radius: float, card_w: int, card_h: int, others: Sequence[Point] = (),
-    route_line: Optional[np.ndarray] = None,
+    route_line: Optional[np.ndarray] = None, max_leader: Optional[int] = None,
 ) -> Optional[List[Box]]:
-    """One card_w x card_h box per pin, in pin order, or None. `reserved` are the frame's panels; `route` the
+    """One card_w x card_h box per pin (card_w: one width, or one per pin), in pin order, or None. `reserved` are the frame's panels; `route` the
     route line's pixel points, dense enough that none of it hides between two; `others` the pins that get no card
     here, which cards and leaders keep off all the same."""
     pins = [(float(x), float(y)) for x, y in pins]
@@ -179,11 +179,13 @@ def place_cards(
     middle, alone = np.zeros_like(at), np.zeros(len(pins), bool)
     for group in groups:
         middle[group], alone[group] = at[group].mean(0), len(group) == 1
+    widths = np.broadcast_to(card_w, len(pins))
     spots = []
     for i, pin in enumerate(at):
         apart = extra[np.hypot(*(extra - pin).T) >= _SAME_PIN_PX]  # one on its own spot cannot be avoided
         keep_off = np.vstack([np.delete(heads, i, 0), apart - (0, 1.8 * r)])
-        boxes, ends = _spots(grid, pin, keep_off, r, w, h, int(card_w), int(card_h))
+        boxes, ends = _spots(grid, pin, keep_off, r, w, h, int(widths[i]), int(card_h),
+                             max_leader or tuning.OVERVIEW_CARD_MAX_LEADER_PX)
         if not len(boxes):
             return None
         spots.append(_preferred(pin, None if alone[i] else pin - middle[i], boxes, ends, scale, lane))
@@ -246,10 +248,10 @@ def _relax_onto_route(pins: np.ndarray, spots: list, crossed: List[np.ndarray], 
     return None
 
 
-def _spots(grid: _Grid, pin: np.ndarray, others: np.ndarray, r: float, w: int, h: int, cw: int, ch: int):
+def _spots(grid: _Grid, pin: np.ndarray, others: np.ndarray, r: float, w: int, h: int, cw: int, ch: int, max_leader: int):
     """(boxes, leader ends) of every clear card spot within a leader's reach of `pin` whose leader passes over none
     of the `others` pin heads."""
-    reach = tuning.OVERVIEW_CARD_MAX_LEADER_PX * h / 1080
+    reach = max_leader * h / 1080
     margin = tuning.OVERVIEW_CARD_EDGE_PX * h / 1080
     px, py = pin
     xs = np.arange(max(margin, px - reach - cw), min(w - margin - cw, px + reach) + 1, _STEP)
