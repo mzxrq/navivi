@@ -2,12 +2,12 @@
 from types import SimpleNamespace
 
 from services.vdoprocessing.overview_model import CardSpot
-from services.vdoprocessing.spatial_renderer.pins import _PinMixin
+from services.vdoprocessing.spatial_renderer.pins import PinPainter
 from services.vdoprocessing.spatial_renderer.popups import _PopupMixin
 
 
-class _Layout(_PopupMixin, _PinMixin):
-    _is_loop_route = False
+class _Layout(_PopupMixin):
+    pass
 
 
 def _size(scale=1.0, *a, **k):
@@ -18,6 +18,7 @@ def _layout():
     layout = _Layout()
     layout.config = {}
     layout.graphics = SimpleNamespace(marker_radius=20, beside_card_footprint=_size)
+    layout.pins = PinPainter(layout.graphics)
     return layout
 
 

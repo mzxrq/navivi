@@ -12,6 +12,7 @@ from services.mapfetcher.graphicengine import GraphicsEngine
 from services.vdoprocessing import storyboard
 from services.vdoprocessing.spatial_renderer import SpatialRenderer, overview
 from services.vdoprocessing.spatial_renderer.cluster_zoom import WalkCamera
+from services.vdoprocessing.spatial_renderer.pins import PinPainter
 
 W, H = 1280, 720
 FULL = tuning.COURSE_DENSE_ZOOM_MAX
@@ -139,7 +140,7 @@ def _zoomed_draws(ease):
         marker_radius=20, render_popup_box=card, draw_path=lambda *a, **k: None,
         draw_transport_icon=lambda *a, **k: None,
         beside_card_footprint=lambda scale=1.0, **k: (int(210 * scale), int(170 * scale)))
-    renderer._draw_pin = lambda *a, **k: None
+    renderer.pins = SimpleNamespace(draw=lambda *a, **k: None, pop_scale=PinPainter.pop_scale)
     popups = [
         {"index": i, "x": x, "y": y, "stay_box": box, "stay_scale": 1.4, "expected_frame": 0,
          "data": {"arrived": True}}
@@ -182,7 +183,7 @@ def test_the_route_maps_arriving_card_covers_no_zoomed_pin_or_card():
     renderer.config = {"overview_style": "map"}
     renderer.graphics = GraphicsEngine()
     renderer.graphics.render_popup_box = card
-    renderer._draw_pin = lambda *a, **k: None
+    renderer.pins = SimpleNamespace(draw=lambda *a, **k: None, pop_scale=PinPainter.pop_scale)
     zoom = (0.0, 100.0, 1.5, 400.0, 150.0)
     pins = [(780, 440), (815, 430)]
     popups = [{"index": i, "x": x, "y": y, "stay_box": (100, 100 + 400 * i), "stay_scale": 1.0, "expected_frame": 0,

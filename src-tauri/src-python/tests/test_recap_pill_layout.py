@@ -3,12 +3,12 @@ from their shared point without moving either pin."""
 
 from types import SimpleNamespace
 
-from services.vdoprocessing.spatial_renderer.pins import _PinMixin
+from services.vdoprocessing.spatial_renderer.pins import PinPainter
 from services.vdoprocessing.spatial_renderer.popups import _PopupMixin
 
 
-class _Layout(_PopupMixin, _PinMixin):
-    _is_loop_route = False  # the real renderer reads it from the project (base.py)
+class _Layout(_PopupMixin):
+    pass
 
 
 def _layout():
@@ -18,6 +18,7 @@ def _layout():
         marker_radius=20,
         beside_card_footprint=lambda *a, **k: (34, 180),
     )
+    layout.pins = PinPainter(layout.graphics)
     return layout
 
 
@@ -509,8 +510,8 @@ def test_a_badge_leaves_a_dense_route_loop_clear():
 def test_a_far_badge_brings_back_its_pins_number():
     calls = []
     layout = _layout()
-    layout._draw_pin = lambda frame, wp, total, scale=1.0: calls.append("pin")
-    layout._draw_recap_dot(None, {"x": 1, "y": 1, "badge_far": True, "data": {}}, 3)
+    layout.pins.draw = lambda frame, wp, total, scale=1.0: calls.append("pin")
+    layout.pins.draw_dot(None, {"x": 1, "y": 1, "badge_far": True, "data": {}}, 3)
     assert calls == ["pin"]
 
 
@@ -527,7 +528,7 @@ def test_a_numbered_pin_wears_its_badges_color_and_a_start_badge_the_start_pins(
             assert tuple(p["recap_line_color"]) == tuple(tuning.END_PIN_COLOR)
         else:
             assert p["pin_color"] == p["recap_line_color"]
-            assert _layout()._pin_label_and_color(p, 100)[1] == p["recap_line_color"]
+            assert _layout().pins.label_and_color(p, 100)[1] == p["recap_line_color"]
 
 
 def test_on_a_loop_the_last_badge_is_a_numbered_stop_not_the_end():
@@ -572,7 +573,7 @@ def test_a_nudged_pin_slides_along_the_route_not_off_it():
     a, b = _popup(400, 500, "a", 1), _popup(410, 500, "b", 2)
     near, off = _popup(300, 700, "n", 3), _popup(306, 700, "o", 4)  # 200 px off the route
     layout = _layout()
-    layout._declutter_pins([a, b, near, off], route=route)
+    layout.pins.declutter([a, b, near, off], route=route)
     assert abs(a["pin_y"] - 500) < 1 and abs(b["pin_y"] - 500) < 1
     assert b["pin_x"] - a["pin_x"] > 10  # still moved apart
     assert abs(off["pin_x"] - near["pin_x"]) > 6  # off the route: nudged as before

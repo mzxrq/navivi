@@ -1157,7 +1157,7 @@ A connected stop-by is loose as well: the walker passes every
             # — searching for a spot relative to the true x/y instead
             # would start the search from a different point than where
             # the line will actually connect, for any waypoint whose pin
-            # got fanned out by _declutter_pins.
+            # got fanned out by pins.declutter.
             spot = space.free_spot(pin_x, pin_y)
             if spot is None:
                 # The near-pin spiral found nothing within max_radius —
@@ -1195,7 +1195,7 @@ A connected stop-by is loose as well: the walker passes every
     ) -> None:
         """Moves each card to sit straight above its own pin, centred on it,
         with its bottom edge just over the pin's head (a pin is drawn upward
-        from its coordinate, ~2.5 radii tall - see _pin_obstacle_points).
+        from its coordinate, ~2.5 radii tall - see pins.obstacle_points).
         A card keeps its current spot when there is no room above the pin
         (a pin near the top edge) or when the spot above would overlap a
         card already placed here."""
@@ -1354,7 +1354,7 @@ A connected stop-by is loose as well: the walker passes every
     _ROUTE_COVER_PULL_PX = 180.0
     _ROUTE_COVER_MAX = 2.0
     # A badge further than this from its pin no longer reads as its pin's: the pin shows its number
-    # again (see _draw_recap_dot) so the two still match up.
+    # again (see pins.draw_dot) so the two still match up.
     _BADGE_FAR_PX = 90.0
     # Badges are spaced further apart than cards: two sitting flush read as a pair, and
     # only stops a few metres apart should read that way (see _layout_recap_cards, which
@@ -1986,7 +1986,7 @@ A connected stop-by is loose as well: the walker passes every
 
     def _recap_cards_pin_cover(self, geom, pins_xy) -> np.ndarray:
         """What each slot costs per pin head it would hide: the route grid only holds a pin's anchor, but
-        a far badge's pin is drawn as a numbered teardrop (see _draw_recap_dot) that must stay in view."""
+        a far badge's pin is drawn as a numbered teardrop (see pins.draw_dot) that must stay in view."""
         r = float(self.graphics.marker_radius)
         pen = np.zeros(len(geom.slots))
         for s, (x, y) in enumerate(geom.slots):
@@ -2406,7 +2406,7 @@ A connected stop-by is loose as well: the walker passes every
             CardStyle.clear(popup, suppress_leader_line=True)
             # Only the LINE starts from the cluster's shared point — the
             # pin itself stays where it is (Place.pin_x/pin_y is what draws
-            # it, see pins.py's _draw_pin).
+            # it, see pins.py's pins.draw).
             LeaderStyle.clear(popup, leader_from=True)
             if j in cluster_anchor:
                 LeaderStyle.stamp(popup, leader_from=cluster_anchor[j])
@@ -2625,7 +2625,7 @@ A connected stop-by is loose as well: the walker passes every
 
     def _recap_cards_match_pin_colors(self, ordered: List[Dict], total_points: Optional[int]) -> None:
         """A badge and its pin wear one color (with no leader line, color and number are all that tie them):
-        a numbered stop's pin takes its badge's own color (`pin_color`, see _pin_label_and_color); a pin whose
+        a numbered stop's pin takes its badge's own color (`pin_color`, see pins.label_and_color); a pin whose
         color means something (S green, E red, stop-by black, closed red) keeps it and the badge takes it.
         `total_points` (the route's) tells which stop is E; without it none is treated as E (the badges alone
         cannot say: a loop route's E has no badge of its own, so the last badge is a numbered stop)."""
@@ -2633,7 +2633,7 @@ A connected stop-by is loose as well: the walker passes every
         for p in ordered:
             if known(LeaderStyle.from_popup(p).border_color) is not None:
                 continue  # the caller coloured this one itself (the finale: its dot and badge already match)
-            label, color, _ = self._pin_label_and_color(
+            label, color, _ = self.pins.label_and_color(
                 {**p, "data": p.get("data") or {}, "index": p.get("index", -1)}, total)
             if label in ("S", "E", "×") or is_stopby_label(label):
                 BadgeStyle.stamp(p, recap_line_color=tuple(color))
@@ -2653,7 +2653,7 @@ A connected stop-by is loose as well: the walker passes every
     ) -> np.ndarray:
         """End-of-video recap: every waypoint with a photo gets its popup
         card, each with a leader line back to its own pin — start and end
-        (see _draw_pin's "S"/"E" pins) treated the same as every other
+        (see pins.draw's "S"/"E" pins) treated the same as every other
         waypoint, no special fixed corner or enlarged card. Replaces just
         showing the LAST waypoint's card alone in a fixed HUD corner
         through the whole summary.
@@ -2691,7 +2691,7 @@ A connected stop-by is loose as well: the walker passes every
             # representative is marked "suppress_leader_line" there.
             LeaderStyle.stamp(hud_popup, draw_leader_line=not CardStyle.from_popup(ap).suppress_leader_line)
             # By recap time every waypoint has "arrived", which collapses
-            # _pin_label_and_color down to two flat colors (one shared by
+            # pins.label_and_color down to two flat colors (one shared by
             # every numbered stop, one by every stop-by landmark), so
             # matching each line to its own pin's color would leave most
             # of them identical. _layout_recap_cards hands out a distinct
@@ -2701,7 +2701,7 @@ A connected stop-by is loose as well: the walker passes every
             LeaderStyle.stamp(hud_popup, leader_line_color=line_color, leader_line_width=self._RECAP_LEADER_WIDTH)
             # Override the card's own border_color (set once, early in
             # render_overview's setup, back when no waypoint had "arrived"
-            # yet — see _pin_color) with this SAME color the line uses, so
+            # yet — see pins.color) with this SAME color the line uses, so
             # each card visually matches the line leading to it. NOT for a
             # pill badge: border_color is the colour of its number circle,
             # and the walk already showed that badge — in its own pin's
@@ -2730,9 +2730,9 @@ A connected stop-by is loose as well: the walker passes every
             )
         for ap in active_popups:
             if fixed:
-                self._draw_pin(recap_frame, ap, total_points)
+                self.pins.draw(recap_frame, ap, total_points)
             else:  # badges name their stops: a plain dot marks each
-                self._draw_recap_dot(recap_frame, ap, total_points)
+                self.pins.draw_dot(recap_frame, ap, total_points)
         for hud_popup in hud_popups:
             recap_frame = self.graphics.render_popup_box(
                 recap_frame, hud_popup, skip_line=True
@@ -2998,7 +2998,7 @@ A connected stop-by is loose as well: the walker passes every
         if any_leader_line:
             for wp in active_popups or []:
                 if wp["data"].get("arrived") or wp["index"] == 0 or known(CardState.from_popup(wp).standing):
-                    self._draw_pin(frame, wp, total_points, scale=self._pin_pop_scale(
+                    self.pins.draw(frame, wp, total_points, scale=self.pins.pop_scale(
                         wp, getattr(self, "_pop_now", 0), fps or 30))
 
         survivors = []

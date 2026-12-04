@@ -11,6 +11,7 @@ from services.vdoprocessing.pydeckrecorder.ripple import ring_seconds, ripple_fr
 from services.vdoprocessing.spatial_renderer.course import _Scene, _course_timing, distance_at
 from services.vdoprocessing.spatial_renderer.permit import PermitCallout
 from services.vdoprocessing.spatial_renderer import SpatialRenderer
+from services.vdoprocessing.spatial_renderer.pins import PinPainter
 
 W, H = 1280, 720
 
@@ -59,6 +60,7 @@ def _renderer():
     renderer = SpatialRenderer.__new__(SpatialRenderer)
     renderer.config = {"overview_style": "course"}
     renderer.graphics = GraphicsEngine()
+    renderer.pins = PinPainter(renderer.graphics)
     return renderer
 
 

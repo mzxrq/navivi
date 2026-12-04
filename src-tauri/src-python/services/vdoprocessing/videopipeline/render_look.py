@@ -54,7 +54,7 @@ def overview_pin_glyphs(waypoints: list) -> dict:
     """{waypoint position: the glyph its pin shows on the overview}: "S" for
     the first, "E" for the last, "+1", "+2"... for a stop-by (route_inputs.
     stopby_labels; "・" for one with no number), and 1, 2, 3... for the rest in
-    visit order - the same numbering as spatial_renderer's _pin_label_and_color
+    visit order - the same numbering as spatial_renderer's PinPainter.label_and_color
     (S, stop-bys and return stops don't take a number), so a leg's map can show
     "pin 1 -> pin 2" exactly as the overview does."""
     from services.vdoprocessing.route_inputs import returns_to, stopby_labels

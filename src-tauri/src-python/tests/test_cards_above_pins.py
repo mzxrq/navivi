@@ -3,17 +3,18 @@ unless there's no room above it or the spot is already taken."""
 
 from types import SimpleNamespace
 
-from services.vdoprocessing.spatial_renderer.pins import _PinMixin
+from services.vdoprocessing.spatial_renderer.pins import PinPainter
 from services.vdoprocessing.spatial_renderer.popups import _PopupMixin
 
 
-class _Layout(_PopupMixin, _PinMixin):
+class _Layout(_PopupMixin):
     pass
 
 
 def _layout():
     layout = _Layout()
     layout.graphics = SimpleNamespace(marker_radius=20)
+    layout.pins = PinPainter(layout.graphics)
     return layout
 
 
@@ -54,7 +55,7 @@ def test_walk_card_goes_above_its_pin_even_over_the_route_line():
     import numpy as np
 
     layout = _beside_layout()
-    layout._layout_pin_obstacles = layout._pin_obstacle_points([{"x": 900, "y": 700}])
+    layout._layout_pin_obstacles = layout.pins.obstacle_points([{"x": 900, "y": 700}])
     route = np.array([[x, 560.0] for x in range(0, 1920, 10)])  # runs right through the spot above
     popup = {"x": 900, "y": 700, "order": 1}
     layout._layout_beside_popups([{"popup": popup}], 1920, 1080, card_w=200, card_h=180,
@@ -68,7 +69,7 @@ def test_walk_card_does_not_cover_another_pin():
 
     layout = _beside_layout()
     pins = [{"x": 900, "y": 700}, {"x": 900, "y": 560}]  # a neighbour right above
-    layout._layout_pin_obstacles = layout._pin_obstacle_points(pins)
+    layout._layout_pin_obstacles = layout.pins.obstacle_points(pins)
     popup = {"x": 900, "y": 700, "order": 1}
     layout._layout_beside_popups([{"popup": popup}], 1920, 1080, card_w=200, card_h=180,
                                  route_obstacles=layout._layout_pin_obstacles)

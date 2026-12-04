@@ -9,7 +9,7 @@ import pytest
 from services.mapfetcher.graphicengine import GraphicsEngine
 from services.mapfetcher.graphicengine import pinimage
 from services.vdoprocessing.pydeckrecorder import pin_icons
-from services.vdoprocessing.spatial_renderer.pins import _PinMixin
+from services.vdoprocessing.spatial_renderer.pins import PinPainter
 from services.vdoprocessing.videopipeline.render_look import _leg_pin
 
 RED = (0, 0, 255)  # BGR
@@ -159,21 +159,14 @@ def test_draw_pin_passes_the_stops_image():
         def draw_marker(self, frame, px, py, **kw):
             seen.update(kw)
 
-    class Renderer(_PinMixin):
-        graphics = Graphics()
-        _STOPBY_PIN_COLOR = (1, 1, 1)
-        _START_PIN_COLOR = (2, 2, 2)
-        _END_PIN_COLOR = (3, 3, 3)
-        _is_loop_route = False
-
-        def _pin_color(self, wp):
-            return None
+    pins = PinPainter(Graphics())
+    pins.color = lambda wp: None
 
     wp = {"x": 5, "y": 6, "index": 1, "order": 1, "data": {"pin_image": "/a/b.png"}}
-    Renderer()._draw_pin(None, wp, 5)
+    pins.draw(None, wp, 5)
     assert seen["image"] == "/a/b.png"
     wp["data"] = {}
-    Renderer()._draw_pin(None, wp, 5)
+    pins.draw(None, wp, 5)
     assert seen["image"] is None
 
 

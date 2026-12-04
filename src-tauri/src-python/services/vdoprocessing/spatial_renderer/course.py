@@ -602,7 +602,7 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
 
         gl = bounding_box is not None and bool(resolve_mapbox_token((self._get_job_config() or {}).get("settings")))
         self._course_zooms = dense_zooms(
-            # where each stop really is, not where _declutter_pins nudged its pin
+            # where each stop really is, not where pins.declutter nudged its pin
             [(PlaceTiming.from_popup(ap).course_dist, ap["x"], ap["y"]) for ap in on_route if id(ap) not in returns],
             path, cum, timing.anchors, w, h, pin_width(self.graphics),
             tuning.COURSE_DENSE_ZOOM_MAX_GL if gl else tuning.COURSE_DENSE_ZOOM_MAX
@@ -612,7 +612,7 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         route_bg, trace = self._course_route_plate(current_bg, path, cum, modes)
         labels, label_at = self._course_extra_labels(extras, cards, laid_out, on_route, w, h)
         # Every stop its numbered teardrop: a plain dot for the few cards beside theirs read as a missing pin.
-        draw_marker = self._draw_pin
+        draw_marker = self.pins.draw
         scene = _Scene(on_route, extras, laid_out, cards, returns, labels, label_at, total_points, fps, draw_marker)
         self._course_warning = self._course_permit(scene, timing, dense, panels.reserved, w, h)
         self._course_callouts = (
@@ -747,7 +747,7 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
             name = str(ap.get("label") or "").strip()
             course_dist = PlaceTiming.from_popup(ap).course_dist
             if name and (not leg_stops or course_dist > leg_stops[-1][0]):
-                glyph, _, _ = self._pin_label_and_color(ap, total_points)
+                glyph, _, _ = self.pins.label_and_color(ap, total_points)
                 leg_stops.append((float(course_dist), str(glyph or ""), name))
         return leg_stops
 
@@ -757,10 +757,10 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         """The progress rail's ticks: the whole route as one line across the foot, a tick per stop."""
         rail_marks = []
         for ap in on_route:
-            glyph, color, _ = self._pin_label_and_color(ap, total_points)
+            glyph, color, _ = self.pins.label_and_color(ap, total_points)
             if glyph == "E":  # loop routes give "E" the start's green; the rail's goal mark is always red
                 color = tuning.RAIL_END_COLOR
-            # _pin_color returns None for a stop not yet reached, meaning "the default".
+            # pins.color returns None for a stop not yet reached, meaning "the default".
             rail_marks.append((
                 float(PlaceTiming.from_popup(ap).course_dist) / max(1e-6, total_smooth_dist),
                 str(glyph if glyph is not None else ""),
@@ -888,7 +888,7 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         )
         arrived = tuple(ap["index"] for ap in scene.on_route if t >= PlaceTiming.from_popup(ap).course_at)
         extra_on = tuple(
-            (ap["index"], round(self._pin_pop_scale(ap, int(round(t * scene.fps)), scene.fps), 2))
+            (ap["index"], round(self.pins.pop_scale(ap, int(round(t * scene.fps)), scene.fps), 2))
             for ap in scene.extras if t >= PlaceTiming.from_popup(ap).course_at
         )
         dim = 1.0 if extras_at is None or t < extras_at else round(
@@ -909,7 +909,7 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
 
         huds = self._recap_cards([scene.cards[i] for i in shown if strength(i) > 0])
         for hud in huds:  # the pin's number on its card: a card too small to carry its name still matches its pin
-            label = self._pin_label_and_color(hud, scene.total_points)
+            label = self.pins.label_and_color(hud, scene.total_points)
             if str(label[0]) not in ("・", ""):
                 CardStyle.stamp(hud, card_badge=(str(label[0]), tuple(label[1] or self.graphics.marker_color)[:3]))
         if parts != "rest":
@@ -1060,7 +1060,7 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
                 t += tuning.COURSE_PERMIT_RIPPLE_STEP_SECONDS
         out = []
         for at, ap in rings:
-            _, color, _ = self._pin_label_and_color(ap, scene.total_points)
+            _, color, _ = self.pins.label_and_color(ap, scene.total_points)
             out.append((float(at), int(Place.from_popup(ap).pin[0]), int(Place.from_popup(ap).pin[1]),
                         tuple(color or self.graphics.marker_color)[:3]))
         return out
@@ -1289,7 +1289,7 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
             frame = callouts.draw(
                 frame, t, getattr(self, "_course_shown", frozenset()), getattr(self, "_spot_rect", None),
                 _smoothstep((t - warning.at) / tuning.PERMIT_FADE_SECONDS) if handover else 0.0,
-                marker_color=self._STOPBY_PIN_COLOR)
+                marker_color=self.pins.stopby_color)
         if warning is not None and view is None:  # its spots are the whole map's
             frame = warning.draw(frame, t)
         return self._composite_course_panels(frame, i, t, dist, k, trace, timing, panels, total_smooth_dist)
@@ -1386,7 +1386,7 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
     def _closed_obstacle_points(self, step: float = 8.0) -> np.ndarray:
         """Layout obstacles over each closed place's pin and its name (drawn right of the pin at the end)."""
         closed = getattr(self, "_closed_popups", None) or []
-        points = [self._pin_obstacle_points(closed)] if closed else []
+        points = [self.pins.obstacle_points(closed)] if closed else []
         r = int(self.graphics.marker_radius)
         for ap in closed:
             sprite = self._course_label_sprite(ap.get("label") or "")

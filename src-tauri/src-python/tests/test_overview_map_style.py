@@ -4,13 +4,13 @@ import numpy as np
 import pytest
 
 from services.mapfetcher.graphicengine import GraphicsEngine
-from services.vdoprocessing.spatial_renderer.pins import _PinMixin
+from services.vdoprocessing.spatial_renderer.pins import PinPainter
 from services.vdoprocessing.spatial_renderer.popups import _PopupMixin
 from services.vdoprocessing.storyboard import of
 
 
-class _Layout(_PopupMixin, _PinMixin):
-    _is_loop_route = False
+class _Layout(_PopupMixin):
+    pass
 
 
 def test_map_popup_shows_the_photo_then_slides_to_the_leg_card():
@@ -43,7 +43,8 @@ def _layout(config=None):
     layout.config = {"overview_style": "map", **(config or {})}
     layout.graphics = SimpleNamespace(marker_radius=20, beside_card_footprint=lambda *a, **k: (210, 170),
                                       render_popup_box=lambda frame, info, **k: frame)
-    layout._draw_pin = lambda *a, **k: None
+    layout.pins = PinPainter(layout.graphics)
+    layout.pins.draw = lambda *a, **k: None
     return layout
 
 

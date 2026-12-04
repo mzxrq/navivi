@@ -73,7 +73,7 @@ class _EndpointResolver:
 
     [NOTE] job_config's "waypoints" holds only the intermediate stops (the true start/end live in
     "start_point"/"end_point"), so positions are stored as `pos + 1` to line up with
-    _pin_label_and_color's index==0 ("S") / index==total-1 ("E") checks. Label text alone is not reliable
+    pins.label_and_color's index==0 ("S") / index==total-1 ("E") checks. Label text alone is not reliable
     (one place name can repeat along a route), hence id, then nearest coordinate, then fuzzy label.
     """
 
@@ -712,8 +712,8 @@ class _WaypointRenderMixin:
         start_wp = _leg_pin(res_points[0][0], res_points[0][1], start_label, res_popups[0], start_match)
         end_wp = _leg_pin(res_points[-1][0], res_points[-1][1], end_label, res_popups[-1], end_match)
         # The loop route's half green/red split is only drawn by the overview/recap, so split_color is dropped.
-        start_pin_label, start_pin_color, _ = self._pin_label_and_color(start_wp, total_wp)
-        end_pin_label, end_pin_color, _ = self._pin_label_and_color(end_wp, total_wp)
+        start_pin_label, start_pin_color, _ = self.pins.label_and_color(start_wp, total_wp)
+        end_pin_label, end_pin_color, _ = self.pins.label_and_color(end_wp, total_wp)
         return _LegScene(
             res_data, res_points, res_smooth_path, res_mode, w, h, mid_marker_pins, landmark_items,
             landmark_sprites, label_positions, start_wp, end_wp,
@@ -745,9 +745,9 @@ class _WaypointRenderMixin:
         frame = current_bg.copy()
         self._draw_route_guideline(frame, scene.res_smooth_path)
         for marker_pin in scene.mid_marker_pins:
-            self._draw_pin(frame, marker_pin, scene.total_wp)
-        self._draw_pin(frame, scene.start_wp, scene.total_wp)
-        self._draw_pin(frame, scene.end_wp, scene.total_wp)
+            self.pins.draw(frame, marker_pin, scene.total_wp)
+        self.pins.draw(frame, scene.start_wp, scene.total_wp)
+        self.pins.draw(frame, scene.end_wp, scene.total_wp)
         self._blit_landmarks(frame, scene)
         return frame
 
@@ -772,7 +772,7 @@ class _WaypointRenderMixin:
                 step = max(1, len(route_obstacle_arr) // _ROUTE_OBSTACLE_MAX_POINTS)
                 route_obstacle_arr = route_obstacle_arr[::step]
         # A card just above a waypoint would sit on the pin (drawn upward from its anchor), so pins count too.
-        pin_obstacles = self._pin_obstacle_points([*scene.mid_marker_pins, scene.start_wp, scene.end_wp])
+        pin_obstacles = self.pins.obstacle_points([*scene.mid_marker_pins, scene.start_wp, scene.end_wp])
         if len(pin_obstacles):
             route_obstacle_arr = (
                 pin_obstacles if route_obstacle_arr is None else np.vstack([route_obstacle_arr, pin_obstacles])
@@ -797,8 +797,8 @@ class _WaypointRenderMixin:
         # Line, then pin, then card, so each leader line sits behind both its pin and its card.
         for popup_card in popup_cards:
             intro_frame = self.graphics.render_popup_box(intro_frame, popup_card, line_only=True)
-        self._draw_pin(intro_frame, scene.start_wp, scene.total_wp)
-        self._draw_pin(intro_frame, scene.end_wp, scene.total_wp)
+        self.pins.draw(intro_frame, scene.start_wp, scene.total_wp)
+        self.pins.draw(intro_frame, scene.end_wp, scene.total_wp)
         for popup_card in popup_cards:
             intro_frame = self.graphics.render_popup_box(intro_frame, popup_card, skip_line=True)
         for _ in range(int(freeze * pb.fps)):
@@ -867,7 +867,7 @@ class _WaypointRenderMixin:
                 cv2.LINE_AA,
             )
         for marker_pin in scene.mid_marker_pins:
-            self._draw_pin(frame, marker_pin, scene.total_wp)
+            self.pins.draw(frame, marker_pin, scene.total_wp)
         self._blit_landmarks(frame, scene)
         smoothed_angle = self._smoothed_heading(smoothed_angle, cx, cy, prev_cx, prev_cy)
 
@@ -890,7 +890,7 @@ class _WaypointRenderMixin:
         while the leg keeps animating (not a real stop: no fullscreen, doesn't end the clip)."""
         pass_card = dict(marker_pin)
         CardState.stamp(pass_card, hud_corner=None)
-        LeaderStyle.stamp(pass_card, draw_leader_line=True, border_color=self._STOPBY_PIN_COLOR)
+        LeaderStyle.stamp(pass_card, draw_leader_line=True, border_color=self.pins.stopby_color)
         fade_frames = max(1, int(pb.fade_sec * pb.fps))
         hold_frames = max(1, int(
             float(marker_pin["data"].get("freeze_seconds", self._DEFAULT_PASSBY_FREEZE_SECONDS)) * pb.fps

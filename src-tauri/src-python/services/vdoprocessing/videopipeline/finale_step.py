@@ -66,7 +66,7 @@ _COUNT_UP_SECONDS = 1.1
 
 def _stop_colors(badge: str, settings: dict) -> Tuple[int, int, int]:
     """The RGB a stop's dot takes, by the same roles the overview's pins use
-    (pins.py's _pin_label_and_color): S green, E purple, a stop-by brown, a
+    (pins.py's label_and_color): S green, E purple, a stop-by brown, a
     closed place red, everything else the colour a reached stop's pin ends
     the overview in. Read through render_look's own _project_color, which
     knows the app writes these settings as RGB while the renderers draw in
@@ -87,15 +87,13 @@ def _stop_colors(badge: str, settings: dict) -> Tuple[int, int, int]:
 
 def _layout(engine):
     """The overview's pin drawing and card layouts, on this clip's graphics engine."""
-    from services.vdoprocessing.spatial_renderer.pins import _PinMixin
+    from services.vdoprocessing.spatial_renderer.pins import PinPainter
     from services.vdoprocessing.spatial_renderer.popups import _PopupMixin
 
-    class _RecapLayout(_PopupMixin, _PinMixin):
-        pass
-
-    layout = _RecapLayout()
+    layout = _PopupMixin()
     layout.config = {}
     layout.graphics = engine
+    layout.pins = PinPainter(engine)
     return layout
 
 
@@ -107,7 +105,7 @@ def _pin_spots(engine, extent, stops, size) -> List[Tuple[float, float]]:
     for stop in stops:
         x, y = G.project_latlon_to_pixel(stop["lat"], stop["lon"], extent, *size)
         pins.append({"x": float(x), "y": float(y), "index": stop.get("index", len(pins)), "data": {}})
-    _layout(engine)._declutter_pins(pins)
+    _layout(engine).pins.declutter(pins)
     return [Place.from_popup(p).pin for p in pins]
 
 
@@ -120,7 +118,7 @@ def _draw_stop_pins(engine, frame, extent, stops, pin_shape: str, spots=None) ->
         if -r <= x <= w + r and -r <= y <= h + r:
             color = tuple(reversed(stop["color"]))
             if dots:
-                dots._draw_recap_dot_color(frame, int(x), int(y), color)
+                dots.pins.draw_dot_color(frame, int(x), int(y), color)
             else:
                 engine.draw_marker(frame, int(x), int(y), number=stop["badge"], color=color)
 
@@ -193,7 +191,7 @@ def _recap_badges(engine, stops, extent, size, reserved, route_px, card_style: s
         if card_style == "popup":
             from services.vdoprocessing.spatial_renderer.card_spots import densify
 
-            obstacles = layout._pin_obstacle_points(popups)
+            obstacles = layout.pins.obstacle_points(popups)
             if route_px is not None:
                 obstacles = np.vstack([densify(route_px), obstacles])
             engine.name_inside = named

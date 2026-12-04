@@ -305,7 +305,7 @@ class _TransitionMixin:
         (at exclude_px/exclude_py) gets its own dedicated marker drawn
         separately by the caller, so it's skipped here. Uses the same
         S/E/stop-by/number precedence as everywhere else (via
-        _pin_label_and_color), computed from each waypoint's real
+        pins.label_and_color), computed from each waypoint's real
         position in job_config's own waypoints list."""
         job_waypoints = (self._get_job_config() or {}).get("waypoints", [])
         # job_config's own "waypoints" array holds only the INTERMEDIATE
@@ -313,7 +313,7 @@ class _TransitionMixin:
         # "end_point" keys (see _render_ending_highlight's own zoom_point
         # lookup) — so index 0 / len-1 here are just the first/last
         # intermediate stop, NOT the route's real S/E. Without the +1/+2
-        # offset, _pin_label_and_color's own index==0 / index==total-1
+        # offset, pins.label_and_color's own index==0 / index==total-1
         # checks (written assuming the FULL route's points array, where
         # those positions genuinely ARE S/E) mislabeled those two
         # intermediate waypoints as "S"/green and "E"/red.
@@ -381,9 +381,9 @@ class _TransitionMixin:
         """One place's marker in the ending zoom, in the shape the storyboard names (ending_pin_shape): a
         teardrop with the pin's own label and color, else a dot in `dot_color` (default: the pin's color)."""
         if storyboard_for(self.config).ending_pin_shape == "teardrop":
-            self._draw_pin(frame, {**wp, "x": px, "y": py}, total_points)
+            self.pins.draw(frame, {**wp, "x": px, "y": py}, total_points)
         else:
-            self._draw_recap_dot_color(frame, px, py, dot_color or self._pin_label_and_color(wp, total_points)[1])
+            self.pins.draw_dot_color(frame, px, py, dot_color or self.pins.label_and_color(wp, total_points)[1])
 
     def _gl_ending_zoom_enabled(self, bounding_box) -> bool:
         settings = (self._get_job_config() or {}).get("settings", {}) or {}
@@ -520,7 +520,7 @@ class _TransitionMixin:
     def _draw_featured_pin(self, frame: np.ndarray, px: int, py: int, is_start: bool) -> None:
         """The zoomed-on start (or end) point's own marker."""
         wp = {"index": 0 if is_start else 1, "data": {}}  # of two points: "S" / "E"
-        color = self._START_PIN_COLOR if is_start else self._END_PIN_COLOR
+        color = self.pins.start_color if is_start else self.pins.end_color
         self._draw_ending_pin(frame, wp, 2, px, py, color)
 
     def _play_dynamic_ending(

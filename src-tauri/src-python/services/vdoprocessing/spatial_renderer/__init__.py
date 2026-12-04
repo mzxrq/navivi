@@ -2,7 +2,7 @@
 overview and waypoint maps, split by concern:
 
 - base.py: __init__, mode-speed config, job-config/heading helpers (_SpatialRendererBase)
-- pins.py: waypoint pin coloring and drawing (_PinMixin)
+- pins.py: waypoint pin coloring and drawing (PinPainter, held as self.pins)
 - popups.py: flow-through popup layout, baked-popup lifecycle, recap frame (_PopupMixin)
 - transitions.py: cut/fade + blur-out transitions, recap/summary, ending highlight (_TransitionMixin)
 - overview_pacing.py: mode-breakpoint lookup + speed-weighted path building (_OverviewPacingMixin)
@@ -20,7 +20,6 @@ from .course import _CourseOverviewMixin
 from .overview import _OverviewRenderMixin
 from .overview_animation import _OverviewAnimationMixin
 from .overview_pacing import _OverviewPacingMixin
-from .pins import _PinMixin
 from .popups import _PopupMixin
 from .transitions import _TransitionMixin
 from .waypoints import _WaypointRenderMixin
@@ -38,7 +37,6 @@ class SpatialRenderer(
     _OverviewPacingMixin,
     _WaypointRenderMixin,
     _TransitionMixin,
-    _PinMixin,
     _PopupMixin,
     _SpatialRendererBase,
 ):

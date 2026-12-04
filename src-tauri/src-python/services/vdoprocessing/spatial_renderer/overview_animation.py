@@ -187,6 +187,34 @@ def _retime_walk(
 
 
 class _OverviewAnimationMixin(_ClusterZoomMixin):
+    def _build_freeze_frame(
+        self,
+        current_bg: np.ndarray,
+        path_history: List,
+        mode_history: List[str],
+        last_leg_boundary: int,
+        active_popups: List[Dict],
+        total_points: int,
+    ) -> np.ndarray:
+        """Background + route line (respecting hide_route_on_popup) + pins
+        for ONLY already-arrived waypoints — used for the arrival pause and
+        popup when hide_upcoming_pins_on_popup is on, so a route with many
+        stops doesn't bury the one that just triggered under a scatter of
+        still-ahead pins."""
+        base = current_bg.copy()
+        if self.hide_route_on_popup:
+            self.graphics.draw_path(
+                base,
+                path_history[: last_leg_boundary + 1],
+                mode_history[: last_leg_boundary + 1],
+            )
+        else:
+            self.graphics.draw_path(base, path_history, mode_history)
+        for wp in active_popups:
+            if wp["data"].get("arrived"):
+                self.pins.draw(base, wp, total_points)
+        return base
+
     def _apply_walk_zoom(self, frame: np.ndarray) -> np.ndarray:
         """`frame`, or while the walk's camera is on a cluster of stops the same moment drawn zoomed in."""
         camera, s = getattr(self, "_walk_zoom", None) or (None, None)
@@ -244,8 +272,8 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
         self.graphics.draw_path(frame, [(int(x), int(y)) for x, y in history], s.mode_history)
         for wp in s.active_popups:
             if wp["data"].get("arrived") or wp["index"] == 0 or known(CardState.from_popup(wp).standing):
-                self._draw_pin(frame, moved_to(wp, view), s.n_points,
-                               scale=self._pin_pop_scale(wp, getattr(self, "_pop_now", 0), s.fps))
+                self.pins.draw(frame, moved_to(wp, view), s.n_points,
+                               scale=self.pins.pop_scale(wp, getattr(self, "_pop_now", 0), s.fps))
         for hud, alpha in cards:
             frame = self.graphics.render_popup_box(frame, hud, alpha=alpha, skip_line=True)
         if drawn_before:
@@ -372,7 +400,7 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
             if notice["i"] >= total:
                 del self._stopby_notices[kind]
             frame = self.graphics.render_stopby_notice(
-                frame, alpha=alpha, marker_color=self._STOPBY_PIN_COLOR, kind=kind, x_offset=x)
+                frame, alpha=alpha, marker_color=self.pins.stopby_color, kind=kind, x_offset=x)
             self._notice_edges.append((box[2], alpha))
         return frame
 
@@ -454,7 +482,7 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
         held = stopby_group[: tuning.STOPBY_BATCH_MAX_HELD]
         overflow = stopby_group[tuning.STOPBY_BATCH_MAX_HELD:]
         for stopby in overflow:
-            self._draw_pin(plate, stopby, total_points)
+            self.pins.draw(plate, stopby, total_points)
 
         # animate_host: the host joins the SAME laid-out group (not sliced by
         # STOPBY_BATCH_MAX_HELD, it's the actual stop) and holds as long as the batch.
@@ -474,7 +502,7 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
         no_room = [stopby for stopby, hud in huds if not known(CardSpot.from_popup(hud).beside_box)]
         for stopby in no_room:
             # Better a landmark with a pin and no card than a card dropped on its own stop.
-            self._draw_pin(plate, stopby, total_points)
+            self.pins.draw(plate, stopby, total_points)
 
         if not placed:
             self._start_stopby_notice(fps, tuning.STOPBY_NOTICE_SECONDS)
@@ -505,7 +533,7 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
         card_w, card_h = self.graphics.beside_card_footprint()
         reserved.extend(self._active_card_boxes(carried))
         if not draw_host_card:
-            self._draw_pin(plate, host_popup, total_points)
+            self.pins.draw(plate, host_popup, total_points)
             return plate, reserved
         existing_box = known(CardSpot.from_popup(host_popup).beside_box)
         if existing_box:
@@ -515,7 +543,7 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
                 [{"popup": host_hud, "frames_left": 1}], w, h, route_obstacles=route_obstacles,
             )
         plate = self.graphics.render_popup_box(plate, host_hud, alpha=1.0, line_only=True)
-        self._draw_pin(plate, host_popup, total_points)
+        self.pins.draw(plate, host_popup, total_points)
         plate = self.graphics.render_popup_box(plate, host_hud, alpha=1.0, skip_line=True)
         host_box = known(CardSpot.from_popup(host_hud).beside_box)
         if host_box:
@@ -547,7 +575,7 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
                 CardSpot.stamp(hud, beside_box=(bx, int(by + slide)))
                 frame = self.graphics.render_popup_box(frame, hud, alpha=alpha, line_only=True)
             for stopby, _ in placed:
-                self._draw_pin(frame, stopby, total_points)
+                self.pins.draw(frame, stopby, total_points)
             for _, hud in placed:
                 frame = self.graphics.render_popup_box(frame, hud, alpha=alpha, skip_line=True)
             frame = self._draw_carried(frame, carried, w, h, route_obstacles, total_points, fps)
@@ -556,7 +584,7 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
 
         # Bake every landmark's pin into the plate so it stays put after the batch.
         for stopby, _ in placed:
-            self._draw_pin(plate, stopby, total_points)
+            self.pins.draw(plate, stopby, total_points)
         return last_frame
 
     def _draw_carried(
@@ -674,7 +702,7 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
         if not (start_popup and known(CardState.from_popup(start_popup).stopby_group)):
             return
         start_frame = s.current_bg.copy()
-        self._draw_pin(start_frame, start_popup, s.n_points)
+        self.pins.draw(start_frame, start_popup, s.n_points)
         self.last_frame = self._play_stopby_batch(
             s.video, start_frame, start_popup, start_popup.copy(),
             CardState.from_popup(start_popup).stopby_group, s.w, s.h, s.fps, s.n_points,
@@ -861,7 +889,7 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
             )
         # border_color was set before any waypoint had "arrived", so it is the pre-arrival
         # marker color; recompute now so the card border matches its pin.
-        _, fresh_border_color, _ = self._pin_label_and_color(popup, s.n_points)
+        _, fresh_border_color, _ = self.pins.label_and_color(popup, s.n_points)
         LeaderStyle.stamp(popup, border_color=fresh_border_color or self.graphics.marker_color)
         return popup
 
@@ -886,7 +914,7 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
         here on a pin only reappears once the traveler reaches it."""
         for wp in s.active_popups:
             if wp["data"].get("arrived") or wp["index"] == 0 or known(CardState.from_popup(wp).standing):
-                self._draw_pin(frame, wp, s.n_points, scale=self._pin_pop_scale(wp, self._pop_now, s.fps))
+                self.pins.draw(frame, wp, s.n_points, scale=self.pins.pop_scale(wp, self._pop_now, s.fps))
 
     def _draw_walk_pins(self, s: _WalkState, frame: np.ndarray, at_end: bool) -> None:
         # The recap draws a plain dot per stop, so it gets the plate from BEFORE the
@@ -1059,7 +1087,7 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
             frame = self._redraw_other_cards(s, popup_base_frame, None)
             if not s.is_video:
                 self._walk_turn(s, beat)
-                self._draw_pin(frame, popup, s.n_points, scale=self._pin_pop_scale(popup, self._pop_now, s.fps))
+                self.pins.draw(frame, popup, s.n_points, scale=self.pins.pop_scale(popup, self._pop_now, s.fps))
                 self._walk_draw_icon(s, frame, beat)
             self.last_frame = frame
             s.video.write(frame)
@@ -1094,7 +1122,7 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
             frame = self.graphics.render_popup_box(
                 frame, other_hud, alpha=other_alpha, line_only=True
             )
-            self._draw_pin(frame, other_popup, s.n_points, scale=self._pin_pop_scale(other_popup, self._pop_now, s.fps))
+            self.pins.draw(frame, other_popup, s.n_points, scale=self.pins.pop_scale(other_popup, self._pop_now, s.fps))
             frame = self.graphics.render_popup_box(
                 frame, other_hud, alpha=other_alpha, skip_line=True
             )
@@ -1131,7 +1159,7 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
         frame = self.graphics.render_popup_box(
             frame, hud_new, alpha=self._popup_fade_alpha(new_bp), line_only=True,
         )
-        self._draw_pin(frame, popup, s.n_points, scale=self._pin_pop_scale(popup, self._pop_now, s.fps))
+        self.pins.draw(frame, popup, s.n_points, scale=self.pins.pop_scale(popup, self._pop_now, s.fps))
         frame = self.graphics.render_popup_box(
             frame, hud_new, alpha=self._popup_fade_alpha(new_bp), skip_line=True,
         )
@@ -1192,7 +1220,7 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
         here made one pop-in twice: opaque, then dipping to restart its fade)."""
         pause_frame = popup_base_frame.copy()
         self._walk_turn(s, beat)
-        self._draw_pin(pause_frame, popup, s.n_points)
+        self.pins.draw(pause_frame, popup, s.n_points)
         self._walk_draw_icon(s, pause_frame, beat)
         for _ in range(int(self.post_arrival_hold_seconds * s.fps)):
             s.video.write(self._draw_carried(
@@ -1237,7 +1265,7 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
             temp_frame = self.graphics.render_popup_box(
                 popup_base_frame, hud_triggered, alpha=alpha, line_only=True
             )
-            self._draw_pin(temp_frame, popup, s.n_points)
+            self.pins.draw(temp_frame, popup, s.n_points)
             temp_frame = self.graphics.render_popup_box(
                 temp_frame, hud_triggered, alpha=alpha, skip_line=True
             )
