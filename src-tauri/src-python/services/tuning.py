@@ -148,7 +148,7 @@ CLOSED_PIN_COLOR: Tuple[int, int, int] = (55, 60, 185)  # muted red, with a "×"
 # A two-line pop-up card breaks a Japanese place name here, so no word is cut: before one of these words, after a
 # space or one of these characters (友ヶ島|野奈浦桟橋, タカノス山|展望台).
 CARD_NAME_BREAK_BEFORE = (
-    "小展望台", "展望台", "桟橋", "神社", "広場", "公園", "砲台跡", "行者堂", "不動明王", "灯台", "城跡", "古墳", "温泉",
+    "第", "小展望台", "展望台", "桟橋", "神社", "広場", "公園", "砲台跡", "行者堂", "不動明王", "灯台", "城跡", "古墳", "温泉",
 )
 CARD_NAME_BREAK_AFTER = " ・）)島嶋山峰"
 PERMIT_PIN_COLOR: Tuple[int, int, int] = (20, 156, 232)  # amber (BGR): a stop-by with a permit note
@@ -205,6 +205,14 @@ MIN_TEXT_PX = 36
 # SPOTLIGHT_EASE_SECONDS each way). The small cards are as big as 20 of them fit; this is where the name is readable.
 SPOTLIGHT_WIDTH_PX = 380  # 420 had no spot clear of both the route and the pins once the banners were up
 SPOTLIGHT_FONT_PX = 44
+CARD_NAME_FONT_PX = 36  # the name inside a card shown at its own size (storyboard stop_card_spotlight off)
+CARD_NAME_MIN_SHRINK = 0.85  # ...shrunk this far at most to stay on one line, else it wraps
+# Under that name: the photo blurred and darkened (alpha of 255), fading in above; px on a 1080p frame.
+CARD_NAME_BLUR_PX = 10
+CARD_NAME_SHADE = 165
+CARD_NAME_FADE_PX = 18
+CARD_NAME_BOTTOM_PAD_PX = 7
+CARD_NAME_MAX_CARD_PX = 380  # a long name widens its card this far (1080p) to stay on one line
 SPOTLIGHT_SECONDS = 3.0
 SPOTLIGHT_EASE_SECONDS = 0.5
 # Course overview: spotlights never overlap, and a card is not drawn at all until its turn. Every card gets one: a
@@ -357,9 +365,11 @@ OVERVIEW_CARD_CLEAR_LINES_MIN_SHARE = 0.6  # Tomogashima, 20 cards: all clear at
 # between a card and the frame's edge, and either side of the route line.
 OVERVIEW_CARD_GROUP_LINK_PX = 220
 OVERVIEW_CARD_MAX_LEADER_PX = 250
+OVERVIEW_NAMED_CARD_MAX_LEADER_PX = 350  # cards with the name inside: longer leaders buy a bigger photo
+OVERVIEW_NAMED_CARD_MAX_SCALE = 1.32  # ...up to this: past it they crowd the map
 OVERVIEW_CARD_OUTWARD_PX = 150
 OVERVIEW_CARD_FREE_MAX_PINS = 30  # more cards than this in one group: no free layout (40 packed pins took 78 s)
-OVERVIEW_CARD_GAP_PX = 4
+OVERVIEW_CARD_GAP_PX = 20  # more than a card's number badge sticks out (CARD_BADGE_PX * CARD_BADGE_OUT)
 OVERVIEW_CARD_EDGE_PX = 16
 OVERVIEW_CARD_ROUTE_PAD_PX = 10
 # The pin-number badge on a card's top-left corner: its size at 1080p and how much of it sticks out past the card
@@ -437,6 +447,9 @@ COURSE_DENSE_EASE_SECONDS = 1.0
 OVERVIEW_BOTTOM_BAND_FRACTION = 0.17
 # Walk / Route map overviews: the route also keeps clear of this top share (the "next stop" banner).
 OVERVIEW_TOP_BAND_FRACTION = 0.12
+# The themed walk's title card is taller than that banner: this much keeps the top pins out from under it.
+WALK_THEMED_TOP_BAND_FRACTION = 0.19
+WALK_THEMED_ZOOM_OUT = 1.12  # more map round the route, for its big named cards
 # The stats card sits this much lower than the shared 20 px margin (its image has ~26 px of shadow).
 COURSE_STATS_DROP_PX = 30
 # Leg script cues {slow} … {/slow} / {fast} … {/fast}: the walker's pace there against the rest of its piece (the
@@ -1479,7 +1492,7 @@ STREET_VIEW_REPLACES_TURN_PHOTO_M = 50.0
 # Card width (px of 1920) for street photos in a leg (turn photos and street view stops); other pip cards are 200.
 STREET_PHOTO_CARD_WIDTH = 440.0
 PHOTO_CREDIT_PREFIX = "ⓘ "
-PHOTO_CREDIT_FONT_PX = 26
+PHOTO_CREDIT_FONT_PX = MIN_TEXT_PX
 PHOTO_CREDIT_PADDING_PX = 8
 PHOTO_CREDIT_MARGIN_PX = 24
 PHOTO_CREDIT_BOX_OPACITY = 0.6

@@ -50,3 +50,9 @@ def test_a_japanese_name_on_two_lines_breaks_between_its_parts(name, lines):
     font = box._card_font(box.FONT_CANDIDATES_REGULAR, 20)
     width = draw.textlength(name, font=font) - 1  # just too wide for one line
     assert box._fit_label_caption(draw, name, font, box.FONT_CANDIDATES_REGULAR, width)[0] == lines
+
+
+def test_a_numbered_name_breaks_before_its_number():
+    from services.mapfetcher.graphicengine.popup_box import _name_breaks
+
+    assert _name_breaks("葛城第二十三経塚") == [2]

@@ -198,7 +198,8 @@ class _TransitionMixin:
         # settled and held, which read as two separate reveals.
         if summary_card is not None:
             base = final_frame if final_frame is not None else self.last_frame
-            final_frame = self.graphics.composite_card_on_frame(base, summary_card, alpha=1.0)
+            final_frame = self.graphics.composite_card_on_frame(
+                base, summary_card, alpha=1.0, **getattr(self, "_summary_place", {}))
             outro_hold_sec = max(
                 outro_hold_sec, float(self.config.get("summary_hold", 4.0))
             )
@@ -441,8 +442,14 @@ class _TransitionMixin:
         # Short-leader placement (starts ~55px from the pin); render_popup_box's own fallback
         # is meant for corner-avoidance and can land the card far across the frame.
         self._layout_recap_popups([{"popup": highlight_popup, "frames_left": 1}], w, h)
+        scale = 1.0
+        if highlight_popup.get("named_card"):  # the same card as on the walk and the recap: its size, name inside
+            scale = highlight_popup["card_scale"] = highlight_popup.get("stay_scale", 1.0)
+            highlight_popup["spot_label"] = True
         # The photo sits on top of its pin (the free layout could hang it below).
-        self._place_cards_above_pins([highlight_popup], w, h, *self.graphics.beside_card_footprint())
+        card_w, card_h = self.graphics.beside_card_footprint(scale)
+        self._place_cards_above_pins(
+            [highlight_popup], w, h, max(card_w, highlight_popup.get("name_w", 0)), card_h)
         return highlight_popup
 
     def _capture_ending_zoom_frames(
@@ -494,10 +501,14 @@ class _TransitionMixin:
             by += self._popup_slide_offset_y(pop)
             grow = self._popup_enter_scale(pop)
             if grow < 0.999:
-                full_w, full_h = self.graphics.beside_card_footprint(1.0)
-                now_w, now_h = self.graphics.beside_card_footprint(grow)
+                base = card.get("card_scale", 1.0) if card.get("named_card") else 1.0
+                full_w, full_h = self.graphics.beside_card_footprint(base)
+                now_w, now_h = self.graphics.beside_card_footprint(base * grow)
+                if card.get("name_w"):
+                    full_w, now_w = max(full_w, card["name_w"]), max(now_w, int(card["name_w"] * grow))
+                    card["name_w"] = int(card["name_w"] * grow)
                 bx, by = bx + (full_w - now_w) / 2, by + (full_h - now_h) / 2
-                card["card_scale"] = grow
+                card["card_scale"] = base * grow
             card["beside_box"] = (int(bx), int(by))
         frame = self.graphics.render_popup_box(frame, card, alpha=alpha, line_only=True)
         self._draw_featured_pin(frame, frame_px, frame_py, is_start)

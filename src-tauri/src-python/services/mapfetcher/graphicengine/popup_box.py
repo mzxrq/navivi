@@ -75,6 +75,7 @@ class _PopupBoxMixin:
     _PILL_BADGE_NAME_CHARS = 4  # fallback length when the caller has no real name yet
     _PILL_BADGE_LINE_H = 28
     _PILL_BADGE_PHOTO_H = 64
+    name_inside = False  # this overview's cards carry their name inside the photo (storyboard stop_card_spotlight off)
 
     def beside_card_footprint(
         self, card_scale: float = 1.0, has_label: bool = True,
@@ -105,6 +106,8 @@ class _PopupBoxMixin:
         target_img_w = int(self.BESIDE_CARD_BASE_W * card_scale)
         target_img_h = int(target_img_w / target_ratio)
         text_block_h = 0
+        if self.name_inside:  # no caption under the photo: the layout can give that room to bigger cards
+            has_label = False
         if has_label and self.font_size * tuning.POPUP_LABEL_FONT_SCALE_BESIDE * card_scale < tuning.MIN_TEXT_PX:
             has_label = False  # too small to read on a phone: the card carries its photo only
         if has_label:
@@ -272,6 +275,12 @@ class _PopupBoxMixin:
         box_y = max(margin, min(box_y, h - total_h - margin))
         return box_x, box_y
 
+    def named_card_width(self, label: str, h: int) -> int:
+        """How wide a card must be to hold its name on one line, up to CARD_NAME_MAX_CARD_PX."""
+        font = self._card_font(self.FONT_CANDIDATES_BOLD, int(tuning.CARD_NAME_FONT_PX * h / 1080))
+        wide = ImageDraw.Draw(Image.new("RGBA", (1, 1))).textlength(drawable(label), font=font)
+        return min(math.ceil(wide) + 20, int(tuning.CARD_NAME_MAX_CARD_PX * h / 1080))
+
     def popup_card_geometry(
         self, popup_info: Dict, w: int, h: int
     ) -> Tuple[int, int, int, int]:
@@ -308,6 +317,8 @@ class _PopupBoxMixin:
         total_w = target_img_w
         caption_gap, text_block_h = self._caption_block(popup_info, total_w, font_size)
         total_h = target_img_h + caption_gap + text_block_h
+        if popup_info.get("spot_label"):  # a long name widens its card, never makes it taller
+            total_w = max(total_w, popup_info.get("name_w", 0))
         if popup_info.get("is_pill_badge"):
             name = drawable(popup_info.get("label") or "")
             total_w, total_h = self.pill_badge_footprint(
@@ -569,7 +580,7 @@ class _PopupBoxMixin:
         )
 
     @staticmethod
-    def _cover_fit(pop_img: np.ndarray, total_w: int) -> np.ndarray:
+    def _cover_fit(pop_img: np.ndarray, total_w: int, total_h: Optional[int] = None) -> np.ndarray:
         """The photo scaled to fill the card's 16:9 box and cropped to it.
 
         Cover-fit (scale to fill the 16:9 box, then crop the
@@ -582,7 +593,7 @@ class _PopupBoxMixin:
         """
         target_ratio = 16.0 / 9.0
         target_img_w = total_w
-        target_img_h = int(target_img_w / target_ratio)
+        target_img_h = total_h or int(target_img_w / target_ratio)
         src_h, src_w = pop_img.shape[:2]
         scale = max(target_img_w / src_w, target_img_h / src_h)
         # Rounded UP (never to nearest, never floored): rounding a
@@ -783,23 +794,35 @@ class _PopupBoxMixin:
 
     def _draw_spot_label(
         self, base_pil: Image.Image, draw: ImageDraw.ImageDraw, lines: List[str], font: Any,
-        photo_x: int, photo_y: int, pw: int, ph: int, mask: Image.Image, grown: float = 1.0,
+        photo_x: int, photo_y: int, pw: int, ph: int, mask: Image.Image, grown: float = 1.0, shade: int = 200,
+        blur: float = 0.0,
     ) -> None:
         """The spotlight card's name: centred over a dark band at the foot of the photo (fading in above it).
-        `grown` (0..1) scales the band's room with the text, which grows with the photo as one piece."""
+        `grown` (0..1) scales the band's room with the text, which grows with the photo as one piece.
+        `blur` (px) also blurs the photo under the band, and the text then sits low, placed by its ink."""
         line_h = int(font.size * 1.2)
         text_h = line_h * len(lines)
         band = min(ph, text_h + int(34 * grown))
         fade = min(ph - band, int(40 * grown))
+        y = photo_y + ph - int(17 * grown) - text_h
+        if blur:  # a font's line box leaves far more room under the glyphs than over them
+            ink_top, ink_bottom = draw.textbbox((0, 0), lines[0], font=font)[1], draw.textbbox((0, 0), lines[-1], font=font)[3]
+            y = photo_y + ph - tuning.CARD_NAME_BOTTOM_PAD_PX - line_h * (len(lines) - 1) - ink_bottom
+            band = min(ph, photo_y + ph - y - ink_top + tuning.CARD_NAME_BOTTOM_PAD_PX)
+            fade = min(ph - band, tuning.CARD_NAME_FADE_PX)
         top = ph - band - fade
         scrim = Image.new("RGBA", (pw, ph), (0, 0, 0, 0))
         scrim_draw = ImageDraw.Draw(scrim)
         for gy in range(top, ph):
             k = min(1.0, (gy - top) / fade) if fade else 1.0
-            scrim_draw.line([(0, gy), (pw, gy)], fill=(0, 0, 0, int(200 * k)))
-        scrim.putalpha(ImageChops.multiply(scrim.getchannel("A"), mask.crop((0, 0, pw, ph))))
+            scrim_draw.line([(0, gy), (pw, gy)], fill=(0, 0, 0, int(shade * k)))
+        inside = mask.crop((0, 0, pw, ph))
+        if blur:
+            soft = base_pil.crop((photo_x, photo_y, photo_x + pw, photo_y + ph)).filter(ImageFilter.GaussianBlur(blur))
+            ramp = scrim.getchannel("A").point(lambda a: min(255, a * 255 // max(1, shade)))
+            base_pil.paste(soft, (photo_x, photo_y), ImageChops.multiply(ramp, inside))
+        scrim.putalpha(ImageChops.multiply(scrim.getchannel("A"), inside))
         base_pil.paste(scrim, (photo_x, photo_y), scrim)
-        y = photo_y + ph - int(17 * grown) - text_h
         for line in lines:
             x = photo_x + (pw - draw.textlength(line, font=font)) / 2
             draw.text((x + 1, y + 2), line, font=font, fill=(0, 0, 0, 160))
@@ -826,7 +849,7 @@ class _PopupBoxMixin:
     ) -> np.ndarray:
         """A photo card with its shadow and optional label, composited onto the card's own patch of the frame."""
         h, w = working_frame.shape[:2]
-        pop_img = self._cover_fit(pop_img, total_w)
+        pop_img = self._cover_fit(pop_img, total_w, total_h if popup_info.get("name_w") and popup_info.get("spot_label") else None)
         ph, pw = pop_img.shape[:2]
 
         label_text = popup_info.get("label")
@@ -838,7 +861,9 @@ class _PopupBoxMixin:
         if spot:
             full = tuning.SPOTLIGHT_WIDTH_PX * (h / 1080.0) / self.BESIDE_CARD_BASE_W
             grown = max(0.05, min(1.0, card_scale / full))
-            font = self._card_font(self.FONT_CANDIDATES_BOLD, max(9, int(tuning.SPOTLIGHT_FONT_PX * h / 1080 * grown)))
+            # a card that stays at its own size (walk) keeps a size a phone can read, whatever the card's
+            size = tuning.CARD_NAME_FONT_PX if popup_info.get("named_card") else tuning.SPOTLIGHT_FONT_PX * grown
+            font = self._card_font(self.FONT_CANDIDATES_BOLD, max(9, int(size * h / 1080)))
         has_label = (
             RouteGeometryProcessor.is_real_label(label_text)
             and bool(popup_info.get("show_label", True))
@@ -874,6 +899,18 @@ class _PopupBoxMixin:
         # notch at the top instead of tracing the curve.)
         if has_label:
             draw_text_layer = ImageDraw.Draw(base_pil)
+            if popup_info.get("named_card"):  # a name only a little too long shrinks to stay on one line
+                name = drawable(label_text)
+                width = draw_text_layer.textlength(name, font=font)
+                floor = tuning.CARD_NAME_MIN_SHRINK
+                breaks = _name_breaks(name) if is_japanese(name) else []
+                if breaks and (pw - 20) < width * floor:  # two lines: the longer one has to fit whole
+                    width = min(max(draw_text_layer.textlength(part, font=font) for part in (name[:i], name[i:]))
+                                for i in breaks)
+                    floor = 0.0
+                fit = (pw - 20) / max(1.0, width)
+                if floor <= fit < 1:
+                    font = self._card_font(self.FONT_CANDIDATES_BOLD, int(font.size * fit))
             # Wraps to a second line (or shrinks the font, as a last
             # resort) rather than letting a long place name/address
             # run past the card's own edges — see _fit_label_caption.
@@ -884,7 +921,7 @@ class _PopupBoxMixin:
             )
             if spot:
                 self._draw_spot_label(
-                    base_pil, draw_text_layer, label_lines, label_font, photo_x, photo_y, pw, ph, mask, grown)
+                    base_pil, draw_text_layer, label_lines, label_font, photo_x, photo_y, pw, ph, mask, *((0.6, tuning.CARD_NAME_SHADE, tuning.CARD_NAME_BLUR_PX) if popup_info.get("named_card") else (grown,)))
             elif is_cover:
                 self._draw_cover_label(
                     base_pil, draw_text_layer, label_lines, label_font, photo_x, photo_y, pw, ph, mask

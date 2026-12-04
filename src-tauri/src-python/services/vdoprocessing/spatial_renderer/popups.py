@@ -1553,10 +1553,9 @@ A connected stop-by is loose as well: the walker passes every
         Built from the background BEFORE the route goes on, rather than fading the finished
         plate: fading that took the route with it, and holding a band around the route out of
         the fade just restored a ribbon of unfaded sea around it."""
-        plain = cv2.addWeighted(
-            background, 1.0 - self._RECAP_MAP_FADE,
-            np.full_like(background, 255), self._RECAP_MAP_FADE, 0.0,
-        )
+        # the walk's named cards stay where they stood, on the same map: whitening it read as a different frame
+        fade = 0.0 if getattr(self.graphics, "name_inside", False) else self._RECAP_MAP_FADE
+        plain = cv2.addWeighted(background, 1.0 - fade, np.full_like(background, 255), fade, 0.0)
         if path is not None and len(path) > 1:
             # Plain (x, y) tuples: draw_path's own _mode_segments tests each point for
             # truthiness, which a numpy row raises on.
@@ -1626,8 +1625,12 @@ A connected stop-by is loose as well: the walker passes every
             return []
         pins = [(p.get("pin_x", p["x"]), p.get("pin_y", p["y"])) for p in popups]
         reserved_boxes = spotlight.clear_of_badges(reserved_boxes, h)  # a card's pin badge sticks out of its corner
-        scale, chosen = (self._free_search(pins, w, h, reserved_boxes, route_obstacles, max_scale, others, route_line)
-                         or self._layout_ring_search(pins, w, h, reserved_boxes, route_obstacles, max_scale))
+        found = self._free_search(pins, w, h, reserved_boxes, route_obstacles, max_scale, others, route_line,
+                                  [p.get("name_w", 0) for p in popups])
+        if found is None:  # the fallback search knows one card size only
+            for p in popups:
+                p.pop("name_w", None)
+        scale, chosen = found or self._layout_ring_search(pins, w, h, reserved_boxes, route_obstacles, max_scale)
         placed = []
         for i, x0, y0 in chosen:
             popups[i]["beside_box"] = (int(x0), int(y0))
@@ -1641,14 +1644,19 @@ A connected stop-by is loose as well: the walker passes every
     def _free_search(
         self, pins: List[Tuple[float, float]], w: int, h: int, reserved_boxes, route_obstacles,
         max_scale: Optional[float] = None, others: Sequence[Tuple[float, float]] = (),
-        route_line: Optional[np.ndarray] = None,
+        route_line: Optional[np.ndarray] = None, min_widths: Sequence[int] = (),
     ) -> Optional[Tuple[float, List[Tuple[int, float, float]]]]:
         """(card scale, [(pin index, x, y)]) of the free layout at the largest size that has one, or None. Every size
         is tried from the largest down: a size can fit where a smaller one does not."""
         scale = (max_scale or tuning.OVERVIEW_CARD_MAX_SCALE) * h / 1080
         while scale >= tuning.OVERVIEW_CARD_FREE_MIN_SCALE * h / 1080:
+            card_w, card_h = self.graphics.beside_card_footprint(scale)
+            if any(wide > card_w for wide in min_widths):
+                card_w = [max(card_w, wide) for wide in min_widths]
             boxes = place_cards(pins, w, h, reserved_boxes, route_obstacles, float(self.graphics.marker_radius),
-                                *self.graphics.beside_card_footprint(scale), others=others, route_line=route_line)
+                                card_w, card_h, others=others, route_line=route_line,
+                                **({"max_leader": tuning.OVERVIEW_NAMED_CARD_MAX_LEADER_PX}
+                                   if getattr(self.graphics, "name_inside", False) else {}))
             if boxes is not None:
                 logger.info("Free layout: %d card(s) at scale %.2f.", len(pins), scale)
                 return scale, [(i, b[0], b[1]) for i, b in enumerate(boxes)]
@@ -2909,6 +2917,8 @@ A connected stop-by is loose as well: the walker passes every
         if popup.get("stay_box") and not big:
             hud["beside_box"], hud["card_scale"] = popup["stay_box"], popup["stay_scale"]
             hud["leg_card"] = False  # a card that stays shows its photo
+        if popup.get("named_card") and not big:
+            hud["spot_label"] = True
         if big:
             hud.pop("card_badge", None)
         elif popup.get("spot_center") and getattr(self, "_spot_ctx", None):

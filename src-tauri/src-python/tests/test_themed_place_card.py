@@ -50,7 +50,7 @@ def test_the_card_is_drawn_into_the_project_and_placed_by_the_layout(tmp_path):
     assert picture.shape == (left["height"], left["width"], 4)  # kept see-through round the card
     # Near the corner: the picture's own margin (for the card's shadow) may hang off the frame.
     assert -50 < left["x"] < 40 and -50 < left["y"] < 40 and left["width"] > 300
-    assert right["x"] > 960 and right["y"] > 540 and right["width"] > left["width"] * 1.3
+    assert right["x"] > 960 and right["y"] > 540 and right["width"] > left["width"] * 1.05  # 1.5 against the default 1.35
     assert right["path"] != left["path"] and (tmp_path / right["path"]).is_file()
 
 

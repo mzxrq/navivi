@@ -48,6 +48,8 @@ class Storyboard:
     sub_course_slot: str
     cluster_zoom: bool
     cluster_min_stops: int
+    # walk / map: true = a passed stop's card grows big, then shrinks; false = it pops up at its own size, name inside
+    stop_card_spotlight: bool = True
 
 
 def _load(style: str) -> Storyboard:

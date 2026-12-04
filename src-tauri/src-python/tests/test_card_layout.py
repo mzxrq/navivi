@@ -289,7 +289,7 @@ def test_when_nothing_fits_freely_every_card_still_gets_a_spot(monkeypatch):
 def test_the_largest_size_that_fits_wins_even_when_the_next_one_down_would_not(monkeypatch):
     calls = []
 
-    def fake(pins, w, h, reserved, route, r, cw, ch, others=(), route_line=None):
+    def fake(pins, w, h, reserved, route, r, cw, ch, others=(), route_line=None, max_leader=None):
         calls.append(cw)
         return [(10.0 + 400 * i, 20.0, 10.0 + 400 * i + cw, 20.0 + ch)
                 for i in range(len(pins))] if len(calls) == 4 else None
@@ -305,7 +305,7 @@ def test_the_largest_size_that_fits_wins_even_when_the_next_one_down_would_not(m
 def test_pins_without_a_photo_are_handed_to_the_layout(monkeypatch, style):
     seen = []
 
-    def fake(pins, w, h, reserved, route, r, cw, ch, others=(), route_line=None):
+    def fake(pins, w, h, reserved, route, r, cw, ch, others=(), route_line=None, max_leader=None):
         seen.append(list(others))
         return None
 

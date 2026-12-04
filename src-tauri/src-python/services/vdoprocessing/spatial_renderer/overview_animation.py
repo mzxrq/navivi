@@ -50,6 +50,13 @@ class _NoticeWriter:
         self._video.write(self._renderer._apply_hud(frame))
 
 
+class _HudWriter(_NoticeWriter):
+    """The HUD alone over `video`: the ending's frames, which no longer zoom or show a notice."""
+
+    def write(self, frame: np.ndarray) -> None:
+        self._video.write(self._renderer._apply_hud(frame))
+
+
 @dataclass
 class _Beat:
     """Where the walker is on one frame: path index, its dot, the dot one frame back, travel mode."""

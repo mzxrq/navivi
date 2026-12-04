@@ -673,6 +673,8 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         leg_stops = self._course_leg_stops(on_route, total_points)
         margin = int(h * 0.03)
         hud = self.config.get("hud")
+        if hud:  # the travel-mode figures go top right here (the bottom left holds the stop-by notices)
+            hud = {**hud, "layout": {"modes": {"anchor": "top-right"}, **(hud.get("layout") or {})}}
         themed = themed_panels(
             self.graphics, hud, w, h, summary, leg_stops, cum, modes, self._is_loop_route,
             bool(timing.stopbys), bool(timing.closed)) if hud else None
