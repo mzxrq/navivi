@@ -63,20 +63,21 @@ def title_card(theme: Dict, title: str, loop: bool, start: str, end: str, labels
 
 def totals_card(theme: Dict, distance_km: float, seconds: float, labels: Dict, remaining: bool = False,
                 leg: bool = False, style: str = styles.DEFAULT,
-                most: Optional[Tuple[float, float]] = None) -> Card:
+                most: Optional[Tuple[float, float]] = None, photo: Optional[str] = None) -> Card:
     """The whole route's distance and time, or (on a leg) what is left of them. `leg`: the leg video's top-right
     banner, this leg's own numbers, without the picture. `most`: the (km, seconds) a counting-down card starts
-    at."""
+    at. `photo`: model.photo_scene() of the place ahead, the picture of what is left."""
     words, key = labels["themed_hud"], "leg" if leg else "remaining" if remaining else "total"
     angle = 2 * math.pi * min(seconds / 3600.0 / 12.0, 0.9999)  # the clock face's wedge
     most_km, most_seconds = most or (distance_km, seconds)
-    return _card("totals", style, theme, 276 if leg else 372, 76, leg=leg, distance_km=distance_km,
+    return _card("totals", style, theme, 276 if leg or (remaining and not photo) else 372, 76, leg=leg, distance_km=distance_km,
                  distance=_fmt_distance(distance_km), time=video_text.format_duration(labels, seconds),
                  counting=remaining, most_km=most_km, most_distance=_fmt_distance(most_km),
                  most_time=video_text.format_duration(labels, most_seconds),
                  distance_label=words[f"{key}_distance"], time_label=words[f"{key}_time"],
                  clock_large=int(angle > math.pi),
-                 clock_end=f"{16 + 12.5 * math.sin(angle):.2f} {16 - 12.5 * math.cos(angle):.2f}")
+                 clock_end=f"{16 + 12.5 * math.sin(angle):.2f} {16 - 12.5 * math.cos(angle):.2f}",
+                 pictured=not remaining or bool(photo), **({"scene": Markup(photo)} if photo else {}))
 
 
 def mode_bar(theme: Dict, modes: Sequence[Tuple[str, float, float]], labels: Dict,

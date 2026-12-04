@@ -21,8 +21,10 @@ from services.vdoprocessing.route_inputs import same_place, stopby_labels
 
 _HEIGHT = 600  # the layout's height; video px = layout px * height / 600
 _SEEK_JS = "t => document.getAnimations().forEach(a => { a.pause(); a.currentTime = t * 1000; })"
-# A description keeps its size: its box grows with it, from 3 lines to the 7 that still fit the screen.
+# A description keeps its size: its box grows with it, from 3 lines to the 7 that still fit the screen. The boxes
+# (152 to 440 down, further with a description) then sit a little under the banner (bottom 152), less so if too tall.
 _GROW_JS = """() => {
+    let bottom = 440;
     for (const text of document.querySelectorAll('.desc')) {
         const line = parseFloat(getComputedStyle(text).lineHeight);
         const lines = Math.max(3, Math.min(7, Math.ceil(text.scrollHeight / line - 0.1)));
@@ -30,7 +32,10 @@ _GROW_JS = """() => {
         if (text.scrollHeight > lines * line + 1)
             Object.assign(text.style, { display: '-webkit-box', webkitBoxOrient: 'vertical', webkitLineClamp: '7' });
         text.closest('.about').style.setProperty('--h-' + text.parentElement.dataset.screen, lines * line + 38 + 'px');
+        bottom = Math.max(bottom, 346 + lines * line + 38);
     }
+    const boxes = document.querySelector('.boxes');
+    if (boxes) boxes.style.top = Math.max(0, Math.min(44, 588 - bottom)) + 'px';
 }"""
 
 
@@ -159,7 +164,7 @@ def _photo_uri(path: Optional[str], width: float, scale: float) -> str:
 def page_html(screens: List[Screen], theme: Dict, heading: Dict, size: Tuple[int, int]) -> str:
     """Every place stacked in its boxes on one page (designs/outro), with their paused roll animations."""
     width, scale = size[0] * _HEIGHT / size[1], size[1] / _HEIGHT
-    left = (width * 0.8 - 76) * 318 / 674  # the photo column, in the mockup's proportion to the figures
+    left = (width * 0.8 - 80) / 2  # each column's width: the route line between them is in the middle
     labels = video_text.current_labels()
     unknown_km, unknown_time = "--.- km", "--"
     shown = []

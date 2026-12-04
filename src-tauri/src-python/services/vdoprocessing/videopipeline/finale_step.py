@@ -98,15 +98,24 @@ def _layout(engine):
     return layout
 
 
-def _draw_stop_pins(engine, frame, extent, stops, pin_shape: str) -> None:
-    """Each stop's pin on a BGR frame: the numbered map pin, or a plain dot."""
+def _pin_spots(engine, extent, stops, size) -> List[Tuple[float, float]]:
+    """Each stop's pin on the frame, overlapping pins nudged apart as the overview's are."""
     from services.mapfetcher.mapgeometry import RouteGeometryProcessor as G
 
+    pins = []
+    for stop in stops:
+        x, y = G.project_latlon_to_pixel(stop["lat"], stop["lon"], extent, *size)
+        pins.append({"x": float(x), "y": float(y), "index": stop.get("index", len(pins)), "data": {}})
+    _layout(engine)._declutter_pins(pins)
+    return [(p["pin_x"], p["pin_y"]) for p in pins]
+
+
+def _draw_stop_pins(engine, frame, extent, stops, pin_shape: str, spots=None) -> None:
+    """Each stop's pin on a BGR frame: the numbered map pin, or a plain dot."""
     h, w = frame.shape[:2]
     r = max(4, int(h // 150))
     dots = _layout(engine) if pin_shape == "dot" else None
-    for stop in stops:
-        x, y = G.project_latlon_to_pixel(stop["lat"], stop["lon"], extent, w, h)
+    for stop, (x, y) in zip(stops, spots or _pin_spots(engine, extent, stops, (w, h))):
         if -r <= x <= w + r and -r <= y <= h + r:
             color = tuple(reversed(stop["color"]))
             if dots:
@@ -138,15 +147,18 @@ def _map_frame(
     pts = np.clip(pts, -3 * w, 4 * w).astype(np.int32)
     cv2.polylines(frame, [pts], False, (255, 255, 255), line_px + 4, cv2.LINE_AA)
     cv2.polylines(frame, [pts], False, line_bgr, line_px, cv2.LINE_AA)
-    _draw_stop_pins(engine, frame, extent, [s for s in stops if s["at"] >= first], pin_shape)
+    spots = _pin_spots(engine, extent, stops, (w, h))  # all of them, so a pin doesn't move as the next one lands
+    reached = [(s, p) for s, p in zip(stops, spots) if s["at"] >= first]
+    _draw_stop_pins(engine, frame, extent, [s for s, _ in reached], pin_shape, [p for _, p in reached])
     img = Image.fromarray(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
     return img
 
 
-def _recap_badges(engine, stops, extent, size, reserved, route_px, card_style: str = "pill"):
+def _recap_badges(engine, stops, extent, size, reserved, route_px, card_style: str = "pill", named: bool = False):
     """Every stop's card, laid out by the overview's own layouts with this clip's graphics engine. "pill": the
     recap's slim capsules, no-overlap lattice, no leader lines (_layout_recap_cards), in the order the recap
     would reveal them. "popup": the overview's pop-up cards with straight leaders (_layout_ring_cards).
+    `named`: the walk overview's recap cards (bigger, the name inside the photo, the pin's number on the corner).
     [] for a stop set it can't place."""
     from services.mapfetcher.mapgeometry import RouteGeometryProcessor as G
 
@@ -154,7 +166,8 @@ def _recap_badges(engine, stops, extent, size, reserved, route_px, card_style: s
 
     w, h = size
     popups, places = [], []
-    for stop in stops:
+    spots = _pin_spots(engine, extent, stops, size)
+    for stop, (pin_x, pin_y) in zip(stops, spots):
         if not stop["photo"]:
             continue
         # One badge per PLACE, as the overview recap (_recap_popup_set): a return stop, or a loop's E back at
@@ -167,7 +180,7 @@ def _recap_badges(engine, stops, extent, size, reserved, route_px, card_style: s
         if not (0 <= x <= w and 0 <= y <= h):
             continue
         popups.append({
-            "x": float(x), "y": float(y), "index": stop["index"], "order": stop["order"],
+            "x": float(x), "y": float(y), "pin_x": pin_x, "pin_y": pin_y, "index": stop["index"], "order": stop["order"],
             "badge_label": stop["badge"], "label": stop["name"],
             "border_color": tuple(reversed(stop["color"])),  # the engine draws in BGR
             "data": {"popup_image": str(stop["photo"]), "arrived": True},
@@ -182,10 +195,18 @@ def _recap_badges(engine, stops, extent, size, reserved, route_px, card_style: s
             obstacles = layout._pin_obstacle_points(popups)
             if route_px is not None:
                 obstacles = np.vstack([densify(route_px), obstacles])
+            engine.name_inside = named
             for popup in popups:
                 popup["leader_straight"] = True
-            cards = layout._layout_ring_cards(popups, w, h, reserved_boxes=reserved, route_obstacles=obstacles,
-                                              max_scale=tuning.FINALE_POPUP_CARD_SCALE)
+                if named:
+                    popup["named_card"] = True
+                    popup["card_badge"] = (str(popup["badge_label"]), popup["border_color"])
+                    if popup["label"]:
+                        popup["name_w"] = engine.named_card_width(popup["label"], h)
+            cards = layout._layout_ring_cards(
+                popups, w, h, reserved_boxes=reserved, route_obstacles=obstacles,
+                max_scale=tuning.OVERVIEW_NAMED_CARD_MAX_SCALE if named else tuning.FINALE_POPUP_CARD_SCALE,
+                route_line=densify(route_px) if named and route_px is not None else None)
             for card in cards:
                 card.pop("recap_line_color", None)  # each leader in its pin's color, as the overview's recap
             return cards
@@ -216,6 +237,7 @@ def _with_badges(img: Image.Image, engine, badges, alphas, draw_pins: Optional[C
         hud = badge.copy()
         hud["hud_corner"] = None
         hud["draw_leader_line"] = False
+        hud["spot_label"] = bool(hud.get("named_card"))
         frame = engine.render_popup_box(frame, hud, alpha=alpha, skip_line=True)
     return Image.fromarray(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
 
@@ -281,6 +303,20 @@ def _route_modes(legs: list, cum: np.ndarray) -> List[str]:
     return [legs[min(int(i), len(legs) - 1)].get("mode") or "walking" for i in at]
 
 
+def _overview_style(settings: dict) -> str:
+    return settings.get("overview_style") or tuning.DEFAULT_OVERVIEW_STYLE
+
+
+def _walk_look(settings: dict) -> bool:
+    return _overview_style(settings) == "walk"
+
+
+def _named_cards(settings: dict) -> bool:
+    """The overview's cards carry their name inside the photo (as overview._ov_layout_stay_cards decides)."""
+    board = storyboard.of(_overview_style(settings))
+    return board.cards_stay and not board.stop_card_spotlight
+
+
 def _overview_hud(settings: dict, config_path: Path, project_dir: Path, engine, route_px, stops, extent, size):
     """The overview recap's themed furniture (title, totals, travel modes, route strip) on this clip's view, or
     None (storyboard hud "summary", no hud.json, or it can't be drawn): the plain summary card is used then."""
@@ -300,6 +336,10 @@ def _overview_hud(settings: dict, config_path: Path, project_dir: Path, engine, 
         hud = _hud_config(JobConfigManager(config_path), project_dir, settings).get("hud")
         if not hud:
             return None
+        if _walk_look(settings):  # as the walk overview's recap (overview._ov_walk_theme)
+            hud = {**hud, "title_as_totals": True, "layout": {
+                "title": {"scale": 1.21}, "totals": {"anchor": "bottom-right", "scale": 1.21},
+                "modes": {"anchor": "top-right"}, **(hud.get("layout") or {})}}
         brief = load_brief(str(config_path))
         path = densify(route_px)
         cum = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(path, axis=0).T))])
@@ -469,11 +509,13 @@ def _pull_back_maps(
     pad_lat, pad_lon = (max(lats) - min(lats)) * 0.12 + 1e-4, (max(lons) - min(lons)) * 0.12 + 1e-4
     bbox = {"min_lat": min(lats) - pad_lat, "max_lat": max(lats) + pad_lat, "min_lon": min(lons) - pad_lon, "max_lon": max(lons) + pad_lon}
     if room_for_hud:  # the route between the title and totals above and the strip below, as the overview frames it
-        from .overview_framing import _reserve_overview_bands
+        from .overview_framing import _reserve_overview_bands, _widen
 
-        bbox = _reserve_overview_bands(
-            bbox, size, size[1] * tuning.OVERVIEW_TOP_BAND_FRACTION, size[1] * tuning.OVERVIEW_BOTTOM_BAND_FRACTION,
-        )
+        top, zoom_out = tuning.OVERVIEW_TOP_BAND_FRACTION, 1.0
+        if _walk_look(settings):
+            top, zoom_out = tuning.WALK_THEMED_TOP_BAND_FRACTION, tuning.WALK_THEMED_ZOOM_OUT
+        bbox = _widen(_reserve_overview_bands(
+            bbox, size, size[1] * top, size[1] * tuning.OVERVIEW_BOTTOM_BAND_FRACTION), zoom_out)
     from services.mapbox_token import resolve_mapbox_token
     from services.mapfetcher.maplanguage import resolve_map_style
     from services.mapfetcher.pydeck_overview import capture_pydeck_zoom_sequence
@@ -571,7 +613,7 @@ def _build_scene(
     card_render = None if hud else _summary_card(engine, config_path)
     reserved = hud.reserved if hud else _summary_box(card_render, out_w, out_h)
     recap_badges = _recap_badges(engine, stops, final_extent, size, reserved, route_px,
-                                 card_style=storyboard.finale(settings).card_style)
+                                 card_style=storyboard.finale(settings).card_style, named=_named_cards(settings))
     draw_pins = partial(_draw_stop_pins, engine, extent=final_extent, stops=stops,
                         pin_shape=storyboard.finale(settings).pin_shape)
     # Revealed first stop first, in walking order (the user's choice), though the route unspools backwards.

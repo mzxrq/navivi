@@ -1,10 +1,11 @@
 {% set ox = (width - 800) / 2 %}
 {% set paper = theme.washi_top is defined and not backdrop %}{# plain paper, with its own quieter blue #}
-{# the cards fill the middle 80%: a left column, 76 for the route line and its circles, a right column #}
+{# the cards fill the middle 80%: two equal columns, and between them 80 for the route line and its circles,
+   which so stands in the middle of the frame #}
 {% set x0 = width * 0.1 %}
-{% set right = width * 0.8 - 76 - left %}
+{% set right = left %}
 {% set mid = x0 + left %}
-{% set x1 = mid + 76 %}
+{% set x1 = mid + 80 %}
 {% macro wave(y, crest) -%}
 M-8 {{ y }}Q8 {{ y - crest }} 24 {{ y }}{% for n in range(1, ((width + 64) // 32)|int) %}T{{ 24 + n * 32 }} {{ y }}{% endfor %}
 {%- endmacro %}
@@ -15,7 +16,9 @@ M-8 {{ y }}Q8 {{ y - crest }} 24 {{ y }}{% for n in range(1, ((width + 64) // 32
 <svg width="{{ w }}" height="{{ h }}" viewBox="0 0 110 76" preserveAspectRatio="xMidYMid slice" style="display:block">{{ scene }}</svg>
 {% endif %}
 {%- endmacro %}
+{% set pitch = 157 %}{# from the current circle's middle (level with the photo's, 242 down) to the next one's #}
 {% set shadow = "box-shadow:0 6px 18px rgba(0,0,0,0.2)" %}
+{% set hairline = "color-mix(in srgb, %s 28%%, transparent)"|format(theme.muted) %}
 <style>
 {# every box shows the same place at the same moment: each place has one cross-fade, whatever box it is in #}
 {% for s in screens %}
@@ -26,13 +29,37 @@ M-8 {{ y }}Q8 {{ y - crest }} 24 {{ y }}{% for n in range(1, ((width + 64) // 32
 {% endfor %}
 }
 {% endfor %}
-{# the boxes (photo, number, figures, description, next number, next card): gone when the place has nothing for
-   one, plus the number's color and the description's height #}
-{% for slot in range(6) %}
+{# the boxes (photo, -, figures, description, -, next card): gone when the place has nothing for one, plus the
+   description's height #}
+{% for slot in [0, 2, 3, 5] %}
 @keyframes outro-box-{{ slot }} {
 {% for percent, index in keyframes %}
   {% set s = screens[index] %}
-  {{ percent }}% { opacity: {{ 1 if [true, true, true, s.description, s.next, s.next][slot] else 0 }};{% if slot == 1 %} background-color: {{ theme.washi_accent if paper and pin(s.badge) == theme.pins.stop else pin(s.badge) }};{% elif slot == 3 %} height: var(--h-{{ index }}, 122px);{% endif %} }
+  {{ percent }}% { opacity: {{ 1 if [true, true, true, s.description, s.next, s.next][slot] else 0 }};{% if slot == 3 %} height: var(--h-{{ index }}, 122px);{% endif %} }
+{% endfor %}
+}
+{% endfor %}
+{# the route strip between the columns: it alone scrolls, one place ({{ pitch }} px) a step #}
+@keyframes outro-track {
+{% for percent, index in keyframes %}
+  {{ percent }}% { transform: translateY({{ -index * pitch }}px); }
+{% endfor %}
+}
+{% for s in screens %}
+{% set k = loop.index0 %}
+{% set color = theme.washi_accent if paper and pin(s.badge) == theme.pins.stop else pin(s.badge) %}
+@keyframes outro-dot-{{ k }} { {# the place shown: big, in its pin's color; one still to come: small and pale; passed: gone #}
+{% for percent, index in keyframes %}
+  {% if k > index %}
+  {{ percent }}% { opacity: 1; transform: scale(0.793); background-color: {{ theme.pale }}; color: {{ theme.muted }}; box-shadow: 0 6px 18px rgba(0,0,0,0.2); }
+  {% else %}
+  {{ percent }}% { opacity: {{ 1 if k == index else 0 }}; transform: scale(1); background-color: {{ color }}; color: #fff; box-shadow: 0 0 0 3px {{ theme.gold }}; }
+  {% endif %}
+{% endfor %}
+}
+@keyframes outro-line-{{ k }} {
+{% for percent, index in keyframes %}
+  {{ percent }}% { opacity: {{ 1 if k >= index else 0 }}; }
 {% endfor %}
 }
 {% endfor %}
@@ -85,7 +112,17 @@ class="item" data-screen="{{ index }}" style="left:0;top:0;width:{{ w|g }}px;hei
 
 {# the boxes stay put; each one holds every place's content, stacked #}
 <div class="boxes" style="left:0;top:0">
-<svg class="route" width="20" height="440" viewBox="0 0 20 440" style="position:absolute;left:{{ (mid + 30)|g }}px;top:152px;-webkit-mask-image:linear-gradient(#000 272px,transparent 314px);{{ box(4) }}"><path d="M10 62V212" stroke="{{ theme.edge }}" stroke-width="10" stroke-linecap="round"/><path d="M10 66V208" stroke="{{ theme.primary }}" stroke-width="5" stroke-linecap="round" stroke-dasharray="6 11"/><path d="M10 276V314" stroke="{{ theme.edge }}" stroke-width="4" stroke-linecap="round" stroke-dasharray="6 11"/></svg>
+<div class="rail" style="position:absolute;left:{{ (mid + 4)|g }}px;top:152px;width:72px;height:314px;overflow:hidden;-webkit-mask-image:linear-gradient(transparent,#000 56px,#000 272px,transparent 314px)">
+  <div class="track" style="position:absolute;left:0;top:0;width:72px;animation:outro-track {{ seconds }}s linear both paused">
+  {% for s in screens %}
+    {% set top = loop.index0 * pitch %}
+    {% if not loop.last %}
+    <svg class="line" width="20" height="{{ pitch }}" viewBox="0 0 20 {{ pitch }}" style="position:absolute;left:26px;top:{{ top + 90 }}px;animation:outro-line-{{ loop.index0 }} {{ seconds }}s linear both paused"><path d="M10 31V{{ pitch - 31 }}" stroke="{{ theme.edge }}" stroke-width="10" stroke-linecap="round"/><path d="M10 35V{{ pitch - 35 }}" stroke="{{ theme.primary }}" stroke-width="5" stroke-linecap="round" stroke-dasharray="6 11"/></svg>
+    {% endif %}
+    <div class="dot" style="position:absolute;left:7px;top:{{ top + 61 }}px;width:58px;height:58px;box-sizing:border-box;border:4px solid {{ theme.edge }};border-radius:50%;font-weight:900;line-height:50px;text-align:center;animation:outro-dot-{{ loop.index0 }} {{ seconds }}s linear both paused"><span style="font-size:{{ 29 if s.badge|length < 3 else 23 }}px">{{ s.badge }}</span></div>
+  {% endfor %}
+  </div>
+</div>
 
 <div class="photo" style="left:{{ x0|g }}px;top:152px;width:{{ left|g }}px;height:180px;box-sizing:border-box;border:4px solid {{ theme.edge }};border-radius:18px;overflow:hidden;background:{{ theme.sky }};{{ shadow }};{{ box(0) }}">
   <div class="strip" style="{{ strip }}">
@@ -108,58 +145,43 @@ class="item" data-screen="{{ index }}" style="left:0;top:0;width:{{ w|g }}px;hei
   <svg width="{{ left|g }}" height="12" viewBox="0 0 {{ left|g }} 12" style="position:absolute;left:0;bottom:0;display:block"><path d="M0 6Q10 0 20 6{% for n in range(2, (left // 20)|int + 3) %}T{{ n * 20 }} 6{% endfor %}V12H0Z" fill="{{ theme.primary }}"/></svg>
 </div>
 
-<div class="now" style="left:{{ (mid + 11)|g }}px;top:159px;width:58px;height:58px;box-sizing:border-box;border:4px solid {{ theme.edge }};border-radius:50%;overflow:hidden;font-weight:900;line-height:50px;text-align:center;color:#fff;box-shadow:0 0 0 3px {{ theme.gold }};{{ box(1) }}">
-  <div class="strip" style="{{ strip }}">
-  {% for s in screens %}
-    <div {{ item(loop.index0, 50, 50) }}><span style="font-size:{{ 29 if s.badge|length < 3 else 23 }}px">{{ s.badge }}</span></div>
-  {% endfor %}
-  </div>
-</div>
-
-<div class="stats" style="left:{{ x1|g }}px;top:152px;width:{{ right|g }}px;height:178px;box-sizing:border-box;border:3px solid {{ theme.edge }};border-radius:18px;overflow:hidden;background:{{ theme.paper }};{{ shadow }};{{ box(2) }}">
+<div class="stats" style="left:{{ x1|g }}px;top:152px;width:{{ right|g }}px;height:178px;box-sizing:border-box;border:1px solid {{ hairline }};border-radius:6px;overflow:hidden;background:{{ theme.paper }};{{ shadow }};{{ box(2) }}">
   <div class="strip" style="{{ strip }}">
   {% for s in screens %}
     <div {{ item(loop.index0, right - 6, 172) }}>
-      <svg width="{{ (right - 6)|g }}" height="172" viewBox="0 0 {{ (right - 6)|g }} 172" style="position:absolute;left:0;top:0"><svg x="{{ (right - 186)|g }}" y="82" width="180" height="90" opacity="0.1" style="-webkit-mask-image:linear-gradient(135deg,transparent 20%,#000 80%)">{{ pattern("outro-mark-" ~ loop.index0, false, [[0, 180]], 90) }}</svg><path d="M18 72Q28 66 38 72{% for n in range(1, ((right - 62) // 20)|int + 1) %}T{{ 38 + n * 20 }} 72{% endfor %}" fill="none" stroke="{{ theme.washi_accent if paper else theme.hill if backdrop else theme.water }}" stroke-width="2.5" stroke-linecap="round"/></svg>
+      <div style="left:24px;top:73px;width:{{ (right - 54)|g }}px;height:1px;background:{{ hairline }}"></div>
       {% set pill = s.mode in mode_icons and s.mode_name %}
-      <div class="fit name" style="left:20px;top:11px;width:{{ (right - (162 if pill else 46))|g }}px;height:48px;font-size:34px;font-weight:900;line-height:48px">{{ s.name }}</div>
+      <div class="fit name" style="left:24px;top:11px;width:{{ (right - (162 if pill else 46))|g }}px;height:48px;font-size:34px;font-weight:900;line-height:48px">{{ s.name }}</div>
       {% if pill %}
-      <div class="mode" style="right:14px;top:20px;width:104px;height:30px;border-radius:15px;display:flex;align-items:center;justify-content:center;gap:6px;background:{{ theme.washi_accent if paper and s.mode == 'ferry' else theme.mode_colors.get(s.mode, theme.primary) }};color:#fff;font-size:13px;font-weight:900">{{ mode_icons[s.mode] }}{{ s.mode_name }}</div>
+      <div class="mode" style="right:16px;top:20px;width:104px;height:30px;border-radius:4px;display:flex;align-items:center;justify-content:center;gap:6px;background:{{ theme.washi_accent if paper and s.mode == 'ferry' else theme.mode_colors.get(s.mode, theme.primary) }};color:#fff;font-size:13px;font-weight:900">{{ mode_icons[s.mode] }}{{ s.mode_name }}</div>
       {% endif %}
       {% if s.known %}
       {% set half = (right - 6) / 2 %}
       {% for label, value in [(distance_label, s.km), (time_label, s.time)] %}
+      {% if not loop.first %}<div style="left:{{ half|g }}px;top:96px;width:1px;height:48px;background:{{ hairline }}"></div>{% endif %}
       <div style="left:{{ (loop.index0 * half)|g }}px;top:90px;width:{{ half|g }}px;height:60px;display:flex;align-items:center;justify-content:center;gap:12px">
-        <svg width="46" height="46" viewBox="-23 -23 46 46" fill="none" stroke="{{ theme.primary }}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><circle r="23" fill="{{ theme.sky }}" stroke="none"/>{% if loop.first %}<path d="M-9 9C-9 -3 9 3 9 -9" stroke-dasharray="2 6"/><circle cx="-9" cy="9" r="3"/><circle cx="9" cy="-9" r="3"/>{% else %}<circle r="12"/><path d="M0 -6V0L5 3"/>{% endif %}</svg>
+        <svg width="32" height="32" viewBox="-16 -16 32 32" fill="none" stroke="{{ theme.muted }}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none">{% if loop.first %}<path d="M-9 9C-9 -3 9 3 9 -9" stroke-dasharray="2 6"/><circle cx="-9" cy="9" r="3"/><circle cx="9" cy="-9" r="3"/>{% else %}<circle r="12"/><path d="M0 -6V0L5 3"/>{% endif %}</svg>
         <span style="display:block;width:108px"><span style="display:block;font-size:12px;font-weight:900;line-height:18px;color:{{ theme.muted }}">{{ label }}</span><span class="num fit" style="max-width:108px;height:42px;font-size:30px;line-height:42px">{{ value|units }}</span></span>
       </div>
       {% endfor %}
       {% elif loop.first %}
-      <div class="fit" style="left:20px;top:96px;width:{{ (right - 46)|g }}px;height:44px;font-size:30px;font-weight:900;line-height:44px;color:{{ theme.primary }}">{{ start_label }}</div>
+      <div class="fit" style="left:24px;top:98px;width:{{ (right - 50)|g }}px;height:40px;font-size:22px;font-weight:700;letter-spacing:2px;line-height:40px;color:{{ theme.muted }}">{{ start_label }}</div>
       {% endif %}
     </div>
   {% endfor %}
   </div>
 </div>
 
-<div class="upcoming" style="left:{{ (mid + 17)|g }}px;top:376px;width:46px;height:46px;box-sizing:border-box;border:4px solid {{ theme.edge }};border-radius:50%;overflow:hidden;font-weight:900;line-height:38px;text-align:center;background:{{ theme.pale }};color:{{ theme.muted }};{{ shadow }};{{ box(4) }}">
-  <div class="strip" style="{{ strip }}">
-  {% for s in screens %}
-    <div {{ item(loop.index0, 38, 38) }}>{% if s.next %}<span style="font-size:{{ 23 if s.next.badge|length < 3 else 18 }}px">{{ s.next.badge }}</span>{% endif %}</div>
-  {% endfor %}
-  </div>
-</div>
-
-<div class="next" style="left:{{ x1|g }}px;top:364px;width:{{ right|g }}px;height:76px;box-sizing:border-box;border:2px solid {{ theme.edge }};border-radius:16px;overflow:hidden;background:color-mix(in srgb, {{ theme.paper }} 94%, transparent);color:{{ theme.muted }};{{ box(5) }}">
+<div class="next" style="left:{{ x1|g }}px;top:364px;width:{{ right|g }}px;height:76px;box-sizing:border-box;border:1px solid {{ hairline }};border-radius:6px;overflow:hidden;background:color-mix(in srgb, {{ theme.paper }} 94%, transparent);color:{{ theme.muted }};{{ box(5) }}">
   <div class="strip" style="{{ strip }}">
   {% for s in screens %}
     <div {{ item(loop.index0, right - 4, 72) }}>
     {% if s.next %}
-      <div style="left:8px;top:8px;width:94px;height:56px;border-radius:10px;overflow:hidden;opacity:0.6">{{ picture(s.next.photo, 94, 56) }}</div>
+      <div style="left:8px;top:8px;width:94px;height:56px;border-radius:4px;overflow:hidden;opacity:0.6">{{ picture(s.next.photo, 94, 56) }}</div>
       {% set tag = s.next.mode in mode_icons and s.next.mode_name %}
       {% set room = right - (232 if tag else 128) %}
       {% if tag %}
-      <div class="mode" style="right:10px;top:22px;width:92px;height:28px;box-sizing:border-box;border:1px solid color-mix(in srgb, {{ theme.muted }} 35%, transparent);border-radius:14px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:12px;font-weight:900">{{ mode_icons[s.next.mode] }}{{ s.next.mode_name }}</div>
+      <div class="mode" style="right:10px;top:22px;width:92px;height:28px;box-sizing:border-box;border:1px solid color-mix(in srgb, {{ theme.muted }} 35%, transparent);border-radius:4px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:12px;font-weight:900">{{ mode_icons[s.next.mode] }}{{ s.next.mode_name }}</div>
       {% endif %}
       <div class="fit" style="left:116px;top:9px;width:{{ room|g }}px;height:28px;font-size:20px;font-weight:900;line-height:28px">{{ s.next.name }}</div>
       <div style="left:116px;top:41px;width:{{ room|g }}px;height:20px;font-size:13px;font-weight:700;line-height:20px">{% if s.next.known %}{{ s.next.km }}　{{ s.next.time }}{% endif %}</div>
@@ -172,18 +194,18 @@ class="item" data-screen="{{ index }}" style="left:0;top:0;width:{{ w|g }}px;hei
 
 {# the place, the title and the subtitle, centred together in the banner, which widens with them (up to the frame)
    and leaves them room inside the 74 px pattern at each end #}
-{% set first = (110 - (20 if kicker else 0) - 46 - (24 if subtitle else 0)) // 2 %}
-<div class="banner" style="left:0;right:0;margin:0 auto;top:10px;width:max-content;min-width:500px;max-width:{{ (width - 40)|g }}px;height:116px;box-sizing:border-box;padding:{{ first }}px 96px 0;text-align:center;border:3px solid {{ theme.edge }};border-radius:18px;background:{{ theme.panel }};overflow:hidden;color:#fff;{{ shadow }}">
+{% set first = (138 - (28 if kicker else 0) - 62 - (34 if subtitle else 0)) // 2 %}
+<div class="banner" style="left:0;right:0;margin:0 auto;top:8px;width:max-content;min-width:640px;max-width:{{ (width - 40)|g }}px;height:144px;box-sizing:border-box;padding:{{ first }}px 96px 0;text-align:center;border:3px solid {{ theme.edge }};border-radius:18px;background:{{ theme.panel }};overflow:hidden;color:#fff;{{ shadow }}">
   {% for side in ["left", "right"] %}
-  <svg width="74" height="110" viewBox="0 0 74 110" style="position:absolute;{{ side }}:0;top:0;-webkit-mask-image:linear-gradient(to {{ side }},transparent,#000)">{{ pattern("outro-banner-" ~ side, false, [[0, 74]], 110) }}</svg>
+  <svg width="74" height="138" viewBox="0 0 74 138" style="position:absolute;{{ side }}:0;top:0;-webkit-mask-image:linear-gradient(to {{ side }},transparent,#000)">{{ pattern("outro-banner-" ~ side, false, [[0, 74]], 138) }}</svg>
   {% endfor %}
   <div style="left:4px;top:4px;right:4px;bottom:4px;border:1px solid {{ theme.gold }};border-radius:12px"></div>
   {% if kicker %}
-  <div class="fit" style="position:relative;height:20px;font-size:14px;font-weight:700;line-height:20px;color:{{ theme.gold }}">{{ kicker }}</div>
+  <div class="fit" style="position:relative;height:28px;font-size:21px;font-weight:700;line-height:28px;color:{{ theme.gold }}">{{ kicker }}</div>
   {% endif %}
-  <div class="fit" style="position:relative;height:46px;font-size:38px;font-weight:900;line-height:46px">{{ title }}</div>
+  <div class="fit" style="position:relative;height:62px;font-size:52px;font-weight:900;line-height:62px">{{ title }}</div>
   {% if subtitle %}
-  <div class="fit" style="position:relative;margin-top:2px;height:22px;font-size:15px;font-weight:700;line-height:22px">{{ subtitle }}</div>
+  <div class="fit" style="position:relative;margin-top:2px;height:32px;font-size:23px;font-weight:700;line-height:32px">{{ subtitle }}</div>
   {% endif %}
 </div>
 </div>

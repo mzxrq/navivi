@@ -18,7 +18,7 @@ logger = setup_logger(__name__)
 
 FILE_NAME = "hud.json"
 # Bump when the themed look changes, so themed projects render again.
-RENDER_VERSION = 22  # 22: course travel-mode figures top right; 21: bigger loop / one-way badge; 20: bigger totals figures; 19: bigger totals labels; 18: bigger bottom cards, walk / ferry at the bottom left; 17: white border on the title card, a photo as the picture; 16: course overview banners bigger, totals bottom right, no strip; 15: leg cards, no leg rail
+RENDER_VERSION = 24  # 24: the place ahead's photo on what is left; 23: no picture on what is left; 22: course travel-mode figures top right; 21: bigger loop / one-way badge; 20: bigger totals figures; 19: bigger totals labels; 18: bigger bottom cards, walk / ferry at the bottom left; 17: white border on the title card, a photo as the picture; 16: course overview banners bigger, totals bottom right, no strip; 15: leg cards, no leg rail
 MIN_SCALE, MAX_SCALE = 0.5, 2.0
 _NOTICE_EDGE = (18 * 568 / 1080, 28 * 568 / 1080)  # where the app itself puts its banners
 BOTH_AXES = [f"{v}-{h}" for v in ("top", "middle", "bottom") for h in ("left", "center", "right")]

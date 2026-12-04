@@ -27,7 +27,7 @@ _PIN_ABOVE_PX, _NAME_BELOW_PX = 60.0, 40.0  # a map pin stands this far above it
 _MAX_BAND = 0.3  # of the frame height: the most the cards at one edge keep the route out of
 # Artboard sizes the map's name pills keep clear of (the next-stop card grows with its name: allow for a long one).
 _ROOM = {"next": (480, 104), "leg_banner": (276, 80), "compass": (84, 114), "leg_rail": (668, 64),
-         "remaining": (372, 76)}
+         "remaining": (276, 76)}  # remaining: 372 wide with a photo
 _HIDE_CLASSIC = ("#hud-banner, #hud-chain, #hud-stopcount, #hud-card, #hud-card-img, #hud-compass-wrap "
                  "{ display: none !important; }")
 
@@ -78,15 +78,16 @@ class _Picture(NamedTuple):
 class ThemedLegHud:
     def __init__(
         self, hud: Dict, theme_id: str, mode: str, leg: Tuple[float, float], after: Tuple[float, float],
-        stopby_glyphs: Sequence[str] = (),
+        stopby_glyphs: Sequence[str] = (), photo: Optional[str] = None,
     ):
         """`leg` and `after`: (km, seconds) of this leg and of every later one. `stopby_glyphs`: what the map pin
-        of each of the banner's stop-bys shows ("+n"), in banner order."""
+        of each of the banner's stop-bys shows ("+n"), in banner order. `photo`: the destination's picture file."""
         self.theme = model.load_theme(theme_id, bool(hud.get("dark")), hud.get("scene"))
         self.entries = layout.merge(self.theme["layout"], hud.get("layout"))
         self.mode, self.leg, self.after, self.stopby_glyphs = mode, leg, after, list(stopby_glyphs)
         figures = ",".join(f"{km:.2f}/{round(seconds / 60)}" for km, seconds in (leg, after))
         self.fingerprint = f"{hud.get('fingerprint')}-{','.join(self.stopby_glyphs)}-{figures}"
+        self.photo = model.photo_scene(photo) if photo else None
         self.labels: Dict = {}
         self.places: List[Place] = []
         self.vias: List[Tuple[float, str]] = []
@@ -140,7 +141,7 @@ class ThemedLegHud:
         left = 1.0 - _step(share, _REMAINING_STEPS)
         return cards.totals_card(self.theme, left * self.leg[0] + self.after[0],
                                  left * self.leg[1] + self.after[1], self.labels, remaining=True, style=style,
-                                 most=(self.leg[0] + self.after[0], self.leg[1] + self.after[1]))
+                                 most=(self.leg[0] + self.after[0], self.leg[1] + self.after[1]), photo=self.photo)
 
     def _rail_card(self, layer: str, share: float = 0.0) -> cards.Card:
         first = self.places[0].glyph if len(self.places) > 1 else ""
@@ -170,7 +171,8 @@ class ThemedLegHud:
         for name in names:
             entry = self.entries[name]
             if entry.show:
-                size = tuple(v * unit * entry.scale for v in _ROOM[name])
+                wide, high = (372, 76) if name == "remaining" and self.photo else _ROOM[name]
+                size = (wide * unit * entry.scale, high * unit * entry.scale)
                 x, y = layout.place(entry, size, frame, unit)
                 out.append((x, y, x + size[0], y + size[1]))
         return out
