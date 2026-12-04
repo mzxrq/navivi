@@ -1,0 +1,136 @@
+ようこそ。加太駅から、8か所を巡る旅に出かけましょう。{start}まずは東へ。18分ほど歩くと、加太港です。{1}少し立ち止まって、周りを見渡してみましょう。{go}加太港から船に乗り、10分ほどで野奈浦桟橋へ渡ります。{2}ここからの眺めも、旅の思い出のひとつです。{go}東へ7分ほど、砲台跡へ。{3}しばらく、この場所の空気を感じてみてください。{go}東へ7分ほど、タカノス山へ。{4}ここでゆっくり眺めていきましょう。{go}次は東へ。7分ほど歩くと、南垂水広場です。{5}少し立ち止まって、周りを見渡してみましょう。{go}東へ7分ほど、第四砲台跡へ。{6}ここからの眺めも、旅の思い出のひとつです。{go}西へ27分ほど、野奈浦桟橋へ。{7}しばらく、この場所の空気を感じてみてください。{go}野奈浦桟橋から船に乗り、10分ほどで加太の港へ渡ります。{8}ここでゆっくり眺めていきましょう。{go}最後は、20分ほど歩いて加太駅へ戻ります。{end}8か所を巡る、およそ12キロの旅でした。{distance}今日の旅は、ここまでです。
+[
+ {
+  "budget_chars": 30,
+  "kind": "intro",
+  "raw": null,
+  "text": "ようこそ。加太駅から、8か所を巡る旅に出かけましょう。",
+  "used": "template"
+ },
+ {
+  "budget_chars": 22,
+  "kind": "way0",
+  "raw": null,
+  "text": "まずは東へ。18分ほど歩くと、加太港です。",
+  "used": "template"
+ },
+ {
+  "budget_chars": 20,
+  "kind": "stop1",
+  "raw": null,
+  "text": "少し立ち止まって、周りを見渡してみましょう。",
+  "used": "template"
+ },
+ {
+  "budget_chars": 27,
+  "kind": "way1",
+  "raw": null,
+  "text": "加太港から船に乗り、10分ほどで野奈浦桟橋へ渡ります。",
+  "used": "template"
+ },
+ {
+  "budget_chars": 20,
+  "kind": "stop2",
+  "raw": null,
+  "text": "ここからの眺めも、旅の思い出のひとつです。",
+  "used": "template"
+ },
+ {
+  "budget_chars": 20,
+  "kind": "way2",
+  "raw": null,
+  "text": "東へ7分ほど、砲台跡へ。",
+  "used": "template"
+ },
+ {
+  "budget_chars": 20,
+  "kind": "stop3",
+  "raw": null,
+  "text": "しばらく、この場所の空気を感じてみてください。",
+  "used": "template"
+ },
+ {
+  "budget_chars": 20,
+  "kind": "way3",
+  "raw": null,
+  "text": "東へ7分ほど、タカノス山へ。",
+  "used": "template"
+ },
+ {
+  "budget_chars": 20,
+  "kind": "stop4",
+  "raw": null,
+  "text": "ここでゆっくり眺めていきましょう。",
+  "used": "template"
+ },
+ {
+  "budget_chars": 20,
+  "kind": "way4",
+  "raw": null,
+  "text": "次は東へ。7分ほど歩くと、南垂水広場です。",
+  "used": "template"
+ },
+ {
+  "budget_chars": 20,
+  "kind": "stop5",
+  "raw": null,
+  "text": "少し立ち止まって、周りを見渡してみましょう。",
+  "used": "template"
+ },
+ {
+  "budget_chars": 20,
+  "kind": "way5",
+  "raw": null,
+  "text": "東へ7分ほど、第四砲台跡へ。",
+  "used": "template"
+ },
+ {
+  "budget_chars": 18,
+  "kind": "stop6",
+  "raw": null,
+  "text": "ここからの眺めも、旅の思い出のひとつです。",
+  "used": "template"
+ },
+ {
+  "budget_chars": 23,
+  "kind": "way6",
+  "raw": null,
+  "text": "西へ27分ほど、野奈浦桟橋へ。",
+  "used": "template"
+ },
+ {
+  "budget_chars": 20,
+  "kind": "stop7",
+  "raw": null,
+  "text": "しばらく、この場所の空気を感じてみてください。",
+  "used": "template"
+ },
+ {
+  "budget_chars": 27,
+  "kind": "way7",
+  "raw": null,
+  "text": "野奈浦桟橋から船に乗り、10分ほどで加太の港へ渡ります。",
+  "used": "template"
+ },
+ {
+  "budget_chars": 20,
+  "kind": "stop8",
+  "raw": null,
+  "text": "ここでゆっくり眺めていきましょう。",
+  "used": "template"
+ },
+ {
+  "budget_chars": 22,
+  "kind": "way8",
+  "raw": null,
+  "text": "最後は、20分ほど歩いて加太駅へ戻ります。",
+  "used": "template"
+ },
+ {
+  "budget_chars": 33,
+  "kind": "closing",
+  "raw": null,
+  "text": "8か所を巡る、およそ12キロの旅でした。{distance}今日の旅は、ここまでです。",
+  "used": "template"
+ }
+]
