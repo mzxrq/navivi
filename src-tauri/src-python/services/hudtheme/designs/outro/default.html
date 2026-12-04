@@ -65,6 +65,9 @@ M-8 {{ y }}Q8 {{ y - crest }} 24 {{ y }}{% for n in range(1, ((width + 64) // 32
 {% endfor %}
 body.bare .banner { visibility: hidden; }
 body.bare .boxes { display: none; }
+.card .stats .u { font-size:19px; }
+.card .stats .mode svg { width:30px; height:30px; }
+.card .next .mode svg { width:28px; height:28px; }
 .card .item { mix-blend-mode: plus-lighter; } {# two half-faded places add up to one: nothing shows through #}
 </style>
 {% macro box(slot) -%}
@@ -151,17 +154,17 @@ class="item" data-screen="{{ index }}" style="left:0;top:0;width:{{ w|g }}px;hei
     <div {{ item(loop.index0, right - 6, 172) }}>
       <div style="left:24px;top:73px;width:{{ (right - 54)|g }}px;height:1px;background:{{ hairline }}"></div>
       {% set pill = s.mode in mode_icons and s.mode_name %}
-      <div class="fit name" style="left:24px;top:11px;width:{{ (right - (162 if pill else 46))|g }}px;height:48px;font-size:34px;font-weight:900;line-height:48px">{{ s.name }}</div>
+      <div class="fit name" style="left:24px;top:11px;width:{{ (right - (190 if pill else 46))|g }}px;height:48px;font-size:34px;font-weight:900;line-height:48px">{{ s.name }}</div>
       {% if pill %}
-      <div class="mode" style="right:16px;top:20px;width:104px;height:30px;border-radius:4px;display:flex;align-items:center;justify-content:center;gap:6px;background:{{ theme.washi_accent if paper and s.mode == 'ferry' else theme.mode_colors.get(s.mode, theme.primary) }};color:#fff;font-size:13px;font-weight:900">{{ mode_icons[s.mode] }}{{ s.mode_name }}</div>
+      <div class="mode" style="right:16px;top:13px;width:132px;height:46px;border-radius:8px;display:flex;align-items:center;justify-content:center;gap:8px;background:{{ theme.washi_accent if paper and s.mode == 'ferry' else theme.mode_colors.get(s.mode, theme.primary) }};color:#fff;font-size:21px;font-weight:900">{{ mode_icons[s.mode] }}{{ s.mode_name }}</div>
       {% endif %}
       {% if s.known %}
       {% set half = (right - 6) / 2 %}
       {% for label, value in [(distance_label, s.km), (time_label, s.time)] %}
-      {% if not loop.first %}<div style="left:{{ half|g }}px;top:96px;width:1px;height:48px;background:{{ hairline }}"></div>{% endif %}
-      <div style="left:{{ (loop.index0 * half)|g }}px;top:90px;width:{{ half|g }}px;height:60px;display:flex;align-items:center;justify-content:center;gap:12px">
-        <svg width="32" height="32" viewBox="-16 -16 32 32" fill="none" stroke="{{ theme.muted }}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none">{% if loop.first %}<path d="M-9 9C-9 -3 9 3 9 -9" stroke-dasharray="2 6"/><circle cx="-9" cy="9" r="3"/><circle cx="9" cy="-9" r="3"/>{% else %}<circle r="12"/><path d="M0 -6V0L5 3"/>{% endif %}</svg>
-        <span style="display:block;width:108px"><span style="display:block;font-size:12px;font-weight:900;line-height:18px;color:{{ theme.muted }}">{{ label }}</span><span class="num fit" style="max-width:108px;height:42px;font-size:30px;line-height:42px">{{ value|units }}</span></span>
+      {% if not loop.first %}<div style="left:{{ half|g }}px;top:92px;width:1px;height:68px;background:{{ hairline }}"></div>{% endif %}
+      <div style="left:{{ (loop.index0 * half)|g }}px;top:86px;width:{{ half|g }}px;height:80px;display:flex;align-items:center;justify-content:center;gap:8px">
+        <svg width="38" height="38" viewBox="-16 -16 32 32" fill="none" stroke="{{ theme.muted }}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none">{% if loop.first %}<path d="M-9 9C-9 -3 9 3 9 -9" stroke-dasharray="2 6"/><circle cx="-9" cy="9" r="3"/><circle cx="9" cy="-9" r="3"/>{% else %}<circle r="12"/><path d="M0 -6V0L5 3"/>{% endif %}</svg>
+        <span style="display:block;width:126px"><span style="display:block;font-size:18px;font-weight:900;line-height:24px;color:{{ theme.muted }}">{{ label }}</span><span class="num fit" style="max-width:126px;height:54px;font-size:42px;line-height:54px">{{ value|units }}</span></span>
       </div>
       {% endfor %}
       {% elif loop.first %}
@@ -172,19 +175,19 @@ class="item" data-screen="{{ index }}" style="left:0;top:0;width:{{ w|g }}px;hei
   </div>
 </div>
 
-<div class="next" style="left:{{ x1|g }}px;top:364px;width:{{ right|g }}px;height:76px;box-sizing:border-box;border:1px solid {{ hairline }};border-radius:6px;overflow:hidden;background:color-mix(in srgb, {{ theme.paper }} 94%, transparent);color:{{ theme.muted }};{{ box(5) }}">
+<div class="next" style="left:{{ x1|g }}px;top:364px;width:{{ right|g }}px;height:88px;box-sizing:border-box;border:1px solid {{ hairline }};border-radius:6px;overflow:hidden;background:color-mix(in srgb, {{ theme.paper }} 94%, transparent);color:{{ theme.muted }};{{ box(5) }}">
   <div class="strip" style="{{ strip }}">
   {% for s in screens %}
-    <div {{ item(loop.index0, right - 4, 72) }}>
+    <div {{ item(loop.index0, right - 4, 84) }}>
     {% if s.next %}
-      <div style="left:8px;top:8px;width:94px;height:56px;border-radius:4px;overflow:hidden;opacity:0.6">{{ picture(s.next.photo, 94, 56) }}</div>
+      <div style="left:8px;top:7px;width:94px;height:70px;border-radius:4px;overflow:hidden;opacity:0.6">{{ picture(s.next.photo, 94, 70) }}</div>
       {% set tag = s.next.mode in mode_icons and s.next.mode_name %}
-      {% set room = right - (232 if tag else 128) %}
+      {% set room = right - (248 if tag else 128) %}
       {% if tag %}
-      <div class="mode" style="right:10px;top:22px;width:92px;height:28px;box-sizing:border-box;border:1px solid color-mix(in srgb, {{ theme.muted }} 35%, transparent);border-radius:4px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:12px;font-weight:900">{{ mode_icons[s.next.mode] }}{{ s.next.mode_name }}</div>
+      <div class="mode" style="right:10px;top:14px;width:108px;height:56px;box-sizing:border-box;border:2px solid color-mix(in srgb, {{ theme.muted }} 40%, transparent);border-radius:8px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:21px;font-weight:900">{{ mode_icons[s.next.mode] }}{{ s.next.mode_name }}</div>
       {% endif %}
-      <div class="fit" style="left:116px;top:9px;width:{{ room|g }}px;height:28px;font-size:20px;font-weight:900;line-height:28px">{{ s.next.name }}</div>
-      <div style="left:116px;top:41px;width:{{ room|g }}px;height:20px;font-size:13px;font-weight:700;line-height:20px">{% if s.next.known %}{{ s.next.km }}　{{ s.next.time }}{% endif %}</div>
+      <div class="fit" style="left:116px;top:8px;width:{{ room|g }}px;height:36px;font-size:25px;font-weight:900;line-height:36px">{{ s.next.name }}</div>
+      <div class="fit" style="left:116px;top:48px;width:{{ room|g }}px;height:28px;font-size:19px;font-weight:700;line-height:28px">{% if s.next.known %}{{ s.next.km }}　{{ s.next.time }}{% endif %}</div>
     {% endif %}
     </div>
   {% endfor %}
