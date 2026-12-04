@@ -252,10 +252,12 @@ def finale_voice(project_config: dict, project_dir: Path) -> Optional[Tuple[Path
     if not script or not wav.exists():
         return None
     try:
-        import soundfile as sf
+        from services.tts.ttsengine import FFmpegManager
 
-        return wav, float(sf.info(str(wav)).duration)
-    except Exception:
+        # Not soundfile: only the TTS servers' own venvs have it, and its ImportError silenced the finale.
+        return wav, float(FFmpegManager.get_media_duration(str(wav)))
+    except Exception as exc:
+        logger.warning("Finale: the narration can't be read, so the finale is silent (%s).", exc)
         return None
 
 

@@ -464,3 +464,24 @@ def test_the_finale_leaves_stopbys_and_closed_places_out_by_default(tmp_path: Pa
     (tmp_path / "finale.json").write_text("{}", encoding="utf-8")
     board = storyboard.finale({})
     assert (board.include_stopby_waypoint, board.include_closed_waypoint) == (False, False)
+
+
+def test_finale_voice_needs_only_ffprobe(tmp_path, monkeypatch):
+    """soundfile is not in the app's Python: reading the narration's length through it left the finale silent."""
+    import sys
+    import wave
+
+    from services.vdoprocessing.videopipeline.finale_step import finale_voice
+
+    monkeypatch.setitem(sys.modules, "soundfile", None)  # import soundfile raises
+    wav = tmp_path / "assets" / "audio" / "98_finale_narration.wav"
+    wav.parent.mkdir(parents=True)
+    with wave.open(str(wav), "wb") as f:
+        f.setnchannels(1)
+        f.setsampwidth(2)
+        f.setframerate(8000)
+        f.writeframes(b"\0\0" * 16000)
+
+    voice = finale_voice({"settings": {"finale_narration": "おわり。"}}, tmp_path)
+
+    assert voice == (wav, pytest.approx(2.0, abs=0.01))

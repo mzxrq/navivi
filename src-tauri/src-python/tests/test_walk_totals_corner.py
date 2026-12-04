@@ -3,7 +3,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from services.vdoprocessing.spatial_renderer.overview import _SUMMARY_CARD_MARGIN_PX, _OverviewRenderMixin
+from services.vdoprocessing.spatial_renderer.overview import _OverviewRenderMixin
 
 
 def test_the_summary_card_goes_top_right_when_the_totals_hold_the_bottom():

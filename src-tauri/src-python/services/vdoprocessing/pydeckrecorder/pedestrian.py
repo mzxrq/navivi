@@ -1808,14 +1808,14 @@ async def _record_leg(
                                 img.id = 'leg-carried-card';
                                 img.src = url;
                                 Object.assign(img.style, {
-                                    position: 'fixed', zIndex: '9998', left: left + 'px', top: top + 'px',
+                                    position: 'fixed', zIndex: '999', left: left + 'px', top: top + 'px',  // under the HUD (1000): it slides past the banner
                                     width: w + 'px', height: h + 'px', objectFit: 'cover', borderRadius: '15px',
                                     boxShadow: '0 15px 35px rgba(0,0,0,0.4)',
                                 });
                                 document.body.appendChild(img);
                                 const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
                                 svg.id = 'leg-carried-leader';
-                                Object.assign(svg.style, { position: 'fixed', inset: '0', width: '100vw', height: '100vh', zIndex: '9997', pointerEvents: 'none' });
+                                Object.assign(svg.style, { position: 'fixed', inset: '0', width: '100vw', height: '100vh', zIndex: '998', pointerEvents: 'none' });
                                 const line = document.createElementNS(svg.namespaceURI, 'line');
                                 line.id = 'leg-carried-line';
                                 Object.entries({ x1, y1, x2, y2, stroke: 'white', 'stroke-width': '3' }).forEach(([k, v]) => line.setAttribute(k, v));
