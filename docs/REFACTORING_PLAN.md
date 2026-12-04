@@ -1,6 +1,7 @@
 # Navivi refactoring plan
 
-Date: 2026-11-26. Status: **Phase 0 written (2026-12-04); golden frames not yet confirmed on CI**.
+Date: 2026-11-26. Status: **Phase 0 written (2026-12-04); golden frames not yet confirmed on CI.** Phase 1 done as
+the dictionary-boundary version (2026-12-05, see its section); Phase 2 not started.
 
 This is the roadmap. Each phase gets its own detailed task plan (`docs/superpowers/plans/`) just before it starts,
 because the code will have moved by then.
@@ -79,14 +80,30 @@ New module `spatial_renderer/model.py`, dataclasses grouped by what the keys are
 | `LeaderStyle` | `leader_*`, `border_color`, `draw_leader_line` |
 | `CardState` | `big`, `standing`, `leg_card`, `hud_corner`, `stopby_group`, `stopby_host` |
 
-- [ ] 1.1 Add the types with `from_popup(dict)` / `to_popup()` so old and new code can coexist.
-- [ ] 1.2 Move card geometry into `CardSpot` (one place computes a card's box).
-- [ ] 1.3 Convert one consumer at a time: layout, then walk, then course, then transitions.
-- [ ] 1.4 Delete the pill badge keys with their last user (the ending clip), or give it its own small type.
-- [ ] 1.5 Delete `to_popup()` when no caller is left.
+- [x] 1.1 Add the types with `from_popup(dict)` / `to_popup()` so old and new code can coexist. Module:
+      `services/vdoprocessing/overview_model.py` (not `spatial_renderer/`: importing from the painter through the
+      renderer package made a real import cycle). Also `CardStyle` (caption and pill fields) and `known()` /
+      `scale_if_set()` for the dict's absent-key rules.
+- [x] 1.2 Move card geometry into `CardSpot` (one place computes a card's box). `CardSpot.footprint_box` replaced
+      the two `card_box` copies in `course.py`.
+- [x] 1.3 Convert one consumer at a time: layout, then walk, then course, then transitions. All overview card keys
+      are read and written through the types. The popup dict is still the carrier between functions and the
+      painter's API.
+- [x] 1.4 Pill badges: `CardStyle` (caption and pill fields) and `BadgeStyle` (`recap_line_color`, `pin_color`,
+      `badge_far`).
+- [ ] 1.5 Delete `to_popup()` when no caller is left. Not done: 217 converter call sites, 38 painter calls and
+      13 test files still build popup dicts. Deleting the dict carrier is a separate, multi-session change.
 - [ ] 1.6 Same method for waypoints: `Waypoint` dataclass read once from `job_config.json`.
 
-Done when: renderer modules read no popup dictionary keys.
+Done when: renderer modules read no popup dictionary keys. **Met for the card keys, not for the base ones**: `data`,
+`index`, `order`, `label`, `x`, `y` are still read directly (`Place` owns them; converting them is optional).
+(`waypoints.py` landmark-label items have their own `pin_x`/`pin_y`; they are not card dicts.)
+Checked 2026-12-05: 1,996 tests pass, ruff is clean, and every frame of 27 overview scenarios plus the finale matches
+the code before the refactor (`.agents/scratch/framediff.py <src-python dir> <out.json>`).
+
+Found, not fixed (was there before): `course._SPOT_SCHEDULES` is keyed by `id(scene)` at module level, so a second
+course render in one process can reuse the first one's spotlight schedule. Fix: clear it when a course render
+starts. It gets its own `fix:` commit.
 
 ## Phase 2: composition instead of mixins
 

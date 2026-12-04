@@ -27,6 +27,9 @@ from .base import logger
 from .course_themed import themed_panels
 from .card_spots import densify
 from .cluster_zoom import WalkCamera, cluster_views, pin_width
+from services.vdoprocessing.overview_model import (
+    ABSENT, CardSpot, CardState, CardStyle, LeaderStyle, Place, PlaceTiming, known,
+)
 from .overview_animation import _HudWriter
 from .overview_timing import (
     AUDIO_MATCH_TOLERANCE_SECONDS,
@@ -457,7 +460,7 @@ def _set_cue_waits(active_popups: List[Dict], stop_popup: Optional[Dict], audio_
     wait_frames = int(fps * _timing(config, "cue_wait_seconds"))
     for ap in active_popups:
         numbered = _is_numbered_stop(ap, stop_popup)
-        ap["cue_wait_frames"] = (
+        cue_wait = (
             wait_frames if audio_cues and numbered and str(ap.get("order")) in wait_tags
             and str(ap.get("order")) in audio_cues else 0
         )
@@ -465,11 +468,12 @@ def _set_cue_waits(active_popups: List[Dict], stop_popup: Optional[Dict], audio_
         arrive_at = audio_cues.get(str(ap.get("order")))
         depart_at = audio_cues.get(f"go{ap.get('order')}")
         if numbered and arrive_at is not None and depart_at is not None and depart_at > arrive_at:
-            ap["cue_wait_frames"] = int(round((depart_at - arrive_at) * fps))
+            cue_wait = int(round((depart_at - arrive_at) * fps))
         # "Pause at Location" off: the walker walks on while the voice keeps talking.
-        ap["no_pause"] = not ap["data"].get("pause_at_waypoint", True)
-        if ap["no_pause"]:
-            ap["cue_wait_frames"] = 0
+        no_pause = not ap["data"].get("pause_at_waypoint", True)
+        if no_pause:
+            cue_wait = 0
+        PlaceTiming.stamp(ap, cue_wait_frames=cue_wait, no_pause=no_pause)
 
 
 def _cap_legs(walk: _Walk, active_popups: List[Dict], cap_frames: int, fps: int) -> _Walk:
@@ -495,9 +499,9 @@ def _cap_legs(walk: _Walk, active_popups: List[Dict], cap_frames: int, fps: int)
 
 def _hold_frames(ap: Dict, fps: int, post_arrival_hold_seconds: float) -> int:
     """Frames a popup that freezes the map (or a stop-by batch) adds ahead of the stops after it."""
-    group = ap.get("stopby_group") or []
+    group = known(CardState.from_popup(ap).stopby_group) or []
     if not (ap["data"].get("freeze_frame", False) or group):
-        return ap.get("cue_wait_frames", 0)  # the wait at a cued stop
+        return known(PlaceTiming.from_popup(ap).cue_wait_frames, 0)  # the wait at a cued stop
     held = min(len(group), tuning.STOPBY_BATCH_MAX_HELD)
     return int(fps * (
         float(post_arrival_hold_seconds)
@@ -511,7 +515,7 @@ def _start_batch_frames(start_popup: Optional[Dict], fps: int) -> int:
     if not start_popup:
         return 0
     return int(
-        fps * min(len(start_popup.get("stopby_group") or []), tuning.STOPBY_BATCH_MAX_HELD)
+        fps * min(len(known(CardState.from_popup(start_popup).stopby_group) or []), tuning.STOPBY_BATCH_MAX_HELD)
         * tuning.STOPBY_BATCH_SECONDS
     )
 
@@ -553,7 +557,7 @@ def _retime_to_cues(
         (_estimate_frame(walk.scale, ap["index"]), _hold_frames(ap, fps, post_arrival_hold_seconds))
         for ap in active_popups
         if ap["index"] != 0 and (not stop_popup or ap["index"] != stop_popup["index"])
-        and ap.get("stopby_host") is None
+        and known(CardState.from_popup(ap).stopby_host) is None
     ]
     hold_before = {n: sum(h for f, h in hosts if f < frame) for n, frame in natural_frames.items()}
     start_batch = _start_batch_frames(start_popup, fps)
@@ -603,13 +607,13 @@ def _match_expected_frames(active_popups: List[Dict], walk: _Walk) -> None:
     )
     for ap in active_popups:
         if ap["index"] == 0:
-            ap["expected_frame"] = 0
+            PlaceTiming.stamp(ap, expected_frame=0)
             continue
         est = max(last_matched_frame, min(n - 1, _estimate_frame(walk.scale, ap["index"])))
         window_from = max(last_matched_frame, est - search_margin)
         window_to = min(n - 1, est + search_margin)
         ef = _expected_frame(walk.arr, ap["x"], ap["y"], window_from, window_to)
-        ap["expected_frame"] = ef
+        PlaceTiming.stamp(ap, expected_frame=ef)
         last_matched_frame = ef
 
 
@@ -620,48 +624,48 @@ def _set_leg_display_seconds(active_popups: List[Dict], stop_popup: Optional[Dic
         ap for ap in active_popups
         if ap["index"] != 0 and (not stop_popup or ap["index"] != stop_popup["index"])
     ]
-    triggerable.sort(key=lambda ap: ap["expected_frame"])
-    stop_expected_frame = stop_popup["expected_frame"] if stop_popup else None
+    triggerable.sort(key=lambda ap: PlaceTiming.from_popup(ap).expected_frame)
+    stop_expected_frame = PlaceTiming.from_popup(stop_popup).expected_frame if stop_popup else None
     min_leg_frames = int(fps * max(_MIN_LEG_DISPLAY_SECONDS, tuning.POPUP_MIN_DISPLAY_SECONDS))
     # Capped at POPUP_FREEZE_SECONDS_MAX like every other popup duration: the last stop before a long return leg
     # would otherwise show its card across that whole stretch.
     max_leg_frames = int(fps * tuning.POPUP_FREEZE_SECONDS_MAX)
     for i, ap in enumerate(triggerable):
-        this_frame = ap["expected_frame"]
+        this_frame = PlaceTiming.from_popup(ap).expected_frame
         next_frame = (
-            triggerable[i + 1]["expected_frame"]
+            PlaceTiming.from_popup(triggerable[i + 1]).expected_frame
             if i + 1 < len(triggerable)
             else stop_expected_frame
         )
         if next_frame is not None:
             raw_gap = next_frame - this_frame
-            ap["leg_display_seconds"] = (
-                min(max_leg_frames, max(min_leg_frames, raw_gap)) / fps
-            )
+            PlaceTiming.stamp(ap, leg_display_seconds=min(max_leg_frames, max(min_leg_frames, raw_gap)) / fps)
 
 
 def _set_cue_frames(active_popups: List[Dict], stop_popup: Optional[Dict], audio_cues: Dict, fps: int) -> None:
     for ap in active_popups:
         seconds = audio_cues.get(str(ap.get("order")))
         numbered = _is_numbered_stop(ap, stop_popup)
-        ap["cue_frame"] = int(round(seconds * fps)) if numbered and seconds is not None else None
+        cue_frame = int(round(seconds * fps)) if numbered and seconds is not None else None
         depart = audio_cues.get(f"go{ap.get('order')}")
-        ap["depart_frame"] = (
-            int(round(depart * fps)) if ap["cue_frame"] is not None and depart is not None
+        depart_frame = (
+            int(round(depart * fps)) if cue_frame is not None and depart is not None
             and depart > seconds else None
         )
-        if ap.get("no_pause") and not ap.get("stopby_group"):
-            ap["depart_frame"] = None  # "Pause at Location" off: no hold until {go}
+        if PlaceTiming.from_popup(ap).no_pause and not known(CardState.from_popup(ap).stopby_group):
+            depart_frame = None  # "Pause at Location" off: no hold until {go}
+        PlaceTiming.stamp(ap, cue_frame=cue_frame, depart_frame=depart_frame)
 
 
 def _standing_cards(start_popup: Optional[Dict], stop_popup: Optional[Dict]) -> List[Dict]:
     """The intro's cards that stay on screen when the walk starts: the start's and the end's, at their spots."""
-    return [p for p in (start_popup, stop_popup) if p and p.get("stay_box")]
+    return [p for p in (start_popup, stop_popup) if p and known(CardSpot.from_popup(p).stay_box)]
 
 
 def _spots_decided(popup: Dict) -> bool:
     """_ov_layout_stay_cards has been over this popup: it has a card spot, or shows its pin only."""
-    return bool(popup.get("stay_box") or popup.get("no_card"))
+    spot = CardSpot.from_popup(popup)
+    return bool(known(spot.stay_box) or spot.no_card)
 
 
 def _intro_freeze_seconds(start_popup: Dict) -> float:
@@ -810,19 +814,18 @@ class _OverviewRenderMixin:
         for ap in active_popups:
             pin_label, pin_color_for_border, _ = self._pin_label_and_color(ap, total_points)
             # None for a plain numbered pin not yet "arrived" (see _pin_color): fall back to the base color.
-            ap["border_color"] = pin_color_for_border or self.graphics.marker_color
+            LeaderStyle.stamp(ap, border_color=pin_color_for_border or self.graphics.marker_color)
             ap["badge_label"] = pin_label
-            ap["leader_straight"] = True  # every style's overview cards (popup_box._draw_leader_line)
+            LeaderStyle.stamp(ap, leader_straight=True)  # every style's overview cards (popup_box._draw_leader_line)
             if pin_color_for_border == tuning.PERMIT_PIN_COLOR:  # in amber it read as a branch of the route
-                ap["leader_line_color"] = tuning.STOPBY_PIN_COLOR
-                ap["leader_dashed"] = True
+                LeaderStyle.stamp(ap, leader_line_color=tuning.STOPBY_PIN_COLOR, leader_dashed=True)
 
     def _ov_obstacle_arrays(self, points: List, active_popups: List[Dict]):
         """(route_avoid_points, route_obstacle_arr, recap_obstacle_arr): the static footprint (full route line + every
         pin), computed once from the whole route so a waypoint's card lands in the same corner whenever it triggers."""
         # pin_x/pin_y (set by _declutter_pins) are the lookup key, so this stays right if pins get nudged apart.
         route_avoid_points = list(points) + [
-            (p.get("pin_x", p["x"]), p.get("pin_y", p["y"])) for p in active_popups
+            Place.from_popup(p).pin for p in active_popups
         ]
         route_obstacle_arr = _route_obstacle_array(route_avoid_points)
         # Pin centers alone under-protect a pin's drawn silhouette (cards composite after pins and would erase it).
@@ -851,9 +854,9 @@ class _OverviewRenderMixin:
         def _make_intro_card(popup: Dict) -> Dict:
             card = popup.copy()
             card["data"] = popup["data"].copy()
-            card["card_scale"] = intro_card_scale
+            CardSpot.stamp(card, card_scale=intro_card_scale)
             # card_scale alone grew the caption with the photo; scaled back down independently.
-            card["label_font_scale"] = self.config.get("overview_intro_label_font_scale", 0.7)
+            CardStyle.stamp(card, label_font_scale=self.config.get("overview_intro_label_font_scale", 0.7))
             return card
 
         temp_sp = _make_intro_card(start_popup)
@@ -874,8 +877,8 @@ class _OverviewRenderMixin:
             route_obstacles=route_obstacle_arr)
         self._place_cards_above_pins(intro_cards, w, h, footprint_w, footprint_h)
         for c in intro_cards:
-            c["hud_corner"] = None
-            c["draw_leader_line"] = True
+            CardState.stamp(c, hud_corner=None)
+            LeaderStyle.stamp(c, draw_leader_line=True)
         return intro_cards
 
     def _ov_draw_intro_cards(self, base: np.ndarray, alpha: float, intro: _IntroCards) -> np.ndarray:
@@ -897,8 +900,8 @@ class _OverviewRenderMixin:
             {"total_frames": bounce_frames, "frames_left": frames_left, "fade_frames": bounce_frames}
         )
         for c, box in zip(intro.cards, intro.base_boxes):
-            if box and not c.get("stay_box"):  # a card with a fixed spot only fades
-                c["beside_box"] = (box[0], int(box[1] + slide))
+            if box and not known(CardSpot.from_popup(c).stay_box):  # a card with a fixed spot only fades
+                CardSpot.stamp(c, beside_box=(box[0], int(box[1] + slide)))
         video.write(self._apply_hud(self._ov_draw_intro_cards(base, alpha, intro)))
 
     def _ov_play_intro(
@@ -930,7 +933,8 @@ class _OverviewRenderMixin:
             for _ in range(int(clean_hold_sec * fps)):
                 video.write(self._apply_hud(clean_frame))
 
-        intro = _IntroCards(intro_cards, [c.get("beside_box") for c in intro_cards], active_popups, n_points)
+        intro = _IntroCards(intro_cards, [known(CardSpot.from_popup(c).beside_box) for c in intro_cards],
+                            active_popups, n_points)
         bounce_frames = max(1, int(tuning.POPUP_FADE_SECONDS * fps))
         for i in range(bounce_frames):
             # Straight 0->1 ramp: this entrance never fades back out, and finishes with the slide at the last frame.
@@ -939,7 +943,7 @@ class _OverviewRenderMixin:
             )
         for c, box in zip(intro.cards, intro.base_boxes):
             if box:
-                c["beside_box"] = box
+                CardSpot.stamp(c, beside_box=box)
         intro_frame = self._ov_draw_intro_cards(intro_frame, 1.0, intro)
         remaining_frames = intro_card_hold_frames(
             intro_freeze_sec, clean_hold_sec, bounce_frames, fps,
@@ -1027,10 +1031,13 @@ class _OverviewRenderMixin:
             return []
         stops = []
         for ap in active_popups:
-            at = 0 if ap["index"] == 0 else len(cum) - 1 if ap["index"] == n_points - 1 else ap.get("expected_frame")
+            at = (0 if ap["index"] == 0 else len(cum) - 1 if ap["index"] == n_points - 1
+                  else known(PlaceTiming.from_popup(ap).expected_frame))
             if at is not None and not ap["data"].get("is_stopby") and not ap["data"].get("inaccessible"):
-                stops.append({**ap, "course_dist": float(cum[min(int(at), len(cum) - 1)])})
-        stops.sort(key=lambda ap: ap["course_dist"])
+                stop = dict(ap)
+                PlaceTiming.stamp(stop, course_dist=float(cum[min(int(at), len(cum) - 1)]))
+                stops.append(stop)
+        stops.sort(key=lambda ap: PlaceTiming.from_popup(ap).course_dist)
         return self._course_rail_marks(stops, n_points, walk.scale.total_smooth_dist)
 
     def _ov_layout_stay_cards(
@@ -1054,19 +1061,21 @@ class _OverviewRenderMixin:
         if self.graphics.name_inside:
             for copy in copies:
                 if copy.get("label"):
-                    copy["name_w"] = self.graphics.named_card_width(copy["label"], h)
+                    CardStyle.stamp(copy, name_w=self.graphics.named_card_width(copy["label"], h))
         carded = {id(ap) for ap in places}  # every other pin, a numbered stop with no photo among them
-        bare = [(ap.get("pin_x", ap["x"]), ap.get("pin_y", ap["y"])) for ap in active_popups if id(ap) not in carded]
+        bare = [Place.from_popup(ap).pin for ap in active_popups if id(ap) not in carded]
         for copy in self._layout_ring_cards(copies, w, h, reserved_boxes=reserved_boxes,
                                             route_obstacles=route_obstacle_arr, others=bare, route_line=line,
                                             max_scale=tuning.OVERVIEW_NAMED_CARD_MAX_SCALE
                                             if self.graphics.name_inside else None):
-            originals[id(copy)].update(stay_box=copy["beside_box"], stay_scale=copy["card_scale"])
-            if "name_w" in copy:
-                originals[id(copy)]["name_w"] = copy["name_w"]
+            laid_out = CardSpot.from_popup(copy)
+            CardSpot.stamp(originals[id(copy)], stay_box=laid_out.beside_box, stay_scale=laid_out.card_scale)
+            name_w = CardStyle.from_popup(copy).name_w
+            if name_w is not ABSENT:
+                CardStyle.stamp(originals[id(copy)], name_w=name_w)
         for ap in active_popups:
-            if "stay_box" not in ap:
-                ap["no_card"] = True
+            if CardSpot.from_popup(ap).stay_box is ABSENT:
+                CardSpot.stamp(ap, no_card=True)
         self._ov_spotlight_spots(active_popups, n_points, w, h, reserved_boxes, route_obstacle_arr)
 
     def _ov_spotlight_spots(
@@ -1077,27 +1086,32 @@ class _OverviewRenderMixin:
         spot its spotlight card rests at (spotlight.py), clear of the HUD and notices, the route, the pins and the
         other cards; or the name inside the photo of the card as it is (walk_card_hud)."""
         spotlit = storyboard_for(self.config).stop_card_spotlight
-        carded = [ap for ap in active_popups if ap.get("stay_box")]
+        carded = [ap for ap in active_popups if known(CardSpot.from_popup(ap).stay_box)]
         mask = spotlight.route_mask(route_obstacle_arr, w, h)
         integral = spotlight.route_integral(mask) if mask is not None else None
         r = self.graphics.marker_radius
-        pins = [(a.get("pin_x", a["x"]) - r, a.get("pin_y", a["y"]) - 2.5 * r,
-                 a.get("pin_x", a.get("x")) + r, a.get("pin_y", a["y"]) + r) for a in active_popups]
-        boxes = {id(ap): (ap["stay_box"][0], ap["stay_box"][1], ap["stay_box"][0] + self.graphics.beside_card_footprint(
-            ap["stay_scale"])[0], ap["stay_box"][1] + self.graphics.beside_card_footprint(ap["stay_scale"])[1])
-            for ap in carded}
+        pins = []
+        for a in active_popups:
+            px, py = Place.from_popup(a).pin
+            pins.append((px - r, py - 2.5 * r, px + r, py + r))
+        boxes = {}
+        for ap in carded:
+            spot = CardSpot.from_popup(ap)
+            bx, by = spot.stay_box
+            fw, fh = self.graphics.beside_card_footprint(spot.stay_scale)
+            boxes[id(ap)] = (bx, by, bx + fw, by + fh)
         for ap in carded:
             label = self._pin_label_and_color(ap, n_points)
             if str(label[0]) not in ("・", ""):
-                ap["card_badge"] = (str(label[0]), tuple(label[1] or self.graphics.marker_color)[:3])
+                CardStyle.stamp(ap, card_badge=(str(label[0]), tuple(label[1] or self.graphics.marker_color)[:3]))
             if not spotlit:
-                ap["named_card"] = True  # not "spot_label": the ending's pop-up copies this popup and keeps its look
+                CardStyle.stamp(ap, named_card=True)  # not spot_label: the ending's pop-up copies this and keeps its look
                 continue
             hud = self.walk_card_hud(ap, 0, 0, None, None)
             bx, by, tw, th = self.graphics.popup_card_geometry(hud, w, h)
-            ap["spot_center"] = spotlight.pick_center(
+            CardState.stamp(ap, spot_center=spotlight.pick_center(
                 (bx + tw / 2, by + th / 2), spotlight.big_size(self.graphics, hud, w, h), (w, h), pins,
-                [box for key, box in boxes.items() if key != id(ap)], list(reserved_boxes), integral)
+                [box for key, box in boxes.items() if key != id(ap)], list(reserved_boxes), integral))
 
     def _ov_walk_camera(
         self, job: "_OverviewJob", walk: _Walk, active_popups: List[Dict], reserved_boxes: List,
@@ -1111,7 +1125,7 @@ class _OverviewRenderMixin:
         within = pin_width(self.graphics)
         stops = []
         for ap in active_popups:
-            at = ap.get("expected_frame")
+            at = known(PlaceTiming.from_popup(ap).expected_frame)
             if at is None or ap.get("is_return"):
                 continue
             if np.hypot(walk.arr[:, 0] - ap["x"], walk.arr[:, 1] - ap["y"]).min() <= within:  # the walk reaches it

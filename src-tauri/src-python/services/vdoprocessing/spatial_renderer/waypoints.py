@@ -14,6 +14,7 @@ from services.mapfetcher.mapgeometry import RouteGeometryProcessor
 from services.vdoprocessing.route_inputs import returns_to
 from services.vdoprocessing.vdoexporter import VideoExporter
 from services import tuning, video_text
+from services.vdoprocessing.overview_model import CardState, LeaderStyle
 
 _VIDEO_EXTENSIONS = (".mp4", ".webm", ".avi", ".mov", ".mkv")
 
@@ -755,10 +756,10 @@ class _WaypointRenderMixin:
         for wp, wp_color in ((scene.start_wp, scene.start_pin[1]), (scene.end_wp, scene.end_pin[1])):
             if wp["data"].get("popup_image"):
                 card = dict(wp)
-                card["hud_corner"] = None
-                card["draw_leader_line"] = True
+                CardState.stamp(card, hud_corner=None)
+                LeaderStyle.stamp(card, draw_leader_line=True)
                 # Card border matches this waypoint's own pin color (S=green, E=red, stop-by=brown, etc).
-                card["border_color"] = wp_color or self.graphics.marker_color
+                LeaderStyle.stamp(card, border_color=wp_color or self.graphics.marker_color)
                 cards.append(card)
         return cards
 
@@ -888,9 +889,8 @@ class _WaypointRenderMixin:
         """A brief pip card for a stop-by the traveler passes: fades in over the live frame, holds, fades out
         while the leg keeps animating (not a real stop: no fullscreen, doesn't end the clip)."""
         pass_card = dict(marker_pin)
-        pass_card["hud_corner"] = None
-        pass_card["draw_leader_line"] = True
-        pass_card["border_color"] = self._STOPBY_PIN_COLOR
+        CardState.stamp(pass_card, hud_corner=None)
+        LeaderStyle.stamp(pass_card, draw_leader_line=True, border_color=self._STOPBY_PIN_COLOR)
         fade_frames = max(1, int(pb.fade_sec * pb.fps))
         hold_frames = max(1, int(
             float(marker_pin["data"].get("freeze_seconds", self._DEFAULT_PASSBY_FREEZE_SECONDS)) * pb.fps
@@ -913,11 +913,11 @@ class _WaypointRenderMixin:
         Returns whether the summary card was shown."""
         # [NOTE] [Popup] end_pin_color can be None (not-yet-"arrived" pin) and popup_box.py's border_color
         # lookup only defaults on a missing key, so None would crash it: fall back to marker_color.
-        popup["border_color"] = (
+        LeaderStyle.stamp(popup, border_color=(
             scene.end_pin[1]
             if popup["index"] == len(scene.res_points) - 1
             else self.graphics.arrived_marker_color
-        ) or self.graphics.marker_color
+        ) or self.graphics.marker_color)
         # Hold plain first so the transition doesn't read as an abrupt cut the instant the pin is reached.
         for _ in range(max(1, int(pb.arrival_hold_seconds * pb.fps))):
             pb.video.write(frame)

@@ -11,6 +11,7 @@ import cv2
 import numpy as np
 
 from services import tuning
+from services.vdoprocessing.overview_model import CardSpot
 
 Box = Tuple[float, float, float, float]
 
@@ -105,7 +106,7 @@ def pick_center(
 def grown_hud(graphics, hud: Dict, u: float, target: Tuple[float, float], w: int, h: int) -> Dict:
     """`hud` (a card at its small spot) `u` (0..1) of the way to its spotlight card, resting at `target`."""
     bx, by, tw, th = graphics.popup_card_geometry(hud, w, h)
-    small = float(hud["card_scale"])
+    small = float(CardSpot.from_popup(hud).card_scale)
     big = big_scale(graphics, h)
     grown = dict(hud, card_scale=small + (big - small) * u, spot_label=True, draw_leader_line=False,
                  beside_box=(0, 0), spot_u=u)
@@ -115,5 +116,5 @@ def grown_hud(graphics, hud: Dict, u: float, target: Tuple[float, float], w: int
     cx, cy = bx + tw / 2 + (tx - bx - tw / 2) * u, by + th / 2 + (ty - by - th / 2) * u
     x = min(max(cx - gw / 2, margin), w - gw - margin)
     y = max(min(max(cy - gh / 2, top), h - gh - margin), margin)
-    grown["beside_box"] = (int(x), int(y))
+    CardSpot.stamp(grown, beside_box=(int(x), int(y)))
     return grown

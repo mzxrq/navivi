@@ -161,9 +161,12 @@ tidied the first time they are opened (Rust `tidy_project_folder`), and Python r
   no other pin, cards facing away from their group; `popups._free_search` tries every size from the largest down, as
   a size can fit where a smaller one does not; counts bound the search, never time), falling back to the
   nearest-free-spot search (`_layout_ring_search`) where nothing fits or one group has over 30 pins. Pins that get no
-  card are passed as `others` so cards and leaders keep off them too. walk/map stamp `stay_box` / `stay_scale`
-  (`overview._ov_layout_stay_cards`), course in `course._course_cards`. A place without a photo shows its pin only
-  (`no_card`). Route map's big arriving photo (`popup["big"]`) becomes the standing card when it closes.
+  card are passed as `others` so cards and leaders keep off them too. walk/map stamp the stay spot
+  (`overview._ov_layout_stay_cards`, via `CardSpot.stamp`), course in `course._course_cards`. Typed view of the card
+  dict: `services/vdoprocessing/overview_model.py` (`CardSpot`, `PlaceTiming`, `LeaderStyle`, `CardState`,
+  `CardStyle`, `Place`); the dict stays the carrier between functions and the painter's API. A place without a photo
+  shows its pin only (`no_card`). Route map's big arriving photo (`CardState.big`) becomes the standing card when
+  it closes.
   Leaders are straight, pin to the nearest point of the rounded card (`leader_straight`, set in `_ov_style_badges`);
   the course cuts them under the card as DRAWN (`popup_card_geometry`, not the layout footprint). The fallback search
   keeps cards off earlier leaders and `_ring_untangle` re-deals the spots among the pins.

@@ -17,6 +17,9 @@ from services.vdoprocessing.storyboard import for_config as storyboard_for
 from . import spotlight
 from .base import logger
 from .card_spots import place_cards
+from services.vdoprocessing.overview_model import (
+    ABSENT, BadgeStyle, CardSpot, CardState, CardStyle, LeaderStyle, Place, PlaceTiming, known,
+)
 
 # Archimedean-spiral search step sizes used by _layout_beside_popups's
 # free_spot — how far the radius grows and the angle advances per
@@ -316,7 +319,7 @@ def _card_bottom_limit(h: float, margin: float) -> float:
 
 
 def _recap_cards_pin_of(popup: Dict) -> Tuple[float, float]:
-    return popup.get("pin_x", popup["x"]), popup.get("pin_y", popup["y"])
+    return Place.from_popup(popup).pin
 
 
 class _RecapCardsGeom:
@@ -359,7 +362,7 @@ class _RecapCardsGeom:
 
 
 def _recap_popups_pin(popup: Dict) -> Tuple[float, float]:
-    return popup.get("pin_x", popup["x"]), popup.get("pin_y", popup["y"])
+    return Place.from_popup(popup).pin
 
 
 def _recap_popups_clusters(
@@ -707,7 +710,7 @@ class _RecapPopupsSpace:
 
     def reserve(self, popup: Dict, via: Optional[Tuple[float, float]]) -> None:
         pin_x, pin_y = _recap_popups_pin(popup)
-        box_x, box_y = popup["beside_box"]
+        box_x, box_y = CardSpot.from_popup(popup).beside_box
         self.placed.append((box_x, box_y, box_x + self.card_w, box_y + self.card_h))
         self.placed_lines.append(self._polyline(pin_x, pin_y, box_x, box_y, via))
 
@@ -930,7 +933,7 @@ class _PopupMixin:
                 continue
             if not data.get("is_stopby"):
                 host = ap
-                ap["stopby_group"] = []
+                CardState.stamp(ap, stopby_group=[])
                 first_stopby_of_run = True
                 continue
             if host is not None and first_stopby_of_run and data.get("connect_to_route"):
@@ -940,13 +943,15 @@ class _PopupMixin:
                 # of the run instead of everything sitting back at the
                 # real waypoint before it.
                 host = ap
-                ap["stopby_group"] = []
+                CardState.stamp(ap, stopby_group=[])
                 first_stopby_of_run = False
                 continue
             first_stopby_of_run = False
             if host is not None:
-                host.setdefault("stopby_group", []).append(ap)
-                ap["stopby_host"] = host
+                if CardState.from_popup(host).stopby_group is ABSENT:
+                    CardState.stamp(host, stopby_group=[])
+                CardState.from_popup(host).stopby_group.append(ap)
+                CardState.stamp(ap, stopby_host=host)
 
     @staticmethod
     def _wants_recap_card(popup: Dict) -> bool:
@@ -984,7 +989,7 @@ A connected stop-by is loose as well: the walker passes every
         data = popup.get("data") or {}
         return (
             (bool(data.get("is_stopby")) or bool(data.get("inaccessible")))
-            and popup.get("stopby_host") is None
+            and known(CardState.from_popup(popup).stopby_host) is None
         )
 
     def _nearest_lattice_slot(
@@ -1134,10 +1139,10 @@ A connected stop-by is loose as well: the walker passes every
             # tuning.POPUP_POSITION_LOCK_SECONDS). Still reserved so a card
             # processed after this one (lower priority order) can't be given
             # the same spot, and its settled, visible line can't be crossed.
-            existing_box = popup.get("beside_box")
+            existing_box = known(CardSpot.from_popup(popup).beside_box)
             total_frames = bp.get("total_frames")
             frames_left = bp.get("frames_left")
-            pin_x, pin_y = popup.get("pin_x", popup["x"]), popup.get("pin_y", popup["y"])
+            pin_x, pin_y = Place.from_popup(popup).pin
             if (
                 existing_box is not None
                 and total_frames is not None
@@ -1172,10 +1177,10 @@ A connected stop-by is loose as well: the walker passes every
                 # Clear any position from a previous frame — don't let it
                 # keep rendering at a now-stale spot that may itself have
                 # since become occupied by another card.
-                popup.pop("beside_box", None)
+                CardSpot.clear(popup, beside_box=True)
                 continue
             box_x, box_y = spot
-            popup["beside_box"] = (int(box_x), int(box_y))
+            CardSpot.stamp(popup, beside_box=(int(box_x), int(box_y)))
             space.reserve(pin_x, pin_y, box_x, box_y)
 
     def _place_cards_above_pins(
@@ -1197,8 +1202,7 @@ A connected stop-by is loose as well: the walker passes every
         head_top = 2.5 * float(self.graphics.marker_radius) + 4.0
         placed: List[Tuple[float, float, float, float]] = []
         for card in cards:
-            pin_x = card.get("pin_x", card["x"])
-            pin_y = card.get("pin_y", card["y"])
+            pin_x, pin_y = Place.from_popup(card).pin
             box_y = pin_y - head_top - gap - card_h
             box_x = max(margin, min(pin_x - card_w / 2, w - card_w - margin))
             fits = box_y >= margin and not any(
@@ -1207,8 +1211,8 @@ A connected stop-by is loose as well: the walker passes every
                 for (px0, py0, px1, py1) in placed
             )
             if fits:
-                card["beside_box"] = (int(box_x), int(box_y))
-            box = card.get("beside_box")
+                CardSpot.stamp(card, beside_box=(int(box_x), int(box_y)))
+            box = known(CardSpot.from_popup(card).beside_box)
             if box is not None:
                 placed.append((box[0], box[1], box[0] + card_w, box[1] + card_h))
 
@@ -1274,7 +1278,7 @@ A connected stop-by is loose as well: the walker passes every
         # not yet reached, and the two then stayed stacked.
         locked_ids = set()
         for bp in ordered:
-            if bp["popup"].get("beside_box") is not None:
+            if known(CardSpot.from_popup(bp["popup"]).beside_box) is not None:
                 locked_ids.add(id(bp))
                 space.reserve(bp["popup"], hull_anchor_by_id.get(id(bp["popup"])))
 
@@ -1291,12 +1295,12 @@ A connected stop-by is loose as well: the walker passes every
                     via, cluster_centroid_by_id[id(popup)], self.graphics.marker_radius
                 )
             spot = space.free_spot(pin_x, pin_y, origin=search_origin, via=via)
-            popup["leader_via"] = via
+            LeaderStyle.stamp(popup, leader_via=via)
             if spot is None:
-                popup.pop("beside_box", None)
+                CardSpot.clear(popup, beside_box=True)
                 continue
             box_x, box_y = spot
-            popup["beside_box"] = (int(box_x), int(box_y))
+            CardSpot.stamp(popup, beside_box=(int(box_x), int(box_y)))
             space.reserve(popup, via)
 
     # --- Pill badge layout (the finale's, and a recap whose storyboard keeps no cards up) ---
@@ -1623,22 +1627,21 @@ A connected stop-by is loose as well: the walker passes every
         viewer can see."""
         if not popups:
             return []
-        pins = [(p.get("pin_x", p["x"]), p.get("pin_y", p["y"])) for p in popups]
+        pins = [Place.from_popup(p).pin for p in popups]
         reserved_boxes = spotlight.clear_of_badges(reserved_boxes, h)  # a card's pin badge sticks out of its corner
         found = self._free_search(pins, w, h, reserved_boxes, route_obstacles, max_scale, others, route_line,
-                                  [p.get("name_w", 0) for p in popups])
+                                  [known(CardStyle.from_popup(p).name_w, 0) for p in popups])
         if found is None:  # the fallback search knows one card size only
             for p in popups:
-                p.pop("name_w", None)
+                CardStyle.clear(p, name_w=True)
         scale, chosen = found or self._layout_ring_search(pins, w, h, reserved_boxes, route_obstacles, max_scale)
         placed = []
         for i, x0, y0 in chosen:
-            popups[i]["beside_box"] = (int(x0), int(y0))
-            popups[i]["card_scale"] = scale
+            CardSpot.stamp(popups[i], beside_box=(int(x0), int(y0)), card_scale=scale)
             placed.append(popups[i])
         palette = tuning.RECAP_LINE_COLOR_PALETTE
         for j, popup in enumerate(sorted(placed, key=lambda p: p.get("index", 0))):
-            popup["recap_line_color"] = palette[j % len(palette)]
+            BadgeStyle.stamp(popup, recap_line_color=palette[j % len(palette)])
         return placed
 
     def _free_search(
@@ -2393,28 +2396,28 @@ A connected stop-by is loose as well: the walker passes every
         palette = tuning.RECAP_LINE_COLOR_PALETTE
         for j, popup in enumerate(ordered):
             sx, sy = geom.slots[slot_for[j]]
-            popup["beside_box"] = (int(sx), int(sy))
-            popup["is_pill_badge"] = True  # what the recap draws
-            popup["recap_line_color"] = palette[j % len(palette)]
+            CardSpot.stamp(popup, beside_box=(int(sx), int(sy)))
+            CardStyle.stamp(popup, is_pill_badge=True)  # what the recap draws
+            BadgeStyle.stamp(popup, recap_line_color=palette[j % len(palette)])
             if j in suppressed:
-                popup["suppress_leader_line"] = True
-                popup.pop("leader_via", None)
+                CardStyle.stamp(popup, suppress_leader_line=True)
+                LeaderStyle.clear(popup, leader_via=True)
                 continue
-            popup.pop("suppress_leader_line", None)
+            CardStyle.clear(popup, suppress_leader_line=True)
             # Only the LINE starts from the cluster's shared point — the
-            # pin itself stays where it is ("pin_x"/"pin_y" is what draws
+            # pin itself stays where it is (Place.pin_x/pin_y is what draws
             # it, see pins.py's _draw_pin).
-            popup.pop("leader_from", None)
+            LeaderStyle.clear(popup, leader_from=True)
             if j in cluster_anchor:
-                popup["leader_from"] = cluster_anchor[j]
+                LeaderStyle.stamp(popup, leader_from=cluster_anchor[j])
             px, py = cluster_anchor.get(j, pins_xy[j])
             anchor = _anchor_point(px, py, sx, sy, geom.card_w, geom.card_hs[j])
-            popup.pop("leader_via", None)
+            LeaderStyle.clear(popup, leader_via=True)
             via = self._recap_cards_leader_via(
                 geom, slot_for, j, (px, py), anchor, route_x, route_y
             )
             if via is not None:
-                popup["leader_via"] = via
+                LeaderStyle.stamp(popup, leader_via=via)
 
     def _layout_recap_cards(
         self,
@@ -2508,9 +2511,9 @@ A connected stop-by is loose as well: the walker passes every
         )
         self._recap_cards_stamp(ordered, geom, slot_for, pins_xy, cluster_anchor, suppressed, route_obstacles)
         for p, (px_, py_), bh in zip(ordered, pins_xy, geom.card_hs):
-            bx, by = p.get("beside_box") or (px_, py_)
+            bx, by = known(CardSpot.from_popup(p).beside_box) or (px_, py_)
             gap = math.hypot(max(bx - px_, 0, px_ - bx - geom.card_w), max(by - py_, 0, py_ - by - bh))
-            p["badge_far"] = gap > self._BADGE_FAR_PX
+            BadgeStyle.stamp(p, badge_far=gap > self._BADGE_FAR_PX)
         self._recap_cards_match_pin_colors(ordered, total_points)
         return ordered
 
@@ -2527,7 +2530,7 @@ A connected stop-by is loose as well: the walker passes every
         Stamps beside_box, card_scale and recap_line_color, and returns the cards placed."""
         if not popups:
             return []
-        pins = [(p.get("pin_x", p["x"]), p.get("pin_y", p["y"])) for p in popups]
+        pins = [Place.from_popup(p).pin for p in popups]
         gx, gy = np.mean(pins, axis=0)
         origin, extent, angle = {}, {}, {}
         for idxs in _cluster_points_by_distance(pins, self._RADIAL_LINK_PX):
@@ -2592,12 +2595,11 @@ A connected stop-by is loose as well: the walker passes every
             logger.warning("Radial layout: only %d of %d cards fit at the smallest size.", len(chosen), len(popups))
         placed = []
         for i, x0, y0 in chosen:
-            popups[i]["beside_box"] = (int(x0), int(y0))
-            popups[i]["card_scale"] = scale
+            CardSpot.stamp(popups[i], beside_box=(int(x0), int(y0)), card_scale=scale)
             placed.append(popups[i])
         palette = tuning.RECAP_LINE_COLOR_PALETTE
         for j, popup in enumerate(sorted(placed, key=lambda p: p.get("index", 0))):
-            popup["recap_line_color"] = palette[j % len(palette)]
+            BadgeStyle.stamp(popup, recap_line_color=palette[j % len(palette)])
         return placed
 
     def _recap_cards_clustered(
@@ -2610,15 +2612,14 @@ A connected stop-by is loose as well: the walker passes every
         placed = layout(popups, w, h, reserved_boxes=reserved_boxes, route_obstacles=route_obstacles)
         ordered = self._recap_cards_reveal_order(placed, [_recap_cards_pin_of(p) for p in placed]) if placed else []
         for p in ordered:
-            p.pop("leader_via", None)
-            p.pop("leader_from", None)
-            p.pop("is_pill_badge", None)
-            p["badge_far"] = False
-            p["leader_straight"] = leaders
+            LeaderStyle.clear(p, leader_via=True, leader_from=True)
+            CardStyle.clear(p, is_pill_badge=True)
+            BadgeStyle.stamp(p, badge_far=False)
+            LeaderStyle.stamp(p, leader_straight=leaders)
             if leaders:
-                p.pop("suppress_leader_line", None)
+                CardStyle.clear(p, suppress_leader_line=True)
             else:
-                p["suppress_leader_line"] = True
+                CardStyle.stamp(p, suppress_leader_line=True)
         self._recap_cards_match_pin_colors(ordered, total_points)
         return ordered
 
@@ -2630,18 +2631,19 @@ A connected stop-by is loose as well: the walker passes every
         cannot say: a loop route's E has no badge of its own, so the last badge is a numbered stop)."""
         total = total_points if total_points is not None else 1 << 30
         for p in ordered:
-            if p.get("border_color") is not None:
+            if known(LeaderStyle.from_popup(p).border_color) is not None:
                 continue  # the caller coloured this one itself (the finale: its dot and badge already match)
             label, color, _ = self._pin_label_and_color(
                 {**p, "data": p.get("data") or {}, "index": p.get("index", -1)}, total)
             if label in ("S", "E", "×") or is_stopby_label(label):
-                p["recap_line_color"] = tuple(color)
+                BadgeStyle.stamp(p, recap_line_color=tuple(color))
             else:
-                p["pin_color"] = p["recap_line_color"]
+                BadgeStyle.stamp(p, pin_color=BadgeStyle.from_popup(p).recap_line_color)
 
     def _recap_cards(self, active_popups: List[Dict]) -> List[Dict]:
         """The recap's cards where cards stay: each one with a fixed spot, ready to draw as the walk drew it."""
-        return [self.walk_card_hud(ap, 0, 0, None, None) for ap in active_popups if ap.get("stay_box")]
+        return [self.walk_card_hud(ap, 0, 0, None, None) for ap in active_popups
+                if known(CardSpot.from_popup(ap).stay_box)]
 
     def _render_recap_frame(
         self,
@@ -2677,17 +2679,17 @@ A connected stop-by is loose as well: the walker passes every
         total_points = 1 + max((ap["index"] for ap in active_popups), default=0)
         hud_popups = []
         for ap in recap_popups:
-            if not ap.get("beside_box"):
+            if not known(CardSpot.from_popup(ap).beside_box):
                 continue
-            if ap.get("stay_box"):  # a card with a fixed spot is drawn exactly as the walk drew it
+            if known(CardSpot.from_popup(ap).stay_box):  # a card with a fixed spot is drawn exactly as the walk drew it
                 hud_popups.append(ap)
                 continue
             hud_popup = ap.copy()
-            hud_popup["hud_corner"] = None
+            CardState.stamp(hud_popup, hud_corner=None)
             # A near-pin cluster shares one leader line (see
             # _layout_recap_cards) — every member but the cluster's own
             # representative is marked "suppress_leader_line" there.
-            hud_popup["draw_leader_line"] = not ap.get("suppress_leader_line")
+            LeaderStyle.stamp(hud_popup, draw_leader_line=not CardStyle.from_popup(ap).suppress_leader_line)
             # By recap time every waypoint has "arrived", which collapses
             # _pin_label_and_color down to two flat colors (one shared by
             # every numbered stop, one by every stop-by landmark), so
@@ -2695,9 +2697,8 @@ A connected stop-by is loose as well: the walker passes every
             # of them identical. _layout_recap_cards hands out a distinct
             # palette color per card instead, which is
             # what makes an individual line followable back to its card.
-            line_color = ap.get("recap_line_color") or self.graphics.marker_color
-            hud_popup["leader_line_color"] = line_color
-            hud_popup["leader_line_width"] = self._RECAP_LEADER_WIDTH
+            line_color = known(BadgeStyle.from_popup(ap).recap_line_color) or self.graphics.marker_color
+            LeaderStyle.stamp(hud_popup, leader_line_color=line_color, leader_line_width=self._RECAP_LEADER_WIDTH)
             # Override the card's own border_color (set once, early in
             # render_overview's setup, back when no waypoint had "arrived"
             # yet — see _pin_color) with this SAME color the line uses, so
@@ -2708,8 +2709,8 @@ A connected stop-by is loose as well: the walker passes every
             # the same badge change colour as the recap opens. Its line
             # still gets the palette colour, which is what has to be
             # distinct.
-            if not ap.get("is_pill_badge"):
-                hud_popup["border_color"] = line_color
+            if not CardStyle.from_popup(ap).is_pill_badge:
+                LeaderStyle.stamp(hud_popup, border_color=line_color)
             hud_popups.append(hud_popup)
 
         # Three passes — every line, then every pin, then every card —
@@ -2884,12 +2885,12 @@ A connected stop-by is loose as well: the walker passes every
             popup = bp["popup"]
             if exclude is not None and popup is exclude:
                 continue
-            fixed = popup.get("stay_box") and not popup.get("big")
-            box = popup["stay_box"] if fixed else popup.get("beside_box")
+            spot = CardSpot.from_popup(popup)
+            big = bool(known(CardState.from_popup(popup).big))
+            box = spot.layout_box(big)
             if not box:
                 continue
-            card_w, card_h = self.graphics.beside_card_footprint(
-                popup["stay_scale"] if fixed else popup.get("card_scale", 1.0))
+            card_w, card_h = self.graphics.beside_card_footprint(spot.scale(big))
             boxes.append((box[0], box[1], box[0] + card_w, box[1] + card_h))
         return boxes
 
@@ -2910,19 +2911,19 @@ A connected stop-by is loose as well: the walker passes every
         "stay_scale", see _ov_layout_stay_cards) when it has them, with no badge styling. `big`: the Route map's
         arriving card, which keeps its own size and spot (and slides to the leg card) until it closes."""
         hud = popup.copy()
-        for phase_key in ("is_pill_badge", "suppress_leader_line", "leader_from", "leader_via"):
-            hud.pop(phase_key, None)
-        hud["hud_corner"] = None
-        hud["draw_leader_line"] = True
-        if popup.get("stay_box") and not big:
-            hud["beside_box"], hud["card_scale"] = popup["stay_box"], popup["stay_scale"]
-            hud["leg_card"] = False  # a card that stays shows its photo
-        if popup.get("named_card") and not big:
-            hud["spot_label"] = True
+        CardStyle.clear(hud, is_pill_badge=True, suppress_leader_line=True)
+        LeaderStyle.clear(hud, leader_from=True, leader_via=True)
+        CardState.stamp(hud, hud_corner=None)
+        LeaderStyle.stamp(hud, draw_leader_line=True)
+        if known(CardSpot.from_popup(popup).stay_box) and not big:
+            CardSpot.from_popup(popup).as_beside().apply(hud, force=("beside_box", "card_scale"))
+            CardState.stamp(hud, leg_card=False)  # a card that stays shows its photo
+        if known(CardStyle.from_popup(popup).named_card) and not big:
+            CardStyle.stamp(hud, spot_label=True)
         if big:
-            hud.pop("card_badge", None)
-        elif popup.get("spot_center") and getattr(self, "_spot_ctx", None):
-            reached = popup.get("spot_from", popup.get("pop_frame"))
+            CardStyle.clear(hud, card_badge=True)
+        elif known(CardState.from_popup(popup).spot_center) and getattr(self, "_spot_ctx", None):
+            reached = known(CardState.from_popup(popup).spot_from, known(PlaceTiming.from_popup(popup).pop_frame))
             if reached is None:
                 return hud
             # The walk's spotlight, the course's rule: every card gets a turn, one at a time, and is not drawn until it.
@@ -2940,7 +2941,8 @@ A connected stop-by is loose as well: the walker passes every
                 return hud
             u = spotlight.smoothstep(spotlight.phase((video.frames_written - start) / fps, 0.0, (end - start) / fps))
             if video.frames_written < end:  # never 0: it first appears already growing
-                hud = spotlight.grown_hud(self.graphics, hud, max(0.01, u), popup["spot_center"], frame_w, frame_h)
+                hud = spotlight.grown_hud(
+                    self.graphics, hud, max(0.01, u), CardState.from_popup(popup).spot_center, frame_w, frame_h)
         return hud
 
     def _composite_baked_popups(
@@ -2982,7 +2984,7 @@ A connected stop-by is loose as well: the walker passes every
         any_leader_line = False
         for i, bp in enumerate(baked_popups):
             hud_popup = hud_popups[i]
-            if hud_popup is not None and hud_popup.get("draw_leader_line"):
+            if hud_popup is not None and known(LeaderStyle.from_popup(hud_popup).draw_leader_line):
                 any_leader_line = True
                 frame = self.graphics.render_popup_box(
                     frame, hud_popup, alpha=self._popup_fade_alpha(bp), line_only=True
@@ -2995,7 +2997,7 @@ A connected stop-by is loose as well: the walker passes every
         # redraw on every other frame.
         if any_leader_line:
             for wp in active_popups or []:
-                if wp["data"].get("arrived") or wp["index"] == 0 or wp.get("standing"):
+                if wp["data"].get("arrived") or wp["index"] == 0 or known(CardState.from_popup(wp).standing):
                     self._draw_pin(frame, wp, total_points, scale=self._pin_pop_scale(
                         wp, getattr(self, "_pop_now", 0), fps or 30))
 
@@ -3006,7 +3008,7 @@ A connected stop-by is loose as well: the walker passes every
             if drawn:
                 frame = self.graphics.render_popup_box(
                     frame, hud_popup, alpha=self._popup_fade_alpha(bp),
-                    skip_line=bool(hud_popup.get("draw_leader_line")),
+                    skip_line=bool(known(LeaderStyle.from_popup(hud_popup).draw_leader_line)),
                 )
 
             # A popup's countdown only ticks while it's actually being
@@ -3022,9 +3024,12 @@ A connected stop-by is loose as well: the walker passes every
             # decrements while drawn, so a still-waiting popup can't run out).
             if bp["frames_left"] > 0:
                 survivors.append(bp)
-            elif bp["popup"].pop("big", False) and self._cards_stay():  # now it stands at its own spot
-                bp["popup"]["beside_box"] = bp["popup"]["stay_box"]
-                survivors.append(self._make_baked_popup(bp["popup"], CARD_STAYS_SECONDS, fps or 30))
+            else:
+                was_big = known(CardState.from_popup(bp["popup"]).big, False)
+                CardState.clear(bp["popup"], big=True)  # the big card closes either way
+                if was_big and self._cards_stay():  # now it stands at its own spot
+                    CardSpot.stamp(bp["popup"], beside_box=CardSpot.from_popup(bp["popup"]).stay_box)
+                    survivors.append(self._make_baked_popup(bp["popup"], CARD_STAYS_SECONDS, fps or 30))
 
         return frame, survivors
 
@@ -3035,22 +3040,24 @@ A connected stop-by is loose as well: the walker passes every
         max_flow = len(baked_popups) if self._cards_stay() else tuning.MAX_CONCURRENT_FLOW_POPUPS
         flowing = [bp for bp in baked_popups if not bp["popup"]["data"].get("freeze_frame", False)]
         # [NOTE] [Animation] Already-visible cards (beside_box set) sort first so the concurrency cap slices them off last, keeping a shown popup from being evicted mid-display.
-        flowing.sort(key=lambda b: (0 if b["popup"].get("beside_box") else 1, b["popup"].get("order", 0)))
+        flowing.sort(key=lambda b: (0 if known(CardSpot.from_popup(b["popup"]).beside_box) else 1,
+                                    b["popup"].get("order", 0)))
         flowing_visible = flowing[:max_flow]
         for bp in flowing[max_flow:]:
-            bp["popup"].pop("beside_box", None)
+            CardSpot.clear(bp["popup"], beside_box=True)
         for bp in flowing_visible:
             # A card with a fixed spot (_ov_layout_stay_cards) is never laid out again.
-            if bp["popup"].get("stay_box") and not bp["popup"].get("big"):
-                bp["popup"]["beside_box"] = bp["popup"]["stay_box"]
+            if CardSpot.from_popup(bp["popup"]).fixed(bool(known(CardState.from_popup(bp["popup"]).big))):
+                CardSpot.stamp(bp["popup"], beside_box=CardSpot.from_popup(bp["popup"]).stay_box)
         flowing_visible = [
-            bp for bp in flowing_visible if bp["popup"].get("big") or not bp["popup"].get("stay_box")]
+            bp for bp in flowing_visible
+            if not CardSpot.from_popup(bp["popup"]).fixed(bool(known(CardState.from_popup(bp["popup"]).big)))]
         if not flowing_visible:
             return
         # Room for the biggest card drawn (a "map" overview's stop card is OVERVIEW_MAP_CARD_SCALE), not the
         # default size: a spot clear of the route for a small card was covered by the big one.
         card_w, card_h = self.graphics.beside_card_footprint(
-            max(float(bp["popup"].get("card_scale", 1.0)) for bp in flowing_visible)
+            max(float(CardSpot.from_popup(bp["popup"]).card_scale) for bp in flowing_visible)
         )
         self._layout_recap_popups(
             flowing_visible, w, h, card_w=card_w, card_h=card_h, route_obstacles=route_obstacles, fps=fps
@@ -3062,12 +3069,13 @@ A connected stop-by is loose as well: the walker passes every
         """The popup as drawn this frame, or None when it has no free spot."""
         hud_popup = bp["popup"].copy()
         if hud_popup["data"].get("freeze_frame", False):
-            hud_popup.setdefault("hud_corner", "bottom_left")
-        elif hud_popup.get("beside_box"):
+            if CardState.from_popup(hud_popup).hud_corner is ABSENT:
+                CardState.stamp(hud_popup, hud_corner="bottom_left")
+        elif known(CardSpot.from_popup(hud_popup).beside_box):
             hud_popup = self.walk_card_hud(
                 bp["popup"], w, h, route_obstacles,
                 lambda popup: self._active_card_boxes(baked_popups, exclude=popup),
-                big=bool(bp["popup"].get("big")),
+                big=bool(known(CardState.from_popup(bp["popup"]).big)),
             )
         else:
             return None
@@ -3081,20 +3089,20 @@ A connected stop-by is loose as well: the walker passes every
         # it, and a line swinging into place every time the walker
         # passes a stop is the one thing on this map that should hold
         # still. Those cards simply fade in where they belong.
-        if not hud_popup.get("beside_box"):
+        if not known(CardSpot.from_popup(hud_popup).beside_box):
             return hud_popup
-        settled = bool(bp["popup"].get("stay_box")) and not bp["popup"].get("big")
-        bx, by = hud_popup["beside_box"]
+        settled = CardSpot.from_popup(bp["popup"]).fixed(bool(known(CardState.from_popup(bp["popup"]).big)))
+        bx, by = CardSpot.from_popup(hud_popup).beside_box
         if not settled:
             by = int(by + self._popup_slide_offset_y(bp))
         grow = 1.0 if settled else self._popup_enter_scale(bp)
         if grow < 0.999:
-            base = float(hud_popup.get("card_scale", 1.0))
+            base = float(CardSpot.from_popup(hud_popup).card_scale)
             full_w, full_h = self.graphics.beside_card_footprint(base)
             now_w, now_h = self.graphics.beside_card_footprint(base * grow)
             bx, by = int(bx + (full_w - now_w) / 2), int(by + (full_h - now_h) / 2)
-            hud_popup["card_scale"] = base * grow
-        hud_popup["beside_box"] = (bx, by)
+            CardSpot.stamp(hud_popup, card_scale=base * grow)
+        CardSpot.stamp(hud_popup, beside_box=(bx, by))
         return hud_popup
 
     # Bounds for the highlight's close-up: a plain fixed ~300m-across crop

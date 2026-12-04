@@ -27,6 +27,7 @@ from services.hudtheme import layout
 from services.projectfiles import gps_data_dir
 from services.vdoprocessing.route_inputs import is_stopby_label
 from services.vdoprocessing import storyboard
+from services.vdoprocessing.overview_model import BadgeStyle, CardState, CardStyle, LeaderStyle, Place, known
 
 from .helpers import logger, project_video_dir
 
@@ -107,7 +108,7 @@ def _pin_spots(engine, extent, stops, size) -> List[Tuple[float, float]]:
         x, y = G.project_latlon_to_pixel(stop["lat"], stop["lon"], extent, *size)
         pins.append({"x": float(x), "y": float(y), "index": stop.get("index", len(pins)), "data": {}})
     _layout(engine)._declutter_pins(pins)
-    return [(p["pin_x"], p["pin_y"]) for p in pins]
+    return [Place.from_popup(p).pin for p in pins]
 
 
 def _draw_stop_pins(engine, frame, extent, stops, pin_shape: str, spots=None) -> None:
@@ -197,18 +198,18 @@ def _recap_badges(engine, stops, extent, size, reserved, route_px, card_style: s
                 obstacles = np.vstack([densify(route_px), obstacles])
             engine.name_inside = named
             for popup in popups:
-                popup["leader_straight"] = True
+                LeaderStyle.stamp(popup, leader_straight=True)
                 if named:
-                    popup["named_card"] = True
-                    popup["card_badge"] = (str(popup["badge_label"]), popup["border_color"])
+                    CardStyle.stamp(popup, named_card=True,
+                                    card_badge=(str(popup["badge_label"]), LeaderStyle.from_popup(popup).border_color))
                     if popup["label"]:
-                        popup["name_w"] = engine.named_card_width(popup["label"], h)
+                        CardStyle.stamp(popup, name_w=engine.named_card_width(popup["label"], h))
             cards = layout._layout_ring_cards(
                 popups, w, h, reserved_boxes=reserved, route_obstacles=obstacles,
                 max_scale=tuning.OVERVIEW_NAMED_CARD_MAX_SCALE if named else tuning.FINALE_POPUP_CARD_SCALE,
                 route_line=densify(route_px) if named and route_px is not None else None)
             for card in cards:
-                card.pop("recap_line_color", None)  # each leader in its pin's color, as the overview's recap
+                BadgeStyle.clear(card, recap_line_color=True)  # each leader in its pin's color, as the overview's recap
             return cards
         # No leader lines, as every other recap (the badge's number and its dot's colour are the tie): with
         # them the badges were all strung along the top, their lines crossing the whole map.
@@ -227,17 +228,18 @@ def _with_badges(img: Image.Image, engine, badges, alphas, draw_pins: Optional[C
     shown = [(b, a) for b, a in zip(badges, alphas) if a > 0.01]
     for badge, alpha in shown:
         hud = badge.copy()
-        hud["hud_corner"] = None
-        hud["draw_leader_line"] = not badge.get("suppress_leader_line")
-        hud["leader_line_color"] = badge.get("recap_line_color") or badge.get("border_color")
+        CardState.stamp(hud, hud_corner=None)
+        LeaderStyle.stamp(hud, draw_leader_line=not CardStyle.from_popup(badge).suppress_leader_line,
+                          leader_line_color=(known(BadgeStyle.from_popup(badge).recap_line_color)
+                                             or known(LeaderStyle.from_popup(badge).border_color)))
         frame = engine.render_popup_box(frame, hud, alpha=alpha, line_only=True)
-    if draw_pins and any(not b.get("suppress_leader_line") for b, _ in shown):
+    if draw_pins and any(not CardStyle.from_popup(b).suppress_leader_line for b, _ in shown):
         draw_pins(frame)
     for badge, alpha in shown:
         hud = badge.copy()
-        hud["hud_corner"] = None
-        hud["draw_leader_line"] = False
-        hud["spot_label"] = bool(hud.get("named_card"))
+        CardState.stamp(hud, hud_corner=None)
+        LeaderStyle.stamp(hud, draw_leader_line=False)
+        CardStyle.stamp(hud, spot_label=bool(known(CardStyle.from_popup(hud).named_card)))
         frame = engine.render_popup_box(frame, hud, alpha=alpha, skip_line=True)
     return Image.fromarray(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
 

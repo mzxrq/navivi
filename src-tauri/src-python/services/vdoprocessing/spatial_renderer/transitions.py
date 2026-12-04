@@ -15,6 +15,7 @@ from services import tuning
 from services.mapbox_token import resolve_mapbox_token
 from services.mapfetcher.maplanguage import resolve_map_style
 from .base import logger
+from services.vdoprocessing.overview_model import CardSpot, CardState, CardStyle, LeaderStyle, known
 
 # The ending highlight's final hold stretches for leftover narration (see
 # _render_ending_highlight's remaining_audio_seconds), but never past this.
@@ -437,19 +438,20 @@ class _TransitionMixin:
         # the recap's size and the leader line would anchor on a stale spot.
         for _stale_key in ("pin_x", "pin_y", *_STALE_RECAP_POPUP_KEYS):
             highlight_popup.pop(_stale_key, None)
-        highlight_popup["hud_corner"] = None  # forces the leader-lined "beside" card style
-        highlight_popup["draw_leader_line"] = True
+        CardState.stamp(highlight_popup, hud_corner=None)  # forces the leader-lined "beside" card style
+        LeaderStyle.stamp(highlight_popup, draw_leader_line=True)
         # Short-leader placement (starts ~55px from the pin); render_popup_box's own fallback
         # is meant for corner-avoidance and can land the card far across the frame.
         self._layout_recap_popups([{"popup": highlight_popup, "frames_left": 1}], w, h)
         scale = 1.0
-        if highlight_popup.get("named_card"):  # the same card as on the walk and the recap: its size, name inside
-            scale = highlight_popup["card_scale"] = highlight_popup.get("stay_scale", 1.0)
-            highlight_popup["spot_label"] = True
+        if known(CardStyle.from_popup(highlight_popup).named_card):  # the walk's and recap's card: size, name inside
+            scale = known(CardSpot.from_popup(highlight_popup).stay_scale, 1.0)
+            CardSpot.stamp(highlight_popup, card_scale=scale)
+            CardStyle.stamp(highlight_popup, spot_label=True)
         # The photo sits on top of its pin (the free layout could hang it below).
         card_w, card_h = self.graphics.beside_card_footprint(scale)
         self._place_cards_above_pins(
-            [highlight_popup], w, h, max(card_w, highlight_popup.get("name_w", 0)), card_h)
+            [highlight_popup], w, h, max(card_w, known(CardStyle.from_popup(highlight_popup).name_w, 0)), card_h)
         return highlight_popup
 
     def _capture_ending_zoom_frames(
@@ -496,20 +498,21 @@ class _TransitionMixin:
         card = highlight_popup.copy()
         pop["frames_left"] = frames_left
         alpha = self._popup_fade_alpha(pop)
-        if card.get("beside_box"):
-            bx, by = card["beside_box"]
+        style = CardStyle.from_popup(card)
+        if known(CardSpot.from_popup(card).beside_box):
+            bx, by = CardSpot.from_popup(card).beside_box
             by += self._popup_slide_offset_y(pop)
             grow = self._popup_enter_scale(pop)
             if grow < 0.999:
-                base = card.get("card_scale", 1.0) if card.get("named_card") else 1.0
+                base = CardSpot.from_popup(card).card_scale if known(style.named_card) else 1.0
                 full_w, full_h = self.graphics.beside_card_footprint(base)
                 now_w, now_h = self.graphics.beside_card_footprint(base * grow)
-                if card.get("name_w"):
-                    full_w, now_w = max(full_w, card["name_w"]), max(now_w, int(card["name_w"] * grow))
-                    card["name_w"] = int(card["name_w"] * grow)
+                if known(style.name_w):
+                    full_w, now_w = max(full_w, style.name_w), max(now_w, int(style.name_w * grow))
+                    CardStyle.stamp(card, name_w=int(style.name_w * grow))
                 bx, by = bx + (full_w - now_w) / 2, by + (full_h - now_h) / 2
-                card["card_scale"] = base * grow
-            card["beside_box"] = (int(bx), int(by))
+                CardSpot.stamp(card, card_scale=base * grow)
+            CardSpot.stamp(card, beside_box=(int(bx), int(by)))
         frame = self.graphics.render_popup_box(frame, card, alpha=alpha, line_only=True)
         self._draw_featured_pin(frame, frame_px, frame_py, is_start)
         return self.graphics.render_popup_box(frame, card, alpha=alpha, skip_line=True)

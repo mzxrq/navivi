@@ -33,6 +33,7 @@ from .cluster_zoom import (
     crop_zoom as _crop_zoom, pin_in_view as _pin_in_view, view_key as _view_key)
 from . import spotlight
 from .popups import zoom_card_alphas
+from services.vdoprocessing.overview_model import CardSpot, CardStyle, Place, PlaceTiming, known
 
 _STORYBOARD = storyboard_of("course")  # this module renders the course storyboard
 _TIMINGS = _STORYBOARD.timings
@@ -124,6 +125,18 @@ def stop_distances(path: np.ndarray, cum: np.ndarray, places: List[Tuple[float, 
             last += int(np.flatnonzero(d <= d.min() + tol)[0])
         out.append(float(cum[last]))
     return out
+
+
+def _pin_of(ap: Dict) -> Tuple[float, float]:
+    px, py = Place.from_popup(ap).pin
+    return float(px), float(py)
+
+
+def _card_box(scene, graphics, ap: Dict) -> Optional[Tuple[float, float, float, float]]:
+    """The drawn box of a stop's card, or None when the course shows no card for it."""
+    if ap["index"] not in scene.cards:
+        return None
+    return CardSpot.from_popup(ap).footprint_box(graphics.beside_card_footprint)
 
 
 def pin_reveal_time(reached: float, said: float, route_at: float, window: float = tuning.COURSE_CUE_WINDOW_SECONDS) -> float:
@@ -368,9 +381,9 @@ def _split_popups(
     # few px of its closest pass). Estimating it from its share of the raw route first put the island loop's
     # stops (and a pier passed twice) at the wrong pass.
     for ap, dist in zip(on_route, stop_distances(path, cum, [(ap["x"], ap["y"]) for ap in on_route])):
-        ap["course_dist"] = 0.0 if ap["index"] == 0 else dist
+        PlaceTiming.stamp(ap, course_dist=0.0 if ap["index"] == 0 else dist)
     if stop_popup is not None:
-        stop_popup["course_dist"] = total
+        PlaceTiming.stamp(stop_popup, course_dist=total)
     # A return stop shows an earlier stop's number: the voice's second {n} is its cue ("4#2", see cues.py).
     visits: Dict[str, int] = {}
     for ap in on_route:
@@ -399,13 +412,13 @@ def _arrive_cue(ap: Dict, cues: Dict, any_go: bool) -> Tuple:
     passed at the second its name is said."""
     name = cues.get(ap["cue_key"])
     if not any_go:
-        return (name, ap["course_dist"])
+        return (name, PlaceTiming.from_popup(ap).course_dist)
     go = cues.get(f"go{ap['cue_key']}")
     if go is None or ap["data"].get("pause_at_waypoint") is False:  # "Pause at Location" off: passed
-        return (name, ap["course_dist"], False)
+        return (name, PlaceTiming.from_popup(ap).course_dist, False)
     if name is not None and float(name) < float(go):
-        return (float(name), ap["course_dist"], True, float(go))
-    return (float(go), ap["course_dist"])
+        return (float(name), PlaceTiming.from_popup(ap).course_dist, True, float(go))
+    return (float(go), PlaceTiming.from_popup(ap).course_dist)
 
 
 def _course_timing(
@@ -421,7 +434,8 @@ def _course_timing(
         total, route_at, cues.get("end"), max(1, len(numbered) + 1),
     )
     said_totals, said_goal = cues.get("distance"), cues.get("end")
-    last_stop = max((ap["course_dist"] for ap in numbered if ap["course_dist"] < total - 1.0), default=0.0)
+    dists = [PlaceTiming.from_popup(ap).course_dist for ap in numbered]
+    last_stop = max((d for d in dists if d < total - 1.0), default=0.0)
     if (sub_seconds <= 0 and last_stop > 0 and said_totals is not None and said_goal is not None
             and route_at + 1.0 < said_totals < said_goal - 1.0):
         anchors = hold_for_goal(anchors, last_stop, float(said_totals), float(said_goal), total)
@@ -498,12 +512,13 @@ def _set_reveal_times(
 ) -> None:
     """Stamps `course_at` on every stop (and `pop_frame` on the stop-bys and closed places)."""
     for ap in on_route:
-        ap["course_at"] = timing.route_at if ap["index"] == 0 else _reveal_time(timing.anchors, ap["course_dist"])
+        PlaceTiming.stamp(ap, course_at=timing.route_at if ap["index"] == 0
+                          else _reveal_time(timing.anchors, PlaceTiming.from_popup(ap).course_dist))
         # A pin and its card appear when the voice names the stop: never before, and
         # at most COURSE_CUE_WINDOW_SECONDS after, wherever the trace is by then.
         said = cues.get(ap.get("cue_key"))
         if said is not None and ap["index"] != 0 and ap is not stop_popup:
-            ap["course_at"] = pin_reveal_time(ap["course_at"], said, timing.route_at)
+            PlaceTiming.stamp(ap, course_at=pin_reveal_time(PlaceTiming.from_popup(ap).course_at, said, timing.route_at))
     # Each kind's pins come one at a time across their own sentence (to the next kind's cue, or the end),
     # so the still map after the trace keeps moving with the voice instead of popping all at once.
     spans = ((timing.stopbys, timing.extras_at, timing.closed_at), (timing.closed, timing.closed_at, None))
@@ -513,8 +528,8 @@ def _set_reveal_times(
         step = min(tuning.COURSE_STOPBY_MAX_STEP_SECONDS,
                    max(tuning.COURSE_STOPBY_STAGGER_SECONDS, room * 0.8 / max(1, len(group))))
         for k, ap in enumerate(group):
-            ap["course_at"] = start + k * step
-            ap["pop_frame"] = int(round(ap["course_at"] * fps))
+            at = start + k * step
+            PlaceTiming.stamp(ap, course_at=at, pop_frame=int(round(at * fps)))
 
 
 def _log_timing(timing: _Timing, cards: int) -> None:
@@ -584,7 +599,7 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         gl = bounding_box is not None and bool(resolve_mapbox_token((self._get_job_config() or {}).get("settings")))
         self._course_zooms = dense_zooms(
             # where each stop really is, not where _declutter_pins nudged its pin
-            [(ap["course_dist"], ap["x"], ap["y"]) for ap in on_route if id(ap) not in returns],
+            [(PlaceTiming.from_popup(ap).course_dist, ap["x"], ap["y"]) for ap in on_route if id(ap) not in returns],
             path, cum, timing.anchors, w, h, pin_width(self.graphics),
             tuning.COURSE_DENSE_ZOOM_MAX_GL if gl else tuning.COURSE_DENSE_ZOOM_MAX
         ) if _STORYBOARD.cluster_zoom else []
@@ -658,7 +673,8 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         raw_cum = np.concatenate([[0.0], np.cumsum(raw)])
         raw_total = float(raw_cum[-1]) or 1.0
         knots = sorted({(0.0, 0.0), (total, 1.0)} | {
-            (ap["course_dist"], float(raw_cum[min(ap["index"], len(raw_cum) - 1)]) / raw_total) for ap in on_route
+            (PlaceTiming.from_popup(ap).course_dist, float(raw_cum[min(ap["index"], len(raw_cum) - 1)]) / raw_total)
+            for ap in on_route
         })
         xs, fs = [k[0] for k in knots], np.maximum.accumulate([k[1] for k in knots])
         return [self._mode_at_fraction(mode_breakpoints, float(np.interp(c, xs, fs))) for c in cum]
@@ -725,9 +741,10 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         leg_stops: List[Tuple[float, str, str]] = []
         for ap in on_route:
             name = str(ap.get("label") or "").strip()
-            if name and (not leg_stops or ap["course_dist"] > leg_stops[-1][0]):
+            course_dist = PlaceTiming.from_popup(ap).course_dist
+            if name and (not leg_stops or course_dist > leg_stops[-1][0]):
                 glyph, _, _ = self._pin_label_and_color(ap, total_points)
-                leg_stops.append((float(ap["course_dist"]), str(glyph or ""), name))
+                leg_stops.append((float(course_dist), str(glyph or ""), name))
         return leg_stops
 
     def _course_rail_marks(
@@ -741,7 +758,7 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
                 color = tuning.RAIL_END_COLOR
             # _pin_color returns None for a stop not yet reached, meaning "the default".
             rail_marks.append((
-                float(ap["course_dist"]) / max(1e-6, total_smooth_dist),
+                float(PlaceTiming.from_popup(ap).course_dist) / max(1e-6, total_smooth_dist),
                 str(glyph if glyph is not None else ""),
                 tuple(color or self.graphics.marker_color)[:3],
             ))
@@ -771,12 +788,12 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         if self._is_loop_route and stop_popup is not None:
             card_popups = [ap for ap in card_popups if ap is not stop_popup]
         carded = {id(ap) for ap in card_popups}
-        bare = [(ap.get("pin_x", ap["x"]), ap.get("pin_y", ap["y"]))
-                for ap in on_route + extras if id(ap) not in carded]
+        bare = [Place.from_popup(ap).pin for ap in on_route + extras if id(ap) not in carded]
         laid_out = self._layout_ring_cards(card_popups, w, h, reserved_boxes=reserved,
                                            route_obstacles=route_obstacle_arr, others=bare, route_line=route_line)
         for ap in laid_out:
-            ap.update(stay_box=ap["beside_box"], stay_scale=ap["card_scale"])
+            laid = CardSpot.from_popup(ap)
+            CardSpot.stamp(ap, stay_box=laid.beside_box, stay_scale=laid.card_scale)
         return laid_out, {ap["index"]: ap for ap in laid_out}
 
     def _course_extra_labels(
@@ -793,11 +810,11 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         taken = [
             (bx, by, bx + cw, by + ch)
             for ap in laid_out
-            for (bx, by), (cw, ch) in [(ap["stay_box"], self.graphics.beside_card_footprint(ap["stay_scale"]))]
+            for (bx, by), (cw, ch) in [(CardSpot.from_popup(ap).stay_box,
+                                        self.graphics.beside_card_footprint(CardSpot.from_popup(ap).stay_scale))]
         ] + [
-            (ap.get("pin_x", ap["x"]) - r, ap.get("pin_y", ap["y"]) - r,
-             ap.get("pin_x", ap["x"]) + r, ap.get("pin_y", ap["y"]) + r)
-            for ap in on_route + extras
+            (px - r, py - r, px + r, py + r)
+            for px, py in (Place.from_popup(ap).pin for ap in on_route + extras)
         ]
         label_at = {}
         gap = r + _LABEL_GAP_PX
@@ -806,7 +823,8 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
             if sprite is None:
                 continue
             sh, sw = sprite.shape[:2]
-            px, py = int(ap.get("pin_x", ap["x"])), int(ap.get("pin_y", ap["y"]))
+            pin_x, pin_y = Place.from_popup(ap).pin
+            px, py = int(pin_x), int(pin_y)
             sides = [(px + gap, py - sh // 2), (px - gap - sw, py - sh // 2),
                      (px - sw // 2, py - gap - sh), (px - sw // 2, py + gap)]
             free = [
@@ -831,10 +849,10 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         From `extras_at` the walked stops' cards fade back to _BADGE_DIM."""
         pop = tuning.COURSE_CARD_POP_SECONDS
         stays = self._cards_stay()
-        times = sorted(ap["course_at"] for ap in scene.laid_out)
+        times = sorted(PlaceTiming.from_popup(ap).course_at for ap in scene.laid_out)
         shown, anim = [], []
         for ap in scene.laid_out:
-            at = since = ap["course_at"]
+            at = since = PlaceTiming.from_popup(ap).course_at
             left = math.inf  # seconds before it closes
             if not stays and at < back_at:
                 if t >= back_at:
@@ -861,13 +879,13 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         shown = tuple(i for i in shown if i not in waiting)
         anim = tuple(a for a in anim if a[0] not in waiting)
         bumps = tuple(
-            (ap["index"], round((t - ap["course_at"]) / pop, 2))
-            for ap in scene.on_route if 0 <= t - ap["course_at"] < pop
+            (ap["index"], round((t - PlaceTiming.from_popup(ap).course_at) / pop, 2))
+            for ap in scene.on_route if 0 <= t - PlaceTiming.from_popup(ap).course_at < pop
         )
-        arrived = tuple(ap["index"] for ap in scene.on_route if t >= ap["course_at"])
+        arrived = tuple(ap["index"] for ap in scene.on_route if t >= PlaceTiming.from_popup(ap).course_at)
         extra_on = tuple(
             (ap["index"], round(self._pin_pop_scale(ap, int(round(t * scene.fps)), scene.fps), 2))
-            for ap in scene.extras if t >= ap["course_at"]
+            for ap in scene.extras if t >= PlaceTiming.from_popup(ap).course_at
         )
         dim = 1.0 if extras_at is None or t < extras_at else round(
             1.0 - (1.0 - _BADGE_DIM) * _smoothstep((t - extras_at) / _NOTICE_FADE_SECONDS), 2)
@@ -889,7 +907,7 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         for hud in huds:  # the pin's number on its card: a card too small to carry its name still matches its pin
             label = self._pin_label_and_color(hud, scene.total_points)
             if str(label[0]) not in ("・", ""):
-                hud["card_badge"] = (str(label[0]), tuple(label[1] or self.graphics.marker_color)[:3])
+                CardStyle.stamp(hud, card_badge=(str(label[0]), tuple(label[1] or self.graphics.marker_color)[:3]))
         if parts != "rest":
             for hud in huds:
                 if spot is not None and spot[1] > 0 and hud["index"] == spot[0]:
@@ -926,13 +944,13 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         cache = _SPOT_SCHEDULES
         if id(scene) not in cache:
             free, out = -math.inf, []
-            cards = sorted(scene.laid_out, key=lambda a: a["course_at"])
+            cards = sorted(scene.laid_out, key=lambda a: PlaceTiming.from_popup(a).course_at)
             for n, ap in enumerate(cards):
-                start = max(ap["course_at"], free)
-                room = cards[n + 1]["course_at"] - start if n + 1 < len(cards) else math.inf
+                start = max(PlaceTiming.from_popup(ap).course_at, free)
+                room = PlaceTiming.from_popup(cards[n + 1]).course_at - start if n + 1 < len(cards) else math.inf
                 free = start + min(tuning.SPOTLIGHT_SECONDS, max(tuning.SPOTLIGHT_MIN_SECONDS, room))
                 out.append((ap["index"], start, free))
-            late = [start - ap["course_at"] for ap, (_, start, _) in zip(cards, out)]
+            late = [start - PlaceTiming.from_popup(ap).course_at for ap, (_, start, _) in zip(cards, out)]
             logger.info("Spotlights: %d, at most %.1f s behind their cue, the last done at %.1f s.",
                         len(out), max(late, default=0.0), free if out else 0.0)
             cache.clear()  # one scene is rendered at a time
@@ -953,12 +971,13 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
                     self._spot_integral = held
                 integral = held[1]
             r = self.graphics.marker_radius
-            pins = [(a.get("pin_x", a["x"]) - r, a.get("pin_y", a["y"]) - 2.5 * r,
-                     a.get("pin_x", a["x"]) + r, a.get("pin_y", a["y"]) + r) for a in scene.on_route + scene.extras]
+            pins = [(px - r, py - 2.5 * r, px + r, py + r)
+                    for px, py in (Place.from_popup(a).pin for a in scene.on_route + scene.extras)]
             others = []
             for i, c in scene.cards.items():
-                if i != hud["index"] and c.get("stay_box"):
-                    (bx, by), (cw, ch) = c["stay_box"], self.graphics.beside_card_footprint(c["stay_scale"])
+                spot = CardSpot.from_popup(c)
+                if i != hud["index"] and known(spot.stay_box):
+                    (bx, by), (cw, ch) = spot.stay_box, self.graphics.beside_card_footprint(spot.stay_scale)
                     others.append((bx, by, bx + cw, by + ch))
             bx, by, tw, th = self.graphics.popup_card_geometry(hud, w, h)
             cache[key] = spotlight.pick_center(
@@ -1016,7 +1035,7 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         gets back to it, and from the permit warning to the end, again and again, the places it is about."""
         starts = [ap for ap in scene.on_route if ap["index"] == 0]
         goal_at = max(timing.stats_at, timing.trace_end)
-        rings = [(goal_at, ap) for ap in starts] + [(ap["course_at"], ap) for ap in scene.extras]
+        rings = [(goal_at, ap) for ap in starts] + [(PlaceTiming.from_popup(ap).course_at, ap) for ap in scene.extras]
         # The goal keeps ringing while the map stands still, from when it is reached until the stop-bys come.
         t = goal_at + tuning.COURSE_GOAL_RIPPLE_STEP_SECONDS
         while timing.extras_at is not None and t + _RIPPLE_SECONDS <= timing.extras_at:
@@ -1031,14 +1050,14 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
                 t += _RIPPLE_SECONDS
         if timing.permit_at is not None:
             permit = [ap for ap in timing.stopbys if ap["data"].get("permit_note")]
-            t = max([timing.permit_at] + [ap["course_at"] + _RIPPLE_SECONDS for ap in permit])
+            t = max([timing.permit_at] + [PlaceTiming.from_popup(ap).course_at + _RIPPLE_SECONDS for ap in permit])
             while t + _RIPPLE_SECONDS <= timing.end_at:
                 rings += [(t, ap) for ap in permit]
                 t += tuning.COURSE_PERMIT_RIPPLE_STEP_SECONDS
         out = []
         for at, ap in rings:
             _, color, _ = self._pin_label_and_color(ap, scene.total_points)
-            out.append((float(at), int(ap.get("pin_x", ap["x"])), int(ap.get("pin_y", ap["y"])),
+            out.append((float(at), int(Place.from_popup(ap).pin[0]), int(Place.from_popup(ap).pin[1]),
                         tuple(color or self.graphics.marker_color)[:3]))
         return out
 
@@ -1049,20 +1068,11 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         if timing.permit_at is None:
             return None
 
-        def pin(ap: Dict) -> Tuple[float, float]:
-            return float(ap.get("pin_x", ap["x"])), float(ap.get("pin_y", ap["y"]))
-
-        def card_box(ap: Dict) -> Optional[Tuple[float, float, float, float]]:
-            if ap["index"] not in scene.cards:
-                return None
-            (x, y), (cw, ch) = ap["stay_box"], self.graphics.beside_card_footprint(ap["stay_scale"])
-            return x, y, x + cw, y + ch
-
-        places = [(pin(ap), ap["data"]["permit_note"], card_box(ap))
+        places = [(_pin_of(ap), ap["data"]["permit_note"], _card_box(scene, self.graphics, ap))
                   for ap in timing.stopbys if ap["data"].get("permit_note")]
         r = self.graphics.marker_radius
-        cards = [box for ap in timing.stopbys + timing.closed if (box := card_box(ap))]
-        pins = [(x - r, y - 2.5 * r, x + r, y + r) for x, y in map(pin, scene.on_route + scene.extras)]
+        cards = [box for ap in timing.stopbys + timing.closed if (box := _card_box(scene, self.graphics, ap))]
+        pins = [(x - r, y - 2.5 * r, x + r, y + r) for x, y in map(_pin_of, scene.on_route + scene.extras)]
         route = [(x - 6, y - 6, x + 6, y + 6) for x, y in path[::2]]  # the banner keeps off the line where it can
         return PermitCallout(
             self.graphics, places, list(reserved) + cards + pins, w, h, timing.permit_at, route)
@@ -1072,20 +1082,11 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
     ) -> Optional[NoticeCallouts]:
         """The stop-by and closed-place callouts, or None when the video has neither. Their banners are added to the
         boxes the spotlight keeps off."""
-        def pin(ap: Dict) -> Tuple[float, float]:
-            return float(ap.get("pin_x", ap["x"])), float(ap.get("pin_y", ap["y"]))
-
-        def card_box(ap: Dict) -> Optional[Tuple[float, float, float, float]]:
-            if ap["index"] not in scene.cards:
-                return None
-            (x, y), (cw, ch) = ap["stay_box"], self.graphics.beside_card_footprint(ap["stay_scale"])
-            return x, y, x + cw, y + ch
-
         # A notice waits for the first of its own places to show its card (its big red x; the pin dot alone is easy to
         # miss): up any earlier, the closed one read as being about the stop-bys appearing just then.
         turns = {index: start for index, start, _ in self._spot_schedule(scene)}
-        kinds = [(kind, max(at, min(turns.get(ap["index"], ap["course_at"]) for ap in group)),
-                  [(ap["index"], pin(ap), card_box(ap)) for ap in group]) for kind, at, group in (
+        kinds = [(kind, max(at, min(turns.get(ap["index"], PlaceTiming.from_popup(ap).course_at) for ap in group)),
+                  [(ap["index"], _pin_of(ap), _card_box(scene, self.graphics, ap)) for ap in group]) for kind, at, group in (
             ("stopby", timing.extras_at, timing.stopbys), ("closed", timing.closed_at, timing.closed))
             if at is not None and group]
         if not kinds:
@@ -1097,7 +1098,7 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         avoid = list(panels.reserved)
         avoid += [(box[0] - out, box[1] - out, box[2], box[3])
                   for _, _, places in kinds for _, _, box in places if box is not None]
-        avoid += [(x - r, y - 2.5 * r, x + r, y + r) for x, y in map(pin, scene.on_route + scene.extras)]
+        avoid += [(x - r, y - 2.5 * r, x + r, y + r) for x, y in map(_pin_of, scene.on_route + scene.extras)]
         route = [(x - 6, y - 6, x + 6, y + 6) for x, y in path[::2]]
         themed = panels.themed
         callouts = NoticeCallouts(
@@ -1134,10 +1135,11 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         key = (card["index"], hold)
         if key not in cache:
             end = zoom[1] + tuning.COURSE_DENSE_EASE_SECONDS if zoom else t
-            group = [c for c in scene.cards.values() if c["course_at"] <= end and _pin_in_view(c, hold, w, h)]
+            group = [c for c in scene.cards.values()
+                     if PlaceTiming.from_popup(c).course_at <= end and _pin_in_view(c, hold, w, h)]
             if not any(c is card for c in group):
                 group.append(card)
-            order = sorted(range(len(group)), key=lambda i: group[i]["course_at"])
+            order = sorted(range(len(group)), key=lambda i: PlaceTiming.from_popup(group[i]).course_at)
             spots = self._place_zoom_cards(
                 group, order, scene.on_route, hold, getattr(self, "_course_route_px", None), reserved, w, h)
             cache.update({(index, hold): spot for index, spot in spots.items()})
@@ -1164,7 +1166,7 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         cards = []  # (hud, alpha) per card to draw
         for index in shown:
             card = scene.cards[index]
-            box, fade = card["stay_box"], at_spot
+            box, fade = CardSpot.from_popup(card).stay_box, at_spot
             if by_pin > 0:
                 if not _pin_in_view(card, tuple(zoom[2:]), w, h):
                     continue
