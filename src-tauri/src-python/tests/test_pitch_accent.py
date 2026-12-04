@@ -28,14 +28,16 @@ def test_the_pattern_is_read_off_the_pitch():
     assert pa.score(pitches, "HLLL") == 0.0  # a wrong rise fails the word
 
 
-def test_a_take_scores_by_its_worst_word():
+def test_a_take_scores_by_its_worst_word(monkeypatch):
     import io
+    import sys
 
-    import soundfile as sf
+    from scipy.io import wavfile
 
+    monkeypatch.setitem(sys.modules, "soundfile", None)  # the app's Python does not have it
     samples, rate = _voice([180, 240, 240, 235, 250, 180, 180, 180])
     buf = io.BytesIO()
-    sf.write(buf, samples, rate, format="WAV")
+    wavfile.write(buf, rate, (samples / np.abs(samples).max() * 32000).astype(np.int16))  # 16-bit, as the voices send
     pa.remember("カツラキ", "lhhh")
     pa.remember("カツラ", "LH")  # wrong length: ignored
     words = pa.wanted("ここはカツラキ。")
