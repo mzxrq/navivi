@@ -320,6 +320,263 @@ def _pin_stop_number(pin: Optional[Dict], total_stops: Optional[int]) -> Optiona
         return None
 
 
+def _leg_layers(
+    segment_colors, themed, output_size, df_raw, landmarks, dest_label, line_thickness, walker_color,
+    upcoming_color, context_path, route_chain, start_pin, dest_pin, prior_trail, prior_pin, prior_label,
+    prior_line, route_preview_path, locked_lon, locked_lat, label_mpp, label_avoid,
+):
+    """The map's layers under the walker: route, pins, landmarks and name pills."""
+    # This leg's own grey guide line -- from this leg's start waypoint to
+    # its destination only. Neighboring legs' routes are deliberately never
+    # drawn here (they used to be, as static blue/green "context" lines,
+    # but on an out-and-back route they frequently retrace the same street
+    # as this leg and just painted over/confused this leg's own guide line
+    # with an irrelevant one) -- each leg's clip shows only its own path.
+    base_layers = [
+        # A sub course leg: the main course [lon, lat] faint underneath, for where it branches off.
+        *([pdk.Layer(
+            "GeoJsonLayer", id="main-course",
+            data=_route_linestring_feature(context_path, line_color=list(tuning.SUB_COURSE_MAIN_LINE_COLOR)),
+            stroked=True, filled=False, get_line_color="properties.line_color",
+            line_width_scale=1, line_width_min_pixels=max(2, line_thickness // 2),
+        )] if context_path and len(context_path) > 1 else []),
+        pdk.Layer(
+            "GeoJsonLayer", id="route-preview",
+            data=(
+                _route_gradient_feature(route_preview_path, [c[:3] + [upcoming_color[3] if len(upcoming_color) > 3 else 200] for c in segment_colors])
+                if segment_colors else _route_linestring_feature(route_preview_path, line_color=upcoming_color)
+            ),
+            stroked=True, filled=False, get_line_color="properties.line_color",
+            # Exactly the walked trail's own thickness (see _record_leg's
+            # 'walker-trail' layer) -- the guide line is the SAME road, just
+            # not yet travelled, so a thinner stroke made the trail look like
+            # it was widening as it advanced rather than filling the line in.
+            line_width_scale=1, line_width_min_pixels=line_thickness,
+        ),
+    ]
+    if prior_line and prior_trail and len(prior_trail) >= 2:
+        # The leg walked just before: the walk carries on from it, and it fades away while the camera moves into
+        # this leg (_prior_trail_opacity).
+        base_layers.insert(0, pdk.Layer(
+            "GeoJsonLayer", id="prior-trail",
+            data=_route_linestring_feature([[p[1], p[0]] for p in prior_trail], line_color=walker_color),
+            stroked=True, filled=False, get_line_color="properties.line_color",
+            line_width_scale=1, line_width_min_pixels=line_thickness,
+        ))
+    route_pts = label_avoid  # place-name pills sit where they hide the least of it
+    # One space for every pill on this leg, so a name lands on neither another name nor a marker. The markers go
+    # in first (the pins below are added to the deck later, but the pills are placed against all of them).
+    label_space = LabelSpace(locked_lat, locked_lon, label_mpp) if label_mpp else None
+    if label_space:
+        pin_w = 60 * _TEARDROP_PIN_W / _TEARDROP_PIN_H
+        label_space.pin(df_raw.iloc[0]["lat"], df_raw.iloc[0]["lon"], pin_w, 60, anchor_bottom=True)
+        if dest_pin is not False:
+            label_space.pin(df_raw.iloc[-1]["lat"], df_raw.iloc[-1]["lon"], pin_w, 60, anchor_bottom=True)
+        for lm in landmarks or []:
+            label_space.pin(lm["lat"], lm["lon"], 14, 14)  # the landmark dot (radius 7, centred on the point)
+        # The HUD's own corners, in the same centre-relative px: the top pill row, the compass under it and the
+        # summary card. A name placed there was hidden behind (or peeked out between) the HUD pills.
+        hw, hh = output_size[0] / 2, output_size[1] / 2
+        corners = ((-hw, -hh, hw, -hh + 100), (hw - 140, -hh, hw, -hh + 270), (hw - 760, hh - 200, hw, hh))
+        if themed:
+            corners = [(x0 - hw, y0 - hh, x1 - hw, y1 - hh) for x0, y0, x1, y1 in themed.room(output_size)]
+        for box in corners:
+            label_space.add(box)
+        # Slabs just outside the frame: a spot that leaves it counts as taken, so a pill beside an edge stop moves
+        # to another side (it still wins if every spot is out, rather than vanishing).
+        big = 4000
+        for box in ((-hw - big, -hh - big, -hw, hh + big), (hw, -hh - big, hw + big, hh + big),
+                    (-hw - big, -hh - big, hw + big, -hh), (-hw - big, hh, hw + big, hh + big)):
+            label_space.add(box, gap=0)
+    base_layers.extend(_landmark_layers(landmarks or [], id_prefix="leg-landmark", white_dot=True, avoid=route_pts,
+                                        mpp=label_mpp, space=label_space))
+    # The start pin is static (this leg's starting point never moves) so it
+    # goes straight into base_layers and is visible for the whole clip, same
+    # as the destination pin below.
+    start_lat, start_lon = df_raw.iloc[0]["lat"], df_raw.iloc[0]["lon"]
+    if prior_trail and prior_pin:  # the leg before's start pin, fading with its line; under this leg's own pins
+        base_layers.append(
+            pdk.Layer(
+                "IconLayer", id="prior-trail-pin",
+                data=[{
+                    "lon": prior_trail[0][1], "lat": prior_trail[0][0],
+                    "icon": {
+                        "url": _leg_pin_url(prior_pin, _START_PIN_URL), "width": _TEARDROP_PIN_W,
+                        "height": _TEARDROP_PIN_H, "anchorY": _TEARDROP_PIN_H,
+                    },
+                }],
+                get_icon="icon", get_position="[lon, lat]",
+                get_size=60, size_units="'pixels'", size_scale=1, pickable=False,
+            )
+        )
+    base_layers.append(
+        pdk.Layer(
+            "IconLayer", id="leg-start-pin",
+            data=[{
+                "lon": start_lon, "lat": start_lat,
+                "icon": {
+                    "url": _leg_pin_url(start_pin, _START_PIN_URL), "width": _TEARDROP_PIN_W,
+                    "height": _TEARDROP_PIN_H, "anchorY": _TEARDROP_PIN_H,
+                },
+            }],
+            get_icon="icon", get_position="[lon, lat]",
+            get_size=60, size_units="'pixels'", size_scale=1, pickable=False,
+        )
+    )
+    # The departure's own place name, in the same pill every other label
+    # uses. route_chain is this leg's places in travel order, so its FIRST
+    # entry is the waypoint this pin marks (the chain is omitted on a leg
+    # that has no names at all, in which case the pin just goes unlabelled).
+    start_label = (route_chain[0] if route_chain else "") or ""
+    start_names = _label_pill_layer(
+        [{"lon": start_lon, "lat": start_lat, "text": start_label}],
+        "leg-start-label",
+        size_px=34,
+        pixel_offset_y=8, avoid=route_pts, clear_above=64, clear_side=26, mpp=label_mpp, space=label_space,
+    )
+    base_layers.extend(start_names)
+    # Destination pin + name pill, shown for the whole leg (stop-by-cut
+    # pieces included) so the viewer sees where the route is headed.
+    dest_lat, dest_lon = df_raw.iloc[-1]["lat"], df_raw.iloc[-1]["lon"]
+    if dest_pin is not False:  # False = a return stop: name pill only
+        base_layers.append(
+            pdk.Layer(
+                "IconLayer", id="leg-dest-pin",
+                data=[{
+                    "lon": dest_lon, "lat": dest_lat,
+                    "icon": {
+                        "url": _leg_pin_url(dest_pin, _DEST_PIN_URL), "width": _TEARDROP_PIN_W,
+                        "height": _TEARDROP_PIN_H, "anchorY": _TEARDROP_PIN_H,
+                    },
+                }],
+                get_icon="icon", get_position="[lon, lat]",
+                get_size=60, size_units="'pixels'", size_scale=1, pickable=False,
+            )
+        )
+    dest_names = _label_pill_layer(
+        [{"lon": dest_lon, "lat": dest_lat, "text": dest_label or ""}],
+        "leg-dest-label",
+        size_px=34,
+        pixel_offset_y=8, avoid=route_pts, clear_above=64, clear_side=26, mpp=label_mpp, space=label_space,
+    )
+    base_layers.extend(dest_names)
+    if prior_trail and prior_label:  # placed last, so it never moves this leg's own names
+        base_layers.extend(
+            _label_pill_layer(
+                [{"lon": prior_trail[0][1], "lat": prior_trail[0][0], "text": prior_label}],
+                "prior-trail-label",
+                size_px=34,
+                pixel_offset_y=8, avoid=route_pts, clear_above=64, clear_side=26, mpp=label_mpp, space=label_space,
+            )
+        )
+    return base_layers, dest_lat, dest_lon, dest_names, start_names
+
+
+def _leg_framing(
+    themed, output_size, bottom_reserve_px, df_raw, landmarks, prior_trail, follow_pitch, opening_view,
+):
+    """The camera locked on the whole leg, and the route it has to keep clear."""
+    route_preview_path = df_raw[["lon", "lat"]].values.tolist()
+    segment_colors = (
+        quantize(leg_segment_colors(df_raw[["lat", "lon"]].values.tolist(), df_raw["ele"].tolist()) or [])
+        if "ele" in df_raw.columns else []
+    ) or None
+    # The whole-leg "locked" camera: fits the leg's entire path in frame
+    # (not a close street-level follow) and, once the intro's zoom-in
+    # finishes, stays fixed there for the rest of the leg's walking
+    # animation -- see _record_leg's main loop, which no longer re-centers
+    # on the walker every frame the way the old chase-cam did. Capped at
+    # follow_zoom so a very short/tight leg's fit-zoom can't exceed the
+    # level the rest of this module treats as "close" street level.
+    # The whole-leg "locked" camera: fits the leg's entire path in frame.
+    # SPECIAL CASE: if the leg is interrupted by a connected stop-by photo pause,
+    # compute the bounding box only up to that first stop-by so the camera
+    # tightly frames the segment actually being walked in this clip, instead
+    # of zooming out to fit the entire multi-segment route at once.
+    fit_end = len(df_raw)
+    for lm in (landmarks or []):
+        if lm.get("pops_after") is not None:
+            continue  # popped up at a stop, not walked to: the frame still shows the walk ahead
+        if lm.get("connect_to_route") and lm.get("popup_image") and lm.get("lat") is not None and lm.get("lon") is not None:
+            sq_dist = (df_raw["lat"] - lm["lat"]) ** 2 + (df_raw["lon"] - lm["lon"]) ** 2
+            closest_idx = int(sq_dist.idxmin())
+            # Use only a minimal +2 buffer. The previous +10 included points
+            # much further down the route, which skewed the bounding box center
+            # and pushed the visible portion off-center.
+            fit_end = closest_idx + 2
+            break
+
+    fit_lons, fit_lats = _framed_points(df_raw, 0, fit_end, landmarks)
+    fit_span_km = haversine_km(min(fit_lons), min(fit_lats), max(fit_lons), max(fit_lats))
+    leg_padding = tuning.LEG_FRAME_PADDING_MAX_SPAN
+    for max_span, padding in tuning.LEG_FRAME_PADDING_BY_SPAN_KM:
+        if fit_span_km <= max_span:
+            leg_padding = padding
+            break
+    top_px, bottom_px = _leg_bands(themed, output_size, bottom_reserve_px)
+    locked_lon, locked_lat, locked_zoom = _fit_view_for_path(
+        fit_lons, fit_lats, output_size,
+        padding_frac=leg_padding, pitch=follow_pitch,
+        bottom_margin_px=bottom_px,
+        top_margin_px=top_px,
+    )
+    # Capped so a very short leg doesn't zoom to an abstract block-level crop.
+    locked_zoom = min(locked_zoom, tuning.LEG_FRAME_MAX_ZOOM)
+    if prior_trail and opening_view:
+        # The walk goes on from the leg before: keep its zoom where that still suits this leg, so the camera only slides.
+        locked_zoom = _joined_zoom(locked_zoom, float(opening_view["zoom"]))
+    # A frame of the walk up to a stop-by, or one keeping the last leg's zoom, can press the destination's pin
+    # against the edge.
+    locked_lon, locked_lat, locked_zoom = _view_keeping_pin(
+        (locked_lon, locked_lat, locked_zoom), fit_lons, fit_lats,
+        (df_raw["lon"].iloc[-1], df_raw["lat"].iloc[-1]), output_size, pitch=follow_pitch,
+        padding_frac=leg_padding, bottom_margin_px=bottom_px, top_margin_px=top_px,
+    )
+
+    # The real map scale in this framing (deck.gl: 512 px tiles), so name tags are placed off the line as drawn.
+    label_mpp = 40075016.686 * math.cos(math.radians(locked_lat)) / (512 * 2 ** locked_zoom)
+    label_avoid = list(zip(df_raw["lat"], df_raw["lon"])) + [(p[0], p[1]) for p in prior_trail or []]
+    return label_avoid, label_mpp, locked_lat, locked_lon, locked_zoom, route_preview_path, segment_colors
+
+
+def _walk_timing(
+    df_raw, leg_dist_km, landmarks, start_cue_seconds, at_cues, fps, dest_label, travel_speed_kmh,
+    target_duration_seconds, piece_start_cues, pace_cues, arrival_slow_seconds, total_leg_km,
+):
+    """How long the leg takes on screen and where the walker is on every frame."""
+    segment_plan = _segment_plan(df_raw, leg_dist_km, landmarks, target_duration_seconds)
+    leg_duration = (
+        max(1.0, float(target_duration_seconds)) if target_duration_seconds is not None
+        else max(3.0, (total_leg_km / travel_speed_kmh) * 3600.0)
+    )
+    wait_spots, stands = [], []
+    starts = piece_start_cues or start_cue_seconds
+    if target_duration_seconds is not None:
+        waited_plan, wait_spots, held = _wait_view_plan(df_raw, leg_dist_km, segment_plan or [(len(df_raw) - 1, leg_duration)], landmarks, starts)
+        if wait_spots:
+            segment_plan, leg_duration = waited_plan, leg_duration - held
+            if pace_cues:
+                logger.info("Leg %s has {view wait}: its {slow}/{fast}/{stop} cues are not used.", dest_label)
+        elif pace_cues and pace_cues.get("spans"):
+            segment_plan, stands, held = _paced_plan(
+                leg_dist_km, segment_plan or [(len(df_raw) - 1, leg_duration)], pace_cues["spans"], starts,
+                pace_cues.get("slow", tuning.PACE_SLOW_FACTOR), pace_cues.get("fast", tuning.PACE_FAST_FACTOR),
+            )
+            leg_duration -= held
+        if at_cues:  # {at N}: composes with either branch above, or neither
+            segment_plan = _at_points_plan(
+                df_raw, leg_dist_km, segment_plan or [(len(df_raw) - 1, leg_duration)], at_cues, starts, stands,
+            )
+    total_frames = max(10, int(leg_duration * fps))
+
+    smooth_df = interpolate_route_data(
+        df_raw, leg_duration, total_frames, total_leg_km, leg_dist_km, segment_plan=segment_plan,
+        arrival_slow_seconds=arrival_slow_seconds,
+    )
+    smooth_df = _insert_stands(smooth_df, stands, fps)
+    return smooth_df, total_frames, wait_spots
+
+
 def render_residential_leg_pydeck(
     leg_latlon: List[Tuple[float, float]],
     dest_label: str,
@@ -548,36 +805,10 @@ def render_residential_leg_pydeck(
     leg_dist_km = cumulative_distance_km(df_raw["lon"].tolist(), df_raw["lat"].tolist())
     total_leg_km = leg_dist_km[-1]
 
-    segment_plan = _segment_plan(df_raw, leg_dist_km, landmarks, target_duration_seconds)
-    leg_duration = (
-        max(1.0, float(target_duration_seconds)) if target_duration_seconds is not None
-        else max(3.0, (total_leg_km / travel_speed_kmh) * 3600.0)
+    smooth_df, total_frames, wait_spots = _walk_timing(
+        df_raw, leg_dist_km, landmarks, start_cue_seconds, at_cues, fps, dest_label, travel_speed_kmh,
+        target_duration_seconds, piece_start_cues, pace_cues, arrival_slow_seconds, total_leg_km,
     )
-    wait_spots, stands = [], []
-    starts = piece_start_cues or start_cue_seconds
-    if target_duration_seconds is not None:
-        waited_plan, wait_spots, held = _wait_view_plan(df_raw, leg_dist_km, segment_plan or [(len(df_raw) - 1, leg_duration)], landmarks, starts)
-        if wait_spots:
-            segment_plan, leg_duration = waited_plan, leg_duration - held
-            if pace_cues:
-                logger.info("Leg %s has {view wait}: its {slow}/{fast}/{stop} cues are not used.", dest_label)
-        elif pace_cues and pace_cues.get("spans"):
-            segment_plan, stands, held = _paced_plan(
-                leg_dist_km, segment_plan or [(len(df_raw) - 1, leg_duration)], pace_cues["spans"], starts,
-                pace_cues.get("slow", tuning.PACE_SLOW_FACTOR), pace_cues.get("fast", tuning.PACE_FAST_FACTOR),
-            )
-            leg_duration -= held
-        if at_cues:  # {at N}: composes with either branch above, or neither
-            segment_plan = _at_points_plan(
-                df_raw, leg_dist_km, segment_plan or [(len(df_raw) - 1, leg_duration)], at_cues, starts, stands,
-            )
-    total_frames = max(10, int(leg_duration * fps))
-
-    smooth_df = interpolate_route_data(
-        df_raw, leg_duration, total_frames, total_leg_km, leg_dist_km, segment_plan=segment_plan,
-        arrival_slow_seconds=arrival_slow_seconds,
-    )
-    smooth_df = _insert_stands(smooth_df, stands, fps)
 
     step_km = [0.0] + [
         haversine_km(
@@ -589,210 +820,15 @@ def render_residential_leg_pydeck(
     cum_km = pd.Series(step_km).cumsum()
     remaining_km = cum_km.iloc[-1] - cum_km
 
-    route_preview_path = df_raw[["lon", "lat"]].values.tolist()
-    segment_colors = (
-        quantize(leg_segment_colors(df_raw[["lat", "lon"]].values.tolist(), df_raw["ele"].tolist()) or [])
-        if "ele" in df_raw.columns else []
-    ) or None
-    # The whole-leg "locked" camera: fits the leg's entire path in frame
-    # (not a close street-level follow) and, once the intro's zoom-in
-    # finishes, stays fixed there for the rest of the leg's walking
-    # animation -- see _record_leg's main loop, which no longer re-centers
-    # on the walker every frame the way the old chase-cam did. Capped at
-    # follow_zoom so a very short/tight leg's fit-zoom can't exceed the
-    # level the rest of this module treats as "close" street level.
-    # The whole-leg "locked" camera: fits the leg's entire path in frame.
-    # SPECIAL CASE: if the leg is interrupted by a connected stop-by photo pause,
-    # compute the bounding box only up to that first stop-by so the camera
-    # tightly frames the segment actually being walked in this clip, instead
-    # of zooming out to fit the entire multi-segment route at once.
-    fit_end = len(df_raw)
-    for lm in (landmarks or []):
-        if lm.get("pops_after") is not None:
-            continue  # popped up at a stop, not walked to: the frame still shows the walk ahead
-        if lm.get("connect_to_route") and lm.get("popup_image") and lm.get("lat") is not None and lm.get("lon") is not None:
-            sq_dist = (df_raw["lat"] - lm["lat"]) ** 2 + (df_raw["lon"] - lm["lon"]) ** 2
-            closest_idx = int(sq_dist.idxmin())
-            # Use only a minimal +2 buffer. The previous +10 included points
-            # much further down the route, which skewed the bounding box center
-            # and pushed the visible portion off-center.
-            fit_end = closest_idx + 2
-            break
-
-    fit_lons, fit_lats = _framed_points(df_raw, 0, fit_end, landmarks)
-    fit_span_km = haversine_km(min(fit_lons), min(fit_lats), max(fit_lons), max(fit_lats))
-    leg_padding = tuning.LEG_FRAME_PADDING_MAX_SPAN
-    for max_span, padding in tuning.LEG_FRAME_PADDING_BY_SPAN_KM:
-        if fit_span_km <= max_span:
-            leg_padding = padding
-            break
-    top_px, bottom_px = _leg_bands(themed, output_size, bottom_reserve_px)
-    locked_lon, locked_lat, locked_zoom = _fit_view_for_path(
-        fit_lons, fit_lats, output_size,
-        padding_frac=leg_padding, pitch=follow_pitch,
-        bottom_margin_px=bottom_px,
-        top_margin_px=top_px,
-    )
-    # Capped so a very short leg doesn't zoom to an abstract block-level crop.
-    locked_zoom = min(locked_zoom, tuning.LEG_FRAME_MAX_ZOOM)
-    if prior_trail and opening_view:
-        # The walk goes on from the leg before: keep its zoom where that still suits this leg, so the camera only slides.
-        locked_zoom = _joined_zoom(locked_zoom, float(opening_view["zoom"]))
-    # A frame of the walk up to a stop-by, or one keeping the last leg's zoom, can press the destination's pin
-    # against the edge.
-    locked_lon, locked_lat, locked_zoom = _view_keeping_pin(
-        (locked_lon, locked_lat, locked_zoom), fit_lons, fit_lats,
-        (df_raw["lon"].iloc[-1], df_raw["lat"].iloc[-1]), output_size, pitch=follow_pitch,
-        padding_frac=leg_padding, bottom_margin_px=bottom_px, top_margin_px=top_px,
+    label_avoid, label_mpp, locked_lat, locked_lon, locked_zoom, route_preview_path, segment_colors = _leg_framing(
+        themed, output_size, bottom_reserve_px, df_raw, landmarks, prior_trail, follow_pitch, opening_view,
     )
 
-    # The real map scale in this framing (deck.gl: 512 px tiles), so name tags are placed off the line as drawn.
-    label_mpp = 40075016.686 * math.cos(math.radians(locked_lat)) / (512 * 2 ** locked_zoom)
-    label_avoid = list(zip(df_raw["lat"], df_raw["lon"])) + [(p[0], p[1]) for p in prior_trail or []]
-
-    # This leg's own grey guide line -- from this leg's start waypoint to
-    # its destination only. Neighboring legs' routes are deliberately never
-    # drawn here (they used to be, as static blue/green "context" lines,
-    # but on an out-and-back route they frequently retrace the same street
-    # as this leg and just painted over/confused this leg's own guide line
-    # with an irrelevant one) -- each leg's clip shows only its own path.
-    base_layers = [
-        # A sub course leg: the main course [lon, lat] faint underneath, for where it branches off.
-        *([pdk.Layer(
-            "GeoJsonLayer", id="main-course",
-            data=_route_linestring_feature(context_path, line_color=list(tuning.SUB_COURSE_MAIN_LINE_COLOR)),
-            stroked=True, filled=False, get_line_color="properties.line_color",
-            line_width_scale=1, line_width_min_pixels=max(2, line_thickness // 2),
-        )] if context_path and len(context_path) > 1 else []),
-        pdk.Layer(
-            "GeoJsonLayer", id="route-preview",
-            data=(
-                _route_gradient_feature(route_preview_path, [c[:3] + [upcoming_color[3] if len(upcoming_color) > 3 else 200] for c in segment_colors])
-                if segment_colors else _route_linestring_feature(route_preview_path, line_color=upcoming_color)
-            ),
-            stroked=True, filled=False, get_line_color="properties.line_color",
-            # Exactly the walked trail's own thickness (see _record_leg's
-            # 'walker-trail' layer) -- the guide line is the SAME road, just
-            # not yet travelled, so a thinner stroke made the trail look like
-            # it was widening as it advanced rather than filling the line in.
-            line_width_scale=1, line_width_min_pixels=line_thickness,
-        ),
-    ]
-    if prior_line and prior_trail and len(prior_trail) >= 2:
-        # The leg walked just before: the walk carries on from it, and it fades away while the camera moves into
-        # this leg (_prior_trail_opacity).
-        base_layers.insert(0, pdk.Layer(
-            "GeoJsonLayer", id="prior-trail",
-            data=_route_linestring_feature([[p[1], p[0]] for p in prior_trail], line_color=walker_color),
-            stroked=True, filled=False, get_line_color="properties.line_color",
-            line_width_scale=1, line_width_min_pixels=line_thickness,
-        ))
-    route_pts = label_avoid  # place-name pills sit where they hide the least of it
-    # One space for every pill on this leg, so a name lands on neither another name nor a marker. The markers go
-    # in first (the pins below are added to the deck later, but the pills are placed against all of them).
-    label_space = LabelSpace(locked_lat, locked_lon, label_mpp) if label_mpp else None
-    if label_space:
-        pin_w = 60 * _TEARDROP_PIN_W / _TEARDROP_PIN_H
-        label_space.pin(df_raw.iloc[0]["lat"], df_raw.iloc[0]["lon"], pin_w, 60, anchor_bottom=True)
-        if dest_pin is not False:
-            label_space.pin(df_raw.iloc[-1]["lat"], df_raw.iloc[-1]["lon"], pin_w, 60, anchor_bottom=True)
-        for lm in landmarks or []:
-            label_space.pin(lm["lat"], lm["lon"], 14, 14)  # the landmark dot (radius 7, centred on the point)
-        # The HUD's own corners, in the same centre-relative px: the top pill row, the compass under it and the
-        # summary card. A name placed there was hidden behind (or peeked out between) the HUD pills.
-        hw, hh = output_size[0] / 2, output_size[1] / 2
-        corners = ((-hw, -hh, hw, -hh + 100), (hw - 140, -hh, hw, -hh + 270), (hw - 760, hh - 200, hw, hh))
-        if themed:
-            corners = [(x0 - hw, y0 - hh, x1 - hw, y1 - hh) for x0, y0, x1, y1 in themed.room(output_size)]
-        for box in corners:
-            label_space.add(box)
-        # Slabs just outside the frame: a spot that leaves it counts as taken, so a pill beside an edge stop moves
-        # to another side (it still wins if every spot is out, rather than vanishing).
-        big = 4000
-        for box in ((-hw - big, -hh - big, -hw, hh + big), (hw, -hh - big, hw + big, hh + big),
-                    (-hw - big, -hh - big, hw + big, -hh), (-hw - big, hh, hw + big, hh + big)):
-            label_space.add(box, gap=0)
-    base_layers.extend(_landmark_layers(landmarks or [], id_prefix="leg-landmark", white_dot=True, avoid=route_pts,
-                                        mpp=label_mpp, space=label_space))
-    # The start pin is static (this leg's starting point never moves) so it
-    # goes straight into base_layers and is visible for the whole clip, same
-    # as the destination pin below.
-    start_lat, start_lon = df_raw.iloc[0]["lat"], df_raw.iloc[0]["lon"]
-    if prior_trail and prior_pin:  # the leg before's start pin, fading with its line; under this leg's own pins
-        base_layers.append(
-            pdk.Layer(
-                "IconLayer", id="prior-trail-pin",
-                data=[{
-                    "lon": prior_trail[0][1], "lat": prior_trail[0][0],
-                    "icon": {
-                        "url": _leg_pin_url(prior_pin, _START_PIN_URL), "width": _TEARDROP_PIN_W,
-                        "height": _TEARDROP_PIN_H, "anchorY": _TEARDROP_PIN_H,
-                    },
-                }],
-                get_icon="icon", get_position="[lon, lat]",
-                get_size=60, size_units="'pixels'", size_scale=1, pickable=False,
-            )
-        )
-    base_layers.append(
-        pdk.Layer(
-            "IconLayer", id="leg-start-pin",
-            data=[{
-                "lon": start_lon, "lat": start_lat,
-                "icon": {
-                    "url": _leg_pin_url(start_pin, _START_PIN_URL), "width": _TEARDROP_PIN_W,
-                    "height": _TEARDROP_PIN_H, "anchorY": _TEARDROP_PIN_H,
-                },
-            }],
-            get_icon="icon", get_position="[lon, lat]",
-            get_size=60, size_units="'pixels'", size_scale=1, pickable=False,
-        )
+    base_layers, dest_lat, dest_lon, dest_names, start_names = _leg_layers(
+        segment_colors, themed, output_size, df_raw, landmarks, dest_label, line_thickness, walker_color,
+        upcoming_color, context_path, route_chain, start_pin, dest_pin, prior_trail, prior_pin, prior_label,
+        prior_line, route_preview_path, locked_lon, locked_lat, label_mpp, label_avoid,
     )
-    # The departure's own place name, in the same pill every other label
-    # uses. route_chain is this leg's places in travel order, so its FIRST
-    # entry is the waypoint this pin marks (the chain is omitted on a leg
-    # that has no names at all, in which case the pin just goes unlabelled).
-    start_label = (route_chain[0] if route_chain else "") or ""
-    start_names = _label_pill_layer(
-        [{"lon": start_lon, "lat": start_lat, "text": start_label}],
-        "leg-start-label",
-        size_px=34,
-        pixel_offset_y=8, avoid=route_pts, clear_above=64, clear_side=26, mpp=label_mpp, space=label_space,
-    )
-    base_layers.extend(start_names)
-    # Destination pin + name pill, shown for the whole leg (stop-by-cut
-    # pieces included) so the viewer sees where the route is headed.
-    dest_lat, dest_lon = df_raw.iloc[-1]["lat"], df_raw.iloc[-1]["lon"]
-    if dest_pin is not False:  # False = a return stop: name pill only
-        base_layers.append(
-            pdk.Layer(
-                "IconLayer", id="leg-dest-pin",
-                data=[{
-                    "lon": dest_lon, "lat": dest_lat,
-                    "icon": {
-                        "url": _leg_pin_url(dest_pin, _DEST_PIN_URL), "width": _TEARDROP_PIN_W,
-                        "height": _TEARDROP_PIN_H, "anchorY": _TEARDROP_PIN_H,
-                    },
-                }],
-                get_icon="icon", get_position="[lon, lat]",
-                get_size=60, size_units="'pixels'", size_scale=1, pickable=False,
-            )
-        )
-    dest_names = _label_pill_layer(
-        [{"lon": dest_lon, "lat": dest_lat, "text": dest_label or ""}],
-        "leg-dest-label",
-        size_px=34,
-        pixel_offset_y=8, avoid=route_pts, clear_above=64, clear_side=26, mpp=label_mpp, space=label_space,
-    )
-    base_layers.extend(dest_names)
-    if prior_trail and prior_label:  # placed last, so it never moves this leg's own names
-        base_layers.extend(
-            _label_pill_layer(
-                [{"lon": prior_trail[0][1], "lat": prior_trail[0][0], "text": prior_label}],
-                "prior-trail-label",
-                size_px=34,
-                pixel_offset_y=8, avoid=route_pts, clear_above=64, clear_side=26, mpp=label_mpp, space=label_space,
-            )
-        )
 
 
     view_state = pdk.ViewState(
