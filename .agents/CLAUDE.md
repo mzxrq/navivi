@@ -55,7 +55,7 @@ Edge (`playwright.config.ts`, no browser download), reusing a dev server on :142
   `editorMode` = `map` (Sidebar + MapArea) or timeline (`features/editor/EditorView`).
 - **`hooks/useWorkspace.tsx`** is the state owner: waypoints, route segments, metadata, settings,
   timeline, dirty state, load/save. Extend it rather than adding parallel state. `useHistory.ts` = in-memory undo/redo.
-- `services/fileSystem.ts` — project save/load, GPX generation, timeline manifest, route cache.
+- `services/fileSystem.ts` — project save/load (and the one import point); `services/projectfs/` holds `gpx.ts`, `paths.ts` (including `writeFileSafely`), `timeline.ts` and `routeCache.ts`.
 - `services/versionHistory.ts` — persistent snapshots in `<project>/.history/` (max 30).
 - `services/ollamaApi.ts` — script/prompt generation via Ollama (`127.0.0.1:11434`) through `@tauri-apps/plugin-http`.
 - `features/map|editor` — feature folders; `components/ui` — shared chrome (TitleBar, StatusBar, AppSettings, RenderOverlay…).

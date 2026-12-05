@@ -1,11 +1,11 @@
 import { docsDir } from "../utils/docsDir";
 import { join, basename, dirname } from "@tauri-apps/api/path";
-import { writeTextFile, writeFile, mkdir, exists, rename, readTextFile, readDir, BaseDirectory, open as fsOpen } from "@tauri-apps/plugin-fs";
+import { writeFile, mkdir, exists, readTextFile, readDir, BaseDirectory, open as fsOpen } from "@tauri-apps/plugin-fs";
 import { open as dialogOpen } from "@tauri-apps/plugin-dialog";
-import { invoke, convertFileSrc } from "@tauri-apps/api/core";
+import { invoke } from "@tauri-apps/api/core";
 import { appConfig, fileSystem, GLOBAL_DICTIONARY_KEY, resolveVideoStyle } from "../config/constants";
 import { buildAssetManifest } from "../utils/manifestBuilder";
-import { TimelineData, RecentProjects, TextStyle, ProjectMetadata } from "../types";
+import { RecentProjects, ProjectMetadata } from "../types";
 import { routeCacheKey } from "../utils/routeCacheKey";
 import { inSubCourse, legEnds, mainLegCount, mainStops, resolveAnchor, subStops } from "../utils/courses";
 import { stripApiKeys } from "../utils/apiKeys";
@@ -13,10 +13,17 @@ import { mapboxTileLoader, segmentElevations } from "../utils/terrainElevation";
 import { pathProfile } from "../utils/legEstimate";
 import { importAssets, photoFileNames } from "../utils/fileNames";
 import { renameCredits } from "../utils/photoCredits";
-import { carryOverLooks, emptyTimeline, type ExportOptions, timelineFromEditorState, timelineFromPipeline, toManifest } from "../features/editor/model";
 import { i18n } from "@lingui/core";
 import { resolveNarrationLanguage } from "../utils/narrationLanguage";
 import { db } from "./db";
+import { SUB_TRACK, trackGpx } from "./projectfs/gpx";
+import { isAbsolutePath, writeFileSafely } from "./projectfs/paths";
+
+// Callers import these from here.
+export { SUB_TRACK, trackGpx };
+export { normalizePathSeparators, toAbsoluteProjectPath, toRelativeProjectPath, writeFileSafely } from "./projectfs/paths";
+export { loadTimelineData, loadTimelineManifest, probeDuration, saveTimelineManifest } from "./projectfs/timeline";
+export { loadRouteCache, saveRouteCache } from "./projectfs/routeCache";
 
 // A slug id already used by a different project folder in the DB.
 async function isProjectIdTaken(id: string, directoryPath: string): Promise<boolean> {
@@ -27,61 +34,6 @@ async function isProjectIdTaken(id: string, directoryPath: string): Promise<bool
     return false;
   }
 }
-
-const xmlText = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-
-// Haversine distance calculator
-function calculateDistance(pos1: [number, number], pos2: [number, number]) {
-  const R = 6371e3;
-  const dLat = (pos2[0] - pos1[0]) * (Math.PI / 180);
-  const dLon = (pos2[1] - pos1[1]) * (Math.PI / 180);
-  const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(pos1[0] * (Math.PI / 180)) * Math.cos(pos2[0] * (Math.PI / 180)) *
-    Math.sin(dLon / 2) * Math.sin(dLon / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return R * c;
-}
-
-export const SUB_TRACK = "raw_track_sub.gpx";
-
-// A GPX file in the shape GPSBabel / the Python reader expect: the stops as <wpt>, the legs joined into one <trkseg>.
-export function trackGpx(name: string, stops: { lat: number; lng: number; name?: string }[], segments: { positions: [number, number][]; mode?: string }[], legEle: (number[] | null)[]): string {
-  const lines: string[] = [
-    `<?xml version="1.0" encoding="UTF-8"?>`,
-    `<gpx version="1.1" creator="${appConfig.name}" xmlns="http://www.topografix.com/GPX/1/1">`,
-    `  <time>${new Date().toISOString()}</time>`,
-  ];
-  for (const wp of stops) {
-    lines.push(` <wpt lat="${wp.lat}" lon="${wp.lng}">`, `   <name>${xmlText(wp.name || "Navivi Stop")}</name>`, ` </wpt>`);
-  }
-  lines.push(`  <trk>\n    <name>${xmlText(name)}</name>\n    <trkseg>`);
-  let currentTime = new Date();
-  let lastPos: [number, number] | null = null;
-  segments.forEach((segment, segIndex) => {
-    // Rough speed estimates: 15 m/s (~54 km/h) for driving, 1.4 m/s (~5 km/h) for walking
-    const speedMs = segment.mode === "walking" || segment.mode === "direct" || segment.mode === "draw" ? 1.4 : 15.0;
-    segment.positions.forEach((pos, posIndex) => {
-      const dist = lastPos ? calculateDistance(lastPos, pos) : 0;
-      currentTime = new Date(currentTime.getTime() + (dist / speedMs) * 1000);
-      lines.push(
-        `      <trkpt lat="${pos[0]}" lon="${pos[1]}">`,
-        `        <ele>${(legEle[segIndex]?.[posIndex] ?? 35).toFixed(1)}</ele>`, // 35 = no elevation known
-        `        <time>${currentTime.toISOString()}</time>`,
-        `        <speed>${speedMs.toFixed(6)}</speed>`,
-        `        <fix>3d</fix>`,
-        `        <sat>8</sat>`,
-        `        <hdop>1.0</hdop>`,
-        `      </trkpt>`,
-      );
-      lastPos = pos;
-    });
-  });
-  lines.push(`    </trkseg>\n  </trk>\n</gpx>`);
-  return lines.join("\n");
-}
-
-// A path that is already absolute (a drive letter or a leading slash) is left alone when a project is opened.
-const isAbsolutePath = (p: string) => /^[a-zA-Z]:/.test(p) || p.startsWith("/") || p.startsWith(String.fromCharCode(92));
 
 // A blank overview narration is left to the pipeline (it restores or writes one); a filled one is kept with its
 // auto flag, so a script the user wrote is never replaced and an auto one stays replaceable.
@@ -680,225 +632,5 @@ export async function appendToRenderLog(message: string) {
 
   } catch (error) {
     console.error("Failed to write to render.log:", error);
-  }
-};
-
-export function normalizePathSeparators(p: string): string {
-  return p.replace(/\\/g, "/");
-}
-
-export function toRelativeProjectPath(filePath: string | undefined, projectDir: string): string {
-  if (!filePath) return "";
-  const normFile = normalizePathSeparators(filePath);
-  const normProj = normalizePathSeparators(projectDir).replace(/\/+$/, "");
-
-  // If filePath starts with projectDir, strip it
-  if (normFile.toLowerCase().startsWith(normProj.toLowerCase() + "/")) {
-    return normFile.slice(normProj.length + 1);
-  }
-
-  // If it's already a relative path (e.g. "assets/video/..."), return normalized
-  if (!/^[a-zA-Z]:\//.test(normFile) && !normFile.startsWith("/")) {
-    return normFile;
-  }
-
-  return normFile;
-}
-
-export async function toAbsoluteProjectPath(filePath: string | undefined, projectDir: string): Promise<string> {
-  if (!filePath) return "";
-  const normFile = normalizePathSeparators(filePath);
-  const isWindowsAbs = /^[a-zA-Z]:\//.test(normFile);
-  const isUnixAbs = normFile.startsWith("/");
-
-  if (!isWindowsAbs && !isUnixAbs) {
-    return await join(projectDir, normFile);
-  }
-
-  try {
-    if (await exists(filePath)) {
-      return filePath;
-    }
-  } catch { }
-
-  const assetsIdx = normFile.indexOf("/assets/");
-  if (assetsIdx !== -1) {
-    const relAsset = normFile.slice(assetsIdx + 1);
-    return await join(projectDir, relAsset);
-  }
-
-  return filePath;
-}
-
-// Written aside and renamed over: a crash mid-write must not leave a project file half written.
-export async function writeFileSafely(path: string, text: string) {
-  await writeTextFile(`${path}.tmp`, text);
-  // Windows refuses the rename while an antivirus scan or OneDrive sync holds either file for a moment.
-  for (let attempt = 1; ; attempt++) {
-    try {
-      await rename(`${path}.tmp`, path);
-      return;
-    } catch (err) {
-      if (attempt === 5) throw err;
-      await new Promise((r) => setTimeout(r, 200));
-    }
-  }
-}
-
-export async function saveTimelineManifest(
-  projectDir: string,
-  projectName: string,
-  timeline: TimelineData,
-  captionStyle?: TextStyle,
-  exportOptions?: ExportOptions,
-): Promise<boolean> {
-  try {
-    const manifestPath = await join(projectDir, "timeline.json");
-    // An empty timeline (editor never opened) must not wipe what the pipeline wrote.
-    if (timeline.segments.length === 0 && (await exists(manifestPath))) return true;
-    await writeFileSafely(manifestPath, JSON.stringify(toManifest(projectName, timeline, captionStyle, exportOptions), null, 2));
-    return true;
-  } catch (error) {
-    console.error("Failed to save timeline.json:", error);
-    return false;
-  }
-}
-
-export function probeDuration(url: string, kind: "video" | "audio", fallback: number): Promise<number> {
-  return new Promise((resolve) => {
-    const media = document.createElement(kind);
-    const done = (value: number) => {
-      media.removeAttribute("src");
-      media.load();
-      resolve(Number.isFinite(value) && value > 0 ? value : fallback);
-    };
-    const timer = setTimeout(() => done(fallback), 8000);
-    media.preload = "metadata";
-    media.onloadedmetadata = () => {
-      clearTimeout(timer);
-      done(media.duration);
-    };
-    media.onerror = () => {
-      clearTimeout(timer);
-      done(fallback);
-    };
-    media.src = url;
-  });
-}
-
-// The editor's own state if timeline.json has one, otherwise built from what the pipeline wrote,
-// keeping the looks set on `previous` (the same project's timeline before the pipeline rewrote it).
-export async function loadTimelineData(projectDir: string, previous?: TimelineData): Promise<TimelineData> {
-  const loaded = await readTimelineData(projectDir);
-  return previous && loaded.fromPipeline ? carryOverLooks(previous, loaded.timeline) : loaded.timeline;
-}
-
-async function readTimelineData(projectDir: string): Promise<{ timeline: TimelineData; fromPipeline: boolean }> {
-  const manifestPath = await join(projectDir, "timeline.json");
-  if (!(await exists(manifestPath))) return { timeline: emptyTimeline(), fromPipeline: false };
-  const raw = JSON.parse(await readTextFile(manifestPath));
-  const saved = timelineFromEditorState(raw);
-  if (saved) return { timeline: saved, fromPipeline: false };
-
-  const rel = (p: string) => toRelativeProjectPath(p, projectDir);
-  for (const track of raw.video_tracks ?? []) {
-    if (track.file_path) track.file_path = rel(track.file_path);
-    if (track.audio_path) track.audio_path = rel(track.audio_path);
-    if (track.subtitle_path) track.subtitle_path = rel(track.subtitle_path);
-    if (track.extra_audio_path) track.extra_audio_path = rel(track.extra_audio_path);
-  }
-  for (const clip of raw.ui_state?.clips ?? []) if (clip.source) clip.source = rel(clip.source);
-
-  const durations = new Map<string, number>();
-  const timeline = await timelineFromPipeline(raw, async (relPath, kind) => {
-    const key = `${kind}:${relPath}`;
-    if (!durations.has(key)) {
-      const abs = await toAbsoluteProjectPath(relPath, projectDir);
-      durations.set(key, await probeDuration(convertFileSrc(abs), kind, kind === "video" ? 5 : 0));
-    }
-    return durations.get(key) ?? 0;
-  });
-  return { timeline, fromPipeline: true };
-}
-
-export async function loadTimelineManifest(projectDir: string): Promise<any | null> {
-  try {
-    // construct absolute path to manifest file
-    const manifestPath = await join(projectDir, "timeline.json");
-    // check if file exist
-    const fileExists = await exists(manifestPath);
-    if (!fileExists) {
-      console.warn(`Manifest not found at: ${manifestPath}`);
-      return null;
-    }
-    // read and parse json
-    const fileContents = await readTextFile(manifestPath);
-    const manifest = JSON.parse(fileContents);
-
-    if (manifest.video_tracks) {
-      for (const track of manifest.video_tracks) {
-        if (track.file_path) {
-          track.file_path = await toAbsoluteProjectPath(track.file_path, projectDir);
-        }
-        if (track.audio_path) {
-          track.audio_path = await toAbsoluteProjectPath(track.audio_path, projectDir);
-        }
-        if (track.subtitle_path) {
-          track.subtitle_path = await toAbsoluteProjectPath(track.subtitle_path, projectDir);
-        }
-      }
-    }
-
-    if (manifest.audio_track) {
-      manifest.audio_track = await toAbsoluteProjectPath(manifest.audio_track, projectDir);
-    }
-
-    if (manifest.ui_state?.clips) {
-      for (const clip of manifest.ui_state.clips) {
-        if (clip.source) {
-          clip.source = await toAbsoluteProjectPath(clip.source, projectDir);
-        }
-      }
-    }
-
-    if (manifest.clips) {
-      for (const clip of manifest.clips) {
-        if (clip.source) {
-          clip.source = await toAbsoluteProjectPath(clip.source, projectDir);
-        }
-      }
-    }
-
-    return manifest;
-  } catch (error) {
-    console.error("Failed to load or parse timeline manifest:", error);
-    return null;
-  }
-};
-
-export async function loadRouteCache(projectDir: string): Promise<Record<string, [number, number][]>> {
-  try {
-    // .navivi/routecache.json, or the root file an older version wrote
-    for (const path of [
-      await join(projectDir, fileSystem.metaFolder, "routecache.json"),
-      await join(projectDir, ".routecache.json"),
-    ]) {
-      if (await exists(path)) return JSON.parse(await readTextFile(path));
-    }
-  } catch (error) {
-    console.error("Failed to load route cache:", error);
-  }
-  return {};
-}
-
-export async function saveRouteCache(projectDir: string, cacheData: Record<string, [number, number][]>): Promise<boolean> {
-  try {
-    const metaDir = await join(projectDir, fileSystem.metaFolder);
-    if (!(await exists(metaDir))) await mkdir(metaDir, { recursive: true });
-    await writeFileSafely(await join(metaDir, "routecache.json"), JSON.stringify(cacheData));
-    return true;
-  } catch (error) {
-    console.error("Failed to save route cache:", error);
-    return false;
   }
 };

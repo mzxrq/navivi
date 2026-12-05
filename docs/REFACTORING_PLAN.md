@@ -155,7 +155,7 @@ Done when: no function in `pydeckrecorder/` is over about 150 lines.
 - [ ] 5.2 `RenderOverlay.tsx`: render state into a hook; views into components.
 - [ ] 5.3 `MapArea.tsx`: draw mode, camera and window events into hooks; keep the map camera uncontrolled.
 - [ ] 5.4 `WaypointEditor.tsx`: one component per section.
-- [ ] 5.5 `fileSystem.ts`: save/load, GPX, timeline manifest, route cache.
+- [x] 5.5 `fileSystem.ts`: save/load, GPX, timeline manifest, route cache. (2026-12-05: `services/projectfs/`; save and load stay in `fileSystem.ts`, 637 lines.)
 - [ ] 5.6 `useWorkspace.tsx` stays the single state owner; move its logic into pure functions.
 - [ ] 5.7 Typed wrappers for every `invoke` command and window event.
 
