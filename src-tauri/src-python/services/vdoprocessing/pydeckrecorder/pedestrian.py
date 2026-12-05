@@ -32,6 +32,8 @@ from .common import MAPBOX_API_KEY, logger
 from .geomath import cumulative_distance_km, haversine_km
 from .httpserver import start_local_server
 from .leg_arrival import Arrival, play_arrival
+from .leg_triggers import plan_triggers
+from .leg_voice import VoiceClock, _piece_lead
 from .leg_opening import Opening, play_opening
 from .leg_overlay import banner_of, install_overlay
 from .leg_photo_card import LegClip
@@ -55,15 +57,6 @@ from .pin_icons import (
 from .ripple import Ring, ripple_frame
 from .stopby_pause import _FRAME_SHOT, _play_stopby_photo_pause
 from .themed_leg import ThemedLegHud
-
-
-def _piece_lead(start_cues, piece: int) -> float:
-    """The {start} cue of narration piece `piece`: `start_cues` is one per piece, or a single value for the first."""
-    if isinstance(start_cues, (list, tuple)):
-        value = start_cues[piece] if piece < len(start_cues) else None
-    else:
-        value = start_cues if piece == 0 else None
-    return float(value or 0.0)
 
 
 def _leg_bands(themed: Optional[ThemedLegHud], output_size, bottom_reserve_px: float) -> Tuple[float, float]:
@@ -1163,8 +1156,6 @@ async def _record_leg(
                 # not just the plain static dot every other landmark gets.
                 # Triggered on whichever walking-loop frame's own position
                 # lands closest to that stop-by's coordinates.
-                stopby_triggers: Dict[int, Dict] = {}
-                _stopby_candidates = []
                 # Off-route stop-bys shown without walking, in order, right after the stop they pop up at
                 # ("pops_after": "" = the departure stop, else that connected stop-by's waypoint id).
                 followers = [
@@ -1235,103 +1226,16 @@ async def _record_leg(
                             lm, *view, output_size, f"{tag}_{k}",
                             pitch=follow_pitch,
                             **_quiet_card(lm),
-                            small_hold_seconds=_card_hold(wait_s if wait_s > 0 else None, lm.get("narration_audio_seconds")),
+                            small_hold_seconds=voice.card_hold(wait_s if wait_s > 0 else None, lm.get("narration_audio_seconds")),
                         )
                         if frame_state["cuts"] > cuts_before:
-                            await _open_piece()
+                            await voice.open_piece()
                     if view != (locked_lon, locked_lat, locked_zoom):
                         await _ease_view(view, (locked_lon, locked_lat, locked_zoom), tuning.STOPBY_CAMERA_MOVE_SECONDS)
 
-                for lm in (landmarks or []):
-                    if not (lm.get("connect_to_route") and lm.get("popup_image")) or lm.get("pops_after") is not None:
-                        continue
-                    lm_lat, lm_lon = lm.get("lat"), lm.get("lon")
-                    if lm_lat is None or lm_lon is None:
-                        continue
-                    sq_dist = (smooth_df["lat"] - lm_lat) ** 2 + (smooth_df["lon"] - lm_lon) ** 2
-                    _stopby_candidates.append((lm, sq_dist))
-                # Assigned nearest-landmark-first, each claiming the closest
-                # frame index not already taken -- two connected stop-bys
-                # close enough together to share the same idxmin() used to
-                # both just get `stopby_triggers[idx] = lm`, so the second
-                # one's write silently clobbered the first: that waypoint's
-                # photo pause never fired at all, only the other one's did
-                # (at ITS OWN, different marker position) -- looking exactly
-                # like "the popup shown isn't for this waypoint".
-                for lm, sq_dist in sorted(_stopby_candidates, key=lambda pair: pair[1].min()):
-                    for idx in sq_dist.to_numpy().argsort():
-                        idx = int(idx)
-                        if idx not in stopby_triggers:
-                            stopby_triggers[idx] = lm
-                            break
-
-                # Unconnected landmarks with their own photo (the route only
-                # passes NEAR these -- see `landmarks` docstring): a small
-                # pip card pops in beside the marker as the walker nears it
-                # and fades back out, via `_play_stopby_photo_pause`'s own
-                # `pip_only` path -- brief, no fullscreen growth, no leg
-                # cut, unlike a connected stop-by's arrival. Shares the same
-                # nearest-index assignment as stopby_triggers above (and the
-                # same taken-index set, so a landmark sitting right beside a
-                # connected stop-by's own trigger point never clobbers it).
-                pip_triggers: Dict[int, Dict] = {}
-                _pip_candidates = []
-                # Street view cards with {view} cues pop in on the voice instead (below): the n-th second of the
-                # current piece's narration, counted from where it starts in the clip.
-                waiting = {id(lm) for _, lm, _ in wait_spots}
-                timed_views = sorted(
-                    (lm for lm in landmarks or [] if lm.get("show_seconds") is not None and id(lm) not in waiting),
-                    key=lambda lm: (lm["piece"], lm["show_seconds"]),
-                )
-                # {view wait}: the walk plan brings the walker to the spot on the cue; the card holds it there.
-                wait_triggers: Dict[int, Tuple[Dict, float]] = {}
-                for walked_s, lm, hold_s in wait_spots:
-                    k = min(len(smooth_df) - 1, int(round(walked_s * fps)))
-                    while k in stopby_triggers or k in wait_triggers:
-                        k += 1
-                    wait_triggers[k] = (lm, hold_s)
-                voice = {"piece": 0, "start": None}
-
-                def _voice_from(offset_seconds: float) -> None:
-                    voice["piece"], voice["start"] = frame_state["cuts"], frame_state["clip_start"] + offset_seconds * fps
-
-                def _card_hold(planned_s, audio_seconds, pop_s: float = 0.3):
-                    """The small card's hold before it grows fullscreen: the planned wait, or longer while this
-                    piece's voice is still talking (the trigger frame or a one-pace leg can arrive before it ends)."""
-                    left = 0.0
-                    if voice["start"] is not None and audio_seconds:
-                        left = (voice["start"] + float(audio_seconds) * fps - frame_state["count"]) / fps - pop_s
-                    hold = max(float(planned_s or 0.0), left)
-                    return hold if hold > 0 else (None if planned_s is None else 0.0)
-
-                async def _open_piece() -> None:
-                    """A new piece's opening is over: hold its last frame until the piece's {start}, as the leg's
-                    first piece does, and record the voice delay beside the clip."""
-                    lead = (frame_state["count"] - frame_state["clip_start"]) / fps
-                    cue = _piece_lead(piece_start_cues, frame_state["cuts"])
-                    if lead < cue and frame_state["last"] is not None:
-                        for _ in range(int(round((cue - lead) * fps))):
-                            await _write_frame(frame_state["last"])
-                    write_audio_offset(proc_ref["real_path"], max(0.0, lead - cue))
-                    _voice_from(max(0.0, lead - cue))
-                    logger.info("Piece opening %.2fs, {start} cue %.2fs -> narration delayed %.2fs.", lead, cue, max(0.0, lead - cue))
-
-                for lm in (landmarks or []):
-                    if lm.get("connect_to_route") or not lm.get("popup_image") or lm.get("show_seconds") is not None:
-                        continue
-                    lm_lat, lm_lon = lm.get("lat"), lm.get("lon")
-                    if lm_lat is None or lm_lon is None:
-                        continue
-                    sq_dist = (smooth_df["lat"] - lm_lat) ** 2 + (smooth_df["lon"] - lm_lon) ** 2
-                    _pip_candidates.append((lm, sq_dist))
-                _taken_indices = set(stopby_triggers) | set(wait_triggers)
-                for lm, sq_dist in sorted(_pip_candidates, key=lambda pair: pair[1].min()):
-                    for idx in sq_dist.to_numpy().argsort():
-                        idx = int(idx)
-                        if idx not in _taken_indices:
-                            pip_triggers[idx] = lm
-                            _taken_indices.add(idx)
-                            break
+                stopby_triggers, pip_triggers, wait_triggers, timed_views = plan_triggers(
+                    landmarks, smooth_df, wait_spots, fps)
+                voice = VoiceClock(fps, frame_state, proc_ref, piece_start_cues, _write_frame)
 
                 # Every trigger index on this leg, connected or not, in
                 # order. A pip popup now keeps the walker moving through
@@ -1498,7 +1402,7 @@ async def _record_leg(
                     for _ in range(int(round((cue - lead_in) * fps))):
                         await _write_frame(frame_state["last"])
                 write_audio_offset(output_path, max(0.0, lead_in - cue))
-                _voice_from(max(0.0, lead_in - cue))
+                voice.begin(max(0.0, lead_in - cue))
                 logger.info(
                     "Leg opening %.2fs, {start} cue %s -> narration delayed %.2fs.",
                     lead_in, f"{cue:.2f}s" if start_cue_seconds is not None else "none",
@@ -1538,13 +1442,13 @@ async def _record_leg(
                             stopby_lm, locked_lon, locked_lat, locked_zoom, output_size, index,
                             pitch=follow_pitch,
                             **_quiet_card(stopby_lm),
-                            small_hold_seconds=_card_hold(
+                            small_hold_seconds=voice.card_hold(
                                 wait_s if wait_s > 0 else None, stopby_lm.get("narration_audio_seconds"),
                             ),
                         )
                         if any(lm.get("pops_after") == stopby_lm.get("waypoint_id") for lm in followers):
                             if frame_state["cuts"] > cuts_before:
-                                await _open_piece()
+                                await voice.open_piece()
                             await _play_followers(stopby_lm.get("waypoint_id"), index)
 
                         # Glide to the NEXT segment's framing for the new clip.
@@ -1605,13 +1509,13 @@ async def _record_leg(
                                 locked_lon, locked_lat, locked_zoom = views[-1]
 
                         if frame_state["cuts"] > cuts_before:
-                            await _open_piece()
+                            await voice.open_piece()
 
-                    while timed_views and timed_views[0]["piece"] < voice["piece"]:
+                    while timed_views and timed_views[0]["piece"] < voice.piece:
                         timed_views.pop(0)  # its piece is over before the voice got there
                     if (
-                        timed_views and voice["start"] is not None and timed_views[0]["piece"] == voice["piece"]
-                        and (frame_state["count"] - voice["start"]) / fps >= timed_views[0]["show_seconds"]
+                        timed_views and voice.start is not None and timed_views[0]["piece"] == voice.piece
+                        and (frame_state["count"] - voice.start) / fps >= timed_views[0]["show_seconds"]
                     ):
                         view_lm = timed_views.pop(0)
                         index = await _play_stopby_photo_pause(
@@ -1661,7 +1565,7 @@ async def _record_leg(
                         # It cut: this new piece needs its own voice delay, or the one beside it stays whatever
                         # an earlier render left there (a stale sidecar made that piece's narration start late).
                         if frame_state["cuts"] > cuts_before:
-                            await _open_piece()
+                            await voice.open_piece()
                         continue
 
                     index += 1
@@ -1692,7 +1596,7 @@ async def _record_leg(
                         hold_seconds=arrival_hold_seconds, photo_hold_seconds=arrival_photo_hold_seconds,
                         wait_seconds=arrival_wait_seconds, topdown_transition_seconds=topdown_transition_seconds,
                         end_view_path=end_view_path, ripple_dest=ripple_dest, hud_minutes=hud_minutes,
-                        set_hud_card=_set_hud_card, ring=_ring, card_hold=_card_hold))
+                        set_hud_card=_set_hud_card, ring=_ring, card_hold=voice.card_hold))
             finally:
                 await browser.close()
     except BaseException:

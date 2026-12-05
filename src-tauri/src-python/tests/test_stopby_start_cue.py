@@ -1,4 +1,5 @@
-from services.vdoprocessing.pydeckrecorder.pedestrian import _paced_plan, _piece_lead
+from services.vdoprocessing.pydeckrecorder.leg_voice import _piece_lead
+from services.vdoprocessing.pydeckrecorder.pedestrian import _paced_plan
 from services.vdoprocessing.videopipeline.leg_sequence import _plan_pieces
 from services.vdoprocessing.videopipeline.narration_step import CueStore
 
