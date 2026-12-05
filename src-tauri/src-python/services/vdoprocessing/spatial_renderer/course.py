@@ -16,7 +16,7 @@ from PIL import Image, ImageDraw
 
 from services import tuning
 from services.vdoprocessing.route_inputs import same_place
-from services.mapfetcher.graphicengine.cards import rail_left
+from services.mapfetcher.graphicengine.hud import rail_left
 from services.mapfetcher.graphicengine.glyphs import drawable
 from services.mapfetcher.graphicengine.popup_box import fill_card_shape
 from services.logger.progress import tracker
@@ -719,7 +719,7 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         reserved: List[Tuple[float, float, float, float]] = []
 
         # The top bar at its widest (nothing of the route traced yet).
-        left, right = self.graphics.overview_hud_panels(
+        left, right = self.graphics.hud.overview_hud_panels(
             w, title, total_km, total_seconds, total_km, total_seconds)
         if left is not None:
             reserved.append((0.0, 0.0, float(margin * 2 + left.size[0]), float(margin * 2 + left.size[1])))
@@ -731,7 +731,7 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
             ch, cw = summary_card.shape[:2]
             reserved.append((w - cw - float(margin), float(stats_y), float(w), float(stats_y + ch)))
         rail_marks = self._course_rail_marks(on_route, total_points, total_smooth_dist)
-        rail_h = self.graphics.route_progress_rail_height(h) if rail_marks else 0
+        rail_h = self.graphics.hud.route_progress_rail_height(h) if rail_marks else 0
         if rail_h:
             reserved.append((0.0, float(h - margin - rail_h), float(w), float(h)))
         before = len(reserved)
@@ -774,11 +774,11 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         returns the closed notice's x offset."""
         closed_offset = 0
         if timing.stopbys:
-            box = self.graphics.stopby_notice_box(w, h)
+            box = self.graphics.hud.stopby_notice_box(w, h)
             reserved.append(tuple(float(v) for v in box))
             closed_offset = box[2] - box[0] + int(24 * h / 1080)
         if timing.closed:
-            reserved.append(tuple(float(v) for v in self.graphics.stopby_notice_box(
+            reserved.append(tuple(float(v) for v in self.graphics.hud.stopby_notice_box(
                 w, h, "closed", closed_offset)))
         return closed_offset
 
@@ -1336,7 +1336,7 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         if panels.total_km is not None and panels.total_seconds is not None:
             left = max(0.0, 1.0 - dist / max(1e-6, float(trace.cum[-1])))  # of the route, still to be traced
             live = {"remaining_km": panels.total_km * left, "remaining_seconds": panels.total_seconds * left}
-        frame = self.graphics.render_overview_hud(
+        frame = self.graphics.hud.render_overview_hud(
             frame, title=panels.title, total_km=panels.total_km, total_seconds=panels.total_seconds,
             top_margin=margin, side_margin=margin, **live)
         if panels.summary_card is not None and t >= timing.stats_at:
@@ -1347,10 +1347,10 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         if getattr(self, "_course_callouts", None) is not None:
             return frame  # the notices are on the map
         if timing.extras_at is not None and timing.stopbys and t >= timing.extras_at:
-            frame = self.graphics.render_stopby_notice(
+            frame = self.graphics.hud.render_stopby_notice(
                 frame, alpha=_smoothstep((t - timing.extras_at) / _NOTICE_FADE_SECONDS))
         if timing.closed and timing.closed_at is not None and t >= timing.closed_at:
-            frame = self.graphics.render_stopby_notice(
+            frame = self.graphics.hud.render_stopby_notice(
                 frame, alpha=_smoothstep((t - timing.closed_at) / _NOTICE_FADE_SECONDS), kind="closed",
                 x_offset=panels.closed_offset)
         return frame

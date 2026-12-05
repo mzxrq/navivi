@@ -62,8 +62,9 @@ def _renderer(config):
         marker_radius=20, marker_color=(200, 80, 0), cards=SimpleNamespace(
             beside_card_footprint=_size, BESIDE_CARD_BASE_W=210,
             popup_card_geometry=lambda hud, w, h: (*hud["beside_box"], *_size(hud["card_scale"]))),
-        stopby_notice_box=lambda w, h, kind="stopby", offset_x=0: (20, h - 120, 320, h - 20),
-        route_progress_rail_height=lambda h: 73,
+        hud=SimpleNamespace(
+            stopby_notice_box=lambda w, h, kind="stopby", offset_x=0: (20, h - 120, 320, h - 20),
+            route_progress_rail_height=lambda h: 73),
     )
     renderer._get_job_config = lambda: {}
     renderer.pins = PinPainter(renderer.graphics, is_loop_route=lambda: renderer._is_loop_route)
@@ -102,7 +103,7 @@ def test_each_place_with_a_photo_gets_one_spot_and_size(switch):
 
 def test_cards_keep_clear_of_the_top_panels():
     renderer = _renderer({})
-    renderer.graphics.overview_hud_panels = lambda *a, **k: (SimpleNamespace(size=(300, 70)),
+    renderer.graphics.hud.overview_hud_panels = lambda *a, **k: (SimpleNamespace(size=(300, 70)),
                                                             SimpleNamespace(size=(420, 110)))
     _card, reserved = renderer._ov_reserved_boxes(None, 1920, 1080)
     assert any(top < 40 and left < 400 for left, top, right, bottom in reserved)  # title, top left

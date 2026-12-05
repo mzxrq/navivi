@@ -56,6 +56,11 @@ layout is now a plain `_PopupMixin()` with its own `pins`.
       `_OverviewPacingMixin` is gone. 2,000 tests pass, ruff clean, all 4,464 comparison frames equal.
 
 ### Task 3: `CardPainter` and `HudPainter` out of `GraphicsEngine` (`popup_box.py`, `cards.py`)
+
+- [x] Done 2026-12-05: `engine.cards` (`popup_box.CardPainter`, with `leader.py` and `pill_badge.py`) and `engine.hud`
+      (`hud.HudPainter`). 2,000 tests pass, ruff clean, the 28 comparison scenarios are equal. The summary cards stay in
+      `cards.py` until Task 9.
+
 ### Task 4: `CardLayout` (`popups.py`, `card_spots.py`); the pill lattice in its own file
 ### Task 5: `Ending` (`transitions.py`)
 ### Task 6: `CourseOverview` (`course.py`)

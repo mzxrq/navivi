@@ -288,9 +288,9 @@ class TestStopbyNotice:
 
     def test_english_notice_wraps_on_words_and_renders(self, tmp_path):
         eng = _card_engine(tmp_path, "en")
-        layout = eng._stopby_notice_layout(1280, 720)
+        layout = eng.hud._stopby_notice_layout(1280, 720)
         words = set(video_text.labels_for("en")["stopby_notice_body"].replace("\n", " ").split())
         for line in layout[3]:
             assert set(line.split()) <= words, line
         frame = np.zeros((720, 1280, 3), np.uint8)
-        assert eng.render_stopby_notice(frame).any()
+        assert eng.hud.render_stopby_notice(frame).any()
