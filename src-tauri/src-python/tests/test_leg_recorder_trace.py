@@ -41,6 +41,8 @@ def _scenarios(tmp_path):
                  "show_seconds": 2.0, "hide_seconds": 4.0, "piece": 0},  # a {view wait} street view
             ],
             pace_cues={}, leg_elevations=[100.0 + i * 3 for i in range(40)]),
+        "handoff_to_next_leg": dict(dest_popup_image=dest, dest_image_display="pip", hold_end_card=True,
+                                    end_view_path=str(tmp_path / "end_view.json")),
         "short_and_slow_arrival": dict(target_duration_seconds=6.0, arrival_slow_seconds=1.5, arrival_hold_seconds=1.0,
                                        progress=None),
     }
@@ -58,7 +60,7 @@ def _record(tmp_path, monkeypatch, name, extra):
     return trace
 
 
-@pytest.mark.parametrize("name", ["plain", "first_leg_with_photos", "pip_stopby_and_cues", "short_and_slow_arrival"])
+@pytest.mark.parametrize("name", ["plain", "first_leg_with_photos", "pip_stopby_and_cues", "handoff_to_next_leg", "short_and_slow_arrival"])
 def test_the_recorder_does_what_it_did(tmp_path, monkeypatch, name):
     trace = _record(tmp_path, monkeypatch, name, _scenarios(tmp_path)[name])
     got = trace.summary()

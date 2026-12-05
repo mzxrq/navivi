@@ -5,6 +5,12 @@
     "frames": 5389,
     "sha": "e99513c74f62bc19e4cf4a1cc1e3c927def42075"
   },
+  "handoff_to_next_leg": {
+    "clips": 1,
+    "events": 16120,
+    "frames": 5380,
+    "sha": "cae2bc198deb55de8439137f06f3fe86f093399a"
+  },
   "pip_stopby_and_cues": {
     "clips": 3,
     "events": 21560,
