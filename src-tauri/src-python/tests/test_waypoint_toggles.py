@@ -71,11 +71,12 @@ def test_the_arrived_map_hold_only_plays_when_there_is_no_arrival_photo():
     # A block put between `if dest_popup_image:` and its `else:` once moved the hold after the fullscreen photo.
     import inspect
 
-    from services.vdoprocessing.pydeckrecorder import pedestrian
+    from services.vdoprocessing.pydeckrecorder import leg_arrival
 
-    src = inspect.getsource(pedestrian)
-    between = src[src.index("cut_on_arrival = await play_leg_photo_card("):src.index("hold_frames = max(0, int(")]
-    assert between.rstrip().endswith("else:") and "\n                    if " not in between
+    src = inspect.getsource(leg_arrival)
+    start = src.index("cut_on_arrival = await play_leg_photo_card(")
+    between = src[start:src.index("hold_frames = max(0, int(", start)]
+    assert between.rstrip().endswith("else:") and "\n    if " not in between
 
 
 def test_turning_a_stop_by_into_a_closed_place_changes_the_route_inputs():

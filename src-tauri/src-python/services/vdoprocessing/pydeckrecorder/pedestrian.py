@@ -19,7 +19,6 @@ import math
 import os
 import shutil
 import tempfile
-from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import pandas as pd
@@ -27,13 +26,14 @@ import pydeck as pdk
 
 from services import tuning, video_text
 from services.logger.progress import tracker
-from services.projectfiles import write_json_atomic
 from services.vdoprocessing.cliptiming import write_audio_offset
 from services.vdoprocessing.route_inputs import is_stopby_label
 
 from .common import MAPBOX_API_KEY, logger
 from .geomath import cumulative_distance_km, haversine_km
 from .httpserver import start_local_server
+from .leg_arrival import Arrival, play_arrival
+from .leg_overlay import banner_of, install_overlay
 from .leg_photo_card import LegClip, play_leg_photo_card
 from .popupsequence import _wait_for_paint
 from .recorder import _route_gradient_feature, _route_linestring_feature
@@ -42,11 +42,11 @@ from .elevation import leg_segment_colors, profile_card, quantize, usable_height
 from .routedata import interpolate_route_data, patch_pydeck_html
 from .leg_camera import (
     _LEG_TOP_MARGIN_PX, _ease_in_out_cubic, _fit_view_for_path, _framed_points, _leg_bottom_margin_px, _view_keeping_pin,
-    _project_lonlat_to_px, _recenter_view_for_target_px,
+    _project_lonlat_to_px,
 )
 from .leg_hud import (
-    compass_svg, _DEFAULT_MODE_HUD, _MODE_HUD, _css_rgba, _heading_label,
-    _hud_css, _hud_text, _localized_hud, _remaining_minutes, _walk_headings,
+    _DEFAULT_MODE_HUD, _MODE_HUD, _css_rgba, _heading_label,
+    _hud_text, _localized_hud, _remaining_minutes, _walk_headings,
 )
 from .pin_icons import (
     _DEST_PIN_URL, _START_PIN_URL, _TEARDROP_PIN_H, _TEARDROP_PIN_W, LabelSpace, _label_pill_layer, _landmark_layers,
@@ -966,137 +966,10 @@ async def _record_leg(
                 await page.wait_for_timeout(2500)
                 clip = LegClip(page, port, html_dir, output_size, fps, _write_frame, smooth_df, end_card, hold_end_card)
 
-                # [NOTE] [HUD] One banner: numbered places and the stop-bys between them, in walk order
-                # (a stop-by is [name, index of the chain place it comes before, lat, lon]). Items are
-                # (text, badge, is_stopby). The banner shows one stretch at a time: from the last stop-by passed
-                # (else the start) to the next one (else the end), switched in `_draw_walker_frame`.
-                banner_items: List[Tuple[str, Optional[str], bool]] = []
-                badges = ([chain_badges[0]] + [None] * (len(route_chain) - 2) + [chain_badges[1]]
-                          if route_chain and len(route_chain) >= 2 and chain_badges else [None] * len(route_chain or []))
-                for k, place in enumerate(route_chain or []):
-                    banner_items += [(s[0], None, True) for s in (stopby_chain or []) if s[1] == k]
-                    banner_items.append((place, badges[k], False))
-                banner_items += [(s[0], None, True) for s in (stopby_chain or []) if s[1] >= len(route_chain or [])]
-                banner_stop_items = [i for i, it in enumerate(banner_items) if it[2]]
-                # Without every stop-by's position the stretch can't follow the walker: the whole chain stays up.
-                _stopby_frames_ok = all(s[2] is not None and s[3] is not None for s in (stopby_chain or []))
-
-                progress_text = (
-                    hud_labels["stop_progress"].format(n=progress[0], total=progress[1]) if progress else None
-                )
-                await page.evaluate(
-                    """async ([css, bannerIcon, timeLabel, cardIcon, chainPlaces, chainBadges, useImgCard, compassSvg, distLabel, progressText, progressN, progressTotal, chainVia, firstStop]) => {
-                        const style = document.createElement('style');
-                        style.textContent = css;
-                        document.head.appendChild(style);
-
-                        const banner = document.createElement('div');
-                        banner.id = 'hud-banner';
-                        banner.innerHTML = `<span id="hud-banner-text"></span>`;
-                        document.body.appendChild(banner);
-
-                        if (progressText) {
-                            const stopcount = document.createElement('div');
-                            stopcount.id = 'hud-stopcount';
-                            const dots = Array.from({ length: progressTotal }, (_, i) =>
-                                `<i class="${i < progressN ? 'on' : ''}"></i>`
-                            ).join('');
-                            stopcount.innerHTML = `<div>${progressText}</div><div class="dots">${dots}</div>`;
-                            document.body.appendChild(stopcount);
-                        }
-
-                        if (chainPlaces && chainPlaces.length) {
-                            const chain = document.createElement('div');
-                            chain.id = 'hud-chain';
-                            chainPlaces.forEach((p, i) => {
-                                if (i > 0) {
-                                    const arrow = document.createElement('span');
-                                    arrow.className = 'arrow';
-                                    arrow.dataset.i = i;
-                                    arrow.innerHTML = '<svg viewBox="0 0 24 24" width="1em" height="1em" style="vertical-align:-0.1em"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-                                    chain.appendChild(arrow);
-                                }
-                                const badge = chainBadges && chainBadges[i];
-                                if (badge) {
-                                    const circle = document.createElement('span');
-                                    circle.className = 'badge';
-                                    circle.textContent = badge;
-                                    circle.dataset.i = i;
-                                    chain.appendChild(circle);
-                                }
-                                const place = document.createElement('span');
-                                place.className = chainVia && chainVia[i] ? 'place via' : 'place';
-                                place.textContent = p;
-                                place.dataset.i = i;
-                                chain.appendChild(place);
-                            });
-                            document.body.appendChild(chain);
-                            // Shrinks (then ends in "...") to clear whichever pill it would otherwise run into --
-                            // the stop-count pill if there is one, else the destination banner -- refitted
-                            // before the next paint whenever either one changes size. Measured only after the
-                            // webfont is actually loaded: fit-before-ready sized this against the narrower
-                            // fallback font, then "Noto Sans JP" swapped in wider and overran the next pill.
-                            const neighbor = document.getElementById('hud-stopcount') || banner;
-                            const fit = () => {
-                                const room = neighbor.getBoundingClientRect().left - 16 - chain.getBoundingClientRect().left;
-                                chain.style.fontSize = '';
-                                chain.style.maxWidth = '';
-                                let size = 30;
-                                while (chain.getBoundingClientRect().width > room && size > 16) {
-                                    size -= 1;
-                                    chain.style.fontSize = size + 'px';
-                                }
-                                if (chain.getBoundingClientRect().width > room) {
-                                    Object.assign(chain.style, { overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: Math.max(room, 0) + 'px' });
-                                }
-                            };
-                            new ResizeObserver(fit).observe(neighbor);
-                            // Only items a..b show (the arrow before item a stays hidden), then the font refits.
-                            window.__chainWindow = (a, b) => {
-                                for (const el of chain.children) {
-                                    const i = +el.dataset.i;
-                                    el.style.display = i < a || i > b || (i === a && el.className === 'arrow') ? 'none' : '';
-                                }
-                                fit();
-                            };
-                            if (document.fonts && document.fonts.ready) { await document.fonts.ready; }
-                            if (firstStop >= 0) { window.__chainWindow(0, firstStop); } else { fit(); }
-                        }
-
-                        if (compassSvg) {
-                            const compassWrap = document.createElement('div');
-                            compassWrap.id = 'hud-compass-wrap';
-                            compassWrap.insertAdjacentHTML('beforeend', compassSvg);
-                            const lbl = document.createElement('div');
-                            lbl.id = 'hud-compass-label';
-                            compassWrap.appendChild(lbl);
-                            document.body.appendChild(compassWrap);
-                        }
-                        const card = document.createElement('div');
-                        card.id = 'hud-card';
-                        card.innerHTML = `
-                            <div class="metric"><div class="label"><span class="icon">${cardIcon}</span> ${timeLabel}</div><div class="value" id="hud-time">--</div></div>
-                            <div class="divider"></div>
-                            <div class="metric"><div class="label">${distLabel}</div><div class="value" id="hud-dist">--</div></div>
-                        `;
-                        document.body.appendChild(card);
-                        if (useImgCard) {
-                            card.classList.add('hidden');
-                            const img = document.createElement('img');
-                            img.id = 'hud-card-img';
-                            document.body.appendChild(img);
-                        }
-                    }""",
-                    [_hud_css(theme), mode_hud["banner_icon"], mode_hud["time_label"], mode_hud["icon"],
-                     [p for p, _, _ in banner_items], [b for _, b, _ in banner_items],
-                     hud_card_png is not None,
-                     compass_svg(int(tuning.RESIDENTIAL_COMPASS_SIZE_PX))
-                     if tuning.RESIDENTIAL_SHOW_COMPASS else "",
-                     hud_labels["distance_label"], progress_text,
-                     progress[0] if progress else None, progress[1] if progress else None,
-                     [v for _, _, v in banner_items],
-                     banner_stop_items[0] if banner_stop_items and _stopby_frames_ok else -1],
-                )
+                banner = banner_of(route_chain, stopby_chain, chain_badges)
+                banner_items, banner_stop_items, _stopby_frames_ok = banner
+                await install_overlay(page, banner, hud_labels=hud_labels, hud_card_png=hud_card_png, mode_hud=mode_hud,
+                                      theme=theme, progress=progress)
 
                 hud_card_cache: Dict[Tuple[int, int, bool], str] = {}
                 hud_card_shown: List[Optional[str]] = [None]
@@ -2024,180 +1897,15 @@ async def _record_leg(
                 # layers first lets the actual pin read clearly in the held
                 # frame instead of looking like an oversized blurry circle.
                 if not crashed and last_png_bytes is not None:
-                    # The countdown ends on 0 and holds there. It used to swap in the leg's own total here ("the
-                    # walk you just did"), but under the same label as the countdown it read as the counter
-                    # jumping back to the start (2026-11-21).
-                    total_m, total_min, total_dist_text = 0.0, 0, "0 m"
-                    await page.evaluate(
-                        """([distText, minText]) => {
-                            if (window.deckgl) {
-                                const staticLayers = (window.deckgl.props.layers || [])
-                                    .filter(l => !['walker-halo', 'walker-dot'].includes(l.id));
-                                window.deckgl.setProps({ layers: staticLayers });
-                            }
-                            const timeEl = document.getElementById('hud-time');
-                            if (timeEl) timeEl.textContent = minText;
-                            const distEl = document.getElementById('hud-dist');
-                            if (distEl) distEl.textContent = distText;
-                        }""",
-                        [total_dist_text, hud_minutes.format(n=total_min)],
-                    )
-                    await _set_hud_card(total_m, total_min, arrived=True)
-                    await _wait_for_paint(page)
-                    last_png_bytes = await page.screenshot(**_FRAME_SHOT)
-                    if ripple_dest and dest_lat is not None and dest_lon is not None:
-                        _ring(dest_lon, dest_lat)
-
-                    # Brief hold on this plain arrived frame before the
-                    # photo takes over -- without it, the clip cuts straight
-                    # from "still walking" to "photo popping in" the instant
-                    # the walker stops, with no beat to register arrival.
-                    if dest_popup_image:
-                        # The arrived map holds for the freeze, then the small
-                        # photo card pops up and waits for the rest of the voice
-                        # (small_hold_seconds below, shortened by the freeze so
-                        # the clip's length doesn't change).
-                        pre_popup_hold_frames = int(tuning.RESIDENTIAL_ARRIVAL_FREEZE_SECONDS * fps)
-                        for _ in range(pre_popup_hold_frames):
-                            await _write_frame(last_png_bytes)
-
-                    # EVERY leg's own destination photo plays here, RIGHT as
-                    # the walker arrives (before the plain hold below),
-                    # anchoring its leader line to the destination pin's real
-                    # on-screen position under the now-locked camera (unlike
-                    # at the opening, where the topdown-to-locked transition
-                    # is still animating) -- not just leg 0's. cut_after=True:
-                    # no fade-out, no outro
-                    # afterward -- the clip ends right on the fullscreen
-                    # arrival photo, a hard cut instead of fading back to
-                    # the map first. Skipped (falls back to a plain hold +
-                    # the normal outro) only when this leg's destination has
-                    # no popup photo at all.
-                    cut_on_arrival = False
-                    if dest_popup_image:
-                        # Slide the camera so the destination pin lands at a fixed screen spot (centered,
-                        # a bit below middle) instead of wherever the whole-leg locked frame left it --
-                        # that guarantees the popup card growing above the pin, and the pin's own name
-                        # pill below it, always have room, regardless of which way this leg ran.
-                        target_px = (
-                            tuning.ARRIVAL_RECENTER_TARGET_FRAC[0] * output_size[0],
-                            tuning.ARRIVAL_RECENTER_TARGET_FRAC[1] * output_size[1],
-                        )
-                        new_lon, new_lat = _recenter_view_for_target_px(
-                            dest_lon, dest_lat, target_px, locked_lon, locked_lat, locked_zoom, output_size,
-                        )
-                        pan_frames = max(1, int(tuning.ARRIVAL_RECENTER_SECONDS * fps))
-                        for i in range(pan_frames):
-                            t = _ease_in_out_cubic((i + 1) / pan_frames)
-                            pan_lon = locked_lon + (new_lon - locked_lon) * t
-                            pan_lat = locked_lat + (new_lat - locked_lat) * t
-                            await page.evaluate(
-                                f"""() => {{
-                                    if (window.deckgl) {{
-                                        window.deckgl.setProps({{
-                                            viewState: {{
-                                                longitude: {pan_lon}, latitude: {pan_lat},
-                                                zoom: {locked_zoom}, pitch: {follow_pitch}, bearing: 0,
-                                                transitionDuration: 0
-                                            }}
-                                        }});
-                                    }}
-                                }}"""
-                            )
-                            await _wait_for_paint(page)
-                            last_png_bytes = await page.screenshot(**_FRAME_SHOT)
-                            await _write_frame(last_png_bytes)
-                        locked_lon, locked_lat = new_lon, new_lat
-
-                        arrival_marker_px = _project_lonlat_to_px(
-                            dest_lon, dest_lat, locked_lon, locked_lat, locked_zoom,
-                            output_size, pitch=follow_pitch,
-                        )
-                        cut_on_arrival = await play_leg_photo_card(clip, 
-                            dest_popup_image, dest_popup_freeze_seconds,
-                            "dest_arrival", marker_px=arrival_marker_px, grow=True,
-                            cut_after=True, quick=True,
-                            small_hold_seconds=_card_hold(
-                                None if arrival_wait_seconds is None
-                                else max(0.0, arrival_wait_seconds - tuning.RESIDENTIAL_ARRIVAL_FREEZE_SECONDS),
-                                dest_popup_narration_seconds,
-                            ),
-                            pip_end=dest_image_display == "pip",
-                            # The camera was just recentered above so the plain "directly above the pin"
-                            # spot always has room -- prefer_top keeps it there instead of letting
-                            # `_clear_card_spot`'s route-avoidance nudge it off to a side over a few
-                            # covered route pixels, while still dodging real HUD chrome if it ever has to.
-                            view=(locked_lon, locked_lat, locked_zoom, follow_pitch), prefer_top=True,
-                            hold_seconds=(
-                                arrival_photo_hold_seconds
-                                if arrival_photo_hold_seconds is not None
-                                else tuning.RESIDENTIAL_ARRIVAL_POPUP_HOLD_SECONDS
-                            ),
-                        )
-                    else:
-                        hold_frames = max(0, int(
-                            (arrival_wait_seconds if arrival_wait_seconds is not None
-                             else arrival_hold_seconds) * fps
-                        ))
-                        for _ in range(hold_frames):
-                            await _write_frame(last_png_bytes)
-                    if end_view_path:
-                        # The camera this clip ends on: the next leg opens on it, so the cut can't be seen.
-                        write_json_atomic(Path(end_view_path), {
-                            "lon": locked_lon, "lat": locked_lat, "zoom": locked_zoom, "pitch": follow_pitch,
-                            **({"card": {**end_card, "lonlat": [dest_lon, dest_lat]}} if end_card else {}),
-                        })
-
-                    # Outro: the reverse of the intro above -- eases the
-                    # locked whole-leg framing back OUT to the same top-down
-                    # establishing shot (pitch 0, north-up, zoomed out,
-                    # centered exactly on the destination marker) so this
-                    # clip ENDS on an overview shot, and the next leg's clip
-                    # (see intro block) starts on its own overview shot and
-                    # descends back in -- cutting the two together reads as
-                    # the camera changing focus to a new stretch of road.
-                    # Skipped entirely when the arrival photo just cut the
-                    # clip -- there's nothing left to ease back out FROM,
-                    # the fullscreen photo was already the last frame.
-                    # None either when the next leg carries on from this camera (end_view_path).
-                    outro_frames = (
-                        0 if cut_on_arrival or end_view_path else max(0, int(topdown_transition_seconds * fps))
-                    )
-                    if outro_frames > 0:
-                        last_row = smooth_df.iloc[-1]
-                        for i in range(outro_frames):
-                            t = _ease_in_out_cubic((i + 1) / outro_frames)
-                            zoom = locked_zoom + (topdown_zoom - locked_zoom) * t
-                            pitch = follow_pitch * (1.0 - t)
-                            bearing = 0.0
-                            lon = locked_lon + (last_row["lon"] - locked_lon) * t
-                            lat = locked_lat + (last_row["lat"] - locked_lat) * t
-                            js = f"""
-                            if (window.deckgl) {{
-                                window.deckgl.setProps({{
-                                    viewState: {{
-                                        longitude: {lon}, latitude: {lat},
-                                        zoom: {zoom}, pitch: {pitch}, bearing: {bearing},
-                                        transitionDuration: 0
-                                    }}
-                                }});
-                            }}
-                            """
-                            await page.evaluate(js)
-                            await page.wait_for_timeout(50)
-                            png_bytes = await page.screenshot(**_FRAME_SHOT)
-                            await _write_frame(png_bytes)
-
-                        # Same tile warm-up problem as the intro's, mirrored:
-                        # the outro just swept zoom all the way down to
-                        # `topdown_zoom` in <2s, so give Mapbox a real beat
-                        # to finish loading those low-zoom tiles before the
-                        # clip ends on this frame (it's also what the NEXT
-                        # leg's own intro warm-up starts from, visually).
-                        await page.wait_for_timeout(400)
-                        final_topdown_png = await page.screenshot(**_FRAME_SHOT)
-                        for _ in range(max(1, int(0.3 * fps))):
-                            await _write_frame(final_topdown_png)
+                    await play_arrival(clip, Arrival(
+                        camera=(locked_lon, locked_lat, locked_zoom, follow_pitch), topdown_zoom=topdown_zoom,
+                        last_png_bytes=last_png_bytes, dest=(dest_lat, dest_lon), popup_image=dest_popup_image,
+                        popup_freeze_seconds=dest_popup_freeze_seconds,
+                        popup_narration_seconds=dest_popup_narration_seconds, image_display=dest_image_display,
+                        hold_seconds=arrival_hold_seconds, photo_hold_seconds=arrival_photo_hold_seconds,
+                        wait_seconds=arrival_wait_seconds, topdown_transition_seconds=topdown_transition_seconds,
+                        end_view_path=end_view_path, ripple_dest=ripple_dest, hud_minutes=hud_minutes,
+                        set_hud_card=_set_hud_card, ring=_ring, card_hold=_card_hold))
             finally:
                 await browser.close()
     except BaseException:
