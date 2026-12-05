@@ -517,7 +517,7 @@ def render_from_timeline(
     last = [-1]
 
     def progress(pct: float) -> None:
-        # Read by export_video in lib.rs, which forwards it to the app as "export-progress".
+        # Read by export_video in commands/render.rs, which forwards it to the app as "export-progress".
         if int(pct) != last[0]:
             last[0] = int(pct)
             print(f"EXPORT_PROGRESS {int(pct)}", file=sys.stderr, flush=True)
