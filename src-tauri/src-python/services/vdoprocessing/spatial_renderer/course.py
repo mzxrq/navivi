@@ -1379,7 +1379,7 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         start_popup = next((ap for ap in active_popups if ap["index"] == 0), None)
         if self.last_frame is not None:  # the banners and cards fade away instead of vanishing at once
             video = _FadeFrom(video, self.last_frame, int(tuning.COURSE_END_UI_FADE_SECONDS * fps))
-        return self._render_ending_highlight(
+        return self.ending._render_ending_highlight(
             video, w, h, fps, stop_popup, start_popup,
             clean_map_frame=clean, bounding_box=bounding_box,
         )

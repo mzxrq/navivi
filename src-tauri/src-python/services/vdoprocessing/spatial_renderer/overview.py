@@ -1187,7 +1187,7 @@ class _OverviewRenderMixin:
         or shrink so the video ends with the voice (overview_timing.fit_ending)."""
         end_pause_sec = float(self.config.get("pause", 2.0))
         audio_seconds = float(self.config.get("overview_audio_seconds") or 0.0)
-        zoom_follows = self._ending_zoom_follows(stop_popup)
+        zoom_follows = self.ending._ending_zoom_follows(stop_popup)
         if zoom_follows:
             # The photo after the zoom stays up for the rest of the voice, so the summary only holds briefly.
             return _Ending(tuning.ENDING_SUMMARY_HOLD_SECONDS, end_pause_sec, audio_seconds, zoom_follows)
@@ -1262,7 +1262,7 @@ class _OverviewRenderMixin:
         if distance_cue is not None:
             distance_remaining = distance_cue - video.frames_written / fps
             remaining_for_highlight = max(remaining_for_highlight or 0.0, distance_remaining)
-        return self._render_ending_highlight(
+        return self.ending._render_ending_highlight(
             video, w, h, fps, stop_popup, start_popup,
             clean_map_frame=pre_popup_frame,
             bounding_box=bounding_box,
@@ -1474,7 +1474,7 @@ class _OverviewRenderMixin:
         recap_video = _HudWriter(video, self) if getattr(self, "_walk_themed", None) is not None else video
         if summary_card is not None:
             self._ov_wait_for_distance(recap_video, audio_cues, fps)
-        outro_hold_sec = self._render_recap_and_summary(
+        outro_hold_sec = self.ending._render_recap_and_summary(
             recap_video, stop_popup, summary_card, active_popups, w, h, fps,
             recap_obstacle_arr, reserved_boxes, pre_popup_frame,
         )

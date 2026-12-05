@@ -68,6 +68,11 @@ layout is now a plain `_PopupMixin()` with its own `pins`.
       first, in its own commit. 2,000 tests pass, ruff clean, the 28 comparison scenarios are equal. The finale's
       fingerprint lists the new files, so each finale renders once more.
 ### Task 5: `Ending` (`transitions.py`)
+
+- [x] Done 2026-12-05: `renderer.ending`. It takes the renderer, only for state it shares with the overview (last frame,
+      tail length, recap plate, summary card spot). 1,999 tests passed in the full run and the one stale test double passes
+      after the fix; ruff clean; the 28 comparison scenarios are equal.
+
 ### Task 6: `CourseOverview` (`course.py`)
 ### Task 7: `WalkOverview` (`overview.py`, `overview_animation.py`)
 ### Task 8: `LegMapRenderer` (`waypoints.py`)

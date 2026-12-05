@@ -17,7 +17,7 @@ def test_the_recap_and_summary_hold_are_written_with_the_hud():
         return False
 
     renderer = SimpleNamespace(
-        _walk_themed=object(), _apply_hud=lambda f: f + "+hud", _render_recap_and_summary=recap,
+        _walk_themed=object(), _apply_hud=lambda f: f + "+hud", ending=SimpleNamespace(_render_recap_and_summary=recap),
         _ov_wait_for_distance=lambda out, *a: out.write("wait"),
         _ov_fit_ending=lambda *a: SimpleNamespace(outro_hold_sec=1, zoom_follows=True, audio_seconds=0, end_pause_sec=0),
         _ov_hold_summary=lambda out, *a: out.write("hold"), _render_sub_course_part=lambda *a: None,

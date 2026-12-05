@@ -6,7 +6,7 @@ overview and waypoint maps, split by concern:
 - card_layout.py: where the photo cards go (CardLayout, `self.layout`), with pill_lattice.py / pill_slots.py
   (`layout.pills`, `layout.slots`), layout_geometry.py and layout_spaces.py
 - card_stage.py: baked pop-ups over time and the recap frame (CardStage, `self.stage`)
-- transitions.py: cut/fade + blur-out transitions, recap/summary, ending highlight (_TransitionMixin)
+- transitions.py: cut/fade + blur-out transitions, recap/summary, ending highlight (Ending, `self.ending`)
 - overview_pacing.py: mode-breakpoint lookup + speed-weighted path building (plain functions)
 - overview_animation.py: the overview's frame-by-frame animation loop (_OverviewAnimationMixin)
 - overview.py: render_overview — setup + wrap-up orchestration around the above (_OverviewRenderMixin)
@@ -25,7 +25,7 @@ from .card_stage import CardStage
 from .course import _CourseOverviewMixin
 from .overview import _OverviewRenderMixin
 from .overview_animation import _OverviewAnimationMixin
-from .transitions import _TransitionMixin
+from .transitions import Ending
 from .waypoints import _WaypointRenderMixin
 
 
@@ -39,9 +39,12 @@ class SpatialRenderer(
     _CourseOverviewMixin,
     _OverviewAnimationMixin,
     _WaypointRenderMixin,
-    _TransitionMixin,
     _SpatialRendererBase,
 ):
+    @cached_property
+    def ending(self) -> Ending:
+        return Ending(self)
+
     @cached_property
     def layout(self) -> CardLayout:
         return CardLayout(self.graphics, self.pins, self.config, lambda: self._is_loop_route)
