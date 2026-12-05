@@ -34,5 +34,11 @@
     "events": 145,
     "frames": 50,
     "sha": "94b1fda2fbe405f38e3a0a5ee869176e71f7075d"
+  },
+  "themed_cards": {
+    "clips": 2,
+    "events": 32248,
+    "frames": 5414,
+    "sha": "dfec315dd133b84bd65136fc86051fd3ba48d269"
   }
 }
