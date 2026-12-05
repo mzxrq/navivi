@@ -75,7 +75,7 @@ prefers lean source files). Update it when you move or rewrite something listed 
 
 - `components/view/ProjectManager.tsx`: grid/list (remembered in `navivi_project_view`), relative dates via `Intl.RelativeTimeFormat`, one `projectMenu()` for right-click and the ⋯ button. "Duplicate" is still a stub (toast only).
 - `components/ui/NewProject.tsx`: name, Start from (blank / GPS track / photos — files picked here, imported by MapArea after the editor opens), starting point (last choice in `navivi_last_origin`, else localized Osaka), default travel mode, export ratio (`default_export_ratio`, used by ExportModal), title card (`enable_intro`, `video_title` only if typed so it keeps following the project name, `video_subtitle`), fast render.
-- `components/ui/AppSettings.tsx`: `Section` / `Row` / `Badge` / `NumberInput` / `MarkerTile`. Project-scoped settings go through `updateProject` (marks dirty). AI tab falls back to General when AI is switched off.
+- `components/ui/AppSettings.tsx`: the settings window shell and the shared pronunciation dictionary (loaded and saved here, so leaving the tab keeps a pending save). One file per tab in `components/ui/settings/` (`GeneralTab` with `Badge`, `AppearanceTab` with `MarkerTile`, `ApiKeysTab`, `VideoTab` with `NumberInput`, `PronunciationTab`, `AiModelsTab`); `Section` / `Row` in `SettingsParts.tsx`. Project-scoped settings go through `useUpdateProject` (marks dirty). AI tab falls back to General when AI is switched off.
 - `components/ui/ScriptInput.tsx`: commits on blur and Ctrl+Enter (Save/scan buttons preventDefault on mousedown so they don't blur first); `漢字(かな)` in text is moved into the pronunciation dictionary on save.
 
 ## Render log
