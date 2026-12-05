@@ -2,11 +2,14 @@ import { useCallback, useEffect, useState, useRef } from "react";
 import Map, { Marker, MapRef, Source } from "react-map-gl/mapbox";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { UploadCloud } from "../../../components/ui/icons";
-import { AddType, MapToolbar } from "./MapToolbar";
+import { MapToolbar } from "./MapToolbar";
 import { DrawBar } from "./DrawBar";
 import { MapCompass } from "./MapCompass";
 import { openContextMenu, separator } from "../../../components/ui/menuItems";
 import { useStopMenus } from "../hooks/useStopMenus";
+import { useMapCamera } from "../hooks/useMapCamera";
+import { useMapModes } from "../hooks/useMapModes";
+import { useMapThumbnail } from "../hooks/useMapThumbnail";
 import { Check, Pencil, Plus, SplinePointer, Trash2 } from "../../../components/ui/icons";
 import { mapStyles } from "../../../config/constants";
 import { RouteStyling } from "./MapLayers/RouteStyling";
@@ -58,13 +61,6 @@ export function MapArea() {
   }, []);
 
   const [isHovering, setIsHovering] = useState(false);
-  const [isAddMode, setIsAddMode] = useState(false);
-  const [isDrawMode, setIsDrawMode] = useState(false);
-  const [isEraserMode, setIsEraserMode] = useState(false);
-  const [isViaMode, setIsViaMode] = useState(false);
-  const viaTargetWpIdRef = useRef<string | null>(null);
-  const [addType, setAddType] = useState<AddType>("normal");
-  const [selectedAnchor, setSelectedAnchor] = useState<number | null>(null);
 
   const is3D = !!settings.map_3d;
   const setIs3D = useCallback((on: boolean) => updateSettings({ map_3d: on }), [updateSettings]);
@@ -73,9 +69,6 @@ export function MapArea() {
   const [uploadedRouteLine] = useState<[number, number][]>([]);
   const mapRef = useRef<MapRef>(null);
   const legElevations = useLegElevations(mapRef, is3D, !!settings.show_route_heatmap);
-  const thumbnailCaptureTimeoutRef = useRef<ReturnType<
-    typeof setTimeout
-  > | null>(null);
   const rightClickStartRef = useRef<{ x: number; y: number } | null>(null);
   const isContextLostRef = useRef(false);
 
@@ -90,98 +83,13 @@ export function MapArea() {
 
   useMapRouting();
 
-  const thumbnailCanvasRef = useRef<HTMLCanvasElement | null>(null);
-
-  // Saving must not depend on the debounced capture below: a save right after an edit (or right before quitting) would
-  // write an old picture. The getter draws the map as it is now, on the next frame, and falls back to the last snapshot.
-  const snapshotMap = (): Promise<void> =>
-    new Promise((resolve) => {
-      const map = mapRef.current?.getMap();
-      if (!map || isContextLostRef.current) return resolve();
-      const timer = setTimeout(resolve, 600);
-      map.once("render", () => {
-        clearTimeout(timer);
-        const source = map.getCanvas();
-        if (source.width && source.height) {
-          const width = Math.min(640, source.width);
-          const snap = thumbnailCanvasRef.current ?? document.createElement("canvas");
-          snap.width = width;
-          snap.height = Math.round((source.height / source.width) * width);
-          try {
-            snap.getContext("2d")?.drawImage(source, 0, 0, snap.width, snap.height);
-            thumbnailCanvasRef.current = snap;
-          } catch (error) {
-            console.warn("Unable to capture map thumbnail:", error);
-          }
-        }
-        resolve();
-      });
-      map.triggerRepaint();
-    });
-
-  useEffect(() => {
-    registerThumbnailGetter(async () => {
-      await snapshotMap();
-      const snap = thumbnailCanvasRef.current;
-      if (!snap) return null;
-      try {
-        return snap.toDataURL("image/png");
-      } catch (e) {
-        return null;
-      }
-    });
-  }, [registerThumbnailGetter]);
-
-  const captureMapThumbnail = () => {
-    if (isContextLostRef.current) return;
-    if (thumbnailCaptureTimeoutRef.current) {
-      clearTimeout(thumbnailCaptureTimeoutRef.current);
-    }
-    thumbnailCaptureTimeoutRef.current = setTimeout(() => {
-      const map = mapRef.current?.getMap();
-      if (!map || isContextLostRef.current) return;
-      map.once("render", () => {
-        const source = map.getCanvas();
-        if (!source.width || !source.height) return;
-        const width = Math.min(640, source.width);
-        const height = Math.round((source.height / source.width) * width);
-        const snap =
-          thumbnailCanvasRef.current ?? document.createElement("canvas");
-        snap.width = width;
-        snap.height = height;
-        try {
-          snap.getContext("2d")?.drawImage(source, 0, 0, width, height);
-          thumbnailCanvasRef.current = snap;
-        } catch (error) {
-          console.warn("Unable to capture map thumbnail:", error);
-        }
-      });
-      map.triggerRepaint();
-    }, 1500);
-  };
-
-  const fitToWaypoints = (map: mapboxgl.Map) => {
-    if (waypoints.length === 0) return;
-    const lngs = waypoints.map((wp) => wp.lng);
-    const lats = waypoints.map((wp) => wp.lat);
-    const [minLng, maxLng, minLat, maxLat] = [Math.min(...lngs), Math.max(...lngs), Math.min(...lats), Math.max(...lats)];
-    if (minLng === maxLng && minLat === maxLat) map.flyTo({ center: [minLng, minLat], zoom: 14, duration: 1000 });
-    else map.fitBounds([[minLng, minLat], [maxLng, maxLat]], { padding: 80, duration: 1000 });
-  };
-
-  // The map starts at the project's start point; opening a project (or the stops arriving a moment after the map mounts)
-  // must still bring its stops into view. Only the few seconds after the project changes count, so a first click on a
-  // blank map does not make it jump.
-  const projectKey = `${metadata.project_id}|${metadata.directory_path}`;
-  const fitWindow = useRef<{ key: string; until: number }>({ key: "", until: 0 });
-  if (fitWindow.current.key !== projectKey) fitWindow.current = { key: projectKey, until: Date.now() + 4000 };
-  useEffect(() => {
-    if (waypoints.length === 0 || Date.now() > fitWindow.current.until) return;
-    const map = mapRef.current?.getMap();
-    if (!map) return;
-    fitWindow.current.until = 0;
-    fitToWaypoints(map);
-  }, [waypoints, projectKey, isMapLoaded]);
+  const captureMapThumbnail = useMapThumbnail(mapRef, isContextLostRef, registerThumbnailGetter,
+    [waypoints.length, routePoints.length, routeSegments.length]);
+  const { fitToWaypoints, fitToLeg } = useMapCamera(mapRef, isMapLoaded, waypoints, routeSegments, metadata);
+  const {
+    isAddMode, setIsAddMode, isDrawMode, setIsDrawMode, isEraserMode, setIsEraserMode, isViaMode, setIsViaMode,
+    addType, setAddType, selectedAnchor, viaTargetWpIdRef, drawTargetRef, activeAnchorIndexRef,
+  } = useMapModes(waypoints, routeSegments, activeWaypointId, setActiveWaypointId, fitToLeg);
 
   // Called by <Map onLoad>: canvas now exists, safe to attach WebGL handlers
   // A reused map fires "load" while the component mounts, before mapRef is attached: use the event's own map.
@@ -231,24 +139,6 @@ export function MapArea() {
 
     fitToWaypoints(map);
   };
-
-  useEffect(() => {
-    return () => {
-      if (thumbnailCaptureTimeoutRef.current) {
-        clearTimeout(thumbnailCaptureTimeoutRef.current);
-      }
-    };
-  }, []);
-
-  useEffect(() => {
-    if (
-      waypoints.length > 0 ||
-      routePoints.length > 0 ||
-      routeSegments.length > 0
-    ) {
-      captureMapThumbnail();
-    }
-  }, [waypoints.length, routePoints.length, routeSegments.length]);
 
   const [selectedStyle, setSelectedStyle] = useState<string>(() => {
     try {
@@ -584,133 +474,6 @@ export function MapArea() {
   };
 
   useEffect(() => {
-    const handleFocus = ((e: CustomEvent) => {
-      const wp = waypoints.find((w) => w.id === e.detail.wpId);
-      const map = mapRef.current?.getMap();
-      if (!wp || !map) return;
-      map.flyTo({
-        center: [wp.lng, wp.lat],
-        zoom: Math.max(map.getZoom(), 15),
-        duration: 800,
-      });
-    }) as EventListener;
-    window.addEventListener("focus-waypoint", handleFocus);
-    return () => window.removeEventListener("focus-waypoint", handleFocus);
-  }, [waypoints]);
-
-  const fitToLeg = (wpId: string) => {
-    const legs = legEnds(waypoints);
-    const wpIndex = legs.findIndex(([from]) => from.id === wpId);
-    if (wpIndex === -1) return;
-    const [wp, nextWp] = legs[wpIndex];
-    const map = mapRef.current;
-    if (!map) return;
-
-    const extra = [...(wp.viaPoints || []), ...(wp.customRoute || [])];
-    let lats = [wp.lat, nextWp.lat, ...extra.map((v) => v[0])];
-    let lngs = [wp.lng, nextWp.lng, ...extra.map((v) => v[1])];
-    if (routeSegments[wpIndex]?.positions?.length) {
-      lats = [...lats, ...routeSegments[wpIndex].positions.map((p) => p[0])];
-      lngs = [...lngs, ...routeSegments[wpIndex].positions.map((p) => p[1])];
-    }
-    const minLat = Math.min(...lats);
-    const maxLat = Math.max(...lats);
-    const minLng = Math.min(...lngs);
-    const maxLng = Math.max(...lngs);
-
-    setTimeout(() => {
-      try {
-        if (minLng === maxLng && minLat === maxLat) {
-          map
-            .getMap()
-            .flyTo({ center: [minLng, minLat], zoom: 15, duration: 800 });
-        } else {
-          map.getMap().fitBounds(
-            [
-              [minLng, minLat],
-              [maxLng, maxLat],
-            ],
-            {
-              padding: { top: 170, bottom: 80, left: 80, right: 80 },
-              duration: 800,
-            },
-          );
-        }
-      } catch (e) {
-        console.error("[Navivi] Failed to fitBounds:", e);
-      }
-    }, 150);
-  };
-
-  useEffect(() => {
-    const handleEnterVia = ((e: CustomEvent) => {
-      viaTargetWpIdRef.current = e.detail.wpId;
-      setIsViaMode(true);
-      setIsAddMode(false);
-      setIsDrawMode(false);
-      fitToLeg(e.detail.wpId);
-    }) as EventListener;
-
-    const handleExitVia = (() => {
-      setIsViaMode(false);
-      viaTargetWpIdRef.current = null;
-    }) as EventListener;
-
-    const handleEnterDraw = ((e: CustomEvent) => {
-      if (isViaMode) window.dispatchEvent(new CustomEvent("exit-via-mode"));
-      drawTargetRef.current = e.detail.wpId;
-      setActiveWaypointId(e.detail.wpId);
-      setIsAddMode(false);
-      setIsDrawMode(true);
-      fitToLeg(e.detail.wpId);
-    }) as EventListener;
-
-    window.addEventListener("enter-via-mode", handleEnterVia);
-    window.addEventListener("exit-via-mode", handleExitVia);
-    window.addEventListener("enter-draw-mode", handleEnterDraw);
-    return () => {
-      window.removeEventListener("enter-via-mode", handleEnterVia);
-      window.removeEventListener("exit-via-mode", handleExitVia);
-      window.removeEventListener("enter-draw-mode", handleEnterDraw);
-    };
-  }, [waypoints, routeSegments, isViaMode]);
-
-  // Picking a different stop (map or list) opens its editor, so any tool steps back to Select.
-  const drawTargetRef = useRef<string | null>(null);
-  const previousActiveRef = useRef<string | null>(null);
-  // Draw started from the toolbar (not the leg buttons) edits the stop that is selected at that moment.
-  useEffect(() => {
-    if (isDrawMode && activeWaypointId) drawTargetRef.current = activeWaypointId;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isDrawMode]);
-  useEffect(() => {
-    const previous = previousActiveRef.current;
-    previousActiveRef.current = activeWaypointId;
-    if (!activeWaypointId || activeWaypointId === previous) return;
-    if (isAddMode) setIsAddMode(false);
-    if (isDrawMode && activeWaypointId !== drawTargetRef.current) setIsDrawMode(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeWaypointId]);
-
-  useEffect(() => {
-    if (!isDrawMode) setIsEraserMode(false);
-    window.dispatchEvent(
-      new CustomEvent("select-anchor", { detail: { index: null } }),
-    );
-  }, [isDrawMode, activeWaypointId]);
-
-  const activeAnchorIndexRef = useRef<number | null>(null);
-  useEffect(() => {
-    const handleSelectAnchor = ((e: CustomEvent) => {
-      activeAnchorIndexRef.current = e.detail.index;
-      setSelectedAnchor(e.detail.index);
-    }) as EventListener;
-    window.addEventListener("select-anchor", handleSelectAnchor);
-    return () =>
-      window.removeEventListener("select-anchor", handleSelectAnchor);
-  }, []);
-
-  useEffect(() => {
     const map = mapRef.current?.getMap();
     if (!map) return;
     const loadModels = () => {
@@ -729,21 +492,6 @@ export function MapArea() {
       map.off("style.load", loadModels);
     };
   }, [selectedStyle]);
-
-  // Exit via mode if active waypoint changes away
-  useEffect(() => {
-    if (isViaMode) {
-      const onKey = (e: KeyboardEvent) => {
-        if (e.key === "Escape") {
-          setIsViaMode(false);
-          viaTargetWpIdRef.current = null;
-          window.dispatchEvent(new CustomEvent("exit-via-mode"));
-        }
-      };
-      window.addEventListener("keydown", onKey);
-      return () => window.removeEventListener("keydown", onKey);
-    }
-  }, [isViaMode]);
 
   // Mapbox styles ship with fog; the route views look better without it.
   useEffect(() => {

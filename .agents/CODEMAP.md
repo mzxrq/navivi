@@ -31,6 +31,7 @@ prefers lean source files). Update it when you move or rewrite something listed 
 ## Map editor
 
 - `features/map/components/MapArea.tsx`
+  - Hooks in `features/map/hooks/`: `useMapModes` (add / draw / erase / via state and the `enter-*` / `select-anchor` window events), `useMapCamera` (fit to the project's stops, `focus-waypoint`, fit to a leg), `useMapThumbnail` (the saved project picture).
   - Camera is uncontrolled (`initialViewState`); read it via `mapRef`. A `viewState`+`onMove` setState loop re-rendered everything each frame.
   - Thumbnail: 1.5 s after moveend, copy the canvas inside a `render` event (no preserveDrawingBuffer) into a ≤640 px canvas ref; encoded to PNG only when saving (`registerThumbnailGetter`).
   - `handlePinClick`: select tool only; `pinDraggedRef` swallows the click that follows a drag.
