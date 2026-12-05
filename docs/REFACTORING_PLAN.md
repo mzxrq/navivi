@@ -152,7 +152,7 @@ Done when: no function in `pydeckrecorder/` is over about 150 lines.
 ## Phase 5: frontend
 
 - [x] 5.1 `AppSettings.tsx`: one file per tab. (2026-12-05: `components/ui/settings/`; the HTML of all 17 tab views is unchanged.)
-- [ ] 5.2 `RenderOverlay.tsx`: render state into a hook; views into components.
+- [x] 5.2 `RenderOverlay.tsx`: render state into a hook; views into components. (2026-12-05: `hooks/useRenderSession.ts` (about 780 lines) and `components/ui/render/`; 15 captured states match apart from an empty `style` attribute.)
 - [x] 5.3 `MapArea.tsx`: draw mode, camera and window events into hooks; keep the map camera uncontrolled. (2026-12-05: `hooks/useMapModes.ts`, `useMapCamera.ts`, `useMapThumbnail.ts`; MapArea is still about 1,040 lines, mostly click handlers and markup.)
 - [x] 5.4 `WaypointEditor.tsx`: one component per section. (2026-12-05: `stopEditor/`; the editor's HTML is unchanged in 32 states.)
 - [x] 5.5 `fileSystem.ts`: save/load, GPX, timeline manifest, route cache. (2026-12-05: `services/projectfs/`; save and load stay in `fileSystem.ts`, 637 lines.)

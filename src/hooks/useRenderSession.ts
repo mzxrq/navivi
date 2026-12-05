@@ -1,0 +1,782 @@
+import { takeForcedRender } from "../services/renderOptions";
+import { t } from "@lingui/core/macro";
+import { convertFileSrc, invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+import { join } from "@tauri-apps/api/path";
+import { exists, readDir, readTextFile, remove } from "@tauri-apps/plugin-fs";
+import { useEffect, useRef, useState } from "react";
+import { useUI } from "./useUI";
+import { useWorkspace } from "./useWorkspace";
+import { loadTimelineManifest, probeDuration, saveTimelineManifest, toAbsoluteProjectPath } from "../services/fileSystem";
+import { detectHardwareSpec } from "../utils/hardwareDetection";
+import { exportOptionsFrom } from "../features/editor/model";
+import type { TimelineData } from "../features/editor/model";
+import { refreshRouteClip, refreshStopMedia } from "../services/stopRegen";
+import { splitOpening } from "../utils/overviewScript";
+import { appendPipelineOutput, appendSystemMessage, emptyPipelineLog } from "../utils/pipelineLog";
+import { PronunciationFix, ReviewEdits, ReviewRow, ReviewSelection } from "../components/ui/ReviewStep";
+import { db } from "../services/db";
+import { runStage } from "../services/sidecar";
+import { announceSetupRequired, announceVcRuntimeMissing, isSetupRequired, isVcRuntimeMissing } from "../services/setup";
+import { GLOBAL_DICTIONARY_KEY } from "../config/constants";
+import { sameWord } from "../utils/autoReadings";
+
+export type WizardStep = "generating" | "verifying" | "exporting" | "finished";
+
+/** Everything the render screen knows and does; RenderOverlay and its views only draw it. */
+export function useRenderSession() {
+  const {
+    isRendering,
+    setIsRendering,
+    setEditorMode,
+    showToast,
+    isRenderCollapsed,
+    setIsRenderCollapsed,
+    markedWaypointIds,
+    setMarkedWaypointIds,
+    generationSessionInfo,
+    setGenerationSessionInfo,
+    currentView,
+    isBackgroundRender,
+    setIsBackgroundRender,
+    setIsBackgroundBusy,
+  } = useUI();
+  const {
+    metadata,
+    settings,
+    waypoints,
+    updateWaypoint,
+    updateSettings,
+    autoLoadTimeline,
+    adoptRenderedOverview,
+    saveProject,
+    setActiveWaypointId,
+    timeline,
+    setTimeline,
+    canUndoTimeline,
+  } = useWorkspace();
+
+  const [step, setStep] = useState<WizardStep>("generating");
+  const [progress, setProgress] = useState(0);
+  const [pipelineLog, setPipelineLog] = useState(emptyPipelineLog);
+  const pushSystemLog = (message: string, kind: "system" | "error" = "system") =>
+    setPipelineLog((prev) => appendSystemMessage(prev, message, kind));
+  const [status, setStatus] = useState<
+    "processing" | "success" | "error" | "cancelling"
+  >("processing");
+  const [renderAttempt, setRenderAttempt] = useState(0);
+
+  // Review State
+  const [reviewRows, setReviewRows] = useState<ReviewRow[]>([]);
+  const [selection, setSelection] = useState<ReviewSelection>({});
+  const [edits, setEdits] = useState<ReviewEdits>({});
+  const [isRedoing, setIsRedoing] = useState(false);
+  const [saveRequest, setSaveRequest] = useState<{ done: () => void; fail: (error: unknown) => void } | null>(null);
+  const [activeAudioId, setActiveAudioId] = useState<string | null>(null);
+  const [redoInBackground, setRedoInBackground] = useState(true);
+  const [backgroundLabel, setBackgroundLabel] = useState("");
+  // The finish handler lives in an effect closure, so it reads what the editor looks like now through this.
+  const redoneVoices = useRef<ReviewRow[]>([]);
+  // A full generation shrunk to the corner while the timeline editor shows the last built version.
+  const previewRun = useRef(false);
+  const live =useRef({ timeline, settings, canUndoTimeline, background: isBackgroundRender, collapsed: isRenderCollapsed });
+  live.current = { timeline, settings, canUndoTimeline, background: isBackgroundRender, collapsed: isRenderCollapsed };
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+
+  // Audio Regeneration State
+
+  // Quick Export & Exporting State
+  const [isQuickExportDone, setIsQuickExportDone] = useState(false);
+  const [exportedVideoPath, setExportedVideoPath] = useState<string | null>(null);
+
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  // Only takes effect in the stacked (< lg) layout; side-by-side always shows the log.
+  const [isLogOpen, setIsLogOpen] = useState(true);
+
+  // The ring follows the pipeline's own "[n/N]" stage counter (see
+  // utils/pipelineLog.ts); finishing, resetting and exporting set it directly.
+  useEffect(() => {
+    if (pipelineLog.progress > 0) {
+      setProgress((prev) => Math.max(prev, pipelineLog.progress));
+    }
+  }, [pipelineLog.progress]);
+
+  // Hardware spec detection
+  const hardwareSpec = detectHardwareSpec(settings.hardware_spec_override);
+  const pickedClips = reviewRows.filter((r) => selection[r.id]?.video).length;
+  const pickedVoices = reviewRows.filter((r) => selection[r.id]?.voice && r.voice).length;
+
+  useEffect(() => {
+    setIsBackgroundBusy(isRendering && isBackgroundRender && step === "generating" && status !== "error");
+  }, [isRendering, isBackgroundRender, step, status, setIsBackgroundBusy]);
+
+  // Track elapsed time during generation or export
+  useEffect(() => {
+    let interval: number | undefined;
+    if (
+      isRendering &&
+      (step === "generating" || step === "exporting") &&
+      status === "processing"
+    ) {
+      interval = window.setInterval(() => {
+        setElapsedSeconds((prev) => prev + 1);
+      }, 1000);
+    }
+    return () => clearInterval(interval);
+  }, [isRendering, step, status]);
+
+  // Reset timer on new render
+  useEffect(() => {
+    if (!isRendering) {
+      setElapsedSeconds(0);
+      setIsRenderCollapsed(false);
+      setIsRedoing(false);
+      setIsBackgroundRender(false);
+      setBackgroundLabel("");
+      previewRun.current = false;
+    }
+  }, [isRendering, setIsRenderCollapsed, setIsBackgroundRender]);
+
+  // Pipeline Execution & Event Listeners
+  useEffect(() => {
+    if (!isRendering) {
+      setStep("generating");
+      setProgress(0);
+      setPipelineLog(emptyPipelineLog());
+      setStatus("processing");
+      setActiveAudioId(null);
+      setReviewRows([]);
+      setSelection({});
+      setEdits({});
+      setIsQuickExportDone(false);
+      setExportedVideoPath(null);
+      if (audioRef.current) audioRef.current.pause();
+      return;
+    }
+
+    const configPath = `${metadata.directory_path}/job_config.json`;
+
+    setPipelineLog(appendSystemMessage(emptyPipelineLog(), t`renderTerminalMessage`));
+
+    // stdout and stderr go through the same parser: the tracker writes to
+    // stderr, main.py's JSON result to stdout, and ffmpeg/Python logging to
+    // either. utils/pipelineLog.ts decides what is progress, warning or error.
+    const onPipelineOutput = (event: { payload: string }) =>
+      setPipelineLog((prev) => appendPipelineOutput(prev, event.payload));
+
+    // listen() resolves asynchronously: if this effect is cleaned up first
+    // (retry, StrictMode re-mount), unregister as soon as it resolves instead
+    // of leaking listeners that would print every line twice.
+    let disposed = false;
+    const unlisteners: Array<() => void> = [];
+    const track = (unlisten: () => void) => {
+      if (disposed) unlisten();
+      else unlisteners.push(unlisten);
+    };
+
+    const setupListeners = async () => {
+      track(await listen<string>("render-log", onPipelineOutput));
+      track(await listen<string>("render-error", onPipelineOutput));
+
+      track(await listen<string>(
+        "render-finish",
+        async (event) => {
+          if (metadata.directory_path) await adoptRenderedOverview(metadata.directory_path);
+          if (
+            event.payload === "Success" ||
+            event.payload.includes("complete")
+          ) {
+            setProgress(100);
+            pushSystemLog(t`renderFinishSuccessMessage`);
+
+            if (previewRun.current) {
+              previewRun.current = false;
+              setIsBackgroundRender(false);
+              setIsRenderCollapsed(false);
+            } else if (live.current.background) {
+              await finishBackgroundRun();
+              return;
+            }
+
+            if (metadata.directory_path) {
+              await autoLoadTimeline(metadata.directory_path);
+            }
+
+            // Branch: Quick Export vs Asset Review
+            if (settings.quick_export) {
+              await handleStitchAndExport(true);
+            } else {
+              await buildReviewRows();
+              setStep("verifying");
+            }
+          } else if (event.payload === "Cancelled") {
+            pushSystemLog(t`renderFinishCancelMessage`);
+            setIsRendering(false);
+          } else {
+            setStatus("error");
+            pushSystemLog(t`renderFinishErrorMessage`, "error");
+          }
+        },
+      ));
+
+      // Never start a render from an effect run that has already been torn down.
+      if (disposed) return;
+      invoke("start_render", { configPath, force: takeForcedRender() || undefined }).catch((err) => {
+        if (isSetupRequired(err)) announceSetupRequired();
+        if (isVcRuntimeMissing(err)) announceVcRuntimeMissing();
+        setStatus("error");
+        pushSystemLog(t`Failed to invoke Python render: ${err}`, "error");
+      });
+    };
+
+    // A listener that cannot be registered would leave the overlay at "processing" for good; say so instead.
+    setupListeners().catch((err) => {
+      if (disposed) return;
+      setStatus("error");
+      pushSystemLog(t`Failed to invoke Python render: ${err}`, "error");
+    });
+
+    return () => {
+      disposed = true;
+      unlisteners.splice(0).forEach((unlisten) => unlisten());
+    };
+  }, [isRendering, renderAttempt]);
+
+  // Construct Review Items for Generated Assets
+  const savingRef = useRef(false);
+  useEffect(() => {
+    if (!saveRequest || savingRef.current) return;
+    savingRef.current = true;
+    saveProject().then(
+      () => saveRequest.done(),
+      (error) => saveRequest.fail(error),
+    ).finally(() => {
+      savingRef.current = false;
+      setSaveRequest(null);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [saveRequest]);
+
+  const stageText = () => {
+    // Named after the current "[n/N]" stage, with the
+    // live item counter (e.g. "3/5") from the tracker's
+    // latest line — never from ffmpeg or warnings.
+    const stageTitle =
+      pipelineLog.stages[pipelineLog.stages.length - 1]
+        ?.title ?? "";
+    const current = pipelineLog.current;
+    if (!current) return t`Initializing pipeline...`;
+
+    const fractionMatch =
+      current.match(/\b(\d+\/\d+)\b/);
+    const prog = fractionMatch
+      ? ` ${fractionMatch[1]}`
+      : "";
+
+    if (/parsing gps/i.test(stageTitle))
+      return t`Parsing Maps & GPS Data${prog}...`;
+    if (/tts narration/i.test(stageTitle))
+      return t`Synthesizing AI Voiceovers${prog}...`;
+    if (/^generating subtitles/i.test(stageTitle))
+      return t`Generating Subtitles${prog}...`;
+    if (/^generating attraction videos/i.test(stageTitle))
+      return t`Rendering Media & Animations${prog}...`;
+    if (/rendering overview/i.test(stageTitle))
+      return t`Rendering Route Video${prog}...`;
+    if (/intro\/outro/i.test(stageTitle))
+      return t`Finalizing Project Timeline...`;
+
+    return current;
+  };
+
+  // ── Review step ────────────────────────────────────────────────────────────
+  const pad2 = (n: number) => String(n).padStart(2, "0");
+
+  const buildReviewRows = async () => {
+    const dir = metadata?.directory_path;
+    if (!dir) return;
+    let audioDir = await join(dir, "assets", "audio");
+    if (!(await exists(audioDir))) {
+      const legacy = await join(dir, "audio");
+      if (await exists(legacy)) audioDir = legacy;
+    }
+
+    let audioFiles: string[] = [];
+    try {
+      if (await exists(audioDir)) {
+        audioFiles = (await readDir(audioDir)).map((e) => e.name).filter((n): n is string => !!n);
+      }
+    } catch (e) {
+      console.warn("Could not inspect audio directory:", e);
+    }
+
+    // The narration of a clip: its audio file, and the script it was made from (the note beside the audio if the project has none).
+    const voiceFor = async (prefix: string, script: string) => {
+      const file = audioFiles.find((f) => f.startsWith(prefix) && f.endsWith(".wav"));
+      if (!file) return undefined;
+      const audioPath = await join(audioDir, file);
+      let text = script;
+      if (!text.trim()) {
+        try {
+          if (await exists(`${audioPath}.txt`)) text = (await readTextFile(`${audioPath}.txt`)).trim();
+        } catch {
+          // no note: the text stays empty
+        }
+      }
+      return { text, audioPath };
+    };
+
+    const manifest = await loadTimelineManifest(dir);
+    const rows: ReviewRow[] = [];
+    // The overview narration's opening has its own voice file when it plays on the intro: each clip shows its own part.
+    const overviewScript = metadata.overview_narration || "";
+    const openingVoice = await voiceFor("00_intro_narration", splitOpening(overviewScript).opening);
+    for (const track of manifest?.video_tracks ?? []) {
+      const filePath: string = track.file_path;
+      const fileName = filePath.split(/[/\\]/).pop() || "clip";
+      const base = { fileName, filePath, videoUrl: convertFileSrc(filePath) };
+      const lower = fileName.toLowerCase();
+      const leg = fileName.match(/^02_waypoint_(\d+)_/);
+      const attraction = fileName.match(/^04_attraction_(\d+)_/);
+
+      if (lower.includes("overview")) {
+        rows.push({
+          ...base,
+          id: "overview",
+          kind: "overview",
+          title: t`Route overview`,
+          voice: await voiceFor("00_overview", openingVoice ? splitOpening(overviewScript).body : overviewScript),
+        });
+      } else if (leg) {
+        const n = parseInt(leg[1]);
+        const from = waypoints[n - 1];
+        const fromName = from ? from.name : t`Start`;
+        const toName = waypoints[n] ? waypoints[n].name : t`End`;
+        rows.push({
+          ...base,
+          id: `leg-${n}`,
+          kind: "leg",
+          title: t`Leg ${n}: ${fromName} → ${toName}`,
+          wpId: from?.id,
+          wpIndex: n - 1,
+          voice: await voiceFor(`02_waypoint_${pad2(n)}_`, from?.arrivingNarration || ""),
+        });
+      } else if (attraction) {
+        const idx = parseInt(attraction[1]);
+        const wp = waypoints[idx];
+        const stopName = wp ? wp.name : t`Stop`;
+        rows.push({
+          ...base,
+          id: `attraction-${idx}`,
+          kind: "attraction",
+          title: t`At ${stopName}`,
+          wpId: wp?.id,
+          wpIndex: idx,
+          voice: await voiceFor(`04_attraction_${pad2(idx)}_`, wp?.attractionNarration || ""),
+        });
+      } else if (lower.includes("intro") && openingVoice) {
+        rows.push({ ...base, id: "intro", kind: "overview", title: t`Title card`, voice: openingVoice });
+      } else {
+        const title = lower.includes("intro") ? t`Title card` : lower.includes("outro") ? t`Ending card` : fileName;
+        rows.push({ ...base, id: `other-${fileName}`, kind: "other", title });
+      }
+    }
+    setReviewRows(rows);
+  };
+
+  // Play / pause a clip's narration
+  const handlePlay = (row: ReviewRow) => {
+    if (!row.voice) return;
+    if (activeAudioId === row.id) {
+      audioRef.current?.pause();
+      setActiveAudioId(null);
+      return;
+    }
+    audioRef.current?.pause();
+    const audio = new Audio(`${convertFileSrc(row.voice.audioPath)}?t=${Date.now()}`);
+    audio.onended = () => setActiveAudioId(null);
+    audio.onerror = () => {
+      showToast(t`Could not load audio for ${row.title}`, "error");
+      setActiveAudioId(null);
+    };
+    audioRef.current = audio;
+    audio.play();
+    setActiveAudioId(row.id);
+  };
+
+  // saveProject reads the state of the render it belongs to, so changes made a moment ago need one render before saving.
+  const saveAfterRender = () => new Promise<void>((resolve, reject) => setSaveRequest({ done: resolve, fail: reject }));
+
+  const applyPronunciationFixes = async (fixes: PronunciationFix[]) => {
+    // A fixed auto word becomes a hand entry, so the next auto scan can't put the old reading back.
+    const merge = (list: { word: string; reading: string; auto?: boolean }[], items: PronunciationFix[]) => {
+      const next = list.map((entry) => ({ ...entry }));
+      for (const fix of items) {
+        const i = next.findIndex((entry) => sameWord(entry.word, fix.word));
+        if (i >= 0) next[i] = { word: next[i].word, reading: fix.reading };
+        else next.push({ word: fix.word, reading: fix.reading });
+      }
+      return next;
+    };
+    const project = fixes.filter((f) => f.scope === "project");
+    const shared = fixes.filter((f) => f.scope === "global");
+    if (project.length) updateSettings({ pronunciation_dictionary: merge(settings.pronunciation_dictionary || [], project) });
+    if (shared.length) {
+      const saved = (await db.appSettings.get<{ word: string; reading: string }[]>(GLOBAL_DICTIONARY_KEY)) ?? [];
+      await db.appSettings.set(GLOBAL_DICTIONARY_KEY, merge(saved, shared));
+    }
+  };
+
+  // Voices: apply the edits, remove the old audio, and let the pipeline's own narration step make just the missing ones.
+  const prepareVoices = async (rows: ReviewRow[]) => {
+    const dir = metadata.directory_path;
+    if (!dir) return;
+    await applyPronunciationFixes(rows.flatMap((r) => edits[r.id]?.fixes ?? []));
+    for (const row of rows) {
+      const text = (edits[row.id]?.text ?? row.voice?.text ?? "").trim();
+      if (row.kind === "leg" && row.wpId) updateWaypoint(row.wpId, { arrivingNarration: text });
+      else if (row.kind === "attraction" && row.wpId) updateWaypoint(row.wpId, { attractionNarration: text });
+    }
+    await saveAfterRender();
+
+    for (const row of rows) {
+      try {
+        if (row.voice && (await exists(row.voice.audioPath))) await remove(row.voice.audioPath);
+      } catch (e) {
+        console.warn("Could not remove the old audio:", e);
+      }
+    }
+  };
+
+  const redoVoices = async (rows: ReviewRow[]) => {
+    const dir = metadata.directory_path;
+    if (!dir) return;
+    await prepareVoices(rows);
+    const configPath = `${dir}/job_config.json`;
+    await runStage(configPath, "tts-all");
+    try {
+      await runStage(configPath, "subtitle-all");
+    } catch (e) {
+      console.warn("Subtitles were not rebuilt:", e);
+    }
+    const loaded = await autoLoadTimeline(dir);
+    const next = await withNewVoiceMedia(dir, loaded, rows);
+    if (next !== loaded) setTimeline(next);
+  };
+
+  // A timeline the editor saved keeps its own cues, so the redone stops' new subtitles and voice lengths are read in here.
+  const withNewVoiceMedia = async (dir: string, base: TimelineData, rows: ReviewRow[]) => {
+    const io = {
+      probe: async (rel: string, kind: "video" | "audio") => probeDuration(convertFileSrc(await toAbsoluteProjectPath(rel, dir)), kind, 0),
+      readText: async (rel: string) => readTextFile(await toAbsoluteProjectPath(rel, dir)),
+    };
+    const indexes = new Set(rows.map((r) => waypoints.findIndex((w) => w.id === r.wpId)).filter((i) => i >= 0));
+    let next = base;
+    for (const index of indexes) next = (await refreshStopMedia(next, index, "voice", io)) ?? next;
+    // The intro and overview voices (either file): their clips' lengths and subtitles.
+    if (rows.some((r) => r.kind === "overview")) next = (await refreshRouteClip(next, "overview", "voice", io)) ?? next;
+    return next;
+  };
+
+  const removeClipFiles = async (rows: ReviewRow[]) => {
+    const dir = metadata.directory_path;
+    for (const row of rows) {
+      const stale = [row.filePath, row.filePath.replace("_subtitled", ""), row.filePath.replace(/\.mp4$/i, ".src.json"), row.filePath.replace(/\.mp4$/i, ".orig.wav")];
+      for (const path of stale) {
+        try {
+          if (await exists(path)) await remove(path);
+        } catch (e) {
+          console.warn("Could not remove a stale file:", e);
+        }
+      }
+    }
+    if (dir) {
+      for (const manifest of [
+        await join(dir, "assets", "video", "route", ".render_manifest.json"),
+        await join(dir, "assets", "video", ".render_manifest.json"),
+        await join(dir, "video", ".render_manifest.json"),
+      ]) {
+        try {
+          if (await exists(manifest)) await remove(manifest);
+        } catch (e) {
+          console.warn("Could not remove the render manifest:", e);
+        }
+      }
+    }
+  };
+
+  // Video clips: remove them so the next run makes them again, then go where the clip can be changed.
+  const redoVideos = async (rows: ReviewRow[]) => {
+    audioRef.current?.pause();
+    const dir = metadata.directory_path;
+
+    if (hardwareSpec.isHighSpec) {
+      showToast(t`Opening the timeline editor so you can change the clip by hand.`, "info");
+      updateSettings({ quick_export: false });
+      await saveProject();
+      if (dir) await autoLoadTimeline(dir);
+      setIsRendering(false);
+      setEditorMode("timeline");
+      return;
+    }
+
+    await removeClipFiles(rows);
+
+    const ids = rows.map((r) => r.wpId).filter((id): id is string => !!id);
+    const first = ids[0] ?? waypoints[0]?.id ?? null;
+    if (first) setActiveWaypointId(first);
+    setMarkedWaypointIds((prev) => Array.from(new Set([...prev, ...ids])));
+    setEditorMode("map");
+    setIsRenderCollapsed(true);
+    setGenerationSessionInfo({
+      waypointId: first || undefined,
+      activeLeg: rows.map((r) => r.title).join(", "),
+      message: t`lowSpecGenSessionMessage`,
+    });
+    const count = rows.length;
+    showToast(t`${count} clips are ready to be redone. Change their photo, script or route, then choose Resume Generation.`, "warning");
+  };
+
+  // Voices and clips redone while the user keeps working: the old files go, then the pipeline's own checkpoints make just the missing ones.
+  const startBackgroundRun = (label: string) => {
+    setBackgroundLabel(label);
+    setIsBackgroundRender(true);
+    setIsRenderCollapsed(true);
+    setStep("generating");
+    setProgress(0);
+    setStatus("processing");
+    setElapsedSeconds(0);
+    setPipelineLog(emptyPipelineLog());
+    setRenderAttempt((prev) => prev + 1);
+  };
+
+  const watchPreview = async () => {
+    if (metadata.directory_path) await autoLoadTimeline(metadata.directory_path);
+    previewRun.current = true;
+    setIsBackgroundRender(true);
+    setIsRenderCollapsed(true);
+    setEditorMode("timeline");
+  };
+
+  const finishBackgroundRun = async () => {
+    const dir = metadata.directory_path;
+    const now = live.current;
+    let kept = false;
+    if (dir) {
+      // The pipeline rewrote timeline.json. Edits made meanwhile live only in the editor, so they are written back.
+      if (now.canUndoTimeline && now.timeline.segments.length > 0) {
+        const next = await withNewVoiceMedia(dir, now.timeline, redoneVoices.current);
+        if (next !== now.timeline) setTimeline(next);
+        kept = await saveTimelineManifest(dir, metadata.project_name, next, now.settings.caption_style, exportOptionsFrom(now.settings));
+      }
+      if (!kept) await autoLoadTimeline(dir);
+    }
+    redoneVoices.current = [];
+    await buildReviewRows();
+    setStep("verifying");
+    setStatus("success");
+    if (!now.collapsed) setIsBackgroundRender(false);
+    showToast(kept ? t`The redone clips are ready. Your timeline edits were kept.` : t`The redone clips are ready to check.`, "success");
+  };
+
+  const redoInTheBackground = async (voiceRows: ReviewRow[], videoRows: ReviewRow[]) => {
+    audioRef.current?.pause();
+    if (voiceRows.length) await prepareVoices(voiceRows);
+    redoneVoices.current = voiceRows;
+    if (videoRows.length) await removeClipFiles(videoRows);
+    const voices = voiceRows.length;
+    const clips = videoRows.length;
+    const parts = [voices ? (voices === 1 ? t`1 voice` : t`${voices} voices`) : "", clips ? (clips === 1 ? t`1 clip` : t`${clips} clips`) : ""];
+    setSelection({});
+    setEdits({});
+    setEditorMode("timeline");
+    startBackgroundRun(parts.filter(Boolean).join(", "));
+    showToast(t`Redoing in the background. You can keep working in the timeline editor.`, "info");
+  };
+
+  const handleRedo = async () => {
+    const voiceRows = reviewRows.filter((r) => selection[r.id]?.voice && r.voice);
+    const videoRows = reviewRows.filter((r) => selection[r.id]?.video);
+    if (!voiceRows.length && !videoRows.length) return;
+    setIsRedoing(true);
+    try {
+      if (redoInBackground) {
+        await redoInTheBackground(voiceRows, videoRows);
+        return;
+      }
+      if (voiceRows.length) {
+        showToast(t`Making the new voice. The first one can take a while.`, "info");
+        await redoVoices(voiceRows);
+        showToast(t`The voice is ready. Listen to check it.`, "success");
+      }
+      if (videoRows.length) {
+        await redoVideos(videoRows);
+      } else {
+        await buildReviewRows();
+      }
+      setSelection({});
+      setEdits({});
+    } catch (err: any) {
+      console.error("Redo failed:", err);
+      showToast(t`Could not redo that: ${err?.message ?? err}`, "error");
+    } finally {
+      setIsRedoing(false);
+    }
+  };
+
+  // Stitch videos together and export automatically
+  const handleStitchAndExport = async (isQuickExport = false) => {
+    setStep("exporting");
+    setStatus("processing");
+    if (audioRef.current) audioRef.current.pause();
+
+    try {
+      showToast(
+        isQuickExport ? t`quickExportToastMsg1` : t`quickExportToastMsg2`,
+        "info",
+      );
+
+      // timeline.json is the one the pipeline just wrote (video + narration per clip); re-saving it from editor state would drop the audio.
+      const exported = await invoke<string>("export_video", {
+        projectDir: metadata.directory_path,
+      });
+
+      // Play success chime
+      try {
+        const AudioCtx =
+          window.AudioContext || (window as any).webkitAudioContext;
+        const ctx = new AudioCtx();
+        const playNote = (
+          freq: number,
+          startTime: number,
+          duration: number,
+        ) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, ctx.currentTime);
+          gain.gain.setValueAtTime(0, startTime);
+          gain.gain.linearRampToValueAtTime(0.3, startTime + 0.05);
+          gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(startTime);
+          osc.stop(startTime + duration);
+        };
+        playNote(523.25, ctx.currentTime, 0.4);
+        playNote(659.25, ctx.currentTime + 0.15, 0.6);
+      } catch (e) {
+        console.warn("Audio chime failed:", e);
+      }
+
+      setIsQuickExportDone(isQuickExport);
+      setExportedVideoPath(exported || null);
+      setStep("finished");
+      setStatus("success");
+      showToast(t`exportSuccessToastMsg`, "success");
+    } catch (err: any) {
+      console.error("Stitching / export failed:", err);
+      setStatus("error");
+      showToast(t`Export failed: ${err?.message || err}`, "error");
+    }
+  };
+
+  // Resume generation session after user finishes editing in MapEditor
+  const handleResumeGeneration = async () => {
+    // 1. Invalidate cached outputs for marked waypoints
+    if (metadata.directory_path && markedWaypointIds.length > 0) {
+      for (const wpId of markedWaypointIds) {
+        const wpIdx = waypoints.findIndex((w) => w.id === wpId);
+        if (wpIdx >= 0) {
+          const prefix = `02_waypoint_${String(wpIdx + 1).padStart(2, "0")}_`;
+          const routeVideoDir = await join(
+            metadata.directory_path,
+            "assets",
+            "video",
+            "route",
+          );
+          if (await exists(routeVideoDir)) {
+            try {
+              const entries = await readDir(routeVideoDir);
+              for (const entry of entries) {
+                if (entry.name && entry.name.startsWith(prefix)) {
+                  await remove(await join(routeVideoDir, entry.name));
+                }
+              }
+            } catch (e) {
+              console.warn("Could not invalidate video files:", e);
+            }
+          }
+          const manifestPath = await join(
+            routeVideoDir,
+            ".render_manifest.json",
+          );
+          if (await exists(manifestPath)) {
+            await remove(manifestPath);
+          }
+        }
+      }
+      setMarkedWaypointIds([]);
+    }
+
+    // 2. Save project configuration before restarting render
+    await saveProject();
+
+    setIsRenderCollapsed(false);
+    setGenerationSessionInfo(null);
+    setStep("generating");
+    setProgress(0);
+    setStatus("processing");
+    setPipelineLog(emptyPipelineLog());
+    setRenderAttempt((prev) => prev + 1);
+  };
+
+  // Open output folder in OS file explorer
+  const handleOpenExplorer = async (target?: string | null) => {
+    const path = target || metadata.directory_path;
+    if (!path) return;
+    try {
+      await invoke("open_in_explorer", { path });
+    } catch (e) {
+      console.warn("open_in_explorer failed:", e);
+    }
+  };
+
+  const handleCancel = async () => {
+    setStatus("cancelling");
+    pushSystemLog(t`Sending cancellation signal to backend...`);
+
+    try {
+      const result = await invoke<string>("cancel_render");
+      if (result === "No active process to cancel") {
+        setIsRendering(false);
+        setIsRenderCollapsed(false);
+      }
+    } catch (err) {
+      console.warn("Cancellation invoke failed:", err);
+      setIsRendering(false);
+      setIsRenderCollapsed(false);
+    }
+  };
+
+  // Start the same render over (the Retry buttons).
+  const restart = () => {
+    setStatus("processing");
+    setStep("generating");
+    setProgress(0);
+    setPipelineLog(emptyPipelineLog());
+    setRenderAttempt((attempt) => attempt + 1);
+  };
+
+  return {
+    activeAudioId, autoLoadTimeline, backgroundLabel, currentView, edits, elapsedSeconds, exportedVideoPath,
+    generationSessionInfo, handleCancel, handleOpenExplorer, handlePlay, handleRedo, handleResumeGeneration,
+    handleStitchAndExport, hardwareSpec, isBackgroundRender, isLogOpen, isQuickExportDone, isRedoing,
+    isRenderCollapsed, isRendering, live, metadata, pickedClips, pickedVoices, pipelineLog, previewRun, progress,
+    redoInBackground, restart, reviewRows, selection, setEditorMode, setEdits, setIsBackgroundRender, setIsLogOpen,
+    setIsRenderCollapsed, setIsRendering, setRedoInBackground, setSelection, settings, stageText, status, step,
+    timeline, watchPreview,
+  };
+}
+
+export type RenderSession = ReturnType<typeof useRenderSession>;
