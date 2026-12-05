@@ -156,7 +156,8 @@ Done when: no function in `pydeckrecorder/` is over about 150 lines.
 - [x] 5.3 `MapArea.tsx`: draw mode, camera and window events into hooks; keep the map camera uncontrolled. (2026-12-05: `hooks/useMapModes.ts`, `useMapCamera.ts`, `useMapThumbnail.ts`; MapArea is still about 1,040 lines, mostly click handlers and markup.)
 - [x] 5.4 `WaypointEditor.tsx`: one component per section. (2026-12-05: `stopEditor/`; the editor's HTML is unchanged in 32 states.)
 - [x] 5.5 `fileSystem.ts`: save/load, GPX, timeline manifest, route cache. (2026-12-05: `services/projectfs/`; save and load stay in `fileSystem.ts`, 637 lines.)
-- [ ] 5.6 `useWorkspace.tsx` stays the single state owner; move its logic into pure functions.
+- [x] 5.6 `useWorkspace.tsx` stays the single state owner; move its logic into pure functions. (2026-12-05:
+  `utils/workspaceModel.ts` with tests; the hook went from about 800 to 650 lines.)
 - [x] 5.7 Typed wrappers for every `invoke` command and window event. (2026-12-05: `services/backend.ts`,
   `utils/appEvents.ts`; 566 unit and 2 end-to-end tests pass, type-check and build are clean.)
 

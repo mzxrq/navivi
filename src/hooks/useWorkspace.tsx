@@ -34,7 +34,10 @@ import {
   saveTimelineManifest,
   readRenderedOverviewNarration,
 } from "../services/fileSystem";
-import { savedImages } from "../utils/waypointImages";
+import {
+  addRecent, historyKey, mergeRecents, mergeSavedAi, metadataFromProject, pickAiSettings, shouldAdoptOverview,
+  waypointsFromProject, withSaved,
+} from "../utils/workspaceModel";
 import { withSubLast } from "../utils/courses";
 import {
   deleteProjectVersion,
@@ -56,14 +59,6 @@ import { emitAppEvent } from "../utils/appEvents";
 const WorkspaceContext = createContext<WorkspaceState | undefined>(undefined);
 
 const GLOBAL_AI_KEY = "ai_settings";
-const AI_SETTING_KEYS = ["ai_features_enabled", "ai_provider", "ai_model", "ai_online_models", "ai_online_base_url", "ai_online_send_photos"] as const;
-
-function pickAiSettings(source: Partial<ProjectSettings>): Partial<ProjectSettings> {
-  const picked: Record<string, unknown> = {};
-  for (const key of AI_SETTING_KEYS) if (source[key] !== undefined) picked[key] = source[key];
-  return picked as Partial<ProjectSettings>;
-}
-
 const DefaultSettings: ProjectSettings = {
   ...defaultProjectSettings,
   start_coords: mapDefaults.startCoords,
@@ -195,7 +190,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       db.appSettings
         .get<Partial<ProjectSettings>>(GLOBAL_AI_KEY)
         .then((saved) => {
-          const merged = { ...globalAiRef.current, ...pickAiSettings(saved ?? {}), ...aiEarlyRef.current };
+          const merged = mergeSavedAi(globalAiRef.current, saved, aiEarlyRef.current);
           aiLoadedRef.current = true;
           globalAiRef.current = merged;
           setGlobalAi(merged);
@@ -231,15 +226,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         console.error("Failed to load recent projects:", error);
       }
       const discovered = await scanProjectsOnDisk();
-      const known = new Set(recents.map((p) => p.path));
-      setRecentProjects((prev) => {
-        const seen = new Set([...known, ...prev.map((p) => p.path)]);
-        return [
-          ...prev,
-          ...recents.filter((r) => !prev.some((p) => p.path === r.path)),
-          ...(discovered || []).filter((d) => !seen.has(d.path)),
-        ].slice(0, 50);
-      });
+      setRecentProjects((prev) => mergeRecents(prev, recents, discovered));
     })();
   }, []);
 
@@ -266,13 +253,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
 
   const addToRecents = useCallback(
     (name: string, path: string, thumbnailPath?: string, projectId?: string) => {
-      setRecentProjects((prev) => {
-        const filtered = prev.filter((p) => p.path !== path);
-        return [
-          { projectId, name, path, lastOpened: Date.now(), thumbnailPath },
-          ...filtered,
-        ].slice(0, 50);
-      });
+      setRecentProjects((prev) => addRecent(prev, { projectId, name, path, lastOpened: Date.now(), thumbnailPath }));
     },
     [],
   );
@@ -446,27 +427,13 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       emitAppEvent("project-saved", { dir: result.projectDir, saveAs: !!asDuplicate });
 
       // Functional: text typed while the save ran (title, narration) must not be put back to what it was when the save began.
-      setMetadata((current) => ({
-        ...current,
-        project_name: result.projName,
-        status: "saved",
-        directory_path: result.projectDir,
-        project_id: result.projId,
-        thumbnail_path: result.thumbnailPath || "",
-      }));
+      setMetadata((current) => withSaved(current, result));
       if (dirtyRevisionRef.current === saveRevision) {
         isDirtyRef.current = false;
         setIsDirtyState(false);
       }
 
-      const savedMetadata = {
-        ...metadata,
-        project_name: result.projName,
-        status: "saved",
-        directory_path: result.projectDir,
-        project_id: result.projId,
-        thumbnail_path: result.thumbnailPath || "",
-      };
+      const savedMetadata = withSaved(metadata, result);
       if (recordVersion)
         await saveProjectVersion({
           projectId: result.projId,
@@ -542,68 +509,12 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       setRoutePoints([]); // the previous project's imported track must not leak into this one
       console.log(`Recovered ${Object.keys(recoveredCache).length} routes from cache!`);
 
-      setMetadata({
-        project_id: data.project_id,
-        project_name: data.project_name || appConfig.defaultProjectName,
-        user_id: data.user_id,
-        created_at: data.created_at,
-        status: "saved",
-        directory_path: data.directory_path || "",
-        thumbnail_path: data.thumbnail_path || "",
-        overview_narration: data.overview_narration || "",
-        overview_narration_is_auto: data.overview_narration_is_auto === true,
-        overview_narration_source_ids: data.overview_narration_source_ids,
-        video_title: data.video_title || "",
-        video_subtitle: data.video_subtitle || "",
-        enable_intro: data.enable_intro ?? true,
-      });
+      setMetadata(metadataFromProject(data, appConfig.defaultProjectName));
 
       adoptLegacyApiKeys(legacyKeys);
       if (data.settings) setSettings(data.settings);
 
-      const subSaved = (data.sub_course?.waypoints ?? []).map((wp: any) => ({ ...wp, course: "sub" }));
-      resetWaypointHistory(
-        [...data.waypoints, ...subSaved].map((wp: any) => ({
-          course: wp.course,
-          branchOf: wp.branchOf || undefined,
-          id: wp.id || crypto.randomUUID(),
-          lat: wp.lat,
-          lng: wp.lng,
-          name: wp.label || wp.name,
-          routeMode: wp.routeMode || "walking",
-          customRoute: wp.customRoute || [],
-          customRouteEle: wp.customRouteEle?.length ? wp.customRouteEle : undefined,
-          drawStyle: wp.drawStyle || "linear",
-          customRouteCurve: wp.customRouteCurve?.length ? wp.customRouteCurve : undefined,
-          lineColor: wp.lineColor || undefined,
-          viaPoints: wp.viaPoints?.length ? wp.viaPoints : undefined,
-          curveOffset: wp.curveOffset ?? undefined,
-          timestamp: wp.timestamp || undefined,
-          customMarker: wp.customMarker,
-
-          isStopBy: wp.isStopBy || false,
-          connectToRoute: wp.connectToRoute || false,
-          isStreetView: wp.isStreetView || undefined,
-          inaccessible: wp.inaccessible || undefined,
-          permitNote: wp.permitNote || undefined,
-          skipAssetGeneration: wp.skipAssetGeneration ?? undefined,
-          lockNarrationAudio: wp.lockNarrationAudio ?? undefined,
-          pauseAtWaypoint: wp.pauseAtWaypoint ?? undefined,
-          images: savedImages(wp),
-          videos: wp.videos || [],
-          videoSound: wp.videoSound || [],
-          imagePans: wp.imagePans || wp.camera_pans || [],
-          imageCredits: wp.imageCredits || undefined,
-          imageDisplay: wp.image_display || "pip",
-          overviewHighlight: typeof wp.overviewHighlight === "boolean" ? wp.overviewHighlight : undefined,
-          narration: wp.narration || "",
-          arrivingNarration: wp.arrivingNarration || "",
-          attractionNarration: wp.attractionNarration || "",
-          outroDescription: wp.outroDescription || undefined,
-          audioUrl: wp.audioUrl,
-          videoUrl: wp.videoUrl,
-        })),
-      );
+      resetWaypointHistory(waypointsFromProject(data));
       resetTimelineHistory(getDefaultTimeline());
       timelineDirRef.current = null;
       await autoLoadTimeline(data.directory_path);
@@ -659,19 +570,11 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
 
       if (isTyping) return;
 
-      const isCmdOrCtrl = e.metaKey || e.ctrlKey;
-
-      if (isCmdOrCtrl && e.key.toLowerCase() === "z") {
-        e.preventDefault();
-        if (e.shiftKey) {
-          editorMode === "map" ? redoMap() : redoTimeline();
-        } else {
-          editorMode === "map" ? undoMap() : undoTimeline();
-        }
-      } else if (isCmdOrCtrl && e.key.toLowerCase() === "y") {
-        e.preventDefault();
-        editorMode === "map" ? redoMap() : redoTimeline();
-      }
+      const action = historyKey(e);
+      if (!action) return;
+      e.preventDefault();
+      if (action === "undo") editorMode === "map" ? undoMap() : undoTimeline();
+      else editorMode === "map" ? redoMap() : redoTimeline();
     };
 
     window.addEventListener("keydown", handleKeyDown);
@@ -693,14 +596,11 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     return loaded;
   };
 
-  // A script the user wrote stays; an empty or automatic one takes what the render spoke.
   const metadataRef = useRef(metadata);
   metadataRef.current = metadata;
   const adoptRenderedOverview = useCallback(async (projectDir: string) => {
     const rendered = await readRenderedOverviewNarration(projectDir);
-    const now = metadataRef.current;
-    const own = (now.overview_narration || "").trim() && now.overview_narration_is_auto !== true;
-    if (!rendered || now.directory_path !== projectDir || own || now.overview_narration === rendered.overview_narration) return;
+    if (!rendered || !shouldAdoptOverview(rendered, metadataRef.current, projectDir)) return;
     setMetadata((prev) => ({ ...prev, ...rendered }));
     setIsDirty(true);
   }, [setIsDirty]);
