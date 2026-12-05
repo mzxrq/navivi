@@ -51,7 +51,9 @@ elevation, HUD card cache) and **the route** (smooth_df, distances, landmarks, f
 
 ## Tasks, in order
 
-- [ ] **3a. Safety net without a graphics card.** A fake `page` that records every script and argument and returns
+- [x] **3a. Safety net without a graphics card.** (`tests/leg_trace.py`, `tests/test_leg_recorder_trace.py`; four
+      made-up legs run 79% of `_record_leg`, 89% of the photo card and 93% of the stop-by pause; the follow-up cards
+      after an arrival are only 25% covered.) Original wording: A fake `page` that records every script and argument and returns
       fixed screenshots; run `_record_leg` on a small made-up leg and keep the call trace as a golden file. Every
       later task must leave the trace unchanged. Without this, only slow real renders can check the recorder.
 - [ ] **3.2 Pure planning with tests:** photo-card timing and placement, the pace and voice-hold schedule, the

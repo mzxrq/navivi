@@ -1,0 +1,26 @@
+{
+  "first_leg_with_photos": {
+    "clips": 1,
+    "events": 16132,
+    "frames": 5389,
+    "sha": "0748ade62e6d89f625e2a8ed8ef742a49d82f717"
+  },
+  "pip_stopby_and_cues": {
+    "clips": 3,
+    "events": 21560,
+    "frames": 5412,
+    "sha": "707681d7090049ffe1744a9bdeab21e0898047b4"
+  },
+  "plain": {
+    "clips": 1,
+    "events": 16093,
+    "frames": 5370,
+    "sha": "fd9794b6879780b6b6946a7da95f7ca5a5b4074d"
+  },
+  "short_and_slow_arrival": {
+    "clips": 1,
+    "events": 145,
+    "frames": 50,
+    "sha": "ff50bf45174b5e87801269570a93c5580b7adf31"
+  }
+}

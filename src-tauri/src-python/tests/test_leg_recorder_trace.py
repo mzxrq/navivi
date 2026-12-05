@@ -1,0 +1,72 @@
+"""The 3D leg recorder tells the page and the clip exactly what it did before (tests/leg_trace.py).
+
+A change here is a change to the videos. Rewrite the golden file only on purpose: NAVIVI_UPDATE_GOLDENS=1.
+"""
+
+import json
+import os
+from pathlib import Path
+
+import cv2
+import numpy as np
+import pytest
+
+from services.vdoprocessing.pydeckrecorder.pedestrian import render_residential_leg_pydeck
+from tests import leg_trace
+
+GOLDEN = Path(__file__).parent / "golden" / "leg_recorder_trace.json"
+LEG = [(34.4400 + i * 0.0002, 135.7300 + (i % 7) * 0.0001) for i in range(40)]  # about 900 m, with turns
+
+
+def _photo(tmp_path, name, shade):
+    path = tmp_path / f"{name}.jpg"
+    cv2.imwrite(str(path), np.full((90, 160, 3), shade, np.uint8))
+    return str(path)
+
+
+def _scenarios(tmp_path):
+    start, dest, spot = (_photo(tmp_path, n, s) for n, s in (("start", 60), ("dest", 120), ("spot", 180)))
+    return {
+        "plain": {},
+        "first_leg_with_photos": dict(
+            start_popup_image=start, dest_popup_image=dest, dest_image_display="cover", route_chain=["Start", "Shrine"],
+            hud_card_png=lambda *a: b"card", start_cue_seconds=3.0),
+        "pip_stopby_and_cues": dict(
+            dest_popup_image=dest, dest_image_display="pip", hold_end_card=True, arrival_wait_seconds=2.0,
+            route_chain=["Temple", "Shrine"], stopby_chain=[["Tea house", 1, 34.4440, 135.7303]],
+            landmarks=[
+                {"lat": 34.4440, "lon": 135.7303, "label": "Tea house", "popup_image": spot, "connect_to_route": True},
+                {"lat": 34.4420, "lon": 135.7302, "label": "Old gate", "popup_image": spot},  # passed: a pip card
+                {"lat": 34.4460, "lon": 135.7304, "label": "View", "popup_image": spot, "walk_seconds": 4.0,
+                 "show_seconds": 2.0, "hide_seconds": 4.0, "piece": 0},  # a {view wait} street view
+            ],
+            pace_cues={}, leg_elevations=[100.0 + i * 3 for i in range(40)]),
+        "short_and_slow_arrival": dict(target_duration_seconds=6.0, arrival_slow_seconds=1.5, arrival_hold_seconds=1.0,
+                                       progress=None),
+    }
+
+
+def _record(tmp_path, monkeypatch, name, extra):
+    trace = leg_trace.Trace()
+    leg_trace.install(monkeypatch, trace)
+    out = tmp_path / name / "02_waypoint_01_Shrine.mp4"
+    out.parent.mkdir()
+    extra.pop("progress", None)
+    produced = render_residential_leg_pydeck(
+        list(LEG), "Shrine", str(out), fps=6, output_size=(640, 360), mapbox_key="pk.test", **extra)
+    trace.add("produced", [Path(p).name for p in produced])
+    return trace
+
+
+@pytest.mark.parametrize("name", ["plain", "first_leg_with_photos", "pip_stopby_and_cues", "short_and_slow_arrival"])
+def test_the_recorder_does_what_it_did(tmp_path, monkeypatch, name):
+    trace = _record(tmp_path, monkeypatch, name, _scenarios(tmp_path)[name])
+    got = trace.summary()
+    assert got["frames"] > 10
+    golden = json.loads(GOLDEN.read_text(encoding="utf-8")) if GOLDEN.exists() else {}
+    if os.environ.get("NAVIVI_UPDATE_GOLDENS") == "1":
+        golden[name] = got
+        GOLDEN.write_text(json.dumps(golden, indent=2, sort_keys=True), encoding="utf-8")
+    full = tmp_path / f"{name}.trace.txt"
+    full.write_text("\n".join(trace.events), encoding="utf-8")
+    assert golden.get(name) == got, f"the recorder's behavior changed; full trace: {full}"
