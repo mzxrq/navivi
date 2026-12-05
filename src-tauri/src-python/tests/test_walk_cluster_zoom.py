@@ -137,9 +137,11 @@ def _zoomed_draws(ease):
     renderer = SpatialRenderer.__new__(SpatialRenderer)
     renderer.config = {"overview_style": "walk"}
     renderer.graphics = SimpleNamespace(
-        marker_radius=20, render_popup_box=card, draw_path=lambda *a, **k: None,
+        marker_radius=20, draw_path=lambda *a, **k: None,
         draw_transport_icon=lambda *a, **k: None,
-        beside_card_footprint=lambda scale=1.0, **k: (int(210 * scale), int(170 * scale)))
+        cards=SimpleNamespace(
+            render_popup_box=card,
+            beside_card_footprint=lambda scale=1.0, **k: (int(210 * scale), int(170 * scale))))
     renderer.pins = SimpleNamespace(draw=lambda *a, **k: None, pop_scale=PinPainter.pop_scale)
     popups = [
         {"index": i, "x": x, "y": y, "stay_box": box, "stay_scale": 1.4, "expected_frame": 0,
@@ -182,7 +184,7 @@ def test_the_route_maps_arriving_card_covers_no_zoomed_pin_or_card():
     renderer = SpatialRenderer.__new__(SpatialRenderer)
     renderer.config = {"overview_style": "map"}
     renderer.graphics = GraphicsEngine()
-    renderer.graphics.render_popup_box = card
+    renderer.graphics.cards.render_popup_box = card
     renderer.pins = SimpleNamespace(draw=lambda *a, **k: None, pop_scale=PinPainter.pop_scale)
     zoom = (0.0, 100.0, 1.5, 400.0, 150.0)
     pins = [(780, 440), (815, 430)]
@@ -199,7 +201,7 @@ def test_the_route_maps_arriving_card_covers_no_zoomed_pin_or_card():
     renderer._walk_zoomed_frame(walk, WalkCamera([zoom], 30, 48.0), zoom, zoom[2:], 1.0)
     boxes = {}
     for index, (x, y), scale, _alpha in drawn:
-        cw, ch = renderer.graphics.beside_card_footprint(scale)
+        cw, ch = renderer.graphics.cards.beside_card_footprint(scale)
         boxes[index] = (x, y, x + cw, y + ch)
     big, stay = boxes[1], boxes[0]
     for x, y in pins:

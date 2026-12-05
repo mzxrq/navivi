@@ -27,8 +27,8 @@ def attach_leg_cards(active_popups: List[Dict], job_config_path: Optional[str], 
         logger.warning("Route map overview: no route facts for the leg cards (%s).", exc)
         brief = {}
     legs_by_to = {leg.get("to_id"): leg for leg in brief.get("legs") or []}
-    graphics.slide_fps = fps
-    graphics.__dict__.pop("_slide_frames", None)  # a new render: every card starts on its photo again
+    graphics.cards.slide_fps = fps
+    graphics.cards.__dict__.pop("_slide_frames", None)  # a new render: every card starts on its photo again
     route = [
         ap for ap in active_popups
         if (not ap["data"].get("is_stopby") or ap["data"].get("connect_to_route")) and not ap["data"].get("inaccessible")

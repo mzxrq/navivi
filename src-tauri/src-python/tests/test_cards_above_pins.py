@@ -13,7 +13,7 @@ class _Layout(_PopupMixin):
 
 def _layout():
     layout = _Layout()
-    layout.graphics = SimpleNamespace(marker_radius=20)
+    layout.graphics = SimpleNamespace(marker_radius=20, cards=SimpleNamespace())
     layout.pins = PinPainter(layout.graphics)
     return layout
 
@@ -47,7 +47,7 @@ def test_second_card_does_not_land_on_the_first():
 
 def _beside_layout():
     layout = _layout()
-    layout.graphics.beside_card_footprint = lambda *a: (200, 180)
+    layout.graphics.cards.beside_card_footprint = lambda *a: (200, 180)
     return layout
 
 

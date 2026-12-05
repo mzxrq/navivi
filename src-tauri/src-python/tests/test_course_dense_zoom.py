@@ -114,7 +114,7 @@ def _course(cards, zooms):
     course.config = {}
     course.graphics = SimpleNamespace(
         marker_radius=20, marker_color=(0, 0, 0), draw_path=lambda *a, **k: None,
-        beside_card_footprint=lambda scale=1.0, **k: (int(210 * scale), int(170 * scale)))
+        cards=SimpleNamespace(beside_card_footprint=lambda scale=1.0, **k: (int(210 * scale), int(170 * scale))))
     course._course_zooms = zooms
     scene = SimpleNamespace(
         on_route=cards, cards={c["index"]: c for c in cards}, laid_out=cards, extras=[], returns=set(), labels={},
@@ -144,7 +144,7 @@ def test_a_zoomed_card_has_its_size_and_a_place_in_the_frame_and_the_whole_map_h
     x, y, sc = course._zoom_card_place(inside, scene, 6.0, VIEW, [], W, H)
     assert sc == 1.4 and 0 <= x <= W - int(210 * sc) and 0 <= y <= H - int(170 * sc)
     drawn = []
-    course.graphics.render_popup_box = lambda frame, info, **k: drawn.append((info["index"], info["beside_box"])) or frame
+    course.graphics.cards.render_popup_box = lambda frame, info, **k: drawn.append((info["index"], info["beside_box"])) or frame
     course._course_layer(scene, course._course_plate_state(scene, 12.0), np.zeros((H, W, 3), np.uint8))
     assert set(drawn) == {(0, (100, 100)), (1, (300, 800))}
 
@@ -159,7 +159,7 @@ def _zoomed_draws(t):
         drawn.append((info["index"], info["beside_box"], alpha))
         return frame
 
-    course.graphics.render_popup_box = box
+    course.graphics.cards.render_popup_box = box
     trace = _Trace(np.array([[0.0, 0.0], [10.0, 10.0]]), np.array([0.0, 14.0]), [(0, 0), (10, 10)],
                    ["walking", "walking"], (0, 0, 0), 4, 0)
     timing = SimpleNamespace(route_at=100.0, trace_end=200.0)
@@ -230,7 +230,7 @@ def test_a_course_leader_is_unbroken_from_its_pin_to_the_card_as_drawn(tmp_path,
     background = np.full((H, W, 3), 230, np.uint8)
     keep, layer = course._course_overlay(scene, course._course_plate_state(scene, 5.0), background)
     frame = np.clip(background * keep + layer, 0, 255)
-    x, y, cw, ch = course.graphics.popup_card_geometry(course._recap_cards([card])[0], W, H)
+    x, y, cw, ch = course.graphics.cards.popup_card_geometry(course._recap_cards([card])[0], W, H)
     end = (min(max(pin[0], x + 18), x + cw - 18), min(max(pin[1], y + 18), y + ch - 18))  # toward the rounded card
     length = math.dist(pin, end)
     for step in range(8, int(length)):
@@ -248,6 +248,6 @@ def test_a_zoomed_card_keeps_off_the_route_beside_its_pin():
     course, scene = _course([card], [(4.0, 9.0, 1.0, 0.0, 0.0)])
     course._course_route_px = np.array([[x, 540.0] for x in range(0, 1920, 6)])
     x, y, sc = course._zoom_card_place(card, scene, 6.0, (1.0, 0.0, 0.0), [], W, H)
-    cw, ch = course.graphics.beside_card_footprint(sc)
+    cw, ch = course.graphics.cards.beside_card_footprint(sc)
     assert not (y <= 540 <= y + ch)  # off the line
     assert math.hypot(max(x - 900, 0, 900 - x - cw), max(y - 540, 0, 540 - y - ch)) <= 120  # and by its pin

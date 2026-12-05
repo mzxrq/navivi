@@ -219,7 +219,7 @@ class _ClusterZoomMixin:
             route = route[((route >= 0) & (route < (w, h))).all(axis=1)]  # off view it would block the edge cells
         keep_off = list(reserved) + [pin_head_box(self.graphics, *at(p)) for p in pins_shown]
         scale = CardSpot.from_popup(group[0]).stay_scale  # every card has the video's one size
-        card_w, card_h = self.graphics.beside_card_footprint(scale)
+        card_w, card_h = self.graphics.cards.beside_card_footprint(scale)
         grouped = {id(c) for c in group}
         boxes = place_cards(
             pins, w, h, keep_off, route, float(self.graphics.marker_radius), card_w, card_h,

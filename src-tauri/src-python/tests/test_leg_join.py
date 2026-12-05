@@ -5,6 +5,7 @@ import pandas as pd
 import pytest
 
 from services import tuning
+from services.mapfetcher.graphicengine.leader import draw_leader_line
 from services.vdoprocessing.pydeckrecorder import pedestrian
 from services.vdoprocessing.pydeckrecorder.leg_camera import (
     _framed_points, _project_lonlat_to_px, _recenter_view_for_target_px,
@@ -256,11 +257,9 @@ def test_a_departure_name_hides_while_the_zoomed_out_view_puts_it_on_the_destina
 def test_a_permit_stopbys_leader_is_dashed():
     import numpy as np
 
-    from services.mapfetcher.graphicengine.popup_box import _PopupBoxMixin as Box
-
     for dashed in (False, True):
         frame = np.zeros((200, 20, 3), np.uint8)
-        Box._draw_leader_line(
+        draw_leader_line(
             frame, {"x": 10, "y": 5, "leader_straight": True, "leader_dashed": dashed,
                     "leader_line_color": (255, 255, 255)}, 0, 150, 20, 40)
         gaps = int((frame[10:140, 10, 0] == 0).sum())

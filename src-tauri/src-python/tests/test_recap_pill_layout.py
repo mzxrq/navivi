@@ -16,7 +16,7 @@ def _layout():
     layout.config = {}
     layout.graphics = SimpleNamespace(
         marker_radius=20,
-        beside_card_footprint=lambda *a, **k: (34, 180),
+        cards=SimpleNamespace(beside_card_footprint=lambda *a, **k: (34, 180)),
     )
     layout.pins = PinPainter(layout.graphics)
     return layout
@@ -48,7 +48,7 @@ def test_the_shared_line_does_not_move_either_pin():
 def _card_layout():
     """A layout whose badge is 34x180 and whose full photo card is 210x190."""
     layout = _layout()
-    layout.graphics.beside_card_footprint = (
+    layout.graphics.cards.beside_card_footprint = (
         lambda card_scale=1.0, has_label=True, is_pill_badge=False,
         pill_name_chars=None, pill_scale=1.0: (34, 180) if is_pill_badge else (210, 190)
     )
@@ -77,7 +77,7 @@ def test_a_staying_card_fades_in_without_moving():
 
     seen = []
     layout = _card_layout()
-    layout.graphics.render_popup_box = lambda frame, info, **kw: (
+    layout.graphics.cards.render_popup_box = lambda frame, info, **kw: (
         seen.append((info.get("beside_box"), round(info.get("card_scale", 1.0), 3)))
         if not kw.get("line_only") else None
     ) or frame
@@ -106,7 +106,7 @@ def test_a_card_stays_a_card_for_the_whole_walk():
 
     drawn = []
     layout = _card_layout()
-    layout.graphics.render_popup_box = lambda frame, info, **kw: (
+    layout.graphics.cards.render_popup_box = lambda frame, info, **kw: (
         drawn.append("pill" if info.get("is_pill_badge") else "card")
         if not kw.get("line_only") else None
     ) or frame
@@ -167,7 +167,7 @@ def test_near_pins_get_neighbouring_slots():
     pops = [_popup(x, y, "stop%d" % i, i + 1) for i, (x, y) in enumerate(pins)]
     layout = _layout()
     cw, ch = 60, 260  # a Japanese name's badge, the size that showed the bug
-    layout.graphics.beside_card_footprint = lambda *a, **k: (cw, ch)
+    layout.graphics.cards.beside_card_footprint = lambda *a, **k: (cw, ch)
     laid = layout._layout_recap_cards(
         pops, 1920, 1080,
         reserved_boxes=[(1920 - 380, 1080 - 220, 1900.0, 1060.0)],
@@ -424,7 +424,7 @@ def test_clear_space_moves_a_badge_but_only_within_reach():
 def _ring_layout():
     """A layout whose card is 200x150 at scale 1.0 and shrinks with the scale."""
     layout = _layout()
-    layout.graphics.beside_card_footprint = (
+    layout.graphics.cards.beside_card_footprint = (
         lambda card_scale=1.0, **k: (int(200 * card_scale), int(150 * card_scale))
     )
     return layout
@@ -434,7 +434,7 @@ def _boxes(placed, layout):
     out = []
     for p in placed:
         bx, by = p["beside_box"]
-        cw, ch = layout.graphics.beside_card_footprint(p["card_scale"])
+        cw, ch = layout.graphics.cards.beside_card_footprint(p["card_scale"])
         out.append((bx, by, bx + cw, by + ch))
     return out
 

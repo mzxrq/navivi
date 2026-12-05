@@ -18,7 +18,8 @@ def test_the_closing_zoom_card_matches_the_walks():
 
     class Renderer(_TransitionMixin):
         class graphics:
-            beside_card_footprint = staticmethod(lambda scale=1.0: (int(210 * scale), int(118 * scale)))
+            class cards:
+                beside_card_footprint = staticmethod(lambda scale=1.0: (int(210 * scale), int(118 * scale)))
 
         def _layout_recap_popups(self, *a):
             pass
