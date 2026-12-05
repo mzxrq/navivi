@@ -10,7 +10,8 @@ overview and waypoint maps, split by concern:
 - overview_pacing.py: mode-breakpoint lookup + speed-weighted path building (plain functions)
 - overview_animation.py: the overview's frame-by-frame animation loop (_OverviewAnimationMixin)
 - overview.py: render_overview — setup + wrap-up orchestration around the above (_OverviewRenderMixin)
-- course.py: the "course" overview (whole route first), branched to from render_overview (_CourseOverviewMixin)
+- course.py: the "course" overview (whole route first), branched to from render_overview (CourseOverview, `self.course`)
+- cluster_zoom.py: the zoom on a cluster of stops (ClusterZoom, `self.zoom`)
 - waypoints.py: render_waypoints — the per-residential-leg entry point (_WaypointRenderMixin)
 
 `SpatialRenderer` composes all of the above, preserving the exact same
@@ -22,7 +23,8 @@ from functools import cached_property
 from .base import _SpatialRendererBase
 from .card_layout import CardLayout
 from .card_stage import CardStage
-from .course import _CourseOverviewMixin
+from .cluster_zoom import ClusterZoom
+from .course import CourseOverview
 from .overview import _OverviewRenderMixin
 from .overview_animation import _OverviewAnimationMixin
 from .transitions import Ending
@@ -36,11 +38,18 @@ from .waypoints import _WaypointRenderMixin
 # super()/self.
 class SpatialRenderer(
     _OverviewRenderMixin,
-    _CourseOverviewMixin,
     _OverviewAnimationMixin,
     _WaypointRenderMixin,
     _SpatialRendererBase,
 ):
+    @cached_property
+    def course(self) -> CourseOverview:
+        return CourseOverview(self)
+
+    @cached_property
+    def zoom(self) -> ClusterZoom:
+        return ClusterZoom(self)
+
     @cached_property
     def ending(self) -> Ending:
         return Ending(self)

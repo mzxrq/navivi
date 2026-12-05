@@ -10,8 +10,8 @@ from services import tuning
 from services.mapfetcher.graphicengine import GraphicsEngine
 from services.vdoprocessing.storyboard import of
 from services.vdoprocessing.spatial_renderer.course import (
-    _CourseOverviewMixin, _drawn_path, _Trace, dense_zooms, zoom_view)
-from services.vdoprocessing.spatial_renderer.cluster_zoom import gl_view_state, pin_head_box as _pin_head_box
+    CourseOverview, _drawn_path, _Trace, dense_zooms, zoom_view)
+from services.vdoprocessing.spatial_renderer.cluster_zoom import ClusterZoom, gl_view_state, pin_head_box as _pin_head_box
 from services.vdoprocessing.spatial_renderer.card_layout import CardLayout
 
 W, H = 1920, 1080
@@ -104,7 +104,9 @@ def test_zoom_lets_go_before_the_trace_head_leaves_the_view():
     assert t_in == 1.0 and t_out < 8.0
 
 
-class _Course(_CourseOverviewMixin):
+class _Renderer(SimpleNamespace):
+    """What the course overview takes from the renderer."""
+
     # a stand-in for the pins: no number, so no card badge
     pins = SimpleNamespace(label_and_color=lambda wp, total_points: ("・", (0, 0, 0), None))
 
@@ -112,14 +114,19 @@ class _Course(_CourseOverviewMixin):
     def layout(self):
         return CardLayout(self.graphics, self.pins, self.config)
 
+    @cached_property
+    def zoom(self):
+        return ClusterZoom(self)
+
 
 def _course(cards, zooms):
     """A course renderer and scene holding `cards` (each already at its spot), with `zooms`; draws are stubbed."""
-    course = _Course()
-    course.config = {}
-    course.graphics = SimpleNamespace(
+    renderer = _Renderer(config={}, _get_job_config=lambda: {}, _is_loop_route=False)
+    course = CourseOverview(renderer)
+    renderer.graphics = SimpleNamespace(
         marker_radius=20, marker_color=(0, 0, 0), draw=SimpleNamespace(draw_path=lambda *a, **k: None),
         cards=SimpleNamespace(beside_card_footprint=lambda scale=1.0, **k: (int(210 * scale), int(170 * scale))))
+    course.graphics, course.config, course.layout = renderer.graphics, renderer.config, renderer.layout  # for the tests
     course._course_zooms = zooms
     scene = SimpleNamespace(
         on_route=cards, cards={c["index"]: c for c in cards}, laid_out=cards, extras=[], returns=set(), labels={},
@@ -201,7 +208,7 @@ def test_cards_up_together_while_zoomed_cover_no_card_and_no_pin():
 def test_the_cards_stay_up_switch_closes_a_course_card_when_the_next_pops_and_brings_all_back(switch, during, after):
     cards = [_card(0, 900, 540, (100, 100), course_at=5.0), _card(1, 100, 100, (300, 800), course_at=9.0)]
     course, scene = _course(cards, [])
-    course.config = {"overview_style": "course", "overview_cards_stay": switch}
+    course.renderer.config.update({"overview_style": "course", "overview_cards_stay": switch})
 
     def shown(t):
         return course._course_plate_state(scene, t, None, 20.0)[0]
@@ -214,7 +221,7 @@ def test_the_cards_stay_up_switch_closes_a_course_card_when_the_next_pops_and_br
 def test_a_closing_course_card_is_up_long_enough_to_be_seen():
     cards = [_card(0, 900, 540, (100, 100), course_at=5.0), _card(1, 100, 100, (300, 800), course_at=5.2)]
     course, scene = _course(cards, [])
-    course.config = {"overview_style": "course", "overview_cards_stay": False}
+    course.renderer.config.update({"overview_style": "course", "overview_cards_stay": False})
     assert course._course_plate_state(scene, 5.0 + tuning.COURSE_CARD_MIN_SECONDS - 0.5, None, 20.0)[0] == (0, 1)
     assert course._course_plate_state(scene, 5.0 + tuning.COURSE_CARD_MIN_SECONDS + 0.1, None, 20.0)[0] == (1,)
 
@@ -227,9 +234,9 @@ def test_a_course_leader_is_unbroken_from_its_pin_to_the_card_as_drawn(tmp_path,
     cv2.imwrite(str(photo), np.full((90, 160, 3), 60, np.uint8))
     card = {"index": 0, "x": pin[0], "y": pin[1], "course_at": 1.0, "stay_box": (400, 100), "stay_scale": 1.0,
             "label": "神島", "leader_straight": True, "border_color": (0, 0, 255), "data": {"popup_image": str(photo)}}
-    course = _Course()
-    course.config = {"overview_style": "course"}
-    course.graphics = GraphicsEngine()
+    course, _ = _course([], [])
+    course.renderer.config.update({"overview_style": "course"})
+    course.graphics = course.renderer.graphics = GraphicsEngine()
     scene = SimpleNamespace(on_route=[], cards={0: card}, laid_out=[card], extras=[], returns=set(), labels={},
                             label_at={}, total_points=1, fps=30, draw_marker=lambda *a, **k: None)
     background = np.full((H, W, 3), 230, np.uint8)

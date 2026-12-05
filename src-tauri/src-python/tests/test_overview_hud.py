@@ -6,7 +6,7 @@ import numpy as np
 
 from services import tuning, video_text
 from services.mapfetcher.graphicengine import GraphicsEngine
-from services.vdoprocessing.spatial_renderer.course import _CourseOverviewMixin
+from services.vdoprocessing.spatial_renderer.course import CourseOverview
 
 W, H = 1920, 1080
 TOTALS = {"remaining_km": 14.3, "remaining_seconds": 600, "total_km": 23.9, "total_seconds": 13680}
@@ -65,8 +65,8 @@ def test_a_long_title_stays_inside_its_panel_and_clear_of_the_right_one():
 
 def test_the_course_top_bar_counts_down_with_the_trace():
     seen = {}
-    course = _CourseOverviewMixin()
-    course.graphics = SimpleNamespace(hud=SimpleNamespace(render_overview_hud=lambda frame, **kwargs: seen.update(kwargs) or frame))
+    course = CourseOverview(SimpleNamespace(graphics=SimpleNamespace(
+        hud=SimpleNamespace(render_overview_hud=lambda frame, **kwargs: seen.update(kwargs) or frame))))
     panels = SimpleNamespace(title="Trip", total_km=20.0, total_seconds=1000.0, margin=32, rail_marks=[],
                              summary_card=None, closed=[], themed=None)
     timing = SimpleNamespace(route_at=0.0, extras_at=None, closed=[], closed_at=None)

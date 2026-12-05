@@ -19,7 +19,7 @@ from services.logger.progress import tracker
 from services import tuning
 from .base import logger
 from .cluster_zoom import (
-    WalkCamera, _ClusterZoomMixin, crop_zoom, moved_to, pin_head_box, pin_in_view, view_key, zoomed_pin)
+    WalkCamera, crop_zoom, moved_to, pin_head_box, pin_in_view, view_key, zoomed_pin)
 from .overview_pacing import mode_at_fraction
 from .overview_timing import warp_path
 from .layout_geometry import CARD_STAYS_SECONDS, zoom_card_alphas
@@ -187,7 +187,7 @@ def _retime_walk(
     )
 
 
-class _OverviewAnimationMixin(_ClusterZoomMixin):
+class _OverviewAnimationMixin:
     def _build_freeze_frame(
         self,
         current_bg: np.ndarray,
@@ -306,7 +306,7 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
             if not any(ap["index"] == popup["index"] for ap in group):
                 group.append(popup)
             order = sorted(range(len(group)), key=lambda i: reached(group[i]))
-            spots = self._place_zoom_cards(group, order, shown, hold, camera.route, camera.reserved, w, h)
+            spots = self.zoom._place_zoom_cards(group, order, shown, hold, camera.route, camera.reserved, w, h)
             camera.spots.update({(zoom, index): spot for index, spot in spots.items()})
         return camera.spots[key][:2]
 

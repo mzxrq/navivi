@@ -263,7 +263,7 @@ def test_clearing_the_leaders_never_shrinks_the_cards_to_stamps():
 def test_whole_route_first_gives_each_place_with_a_photo_one_card():
     renderer, popups = _renderer({"overview_style": "course"}), _stops()
     on_route, extras = [popups[0], popups[1], popups[3], popups[4]], [popups[2]]
-    laid, cards = renderer._course_cards(on_route, extras, {id(popups[3])}, popups[4], [], None, 1920, 1080)
+    laid, cards = renderer.course._course_cards(on_route, extras, {id(popups[3])}, popups[4], [], None, 1920, 1080)
     assert sorted(cards) == [0, 1, 4] and sorted(p["index"] for p in laid) == [0, 1, 4]
     assert all(cards[i] is popups[i] for i in cards)
     assert all(p["stay_box"] == p["beside_box"] and p["stay_scale"] == p["card_scale"] for p in laid)
@@ -322,7 +322,7 @@ def test_pins_without_a_photo_are_handed_to_the_layout(monkeypatch, style):
     if style == "walk":
         renderer._ov_layout_stay_cards(popups, popups[-1], 1920, 1080, [], None)
     else:
-        renderer._course_cards([popups[i] for i in (0, 1, 3, 4)], [popups[2]], {id(popups[3])}, popups[4],
+        renderer.course._course_cards([popups[i] for i in (0, 1, 3, 4)], [popups[2]], {id(popups[3])}, popups[4],
                                [], None, 1920, 1080)
     assert (1100, 600) in seen[0] and (300, 300) in seen[0]
 

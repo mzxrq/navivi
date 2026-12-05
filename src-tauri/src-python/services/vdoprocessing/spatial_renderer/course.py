@@ -30,7 +30,7 @@ from .card_spots import densify
 from .overview_pacing import mode_at_fraction
 from .permit import PermitCallout
 from .cluster_zoom import (
-    _ClusterZoomMixin, cluster_views, moved_to, pin_width, smoothstep as _smoothstep,
+    cluster_views, moved_to, pin_width, smoothstep as _smoothstep,
     crop_zoom as _crop_zoom, pin_in_view as _pin_in_view, view_key as _view_key)
 from . import spotlight
 from .layout_geometry import zoom_card_alphas
@@ -541,7 +541,12 @@ def _log_timing(timing: _Timing, cards: int) -> None:
     )
 
 
-class _CourseOverviewMixin(_ClusterZoomMixin):
+class CourseOverview:
+    """The "course" overview: the whole route first, then the trace (SpatialRenderer.course)."""
+
+    def __init__(self, renderer) -> None:
+        self.renderer = renderer
+
     def _render_course_overview(
         self,
         current_bg: np.ndarray,
@@ -566,19 +571,19 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         _SPOT_SCHEDULES.clear()
         self.__dict__.pop("_spot_centers", None)
         self.__dict__.pop("_zoom_card_sides", None)
-        cues = dict(self.config.get("overview_cue_seconds") or {})
-        audio_seconds = float(self.config.get("overview_audio_seconds") or 0.0)
+        cues = dict(self.renderer.config.get("overview_cue_seconds") or {})
+        audio_seconds = float(self.renderer.config.get("overview_audio_seconds") or 0.0)
         total_points = len(points)
 
         path, cum, total = _drawn_path(smooth_path)
         on_route, extras, stop_popup = _split_popups(active_popups, total_points, path, cum, total)
         modes = self._course_modes(points, on_route, total, cum, mode_breakpoints)
         numbered = [ap for ap in on_route if ap["index"] != 0 and ap is not stop_popup]
-        returns = _return_stops(numbered, on_route, stop_popup, self._is_loop_route)
+        returns = _return_stops(numbered, on_route, stop_popup, self.renderer._is_loop_route)
         timing = _course_timing(
             cues, audio_seconds, numbered, extras, total,
-            float(self.config.get("overview_recap_hold_seconds", tuning.OVERVIEW_RECAP_HOLD_SECONDS)),
-            self._sub_course_frames(fps) / fps)
+            float(self.renderer.config.get("overview_recap_hold_seconds", tuning.OVERVIEW_RECAP_HOLD_SECONDS)),
+            self.renderer._sub_course_frames(fps) / fps)
         extras = sorted(timing.stopbys + timing.closed, key=lambda ap: ap["index"])  # only those with a cue
         panels = self._course_panels(
             summary, w, h, on_route, timing, total_points, total_smooth_dist, cum, modes)
@@ -601,11 +606,11 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         _set_reveal_times(on_route, stop_popup, cues, timing, fps)
         from services.mapbox_token import resolve_mapbox_token
 
-        gl = bounding_box is not None and bool(resolve_mapbox_token((self._get_job_config() or {}).get("settings")))
+        gl = bounding_box is not None and bool(resolve_mapbox_token((self.renderer._get_job_config() or {}).get("settings")))
         self._course_zooms = dense_zooms(
             # where each stop really is, not where pins.declutter nudged its pin
             [(PlaceTiming.from_popup(ap).course_dist, ap["x"], ap["y"]) for ap in on_route if id(ap) not in returns],
-            path, cum, timing.anchors, w, h, pin_width(self.graphics),
+            path, cum, timing.anchors, w, h, pin_width(self.renderer.graphics),
             tuning.COURSE_DENSE_ZOOM_MAX_GL if gl else tuning.COURSE_DENSE_ZOOM_MAX
         ) if _STORYBOARD.cluster_zoom else []
         self._course_zooms = release_zooms_before_exit(self._course_zooms, path, cum, timing.anchors, w, h)
@@ -613,7 +618,7 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         route_bg, trace = self._course_route_plate(current_bg, path, cum, modes)
         labels, label_at = self._course_extra_labels(extras, cards, laid_out, on_route, w, h)
         # Every stop its numbered teardrop: a plain dot for the few cards beside theirs read as a missing pin.
-        draw_marker = self.pins.draw
+        draw_marker = self.renderer.pins.draw
         scene = _Scene(on_route, extras, laid_out, cards, returns, labels, label_at, total_points, fps, draw_marker)
         self._course_warning = self._course_permit(scene, timing, dense, panels.reserved, w, h)
         self._course_callouts = (
@@ -625,14 +630,14 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
             state = self._course_plate_state(scene, n / fps, timing.extras_at, timing.trace_end)
             keep, layer = self._course_overlay(scene, state, route_bg)
             frame = self._course_frame(n, n / fps, route_bg, keep, layer, trace, timing, panels,
-                                       _Heading(self._initial_heading(trace.path)), total_smooth_dist)
+                                       _Heading(self.renderer._initial_heading(trace.path)), total_smooth_dist)
             png = overview_path.rsplit(".", 1)[0] + "_recap.png"
             cv2.imencode(".png", frame)[1].tofile(png)  # imwrite fails on non-ASCII Windows paths
             return png
         views = [v for i in range(int(math.ceil(timing.end_at * fps)))
                  if (v := zoom_view(i / fps, self._course_zooms, w, h)) is not None]
         with tempfile.TemporaryDirectory(prefix="navivi_course_zoom_") as gl_dir:
-            self._course_gl = self._gl_view_frames(views, bounding_box, w, h, gl_dir)
+            self._course_gl = self.renderer.zoom._gl_view_frames(views, bounding_box, w, h, gl_dir)
             self._zoom_card_sides = {}
             video = VideoExporter(overview_path, w, h, fps)
             tracker.begin_substeps(max(1, int(timing.end_at)))
@@ -641,15 +646,15 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
 
         # After the voice, the walk overview's ending: the GL zoom to the start and its photo.
         hard_ended = False
-        if stop_popup is not None and self.config.get("enable_ending_highlight", True):
+        if stop_popup is not None and self.renderer.config.get("enable_ending_highlight", True):
             hard_ended = self._course_ending(
                 video, w, h, fps, route_bg, trace, scene, stop_popup, active_popups, bounding_box)
 
         for ap in active_popups:
             ap["data"]["triggered"] = False
             ap["data"]["arrived"] = False
-        self.last_rendered_seconds = video.frames_written / fps
-        self.last_ending_hard_ended = hard_ended
+        self.renderer.last_rendered_seconds = video.frames_written / fps
+        self.renderer.last_ending_hard_ended = hard_ended
         return video.release(overview_path)
 
     def _course_route_plate(
@@ -658,15 +663,15 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         """The planned route under everything, drawn once, and the style the trace is drawn over it in."""
         route_bg = current_bg.copy()
         pts = [(int(x), int(y)) for x, y in path]
-        self.graphics.draw.draw_path(route_bg, pts, modes)
+        self.renderer.graphics.draw.draw_path(route_bg, pts, modes)
         on_black = np.zeros_like(route_bg)  # where the route is, so the leader lines can pass behind it
-        self.graphics.draw.draw_path(on_black, pts, modes)
+        self.renderer.graphics.draw.draw_path(on_black, pts, modes)
         self._course_route_mask = on_black.any(axis=2)
         return route_bg, _Trace(
             path, cum, pts, modes,
-            tuple(self.config.get("course_trace_color") or tuning.COURSE_TRACE_COLOR),
-            max(3, int(round(self.graphics.line_thickness * 1.4))),
-            self.graphics.line_border_thickness,
+            tuple(self.renderer.config.get("course_trace_color") or tuning.COURSE_TRACE_COLOR),
+            max(3, int(round(self.renderer.graphics.line_thickness * 1.4))),
+            self.renderer.graphics.line_border_thickness,
         )
 
     def _course_modes(
@@ -690,14 +695,14 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
     ) -> _Panels:
         """Everything fixed on the frame, and `reserved`: the boxes the cards are laid out clear of (the
         top bar, the stats card, the progress rail and the stop-by notices)."""
-        summary = self.config.get("course_summary") or summary  # the numbers the script speaks
+        summary = self.renderer.config.get("course_summary") or summary  # the numbers the script speaks
         leg_stops = self._course_leg_stops(on_route, total_points)
         margin = int(h * 0.03)
-        hud = self.config.get("hud")
+        hud = self.renderer.config.get("hud")
         if hud:  # the travel-mode figures go top right here (the bottom left holds the stop-by notices)
             hud = {**hud, "layout": {"modes": {"anchor": "top-right"}, **(hud.get("layout") or {})}}
         themed = themed_panels(
-            self.graphics, hud, w, h, summary, leg_stops, cum, modes, self._is_loop_route,
+            self.renderer.graphics, hud, w, h, summary, leg_stops, cum, modes, self.renderer._is_loop_route,
             bool(timing.stopbys), bool(timing.closed)) if hud else None
         if themed is not None:
             return _Panels(None, None, None, None, margin, 0, [], themed.closed_offset, themed.reserved, [], themed)
@@ -705,21 +710,21 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         if summary:
             # The discs-and-chips template unless the theme names a design: the corners already hold the top bar's
             # panels, and a third accent panel there was one too many (summary_card_style is the walk's).
-            themed = tuning.overview_theme(self.config.get("overview_theme")).get("card_style")
-            draw = self.graphics.summary.render_summary_card if themed else self.graphics.summary.create_summary_card_circles
+            themed = tuning.overview_theme(self.renderer.config.get("overview_theme")).get("card_style")
+            draw = self.renderer.graphics.summary.render_summary_card if themed else self.renderer.graphics.summary.create_summary_card_circles
             summary_card = draw(
                 distance_km=summary.get("total_distance_km", 0.0),
                 duration_seconds=summary.get("total_duration_seconds", 0.0),
                 mode_breakdown=summary.get("mode_breakdown"),
                 mode_duration=summary.get("mode_duration"),
             )
-        title = getattr(self, "_hud_title", None)
+        title = getattr(self.renderer, "_hud_title", None)
         total_km, total_seconds = (summary or {}).get("total_distance_km"), (summary or {}).get("total_duration_seconds")
         margin = int(h * 0.03)
         reserved: List[Tuple[float, float, float, float]] = []
 
         # The top bar at its widest (nothing of the route traced yet).
-        left, right = self.graphics.hud.overview_hud_panels(
+        left, right = self.renderer.graphics.hud.overview_hud_panels(
             w, title, total_km, total_seconds, total_km, total_seconds)
         if left is not None:
             reserved.append((0.0, 0.0, float(margin * 2 + left.size[0]), float(margin * 2 + left.size[1])))
@@ -731,7 +736,7 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
             ch, cw = summary_card.shape[:2]
             reserved.append((w - cw - float(margin), float(stats_y), float(w), float(stats_y + ch)))
         rail_marks = self._course_rail_marks(on_route, total_points, total_smooth_dist)
-        rail_h = self.graphics.hud.route_progress_rail_height(h) if rail_marks else 0
+        rail_h = self.renderer.graphics.hud.route_progress_rail_height(h) if rail_marks else 0
         if rail_h:
             reserved.append((0.0, float(h - margin - rail_h), float(w), float(h)))
         before = len(reserved)
@@ -748,7 +753,7 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
             name = str(ap.get("label") or "").strip()
             course_dist = PlaceTiming.from_popup(ap).course_dist
             if name and (not leg_stops or course_dist > leg_stops[-1][0]):
-                glyph, _, _ = self.pins.label_and_color(ap, total_points)
+                glyph, _, _ = self.renderer.pins.label_and_color(ap, total_points)
                 leg_stops.append((float(course_dist), str(glyph or ""), name))
         return leg_stops
 
@@ -758,14 +763,14 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         """The progress rail's ticks: the whole route as one line across the foot, a tick per stop."""
         rail_marks = []
         for ap in on_route:
-            glyph, color, _ = self.pins.label_and_color(ap, total_points)
+            glyph, color, _ = self.renderer.pins.label_and_color(ap, total_points)
             if glyph == "E":  # loop routes give "E" the start's green; the rail's goal mark is always red
                 color = tuning.RAIL_END_COLOR
             # pins.color returns None for a stop not yet reached, meaning "the default".
             rail_marks.append((
                 float(PlaceTiming.from_popup(ap).course_dist) / max(1e-6, total_smooth_dist),
                 str(glyph if glyph is not None else ""),
-                tuple(color or self.graphics.marker_color)[:3],
+                tuple(color or self.renderer.graphics.marker_color)[:3],
             ))
         return rail_marks
 
@@ -774,11 +779,11 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         returns the closed notice's x offset."""
         closed_offset = 0
         if timing.stopbys:
-            box = self.graphics.hud.stopby_notice_box(w, h)
+            box = self.renderer.graphics.hud.stopby_notice_box(w, h)
             reserved.append(tuple(float(v) for v in box))
             closed_offset = box[2] - box[0] + int(24 * h / 1080)
         if timing.closed:
-            reserved.append(tuple(float(v) for v in self.graphics.hud.stopby_notice_box(
+            reserved.append(tuple(float(v) for v in self.renderer.graphics.hud.stopby_notice_box(
                 w, h, "closed", closed_offset)))
         return closed_offset
 
@@ -790,11 +795,11 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         ("stay_box" / "stay_scale", laid out as the walk's: _layout_ring_cards), clear of the headline, the stats card
         and the stop-by notice. A stop-by's card pops in with its pin at {extras}."""
         card_popups = [ap for ap in on_route + extras if ap["data"].get("popup_image") and id(ap) not in returns]
-        if self._is_loop_route and stop_popup is not None:
+        if self.renderer._is_loop_route and stop_popup is not None:
             card_popups = [ap for ap in card_popups if ap is not stop_popup]
         carded = {id(ap) for ap in card_popups}
         bare = [Place.from_popup(ap).pin for ap in on_route + extras if id(ap) not in carded]
-        laid_out = self.layout._layout_ring_cards(card_popups, w, h, reserved_boxes=reserved,
+        laid_out = self.renderer.layout._layout_ring_cards(card_popups, w, h, reserved_boxes=reserved,
                                            route_obstacles=route_obstacle_arr, others=bare, route_line=route_line)
         for ap in laid_out:
             laid = CardSpot.from_popup(ap)
@@ -811,12 +816,12 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
             id(ap): None if ap["index"] in cards else self._course_label_sprite(ap.get("label") or "")
             for ap in extras
         }
-        r = int(self.graphics.marker_radius)
+        r = int(self.renderer.graphics.marker_radius)
         taken = [
             (bx, by, bx + cw, by + ch)
             for ap in laid_out
             for (bx, by), (cw, ch) in [(CardSpot.from_popup(ap).stay_box,
-                                        self.graphics.cards.beside_card_footprint(CardSpot.from_popup(ap).stay_scale))]
+                                        self.renderer.graphics.cards.beside_card_footprint(CardSpot.from_popup(ap).stay_scale))]
         ] + [
             (px - r, py - r, px + r, py + r)
             for px, py in (Place.from_popup(ap).pin for ap in on_route + extras)
@@ -853,7 +858,7 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         one pops, and every card is back at its spot from `back_at` (the trace is done).
         From `extras_at` the walked stops' cards fade back to _BADGE_DIM."""
         pop = tuning.COURSE_CARD_POP_SECONDS
-        stays = self.layout._cards_stay()
+        stays = self.renderer.layout._cards_stay()
         times = sorted(PlaceTiming.from_popup(ap).course_at for ap in scene.laid_out)
         shown, anim = [], []
         for ap in scene.laid_out:
@@ -875,7 +880,7 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         spot = None  # (index, 0..1) of the card in its spotlight now
         waiting = set()  # cards whose turn has not come: not drawn at all while an earlier one is still big
         for index, start, end in self._spot_schedule(scene):
-            if t < start and self.layout._cards_stay():  # (closing cards keep their own turn-taking)
+            if t < start and self.renderer.layout._cards_stay():  # (closing cards keep their own turn-taking)
                 waiting.add(index)
             elif t < end and index in shown:
                 x, ease = t - start, min(tuning.SPOTLIGHT_EASE_SECONDS, (end - start) / 4)
@@ -889,7 +894,7 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         )
         arrived = tuple(ap["index"] for ap in scene.on_route if t >= PlaceTiming.from_popup(ap).course_at)
         extra_on = tuple(
-            (ap["index"], round(self.pins.pop_scale(ap, int(round(t * scene.fps)), scene.fps), 2))
+            (ap["index"], round(self.renderer.pins.pop_scale(ap, int(round(t * scene.fps)), scene.fps), 2))
             for ap in scene.extras if t >= PlaceTiming.from_popup(ap).course_at
         )
         dim = 1.0 if extras_at is None or t < extras_at else round(
@@ -908,16 +913,16 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         def strength(index: int) -> float:
             return _smoothstep(alpha.get(index, 1.0)) * (dim if index in walked else 1.0)
 
-        huds = self.layout._recap_cards([scene.cards[i] for i in shown if strength(i) > 0])
+        huds = self.renderer.layout._recap_cards([scene.cards[i] for i in shown if strength(i) > 0])
         for hud in huds:  # the pin's number on its card: a card too small to carry its name still matches its pin
-            label = self.pins.label_and_color(hud, scene.total_points)
+            label = self.renderer.pins.label_and_color(hud, scene.total_points)
             if str(label[0]) not in ("・", ""):
-                CardStyle.stamp(hud, card_badge=(str(label[0]), tuple(label[1] or self.graphics.marker_color)[:3]))
+                CardStyle.stamp(hud, card_badge=(str(label[0]), tuple(label[1] or self.renderer.graphics.marker_color)[:3]))
         if parts != "rest":
             for hud in huds:
                 if spot is not None and spot[1] > 0 and hud["index"] == spot[0]:
                     continue  # its small card is away (in the spotlight): its leader would point at nothing
-                plate = self.graphics.cards.render_popup_box(plate, hud, alpha=strength(hud["index"]), line_only=True)
+                plate = self.renderer.graphics.cards.render_popup_box(plate, hud, alpha=strength(hud["index"]), line_only=True)
         if parts == "lines":
             return plate
         bump = dict(bumps)
@@ -934,12 +939,12 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         for hud in huds:
             if spot is not None and spot[1] > 0 and hud["index"] == spot[0]:
                 continue  # its big card stands in for it while it is up
-            plate = self.graphics.cards.render_popup_box(plate, hud, alpha=strength(hud["index"]), skip_line=True)
+            plate = self.renderer.graphics.cards.render_popup_box(plate, hud, alpha=strength(hud["index"]), skip_line=True)
         if spot is not None and spot[1] > 0:
             plate = self._draw_spotlight(scene, plate, huds, spot, min(1.0, spot[1] * 3.0) * (dim if spot[0] in walked else 1.0))
         for ap in scene.extras:  # above the cards, should no side be free
             if id(ap) in scene.label_at and scales.get(ap["index"], 0.0) >= 0.99:
-                self.graphics.sprites.blit_sprite(plate, scene.labels[id(ap)], (0, 0), *scene.label_at[id(ap)])
+                self.renderer.graphics.sprites.blit_sprite(plate, scene.labels[id(ap)], (0, 0), *scene.label_at[id(ap)])
         return plate
 
     @staticmethod
@@ -975,18 +980,18 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
                     held = (mask, spotlight.route_integral(mask))
                     self._spot_integral = held
                 integral = held[1]
-            r = self.graphics.marker_radius
+            r = self.renderer.graphics.marker_radius
             pins = [(px - r, py - 2.5 * r, px + r, py + r)
                     for px, py in (Place.from_popup(a).pin for a in scene.on_route + scene.extras)]
             others = []
             for i, c in scene.cards.items():
                 spot = CardSpot.from_popup(c)
                 if i != hud["index"] and known(spot.stay_box):
-                    (bx, by), (cw, ch) = spot.stay_box, self.graphics.cards.beside_card_footprint(spot.stay_scale)
+                    (bx, by), (cw, ch) = spot.stay_box, self.renderer.graphics.cards.beside_card_footprint(spot.stay_scale)
                     others.append((bx, by, bx + cw, by + ch))
-            bx, by, tw, th = self.graphics.cards.popup_card_geometry(hud, w, h)
+            bx, by, tw, th = self.renderer.graphics.cards.popup_card_geometry(hud, w, h)
             cache[key] = spotlight.pick_center(
-                (bx + tw / 2, by + th / 2), spotlight.big_size(self.graphics, hud, w, h), (w, h), pins, others,
+                (bx + tw / 2, by + th / 2), spotlight.big_size(self.renderer.graphics, hud, w, h), (w, h), pins, others,
                 list(getattr(self, "_course_reserved", ())), integral)
         return cache[key]
 
@@ -999,10 +1004,10 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
             return plate
         h, w = plate.shape[:2]
         grown = spotlight.grown_hud(
-            self.graphics, hud, _smoothstep(spot[1]), self._spot_center(scene, hud, w, h), w, h)
-        x, y, gw, gh = self.graphics.cards.popup_card_geometry(grown, w, h)
+            self.renderer.graphics, hud, _smoothstep(spot[1]), self._spot_center(scene, hud, w, h), w, h)
+        x, y, gw, gh = self.renderer.graphics.cards.popup_card_geometry(grown, w, h)
         self._spot_rect = (x, y, x + gw, y + gh)  # kept bright through a notice's dim
-        return self.graphics.cards.render_popup_box(plate, grown, alpha=alpha, skip_line=True)
+        return self.renderer.graphics.cards.render_popup_box(plate, grown, alpha=alpha, skip_line=True)
 
     def _course_overlay(self, scene: _Scene, state, route_bg: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
         """Cards and pins as their own layer: drawn over black and over white,
@@ -1025,9 +1030,9 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
             lines, a_lines = lines * keep_line, a_lines * keep_line
         cut = np.zeros(a_lines.shape[:2], dtype=np.uint8)  # no line shows through a photo (a dimmed one is see-through)
         gone = {ap["index"] for ap in scene.on_route} if state[5] <= 0 else set()
-        for hud in self.layout._recap_cards([scene.cards[i] for i in state[0] if i not in gone]):
+        for hud in self.renderer.layout._recap_cards([scene.cards[i] for i in state[0] if i not in gone]):
             # The card AS DRAWN: the layout's footprint leaves room for a two-line name, and cut the lines short.
-            fill_card_shape(cut, *self.graphics.cards.popup_card_geometry(hud, a_lines.shape[1], a_lines.shape[0]))
+            fill_card_shape(cut, *self.renderer.graphics.cards.popup_card_geometry(hud, a_lines.shape[1], a_lines.shape[0]))
         keep = (cut == 0)[..., None]
         lines, a_lines = lines * keep, a_lines * keep
         rest, a_rest = layer("rest")
@@ -1061,9 +1066,9 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
                 t += tuning.COURSE_PERMIT_RIPPLE_STEP_SECONDS
         out = []
         for at, ap in rings:
-            _, color, _ = self.pins.label_and_color(ap, scene.total_points)
+            _, color, _ = self.renderer.pins.label_and_color(ap, scene.total_points)
             out.append((float(at), int(Place.from_popup(ap).pin[0]), int(Place.from_popup(ap).pin[1]),
-                        tuple(color or self.graphics.marker_color)[:3]))
+                        tuple(color or self.renderer.graphics.marker_color)[:3]))
         return out
 
     def _course_permit(
@@ -1073,14 +1078,14 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         if timing.permit_at is None:
             return None
 
-        places = [(_pin_of(ap), ap["data"]["permit_note"], _card_box(scene, self.graphics, ap))
+        places = [(_pin_of(ap), ap["data"]["permit_note"], _card_box(scene, self.renderer.graphics, ap))
                   for ap in timing.stopbys if ap["data"].get("permit_note")]
-        r = self.graphics.marker_radius
-        cards = [box for ap in timing.stopbys + timing.closed if (box := _card_box(scene, self.graphics, ap))]
+        r = self.renderer.graphics.marker_radius
+        cards = [box for ap in timing.stopbys + timing.closed if (box := _card_box(scene, self.renderer.graphics, ap))]
         pins = [(x - r, y - 2.5 * r, x + r, y + r) for x, y in map(_pin_of, scene.on_route + scene.extras)]
         route = [(x - 6, y - 6, x + 6, y + 6) for x, y in path[::2]]  # the banner keeps off the line where it can
         return PermitCallout(
-            self.graphics, places, list(reserved) + cards + pins, w, h, timing.permit_at, route)
+            self.renderer.graphics, places, list(reserved) + cards + pins, w, h, timing.permit_at, route)
 
     def _course_notice_callouts(
         self, scene: _Scene, timing: _Timing, panels: _Panels, path: np.ndarray, w: int, h: int,
@@ -1091,13 +1096,13 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         # miss): up any earlier, the closed one read as being about the stop-bys appearing just then.
         turns = {index: start for index, start, _ in self._spot_schedule(scene)}
         kinds = [(kind, max(at, min(turns.get(ap["index"], PlaceTiming.from_popup(ap).course_at) for ap in group)),
-                  [(ap["index"], _pin_of(ap), _card_box(scene, self.graphics, ap)) for ap in group]) for kind, at, group in (
+                  [(ap["index"], _pin_of(ap), _card_box(scene, self.renderer.graphics, ap)) for ap in group]) for kind, at, group in (
             ("stopby", timing.extras_at, timing.stopbys), ("closed", timing.closed_at, timing.closed))
             if at is not None and group]
         if not kinds:
             return None
         kinds.sort(key=lambda kind: kind[1])
-        r = self.graphics.marker_radius
+        r = self.renderer.graphics.marker_radius
         # The walked stops' cards are gone by the time a notice comes; these cards and every pin stay.
         out = spotlight.badge_overhang(h)
         avoid = list(panels.reserved)
@@ -1107,14 +1112,14 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         route = [(x - 6, y - 6, x + 6, y + 6) for x, y in path[::2]]
         themed = panels.themed
         callouts = NoticeCallouts(
-            self.graphics, kinds, avoid, route, w, h,
+            self.renderer.graphics, kinds, avoid, route, w, h,
             **({} if themed is None else {"banners": themed.banners}))
         self._course_reserved += callouts.boxes
         return callouts
 
     def _draw_ripple(self, frame: np.ndarray, x: int, y: int, color: Tuple, u: float) -> None:
         """One ring growing out of a pin and fading, `u` 0..1 through it."""
-        r = int(self.graphics.marker_radius * (0.6 + 2.4 * _smoothstep(u)))
+        r = int(self.renderer.graphics.marker_radius * (0.6 + 2.4 * _smoothstep(u)))
         pad = r + 4
         x0, y0, x1, y1 = max(0, x - pad), max(0, y - pad), min(frame.shape[1], x + pad), min(frame.shape[0], y + pad)
         if x1 <= x0 or y1 <= y0:
@@ -1145,7 +1150,7 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
             if not any(c is card for c in group):
                 group.append(card)
             order = sorted(range(len(group)), key=lambda i: PlaceTiming.from_popup(group[i]).course_at)
-            spots = self._place_zoom_cards(
+            spots = self.renderer.zoom._place_zoom_cards(
                 group, order, scene.on_route, hold, getattr(self, "_course_route_px", None), reserved, w, h)
             cache.update({(index, hold): spot for index, spot in spots.items()})
         return cache[key]
@@ -1176,15 +1181,15 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
                 if not _pin_in_view(card, tuple(zoom[2:]), w, h):
                     continue
                 box, fade = self._zoom_card_place(card, scene, t, view, reserved, w, h)[:2], by_pin
-            hud = dict(self.layout.walk_card_hud(moved_to(card, view), 0, 0, None, None), beside_box=box)
+            hud = dict(self.renderer.layout.walk_card_hud(moved_to(card, view), 0, 0, None, None), beside_box=box)
             cards.append((hud, fade * _smoothstep(alpha.get(index, 1.0)) * (dim if index in walked else 1.0)))
 
         frame = gl_bg.copy()
         for hud, a in cards:  # the leader lines go under the route
-            frame = self.graphics.cards.render_popup_box(frame, hud, alpha=a, line_only=True)
+            frame = self.renderer.graphics.cards.render_popup_box(frame, hud, alpha=a, line_only=True)
         path = (trace.path - np.array([x0, y0])) * s
         zoomed = trace._replace(path=path, pts=[(int(x), int(y)) for x, y in path])
-        self.graphics.draw.draw_path(frame, zoomed.pts, trace.modes)
+        self.renderer.graphics.draw.draw_path(frame, zoomed.pts, trace.modes)
         head_at = np.array(at(*head), dtype=float)
         if t >= timing.route_at and k > 0:
             self._draw_trace_line(frame, zoomed, k, head_at)
@@ -1202,7 +1207,7 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
             ap = next(a for a in scene.extras if a["index"] == index)
             scene.draw_marker(frame, moved_to(ap, view), scene.total_points, scale=scale)
         for hud, a in cards:
-            frame = self.graphics.cards.render_popup_box(frame, hud, alpha=a, skip_line=True)
+            frame = self.renderer.graphics.cards.render_popup_box(frame, hud, alpha=a, skip_line=True)
 
         return frame
 
@@ -1210,12 +1215,12 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         self, video: VideoExporter, scene: _Scene, route_bg: np.ndarray, trace: _Trace, timing: _Timing,
         panels: _Panels, total_smooth_dist: float, base_map: np.ndarray,
     ) -> None:
-        """Writes every frame of the overview; leaves the last one in `self.last_frame`."""
+        """Writes every frame of the overview; leaves the last one in `self.renderer.last_frame`."""
         fps = scene.fps
         total_frames = int(math.ceil(timing.end_at * fps))
         state, keep, layer = None, None, None
         frame = route_bg
-        heading = _Heading(self._initial_heading(trace.path))
+        heading = _Heading(self.renderer._initial_heading(trace.path))
         ripples = self._course_ripples(scene, timing)
         gl_last = (None, None)  # (path, image) of the GL map view last read
         sub_frame = None if timing.sub_at is None else int(round(timing.sub_at * fps))
@@ -1225,7 +1230,7 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
             i += 1
             if sub_frame is not None and i >= sub_frame:
                 before, sub_frame = video.frames_written, None
-                self._render_sub_course_part(video, fps, base_map, frame)  # in place of that many course frames
+                self.renderer._render_sub_course_part(video, fps, base_map, frame)  # in place of that many course frames
                 i += video.frames_written - before - 1
                 continue
             t = i / fps
@@ -1249,7 +1254,7 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
             video.write(frame)
             if i % fps == 0:
                 tracker.show_item(i // fps + 1, f"Rendering course overview {i // fps}/{int(timing.end_at)}s")
-        self.last_frame = frame
+        self.renderer.last_frame = frame
 
     def _course_frame(
         self, i: int, t: float, route_bg: np.ndarray, keep: np.ndarray, layer: np.ndarray, trace: _Trace,
@@ -1290,7 +1295,7 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
             frame = callouts.draw(
                 frame, t, getattr(self, "_course_shown", frozenset()), getattr(self, "_spot_rect", None),
                 _smoothstep((t - warning.at) / tuning.PERMIT_FADE_SECONDS) if handover else 0.0,
-                marker_color=self.pins.stopby_color)
+                marker_color=self.renderer.pins.stopby_color)
         if warning is not None and view is None:  # its spots are the whole map's
             frame = warning.draw(frame, t)
         return self._composite_course_panels(frame, i, t, dist, k, trace, timing, panels, total_smooth_dist)
@@ -1299,7 +1304,7 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         """The traced part of the route, up to `head`."""
         line = np.array(trace.pts[:k] + [(int(head[0]), int(head[1]))], dtype=np.int32)
         if trace.border:
-            cv2.polylines(frame, [line], False, self.graphics.line_border_color,
+            cv2.polylines(frame, [line], False, self.renderer.graphics.line_border_color,
                           trace.thick + 2 * trace.border, cv2.LINE_AA)
         cv2.polylines(frame, [line], False, trace.color, trace.thick, cv2.LINE_AA)
 
@@ -1313,14 +1318,14 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         head = head if t < timing.trace_end else trace.path[-1]
         fade = 1.0 if t < timing.trace_end else max(0.0, 1.0 - (t - timing.trace_end) / _TRACE_TAIL_SECONDS)
         cx, cy = int(head[0]), int(head[1])
-        heading.angle = self._smoothed_heading(heading.angle, cx, cy, heading.x, heading.y)
+        heading.angle = self.renderer._smoothed_heading(heading.angle, cx, cy, heading.x, heading.y)
         heading.x, heading.y = cx, cy
 
         if fade >= 1.0:
-            self.graphics.sprites.draw_transport_icon(frame, cx, cy, i, heading.angle, mode)
+            self.renderer.graphics.sprites.draw_transport_icon(frame, cx, cy, i, heading.angle, mode)
             return
         overlay = frame.copy()
-        self.graphics.sprites.draw_transport_icon(overlay, cx, cy, i, heading.angle, mode)
+        self.renderer.graphics.sprites.draw_transport_icon(overlay, cx, cy, i, heading.angle, mode)
         cv2.addWeighted(overlay, fade, frame, 1.0 - fade, 0, dst=frame)
 
     def _composite_course_panels(
@@ -1336,21 +1341,21 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         if panels.total_km is not None and panels.total_seconds is not None:
             left = max(0.0, 1.0 - dist / max(1e-6, float(trace.cum[-1])))  # of the route, still to be traced
             live = {"remaining_km": panels.total_km * left, "remaining_seconds": panels.total_seconds * left}
-        frame = self.graphics.hud.render_overview_hud(
+        frame = self.renderer.graphics.hud.render_overview_hud(
             frame, title=panels.title, total_km=panels.total_km, total_seconds=panels.total_seconds,
             top_margin=margin, side_margin=margin, **live)
         if panels.summary_card is not None and t >= timing.stats_at:
             u = _smoothstep((t - timing.stats_at) / _TIMINGS["stats_slide_seconds"])
-            frame = self.graphics.summary.composite_card_on_frame(
+            frame = self.renderer.graphics.summary.composite_card_on_frame(
                 frame, panels.summary_card, alpha=u, margin=margin, corner="top_right",
                 margin_y=panels.stats_y, slide_offset_y=-(1 - u) * 80)
         if getattr(self, "_course_callouts", None) is not None:
             return frame  # the notices are on the map
         if timing.extras_at is not None and timing.stopbys and t >= timing.extras_at:
-            frame = self.graphics.hud.render_stopby_notice(
+            frame = self.renderer.graphics.hud.render_stopby_notice(
                 frame, alpha=_smoothstep((t - timing.extras_at) / _NOTICE_FADE_SECONDS))
         if timing.closed and timing.closed_at is not None and t >= timing.closed_at:
-            frame = self.graphics.hud.render_stopby_notice(
+            frame = self.renderer.graphics.hud.render_stopby_notice(
                 frame, alpha=_smoothstep((t - timing.closed_at) / _NOTICE_FADE_SECONDS), kind="closed",
                 x_offset=panels.closed_offset)
         return frame
@@ -1370,25 +1375,25 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         clean = route_bg.copy()
         whole = np.array(trace.pts, dtype=np.int32)
         if trace.border:
-            cv2.polylines(clean, [whole], False, self.graphics.line_border_color,
+            cv2.polylines(clean, [whole], False, self.renderer.graphics.line_border_color,
                           trace.thick + 2 * trace.border, cv2.LINE_AA)
         cv2.polylines(clean, [whole], False, trace.color, trace.thick, cv2.LINE_AA)
         for ap in scene.on_route + scene.extras:
             if id(ap) not in scene.returns:
                 scene.draw_marker(clean, ap, scene.total_points)  # the same markers the video just held on
         start_popup = next((ap for ap in active_popups if ap["index"] == 0), None)
-        if self.last_frame is not None:  # the banners and cards fade away instead of vanishing at once
-            video = _FadeFrom(video, self.last_frame, int(tuning.COURSE_END_UI_FADE_SECONDS * fps))
-        return self.ending._render_ending_highlight(
+        if self.renderer.last_frame is not None:  # the banners and cards fade away instead of vanishing at once
+            video = _FadeFrom(video, self.renderer.last_frame, int(tuning.COURSE_END_UI_FADE_SECONDS * fps))
+        return self.renderer.ending._render_ending_highlight(
             video, w, h, fps, stop_popup, start_popup,
             clean_map_frame=clean, bounding_box=bounding_box,
         )
 
     def _closed_obstacle_points(self, step: float = 8.0) -> np.ndarray:
         """Layout obstacles over each closed place's pin and its name (drawn right of the pin at the end)."""
-        closed = getattr(self, "_closed_popups", None) or []
-        points = [self.pins.obstacle_points(closed)] if closed else []
-        r = int(self.graphics.marker_radius)
+        closed = getattr(self.renderer, "_closed_popups", None) or []
+        points = [self.renderer.pins.obstacle_points(closed)] if closed else []
+        r = int(self.renderer.graphics.marker_radius)
         for ap in closed:
             sprite = self._course_label_sprite(ap.get("label") or "")
             if sprite is None:
@@ -1404,7 +1409,7 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         text = drawable((text or "").strip())
         if not text:
             return None
-        font = self.graphics._card_font(self.graphics.FONT_CANDIDATES_BOLD, 22)
+        font = self.renderer.graphics._card_font(self.renderer.graphics.FONT_CANDIDATES_BOLD, 22)
         box = ImageDraw.Draw(Image.new("RGBA", (1, 1))).textbbox((0, 0), text, font=font, stroke_width=3)
         img = Image.new("RGBA", (box[2] - box[0] + 4, box[3] - box[1] + 4), (0, 0, 0, 0))
         ImageDraw.Draw(img).text((2 - box[0], 2 - box[1]), text, font=font, fill=(40, 30, 25, 255),
