@@ -43,6 +43,15 @@ def _scenarios(tmp_path):
             pace_cues={}, leg_elevations=[100.0 + i * 3 for i in range(40)]),
         "handoff_to_next_leg": dict(dest_popup_image=dest, dest_image_display="pip", hold_end_card=True,
                                     end_view_path=str(tmp_path / "end_view.json")),
+        # out of a return stop: carries the previous leg's card and line on, shows a stop-by at the departure
+        "after_a_return_stop": dict(
+            opening_photo=False, dest_pin=False, total_stops=3, stop_number=2, prior_label="Before",
+            prior_trail=[[135.7295, 34.4390], [135.7300, 34.4400]], prior_pin={"glyph": "1", "color": [1, 2, 3]},
+            opening_view={"lon": 135.7300, "lat": 34.4400, "zoom": 16.0, "pitch": 0.0,
+                          "card": {"image": start, "box": [10, 10, 100, 60], "anchor": [60, 70], "marker": [60, 100],
+                                   "lonlat": [135.7300, 34.4400]}},
+            landmarks=[{"lat": 34.4600, "lon": 135.7600, "label": "Far spring", "popup_image": spot,
+                        "connect_to_route": True, "pops_after": "", "wait_seconds": 2.0, "waypoint_id": "far"}]),
         "short_and_slow_arrival": dict(target_duration_seconds=6.0, arrival_slow_seconds=1.5, arrival_hold_seconds=1.0,
                                        progress=None),
     }
@@ -60,7 +69,7 @@ def _record(tmp_path, monkeypatch, name, extra):
     return trace
 
 
-@pytest.mark.parametrize("name", ["plain", "first_leg_with_photos", "pip_stopby_and_cues", "handoff_to_next_leg", "short_and_slow_arrival"])
+@pytest.mark.parametrize("name", ["plain", "first_leg_with_photos", "pip_stopby_and_cues", "handoff_to_next_leg", "after_a_return_stop", "short_and_slow_arrival"])
 def test_the_recorder_does_what_it_did(tmp_path, monkeypatch, name):
     trace = _record(tmp_path, monkeypatch, name, _scenarios(tmp_path)[name])
     got = trace.summary()
