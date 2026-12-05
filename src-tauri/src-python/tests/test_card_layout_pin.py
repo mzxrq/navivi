@@ -17,7 +17,7 @@ def _size(scale=1.0, *a, **k):
 def _layout():
     layout = _Layout()
     layout.config = {}
-    layout.graphics = SimpleNamespace(marker_radius=20, beside_card_footprint=_size)
+    layout.graphics = SimpleNamespace(marker_radius=20, cards=SimpleNamespace(beside_card_footprint=_size))
     layout.pins = PinPainter(layout.graphics)
     return layout
 

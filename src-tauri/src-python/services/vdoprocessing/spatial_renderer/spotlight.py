@@ -49,13 +49,13 @@ def route_mask(points: Optional[np.ndarray], w: int, h: int, radius: int = 5) ->
 
 
 def big_scale(graphics, h: int) -> float:
-    return tuning.SPOTLIGHT_WIDTH_PX * (h / 1080.0) / graphics.BESIDE_CARD_BASE_W
+    return tuning.SPOTLIGHT_WIDTH_PX * (h / 1080.0) / graphics.cards.BESIDE_CARD_BASE_W
 
 
 def big_size(graphics, hud: Dict, w: int, h: int) -> Tuple[int, int]:
     """(width, height) of `hud`'s card at its full spotlight size."""
     grown = dict(hud, card_scale=big_scale(graphics, h), spot_label=True, beside_box=(0, 0))
-    return graphics.popup_card_geometry(grown, w, h)[2:]
+    return graphics.cards.popup_card_geometry(grown, w, h)[2:]
 
 
 def _overlap(a: Box, b: Box) -> float:
@@ -105,12 +105,12 @@ def pick_center(
 
 def grown_hud(graphics, hud: Dict, u: float, target: Tuple[float, float], w: int, h: int) -> Dict:
     """`hud` (a card at its small spot) `u` (0..1) of the way to its spotlight card, resting at `target`."""
-    bx, by, tw, th = graphics.popup_card_geometry(hud, w, h)
+    bx, by, tw, th = graphics.cards.popup_card_geometry(hud, w, h)
     small = float(CardSpot.from_popup(hud).card_scale)
     big = big_scale(graphics, h)
     grown = dict(hud, card_scale=small + (big - small) * u, spot_label=True, draw_leader_line=False,
                  beside_box=(0, 0), spot_u=u)
-    _, _, gw, gh = graphics.popup_card_geometry(grown, w, h)
+    _, _, gw, gh = graphics.cards.popup_card_geometry(grown, w, h)
     margin, top = int(0.03 * h), int(0.22 * h)
     tx, ty = target
     cx, cy = bx + tw / 2 + (tx - bx - tw / 2) * u, by + th / 2 + (ty - by - th / 2) * u

@@ -137,7 +137,7 @@ def _card_box(scene, graphics, ap: Dict) -> Optional[Tuple[float, float, float, 
     """The drawn box of a stop's card, or None when the course shows no card for it."""
     if ap["index"] not in scene.cards:
         return None
-    return CardSpot.from_popup(ap).footprint_box(graphics.beside_card_footprint)
+    return CardSpot.from_popup(ap).footprint_box(graphics.cards.beside_card_footprint)
 
 
 def pin_reveal_time(reached: float, said: float, route_at: float, window: float = tuning.COURSE_CUE_WINDOW_SECONDS) -> float:
@@ -816,7 +816,7 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
             (bx, by, bx + cw, by + ch)
             for ap in laid_out
             for (bx, by), (cw, ch) in [(CardSpot.from_popup(ap).stay_box,
-                                        self.graphics.beside_card_footprint(CardSpot.from_popup(ap).stay_scale))]
+                                        self.graphics.cards.beside_card_footprint(CardSpot.from_popup(ap).stay_scale))]
         ] + [
             (px - r, py - r, px + r, py + r)
             for px, py in (Place.from_popup(ap).pin for ap in on_route + extras)
@@ -917,7 +917,7 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
             for hud in huds:
                 if spot is not None and spot[1] > 0 and hud["index"] == spot[0]:
                     continue  # its small card is away (in the spotlight): its leader would point at nothing
-                plate = self.graphics.render_popup_box(plate, hud, alpha=strength(hud["index"]), line_only=True)
+                plate = self.graphics.cards.render_popup_box(plate, hud, alpha=strength(hud["index"]), line_only=True)
         if parts == "lines":
             return plate
         bump = dict(bumps)
@@ -934,7 +934,7 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         for hud in huds:
             if spot is not None and spot[1] > 0 and hud["index"] == spot[0]:
                 continue  # its big card stands in for it while it is up
-            plate = self.graphics.render_popup_box(plate, hud, alpha=strength(hud["index"]), skip_line=True)
+            plate = self.graphics.cards.render_popup_box(plate, hud, alpha=strength(hud["index"]), skip_line=True)
         if spot is not None and spot[1] > 0:
             plate = self._draw_spotlight(scene, plate, huds, spot, min(1.0, spot[1] * 3.0) * (dim if spot[0] in walked else 1.0))
         for ap in scene.extras:  # above the cards, should no side be free
@@ -982,9 +982,9 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
             for i, c in scene.cards.items():
                 spot = CardSpot.from_popup(c)
                 if i != hud["index"] and known(spot.stay_box):
-                    (bx, by), (cw, ch) = spot.stay_box, self.graphics.beside_card_footprint(spot.stay_scale)
+                    (bx, by), (cw, ch) = spot.stay_box, self.graphics.cards.beside_card_footprint(spot.stay_scale)
                     others.append((bx, by, bx + cw, by + ch))
-            bx, by, tw, th = self.graphics.popup_card_geometry(hud, w, h)
+            bx, by, tw, th = self.graphics.cards.popup_card_geometry(hud, w, h)
             cache[key] = spotlight.pick_center(
                 (bx + tw / 2, by + th / 2), spotlight.big_size(self.graphics, hud, w, h), (w, h), pins, others,
                 list(getattr(self, "_course_reserved", ())), integral)
@@ -1000,9 +1000,9 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         h, w = plate.shape[:2]
         grown = spotlight.grown_hud(
             self.graphics, hud, _smoothstep(spot[1]), self._spot_center(scene, hud, w, h), w, h)
-        x, y, gw, gh = self.graphics.popup_card_geometry(grown, w, h)
+        x, y, gw, gh = self.graphics.cards.popup_card_geometry(grown, w, h)
         self._spot_rect = (x, y, x + gw, y + gh)  # kept bright through a notice's dim
-        return self.graphics.render_popup_box(plate, grown, alpha=alpha, skip_line=True)
+        return self.graphics.cards.render_popup_box(plate, grown, alpha=alpha, skip_line=True)
 
     def _course_overlay(self, scene: _Scene, state, route_bg: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
         """Cards and pins as their own layer: drawn over black and over white,
@@ -1027,7 +1027,7 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         gone = {ap["index"] for ap in scene.on_route} if state[5] <= 0 else set()
         for hud in self._recap_cards([scene.cards[i] for i in state[0] if i not in gone]):
             # The card AS DRAWN: the layout's footprint leaves room for a two-line name, and cut the lines short.
-            fill_card_shape(cut, *self.graphics.popup_card_geometry(hud, a_lines.shape[1], a_lines.shape[0]))
+            fill_card_shape(cut, *self.graphics.cards.popup_card_geometry(hud, a_lines.shape[1], a_lines.shape[0]))
         keep = (cut == 0)[..., None]
         lines, a_lines = lines * keep, a_lines * keep
         rest, a_rest = layer("rest")
@@ -1181,7 +1181,7 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
 
         frame = gl_bg.copy()
         for hud, a in cards:  # the leader lines go under the route
-            frame = self.graphics.render_popup_box(frame, hud, alpha=a, line_only=True)
+            frame = self.graphics.cards.render_popup_box(frame, hud, alpha=a, line_only=True)
         path = (trace.path - np.array([x0, y0])) * s
         zoomed = trace._replace(path=path, pts=[(int(x), int(y)) for x, y in path])
         self.graphics.draw_path(frame, zoomed.pts, trace.modes)
@@ -1202,7 +1202,7 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
             ap = next(a for a in scene.extras if a["index"] == index)
             scene.draw_marker(frame, moved_to(ap, view), scene.total_points, scale=scale)
         for hud, a in cards:
-            frame = self.graphics.render_popup_box(frame, hud, alpha=a, skip_line=True)
+            frame = self.graphics.cards.render_popup_box(frame, hud, alpha=a, skip_line=True)
 
         return frame
 

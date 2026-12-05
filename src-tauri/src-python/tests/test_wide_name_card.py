@@ -1,5 +1,5 @@
 """A long name widens its card (not taller), and the free layout gives that card its own width."""
-from services.mapfetcher.graphicengine.popup_box import _PopupBoxMixin as Box
+from services.mapfetcher.graphicengine.popup_box import CardPainter as Box
 from services.vdoprocessing.spatial_renderer.card_spots import place_cards
 
 

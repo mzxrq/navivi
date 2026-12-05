@@ -1118,7 +1118,7 @@ A connected stop-by is loose as well: the walker passes every
             # (see beside_card_footprint) — a mismatch here is what let
             # concurrently-visible cards visually overlap despite this
             # layout step believing they didn't.
-            footprint_w, footprint_h = self.graphics.beside_card_footprint()
+            footprint_w, footprint_h = self.graphics.cards.beside_card_footprint()
             card_w = card_w if card_w is not None else footprint_w
             card_h = card_h if card_h is not None else footprint_h
         space = _BesideSpace(
@@ -1256,7 +1256,7 @@ A connected stop-by is loose as well: the walker passes every
         processing them in an unrelated order is what let two nearby
         pins' lines end up crossing even though nothing forced them to."""
         if card_w is None or card_h is None:
-            footprint_w, footprint_h = self.graphics.beside_card_footprint()
+            footprint_w, footprint_h = self.graphics.cards.beside_card_footprint()
             card_w = card_w if card_w is not None else footprint_w
             card_h = card_h if card_h is not None else footprint_h
 
@@ -1558,7 +1558,7 @@ A connected stop-by is loose as well: the walker passes every
         plate: fading that took the route with it, and holding a band around the route out of
         the fade just restored a ribbon of unfaded sea around it."""
         # the walk's named cards stay where they stood, on the same map: whitening it read as a different frame
-        fade = 0.0 if getattr(self.graphics, "name_inside", False) else self._RECAP_MAP_FADE
+        fade = 0.0 if getattr(self.graphics.cards, "name_inside", False) else self._RECAP_MAP_FADE
         plain = cv2.addWeighted(background, 1.0 - fade, np.full_like(background, 255), fade, 0.0)
         if path is not None and len(path) > 1:
             # Plain (x, y) tuples: draw_path's own _mode_segments tests each point for
@@ -1653,13 +1653,13 @@ A connected stop-by is loose as well: the walker passes every
         is tried from the largest down: a size can fit where a smaller one does not."""
         scale = (max_scale or tuning.OVERVIEW_CARD_MAX_SCALE) * h / 1080
         while scale >= tuning.OVERVIEW_CARD_FREE_MIN_SCALE * h / 1080:
-            card_w, card_h = self.graphics.beside_card_footprint(scale)
+            card_w, card_h = self.graphics.cards.beside_card_footprint(scale)
             if any(wide > card_w for wide in min_widths):
                 card_w = [max(card_w, wide) for wide in min_widths]
             boxes = place_cards(pins, w, h, reserved_boxes, route_obstacles, float(self.graphics.marker_radius),
                                 card_w, card_h, others=others, route_line=route_line,
                                 **({"max_leader": tuning.OVERVIEW_NAMED_CARD_MAX_LEADER_PX}
-                                   if getattr(self.graphics, "name_inside", False) else {}))
+                                   if getattr(self.graphics.cards, "name_inside", False) else {}))
             if boxes is not None:
                 logger.info("Free layout: %d card(s) at scale %.2f.", len(pins), scale)
                 return scale, [(i, b[0], b[1]) for i, b in enumerate(boxes)]
@@ -1696,13 +1696,13 @@ A connected stop-by is loose as well: the walker passes every
         while scale >= floor:
             chosen = self._ring_attempt(scale, True, w, h, pins, order, fixed, route_layer, steps)
             if chosen is not None:
-                chosen, under = self._ring_untangle(pins, chosen, *self.graphics.beside_card_footprint(scale))
+                chosen, under = self._ring_untangle(pins, chosen, *self.graphics.cards.beside_card_footprint(scale))
                 floor = floor or scale * tuning.OVERVIEW_CARD_CLEAR_LINES_MIN_SHARE
                 if best is None or under < best[0]:
                     best = (under, scale, chosen)
                 if not under:
                     break
-            elif self.graphics.beside_card_footprint(scale)[0] < self._RING_CELL_PX:  # the frame has no room at all
+            elif self.graphics.cards.beside_card_footprint(scale)[0] < self._RING_CELL_PX:  # the frame has no room at all
                 best = (0, scale, self._ring_attempt(scale, False, w, h, pins, order, fixed, route_layer, steps))
                 logger.warning("Ring layout: only %d of %d cards fit anywhere.", len(best[2]), len(pins))
                 break
@@ -1827,7 +1827,7 @@ A connected stop-by is loose as well: the walker passes every
         for px, py in pins:  # a covered pin's leader would start under that card: count each pin as a line already
             self._ring_stamp(leaders, px - reach, py - reach, px + reach, py + reach)
         gh, gw = fixed.shape
-        cw, ch = self.graphics.beside_card_footprint(scale)
+        cw, ch = self.graphics.cards.beside_card_footprint(scale)
 
         def leader(px: float, py: float, x0: float, y0: float) -> Tuple[np.ndarray, np.ndarray]:
             ax, ay = min(max(px, x0), x0 + cw), min(max(py, y0), y0 + ch)
@@ -1894,7 +1894,7 @@ A connected stop-by is loose as well: the walker passes every
         # widest that could land in it); a popup with a shorter name just draws a smaller (not
         # stretched) badge inside its cell, see card_hs in _layout_recap_cards.
         foots = [
-            self.graphics.beside_card_footprint(
+            self.graphics.cards.beside_card_footprint(
                 is_pill_badge=True, pill_name_chars=len(str(p.get("label") or "")),
             )
             for p in popups
@@ -1937,7 +1937,7 @@ A connected stop-by is loose as well: the walker passes every
         # inflated lattice card_h here would aim some leaders at empty
         # space below its actual bottom edge.
         geom.card_hs = [
-            self.graphics.beside_card_footprint(
+            self.graphics.cards.beside_card_footprint(
                 is_pill_badge=True, pill_name_chars=len(str(p.get("label") or "")),
             )[1]
             for p in ordered
@@ -2551,7 +2551,7 @@ A connected stop-by is loose as well: the walker passes every
 
         def attempt(scale: float, must_place_all: bool):
             blocked = fixed.copy()
-            cw, ch = self.graphics.beside_card_footprint(scale)
+            cw, ch = self.graphics.cards.beside_card_footprint(scale)
 
             def free(x0: float, y0: float, with_route: bool) -> bool:
                 if x0 < margin or y0 < margin or x0 + cw > w - margin or y0 + ch > h - margin:
@@ -2725,7 +2725,7 @@ A connected stop-by is loose as well: the walker passes every
         # line whose path crosses near a DIFFERENT waypoint's pin would
         # visually run right through/over it.
         for hud_popup in hud_popups:
-            recap_frame = self.graphics.render_popup_box(
+            recap_frame = self.graphics.cards.render_popup_box(
                 recap_frame, hud_popup, line_only=True
             )
         for ap in active_popups:
@@ -2734,7 +2734,7 @@ A connected stop-by is loose as well: the walker passes every
             else:  # badges name their stops: a plain dot marks each
                 self.pins.draw_dot(recap_frame, ap, total_points)
         for hud_popup in hud_popups:
-            recap_frame = self.graphics.render_popup_box(
+            recap_frame = self.graphics.cards.render_popup_box(
                 recap_frame, hud_popup, skip_line=True
             )
         return recap_frame
@@ -2890,7 +2890,7 @@ A connected stop-by is loose as well: the walker passes every
             box = spot.layout_box(big)
             if not box:
                 continue
-            card_w, card_h = self.graphics.beside_card_footprint(spot.scale(big))
+            card_w, card_h = self.graphics.cards.beside_card_footprint(spot.scale(big))
             boxes.append((box[0], box[1], box[0] + card_w, box[1] + card_h))
         return boxes
 
@@ -2986,7 +2986,7 @@ A connected stop-by is loose as well: the walker passes every
             hud_popup = hud_popups[i]
             if hud_popup is not None and known(LeaderStyle.from_popup(hud_popup).draw_leader_line):
                 any_leader_line = True
-                frame = self.graphics.render_popup_box(
+                frame = self.graphics.cards.render_popup_box(
                     frame, hud_popup, alpha=self._popup_fade_alpha(bp), line_only=True
                 )
 
@@ -3006,7 +3006,7 @@ A connected stop-by is loose as well: the walker passes every
             hud_popup = hud_popups[i]
             drawn = hud_popup is not None
             if drawn:
-                frame = self.graphics.render_popup_box(
+                frame = self.graphics.cards.render_popup_box(
                     frame, hud_popup, alpha=self._popup_fade_alpha(bp),
                     skip_line=bool(known(LeaderStyle.from_popup(hud_popup).draw_leader_line)),
                 )
@@ -3056,7 +3056,7 @@ A connected stop-by is loose as well: the walker passes every
             return
         # Room for the biggest card drawn (a "map" overview's stop card is OVERVIEW_MAP_CARD_SCALE), not the
         # default size: a spot clear of the route for a small card was covered by the big one.
-        card_w, card_h = self.graphics.beside_card_footprint(
+        card_w, card_h = self.graphics.cards.beside_card_footprint(
             max(float(CardSpot.from_popup(bp["popup"]).card_scale) for bp in flowing_visible)
         )
         self._layout_recap_popups(
@@ -3098,8 +3098,8 @@ A connected stop-by is loose as well: the walker passes every
         grow = 1.0 if settled else self._popup_enter_scale(bp)
         if grow < 0.999:
             base = float(CardSpot.from_popup(hud_popup).card_scale)
-            full_w, full_h = self.graphics.beside_card_footprint(base)
-            now_w, now_h = self.graphics.beside_card_footprint(base * grow)
+            full_w, full_h = self.graphics.cards.beside_card_footprint(base)
+            now_w, now_h = self.graphics.cards.beside_card_footprint(base * grow)
             bx, by = int(bx + (full_w - now_w) / 2), int(by + (full_h - now_h) / 2)
             CardSpot.stamp(hud_popup, card_scale=base * grow)
         CardSpot.stamp(hud_popup, beside_box=(bx, by))

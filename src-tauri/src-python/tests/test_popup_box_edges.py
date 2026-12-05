@@ -26,8 +26,8 @@ def engine():
 
 def _card(engine, popup_info):
     frame = np.full((1080, 1920, 3), _BG, dtype=np.uint8)
-    out = engine.render_popup_box(frame, popup_info, alpha=1.0, skip_line=True)
-    box_x, box_y, total_w, total_h = engine.popup_card_geometry(popup_info, 1920, 1080)
+    out = engine.cards.render_popup_box(frame, popup_info, alpha=1.0, skip_line=True)
+    box_x, box_y, total_w, total_h = engine.cards.popup_card_geometry(popup_info, 1920, 1080)
     return out, box_x, box_y, total_w, total_h
 
 

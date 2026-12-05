@@ -817,7 +817,7 @@ class _OverviewRenderMixin:
             # None for a plain numbered pin not yet "arrived" (see pins.color): fall back to the base color.
             LeaderStyle.stamp(ap, border_color=pin_color_for_border or self.graphics.marker_color)
             ap["badge_label"] = pin_label
-            LeaderStyle.stamp(ap, leader_straight=True)  # every style's overview cards (popup_box._draw_leader_line)
+            LeaderStyle.stamp(ap, leader_straight=True)  # every style's overview cards (leader.draw_leader_line)
             if pin_color_for_border == tuning.PERMIT_PIN_COLOR:  # in amber it read as a branch of the route
                 LeaderStyle.stamp(ap, leader_line_color=tuning.STOPBY_PIN_COLOR, leader_dashed=True)
 
@@ -850,7 +850,7 @@ class _OverviewRenderMixin:
         if _spots_decided(start_popup):  # the cards stand where they stay, at the video's one size
             return [self.walk_card_hud(p, 0, 0, None, None) for p in _standing_cards(start_popup, stop_popup)]
         intro_card_scale = self.config.get("overview_intro_card_scale", 1.3)
-        footprint_w, footprint_h = self.graphics.beside_card_footprint(intro_card_scale)
+        footprint_w, footprint_h = self.graphics.cards.beside_card_footprint(intro_card_scale)
 
         def _make_intro_card(popup: Dict) -> Dict:
             card = popup.copy()
@@ -886,11 +886,11 @@ class _OverviewRenderMixin:
         """Line, then pin, then card (as waypoints.py's leg intro), so each leader line sits BEHIND every pin."""
         out = base
         for c in intro.cards:
-            out = self.graphics.render_popup_box(out, c, alpha=alpha, line_only=True)
+            out = self.graphics.cards.render_popup_box(out, c, alpha=alpha, line_only=True)
         for wp in intro.active_popups:
             self.pins.draw(out, wp, intro.n_points)
         for c in intro.cards:
-            out = self.graphics.render_popup_box(out, c, alpha=alpha, skip_line=True)
+            out = self.graphics.cards.render_popup_box(out, c, alpha=alpha, skip_line=True)
         return out
 
     def _ov_write_slide_frame(
@@ -1056,19 +1056,19 @@ class _OverviewRenderMixin:
             line = densify(route_path)
             route_obstacle_arr = line if route_obstacle_arr is None else np.vstack([line, route_obstacle_arr])
         places = [ap for ap in self._recap_popup_set(active_popups, stop_popup) if ap["data"].get("popup_image")]
-        self.graphics.name_inside = not storyboard_for(self.config).stop_card_spotlight
+        self.graphics.cards.name_inside = not storyboard_for(self.config).stop_card_spotlight
         copies = [dict(ap) for ap in places]  # the layout stamps its own keys on what it is given
         originals = {id(copy): ap for copy, ap in zip(copies, places)}
-        if self.graphics.name_inside:
+        if self.graphics.cards.name_inside:
             for copy in copies:
                 if copy.get("label"):
-                    CardStyle.stamp(copy, name_w=self.graphics.named_card_width(copy["label"], h))
+                    CardStyle.stamp(copy, name_w=self.graphics.cards.named_card_width(copy["label"], h))
         carded = {id(ap) for ap in places}  # every other pin, a numbered stop with no photo among them
         bare = [Place.from_popup(ap).pin for ap in active_popups if id(ap) not in carded]
         for copy in self._layout_ring_cards(copies, w, h, reserved_boxes=reserved_boxes,
                                             route_obstacles=route_obstacle_arr, others=bare, route_line=line,
                                             max_scale=tuning.OVERVIEW_NAMED_CARD_MAX_SCALE
-                                            if self.graphics.name_inside else None):
+                                            if self.graphics.cards.name_inside else None):
             laid_out = CardSpot.from_popup(copy)
             CardSpot.stamp(originals[id(copy)], stay_box=laid_out.beside_box, stay_scale=laid_out.card_scale)
             name_w = CardStyle.from_popup(copy).name_w
@@ -1099,7 +1099,7 @@ class _OverviewRenderMixin:
         for ap in carded:
             spot = CardSpot.from_popup(ap)
             bx, by = spot.stay_box
-            fw, fh = self.graphics.beside_card_footprint(spot.stay_scale)
+            fw, fh = self.graphics.cards.beside_card_footprint(spot.stay_scale)
             boxes[id(ap)] = (bx, by, bx + fw, by + fh)
         for ap in carded:
             label = self.pins.label_and_color(ap, n_points)
@@ -1109,7 +1109,7 @@ class _OverviewRenderMixin:
                 CardStyle.stamp(ap, named_card=True)  # not spot_label: the ending's pop-up copies this and keeps its look
                 continue
             hud = self.walk_card_hud(ap, 0, 0, None, None)
-            bx, by, tw, th = self.graphics.popup_card_geometry(hud, w, h)
+            bx, by, tw, th = self.graphics.cards.popup_card_geometry(hud, w, h)
             CardState.stamp(ap, spot_center=spotlight.pick_center(
                 (bx + tw / 2, by + th / 2), spotlight.big_size(self.graphics, hud, w, h), (w, h), pins,
                 [box for key, box in boxes.items() if key != id(ap)], list(reserved_boxes), integral))

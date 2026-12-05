@@ -123,7 +123,7 @@ class _FullscreenMixin:
         # (as this used to, with its own hardcoded size/position guesses)
         # let the growing image start from a visibly different spot than
         # the small card actually sat at.
-        box_x, box_y, total_w, total_h = self.popup_card_geometry(
+        box_x, box_y, total_w, total_h = self.cards.popup_card_geometry(
             popup_info, w, h
         )
         target_img_h = int(total_w / _POPUP_RATIO)
@@ -227,7 +227,7 @@ class _FullscreenMixin:
         takes over immediately once the scale finishes instead of the
         blur-and-cut; otherwise the caller's own next beat follows the
         blur."""
-        freeze_frame = self.render_popup_box(base_frame, popup_info)
+        freeze_frame = self.cards.render_popup_box(base_frame, popup_info)
         confirm_t = transition_cfg.get("confirm_seconds", 0.4)
         scale_t = transition_cfg.get("scale_seconds", 2.5)
         blur_t = transition_cfg.get("blur_seconds", 0.5)

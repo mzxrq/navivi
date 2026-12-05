@@ -449,7 +449,7 @@ class _TransitionMixin:
             CardSpot.stamp(highlight_popup, card_scale=scale)
             CardStyle.stamp(highlight_popup, spot_label=True)
         # The photo sits on top of its pin (the free layout could hang it below).
-        card_w, card_h = self.graphics.beside_card_footprint(scale)
+        card_w, card_h = self.graphics.cards.beside_card_footprint(scale)
         self._place_cards_above_pins(
             [highlight_popup], w, h, max(card_w, known(CardStyle.from_popup(highlight_popup).name_w, 0)), card_h)
         return highlight_popup
@@ -505,17 +505,17 @@ class _TransitionMixin:
             grow = self._popup_enter_scale(pop)
             if grow < 0.999:
                 base = CardSpot.from_popup(card).card_scale if known(style.named_card) else 1.0
-                full_w, full_h = self.graphics.beside_card_footprint(base)
-                now_w, now_h = self.graphics.beside_card_footprint(base * grow)
+                full_w, full_h = self.graphics.cards.beside_card_footprint(base)
+                now_w, now_h = self.graphics.cards.beside_card_footprint(base * grow)
                 if known(style.name_w):
                     full_w, now_w = max(full_w, style.name_w), max(now_w, int(style.name_w * grow))
                     CardStyle.stamp(card, name_w=int(style.name_w * grow))
                 bx, by = bx + (full_w - now_w) / 2, by + (full_h - now_h) / 2
                 CardSpot.stamp(card, card_scale=base * grow)
             CardSpot.stamp(card, beside_box=(int(bx), int(by)))
-        frame = self.graphics.render_popup_box(frame, card, alpha=alpha, line_only=True)
+        frame = self.graphics.cards.render_popup_box(frame, card, alpha=alpha, line_only=True)
         self._draw_featured_pin(frame, frame_px, frame_py, is_start)
-        return self.graphics.render_popup_box(frame, card, alpha=alpha, skip_line=True)
+        return self.graphics.cards.render_popup_box(frame, card, alpha=alpha, skip_line=True)
 
     def _draw_featured_pin(self, frame: np.ndarray, px: int, py: int, is_start: bool) -> None:
         """The zoomed-on start (or end) point's own marker."""
@@ -603,9 +603,9 @@ class _TransitionMixin:
 
         highlight_popup = self._fresh_highlight_popup(featured_popup, px, py, w, h)
         # Line, then marker, then card, so the leader line sits behind both.
-        highlight_bg = self.graphics.render_popup_box(highlight_bg, highlight_popup, line_only=True)
+        highlight_bg = self.graphics.cards.render_popup_box(highlight_bg, highlight_popup, line_only=True)
         self._draw_featured_pin(highlight_bg, px, py, is_start)
-        highlight_frame = self.graphics.render_popup_box(highlight_bg, highlight_popup, skip_line=True)
+        highlight_frame = self.graphics.cards.render_popup_box(highlight_bg, highlight_popup, skip_line=True)
 
         # Zoom toward the stop at px/py in the highlight image's own pixels (featured_popup's
         # x/y are overview-map pixels, a different image).

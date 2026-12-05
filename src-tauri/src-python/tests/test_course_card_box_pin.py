@@ -15,6 +15,6 @@ def test_pin_falls_back_to_x_y():
 
 def test_card_box_for_a_carded_stop_and_none_otherwise():
     scene = SimpleNamespace(cards={1})
-    graphics = SimpleNamespace(beside_card_footprint=_size)
+    graphics = SimpleNamespace(cards=SimpleNamespace(beside_card_footprint=_size))
     assert _card_box(scene, graphics, {"index": 1, "stay_box": (10, 20), "stay_scale": 0.5}) == (10, 20, 115, 105)
     assert _card_box(scene, graphics, {"index": 2, "stay_box": (10, 20), "stay_scale": 0.5}) is None

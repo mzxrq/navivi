@@ -15,13 +15,13 @@ class _Layout(_PopupMixin):
 
 def test_map_popup_shows_the_photo_then_slides_to_the_leg_card():
     g = GraphicsEngine()
-    g.slide_fps = 10
+    g.cards.slide_fps = 10
     photo = np.full((90, 160, 3), 50, np.uint8)
     card = np.full((90, 160, 3), 200, np.uint8)
     data = {"leg_card_bgr": card}
     timings = of("map").timings
     photo_frames = int(timings["map_photo_seconds"] * 10)
-    shown = [g.slide_to_card(data, photo) for _ in range(photo_frames + int(timings["map_slide_seconds"] * 10) + 2)]
+    shown = [g.cards.slide_to_card(data, photo) for _ in range(photo_frames + int(timings["map_slide_seconds"] * 10) + 2)]
     assert (shown[0] == 50).all() and (shown[photo_frames - 1] == 50).all()  # the photo first
     mid = shown[photo_frames + 1]
     assert mid[:, 0].mean() == 50 and mid[:, -1].mean() == 200  # photo leaving left, card coming in from the right
@@ -30,7 +30,7 @@ def test_map_popup_shows_the_photo_then_slides_to_the_leg_card():
 
 def test_plain_popup_never_slides():
     photo = np.full((9, 16, 3), 50, np.uint8)
-    assert GraphicsEngine().slide_to_card({}, photo) is photo
+    assert GraphicsEngine().cards.slide_to_card({}, photo) is photo
 
 
 def _map_popup(**extra):
@@ -41,8 +41,8 @@ def _map_popup(**extra):
 def _layout(config=None):
     layout = _Layout()
     layout.config = {"overview_style": "map", **(config or {})}
-    layout.graphics = SimpleNamespace(marker_radius=20, beside_card_footprint=lambda *a, **k: (210, 170),
-                                      render_popup_box=lambda frame, info, **k: frame)
+    layout.graphics = SimpleNamespace(marker_radius=20, cards=SimpleNamespace(
+        beside_card_footprint=lambda *a, **k: (210, 170), render_popup_box=lambda frame, info, **k: frame))
     layout.pins = PinPainter(layout.graphics)
     layout.pins.draw = lambda *a, **k: None
     return layout
@@ -75,10 +75,10 @@ def test_the_slide_to_the_leg_card_only_happens_on_the_big_card(tmp_path):
     photo.write_bytes(b"x")  # only its presence is checked: the read is replaced below
     g = GraphicsEngine()
     slid = []
-    g.slide_to_card = lambda data, picture: slid.append(data) or picture
+    g.cards.slide_to_card = lambda data, picture: slid.append(data) or picture
     g.read_image_safe = lambda *a, **k: np.full((90, 160, 3), 50, np.uint8)
     for info in ({"leg_card": False}, {}):
-        g.render_popup_box(np.zeros((1080, 1920, 3), np.uint8),
+        g.cards.render_popup_box(np.zeros((1080, 1920, 3), np.uint8),
                            {"x": 500, "y": 500, "beside_box": (200, 200), "data": {"popup_image": str(photo)}, **info})
     assert len(slid) == 1
 

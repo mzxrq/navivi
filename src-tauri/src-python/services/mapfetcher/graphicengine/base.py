@@ -215,7 +215,7 @@ class _GraphicsEngineBase:
 
     # Supported fixed corners for popup/HUD cards. Order is the default
     # fallback preference when picking a corner automatically. Shared by
-    # both _PopupBoxMixin and _FullscreenMixin, so it lives here rather
+    # both CardPainter and _FullscreenMixin, so it lives here rather
     # than in either leaf mixin.
     HUD_CORNERS: Final[Tuple[str, ...]] = (
         "bottom_left", "bottom_right", "top_left", "top_right",

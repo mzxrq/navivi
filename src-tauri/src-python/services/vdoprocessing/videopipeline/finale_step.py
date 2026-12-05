@@ -194,14 +194,14 @@ def _recap_badges(engine, stops, extent, size, reserved, route_px, card_style: s
             obstacles = layout.pins.obstacle_points(popups)
             if route_px is not None:
                 obstacles = np.vstack([densify(route_px), obstacles])
-            engine.name_inside = named
+            engine.cards.name_inside = named
             for popup in popups:
                 LeaderStyle.stamp(popup, leader_straight=True)
                 if named:
                     CardStyle.stamp(popup, named_card=True,
                                     card_badge=(str(popup["badge_label"]), LeaderStyle.from_popup(popup).border_color))
                     if popup["label"]:
-                        CardStyle.stamp(popup, name_w=engine.named_card_width(popup["label"], h))
+                        CardStyle.stamp(popup, name_w=engine.cards.named_card_width(popup["label"], h))
             cards = layout._layout_ring_cards(
                 popups, w, h, reserved_boxes=reserved, route_obstacles=obstacles,
                 max_scale=tuning.OVERVIEW_NAMED_CARD_MAX_SCALE if named else tuning.FINALE_POPUP_CARD_SCALE,
@@ -230,7 +230,7 @@ def _with_badges(img: Image.Image, engine, badges, alphas, draw_pins: Optional[C
         LeaderStyle.stamp(hud, draw_leader_line=not CardStyle.from_popup(badge).suppress_leader_line,
                           leader_line_color=(known(BadgeStyle.from_popup(badge).recap_line_color)
                                              or known(LeaderStyle.from_popup(badge).border_color)))
-        frame = engine.render_popup_box(frame, hud, alpha=alpha, line_only=True)
+        frame = engine.cards.render_popup_box(frame, hud, alpha=alpha, line_only=True)
     if draw_pins and any(not CardStyle.from_popup(b).suppress_leader_line for b, _ in shown):
         draw_pins(frame)
     for badge, alpha in shown:
@@ -238,7 +238,7 @@ def _with_badges(img: Image.Image, engine, badges, alphas, draw_pins: Optional[C
         CardState.stamp(hud, hud_corner=None)
         LeaderStyle.stamp(hud, draw_leader_line=False)
         CardStyle.stamp(hud, spot_label=bool(known(CardStyle.from_popup(hud).named_card)))
-        frame = engine.render_popup_box(frame, hud, alpha=alpha, skip_line=True)
+        frame = engine.cards.render_popup_box(frame, hud, alpha=alpha, skip_line=True)
     return Image.fromarray(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
 
 

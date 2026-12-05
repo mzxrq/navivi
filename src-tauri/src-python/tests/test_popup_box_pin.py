@@ -37,9 +37,9 @@ def _cases(photo):
 def test_geometry_and_pixels_pinned(photo, name):
     popup, geometry, pixel_hash = _cases(photo)[name]
     engine = GraphicsEngine()
-    assert engine.popup_card_geometry(popup, 1920, 1080) == geometry
+    assert engine.cards.popup_card_geometry(popup, 1920, 1080) == geometry
     frame = np.full((1080, 1920, 3), (200, 150, 100), dtype=np.uint8)
-    out = engine.render_popup_box(frame, popup, alpha=1.0)
+    out = engine.cards.render_popup_box(frame, popup, alpha=1.0)
     assert hashlib.sha256(out.tobytes()).hexdigest()[:16] == pixel_hash
 
 
@@ -50,7 +50,7 @@ def test_pill_badge_geometry_and_pixels_pinned(photo):
              "is_pill_badge": True, "pill_scale": 1.0, "beside_box": (300, 200), "card_scale": 1.0,
              "leader_straight": True, "border_color": (20, 160, 60), "draw_leader_line": True,
              "recap_line_color": (200, 40, 40)}
-    assert engine.popup_card_geometry(popup, 1920, 1080) == (300, 200, 48, 367)
+    assert engine.cards.popup_card_geometry(popup, 1920, 1080) == (300, 200, 48, 367)
     frame = np.full((1080, 1920, 3), (200, 150, 100), dtype=np.uint8)
-    out = engine.render_popup_box(frame, popup, alpha=1.0)
+    out = engine.cards.render_popup_box(frame, popup, alpha=1.0)
     assert hashlib.sha256(out.tobytes()).hexdigest()[:16] == "7e9bb2e0f130bd12"

@@ -6,6 +6,7 @@ import pytest
 from PIL import Image, ImageDraw
 
 from services.mapfetcher.graphicengine import GraphicsEngine
+from services.mapfetcher.graphicengine.pill_badge import render_pill_badge
 from services.mapfetcher.mapfetcher import _stopby_marker
 from services.vdoprocessing import outrocard
 from services.vdoprocessing.outrocard import _draw_leg_ends, _polaroid, _route_badges
@@ -120,8 +121,8 @@ def _assert_inside_its_circle(calls, label):
 @pytest.mark.parametrize("scale", [0.6, 1.0])
 def test_a_two_digit_stop_by_fits_inside_its_badge(drawn, scale):
     engine = GraphicsEngine()
-    bw, bh = engine.beside_card_footprint(is_pill_badge=True, pill_name_chars=3, pill_scale=scale)
-    engine._render_pill_badge(np.zeros((600, 600, 3), np.uint8),
+    bw, bh = engine.cards.beside_card_footprint(is_pill_badge=True, pill_name_chars=3, pill_scale=scale)
+    render_pill_badge(engine.cards, np.zeros((600, 600, 3), np.uint8),
                               {"badge_label": "+12", "label": "場所", "pill_scale": scale}, None, 100, 100, bw, bh)
     _assert_inside_its_circle(drawn, "+12")
 

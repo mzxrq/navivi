@@ -5,7 +5,8 @@ import numpy as np
 import pytest
 
 from services import tuning
-from services.mapfetcher.graphicengine.popup_box import _PopupBoxMixin, fill_card_shape
+from services.mapfetcher.graphicengine.leader import draw_leader_line
+from services.mapfetcher.graphicengine.popup_box import fill_card_shape
 from services.vdoprocessing.spatial_renderer import SpatialRenderer, popups as popups_module
 from services.vdoprocessing.spatial_renderer.overview import _standing_cards
 from services.vdoprocessing.spatial_renderer.pins import PinPainter
@@ -23,7 +24,7 @@ def _size(scale=1.0, *a, **k):
 def _layout():
     layout = _Layout()
     layout.config = {}
-    layout.graphics = SimpleNamespace(marker_radius=20, beside_card_footprint=_size)
+    layout.graphics = SimpleNamespace(marker_radius=20, cards=SimpleNamespace(beside_card_footprint=_size))
     layout.pins = PinPainter(layout.graphics)
     return layout
 
@@ -58,8 +59,9 @@ def _renderer(config):
     renderer = SpatialRenderer.__new__(SpatialRenderer)
     renderer.config = config
     renderer.graphics = SimpleNamespace(
-        marker_radius=20, marker_color=(200, 80, 0), beside_card_footprint=_size, BESIDE_CARD_BASE_W=210,
-        popup_card_geometry=lambda hud, w, h: (*hud["beside_box"], *_size(hud["card_scale"])),
+        marker_radius=20, marker_color=(200, 80, 0), cards=SimpleNamespace(
+            beside_card_footprint=_size, BESIDE_CARD_BASE_W=210,
+            popup_card_geometry=lambda hud, w, h: (*hud["beside_box"], *_size(hud["card_scale"]))),
         stopby_notice_box=lambda w, h, kind="stopby", offset_x=0: (20, h - 120, 320, h - 20),
         route_progress_rail_height=lambda h: 73,
     )
@@ -162,7 +164,7 @@ def test_the_recap_marks_every_place_with_its_pin_and_draws_cards_as_the_walk_di
     renderer._ov_layout_stay_cards(popups, popups[-1], 1920, 1080, [], None)
     pins, cards = [], []
     renderer.pins.draw = lambda frame, wp, n, **k: pins.append(wp["index"])
-    renderer.graphics.render_popup_box = lambda frame, info, **k: cards.append(info) or frame
+    renderer.graphics.cards.render_popup_box = lambda frame, info, **k: cards.append(info) or frame
     renderer._render_recap_frame(np.zeros((1080, 1920, 3), np.uint8), popups, group_popups=renderer._recap_cards(popups))
     assert pins == [0, 1, 2, 3, 4]  # the stop-by with no photo too
     assert len(cards) == (6 if photos else 0)  # three cards, line then box
@@ -184,7 +186,7 @@ def test_cards_cross_fade_between_their_whole_map_and_zoomed_spots(ease, alphas)
 
 def test_a_leader_is_a_straight_line_to_the_nearest_point_of_its_card():
     frame = np.zeros((400, 400, 3), np.uint8)
-    _PopupBoxMixin._draw_leader_line(
+    draw_leader_line(
         frame, {"x": 50, "y": 50, "leader_straight": True, "leader_line_color": (255, 255, 255)}, 250, 150, 100, 100)
     assert frame[95:112, 150].any()  # on the way from the pin to the card's near corner
     assert not frame[50, 150].any()  # no right-angle bend
@@ -193,7 +195,7 @@ def test_a_leader_is_a_straight_line_to_the_nearest_point_of_its_card():
 @pytest.mark.parametrize("pin", [(50, 50), (450, 50), (50, 350), (450, 350)])
 def test_a_leader_reaches_the_rounded_corner_of_its_card(pin):
     frame = np.zeros((400, 500, 3), np.uint8)
-    _PopupBoxMixin._draw_leader_line(
+    draw_leader_line(
         frame, {"x": pin[0], "y": pin[1], "leader_straight": True, "leader_line_color": (255, 255, 255)},
         200, 150, 100, 100)
     corner = (200 if pin[0] < 200 else 299, 150 if pin[1] < 150 else 249)

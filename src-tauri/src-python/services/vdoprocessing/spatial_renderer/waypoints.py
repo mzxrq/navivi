@@ -777,7 +777,7 @@ class _WaypointRenderMixin:
             route_obstacle_arr = (
                 pin_obstacles if route_obstacle_arr is None else np.vstack([route_obstacle_arr, pin_obstacles])
             )
-        footprint_w, footprint_h = self.graphics.beside_card_footprint()
+        footprint_w, footprint_h = self.graphics.cards.beside_card_footprint()
         self._layout_beside_popups(
             [{"popup": c, "frames_left": 1} for c in popup_cards], scene.w, scene.h,
             card_w=footprint_w, card_h=footprint_h,
@@ -796,11 +796,11 @@ class _WaypointRenderMixin:
             self._layout_intro_cards(scene, popup_cards)
         # Line, then pin, then card, so each leader line sits behind both its pin and its card.
         for popup_card in popup_cards:
-            intro_frame = self.graphics.render_popup_box(intro_frame, popup_card, line_only=True)
+            intro_frame = self.graphics.cards.render_popup_box(intro_frame, popup_card, line_only=True)
         self.pins.draw(intro_frame, scene.start_wp, scene.total_wp)
         self.pins.draw(intro_frame, scene.end_wp, scene.total_wp)
         for popup_card in popup_cards:
-            intro_frame = self.graphics.render_popup_box(intro_frame, popup_card, skip_line=True)
+            intro_frame = self.graphics.cards.render_popup_box(intro_frame, popup_card, skip_line=True)
         for _ in range(int(freeze * pb.fps)):
             pb.video.write(intro_frame)
         self.last_frame = intro_frame
@@ -897,14 +897,14 @@ class _WaypointRenderMixin:
         ))
         for frame_idx in range(fade_frames):
             pb.video.write(
-                self.graphics.render_popup_box(frame, pass_card, alpha=(frame_idx + 1) / fade_frames)
+                self.graphics.cards.render_popup_box(frame, pass_card, alpha=(frame_idx + 1) / fade_frames)
             )
-        held_pass_frame = self.graphics.render_popup_box(frame, pass_card, alpha=1.0)
+        held_pass_frame = self.graphics.cards.render_popup_box(frame, pass_card, alpha=1.0)
         for _ in range(max(0, hold_frames - fade_frames)):
             pb.video.write(held_pass_frame)
         for frame_idx in range(fade_frames):
             pb.video.write(
-                self.graphics.render_popup_box(frame, pass_card, alpha=1.0 - (frame_idx + 1) / fade_frames)
+                self.graphics.cards.render_popup_box(frame, pass_card, alpha=1.0 - (frame_idx + 1) / fade_frames)
             )
         self.last_frame = frame
 
