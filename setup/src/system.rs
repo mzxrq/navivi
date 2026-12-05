@@ -75,7 +75,7 @@ pub fn vc_runtime_installed() -> bool {
 
 /// The PowerShell that fetches Microsoft's redistributable. It is the code that gets elevated, so: a fresh random folder per run
 /// (not a fixed name in %TEMP% that another process could pre-create or swap), and the file must carry a valid Authenticode
-/// signature from Microsoft before it is started. The same script is in src-tauri/src/lib.rs `install_vc_runtime`.
+/// signature from Microsoft before it is started. The same script is in src-tauri/src/commands/system.rs `install_vc_runtime`.
 const VC_REDIST_SCRIPT: &str = "$ErrorActionPreference = 'Stop'; \
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; \
     $dir = Join-Path ([IO.Path]::GetTempPath()) ('navivi-vc-' + [guid]::NewGuid().ToString('N')); \

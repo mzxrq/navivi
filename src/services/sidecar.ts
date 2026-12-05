@@ -16,7 +16,7 @@ export type SidecarReply<T> = ({ success: true } & T) | { success: false; error:
 
 const CANCELLED = /process was cancelled/i;
 
-// A failed run's text is main.py's JSON result (see failure_text in lib.rs): its "error" is the message to show.
+// A failed run's text is main.py's JSON result (see failure_text in commands/python.rs): its "error" is the message to show.
 const messageOf = (e: unknown) => {
   const text = e instanceof Error ? e.message : String(e);
   const reply = parseReply<object>(text);
@@ -53,7 +53,7 @@ export function runStage(configPath: string, mode: string): Promise<string> {
   });
 }
 
-// Read-only modes: Rust runs them beside the tracked process (`run_python_utility`, same list as UTILITY_MODES in lib.rs), so asking
+// Read-only modes: Rust runs them beside the tracked process (`run_python_utility`, same list as UTILITY_MODES in commands/python.rs), so asking
 // for the voice list on mount neither cancels another screen's request nor stops a running stage.
 const READ_ONLY_MODES = new Set([
   "extract_words", "extract_place_words", "get_furigana",

@@ -164,8 +164,11 @@ strings move.
 
 ## Phase 6: Rust
 
-- [ ] 6.1 Split `lib.rs` into `commands/` modules: python process, render, archive, files.
-- [ ] 6.2 `lib.rs` keeps only setup and command registration.
+- [x] 6.1 Split `lib.rs` into `commands/` modules: python process, render, archive, files.
+- [x] 6.2 `lib.rs` keeps only setup and command registration.
+
+Done 2026-12-05 on `chore/refactor-phase2`: `commands/` holds `python`, `render`, `files`, `archive`, `system`; `lib.rs` is
+143 lines (it also keeps the splash screen). `cargo test` 51 passed, clippy clean. The app was not started by hand.
 
 ## Stop conditions
 

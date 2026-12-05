@@ -6,7 +6,7 @@ cinematic map-route travel videos. Three layers:
 | Layer | Where | Role |
 |---|---|---|
 | Frontend | `src/` | React 19 + TS + Vite 7 + Tailwind v4. Map editor (Mapbox GL via react-map-gl), clip-sequence video editor (`features/editor`), render UI. |
-| Shell | `src-tauri/src/lib.rs` | Thin Rust layer: spawns the Python sidecar, streams its logs as events, zip/unzip `.nvv`, gpsbabel, open-in-explorer. |
+| Shell | `src-tauri/src/` (`lib.rs` setup, `commands/`) | Thin Rust layer: spawns the Python sidecar, streams its logs as events, zip/unzip `.nvv`, gpsbabel, open-in-explorer. |
 | Media pipeline | `src-tauri/src-python/` | Python CLI: GPS parse → TTS → subtitles → attraction clips (ComfyUI) → route render (pydeck + Playwright) → timeline/export (FFmpeg). |
 
 This `.agents/` folder is shared with Antigravity. Only `CLAUDE.md`, `CODEMAP.md`, `TECH_STACK.md` and `scratch/overlay-check/` are in git (see `.gitignore`); the rest of `scratch/` and `archive/` stay local. See [Housekeeping](#housekeeping-agents).
@@ -100,7 +100,7 @@ Edge (`playwright.config.ts`, no browser download), reusing a dev server on :142
 
 ## Frontend ⇄ Python contract
 
-Rust commands (`lib.rs`), called with `invoke(...)`:
+Rust commands (`commands/`: `python.rs`, `render.rs`, `files.rs`, `archive.rs`, `system.rs`; registered in `lib.rs`), called with `invoke(...)`:
 
 - `run_python_blueprint({ action, payload })` → runs `python src-python/main.py <action> <payload>` and returns stdout.
   **Naming is misleading:** `action` is the job_config path (argv[1]) and `payload` is the mode (argv[2]).
