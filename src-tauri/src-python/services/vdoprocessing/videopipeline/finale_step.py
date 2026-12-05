@@ -202,7 +202,7 @@ def _recap_badges(engine, stops, extent, size, reserved, route_px, card_style: s
                                     card_badge=(str(popup["badge_label"]), LeaderStyle.from_popup(popup).border_color))
                     if popup["label"]:
                         CardStyle.stamp(popup, name_w=engine.cards.named_card_width(popup["label"], h))
-            cards = layout._layout_ring_cards(
+            cards = layout.ring._layout_ring_cards(
                 popups, w, h, reserved_boxes=reserved, route_obstacles=obstacles,
                 max_scale=tuning.OVERVIEW_NAMED_CARD_MAX_SCALE if named else tuning.FINALE_POPUP_CARD_SCALE,
                 route_line=densify(route_px) if named and route_px is not None else None)
@@ -331,7 +331,7 @@ def _overview_hud(settings: dict, config_path: Path, project_dir: Path, engine, 
         from services.vdoprocessing.route_inputs import same_place
         from services.vdoprocessing.spatial_renderer import course_themed
         from services.vdoprocessing.spatial_renderer.card_spots import densify
-        from services.vdoprocessing.spatial_renderer.course import stop_distances
+        from services.vdoprocessing.spatial_renderer.course_timing import stop_distances
 
         from .animator_config import _hud_config
 
@@ -500,6 +500,7 @@ def _clip_key(
             Path(__file__).parents[1] / "spatial_renderer" / "layout_spaces.py",
             Path(__file__).parents[1] / "spatial_renderer" / "pill_lattice.py",
             Path(__file__).parents[1] / "spatial_renderer" / "pill_slots.py",
+            Path(__file__).parents[1] / "spatial_renderer" / "ring_layout.py",
             Path(__file__).parents[1] / "spatial_renderer" / "card_spots.py",
             Path(__file__).parents[1] / "spatial_renderer" / "course_themed.py",
         ],

@@ -7,6 +7,10 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 from services import tuning, video_text
+from services.mapfetcher.graphicengine.summary_format import _fmt_distance
+from functools import cached_property
+from services.mapfetcher.graphicengine.summary_columns import ColumnCards
+from services.mapfetcher.graphicengine.summary_taskbar import TaskbarCard
 
 
 # The card-relevant labels (mode names, "distance"/"total", the taskbar
@@ -47,11 +51,6 @@ def merge_summary_card_labels(overrides: Optional[Dict]) -> Dict:
     return merged
 
 
-def _fmt_distance(km: float) -> str:
-    """A distance for a card: metres under a kilometre, else kilometres."""
-    return f"{km * 1000:.0f} m" if km < 1 else f"{km:.1f} km"
-
-
 def _blend_card(out: np.ndarray, card_bgra: np.ndarray, x0: int, y0: int, alpha: float) -> None:
     """Alpha-blends `card_bgra` onto `out` at (x0, y0) in place: the card's own per-pixel alpha channel
     together with the caller-supplied fade-in/out `alpha`, so the card can both have soft edges and fade as a whole."""
@@ -71,6 +70,14 @@ class SummaryCards:
 
     def __init__(self, engine) -> None:
         self.engine = engine
+
+    @cached_property
+    def taskbar(self) -> TaskbarCard:
+        return TaskbarCard(self)
+
+    @cached_property
+    def columns(self) -> ColumnCards:
+        return ColumnCards(self)
 
     @staticmethod
     def _draw_clock_icon(draw: ImageDraw.ImageDraw, cx: float, cy: float, size: float, color: Tuple):
@@ -608,492 +615,6 @@ class SummaryCards:
         canvas = canvas.resize((w, h), Image.Resampling.LANCZOS)
         return np.array(canvas)[:, :, [2, 1, 0, 3]]
 
-    def _columns_spec(
-        self, distance_km: float, duration_seconds: float, mode_breakdown: Optional[Dict[str, float]],
-        mode_duration: Optional[Dict[str, float]], total_dist: float, total_dur: float, banner_theme: bool,
-        remaining: bool = False,
-    ) -> list:
-        """(label, mode, distance, duration, color) per column of the columns card: one per mode plus a Total
-        when there is more than one, a lone mode with its own total, or just the distance without a breakdown.
-        `remaining`: the Total column is what is LEFT of the trip (a leg's card), labelled remaining_label."""
-        mode_duration = mode_duration or {}
-        multi_mode = bool(mode_breakdown) and len(mode_breakdown) > 1
-        total_label = self.engine.summary_card_labels.get(
-            "remaining_label" if remaining else "total_label") or self.engine.summary_card_labels["total_label"]
-        if multi_mode:
-            columns = [
-                (self._mode_name_ja(mode), mode, dist, mode_duration.get(mode, 0.0), self._mode_accent(mode))
-                for mode, dist in sorted(mode_breakdown.items(), key=lambda kv: -kv[1])
-            ]
-            columns.append((
-                total_label, "total", total_dist, total_dur,
-                self.engine.ui["card_text"],
-            ))
-        elif mode_breakdown and len(mode_breakdown) == 1:
-            # The total is shown even when it repeats the one mode (user's choice).
-            (single_mode,) = mode_breakdown.keys()
-            columns = [
-                (
-                    self._mode_name_ja(single_mode), single_mode, distance_km, duration_seconds,
-                    self._mode_accent(single_mode),
-                ),
-                (
-                    total_label, "total", total_dist, total_dur,
-                    self.engine.ui["card_text"],
-                ),
-            ]
-        else:
-            columns = [(
-                self.engine.summary_card_labels["distance_label"], "walking", distance_km, duration_seconds,
-                self.engine.ui["card_text"],
-            )]
-
-        if banner_theme:
-            bright = self.engine.ui["pill_text"]
-            columns = [(lab, mode, d, t, bright) for lab, mode, d, t, _ in columns]
-        return columns
-
-    def _draw_stat_column(
-        self, draw, i: int, row: tuple, col_w: float, card_h_px: int, scale: int, fonts: tuple, metrics: tuple,
-        divider_color,
-    ) -> None:
-        """One column of the columns card: divider, the mode icon and the clock icon on one vertical line,
-        then label, distance and time sharing one left edge."""
-        label_text, mode, dist_s, dur_s, color, _text_w = row
-        font_label, font_value, font_time = fonts
-        (label_ascent, time_ascent, line_gap, row_gap, group_h, icon_size, clock_icon_size, time_row_h,
-         icon_col_w, icon_col_gap, col_pad_x, margin_y) = metrics
-        col_x0 = col_w * i + col_pad_x
-        if i > 0:
-            x_div = col_w * i
-            draw.line(
-                [(x_div, 18 * scale), (x_div, card_h_px - 18 * scale)],
-                fill=divider_color, width=2 * scale,
-            )
-
-        icon_fn = (
-            self.engine.icons._draw_total_icon if mode == "total"
-            else (lambda d, cx, cy, sz, col, m=mode: self.engine.icons._draw_mode_icon(d, m, cx, cy, sz, col))
-        )
-        icon_cx = col_x0 + icon_col_w / 2  # both icons share this x - vertical alignment
-        # Mode icon, centered on the label/value pair's own height.
-        icon_fn(draw, icon_cx, margin_y + group_h / 2, icon_size, color)
-        # Clock icon, directly below it, centered on the time line's
-        # height - same icon_cx, so the two icons line up vertically.
-        time_y = margin_y + group_h + row_gap
-        self._draw_clock_icon(draw, icon_cx, time_y + time_row_h / 2, clock_icon_size, color)
-
-        # Text column: one shared left edge for every line, including
-        # the time line - no icon glued to it here anymore.
-        text_x = col_x0 + icon_col_w + icon_col_gap
-        y = margin_y
-        draw.text((text_x, y), label_text, font=font_label, fill=color)
-        y += label_ascent + line_gap
-        draw.text((text_x, y), dist_s, font=font_value, fill=color)
-        draw.text(
-            (text_x, time_y + (time_row_h - time_ascent) / 2), dur_s, font=font_time, fill=color,
-        )
-
-    def create_summary_card_columns(
-        self,
-        distance_km: float,
-        duration_seconds: float,
-        mode_breakdown: Optional[Dict[str, float]] = None,
-        mode_duration: Optional[Dict[str, float]] = None,
-        out_scale: float = 1.0,
-        total_km: Optional[float] = None,
-        total_seconds: Optional[float] = None,
-        banner_theme: bool = False,
-    ) -> np.ndarray:
-        """Fourth summary-card template: still split into columns like
-        create_summary_card's own multi-column layout, colored per mode like
-        create_summary_card_stacked. Each mode-column is itself two columns
-        (the user's own sketch, refined over four rounds): a fixed-width
-        icon column on the left holding BOTH icons — the mode icon on top
-        (sized to span the label+value pair beside it) and the clock icon
-        below it, each horizontally centered on the SAME vertical line so
-        the two icons align — then a text column on the right where the
-        label, value and time all share one left edge (the time line is
-        just its own text now, no icon glued to it — that icon lives in the
-        icon column instead). Weights differ per line: label Regular, value
-        ExtraBold, time Bold (tuning.SUMMARY_CARD_LABEL_FONT_SIZE/
-        VALUE_FONT_SIZE size the label/value; time reuses the label size).
-        A single mode (or no breakdown at all) is one column, no dividers,
-        in plain text color; more than one mode gets one column per mode
-        plus a Total column, colored via _mode_accent / self.engine.ui["card_text"]
-        — same reasoning create_summary_card's own single-vs-multi split
-        uses. `total_km`/`total_seconds` override the Total column (a leg's
-        card shows the whole trip still ahead there).
-
-        `banner_theme`: the card as one more of the overview's accent pills — accent ground,
-        cream content, the headline's own corner — for a frame where it sits beside the
-        headline and the totals chip rather than alone in a corner of the map. The per-mode
-        accents go with it: a blue ferry on an accent ground fights the ground."""
-        scale = 2
-        total_dist = distance_km if total_km is None else total_km
-        total_dur = duration_seconds if total_seconds is None else total_seconds
-        font_label, font_value, font_time = self._columns_fonts(scale)
-        columns = self._columns_spec(
-            distance_km, duration_seconds, mode_breakdown, mode_duration, total_dist, total_dur, banner_theme,
-            remaining=total_km is not None,  # a leg's card: its "total" is the trip still ahead
-        )
-
-        label_ascent, _ = font_label.getmetrics()
-        value_ascent, _ = font_value.getmetrics()
-        time_ascent, _ = font_time.getmetrics()
-        line_gap = 6 * scale
-        row_gap = 10 * scale  # between the label/value pair and the time line
-        group_h = label_ascent + line_gap + value_ascent  # the mode icon spans exactly this
-        icon_size = group_h
-        clock_icon_size = label_ascent  # matches the label line's own height
-        time_row_h = max(clock_icon_size, time_ascent)
-        content_h = group_h + row_gap + time_row_h
-        icon_col_w = icon_size  # widest of the two icons - both center on this column
-        icon_col_gap = 14 * scale
-        col_pad_x = 26 * scale
-        margin_y = 22 * scale
-        border_rgba = tuple(reversed(self.engine.card_border_color)) + (255,)
-
-        rows, fixed_text_w = self._column_rows(columns, font_label, font_value, font_time)
-        col_w = icon_col_w + icon_col_gap + max(fixed_text_w, *(r[5] for r in rows)) + col_pad_x * 2
-        card_w_px = int(col_w * len(rows))
-        card_h_px = int(content_h + margin_y * 2)
-
-        card_radius_px = (10 if banner_theme else 18) * scale
-        canvas = self._paint_columns_card(
-            rows, (card_w_px, card_h_px, card_radius_px, col_w, scale), (font_label, font_value, font_time),
-            (label_ascent, time_ascent, line_gap, row_gap, group_h, icon_size, clock_icon_size, time_row_h,
-             icon_col_w, icon_col_gap, col_pad_x, margin_y),
-            banner_theme, border_rgba,
-        )
-
-        canvas = self._add_card_shadow(
-            canvas, card_radius_px,
-            self.engine.ui["pill_bg"][:3] if banner_theme else border_rgba[:3], scale,
-        )
-        w, h = round(canvas.size[0] * out_scale / scale), round(canvas.size[1] * out_scale / scale)
-        canvas = canvas.resize((w, h), Image.Resampling.LANCZOS)
-        return np.array(canvas)[:, :, [2, 1, 0, 3]]
-
-    def create_summary_card_circles(
-        self,
-        distance_km: float,
-        duration_seconds: float,
-        mode_breakdown: Optional[Dict[str, float]] = None,
-        mode_duration: Optional[Dict[str, float]] = None,
-        out_scale: float = 1.0,
-        total_km: Optional[float] = None,
-        total_seconds: Optional[float] = None,
-    ) -> np.ndarray:
-        """Fifth summary-card template: no card behind it at all. One disc per travel mode
-        holding that mode's icon, and under each disc two chips, its distance and its time,
-        with the whole trip's own disc last. For a frame whose corners are already accent
-        pills (the headline, the totals chip): a sixth panel there would be one too many, and
-        these discs read as part of the map instead."""
-        scale = 2
-        total_dist = distance_km if total_km is None else total_km
-        total_dur = duration_seconds if total_seconds is None else total_seconds
-        font = self.engine._load_font(
-            self.engine.FONT_CANDIDATES_BOLD, tuning.SUMMARY_CARD_LABEL_FONT_SIZE * scale
-        )
-        mode_duration = mode_duration or {}
-        columns = [
-            (mode, dist, mode_duration.get(mode, 0.0))
-            for mode, dist in sorted((mode_breakdown or {}).items(), key=lambda kv: -kv[1])
-        ]
-        columns.append(("total", total_dist, total_dur))
-
-        disc_d = 112 * scale
-        chip_h = 38 * scale
-        chip_pad_x = 14 * scale
-        chip_gap = 7 * scale
-        disc_gap = 13 * scale
-        col_gap = 26 * scale
-        probe = ImageDraw.Draw(Image.new("RGBA", (1, 1)))
-
-        rows = []  # (mode, [chip texts], column width)
-        for mode, dist, dur in columns:
-            chips = [_fmt_distance(dist), self._fmt_duration(dur)]
-            widest = max(probe.textlength(c, font=font) for c in chips) + chip_pad_x * 2
-            rows.append((mode, chips, max(disc_d, widest)))
-
-        card_w = int(sum(r[2] for r in rows) + col_gap * (len(rows) - 1))
-        card_h = int(disc_d + disc_gap + chip_h * 2 + chip_gap)
-        canvas = Image.new("RGBA", (card_w, card_h), (0, 0, 0, 0))
-        self._draw_disc_columns(
-            ImageDraw.Draw(canvas), probe, font, rows, (disc_d, chip_h, chip_gap, disc_gap, col_gap)
-        )
-
-        w, h = round(card_w * out_scale / scale), round(card_h * out_scale / scale)
-        canvas = canvas.resize((w, h), Image.Resampling.LANCZOS)
-        return np.array(canvas)[:, :, [2, 1, 0, 3]]
-
-    def _columns_fonts(self, scale: int) -> tuple:
-        """(label Regular, value ExtraBold, time Bold) fonts of the columns card."""
-        font_label = self.engine._load_font(
-            self.engine.FONT_CANDIDATES_REGULAR, tuning.SUMMARY_CARD_LABEL_FONT_SIZE * scale
-        )
-        font_value = self.engine._load_font(
-            self.engine.FONT_CANDIDATES_EXTRABOLD, tuning.SUMMARY_CARD_VALUE_FONT_SIZE * scale
-        )
-        font_time = self.engine._load_font(
-            self.engine.FONT_CANDIDATES_BOLD, tuning.SUMMARY_CARD_LABEL_FONT_SIZE * scale
-        )
-        return font_label, font_value, font_time
-
-    def _paint_columns_card(self, rows: list, size: tuple, fonts: tuple, metrics: tuple, banner_theme: bool, border_rgba: tuple):
-        """The columns card's rounded body with every stat column (and its divider) drawn on it."""
-        card_w_px, card_h_px, card_radius_px, col_w, scale = size
-        canvas, draw = self._rounded_card(
-            card_w_px, card_h_px, card_radius_px,
-            self.engine.ui["pill_bg"] if banner_theme else self.engine.ui["card_bg"],
-            None if banner_theme else (border_rgba if self.engine.card_border_thickness else None),
-            0 if banner_theme else self.engine.card_border_thickness * scale,
-        )
-
-        divider_color = (
-            (*self.engine.ui["pill_text"][:3], 90) if banner_theme else self.engine.ui["divider"]
-        )
-        for i, row in enumerate(rows):
-            self._draw_stat_column(draw, i, row, col_w, card_h_px, scale, fonts, metrics, divider_color)
-        return canvas
-
-    def _column_rows(self, columns: list, font_label, font_value, font_time) -> Tuple[list, float]:
-        """((label, mode, dist_str, dur_str, color, text_w) per column, the fixed text width the card pads to)."""
-        probe_draw = ImageDraw.Draw(Image.new("RGBA", (1, 1)))
-        rows = []
-        for label, mode, dist, dur, color in columns:
-            dist_s, dur_s = _fmt_distance(dist), self._fmt_duration(dur)
-            text_w = max(
-                probe_draw.textlength(label, font=font_label),
-                probe_draw.textlength(dist_s, font=font_value),
-                probe_draw.textlength(dur_s, font=font_time),
-            )
-            rows.append((label, mode, dist_s, dur_s, color, text_w))
-
-        # Fixed width: pad to sample strings so the card doesn't resize with its values.
-        fixed_text_w = max(
-            probe_draw.textlength(tuning.SUMMARY_CARD_FIXED_DISTANCE_SAMPLE, font=font_value),
-            probe_draw.textlength(video_text.current_labels()["duration_sample"], font=font_time),
-        )
-        return rows, fixed_text_w
-
-    def _draw_disc_columns(self, draw, probe, font, rows: list, sizes: tuple) -> None:
-        """Each travel mode's disc with its icon, and under it the distance and time chips."""
-        disc_d, chip_h, chip_gap, disc_gap, col_gap = sizes
-        ascent = sum(font.getmetrics())
-        # The disc and the chips share the card's own ground/ink pair, so the icon reads
-        # against the disc whichever theme is on.
-        ink = tuple(self.engine.ui["card_text"][:3])
-        disc_fill = tuple(self.engine.ui["card_bg"][:3]) + (205,)
-        chip_fill = tuple(self.engine.ui["card_bg"][:3]) + (238,)
-
-        x = 0
-        for mode, chips, col_w in rows:
-            cx = x + col_w / 2
-            draw.ellipse([cx - disc_d / 2, 0, cx + disc_d / 2, disc_d], fill=disc_fill)
-            if mode == "total":
-                self.engine.icons._draw_total_icon(draw, cx, disc_d / 2, disc_d * 0.5, ink + (235,))
-            else:
-                self.engine.icons._draw_mode_icon(draw, mode, cx, disc_d / 2, disc_d * 0.5, ink + (235,))
-            y = disc_d + disc_gap
-            for text in chips:
-                tw = probe.textlength(text, font=font)
-                draw.rounded_rectangle(
-                    [cx - col_w / 2, y, cx + col_w / 2, y + chip_h], radius=chip_h / 2, fill=chip_fill,
-                )
-                draw.text((cx - tw / 2, y + (chip_h - ascent) / 2), text, font=font, fill=ink)
-                y += chip_h + chip_gap
-            x += col_w + col_gap
-
-    def create_summary_card_taskbar(
-        self,
-        distance_km: float,
-        duration_seconds: float,
-        mode_breakdown: Optional[Dict[str, float]] = None,
-        mode_duration: Optional[Dict[str, float]] = None,
-        min_card_width: int = 260,
-        title: Optional[str] = None,
-        max_title_width: int = 420,
-    ) -> np.ndarray:
-        """Second summary-card template: a narrow vertical list styled like
-        a Windows taskbar/notification flyout (icon-badge header row, then
-        one label+value row per travel mode, ending in a Total row) rather
-        than create_summary_card's wide horizontal pill/column layout.
-        Sibling to create_summary_card, not a replacement for it — pick
-        between the two via GraphicsEngine.summary_card_style (see
-        tuning.DEFAULT_SUMMARY_CARD_STYLE / job_config.json's
-        settings.summary_card_style) through render_summary_card, the
-        shared dispatch point every call site should use instead of
-        calling either template directly.
-
-        Width is measured from the actual longest row (label + value text)
-        rather than a fixed card_width — a fixed width let a long value
-        string ("10.7 km · 3 hr 35 min") run past the card edge or
-        collide with its own row's label/icon on the left.
-
-        `title` overrides the default "taskbar_card_title" header text
-        (e.g. a per-leg "{from} → {to}" route line instead of the trip-
-        wide "旅の概要") — truncated with an ellipsis past
-        `max_title_width` px so an unusually long pair of place names
-        can't blow the whole card out to an awkward width."""
-        # Same "skip the redundant Total column for a single mode" rule as
-        # create_summary_card — a lone mode's own row already IS the total.
-        rows = self._summary_columns(distance_km, duration_seconds, mode_breakdown, mode_duration)
-
-        # Light "white glass" flyout — same family as create_summary_card's
-        # own light palette (this project's actual card theme) rather than
-        # the dark mica look this template first shipped with.
-        bg_color = self.engine.ui["card_bg"]
-        border_rgba = tuple(reversed(self.engine.card_border_color)) + (255,)
-
-        scale = 2
-        font_header = self.engine._load_font(self.engine.FONT_CANDIDATES_BOLD, 22 * scale)
-        # Bold, not regular — same reasoning as create_summary_card's own
-        # font_label (see its comment): a mode label drawn in its own
-        # accent color (rather than plain text-color gray) needs the extra
-        # weight to stay legible against the card's light background,
-        # especially for a pale accent like the walking mode's yellow.
-        font_label = self.engine._load_font(
-            self.engine.FONT_CANDIDATES_BOLD, tuning.SUMMARY_CARD_LABEL_FONT_SIZE * scale
-        )
-        font_value = self.engine._load_font(
-            self.engine.FONT_CANDIDATES_BOLD, int(tuning.SUMMARY_CARD_LABEL_FONT_SIZE * 1.15) * scale
-        )
-
-        pad_x = 20 * scale
-        header_h = 52 * scale
-        row_h = 46 * scale
-        icon_size = 22 * scale
-        radius = 14 * scale
-        badge_r = 9 * scale
-        text_gap = 12 * scale
-        # Minimum breathing room between a row's label (left) and its value
-        # (right) — without this floor, a wide value could still be laid
-        # out flush against a barely-clipped label at the card's own
-        # measured minimum width.
-        label_value_gap = 16 * scale
-
-        row_texts, content_w_px = self._taskbar_row_texts(
-            rows, font_label, font_value, pad_x + icon_size + text_gap, label_value_gap, pad_x
-        )
-        title_text, title_w = self._taskbar_title(title, max_title_width * scale, font_header)
-        header_w_px = pad_x + badge_r * 2 + text_gap + title_w + pad_x
-        card_w_px = max(min_card_width * scale, content_w_px, header_w_px)
-
-        card_h_px = int(header_h + row_h * len(rows) + 14 * scale)
-        canvas, draw = self._rounded_card(
-            card_w_px, card_h_px, radius, bg_color,
-            border_rgba if self.engine.card_border_thickness else None, max(1, self.engine.card_border_thickness) * scale,
-        )
-        self._draw_taskbar_header(draw, title_text, font_header, pad_x, header_h, badge_r, text_gap, card_w_px, scale)
-        self._draw_taskbar_rows(
-            draw, row_texts, (font_label, font_value), (pad_x, header_h, row_h, icon_size, text_gap), card_w_px, scale
-        )
-
-        canvas = self._add_card_shadow(canvas, radius, border_rgba[:3], scale)
-        w_px = canvas.size[0] // scale
-        h_px = canvas.size[1] // scale
-        canvas = canvas.resize((w_px, h_px), Image.Resampling.LANCZOS)
-        return np.array(canvas)[:, :, [2, 1, 0, 3]]
-
-    def _taskbar_row_texts(
-        self, rows: list, font_label, font_value, left: float, label_value_gap: float, pad_x: float,
-    ) -> Tuple[List[Tuple[str, str, Tuple, str]], float]:
-        """((label, "distance · duration", accent, mode) per row, the width the longest row needs)."""
-        probe_draw = ImageDraw.Draw(Image.new("RGBA", (1, 1)))
-        row_texts: List[Tuple[str, str, Tuple, str]] = []
-        content_w_px = 0.0
-        for label, mode, dist, dur in rows:
-            distance_str = f"{dist * 1000:.0f} m" if dist < 1 else f"{dist:.1f} km"
-            dur_str = self._format_duration_ja(dur) if dur > 0 else "--"
-            value_str = f"{distance_str} · {dur_str}"
-            col_accent = self._mode_accent(mode)
-            row_texts.append((label, value_str, col_accent, mode))
-            label_w = probe_draw.textlength(label, font=font_label)
-            value_w = probe_draw.textlength(value_str, font=font_value)
-            row_w = left + label_w + label_value_gap + value_w + pad_x
-            content_w_px = max(content_w_px, row_w)
-        return row_texts, content_w_px
-
-    def _taskbar_title(self, title: Optional[str], max_title_w_px: float, font_header) -> Tuple[str, float]:
-        """(the header text, its width), cut with an ellipsis past `max_title_w_px`."""
-        probe_draw = ImageDraw.Draw(Image.new("RGBA", (1, 1)))
-        title_text = title if title is not None else self.engine.summary_card_labels["taskbar_card_title"]
-        title_w = probe_draw.textlength(title_text, font=font_header)
-        if title_w > max_title_w_px:
-            while title_text and probe_draw.textlength(title_text + "…", font=font_header) > max_title_w_px:
-                title_text = title_text[:-1]
-            title_text += "…"
-            title_w = probe_draw.textlength(title_text, font=font_header)
-        return title_text, title_w
-
-    def _draw_taskbar_header(
-        self, draw, title_text: str, font_header, pad_x: int, header_h: int, badge_r: int, text_gap: int,
-        card_w_px: float, scale: int,
-    ) -> None:
-        """Header: small route badge + title, like a notification's own app-icon-and-name row."""
-        # BGR, like every other color in job_config.json's settings — reversed here since the canvas is
-        # RGBA->BGR swapped as a whole at the end (same convention create_summary_card uses).
-        accent = tuple(reversed(self.engine.line_color)) + (255,)
-        badge_cx, badge_cy = pad_x + badge_r, header_h / 2
-        draw.ellipse(
-            [badge_cx - badge_r, badge_cy - badge_r, badge_cx + badge_r, badge_cy + badge_r],
-            fill=accent,
-        )
-        self.engine.icons._draw_ruler_icon(draw, badge_cx, badge_cy, int(badge_r * 1.1), (255, 255, 255, 255))
-        title_x = badge_cx + badge_r + text_gap
-        header_ascent, _ = font_header.getmetrics()
-        draw.text(
-            (title_x, header_h / 2 - header_ascent / 2),
-            title_text, font=font_header, fill=self.engine.ui["card_text"],
-        )
-        draw.line(
-            [(pad_x, header_h), (card_w_px - pad_x, header_h)],
-            fill=self.engine.ui["divider"], width=max(1, scale),
-        )
-
-    def _draw_taskbar_rows(self, draw, row_texts: list, fonts: tuple, sizes: tuple, card_w_px: float, scale: int) -> None:
-        """One label + value row per mode, each in its accent color, with dividers between them."""
-        font_label, font_value = fonts
-        pad_x, header_h, row_h, icon_size, text_gap = sizes
-        divider_color = self.engine.ui["divider"]
-        y = header_h
-        for i, (label, value_str, col_accent, mode) in enumerate(row_texts):
-            row_top = y
-            row_cy = row_top + row_h / 2
-            icon_cx = pad_x + icon_size / 2
-            if mode == "total":
-                self.engine.icons._draw_total_icon(draw, icon_cx, row_cy, icon_size, col_accent)
-            else:
-                self.engine.icons._draw_mode_icon(draw, mode, icon_cx, row_cy, icon_size, col_accent)
-
-            text_x = pad_x + icon_size + text_gap
-            label_ascent, _ = font_label.getmetrics()
-            # Label text now shares its row's own accent color (same one
-            # the icon and the route line for that mode use) rather than
-            # a flat gray — a row's label previously didn't visually tie
-            # back to its icon/line color at all, only the value did (and
-            # only for the total row).
-            draw.text(
-                (text_x, row_cy - label_ascent / 2), label, font=font_label,
-                fill=col_accent,
-            )
-
-            value_w = draw.textlength(value_str, font=font_value)
-            value_ascent, _ = font_value.getmetrics()
-            draw.text(
-                (card_w_px - pad_x - value_w, row_cy - value_ascent / 2),
-                value_str, font=font_value, fill=col_accent,
-            )
-
-            if i < len(row_texts) - 1:
-                draw.line(
-                    [(pad_x, row_top + row_h), (card_w_px - pad_x, row_top + row_h)],
-                    fill=divider_color, width=max(1, scale),
-                )
-            y += row_h
-
     def render_summary_card(self, card_size: Optional[Tuple[int, int]] = None, **kwargs) -> np.ndarray:
         """Shared dispatch point for every summary-card call site: picks
         create_summary_card (the original wide pill/column card), the
@@ -1113,11 +634,11 @@ class SummaryCards:
         if style == "circles":
             kwargs.pop("title", None)
             kwargs.pop("max_title_width", None)
-            return self.create_summary_card_circles(out_scale=out_scale, **kwargs)
+            return self.columns.create_summary_card_circles(out_scale=out_scale, **kwargs)
         if style == "columns":
             kwargs.pop("title", None)
             kwargs.pop("max_title_width", None)
-            return self.create_summary_card_columns(
+            return self.columns.create_summary_card_columns(
                 out_scale=out_scale, banner_theme=banner_theme, **kwargs)
         kwargs.pop("total_km", None)
         kwargs.pop("total_seconds", None)
@@ -1132,11 +653,11 @@ class SummaryCards:
         if style == "circles":
             for key in ("title", "max_title_width", "card_size", "banner_theme"):
                 kwargs.pop(key, None)
-            return self.create_summary_card_circles(**kwargs)
+            return self.columns.create_summary_card_circles(**kwargs)
         if style == "taskbar":
             if card_size is not None:
                 kwargs.setdefault("min_card_width", card_size[0])
-            return self.create_summary_card_taskbar(**kwargs)
+            return self.taskbar.create_summary_card_taskbar(**kwargs)
         if style == "stacked":
             kwargs.pop("title", None)
             kwargs.pop("max_title_width", None)

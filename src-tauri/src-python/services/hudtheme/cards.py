@@ -13,7 +13,7 @@ from markupsafe import Markup
 
 from services import video_text
 from services.hudtheme import model, styles
-from services.mapfetcher.graphicengine.cards import _fmt_distance
+from services.mapfetcher.graphicengine.summary_format import _fmt_distance
 from services.vdoprocessing.pydeckrecorder.leg_hud import _COMPASS_POINTS, _MODE_ICON_SVG
 
 

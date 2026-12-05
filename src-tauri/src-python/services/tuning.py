@@ -353,7 +353,7 @@ DEFAULT_OVERVIEW_DESCRIBE_STOPS = True
 #            last; the course-guide script (overview_script.build_course_script).
 DEFAULT_OVERVIEW_STYLE = "walk"
 OVERVIEW_STYLES = ("walk", "course", "map")
-# The overview's cards (CardLayout._layout_ring_cards): one size for a whole video, the largest at which every card
+# The overview's cards (RingLayout._layout_ring_cards): one size for a whole video, the largest at which every card
 # fits, from MAX (times the frame height over 1080) down in SHRINK_STEP steps, with no minimum.
 OVERVIEW_CARD_MAX_SCALE = 1.8
 OVERVIEW_CARD_SHRINK_STEP = 0.9
@@ -380,7 +380,7 @@ CARD_BADGE_OUT = 0.3
 # the other side of the line whenever it has a spot there within reach; it still takes the crossing one when it has none.
 OVERVIEW_CARD_LEADER_ROUTE_PX = 400
 # The smallest card the free layout is tried at (a share of the 210 px card at 1080p); smaller than this, or where
-# no size works, the cards go to the nearest free spots instead (CardLayout._layout_ring_search).
+# no size works, the cards go to the nearest free spots instead (RingLayout._layout_ring_search).
 OVERVIEW_CARD_FREE_MIN_SCALE = 0.45
 OVERVIEW_CARD_FREE_SHRINK_STEP = 0.95  # finer than the ring search's: a whole 0.9 step cost 10 px of card
 # The top bar's title panel never grows past this share of the frame's width: a longer title is cut short.

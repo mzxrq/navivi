@@ -44,7 +44,7 @@ def test_the_course_opening_zoom_ends_on_the_whole_map():
     import pytest
 
     from services import tuning
-    from services.vdoprocessing.spatial_renderer.course import zoom_view
+    from services.vdoprocessing.spatial_renderer.course_timing import zoom_view
     from services.vdoprocessing.storyboard import of
 
     s, x0, y0 = zoom_view(0.0, [], 1920, 1080)  # opens on the route's own framing: the middle of the wider map

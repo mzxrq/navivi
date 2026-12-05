@@ -8,7 +8,7 @@ from services import tuning
 from services.localization.cues import strip_cues
 from services.mapfetcher.graphicengine import GraphicsEngine
 from services.vdoprocessing.pydeckrecorder.ripple import ring_seconds, ripple_frame
-from services.vdoprocessing.spatial_renderer.course import _Scene, _course_timing, distance_at
+from services.vdoprocessing.spatial_renderer.course_timing import (_Scene, _course_timing, distance_at)
 from services.vdoprocessing.spatial_renderer.permit import PermitCallout
 from services.vdoprocessing.spatial_renderer import SpatialRenderer
 from services.vdoprocessing.spatial_renderer.pins import PinPainter
@@ -70,7 +70,7 @@ def test_only_the_permit_place_keeps_ringing_from_its_warning_on():
     permit = dict(_stop(5, 0.0, is_stopby=True, permit_note="Get a permit"), course_at=41.0)
     scene = _Scene([start, _stop(1, 300.0)], [spot, permit], [], {}, set(), {}, {}, 6, 30, None)
     timing = _timing({"extras": 40.0, "permit": 50.0}, [spot, permit])
-    rings = _renderer().course._course_ripples(scene, timing)
+    rings = _renderer().course.marks._course_ripples(scene, timing)
     later = [(at, x) for at, x, _y, _c in rings if at > 42.0]
     assert {x for _at, x in later} == {500} and later[0][0] == 50.0
     assert later[-1][0] > timing.end_at - 3.0

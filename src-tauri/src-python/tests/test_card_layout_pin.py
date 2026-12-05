@@ -28,7 +28,7 @@ def _pins(n):
 
 
 def test_ring_layout_pinned():
-    cards = _layout()._layout_ring_cards(_pins(6), 1920, 1080)
+    cards = _layout().ring._layout_ring_cards(_pins(6), 1920, 1080)
     got = [(c["beside_box"], c["card_scale"]) for c in cards]
     assert got == [
         ((16, 136), 1.1344489375042963),

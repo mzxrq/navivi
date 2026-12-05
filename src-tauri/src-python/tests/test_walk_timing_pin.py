@@ -1,5 +1,5 @@
 """Pins the walk's cue timing setters with literal values (plan Task 4). Inputs are plain dicts, no walk needed."""
-from services.vdoprocessing.spatial_renderer.overview import _set_cue_frames, _set_cue_waits
+from services.vdoprocessing.spatial_renderer.overview_plan import (_set_cue_frames, _set_cue_waits)
 
 
 def test_cue_frames_and_departures_pinned():

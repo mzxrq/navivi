@@ -2,7 +2,7 @@
 
 import pytest
 
-from services.vdoprocessing.spatial_renderer.course import _course_timing, _set_reveal_times, _Timing
+from services.vdoprocessing.spatial_renderer.course_timing import (_course_timing, _set_reveal_times, _Timing)
 
 
 def _timing(stopbys, closed, extras_at, closed_at, end_at):

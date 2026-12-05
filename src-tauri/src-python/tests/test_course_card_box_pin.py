@@ -1,7 +1,7 @@
 """Pins the course's card box and pin helpers as literals (plan Task 5, Phase 1)."""
 from types import SimpleNamespace
 
-from services.vdoprocessing.spatial_renderer.course import _card_box, _pin_of
+from services.vdoprocessing.spatial_renderer.course_timing import (_card_box, _pin_of)
 
 
 def _size(scale=1.0, *a, **k):

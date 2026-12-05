@@ -2,10 +2,7 @@ import copy
 
 import numpy as np
 
-from services.vdoprocessing.spatial_renderer.overview import (
-    _fingerprint_hash,
-    _overview_fingerprint_parts,
-)
+from services.vdoprocessing.spatial_renderer.overview_checkpoint import (_fingerprint_hash, _overview_fingerprint_parts)
 
 
 class _Thing:

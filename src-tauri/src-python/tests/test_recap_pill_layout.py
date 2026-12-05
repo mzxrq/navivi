@@ -446,7 +446,7 @@ def test_a_staying_card_sits_against_its_own_pin():
 
     layout = _ring_layout()
     pops = [_popup(400 + 320 * i, 540, "s%d" % i, i + 1) for i in range(4)]
-    placed = layout._layout_ring_cards(pops, 1920, 1080)
+    placed = layout.ring._layout_ring_cards(pops, 1920, 1080)
     assert len(placed) == 4
     for p, (x0, y0, x1, y1) in zip(placed, _boxes(placed, layout)):
         reach = math.hypot((x0 + x1) / 2 - p["x"], (y0 + y1) / 2 - p["y"])
@@ -460,7 +460,7 @@ def test_every_staying_card_is_the_same_size():
     layout = _ring_layout()
     hud = [(0.0, 0.0, 600.0, 140.0)]
     pops = [_popup(900 + 40 * i, 500 + 30 * (i % 3), "s%d" % i, i + 1) for i in range(14)]
-    placed = layout._layout_ring_cards(pops, 1920, 1080, reserved_boxes=hud)
+    placed = layout.ring._layout_ring_cards(pops, 1920, 1080, reserved_boxes=hud)
     assert len(placed) == 14
     assert len({p["card_scale"] for p in placed}) == 1
     boxes = _boxes(placed, layout)

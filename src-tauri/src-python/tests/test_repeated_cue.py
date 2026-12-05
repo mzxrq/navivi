@@ -3,9 +3,7 @@
 import numpy as np
 
 from services.localization.cues import cue_times, strip_cues
-from services.vdoprocessing.spatial_renderer.course import (
-    _course_timing, _set_reveal_times, _split_popups, distance_at,
-)
+from services.vdoprocessing.spatial_renderer.course_timing import (_course_timing, _set_reveal_times, _split_popups, distance_at)
 
 SCRIPT = "{start}行きます。{route}{4}桟橋です。{go}{5}砲台跡へ。{4}桟橋に戻ります。{go}{end}終わりです。"
 

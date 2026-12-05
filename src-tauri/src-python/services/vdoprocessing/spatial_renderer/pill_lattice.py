@@ -513,7 +513,7 @@ class PillLattice:
                 (obstacles[:, 0] >= x0 - pad) & (obstacles[:, 0] <= x0 + cw + pad)
                 & (obstacles[:, 1] >= y0 - pad) & (obstacles[:, 1] <= y0 + ch + pad))))
 
-        spot = self.layout._ring_find_spot(pin[0], pin[1], cw, ch, free, self._RING_STEPS)
+        spot = self.layout.ring._ring_find_spot(pin[0], pin[1], cw, ch, free, self._RING_STEPS)
         return None if spot is None else (int(spot[1]), int(spot[2]))
 
     def _recap_cards_pull_in(self, geom, slot_for, pins_xy, locked, kinds, w, h, reserved_boxes, route_obstacles) -> None:

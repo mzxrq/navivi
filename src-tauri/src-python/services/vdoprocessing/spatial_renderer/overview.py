@@ -6,9 +6,7 @@ overview_pacing.py and the animation loop itself in overview_animation.py —
 both split out of this file to keep it to the setup/wrap-up orchestration."""
 
 import functools
-import hashlib
 import json
-import re
 import tempfile
 from pathlib import Path
 from typing import Dict, List, NamedTuple, Optional, Tuple
@@ -16,9 +14,7 @@ from typing import Dict, List, NamedTuple, Optional, Tuple
 import cv2
 import numpy as np
 
-from services import tuning, video_text
-from services.mapfetcher.mapgeometry import RouteGeometryProcessor
-from services.vdoprocessing.route_inputs import photo_inputs_hash, returns_to, route_inputs_hash
+from services import tuning
 from services.vdoprocessing.overview_settings import OverviewSettings
 from services.vdoprocessing.storyboard import for_config as storyboard_for
 from services.vdoprocessing.vdoexporter import VideoExporter
@@ -31,126 +27,17 @@ from .cluster_zoom import WalkCamera, cluster_views, pin_width
 from services.vdoprocessing.overview_model import (
     ABSENT, CardSpot, CardState, CardStyle, LeaderStyle, Place, PlaceTiming, known,
 )
-from .overview_animation import _HudWriter
+from .walk_state import _HudWriter
 from .overview_pacing import build_mode_breakpoints, build_overview_path, mode_at_fraction
 from .overview_timing import (
     AUDIO_MATCH_TOLERANCE_SECONDS,
-    MAX_WALK_SPEEDUP,
-    MIN_STOP_GAP_FRAMES,
-    animation_frames,
     ending_seconds,
     fit_ending,
-    intro_card_hold_frames,
-    intro_frame_count,
-    cap_segments,
-    stop_targets,
-    warp_controls,
-    warp_path,
 )
-
-
-def _output_is_valid(path, min_bytes: int = 1024) -> bool:
-    """Local copy of videopipeline/helpers.py's output_is_valid — this
-    package can't import that module (videopipeline/__init__.py eagerly
-    imports render_step.py, which imports spatial_renderer, so the reverse
-    import would be circular; see helpers.py's own PIPELINE_LABELS note)."""
-    try:
-        p = Path(path)
-        return p.is_file() and p.stat().st_size >= min_bytes
-    except OSError:
-        return False
-
-
-# Bump when the overview's rendering code changes what it draws, so
-# checkpointed overviews made by older code are re-rendered.
-# v72: a badge resting on the route by its own stop costs less (_ROUTE_COVER_PULL_PX 260 -> 180): stop 1 stays with 2, 3.
-# v71: the walker / ferry passes behind the badges and cards, not over them.
-# v70: all of one zoom's photo cards share one size (the largest at which every one fits).
-# v69: zoomed photo cards ring the group (out from the middle of the pins through their own), clear of pins and route;
-# cards popping during a zoom-out are cut, as before v67.
-# v68: zoomed photo cards shrink in a crowd (to half) until each fits right beside its own pin, clear of the rest.
-# v67: a photo card popping once a zoom-out has begun is shown, not cut before it ever appeared.
-# v66: course badges use the walk recap's clutter pull, numbered stops take their nearest cells, and a band of
-# columns slides its row off the route and pins (Tomogashima: 4-7 left of the island, 8-11 right of it).
-# v65: zoomed photo cards keep off the route line (nearest clear spot, still beside the pin).
-# v64: pill badges of a cluster of numbered stops take the cells nearest their own pins (no one-block lock).
-# v63: the trace no longer waits at a zoom (it rushed to catch up): a card still up at the zoom-out is cut there;
-# a closed place the route loops around (神島) gets its badge beside its pin, on the line if need be.
-# v62: zoomed cards stay near their pin; numbered recap badges are no longer pulled out of their S, 1, 2 … order.
-# v61: zoomed photo cards also try the rings further out, so a crowd of them no longer covers one another.
-# v60: a course zoom's card hold stops at the trace head's exit from the view (it ran the zoom-out late, the ferry left frame).
-# v59: a badge across the route from its pin comes back beside it, a course zoom waits for its last card, and a pin
-# nudged apart from its neighbours slides along the route instead of off it; v58: no white
-# halo on the ferry sprite, and zoomed-in course cards keep off each other; v57: the course style arranges its pill badges the way the recap does (no leader lines, packed tight, over the map's
-# clear space), a reserved box over the TOP of the badge band shortens its columns instead of wiping them out, and its
-# stops are plain colour dots; v56: top HUD panels 1.5x bigger; v55: the recap sits on a plain plate and arranges its
-# badges on one lattice in walked order (see CLAUDE.md "overview recap's pill badges"); v54: a return stop takes no
-# number of its own. Older history: git log.
-OVERVIEW_RENDER_VERSION = 94  # v94: the closing zoom's card matches the walk's; v93: a long card name widens its card; v92: blurred dark band under card names; v91: card names break before 第; v90: walk recap map not whitened; v89: themed walk recap keeps the title and totals; v88: themed walk totals bottom right, summary top right level with the title, pins clear of it, card badges clear of other cards, walk cards pop at their own size with the name inside (stop_card_spotlight); v87: card names break at words; v86: permit banner spacing, rings on permit places only, strip fill; v85: course goal hold, quiet rings, permit; v84: free card layout; v83: 3D map background, cluster zoom in every style
-# The overview is reused unless one of these changed (or the file is missing).
-# route_waypoints, not the drawn line: see services/vdoprocessing/route_inputs.py.
-# The narration timings too: the walk stops at the voice's cues, so new cue seconds need a new video.
-_OVERVIEW_CHECKPOINT_PARTS = (
-    "render_version", "route_waypoints", "photos", "config.overview_cue_seconds", "config.overview_audio_seconds",
-    "job_config.map_language", "video_text", "config.sub_course_overview", "config.hud",
-)
-# Rendered before route_waypoints was recorded: fall back to the drawn line.
-_LEGACY_CHECKPOINT_PARTS = ("render_version", "arg.points", "arg.point_modes")
-# Config flags about the checkpoint itself, not the picture.
-_FINGERPRINT_SKIP_CONFIG = {"checkpoint_enabled", "overview_rerender"}
-# Waypoint fields only the walking legs/audio use; the overview never reads them.
-_FINGERPRINT_SKIP_WAYPOINT = {"narration", "arrivingNarration", "attractionNarration", "audioUrl"}
-_OBJECT_ADDRESS_RE = re.compile(r" at 0x[0-9a-fA-F]+")
-
-
-def _fingerprint_plain(obj):
-    if isinstance(obj, np.ndarray):
-        return "ndarray:" + hashlib.sha256(np.ascontiguousarray(obj).tobytes()).hexdigest()
-    if hasattr(obj, "tolist"):
-        return obj.tolist()
-    return _OBJECT_ADDRESS_RE.sub("", str(obj))
-
-
-def _fingerprint_hash(obj) -> str:
-    blob = json.dumps(obj, sort_keys=True, ensure_ascii=False, default=_fingerprint_plain)
-    return hashlib.sha256(blob.encode("utf-8")).hexdigest()
-
-
-def _overview_fingerprint_parts(config: Dict, job_config: Optional[Dict], bg_path, render_args: Dict) -> Dict[str, str]:
-    """Short hash per overview input, so a re-render can say what changed."""
-    parts: Dict[str, str] = {"render_version": str(OVERVIEW_RENDER_VERSION)}
-    parts["storyboard"] = _fingerprint_hash(repr(storyboard_for(config or {})))[:16]  # an edited file renders again
-    try:
-        parts["background_image"] = hashlib.sha256(Path(bg_path).read_bytes()).hexdigest()[:16]
-    except OSError:
-        parts["background_image"] = "missing"
-    for key, value in render_args.items():
-        parts[f"arg.{key}"] = _fingerprint_hash(value)[:16]
-    parts["photos"] = photo_inputs_hash(render_args.get("popups"))
-    if video_text.current_language() != video_text.DEFAULT_LANGUAGE:
-        parts["video_text"] = video_text.current_language()  # absent for Japanese: old overviews stay valid
-    for key, value in (config or {}).items():
-        if key not in _FINGERPRINT_SKIP_CONFIG:
-            parts[f"config.{key}"] = _fingerprint_hash(value)[:16]
-    for key, value in (job_config or {}).items():
-        if key == "updated_at":
-            continue
-        if key == "waypoints" and isinstance(value, list):
-            parts["route_waypoints"] = route_inputs_hash(value)
-            for i, wp in enumerate(value):
-                if isinstance(wp, dict):
-                    wp = {k: v for k, v in wp.items() if k not in _FINGERPRINT_SKIP_WAYPOINT}
-                parts[f"job_config.waypoints[{i}]"] = _fingerprint_hash(wp)[:16]
-        else:
-            parts[f"job_config.{key}"] = _fingerprint_hash(value)[:16]
-    return parts
-
-def _read_overview_inputs(path: Path) -> Dict:
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-        return data if isinstance(data, dict) else {}
-    except (OSError, ValueError):
-        return {}
+from services.vdoprocessing.spatial_renderer.overview_checkpoint import (_checkpoint_reusable, _fingerprint_hash, _overview_fingerprint_parts)
+from services.vdoprocessing.spatial_renderer.overview_plan import (_MIN_OVERVIEW_FRAMES, _OverviewJob, _Walk, _apply_job_overrides, _build_active_popups, _cap_legs, _clean_labels, _cue_walk_timing, _initial_walk, _match_expected_frames, _number_popups, _overview_endpoint_labels, _reproject_popups, _retime_to_cues, _route_latlon_samples, _set_cue_frames, _set_cue_waits, _set_leg_display_seconds, _standing_cards)
+from functools import cached_property
+from services.vdoprocessing.spatial_renderer.overview_intro import OverviewIntro
 
 
 def _save_overview_fingerprint(inputs_path: Path, fingerprint: str, fingerprint_parts: Dict[str, str]) -> None:
@@ -163,284 +50,14 @@ def _save_overview_fingerprint(inputs_path: Path, fingerprint: str, fingerprint_
         logger.warning("Could not write overview fingerprint: %s", e)
 
 
-def _checkpoint_reusable(
-    enabled: bool, overview_path: str, inputs_path: Path, fingerprint_parts: Dict[str, str]
-) -> bool:
-    """True when the finished overview file's route inputs are unchanged since it was rendered."""
-    if not (enabled and _output_is_valid(overview_path)):
-        return False
-    old_parts = _read_overview_inputs(inputs_path).get("parts") or {}
-    changed = sorted(
-        k for k in set(old_parts) | set(fingerprint_parts)
-        if old_parts.get(k) != fingerprint_parts.get(k)
-    )
-    keys = _OVERVIEW_CHECKPOINT_PARTS if "route_waypoints" in old_parts else _LEGACY_CHECKPOINT_PARTS
-    route_changed = [k for k in keys if k in changed] if old_parts else [
-        "no per-input record from the earlier render"
-    ]
-    if not route_changed:
-        logger.info(
-            "Overview route unchanged — reusing %s%s", overview_path,
-            f" (ignored changes: {', '.join(changed[:25])})" if changed else "",
-        )
-        return True
-    logger.info(
-        "Overview route changed since it was rendered (%s) — re-rendering.",
-        ", ".join(route_changed),
-    )
-    return False
-
-
-# Overview render tuning constants (none are read from self.config/tuning, they're fixed constants of this render).
-_MIN_OVERVIEW_FRAMES = 10  # floor on num_frames even for a very short duration
-_ROUTE_LATLON_SAMPLE_STRIDE = 500  # decimation stride for stage._route_latlon_path
 _ROUTE_OBSTACLE_MAX_POINTS = 400  # cap on the decimated obstacle array's size
-_MIN_LEG_DISPLAY_SECONDS = 1.5  # floor on a flow-through popup's own leg_display_seconds
-_EXPECTED_FRAME_SEARCH_MARGIN_MIN_FRAMES = 20  # floor on the expected-frame search window
-_EXPECTED_FRAME_SEARCH_FRACTION = 0.05  # window size as a fraction of the path's frame count
-_DEFAULT_INTRO_FREEZE_SECONDS = 3.0  # used when the start popup sets no freeze_seconds
-_INTRO_CLEAN_HOLD_FRACTION_OF_FREEZE = 0.5  # clean-beat hold, as a fraction of intro_freeze_sec
 _SUMMARY_CARD_MARGIN_PX = 20  # gap between the summary card and the frame's bottom-right corner
 _HUD_TOP, _HUD_SIDE = 20, 32  # where render_overview_hud puts the top bar's panels
-# [NOTE] The walk never waits past this for the narration's {start} cue: a long opening line would otherwise hold
-# the walker on the clean map well past the intro card's own freeze; the voice finishes it over the moving map.
-_MAX_INTRO_WALK_START_SECONDS = 3.0
-
-
-class _PathScale(NamedTuple):
-    """What _estimate_frame searches: the raw waypoint polyline's cumulative distance and the animated path's own."""
-
-    raw_cum: np.ndarray
-    raw_total: float
-    cum_smooth_dist: Optional[np.ndarray]
-    total_smooth_dist: float
-    num_frames: int
-
-
-class _Walk(NamedTuple):
-    """The animated path with its distance bookkeeping; leg capping and cue retiming each return a new one."""
-
-    path: object  # smooth_path as build_overview_path returned it (later: the capped/warped one)
-    arr: np.ndarray
-    scale: _PathScale
-
-    def with_path(self, path, cum_smooth_dist) -> "_Walk":
-        arr = np.asarray(path, dtype=float)
-        return _Walk(path, arr, self.scale._replace(cum_smooth_dist=cum_smooth_dist, num_frames=len(arr)))
-
-
 class _Ending(NamedTuple):
     outro_hold_sec: float
     end_pause_sec: float
     audio_seconds: float
     zoom_follows: bool
-
-
-class _OverviewJob(NamedTuple):
-    """Everything render_overview resolved before the walk video starts (inputs, frame size, cue timing, path)."""
-
-    current_bg: np.ndarray
-    w: int
-    h: int
-    fps: int
-    points: List
-    popups: List
-    summary: Optional[Dict]
-    bounding_box: Optional[Dict[str, float]]
-    preview_recap_only: bool
-    overview_path: str
-    audio_cues: Dict
-    walk_start_frames: int
-    num_frames: int
-    mode_breakpoints: object
-    smooth_path: object
-    cum_smooth_dist: object
-    total_smooth_dist: float
-
-
-class _IntroCards(NamedTuple):
-    """The start/stop preview cards of the intro and what is needed to redraw them."""
-
-    cards: List[Dict]
-    base_boxes: List
-    active_popups: List[Dict]
-    n_points: int
-
-
-def _estimate_frame(scale: _PathScale, point_index: int) -> int:
-    """Frame at which the walker has travelled this waypoint's share of the route.
-
-    [NOTE] A pure 1D lookup of "how far travelled" on the speed-weighted path (cum_smooth_dist), with no notion of
-    XY position, so a curve passing physically close to some OTHER point earlier can't fool it. Falls back to a
-    frame-count fraction when there is no mode data to have produced cum_smooth_dist."""
-    frac = scale.raw_cum[point_index] / scale.raw_total
-    if scale.cum_smooth_dist is not None:
-        target_dist = frac * scale.total_smooth_dist
-        return int(np.searchsorted(scale.cum_smooth_dist, target_dist))
-    return int(frac * (scale.num_frames - 1))
-
-
-def _initial_walk(points, smooth_path, cum_smooth_dist, total_smooth_dist) -> _Walk:
-    """Each waypoint's fraction of the route's physical length is taken over the raw polyline, so a route that
-    loops or self-crosses doesn't affect it."""
-    arr = np.asarray(smooth_path, dtype=float)
-    raw_seg = np.hypot(
-        np.diff([p[0] for p in points]), np.diff([p[1] for p in points])
-    )
-    raw_cum = np.concatenate([[0.0], np.cumsum(raw_seg)])
-    raw_total = raw_cum[-1] if raw_cum[-1] > 0 else 1.0
-    return _Walk(smooth_path, arr, _PathScale(raw_cum, raw_total, cum_smooth_dist, total_smooth_dist, len(arr)))
-
-
-def _is_numbered_stop(ap: Dict, stop_popup: Optional[Dict]) -> bool:
-    return (
-        ap["index"] != 0 and not ap["data"].get("is_stopby") and not ap.get("is_return")
-        and (not stop_popup or ap["index"] != stop_popup["index"])
-    )
-
-
-
-def _intro_cue_walk_frames(popups: List, audio_cues: Dict, config: Dict, fps: int) -> int:
-    """Frames before the walk sets off when the narration has cues: the intro's length, or the {start} cue."""
-    first = popups[0] if popups else None
-    if first:
-        intro_freeze = _DEFAULT_INTRO_FREEZE_SECONDS
-        if "freeze_seconds" in first:
-            intro_freeze = max(float(first["freeze_seconds"]), tuning.POPUP_MIN_DISPLAY_SECONDS)
-        clean_hold = min(
-            intro_freeze * _INTRO_CLEAN_HOLD_FRACTION_OF_FREEZE,
-            OverviewSettings(config).timing("intro_clean_hold_seconds"),
-        )
-        return intro_frame_count(
-            intro_freeze, clean_hold, max(1, int(tuning.POPUP_FADE_SECONDS * fps)), fps,
-            start_cue_sec=audio_cues.get("start"),
-        )
-    if audio_cues.get("start") is not None:
-        cue_frames = int(round(audio_cues["start"] * fps))
-        cap_frames = int(round(_MAX_INTRO_WALK_START_SECONDS * fps))
-        return max(0, min(cue_frames, cap_frames))
-    return 0
-
-
-def _cue_walk_timing(popups: List, audio_cues: Dict, config: Dict, fps: int, num_frames: int) -> Tuple[int, int]:
-    """(walk_start_frames, num_frames) once the narration's {start}/{n}/{end} cues (seconds of the real audio, see
-    overview_timing.py) are taken in. Nothing is sped up to make the video match the length of the voice."""
-    walk_start_frames = _intro_cue_walk_frames(popups, audio_cues, config, fps)
-    needed = animation_frames(audio_cues, walk_start_frames, fps)
-    if needed and "end" in audio_cues and not any(str(k).isdigit() for k in audio_cues):
-        # No stop cues (a one-line script): the whole walk fits {start}…{end}, as in the course style.
-        num_frames = max(_MIN_OVERVIEW_FRAMES, needed)
-    else:
-        num_frames = max(num_frames, needed)
-    logger.info(
-        "Overview follows its narration cues %s: walk starts at %.1fs and takes %.1fs.",
-        sorted(audio_cues), walk_start_frames / fps, num_frames / fps,
-    )
-    return walk_start_frames, num_frames
-
-
-def _overview_endpoint_labels(out_dir: Path) -> Tuple[str, str]:
-    """The start/end names: the nearest job_config.json's own start_point/end_point labels, else the localized ones."""
-    _vt = video_text.current_labels()
-    start_label, end_label = _vt["overview_start"], _vt["overview_end"]
-    for ancestor_dir in [out_dir] + list(out_dir.parents):
-        potential_path = ancestor_dir / "job_config.json"
-        if potential_path.exists():
-            try:
-                with open(potential_path, "r", encoding="utf-8") as f:
-                    job_data = json.load(f)
-                    start_label = job_data.get("start_point", {}).get("label", start_label)
-                    end_label = job_data.get("end_point", {}).get("label", end_label)
-            except Exception:
-                pass
-            break
-    return start_label, end_label
-
-
-def _clean_labels(labels: List, points: List, start_label, end_label) -> List:
-    cleaned_labels = []
-    for i, lbl in enumerate(labels):
-        if i == 0:
-            cleaned_labels.append(start_label)
-        elif i == len(points) - 1:
-            cleaned_labels.append(end_label)
-        else:
-            cleaned_labels.append(video_text.strip_waypoint_prefixes(lbl) if lbl else None)
-    return cleaned_labels
-
-
-def _route_latlon_samples(smooth_path, extent, w: int, h: int):
-    """[NOTE] Stashed for _render_ending_highlight, which redraws the route on its own close-up tile (another
-    extent): reprojected from this animated path's pixels via THIS render's extent, the only one they mean anything
-    against. None without an extent (the highlight then draws no line)."""
-    if extent is None:
-        return None
-    return [
-        RouteGeometryProcessor.pixel_to_latlon(p[0], p[1], extent, w, h)
-        for p in smooth_path[:: max(1, len(smooth_path) // _ROUTE_LATLON_SAMPLE_STRIDE)]
-    ]
-
-
-def _build_active_popups(points: List, popups: List, cleaned_labels: List) -> List[Dict]:
-    return [
-        {
-            "x": points[i][0],
-            "y": points[i][1],
-            "data": popups[i],
-            "label": cleaned_labels[i],
-            "index": i,
-        }
-        for i in range(len(points))
-        if popups and popups[i] is not None
-    ]
-
-
-def _reproject_popups(active_popups: List[Dict], extent, w: int, h: int) -> None:
-    """[NOTE] points[i] is the nearest point on the RECORDED TRACK, which is visibly off for a stop-by seen from a
-    distance and measurably off even for a visited waypoint (sparse or road-snapped track). Each waypoint's own
-    lat/lng (render_step.py's route_popups) is reprojected onto this same background so it sits where it really is."""
-    for ap in active_popups:
-        lat, lng = ap["data"].get("lat"), ap["data"].get("lng")
-        if lat is None or lng is None:
-            continue
-        px, py = RouteGeometryProcessor.project_latlon_to_pixel(lat, lng, extent, w, h)
-        ap["x"], ap["y"] = px, py
-
-
-def _number_popups(active_popups: List[Dict], points: List) -> None:
-    """1-based visit order for each pin; the start (index 0) and stop-bys take no number (they show "S" / "+1"), and
-    a return stop shows the number of the stop it comes back to — only the course overview times it, on that number said again.
-    Matches the map editor's own MapArea.tsx normalIndex."""
-    order = 0
-    popup_places = [ap["data"] for ap in active_popups]
-    for seq, ap in enumerate(active_popups):
-        # The walker passes every stop-by, connected or not (route_inputs.stop_is_numbered is the same rule).
-        if ap["data"].get("is_stopby") or ap["index"] == 0:
-            ap["order"] = order  # not incremented, but never missing for a generic ap["order"] read
-            continue
-        back = returns_to(popup_places, seq) if ap["index"] != len(points) - 1 else None
-        if back is not None:
-            ap["is_return"] = True
-            ap["order"] = active_popups[back]["order"]
-            continue
-        order += 1
-        ap["order"] = order
-
-
-def _apply_job_overrides(active_popups: List[Dict], job_waypoints: List[Dict]) -> None:
-    """[NOTE] job_config's "waypoints" lines up 1:1, in order, with active_popups (both include start and end), so
-    they are zipped by enumerate() position — NOT by popup["index"], which is a position in the animated path."""
-    for i, popup in enumerate(active_popups):
-        if i >= len(job_waypoints):
-            continue
-        jw = job_waypoints[i]
-        if "image_display" in jw and popup["data"].get("image_display", "box") == "box":
-            popup["data"]["image_display"] = jw["image_display"]
-        if "popup_video" in jw and not popup["data"].get("popup_video"):
-            popup["data"]["popup_video"] = jw["popup_video"]
-        # Waypoints flow through by default; "freeze_frame": true opts one back into the held-frame arrival pause.
-        if "freeze_frame" in jw:
-            popup["data"]["freeze_frame"] = bool(jw["freeze_frame"])
 
 
 def _route_obstacle_array(route_avoid_points: List) -> np.ndarray:
@@ -452,232 +69,15 @@ def _route_obstacle_array(route_avoid_points: List) -> np.ndarray:
     return arr
 
 
-def _set_cue_waits(active_popups: List[Dict], stop_popup: Optional[Dict], audio_cues: Dict, config: Dict, fps: int) -> None:
-    # A cue at the start of a sentence: the walker waits at that stop a moment (popup fading in) to stay in step.
-    wait_tags = OverviewSettings(config).cue_wait_tags
-    wait_frames = int(fps * OverviewSettings(config).timing("cue_wait_seconds"))
-    for ap in active_popups:
-        numbered = _is_numbered_stop(ap, stop_popup)
-        cue_wait = (
-            wait_frames if audio_cues and numbered and str(ap.get("order")) in wait_tags
-            and str(ap.get("order")) in audio_cues else 0
-        )
-        # A {go} after the stop's cue: the walker stops for the whole description ({n} to {go}), then heads on.
-        arrive_at = audio_cues.get(str(ap.get("order")))
-        depart_at = audio_cues.get(f"go{ap.get('order')}")
-        if numbered and arrive_at is not None and depart_at is not None and depart_at > arrive_at:
-            cue_wait = int(round((depart_at - arrive_at) * fps))
-        # "Pause at Location" off: the walker walks on while the voice keeps talking.
-        no_pause = not ap["data"].get("pause_at_waypoint", True)
-        if no_pause:
-            cue_wait = 0
-        PlaceTiming.stamp(ap, cue_wait_frames=cue_wait, no_pause=no_pause)
-
-
-def _cap_legs(walk: _Walk, active_popups: List[Dict], cap_frames: int, fps: int) -> _Walk:
-    """No leg between two waypoints (start and end included) animates for longer than cap_frames: a longer one is
-    played faster."""
-    if cap_frames <= 0:
-        return walk
-    n = walk.scale.num_frames
-    marks = [0, n - 1] + [
-        min(n - 1, _estimate_frame(walk.scale, ap["index"]))
-        for ap in active_popups
-        if ap["index"] != 0 and not ap["data"].get("is_stopby")
-    ]
-    capped, capped_cum = cap_segments(walk.arr, walk.scale.cum_smooth_dist, marks, cap_frames)
-    if len(capped) == n:
-        return walk
-    logger.info(
-        "Overview legs capped at %.0fs: walk %.1fs -> %.1fs.",
-        cap_frames / fps, n / fps, len(capped) / fps,
-    )
-    return walk.with_path(capped, capped_cum)
-
-
-def _hold_frames(ap: Dict, fps: int, post_arrival_hold_seconds: float) -> int:
-    """Frames a popup that freezes the map (or a stop-by batch) adds ahead of the stops after it."""
-    group = known(CardState.from_popup(ap).stopby_group) or []
-    if not (ap["data"].get("freeze_frame", False) or group):
-        return known(PlaceTiming.from_popup(ap).cue_wait_frames, 0)  # the wait at a cued stop
-    held = min(len(group), tuning.STOPBY_BATCH_MAX_HELD)
-    return int(fps * (
-        float(post_arrival_hold_seconds)
-        + max(float(ap["data"].get("freeze_seconds", 4.0)), tuning.POPUP_MIN_DISPLAY_SECONDS)
-        + held * tuning.STOPBY_BATCH_SECONDS
-    ))
-
-
-def _start_batch_frames(start_popup: Optional[Dict], fps: int) -> int:
-    """Frames the start popup's stop-by batch holds before the walk."""
-    if not start_popup:
-        return 0
-    return int(
-        fps * min(len(known(CardState.from_popup(start_popup).stopby_group) or []), tuning.STOPBY_BATCH_MAX_HELD)
-        * tuning.STOPBY_BATCH_SECONDS
-    )
-
-
-def _warped_total_frames(
-    walk: _Walk, natural_frames: Dict, target_frames: Dict, audio_cues: Dict, fps: int, cap_frames: int,
-    room: int, lead_frames: int,
-) -> int:
-    """Length of the retimed walk; lead_frames is everything written before it that the {end} cue counts."""
-    # The last leg (after the last stop) is capped too: the walk ends at most one cap after it.
-    total_out = min(room, max(target_frames.values()) + (cap_frames or room) + 1)
-    if audio_cues.get("end") is not None:
-        # The way back ends when the voice gets there (the ending then plays over the closing line).
-        end_in_walk = int(round(audio_cues["end"] * fps)) - lead_frames
-        total_out = max(max(target_frames.values()) + MIN_STOP_GAP_FRAMES, min(room, end_in_walk))
-    # The way back is never cut shorter than its natural pace sped up MAX_WALK_SPEEDUP times (and one leg cap): a
-    # voice that got there early leaves the ending to absorb it, not a walker that jumps home in a few frames.
-    last_n = max(target_frames, key=target_frames.get)
-    natural_back = len(walk.arr) - 1 - natural_frames[last_n]
-    min_back = int(natural_back / MAX_WALK_SPEEDUP)
-    if cap_frames:
-        min_back = min(min_back, cap_frames)
-    return max(total_out, target_frames[last_n] + min_back)
-
-
-def _retime_to_cues(
-    walk: _Walk, active_popups: List[Dict], start_popup: Optional[Dict], stop_popup: Optional[Dict],
-    audio_cues: Dict, walk_start_frames: int, num_frames: int, fps: int, cap_frames: int,
-    post_arrival_hold_seconds: float,
-) -> _Walk:
-    """Retime the walk so each stop is reached when its cue is spoken: the traveler speeds up / slows down between
-    stops (route shape kept)."""
-    natural_frames = {
-        ap["order"]: _estimate_frame(walk.scale, ap["index"])
-        for ap in active_popups
-        if _is_numbered_stop(ap, stop_popup)
-    }
-    hosts = [
-        (_estimate_frame(walk.scale, ap["index"]), _hold_frames(ap, fps, post_arrival_hold_seconds))
-        for ap in active_popups
-        if ap["index"] != 0 and (not stop_popup or ap["index"] != stop_popup["index"])
-        and known(CardState.from_popup(ap).stopby_host) is None
-    ]
-    hold_before = {n: sum(h for f, h in hosts if f < frame) for n, frame in natural_frames.items()}
-    start_batch = _start_batch_frames(start_popup, fps)
-    # The leg cap shortened the natural path, but each cued stop still has its own time (and is itself no more
-    # than one cap after the last): the walk may be stretched back out to the length the cues need.
-    room = max(len(walk.arr), num_frames)
-    target_frames = stop_targets(
-        natural_frames, audio_cues, walk_start_frames + start_batch, fps,
-        room, holds=hold_before, cap_frames=cap_frames or None,
-        min_leg_frames=int(fps * tuning.OVERVIEW_MIN_LEG_SECONDS),
-    )
-    if not target_frames:
-        return walk
-    total_out = _warped_total_frames(
-        walk, natural_frames, target_frames, audio_cues, fps, cap_frames, room,
-        walk_start_frames + start_batch + sum(h for _, h in hosts),
-    )
-    xs, ys = warp_controls(natural_frames, target_frames, total_out, len(walk.arr))
-    smooth_path, cum_smooth_dist = warp_path(walk.arr, walk.scale.cum_smooth_dist, xs, ys, out_len=total_out)
-    logger.info(
-        "Overview stops retimed to cues: %s.",
-        ", ".join(f"#{n} {natural_frames[n] / fps:.1f}s->{t / fps:.1f}s" for n, t in target_frames.items()),
-    )
-    return walk.with_path(smooth_path, cum_smooth_dist)
-
-
-def _expected_frame(arr: np.ndarray, px: float, py: float, search_from: int, search_to: int) -> int:
-    window = arr[search_from:search_to + 1]
-    if len(window) == 0:
-        return search_from
-    dists = np.hypot(window[:, 0] - px, window[:, 1] - py)
-    return search_from + int(np.argmin(dists))
-
-
-def _match_expected_frames(active_popups: List[Dict], walk: _Walk) -> None:
-    """Each waypoint's own true position in the path's time-sequence ("expected_frame"), not just "is the dot
-    pixel-close to this pin now", which a route that loops back near a pin before reaching it would satisfy far too
-    early. _estimate_frame (distance-based, immune to self-crossing) picks the anchor; the nearest-XY search only
-    fine-tunes within a small window around it — an open-ended forward search grabbed a closer-but-wrong later
-    crossing (waypoint 7's card showing while the traveler passed the END pin first). Never before the previous
-    waypoint's own match."""
-    n = walk.scale.num_frames
-    last_matched_frame = 0
-    search_margin = max(
-        _EXPECTED_FRAME_SEARCH_MARGIN_MIN_FRAMES,
-        int(n * _EXPECTED_FRAME_SEARCH_FRACTION),
-    )
-    for ap in active_popups:
-        if ap["index"] == 0:
-            PlaceTiming.stamp(ap, expected_frame=0)
-            continue
-        est = max(last_matched_frame, min(n - 1, _estimate_frame(walk.scale, ap["index"])))
-        window_from = max(last_matched_frame, est - search_margin)
-        window_to = min(n - 1, est + search_margin)
-        ef = _expected_frame(walk.arr, ap["x"], ap["y"], window_from, window_to)
-        PlaceTiming.stamp(ap, expected_frame=ef)
-        last_matched_frame = ef
-
-
-def _set_leg_display_seconds(active_popups: List[Dict], stop_popup: Optional[Dict], fps: int) -> None:
-    """A flow-through popup lasts from its own expected frame to the next waypoint's (not a fixed freeze_seconds
-    regardless of the leg), so "2 to 3" shows popup 2 until 3 is reached."""
-    triggerable = [
-        ap for ap in active_popups
-        if ap["index"] != 0 and (not stop_popup or ap["index"] != stop_popup["index"])
-    ]
-    triggerable.sort(key=lambda ap: PlaceTiming.from_popup(ap).expected_frame)
-    stop_expected_frame = PlaceTiming.from_popup(stop_popup).expected_frame if stop_popup else None
-    min_leg_frames = int(fps * max(_MIN_LEG_DISPLAY_SECONDS, tuning.POPUP_MIN_DISPLAY_SECONDS))
-    # Capped at POPUP_FREEZE_SECONDS_MAX like every other popup duration: the last stop before a long return leg
-    # would otherwise show its card across that whole stretch.
-    max_leg_frames = int(fps * tuning.POPUP_FREEZE_SECONDS_MAX)
-    for i, ap in enumerate(triggerable):
-        this_frame = PlaceTiming.from_popup(ap).expected_frame
-        next_frame = (
-            PlaceTiming.from_popup(triggerable[i + 1]).expected_frame
-            if i + 1 < len(triggerable)
-            else stop_expected_frame
-        )
-        if next_frame is not None:
-            raw_gap = next_frame - this_frame
-            PlaceTiming.stamp(ap, leg_display_seconds=min(max_leg_frames, max(min_leg_frames, raw_gap)) / fps)
-
-
-def _set_cue_frames(active_popups: List[Dict], stop_popup: Optional[Dict], audio_cues: Dict, fps: int) -> None:
-    for ap in active_popups:
-        seconds = audio_cues.get(str(ap.get("order")))
-        numbered = _is_numbered_stop(ap, stop_popup)
-        cue_frame = int(round(seconds * fps)) if numbered and seconds is not None else None
-        depart = audio_cues.get(f"go{ap.get('order')}")
-        depart_frame = (
-            int(round(depart * fps)) if cue_frame is not None and depart is not None
-            and depart > seconds else None
-        )
-        if PlaceTiming.from_popup(ap).no_pause and not known(CardState.from_popup(ap).stopby_group):
-            depart_frame = None  # "Pause at Location" off: no hold until {go}
-        PlaceTiming.stamp(ap, cue_frame=cue_frame, depart_frame=depart_frame)
-
-
-def _standing_cards(start_popup: Optional[Dict], stop_popup: Optional[Dict]) -> List[Dict]:
-    """The intro's cards that stay on screen when the walk starts: the start's and the end's, at their spots."""
-    return [p for p in (start_popup, stop_popup) if p and known(CardSpot.from_popup(p).stay_box)]
-
-
-def _spots_decided(popup: Dict) -> bool:
-    """_ov_layout_stay_cards has been over this popup: it has a card spot, or shows its pin only."""
-    spot = CardSpot.from_popup(popup)
-    return bool(known(spot.stay_box) or spot.no_card)
-
-
-def _intro_freeze_seconds(start_popup: Dict) -> float:
-    if "freeze_seconds" not in start_popup["data"]:
-        return _DEFAULT_INTRO_FREEZE_SECONDS
-    # Floored like every other freeze_seconds read (card_stage.py), which this raw job_config value bypasses.
-    return max(float(start_popup["data"]["freeze_seconds"]), tuning.POPUP_MIN_DISPLAY_SECONDS)
-
-
 class WalkOverview:
     """The overview from setup to its last frame, walk and map styles (SpatialRenderer.walk)."""
 
     def __init__(self, renderer) -> None:
         self.renderer = renderer  # holds the render's state; these are its methods
+
+    @cached_property
+    def intro(self) -> OverviewIntro:
+        return OverviewIntro(self)
 
     @property
     def settings(self) -> OverviewSettings:
@@ -848,129 +248,6 @@ class WalkOverview:
         )
         return route_avoid_points, route_obstacle_arr, recap_obstacle_arr
 
-    def _ov_make_intro_cards(
-        self, start_popup: Dict, stop_popup: Optional[Dict], w: int, h: int, route_obstacle_arr: np.ndarray
-    ) -> List[Dict]:
-        """The start (and, with a photo, the stop) preview cards, laid out beside their own pins and moved above
-        them where there is room."""
-        if _spots_decided(start_popup):  # the cards stand where they stay, at the video's one size
-            return [self.renderer.layout.walk_card_hud(p, 0, 0, None, None) for p in _standing_cards(start_popup, stop_popup)]
-        intro_card_scale = self.settings.intro_card_scale
-        footprint_w, footprint_h = self.renderer.graphics.cards.beside_card_footprint(intro_card_scale)
-
-        def _make_intro_card(popup: Dict) -> Dict:
-            card = popup.copy()
-            card["data"] = popup["data"].copy()
-            CardSpot.stamp(card, card_scale=intro_card_scale)
-            # card_scale alone grew the caption with the photo; scaled back down independently.
-            CardStyle.stamp(card, label_font_scale=self.settings.intro_label_font_scale)
-            return card
-
-        temp_sp = _make_intro_card(start_popup)
-        # A loop route's "E" is the same place as "S": a second preview would only duplicate the start's photo.
-        temp_ep = (
-            _make_intro_card(stop_popup)
-            if stop_popup
-            and stop_popup["data"].get("popup_image")
-            and not self.renderer._is_loop_route
-            else None
-        )
-        intro_cards = [temp_sp] + ([temp_ep] if temp_ep else [])
-        # Laid out together so they can't overlap, with a wide search radius (the default ~260px settled on spots
-        # overlapping another pin: there is no "stay near the traveler" need on this one-off intro).
-        self.renderer.layout._layout_recap_popups(
-            [{"popup": c, "frames_left": 1} for c in intro_cards], w, h,
-            card_w=footprint_w, card_h=footprint_h,
-            route_obstacles=route_obstacle_arr)
-        self.renderer.layout._place_cards_above_pins(intro_cards, w, h, footprint_w, footprint_h)
-        for c in intro_cards:
-            CardState.stamp(c, hud_corner=None)
-            LeaderStyle.stamp(c, draw_leader_line=True)
-        return intro_cards
-
-    def _ov_draw_intro_cards(self, base: np.ndarray, alpha: float, intro: _IntroCards) -> np.ndarray:
-        """Line, then pin, then card (as waypoints.py's leg intro), so each leader line sits BEHIND every pin."""
-        out = base
-        for c in intro.cards:
-            out = self.renderer.graphics.cards.render_popup_box(out, c, alpha=alpha, line_only=True)
-        for wp in intro.active_popups:
-            self.renderer.pins.draw(out, wp, intro.n_points)
-        for c in intro.cards:
-            out = self.renderer.graphics.cards.render_popup_box(out, c, alpha=alpha, skip_line=True)
-        return out
-
-    def _ov_write_slide_frame(
-        self, video, base: np.ndarray, alpha: float, frames_left: int, bounce_frames: int, intro: _IntroCards
-    ) -> None:
-        """One frame of the intro cards sliding (_popup_slide_offset_y, as every other card) while they fade."""
-        slide = self.renderer.stage._popup_slide_offset_y(
-            {"total_frames": bounce_frames, "frames_left": frames_left, "fade_frames": bounce_frames}
-        )
-        for c, box in zip(intro.cards, intro.base_boxes):
-            if box and not known(CardSpot.from_popup(c).stay_box):  # a card with a fixed spot only fades
-                CardSpot.stamp(c, beside_box=(box[0], int(box[1] + slide)))
-        video.write(self.renderer.walk_animation._apply_hud(self._ov_draw_intro_cards(base, alpha, intro)))
-
-    def _ov_play_intro(
-        self, video, intro_frame: np.ndarray, active_popups: List[Dict], start_popup: Dict,
-        stop_popup: Optional[Dict], n_points: int, route_obstacle_arr: np.ndarray, w: int, h: int, fps: int,
-        preview_recap_only: bool,
-    ) -> np.ndarray:
-        """The intro beats: the map and every pin alone, then the start/stop cards. Returns the frame the walk picks
-        up from: with cards that stay, the cards faded in at their spots; otherwise they slide in, hold and slide
-        out onto the clean map. The intro always shows plain pip cards: "fullscreen" is only honored by the
-        end-of-video zoom (_render_ending_highlight)."""
-        intro_freeze_sec = _intro_freeze_seconds(start_popup)
-        intro_cards = self._ov_make_intro_cards(start_popup, stop_popup, w, h, route_obstacle_arr)
-        start_popup["data"]["triggered"] = True
-        # Pin drawing keys off "arrived" (set the instant a waypoint is reached), not "triggered" (which for other
-        # waypoints only flips after the popup clears the min-trigger-gap cooldown): the start is reached from
-        # frame one. stop_popup is left untouched: temp_ep is only a preview COPY.
-        start_popup["data"]["arrived"] = True
-        # Every marker up front, so the whole route's stops are visible before the animation begins.
-        for wp in active_popups:
-            self.renderer.pins.draw(intro_frame, wp, n_points)
-        clean_frame = intro_frame
-        # Clean beat first, so the video opens on the route itself rather than cutting straight to a photo.
-        clean_hold_sec = min(
-            intro_freeze_sec * _INTRO_CLEAN_HOLD_FRACTION_OF_FREEZE,
-            self.settings.timing("intro_clean_hold_seconds"),
-        )
-        if not preview_recap_only:
-            for _ in range(int(clean_hold_sec * fps)):
-                video.write(self.renderer.walk_animation._apply_hud(clean_frame))
-
-        intro = _IntroCards(intro_cards, [known(CardSpot.from_popup(c).beside_box) for c in intro_cards],
-                            active_popups, n_points)
-        bounce_frames = max(1, int(tuning.POPUP_FADE_SECONDS * fps))
-        for i in range(bounce_frames):
-            # Straight 0->1 ramp: this entrance never fades back out, and finishes with the slide at the last frame.
-            self._ov_write_slide_frame(
-                video, intro_frame, min(1.0, (i + 1) / bounce_frames), bounce_frames - i, bounce_frames, intro
-            )
-        for c, box in zip(intro.cards, intro.base_boxes):
-            if box:
-                CardSpot.stamp(c, beside_box=box)
-        intro_frame = self._ov_draw_intro_cards(intro_frame, 1.0, intro)
-        remaining_frames = intro_card_hold_frames(
-            intro_freeze_sec, clean_hold_sec, bounce_frames, fps,
-            start_cue_sec=self.settings.cue_seconds.get("start"),
-        )
-        for _ in range(remaining_frames):
-            video.write(self.renderer.walk_animation._apply_hud(intro_frame))
-        if self.renderer.layout._cards_stay() and _spots_decided(start_popup):
-            self.renderer.last_frame = intro_frame
-            return intro_frame
-        # Mirror of the entrance, so the cards don't cut straight to "traveler moving".
-        if not preview_recap_only:
-            for i in range(bounce_frames):
-                self._ov_write_slide_frame(
-                    video, clean_frame, max(0.0, 1.0 - (i + 1) / bounce_frames), i + 1, bounce_frames, intro
-                )
-        # No zoom at the very start: the only zoom-toward-the-start beat is the one at the END (_render_ending_highlight).
-        self.renderer.last_frame = clean_frame
-        return clean_frame
-
     def _ov_reserved_boxes(self, summary: Optional[Dict], w: int, h: int):
         """(summary_card, reserved_boxes): built up front so the cards laid out later keep off the summary card's
         bottom-right corner and the fixed spot of the "passing a stop-by" / "closed place" notice."""
@@ -1071,7 +348,7 @@ class WalkOverview:
                     CardStyle.stamp(copy, name_w=self.renderer.graphics.cards.named_card_width(copy["label"], h))
         carded = {id(ap) for ap in places}  # every other pin, a numbered stop with no photo among them
         bare = [Place.from_popup(ap).pin for ap in active_popups if id(ap) not in carded]
-        for copy in self.renderer.layout._layout_ring_cards(copies, w, h, reserved_boxes=reserved_boxes,
+        for copy in self.renderer.layout.ring._layout_ring_cards(copies, w, h, reserved_boxes=reserved_boxes,
                                             route_obstacles=route_obstacle_arr, others=bare, route_line=line,
                                             max_scale=tuning.OVERVIEW_NAMED_CARD_MAX_SCALE
                                             if self.renderer.graphics.cards.name_inside else None):
@@ -1438,7 +715,7 @@ class WalkOverview:
         self.renderer._rail_marks = None  # no progress rail: its labels were too small to read on a phone
 
         if start_popup:
-            waiting_frame = self._ov_play_intro(
+            waiting_frame = self.intro._ov_play_intro(
                 video, intro_frame, active_popups, start_popup, stop_popup, len(job.points), route_obstacle_arr,
                 w, h, fps, job.preview_recap_only,
             )

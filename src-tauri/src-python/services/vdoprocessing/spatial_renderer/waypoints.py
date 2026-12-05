@@ -1,9 +1,7 @@
 """The per-residential-leg (waypoint chunk) video render entry point."""
 
 import math
-from dataclasses import dataclass
-from pathlib import Path
-from typing import Any, Dict, List, NamedTuple, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 import cv2
 import numpy as np
@@ -12,50 +10,21 @@ from services.vdoprocessing.overview_settings import OverviewSettings
 from services.logger.progress import tracker
 from services.mapfetcher.mapfetcher import MapFetcher
 from services.mapfetcher.mapgeometry import RouteGeometryProcessor
-from services.vdoprocessing.route_inputs import returns_to
 from services.vdoprocessing.vdoexporter import VideoExporter
 from services import tuning, video_text
 from services.vdoprocessing.overview_model import CardState, LeaderStyle
+from services.vdoprocessing.spatial_renderer.leg_parts import (_EndpointResolver, _IntroCard, _LABEL_Y_OFFSETS, _LegPlayback, _LegScene, _LegTiming, _marker_display_px, _output_is_valid, _place_landmark_label)
+from functools import cached_property
+from services.vdoprocessing.spatial_renderer.leg_intro import LegIntro
 
 _VIDEO_EXTENSIONS = (".mp4", ".webm", ".avi", ".mov", ".mkv")
-
-# ~30 m in degrees: a real GPS/routing match lands far closer; farther means "no match", not a wrong one.
-_LOCATION_MATCH_MAX_DEGREES = 0.0003
 
 # Faint full-route line under the traveled path (addWeighted: OpenCV can't draw a translucent polyline).
 _GUIDELINE_ALPHA = 0.45
 _GUIDELINE_KEEP = 0.55
 
-# Route obstacle points handed to the popup layout are subsampled above this count.
-_ROUTE_OBSTACLE_MAX_POINTS = 400
-
-# Landmark label placement (pixels): frame margin, padding between boxes, inset of the box inside its sprite,
-# and the candidate vertical nudges tried from the pin outward.
-_LABEL_FRAME_MARGIN_PX = 20
-_LABEL_BOX_PAD_PX = 3
-_LABEL_SPRITE_INSET_PX = 4
-_LABEL_PREFER_LEFT_MARGIN_PX = 260
-_LABEL_FAR_SIDE_PENALTY = 50.0
-_LABEL_NUDGE_WEIGHT = 10.0
-_LABEL_Y_OFFSETS = [0]
 for _dy_step in range(4, 64, 4):
     _LABEL_Y_OFFSETS.extend([-_dy_step, _dy_step])
-
-
-def _output_is_valid(path, min_bytes: int = 1024) -> bool:
-    """Checkpoint helper — see spatial_renderer/overview.py's identical
-    copy for why this is duplicated instead of imported from
-    videopipeline/helpers.py (circular import)."""
-    try:
-        p = Path(path)
-        return p.is_file() and p.stat().st_size >= min_bytes
-    except OSError:
-        return False
-
-
-def _is_stopby_entry(jw: Dict) -> bool:
-    """job_config.json spells it "isStopBy" (as saved by the frontend); "is_stopby" only exists on normalized dicts."""
-    return bool(jw.get("isStopBy", False) or jw.get("skipAssetGeneration"))
 
 
 def _clean_leg_label(raw: Optional[str]) -> str:
@@ -69,70 +38,6 @@ def _edge(seq, index: int):
     return seq[index] if seq is not None and len(seq) else None
 
 
-class _EndpointResolver:
-    """Finds a leg endpoint's real position in the WHOLE route and its visit order.
-
-    [NOTE] job_config's "waypoints" holds only the intermediate stops (the true start/end live in
-    "start_point"/"end_point"), so positions are stored as `pos + 1` to line up with
-    pins.label_and_color's index==0 ("S") / index==total-1 ("E") checks. Label text alone is not reliable
-    (one place name can repeat along a route), hence id, then nearest coordinate, then fuzzy label.
-    """
-
-    def __init__(self, job_waypoints: List[Dict], job_config: Dict):
-        self.job_waypoints = job_waypoints
-        self.by_id: Dict[str, Tuple[int, int, bool]] = {}
-        # (lat, lng, index, order, is_stopby) for every waypoint plus the true start/end.
-        self.candidates: List[Tuple[float, float, int, Optional[int], bool]] = []
-        # {position: the number its pin shows}, the overview's own numbering: a stop-by keeps the running
-        # count (it shows a dot), a return stop repeats the number of the stop it comes back to.
-        self.numbers: Dict[int, int] = {}
-        start_pt = job_config.get("start_point") or {}
-        end_pt = job_config.get("end_point") or {}
-        if start_pt.get("lat") is not None:
-            self.candidates.append((start_pt["lat"], start_pt.get("lng", start_pt.get("lon")), 0, None, False))
-        self._add_waypoints()
-        self.total_route_points = len(job_waypoints) + 2
-        if end_pt.get("lat") is not None:
-            self.candidates.append((
-                end_pt["lat"], end_pt.get("lng", end_pt.get("lon")),
-                self.total_route_points - 1, None, False,
-            ))
-
-    def _add_waypoints(self) -> None:
-        order = 0
-        for pos, jw in enumerate(self.job_waypoints):
-            is_stopby = _is_stopby_entry(jw)
-            back = returns_to(self.job_waypoints, pos)
-            if not is_stopby and back is None:
-                order += 1
-            self.numbers[pos] = order if back is None else self.numbers[back]
-            wp_id = jw.get("id")
-            if wp_id:
-                self.by_id[wp_id] = (pos + 1, self.numbers[pos], is_stopby)
-            lat, lng = jw.get("lat"), jw.get("lng", jw.get("lon"))
-            if lat is not None and lng is not None:
-                self.candidates.append((lat, lng, pos + 1, self.numbers[pos], is_stopby))
-
-    def resolve(
-        self, waypoint_id: Optional[str], label: str,
-        lat: Optional[float] = None, lng: Optional[float] = None,
-    ):
-        """(index, order, is_stopby) by exact id, else nearest coordinate, else fuzzy label; None if unresolved."""
-        if waypoint_id and waypoint_id in self.by_id:
-            return self.by_id[waypoint_id]
-        if lat is not None and lng is not None and self.candidates:
-            best = min(self.candidates, key=lambda c: (c[0] - lat) ** 2 + (c[1] - lng) ** 2)
-            if math.hypot(best[0] - lat, best[1] - lng) <= _LOCATION_MATCH_MAX_DEGREES:
-                return best[2], best[3], best[4]
-        if not label:
-            return None
-        for pos, jw in enumerate(self.job_waypoints):
-            jw_lbl = str(jw.get("label", ""))
-            if jw_lbl and (jw_lbl in label or label in jw_lbl):
-                return pos + 1, self.numbers[pos], _is_stopby_entry(jw)
-        return None
-
-
 def _leg_pin(x, y, label, data, match) -> Dict:
     """A leg endpoint as a pin dict. A resolved match carries the waypoint's position in the WHOLE route so
     S/E/stop-by/number precedence reflects the trip, not this leg; unresolved falls back to a number-less pin."""
@@ -143,18 +48,6 @@ def _leg_pin(x, y, label, data, match) -> Dict:
     }
 
 
-def _marker_display_px(marker_data: Dict, extent, w: int, h: int) -> Tuple[float, float]:
-    """Where a merged stop-by's pin is drawn.
-
-    [NOTE] The nearest recorded-track pixel ("px") is wrong for a place only seen from a distance (an offshore
-    island, a viewpoint), so a marker with its own lat/lng is reprojected (same fix as overview.py's stop-bys).
-    """
-    lat, lng = marker_data.get("lat"), marker_data.get("lng")
-    if lat is None or lng is None or extent is None:
-        return marker_data["px"][0], marker_data["px"][1]
-    return RouteGeometryProcessor.project_latlon_to_pixel(lat, lng, extent, w, h)
-
-
 def _paused_frames(pauses: List[Dict], total_frames: int, fps: int) -> List[bool]:
     return [
         (any(p["start"] <= (f / fps) <= p["end"] for p in pauses) if pauses else False)
@@ -162,115 +55,15 @@ def _paused_frames(pauses: List[Dict], total_frames: int, fps: int) -> List[bool
     ]
 
 
-def _overlap_with(box: Tuple[float, float, float, float], placed: List[Tuple[float, float, float, float]]):
-    """(overlaps any placed box, total overlapped area)."""
-    overlap = False
-    overlap_area = 0.0
-    for ob in placed:
-        ix0 = max(box[0], ob[0])
-        iy0 = max(box[1], ob[1])
-        ix1 = min(box[2], ob[2])
-        iy1 = min(box[3], ob[3])
-        if ix0 < ix1 and iy0 < iy1:
-            overlap = True
-            overlap_area += (ix1 - ix0) * (iy1 - iy0)
-    return overlap, overlap_area
-
-
-def _place_landmark_label(item: Dict, sprites: Dict, placed: List, w: int, h: int, pin_gap: int):
-    """Closest non-overlapping spot beside the pin: left/right side, minimal vertical nudges, so a label never
-    drifts far from its pin. Falls back to the least-overlapping candidate when none is free."""
-    base_x, base_y = item["pin_x"], item["pin_y"]
-    best_placement = None
-    min_overlap_area = float("inf")
-    sides = ["left", "right"] if base_x > (w - _LABEL_PREFER_LEFT_MARGIN_PX) else ["right", "left"]
-    margin = _LABEL_FRAME_MARGIN_PX
-    for side in sides:
-        sprite, anchor = sprites[side]
-        sh, sw = sprite.shape[:2]
-        if side == "left":
-            bx1, bx2 = pin_gap, sw - pin_gap * 2
-        else:
-            bx1, bx2 = pin_gap * 2, sw - pin_gap
-        by1, by2 = _LABEL_SPRITE_INSET_PX, sh - _LABEL_SPRITE_INSET_PX
-        for dy in _LABEL_Y_OFFSETS:
-            curr_y = base_y + dy
-            rx0 = base_x - anchor[0] + bx1
-            rx1 = base_x - anchor[0] + bx2
-            ry0 = curr_y - anchor[1] + by1
-            ry1 = curr_y - anchor[1] + by2
-            if rx0 < margin or rx1 > (w - margin) or ry0 < margin or ry1 > (h - margin):
-                continue
-            pad = _LABEL_BOX_PAD_PX
-            overlap, overlap_area = _overlap_with((rx0 - pad, ry0 - pad, rx1 + pad, ry1 + pad), placed)
-            candidate = (side, base_x, curr_y, (rx0, ry0, rx1, ry1))
-            if not overlap:
-                return candidate
-            dist_penalty = abs(dy) * _LABEL_NUDGE_WEIGHT + (_LABEL_FAR_SIDE_PENALTY if side != sides[0] else 0.0)
-            total_score = overlap_area + dist_penalty
-            if total_score < min_overlap_area:
-                min_overlap_area = total_score
-                best_placement = candidate
-    return best_placement
-
-
-class _LegTiming(NamedTuple):
-    total_frames: int
-    travel_duration: float
-    real_duration: float
-    pauses: List[Dict]
-    paused_per_frame: List[bool]
-    total_pause_seconds: float
-
-
-class _IntroCard(NamedTuple):
-    """The leg's summary card shown up front; its hold/exit are composited on the first real animation frames."""
-
-    card: Optional[np.ndarray] = None
-    hold_frames: int = 0
-    exit_frames: int = 0
-    slide_distance: float = 0.0
-
-
-@dataclass
-class _LegScene:
-    """Everything about one leg that stays fixed while its frames play."""
-
-    res_data: Dict
-    res_points: List
-    res_smooth_path: Any
-    res_mode: str
-    w: int
-    h: int
-    mid_marker_pins: List[Dict]
-    landmark_items: List[Dict]
-    landmark_sprites: Dict
-    label_positions: Dict[Any, Tuple[str, int, int]]
-    start_wp: Dict
-    end_wp: Dict
-    start_pin: Tuple[Any, Any]
-    end_pin: Tuple[Any, Any]
-    total_wp: int
-
-
-@dataclass
-class _LegPlayback:
-    """Per-leg output and timing settings the frame loop needs."""
-
-    video: VideoExporter
-    fps: int
-    fade_sec: float
-    clip_hold_sec: float
-    show_summary: bool
-    real_duration: float
-    arrival_hold_seconds: float
-
-
 class LegMapRenderer:
     """The 2D map clip of each leg (SpatialRenderer.legs)."""
 
     def __init__(self, renderer) -> None:
         self.renderer = renderer  # holds the render's state; these are its methods
+
+    @cached_property
+    def intro(self) -> LegIntro:
+        return LegIntro(self)
 
     @property
     def settings(self) -> OverviewSettings:
@@ -385,38 +178,6 @@ class LegMapRenderer:
                     )
                 )
 
-    def _play_leg_wide_intro(
-        self, video: VideoExporter, res_data: Dict, current_bg: np.ndarray, fps: int
-    ) -> None:
-        """Holds this leg's wide establishing shot, then crossfades (scale-
-        free — both tiles already share the same canvas size) into the
-        close/tight tile the rest of this leg's clip will animate on top
-        of. A no-op when this res_data has no wide tile (only a leg's
-        first chunk ever does — see mapfetcher.py's is_first_chunk_of_leg)
-        or the wide tile can't be read/doesn't match current_bg's size."""
-        wide_path = res_data.get("wide_img_path")
-        if not wide_path:
-            return
-        wide_bg = self.renderer.graphics.read_image_safe(str(wide_path))
-        if wide_bg is None:
-            return
-        if wide_bg.shape[:2] != current_bg.shape[:2]:
-            # Both tiles are fetched at the same output_size, but
-            # current_bg may have been snapped to even dimensions after
-            # the wide tile was already saved — resize rather than skip
-            # the whole intro over a 1px mismatch.
-            wide_bg = cv2.resize(wide_bg, (current_bg.shape[1], current_bg.shape[0]))
-
-        hold_frames = max(1, int(tuning.RESIDENTIAL_WIDE_HOLD_SECONDS * fps))
-        zoom_frames = max(1, int(tuning.RESIDENTIAL_WIDE_ZOOM_SECONDS * fps))
-        for _ in range(hold_frames):
-            video.write(wide_bg)
-        for frame_i in range(zoom_frames):
-            t = self._ease_in_out(frame_i / max(1, zoom_frames - 1))
-            blended = cv2.addWeighted(wide_bg, 1.0 - t, current_bg, t, 0.0)
-            video.write(blended)
-        self.renderer.last_frame = current_bg
-
     def render_waypoints(self, res_sequence: List[Dict], fps: int) -> List[str]:
         """Renders one clip per residential leg; returns the clip paths (a leg whose background can't be read is skipped)."""
         output_paths = []
@@ -458,7 +219,7 @@ class LegMapRenderer:
         video = VideoExporter(chunk_output_path, w, h, fps)
         # Off by default (settings.show_leg_wide_intro): the clip opens straight on the waypoint-level map.
         if self.settings.leg_wide_intro:
-            self._play_leg_wide_intro(video, res_data, current_bg, fps)
+            self.intro._play_leg_wide_intro(video, res_data, current_bg, fps)
 
         scene = self._build_leg_scene(
             res_data, res_points, res_popups, res_labels, res_smooth_path, leg_to_label, res_mode, w, h, resolver,
@@ -469,10 +230,10 @@ class LegMapRenderer:
         route_preview_frame = self._route_preview_frame(scene, current_bg)
         waypoint_intro_freeze = self.settings.leg_intro_freeze
         if waypoint_intro_freeze > 0 and len(res_points) >= 2:
-            route_preview_frame = self._play_intro_popups(pb, scene, route_preview_frame, waypoint_intro_freeze)
+            route_preview_frame = self.intro._play_intro_popups(pb, scene, route_preview_frame, waypoint_intro_freeze)
         intro_card = _IntroCard()
         if show_segment_summary:
-            intro_card = self._play_intro_summary(pb, scene, route_preview_frame, timing)
+            intro_card = self.intro._play_intro_summary(pb, scene, route_preview_frame, timing)
 
         ended_at_destination, summary_shown_inline = self._animate_leg(
             pb, scene, cap, current_bg, timing, intro_card, active_res_popups,
@@ -761,96 +522,6 @@ class LegMapRenderer:
         self._blit_landmarks(frame, scene)
         return frame
 
-    def _intro_popup_cards(self, scene: _LegScene) -> List[Dict]:
-        cards = []
-        for wp, wp_color in ((scene.start_wp, scene.start_pin[1]), (scene.end_wp, scene.end_pin[1])):
-            if wp["data"].get("popup_image"):
-                card = dict(wp)
-                CardState.stamp(card, hud_corner=None)
-                LeaderStyle.stamp(card, draw_leader_line=True)
-                # Card border matches this waypoint's own pin color (S=green, E=red, stop-by=brown, etc).
-                LeaderStyle.stamp(card, border_color=wp_color or self.renderer.graphics.marker_color)
-                cards.append(card)
-        return cards
-
-    def _layout_intro_cards(self, scene: _LegScene, popup_cards: List[Dict]) -> None:
-        """Places the cards with the overview's collision-avoiding search so they stay off the route and the pins."""
-        route_obstacle_arr = None
-        if len(scene.res_smooth_path) > 1:
-            route_obstacle_arr = np.asarray(scene.res_smooth_path, dtype=float)
-            if len(route_obstacle_arr) > _ROUTE_OBSTACLE_MAX_POINTS:
-                step = max(1, len(route_obstacle_arr) // _ROUTE_OBSTACLE_MAX_POINTS)
-                route_obstacle_arr = route_obstacle_arr[::step]
-        # A card just above a waypoint would sit on the pin (drawn upward from its anchor), so pins count too.
-        pin_obstacles = self.renderer.pins.obstacle_points([*scene.mid_marker_pins, scene.start_wp, scene.end_wp])
-        if len(pin_obstacles):
-            route_obstacle_arr = (
-                pin_obstacles if route_obstacle_arr is None else np.vstack([route_obstacle_arr, pin_obstacles])
-            )
-        footprint_w, footprint_h = self.renderer.graphics.cards.beside_card_footprint()
-        self.renderer.layout._layout_beside_popups(
-            [{"popup": c, "frames_left": 1} for c in popup_cards], scene.w, scene.h,
-            card_w=footprint_w, card_h=footprint_h,
-            route_obstacles=route_obstacle_arr,
-            max_radius=float(max(scene.w, scene.h)),
-        )
-
-    def _play_intro_popups(
-        self, pb: _LegPlayback, scene: _LegScene, route_preview_frame: np.ndarray, freeze: float,
-    ) -> np.ndarray:
-        """Holds the departure and arrival pins (each with a leader-lined photo card) on the still map before the
-        route animates; returns the frame as the new preview base."""
-        intro_frame = route_preview_frame.copy()
-        popup_cards = self._intro_popup_cards(scene)
-        if popup_cards:
-            self._layout_intro_cards(scene, popup_cards)
-        # Line, then pin, then card, so each leader line sits behind both its pin and its card.
-        for popup_card in popup_cards:
-            intro_frame = self.renderer.graphics.cards.render_popup_box(intro_frame, popup_card, line_only=True)
-        self.renderer.pins.draw(intro_frame, scene.start_wp, scene.total_wp)
-        self.renderer.pins.draw(intro_frame, scene.end_wp, scene.total_wp)
-        for popup_card in popup_cards:
-            intro_frame = self.renderer.graphics.cards.render_popup_box(intro_frame, popup_card, skip_line=True)
-        for _ in range(int(freeze * pb.fps)):
-            pb.video.write(intro_frame)
-        self.renderer.last_frame = intro_frame
-        return intro_frame
-
-    def _play_intro_summary(
-        self, pb: _LegPlayback, scene: _LegScene, route_preview_frame: np.ndarray, timing: _LegTiming,
-    ) -> _IntroCard:
-        """Slides this leg's summary card up before the traveler moves, so the viewer knows where it is headed.
-
-        [NOTE] Only the entrance plays here; hold and exit are composited onto the real animation's first
-        frames (_composite_intro_card). The hold covers the whole animation, so the exit frames are reserved
-        but never reached: the arrival cuts to its own fresh summary.
-        """
-        card = self._leg_summary_card(scene.res_data, pb.real_duration, scene.res_mode)
-        self._play_leg_summary_card(
-            pb.video, route_preview_frame, card, pb.fps, pb.fade_sec, pb.clip_hold_sec,
-            margin=self._LEG_CARD_MARGIN_PX, margin_y=self._LEG_CARD_MARGIN_BOTTOM_PX, play_exit=False, play_hold=False,
-        )
-        self.renderer.last_frame = route_preview_frame
-        return _IntroCard(
-            card, timing.total_frames, max(1, int(pb.fade_sec * pb.fps)),
-            card.shape[0] + self._CARD_SLIDE_MARGIN_PX,
-        )
-
-    def _composite_intro_card(self, frame: np.ndarray, current_frame: int, ic: _IntroCard) -> np.ndarray:
-        """Intro card hold, then exit, over the real animation frames."""
-        if ic.card is None or current_frame >= ic.hold_frames + ic.exit_frames:
-            return frame
-        if current_frame < ic.hold_frames:
-            alpha, slide = 1.0, 0.0
-        else:
-            t = (current_frame - ic.hold_frames + 1) / ic.exit_frames
-            eased = 1 - (1 - t) ** 3
-            alpha, slide = 1.0 - t, ic.slide_distance * eased
-        return self.renderer.graphics.summary.composite_card_on_frame(
-            frame, ic.card, alpha=alpha, margin=self._LEG_CARD_MARGIN_PX, margin_y=self._LEG_CARD_MARGIN_BOTTOM_PX,
-            slide_offset_y=slide,
-        )
-
     def _within_trigger_radius(self, px, py, prev_cx, prev_cy, cx, cy) -> bool:
         """Has the traveler's path segment come within the pin's trigger radius (stop-by pass-by and popup arrival)."""
         return (
@@ -1041,7 +712,7 @@ class LegMapRenderer:
                 summary_shown_inline = True
 
             if not ended_at_destination:
-                frame = self._composite_intro_card(frame, current_frame, intro_card)
+                frame = self.intro._composite_intro_card(frame, current_frame, intro_card)
                 pb.video.write(frame)
                 self.renderer.last_frame = frame
             prev_cx, prev_cy = cx, cy

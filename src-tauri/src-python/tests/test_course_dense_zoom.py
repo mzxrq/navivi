@@ -9,8 +9,8 @@ import pytest
 from services import tuning
 from services.mapfetcher.graphicengine import GraphicsEngine
 from services.vdoprocessing.storyboard import of
-from services.vdoprocessing.spatial_renderer.course import (
-    CourseOverview, _drawn_path, _Trace, dense_zooms, zoom_view)
+from services.vdoprocessing.spatial_renderer.course import (CourseOverview, _drawn_path)
+from services.vdoprocessing.spatial_renderer.course_timing import (_Trace, dense_zooms, zoom_view)
 from services.vdoprocessing.spatial_renderer.cluster_zoom import ClusterZoom, gl_view_state, pin_head_box as _pin_head_box
 from services.vdoprocessing.spatial_renderer.card_layout import CardLayout
 
@@ -95,7 +95,7 @@ def test_the_gl_camera_shows_the_same_crop_the_frame_would():
 
 def test_zoom_lets_go_before_the_trace_head_leaves_the_view():
     import numpy as np
-    from services.vdoprocessing.spatial_renderer.course import release_zooms_before_exit
+    from services.vdoprocessing.spatial_renderer.course_timing import release_zooms_before_exit
 
     path = np.array([[500.0, 500.0], [500.0, 100.0]])  # runs out of the 1.5x view that starts at (400, 300)
     cum = np.array([0.0, 400.0])
@@ -153,7 +153,7 @@ VIEW = (2.0, 480.0, 270.0)  # shows base x 480..1440, y 270..810
 def test_a_zoomed_card_has_its_size_and_a_place_in_the_frame_and_the_whole_map_has_every_card_at_its_spot():
     inside, outside = _card(0, 900, 540, (100, 100)), _card(1, 100, 100, (300, 800))  # the second pin is off view
     course, scene = _course([inside, outside], [(4.0, 9.0, *VIEW)])
-    x, y, sc = course._zoom_card_place(inside, scene, 6.0, VIEW, [], W, H)
+    x, y, sc = course.marks._zoom_card_place(inside, scene, 6.0, VIEW, [], W, H)
     assert sc == 1.4 and 0 <= x <= W - int(210 * sc) and 0 <= y <= H - int(170 * sc)
     drawn = []
     course.graphics.cards.render_popup_box = lambda frame, info, **k: drawn.append((info["index"], info["beside_box"])) or frame
@@ -175,14 +175,14 @@ def _zoomed_draws(t):
     trace = _Trace(np.array([[0.0, 0.0], [10.0, 10.0]]), np.array([0.0, 14.0]), [(0, 0), (10, 10)],
                    ["walking", "walking"], (0, 0, 0), 4, 0)
     timing = SimpleNamespace(route_at=100.0, trace_end=200.0)
-    course._course_zoomed_map(int(t * 30), t, VIEW, np.zeros((H, W, 3), np.uint8), scene,
+    course.marks._course_zoomed_map(int(t * 30), t, VIEW, np.zeros((H, W, 3), np.uint8), scene,
                               course._course_plate_state(scene, t), trace, timing, None, 0, np.array([0.0, 0.0]))
     return course, scene, [d for d in drawn if d[2] > 0]
 
 
 def test_fully_zoomed_only_a_card_whose_pin_is_in_view_shows_by_its_pin():
     course, scene, drawn = _zoomed_draws(6.0)
-    x, y, _ = course._zoom_card_place(scene.cards[0], scene, 6.0, VIEW, [], W, H)
+    x, y, _ = course.marks._zoom_card_place(scene.cards[0], scene, 6.0, VIEW, [], W, H)
     assert {(i, b) for i, b, _ in drawn} == {(0, (x, y))}
 
 
@@ -195,7 +195,7 @@ def test_while_the_camera_starts_in_every_card_fades_out_at_its_own_spot():
 def test_cards_up_together_while_zoomed_cover_no_card_and_no_pin():
     cards = [_card(i, 900 + 40 * i, 540 + 15 * i, (0, 0), course_at=5.0 + 0.3 * i) for i in range(4)]
     course, scene = _course(cards, [(4.0, 9.0, 1.0, 0.0, 0.0)])
-    places = [course._zoom_card_place(c, scene, 6.0, (1.0, 0.0, 0.0), [], W, H) for c in cards]
+    places = [course.marks._zoom_card_place(c, scene, 6.0, (1.0, 0.0, 0.0), [], W, H) for c in cards]
     boxes = _boxes(places)
     for card in cards:
         pin = _pin_head_box(course.graphics, card["x"], card["y"])
@@ -259,7 +259,7 @@ def test_a_zoomed_card_keeps_off_the_route_beside_its_pin():
     card = _card(0, 900, 540, (0, 0))
     course, scene = _course([card], [(4.0, 9.0, 1.0, 0.0, 0.0)])
     course._course_route_px = np.array([[x, 540.0] for x in range(0, 1920, 6)])
-    x, y, sc = course._zoom_card_place(card, scene, 6.0, (1.0, 0.0, 0.0), [], W, H)
+    x, y, sc = course.marks._zoom_card_place(card, scene, 6.0, (1.0, 0.0, 0.0), [], W, H)
     cw, ch = course.graphics.cards.beside_card_footprint(sc)
     assert not (y <= 540 <= y + ch)  # off the line
     assert math.hypot(max(x - 900, 0, 900 - x - cw), max(y - 540, 0, 540 - y - ch)) <= 120  # and by its pin

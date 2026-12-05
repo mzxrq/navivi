@@ -4,7 +4,8 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from services.vdoprocessing.spatial_renderer.course import _course_timing, CourseOverview
+from services.vdoprocessing.spatial_renderer.course import CourseOverview
+from services.vdoprocessing.spatial_renderer.course_timing import _course_timing
 from services.vdoprocessing.storyboard import of
 
 FPS = 30
@@ -56,7 +57,7 @@ def test_the_sub_course_takes_the_place_of_course_frames(sub_at):
     course._course_zooms = []
     course._course_plate_state = lambda *a, **k: ()
     course._course_overlay = lambda *a, **k: (None, None)
-    course._course_ripples = lambda *a: []
+    course.marks._course_ripples = lambda *a: []
     renderer._initial_heading = lambda path: 0.0
     course._course_frame = lambda *a, **k: "course"
     renderer.walk._render_sub_course_part = lambda v, fps, bg, frame: [v.write("sub") for _ in range(45)]

@@ -1,7 +1,7 @@
 import pandas as pd
 
 from services.vdoprocessing.pydeckrecorder.leg_camera import _framed_points
-from services.vdoprocessing.spatial_renderer.course import pin_reveal_time
+from services.vdoprocessing.spatial_renderer.course_timing import pin_reveal_time
 
 
 def _path():

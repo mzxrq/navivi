@@ -232,10 +232,10 @@ class ClusterZoom:
         if boxes is not None:
             spots = [(i, box[0], box[1]) for i, box in enumerate(boxes)]
         else:
-            fixed, route_layer = self.renderer.layout._ring_grids(w, h, keep_off, route)
+            fixed, route_layer = self.renderer.layout.ring._ring_grids(w, h, keep_off, route)
             steps = int(math.hypot(w, h) // self.renderer.layout._RING_STEP_PX)
-            spots = self.renderer.layout._ring_untangle(
-                pins, self.renderer.layout._ring_attempt(scale, False, w, h, pins, order, fixed, route_layer, steps),
+            spots = self.renderer.layout.ring._ring_untangle(
+                pins, self.renderer.layout.ring._ring_attempt(scale, False, w, h, pins, order, fixed, route_layer, steps),
                 card_w, card_h)[0]
         placed = {group[i]["index"]: (int(x), int(y), scale) for i, x, y in spots}
         for c in group:  # no room anywhere: it keeps its whole-map spot
