@@ -52,7 +52,12 @@ def _pin_silhouette(cx: int, head_cy: int, radius: float, tip_y: int) -> np.ndar
     return np.array(list(arc_pts) + [(cx, tip_y)], dtype=np.int32)
 
 
-class _DrawingMixin:
+class RouteDrawer:
+    """The traced route, waypoint pins, labels and the compass."""
+
+    def __init__(self, engine) -> None:
+        self.engine = engine
+
     def _draw_polyline_segments(
         self, frame: np.ndarray, segments: List[Tuple[Tuple[int, int, int], List[Tuple[int, int]]]]
     ) -> None:
@@ -60,13 +65,13 @@ class _DrawingMixin:
             if len(seg_points) < 2:
                 continue
             pts = np.array(seg_points, dtype=np.int32)
-            if self.line_border_thickness:
+            if self.engine.line_border_thickness:
                 cv2.polylines(
                     frame,
                     [pts],
                     False,
-                    self.line_border_color,
-                    self.line_thickness + self.line_border_thickness * 2,
+                    self.engine.line_border_color,
+                    self.engine.line_thickness + self.engine.line_border_thickness * 2,
                     cv2.LINE_AA,
                 )
             cv2.polylines(
@@ -74,7 +79,7 @@ class _DrawingMixin:
                 [pts],
                 False,
                 color,
-                self.line_thickness,
+                self.engine.line_thickness,
                 cv2.LINE_AA,
             )
 
@@ -106,7 +111,7 @@ class _DrawingMixin:
             mode, color = mode
             if color:
                 return tuple(color)
-        return self.MODE_COLORS.get(mode, self.line_color)
+        return self.engine.MODE_COLORS.get(mode, self.engine.line_color)
 
     def draw_path(
         self,
@@ -138,7 +143,7 @@ class _DrawingMixin:
         center always shows a white circle with `number` (if given —
         usually a 1-based visit order, or "S"/"E" for the route's actual
         start/end) drawn inside it in dark, readable text. Pass `color`
-        to override self.marker_color for this pin only (e.g. arrived
+        to override self.engine.marker_color for this pin only (e.g. arrived
         waypoints, or one of tuning.py's
         START/END/DRAWN/STOPBY_PIN_COLOR).
 
@@ -155,8 +160,8 @@ class _DrawingMixin:
         `image`: path of the user's own pin picture (see pinimage.py). It replaces
         the teardrop (and its label) for numbered/S/E pins; a stop-by dot, or an
         image that cannot be read, keeps the teardrop."""
-        pin_color = color if color is not None else self.marker_color
-        radius = int(self.marker_radius * scale)
+        pin_color = color if color is not None else self.engine.marker_color
+        radius = int(self.engine.marker_radius * scale)
         if radius < 2:
             return
         if image and not is_circle:
@@ -253,12 +258,12 @@ class _DrawingMixin:
         if len(label) > 1:
             font_scale *= 0.7
             thickness = max(2, round(thickness * 0.75))
-        (tw, th), baseline = cv2.getTextSize(label, self.font_cv, font_scale, thickness)
+        (tw, th), baseline = cv2.getTextSize(label, self.engine.font_cv, font_scale, thickness)
         if label.startswith("+") and tw > hole_radius * 1.5:  # a stop-by's "+12": kept inside the white centre
             shrink = hole_radius * 1.5 / tw
             font_scale *= shrink
             thickness = max(1, int(thickness * shrink))
-            (tw, th), baseline = cv2.getTextSize(label, self.font_cv, font_scale, thickness)
+            (tw, th), baseline = cv2.getTextSize(label, self.engine.font_cv, font_scale, thickness)
         # Center on the glyph's own visual bounding box (th tall, plus
         # baseline for any descenders) rather than assuming no
         # descenders — round() instead of integer-divide keeps this
@@ -275,7 +280,7 @@ class _DrawingMixin:
             frame,
             label,
             (text_x, text_y),
-            self.font_cv,
+            self.engine.font_cv,
             font_scale,
             tuple(int(c) for c in text_color[:3]) if text_color is not None else tuning.PIN_NUMBER_TEXT_COLOR,
             thickness,

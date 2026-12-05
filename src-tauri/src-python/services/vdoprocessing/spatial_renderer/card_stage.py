@@ -49,7 +49,7 @@ class CardStage:
         if path is not None and len(path) > 1:
             # Plain (x, y) tuples: draw_path's own _mode_segments tests each point for
             # truthiness, which a numpy row raises on.
-            self.layout.graphics.draw_path(plain, [(int(p[0]), int(p[1])) for p in path], modes)
+            self.layout.graphics.draw.draw_path(plain, [(int(p[0]), int(p[1])) for p in path], modes)
         return plain
 
     def _render_recap_frame(

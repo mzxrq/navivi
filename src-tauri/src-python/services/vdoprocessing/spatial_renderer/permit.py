@@ -169,5 +169,5 @@ class PermitCallout:
         for sprite, x, y in self.banners:
             shown = sprite.copy()
             shown[:, :, 3] = (shown[:, :, 3] * u).astype(np.uint8)
-            self.graphics.blit_sprite(frame, shown, (0, 0), x, int(y + (1 - u) * 14 * self.k))
+            self.graphics.sprites.blit_sprite(frame, shown, (0, 0), x, int(y + (1 - u) * 14 * self.k))
         return frame

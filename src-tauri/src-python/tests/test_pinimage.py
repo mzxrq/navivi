@@ -116,11 +116,11 @@ def test_deck_icon_is_a_transparent_384x512_canvas_with_the_tip_at_the_bottom(ic
 def test_draw_marker_with_image_puts_the_picture_on_the_tip(icon):
     g = GraphicsEngine()
     frame = _canvas()
-    g.draw_marker(frame, 150, 200, number="S", color=(0, 128, 0), image=icon)
+    g.draw.draw_marker(frame, 150, 200, number="S", color=(0, 128, 0), image=icon)
     head = frame[200 - int(g.marker_radius * 1.4), 150]
     assert tuple(head) == RED
     plain = _canvas()
-    g.draw_marker(plain, 150, 200, number="S", color=(0, 128, 0))
+    g.draw.draw_marker(plain, 150, 200, number="S", color=(0, 128, 0))
     assert not np.array_equal(frame, plain)
     assert tuple(frame[2, 2]) == (90, 90, 90)  # nothing drawn far from the pin
 
@@ -128,28 +128,28 @@ def test_draw_marker_with_image_puts_the_picture_on_the_tip(icon):
 def test_draw_marker_falls_back_to_the_teardrop(tmp_path):
     g = GraphicsEngine()
     expected = _canvas()
-    g.draw_marker(expected, 150, 200, number=3)
+    g.draw.draw_marker(expected, 150, 200, number=3)
     bad = tmp_path / "bad.png"
     bad.write_bytes(b"garbage")
     for image in (None, "", str(bad), str(tmp_path / "gone.png")):
         got = _canvas()
-        g.draw_marker(got, 150, 200, number=3, image=image)
+        g.draw.draw_marker(got, 150, 200, number=3, image=image)
         assert np.array_equal(got, expected), image
 
 
 def test_stopby_dot_ignores_the_image(icon):
     g = GraphicsEngine()
     with_image, without = _canvas(), _canvas()
-    g.draw_marker(with_image, 150, 200, number="x", is_circle=True, image=icon)
-    g.draw_marker(without, 150, 200, number="x", is_circle=True)
+    g.draw.draw_marker(with_image, 150, 200, number="x", is_circle=True, image=icon)
+    g.draw.draw_marker(without, 150, 200, number="x", is_circle=True)
     assert np.array_equal(with_image, without)
 
 
 def test_image_pin_is_clipped_at_the_frame_edge(icon):
     g = GraphicsEngine()
     frame = _canvas(60, 60)
-    g.draw_marker(frame, 2, 5, image=icon)  # tip near a corner; must not raise
-    g.draw_marker(frame, 500, 500, image=icon)  # fully outside
+    g.draw.draw_marker(frame, 2, 5, image=icon)  # tip near a corner; must not raise
+    g.draw.draw_marker(frame, 500, 500, image=icon)  # fully outside
 
 
 def test_draw_pin_passes_the_stops_image():
@@ -159,7 +159,9 @@ def test_draw_pin_passes_the_stops_image():
         def draw_marker(self, frame, px, py, **kw):
             seen.update(kw)
 
-    pins = PinPainter(Graphics())
+    graphics = Graphics()
+    graphics.draw = graphics  # the drawer and the engine in one
+    pins = PinPainter(graphics)
     pins.color = lambda wp: None
 
     wp = {"x": 5, "y": 6, "index": 1, "order": 1, "data": {"pin_image": "/a/b.png"}}
@@ -202,7 +204,7 @@ def test_a_pins_number_is_written_in_the_pins_own_color():
     g = GraphicsEngine()
     for color in ((200, 90, 30), (40, 40, 220), (20, 20, 20)):  # blue, red, black (BGR)
         frame = _canvas()
-        g.draw_marker(frame, 150, 200, number=8, color=color)
+        g.draw.draw_marker(frame, 150, 200, number=8, color=color)
         head = frame[150:200, 125:175].reshape(-1, 3).astype(int)
         # Some ink in the white centre is the pin's color, none is the old near-black #111.
         assert (np.abs(head - np.array(color)).sum(axis=1) < 40).any()

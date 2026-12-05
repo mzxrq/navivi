@@ -49,13 +49,13 @@ def test_every_style_ends_on_teardrops_unless_its_file_says_otherwise():
 def test_dots_carry_no_label(monkeypatch, shape):
     r = _renderer(monkeypatch, shape)
     _draw(r)
-    assert r.pins.draw_dot_color.call_count == len(WAYPOINTS) and not r.graphics.draw_marker.called
+    assert r.pins.draw_dot_color.call_count == len(WAYPOINTS) and not r.graphics.draw.draw_marker.called
 
 
 def test_teardrops_show_the_overviews_own_pin_labels(monkeypatch):
     r = _renderer(monkeypatch, "teardrop")
     _draw(r)
-    labels = [c.kwargs["number"] for c in r.graphics.draw_marker.call_args_list]
+    labels = [c.kwargs["number"] for c in r.graphics.draw.draw_marker.call_args_list]
     assert labels == [1, 2, "+1", 3, 2, 4]
     assert not r.pins.draw_dot_color.called
 
@@ -67,7 +67,7 @@ def test_the_featured_start_takes_the_same_shape(monkeypatch, shape, drawn):
     if drawn == "dot":
         assert r.pins.draw_dot_color.call_args.args[1:] == (10, 20, r.pins.start_color)
     else:
-        call = r.graphics.draw_marker.call_args
+        call = r.graphics.draw.draw_marker.call_args
         assert call.args[1:3] == (10, 20) and call.kwargs["number"] == "S"
 
 

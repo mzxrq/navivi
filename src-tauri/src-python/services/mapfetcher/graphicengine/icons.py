@@ -222,7 +222,12 @@ def _signed_area(poly) -> float:
     return total / 2
 
 
-class _IconMixin:
+class ModeIcons:
+    """The small travel-mode icons of the summary cards."""
+
+    def __init__(self, engine) -> None:
+        self.engine = engine
+
     @staticmethod
     def _draw_svg_icon(
         draw: ImageDraw.ImageDraw, polygons, cx: int, cy: int, size: int, color: Tuple

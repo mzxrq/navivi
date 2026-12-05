@@ -118,7 +118,7 @@ def _course(cards, zooms):
     course = _Course()
     course.config = {}
     course.graphics = SimpleNamespace(
-        marker_radius=20, marker_color=(0, 0, 0), draw_path=lambda *a, **k: None,
+        marker_radius=20, marker_color=(0, 0, 0), draw=SimpleNamespace(draw_path=lambda *a, **k: None),
         cards=SimpleNamespace(beside_card_footprint=lambda scale=1.0, **k: (int(210 * scale), int(170 * scale))))
     course._course_zooms = zooms
     scene = SimpleNamespace(

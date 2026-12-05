@@ -326,7 +326,7 @@ def _outro_subtitle(count: int) -> str:
 
 def _totals_line(engine, brief: Dict[str, Any]) -> str:
     sep = video_text.current_labels()["separator"]
-    return f"{_fmt_km(brief['total_km'])}{sep}{engine._format_duration_ja(brief['total_minutes'] * 60)}"
+    return f"{_fmt_km(brief['total_km'])}{sep}{engine.summary._format_duration_ja(brief['total_minutes'] * 60)}"
 
 
 def _draw_grid_card(
@@ -728,9 +728,9 @@ class _RouteCardPainter:
         self.stats = [
             (
                 _leg_modes(leg),
-                video_text.current_labels()["mode_join"].join(engine._mode_name_ja(m) for m in _leg_modes(leg)),
+                video_text.current_labels()["mode_join"].join(engine.summary._mode_name_ja(m) for m in _leg_modes(leg)),
                 _fmt_km(leg["km"]),
-                engine._format_duration_ja(leg["minutes"] * 60),
+                engine.summary._format_duration_ja(leg["minutes"] * 60),
             )
             for leg in legs
         ]
@@ -761,7 +761,7 @@ class _RouteCardPainter:
                 [thumb_x, thumb_y, thumb_x + self.thumb_w, thumb_y + self.thumb_h],
                 radius=px(_CORNER_RADIUS), fill=_mix(tuning.OUTRO_PANEL_COLOR, color, 0.18),
             )
-            self.engine._draw_mode_icon(
+            self.engine.icons._draw_mode_icon(
                 draw, modes[0], thumb_x + self.thumb_w / 2, thumb_y + self.thumb_h / 2, self.thumb_h // 2, color,
             )
         _draw_photo_badge(self.page, thumb_x + px(8), thumb_y + px(8), badge, self.badge_font, px)
@@ -798,7 +798,7 @@ class _RouteCardPainter:
         )
         y = top + (self.row_h - self.stats_h) / 2 - px(2)
         mode_w = icon + px(6) + draw.textlength(mode_label, font=self.chip_font)
-        engine._draw_mode_icon(
+        engine.icons._draw_mode_icon(
             draw, modes[0], stats_right - mode_w + icon / 2, y + self.chip_ascent / 2 + px(2), icon, color,
         )
         draw.text((stats_right, y), mode_label, font=self.chip_font, fill=color, anchor="ra")
@@ -806,7 +806,7 @@ class _RouteCardPainter:
         draw.text((stats_right, y), dist, font=self.dist_font, fill=tuning.OUTRO_TITLE_COLOR, anchor="ra")
         y += self.dist_ascent + self.line_gap
         dur_w = icon + px(6) + draw.textlength(dur, font=self.chip_font)
-        engine._draw_clock_icon(
+        engine.summary._draw_clock_icon(
             draw, stats_right - dur_w + icon / 2, y + self.chip_ascent / 2 + px(2), int(icon * 0.85),
             tuning.OUTRO_SUBTITLE_COLOR,
         )
@@ -1013,13 +1013,13 @@ def _summary_tiles(engine, brief: Dict[str, Any]) -> list:
     accent = tuple(reversed(tuning.DEFAULT_MARKER_COLOR))
     stops = len(route_cards(legs))  # every card, start and end too: no return stops, a round trip's start once
     return [
-        (lambda d, cx, cy, s: engine._draw_total_icon(d, cx, cy, s, tuning.OUTRO_TITLE_COLOR),
+        (lambda d, cx, cy, s: engine.icons._draw_total_icon(d, cx, cy, s, tuning.OUTRO_TITLE_COLOR),
          labels["distance"], _fmt_km(brief["total_km"]), video_text.plural(labels, "legs", len(legs), count=len(legs))),
-        (lambda d, cx, cy, s: engine._draw_clock_icon(d, cx, cy, s, tuning.OUTRO_TITLE_COLOR),
-         labels["time"], engine._format_duration_ja(brief["total_minutes"] * 60), labels["time_note"]),
+        (lambda d, cx, cy, s: engine.summary._draw_clock_icon(d, cx, cy, s, tuning.OUTRO_TITLE_COLOR),
+         labels["time"], engine.summary._format_duration_ja(brief["total_minutes"] * 60), labels["time_note"]),
         (lambda d, cx, cy, s: _draw_pin_icon(d, cx, cy, s, accent, tuning.OUTRO_PANEL_COLOR),
          labels["places"], video_text.plural(labels, "places_value", stops, count=stops), ""),
-        (lambda d, cx, cy, s: engine._draw_mode_icon(d, longest_mode, cx, cy, s, _mode_rgb(engine, longest_mode)),
+        (lambda d, cx, cy, s: engine.icons._draw_mode_icon(d, longest_mode, cx, cy, s, _mode_rgb(engine, longest_mode)),
          labels["longest"], _fmt_km(longest["km"]), f"→ {longest['to']}"),
     ]
 
@@ -1061,14 +1061,14 @@ def _draw_mode_split(
     ascent = legend_font.getmetrics()[0]
     for mode, km, minutes in totals:
         color = _mode_rgb(engine, mode)
-        engine._draw_mode_icon(draw, mode, x + legend_icon / 2, y + ascent / 2 + px(2), legend_icon, color)
+        engine.icons._draw_mode_icon(draw, mode, x + legend_icon / 2, y + ascent / 2 + px(2), legend_icon, color)
         x += legend_icon + px(8)
-        name = engine._mode_name_ja(mode)
+        name = engine.summary._mode_name_ja(mode)
         draw.text((x, y), name, font=legend_font, fill=color)
         x += draw.textlength(name, font=legend_font) + px(10)
         sep = video_text.current_labels()["separator"]
         detail = (
-            f"{_fmt_km(km)}{sep}{engine._format_duration_ja(minutes * 60)}{sep}"
+            f"{_fmt_km(km)}{sep}{engine.summary._format_duration_ja(minutes * 60)}{sep}"
             f"{round(100 * km / total_km)}%"
         )
         draw.text((x, y), detail, font=legend_font, fill=tuning.OUTRO_LABEL_COLOR)
@@ -1700,7 +1700,7 @@ def _write_scrapbook_clip(
     cards = _scrapbook_cards(stops, spots, card_w, colors)
     lines = [title]
     if brief and brief.get("legs"):
-        lines += [_fmt_km(brief["total_km"]), _engine()._format_duration_ja(brief["total_minutes"] * 60)]
+        lines += [_fmt_km(brief["total_km"]), _engine().summary._format_duration_ja(brief["total_minutes"] * 60)]
     stamp = _stamp(int(sr), lines)
 
     paper_bg = _scrapbook_paper(width, height)
@@ -1856,7 +1856,7 @@ def _draw_leg_stats(d: ImageDraw.ImageDraw, engine, leg: Dict[str, Any], labels:
     label_font = _load_font(regular, int(26 * k))
     value_font = _load_font(bold, int(66 * k))
     stats = [(labels.get("distance_label", "Distance"), _fmt_km(leg["km"])),
-             (labels.get("duration_fallback", "Time"), engine._format_duration_ja(leg["minutes"] * 60))]
+             (labels.get("duration_fallback", "Time"), engine.summary._format_duration_ja(leg["minutes"] * 60))]
     for n, (label, value) in enumerate(stats):
         cx = w * (0.27 if n == 0 else 0.73)
         d.text((cx, 140 * k), label, font=label_font, fill=_LEG_CARD_MUTED, anchor="mm")
@@ -1881,7 +1881,7 @@ def _draw_leg_modes(d: ImageDraw.ImageDraw, engine, leg: Dict[str, Any], labels:
     x, cy = 28 * k, 340 * k
     for mode, text in chips:
         color = _mode_rgb(engine, mode)
-        engine._draw_mode_icon(d, mode, int(x + icon / 2), int(cy), icon, (*color, 255))
+        engine.icons._draw_mode_icon(d, mode, int(x + icon / 2), int(cy), icon, (*color, 255))
         d.text((x + icon + 10 * k, cy), text, font=chip_font, fill=color, anchor="lm")
         x += icon + 10 * k + d.textlength(text, font=chip_font) + 28 * k
     if leg.get("ascent_m"):

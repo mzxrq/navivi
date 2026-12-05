@@ -61,7 +61,7 @@ class TestWalkingIconFromSvg:
         try:
             assert icons_mod._load_svg_icon_polygons(icons_mod._WALKING_SVG_PATH) == ()
             drawn = []
-            eng = icons_mod._IconMixin()
+            eng = icons_mod.ModeIcons(None)
             eng._draw_walking_stick_figure = lambda *a, **k: drawn.append(a)
             canvas = Image.new("RGBA", (40, 40), (0, 0, 0, 0))
             eng._draw_walking_icon(ImageDraw.Draw(canvas), 20, 20, 30, (0, 0, 0, 255))
@@ -71,7 +71,7 @@ class TestWalkingIconFromSvg:
 
     def test_draws_something_visible_on_a_blank_canvas(self):
         canvas = Image.new("RGBA", (60, 60), (255, 255, 255, 255))
-        GraphicsEngine()._draw_walking_icon(ImageDraw.Draw(canvas), 30, 30, 50, (0, 0, 0, 255))
+        GraphicsEngine().icons._draw_walking_icon(ImageDraw.Draw(canvas), 30, 30, 50, (0, 0, 0, 255))
         arr = np.array(canvas)
         assert (arr[:, :, :3] == 0).any()  # some black pixels were actually painted
 
@@ -92,7 +92,7 @@ class TestFerryIconFromSvg:
         try:
             assert icons_mod._load_svg_icon_polygons(icons_mod._FERRY_SVG_PATH) == ()
             drawn = []
-            eng = icons_mod._IconMixin()
+            eng = icons_mod.ModeIcons(None)
             eng._draw_ship_icon_fallback = lambda *a, **k: drawn.append(a)
             canvas = Image.new("RGBA", (40, 40), (0, 0, 0, 0))
             eng._draw_ship_icon(ImageDraw.Draw(canvas), 20, 20, 30, (0, 0, 0, 255))
@@ -102,7 +102,7 @@ class TestFerryIconFromSvg:
 
     def test_draws_something_visible_on_a_blank_canvas(self):
         canvas = Image.new("RGBA", (60, 60), (255, 255, 255, 255))
-        GraphicsEngine()._draw_ship_icon(ImageDraw.Draw(canvas), 30, 30, 50, (0, 0, 0, 255))
+        GraphicsEngine().icons._draw_ship_icon(ImageDraw.Draw(canvas), 30, 30, 50, (0, 0, 0, 255))
         arr = np.array(canvas)
         assert (arr[:, :, :3] == 0).any()
 
@@ -111,7 +111,7 @@ class TestFerryIconFromSvg:
         # from the hull (see icons._signed_area) - they must come out white,
         # not disappear as solid black on top of the hull.
         canvas = Image.new("RGBA", (200, 200), (255, 255, 255, 255))
-        GraphicsEngine()._draw_ship_icon(ImageDraw.Draw(canvas), 100, 100, 160, (0, 0, 0, 255))
+        GraphicsEngine().icons._draw_ship_icon(ImageDraw.Draw(canvas), 100, 100, 160, (0, 0, 0, 255))
         arr = np.array(canvas)[:, :, :3]
         black = (arr == 0).all(axis=-1)
         assert black.any()
@@ -139,7 +139,7 @@ class TestCarIconFromSvg:
         try:
             assert icons_mod._load_svg_icon_polygons(icons_mod._CAR_SVG_PATH) == ()
             drawn = []
-            eng = icons_mod._IconMixin()
+            eng = icons_mod.ModeIcons(None)
             eng._draw_car_icon_fallback = lambda *a, **k: drawn.append(a)
             canvas = Image.new("RGBA", (40, 40), (0, 0, 0, 0))
             eng._draw_car_icon(ImageDraw.Draw(canvas), 20, 20, 30, (0, 0, 0, 255))
@@ -149,7 +149,7 @@ class TestCarIconFromSvg:
 
     def test_draws_something_visible_on_a_blank_canvas(self):
         canvas = Image.new("RGBA", (60, 60), (255, 255, 255, 255))
-        GraphicsEngine()._draw_car_icon(ImageDraw.Draw(canvas), 30, 30, 50, (0, 0, 0, 255))
+        GraphicsEngine().icons._draw_car_icon(ImageDraw.Draw(canvas), 30, 30, 50, (0, 0, 0, 255))
         arr = np.array(canvas)
         assert (arr[:, :, :3] == 0).any()
 
@@ -157,7 +157,7 @@ class TestCarIconFromSvg:
         # car.svg's window/wheel-hub cutouts are wound the opposite way
         # from the body - they must survive as white, not vanish under it.
         canvas = Image.new("RGBA", (200, 200), (255, 255, 255, 255))
-        GraphicsEngine()._draw_car_icon(ImageDraw.Draw(canvas), 100, 100, 160, (0, 0, 0, 255))
+        GraphicsEngine().icons._draw_car_icon(ImageDraw.Draw(canvas), 100, 100, 160, (0, 0, 0, 255))
         arr = np.array(canvas)[:, :, :3]
         black = (arr == 0).all(axis=-1)
         assert black.any()
@@ -173,8 +173,8 @@ class TestCarIconFromSvg:
         eng = GraphicsEngine()
         canvas_a = Image.new("RGBA", (60, 60), (255, 255, 255, 255))
         canvas_b = Image.new("RGBA", (60, 60), (255, 255, 255, 255))
-        eng._draw_car_icon(ImageDraw.Draw(canvas_a), 30, 30, 50, (0, 0, 0, 255))
-        eng._draw_mode_icon(ImageDraw.Draw(canvas_b), "driving", 30, 30, 50, (0, 0, 0, 255))
+        eng.icons._draw_car_icon(ImageDraw.Draw(canvas_a), 30, 30, 50, (0, 0, 0, 255))
+        eng.icons._draw_mode_icon(ImageDraw.Draw(canvas_b), "driving", 30, 30, 50, (0, 0, 0, 255))
         assert (np.array(canvas_a) == np.array(canvas_b)).all()
 
 
@@ -185,7 +185,7 @@ class TestRulerIconTicks:
         # to it, reading as a jagged stripe next to the bar rather than a
         # ruler with hash marks across it.
         canvas = Image.new("RGBA", (100, 100), (255, 255, 255, 255))
-        GraphicsEngine()._draw_ruler_icon(ImageDraw.Draw(canvas), 50, 50, 80, (0, 0, 0, 255))
+        GraphicsEngine().icons._draw_ruler_icon(ImageDraw.Draw(canvas), 50, 50, 80, (0, 0, 0, 255))
         arr = np.array(canvas)[:, :, :3]
         # A horizontal scan through the icon's vertical middle should cross
         # BOTH the diagonal bar and a perpendicular tick as distinct dark
@@ -197,7 +197,7 @@ class TestRulerIconTicks:
 
 class TestStackedSummaryCard:
     def test_renders_a_two_row_card(self):
-        card = GraphicsEngine(summary_card_style="stacked").render_summary_card(
+        card = GraphicsEngine(summary_card_style="stacked").summary.render_summary_card(
             distance_km=0.8, duration_seconds=3900,
         )
         assert card.shape[2] == 4  # BGRA
@@ -208,22 +208,22 @@ class TestStackedSummaryCard:
 
     def test_meters_vs_kilometers_formatting(self):
         eng = GraphicsEngine(summary_card_style="stacked")
-        short = eng.render_summary_card(distance_km=0.8, duration_seconds=60)
-        long = eng.render_summary_card(distance_km=12.3, duration_seconds=60)
+        short = eng.summary.render_summary_card(distance_km=0.8, duration_seconds=60)
+        long = eng.summary.render_summary_card(distance_km=12.3, duration_seconds=60)
         # Different text -> different measured content width.
         assert short.shape[1] != long.shape[1]
 
     def test_dispatches_through_render_summary_card(self):
         eng = GraphicsEngine(summary_card_style="stacked")
-        stacked = eng.create_summary_card_stacked(distance_km=1.0, duration_seconds=600)
-        dispatched = eng.render_summary_card(distance_km=1.0, duration_seconds=600)
+        stacked = eng.summary.create_summary_card_stacked(distance_km=1.0, duration_seconds=600)
+        dispatched = eng.summary.render_summary_card(distance_km=1.0, duration_seconds=600)
         assert stacked.shape == dispatched.shape
 
     def test_ignores_a_title_meant_for_the_taskbar_style(self):
         # render_summary_card's dispatch must not TypeError when a caller
         # passes taskbar-only kwargs and the project is set to "stacked".
         eng = GraphicsEngine(summary_card_style="stacked")
-        card = eng.render_summary_card(
+        card = eng.summary.render_summary_card(
             distance_km=1.0, duration_seconds=600, title="X → Y", max_title_width=300,
         )
         assert card.shape[2] == 4
@@ -241,11 +241,11 @@ class TestStackedSummaryCardRouteModes:
             mode_duration={"walking": 5 * 3600 + 28 * 60, "ferry": 13 * 60},
         )
         kwargs.update(overrides)
-        return eng.create_summary_card_stacked(**kwargs)
+        return eng.summary.create_summary_card_stacked(**kwargs)
 
     def test_multi_mode_is_taller_than_the_single_mode_card(self):
         eng = GraphicsEngine(summary_card_style="stacked")
-        single = eng.create_summary_card_stacked(distance_km=24.0, duration_seconds=20340)
+        single = eng.summary.create_summary_card_stacked(distance_km=24.0, duration_seconds=20340)
         multi = self._card()
         # 3 blocks (walking, ferry, total) of 2 rows each vs. 1 block.
         assert multi.shape[0] > single.shape[0] * 2
@@ -255,28 +255,28 @@ class TestStackedSummaryCardRouteModes:
         # block needed, same reasoning create_summary_card's single-column
         # pill uses.
         eng = GraphicsEngine(summary_card_style="stacked")
-        one_mode = eng.create_summary_card_stacked(
+        one_mode = eng.summary.create_summary_card_stacked(
             distance_km=5.0, duration_seconds=3600,
             mode_breakdown={"walking": 5.0}, mode_duration={"walking": 3600},
         )
-        plain = eng.create_summary_card_stacked(distance_km=5.0, duration_seconds=3600)
+        plain = eng.summary.create_summary_card_stacked(distance_km=5.0, duration_seconds=3600)
         assert one_mode.shape == plain.shape
 
     def test_each_mode_gets_its_own_route_line_color(self):
         eng = GraphicsEngine(summary_card_style="stacked")
-        walking_accent = eng._mode_accent("walking")
-        ferry_accent = eng._mode_accent("ferry")
+        walking_accent = eng.summary._mode_accent("walking")
+        ferry_accent = eng.summary._mode_accent("ferry")
         assert walking_accent != ferry_accent  # distinct colors to actually tell rows apart
 
     def test_sorted_by_distance_descending_like_the_column_card(self):
         # create_summary_card sorts mode columns by -distance; the stacked
         # rows should read in the same order for consistency between styles.
         eng = GraphicsEngine(summary_card_style="stacked")
-        card_walk_first = eng.create_summary_card_stacked(
+        card_walk_first = eng.summary.create_summary_card_stacked(
             distance_km=10.0, duration_seconds=100,
             mode_breakdown={"ferry": 2.0, "walking": 8.0}, mode_duration={"ferry": 10, "walking": 90},
         )
-        card_same_order = eng.create_summary_card_stacked(
+        card_same_order = eng.summary.create_summary_card_stacked(
             distance_km=10.0, duration_seconds=100,
             mode_breakdown={"walking": 8.0, "ferry": 2.0}, mode_duration={"walking": 90, "ferry": 10},
         )
@@ -286,7 +286,7 @@ class TestStackedSummaryCardRouteModes:
 
     def test_no_breakdown_falls_back_to_the_plain_two_row_card(self):
         eng = GraphicsEngine(summary_card_style="stacked")
-        no_breakdown = eng.create_summary_card_stacked(distance_km=5.0, duration_seconds=3600)
+        no_breakdown = eng.summary.create_summary_card_stacked(distance_km=5.0, duration_seconds=3600)
         assert no_breakdown.shape[0] < self._card().shape[0]
 
 
@@ -303,17 +303,17 @@ class TestColumnsSummaryCard:
             mode_duration={"walking": 5 * 3600 + 28 * 60, "ferry": 13 * 60},
         )
         kwargs.update(overrides)
-        return eng.create_summary_card_columns(**kwargs)
+        return eng.summary.create_summary_card_columns(**kwargs)
 
     def test_dispatches_through_render_summary_card(self):
         eng = GraphicsEngine(summary_card_style="columns")
-        direct = eng.create_summary_card_columns(distance_km=1.0, duration_seconds=600)
-        dispatched = eng.render_summary_card(distance_km=1.0, duration_seconds=600)
+        direct = eng.summary.create_summary_card_columns(distance_km=1.0, duration_seconds=600)
+        dispatched = eng.summary.render_summary_card(distance_km=1.0, duration_seconds=600)
         assert direct.shape == dispatched.shape
 
     def test_no_breakdown_is_one_column_with_a_walking_icon_and_distance_label(self):
         eng = GraphicsEngine(summary_card_style="columns")
-        canvas = eng.create_summary_card_columns(distance_km=0.8, duration_seconds=3900)
+        canvas = eng.summary.create_summary_card_columns(distance_km=0.8, duration_seconds=3900)
         arr = np.array(canvas)
         assert canvas.shape[2] == 4
         # Plain text color (no accent), unlike the multi-mode columns below.
@@ -322,11 +322,11 @@ class TestColumnsSummaryCard:
 
     def test_a_single_named_mode_uses_that_modes_own_icon_and_name(self):
         eng = GraphicsEngine(summary_card_style="columns")
-        ferry_only = eng.create_summary_card_columns(
+        ferry_only = eng.summary.create_summary_card_columns(
             distance_km=5.0, duration_seconds=3600,
             mode_breakdown={"ferry": 5.0}, mode_duration={"ferry": 3600},
         )
-        walking_only = eng.create_summary_card_columns(distance_km=5.0, duration_seconds=3600)
+        walking_only = eng.summary.create_summary_card_columns(distance_km=5.0, duration_seconds=3600)
         # Different icon glyph (ship vs. walking figure) -> different pixels,
         # even though the numbers are identical.
         assert ferry_only.shape != walking_only.shape or not (ferry_only == walking_only).all()
@@ -351,7 +351,7 @@ class TestColumnsSummaryCard:
 
     def test_ignores_a_title_meant_for_the_taskbar_style(self):
         eng = GraphicsEngine(summary_card_style="columns")
-        card = eng.render_summary_card(
+        card = eng.summary.render_summary_card(
             distance_km=1.0, duration_seconds=600, title="X → Y", max_title_width=300,
         )
         assert card.shape[2] == 4
@@ -362,7 +362,7 @@ class TestColumnsSummaryCard:
         # icons must now be centered on the same x - one directly above the
         # other - not just both "somewhere on the left".
         eng = GraphicsEngine(summary_card_style="columns")
-        canvas = eng.create_summary_card_columns(
+        canvas = eng.summary.create_summary_card_columns(
             distance_km=5.0, duration_seconds=3600,
             mode_breakdown={"ferry": 5.0}, mode_duration={"ferry": 3600},
         )
@@ -406,12 +406,12 @@ class TestTotalColorNeverMatchesAMode:
     def test_differs_from_every_configured_modes_own_accent(self):
         eng = GraphicsEngine()
         for mode in tuning.MODE_LINE_COLORS:
-            assert eng._mode_accent(mode) != eng._mode_accent("total")
+            assert eng.summary._mode_accent(mode) != eng.summary._mode_accent("total")
 
     def test_total_column_color_in_the_rendered_columns_card(self):
         # ferry's own accent is orange - assert Total doesn't render as
         # that same orange next to it.
         eng = GraphicsEngine(summary_card_style="columns")
-        ferry_accent = eng._mode_accent("ferry")
-        total_accent = eng._mode_accent("total")
+        ferry_accent = eng.summary._mode_accent("ferry")
+        total_accent = eng.summary._mode_accent("total")
         assert ferry_accent != total_accent

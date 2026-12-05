@@ -120,7 +120,7 @@ def _draw_stop_pins(engine, frame, extent, stops, pin_shape: str, spots=None) ->
             if dots:
                 dots.pins.draw_dot_color(frame, int(x), int(y), color)
             else:
-                engine.draw_marker(frame, int(x), int(y), number=stop["badge"], color=color)
+                engine.draw.draw_marker(frame, int(x), int(y), number=stop["badge"], color=color)
 
 
 def _map_frame(
@@ -285,7 +285,7 @@ def _summary_card(engine, config_path: Path):
 
         def render(fraction: float = 1.0):
             k = min(max(fraction, 0.0), 1.0)
-            return engine.render_summary_card(
+            return engine.summary.render_summary_card(
                 distance_km=summary["total_distance_km"] * k,
                 duration_seconds=summary["total_duration_seconds"] * k,
                 mode_breakdown={m: v * k for m, v in (summary["mode_breakdown"] or {}).items()},
@@ -707,7 +707,7 @@ def _hold_frames(scene: _Scene):
             frame_rgb = np.asarray(img)
         else:
             counted = card_render(min(1.0, (i + 1) / count_frames))
-            frame = scene.engine.composite_card_on_frame(
+            frame = scene.engine.summary.composite_card_on_frame(
                 cv2.cvtColor(np.asarray(img), cv2.COLOR_RGB2BGR),
                 counted, alpha=min(1.0, (i + 1) / card_fade),
             )
