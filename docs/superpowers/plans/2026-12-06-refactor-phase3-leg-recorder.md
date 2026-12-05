@@ -58,6 +58,13 @@ elevation, HUD card cache) and **the route** (smooth_df, distances, landmarks, f
       later task must leave the trace unchanged. Without this, only slow real renders can check the recorder.
 - Progress 2026-12-06: the photo card is in `leg_photo_card.py` (part of 3.4) and its timing and placement are plain
   functions in `leg_card_plan.py` with tests (part of 3.2). `pedestrian.py` is about 2,200 lines.
+- Progress 2026-12-06 (second pass): out of the recorder now: `leg_overlay.py`, `leg_opening.py` (with `leg_view.py`),
+  `leg_arrival.py`, `leg_triggers.py` (tested), `leg_voice.py` (`VoiceClock`), `leg_walk_hud.py` (`LegHud`); the photo
+  card's and stop-by pause's phases are separate functions. The trace has seven scenarios, made from the code before
+  these moves, themed cards included. `_record_leg` went from 1,766 to about 590 lines.
+  **Still long:** `_record_leg` (walk loop, `_draw_walker_frame` with its `nonlocal crashed`, follow-up cards),
+  `play_opening` 181, `play_arrival` 157, `render_residential_leg_pydeck` 154 plus its docstring, `_grow_to_fullscreen` 152.
+  Next: a `WalkState` object for what the loop and the frame drawing share, then the follow-up cards.
 - [ ] **3.2 Pure planning with tests:** photo-card timing and placement, the pace and voice-hold schedule, the
       pop-up schedule. No browser.
 - [ ] **3.3 `LegState`:** the four groups above as dataclasses; helpers take them instead of closing over locals.
