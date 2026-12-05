@@ -104,7 +104,6 @@ async def _pull_in(
         await page.wait_for_timeout(50)
         png_bytes = await page.screenshot(**_FRAME_SHOT)
         await _write_frame(png_bytes)
-    return i
 
 
 async def _departure_photo(
@@ -284,7 +283,7 @@ async def play_opening(clip: LegClip, opening: Opening) -> None:
         start_popup_freeze_seconds, dest_popup_image, dest_popup_freeze_seconds, warm_png,
     )
 
-    i = await _pull_in(
+    await _pull_in(
         hud_minutes, page, _write_frame, locked_lon, locked_lat, locked_zoom, follow_pitch, intro_frames, c_glow,
         c_trail, _set_hud_card, _needle_js, rem_m0, rem_min0, banner_text0, dist_text0, walker_json0, from_view,
         _departure_name_opacity, carried, _move_carried,
