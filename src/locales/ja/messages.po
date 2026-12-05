@@ -588,7 +588,7 @@ msgstr "英語ボイスを追加"
 msgid "Add music"
 msgstr "音楽を追加"
 
-#: src/features/map/components/MapArea.tsx:1194
+#: src/features/map/components/MapArea.tsx:942
 msgid "Add new points after this one"
 msgstr "この点の後に点を追加"
 
@@ -601,7 +601,7 @@ msgstr "写真を追加"
 msgid "Add place names automatically"
 msgstr "地名を自動で追加"
 
-#: src/features/map/components/MapArea.tsx:378
+#: src/features/map/components/MapArea.tsx:268
 msgid "Add point here"
 msgstr "ここに点を追加"
 
@@ -667,7 +667,7 @@ msgstr "ここにタイトルを追加"
 msgid "Add up to 3 images that will pop up during the narration at this stop"
 msgstr "この地点のナレーション中にポップアップ表示させる画像を最大3枚まで追加できます"
 
-#: src/features/map/components/MapArea.tsx:393
+#: src/features/map/components/MapArea.tsx:283
 msgid "Add via point here"
 msgstr "ここに中継点を追加"
 
@@ -826,12 +826,12 @@ msgstr "レンダリング中に予期せぬエラーが発生しました"
 #~ msgstr "アンカー{0}"
 
 #. placeholder {0}: idx + 1
-#: src/features/map/components/MapArea.tsx:1235
+#: src/features/map/components/MapArea.tsx:983
 msgid "Anchor {0} · corner · double-click to smooth"
 msgstr "アンカー {0} · 角 · ダブルクリックでなめらかに"
 
 #. placeholder {0}: idx + 1
-#: src/features/map/components/MapArea.tsx:1235
+#: src/features/map/components/MapArea.tsx:983
 msgid "Anchor {0} · smooth · double-click for a corner"
 msgstr "アンカー {0} · なめらか · ダブルクリックで角に"
 
@@ -1429,7 +1429,7 @@ msgstr "地図をクリックしてポイントを追加します。ドラッグ
 msgid "Click the map to add:"
 msgstr "地図をクリックして追加:"
 
-#: src/features/map/components/MapArea.tsx:868
+#: src/features/map/components/MapArea.tsx:616
 msgid "Click the map to nudge the route. Drag a via point to move it, or right-click it for options."
 msgstr "地図をクリックしてルートを調整します。中継点はドラッグで移動、右クリックでその他の操作ができます。"
 
@@ -1825,8 +1825,8 @@ msgid "Custom Color"
 msgstr "カスタムカラー"
 
 #: src/components/ui/settings/AppearanceTab.tsx:166
-#: src/features/map/components/MapArea.tsx:1019
-#: src/features/map/components/MapArea.tsx:1081
+#: src/features/map/components/MapArea.tsx:767
+#: src/features/map/components/MapArea.tsx:829
 #: src/features/map/components/stopEditor/StopSidebar.tsx:149
 msgid "Custom Marker"
 msgstr "カスタムマーカー"
@@ -1911,7 +1911,7 @@ msgstr "アンカーを削除"
 msgid "Delete and generate"
 msgstr "削除して生成"
 
-#: src/features/map/components/MapArea.tsx:1213
+#: src/features/map/components/MapArea.tsx:961
 msgid "Delete point"
 msgstr "点を削除"
 
@@ -2091,17 +2091,17 @@ msgstr "保存しない"
 #: src/components/ui/SetupGate.tsx:72
 #: src/features/editor/ExportDialog.tsx:104
 #: src/features/map/components/DrawBar.tsx:382
-#: src/features/map/components/MapArea.tsx:882
+#: src/features/map/components/MapArea.tsx:630
 #: src/features/map/components/Sidebar.tsx:292
 msgid "Done"
 msgstr "完了"
 
-#: src/features/map/components/MapArea.tsx:398
+#: src/features/map/components/MapArea.tsx:288
 #: src/features/map/components/WaypointItem.tsx:394
 msgid "Done adjusting"
 msgstr "調整を終了"
 
-#: src/features/map/components/MapArea.tsx:383
+#: src/features/map/components/MapArea.tsx:273
 msgid "Done drawing"
 msgstr "描画を終了"
 
@@ -2178,7 +2178,7 @@ msgstr "車"
 msgid "Driving"
 msgstr "車"
 
-#: src/features/map/components/MapArea.tsx:1267
+#: src/features/map/components/MapArea.tsx:1015
 msgid "Drop photos or GPS files to plot route"
 msgstr "写真またはGPSファイルをドロップしてルートを作成"
 
@@ -2197,7 +2197,7 @@ msgstr "プロジェクトを複製"
 msgid "Duplicate Project Name"
 msgstr "複製するプロジェクト名"
 
-#: src/features/map/components/MapArea.tsx:964
+#: src/features/map/components/MapArea.tsx:712
 msgid "E"
 msgstr "終"
 
@@ -3418,9 +3418,9 @@ msgstr "位置を特定しています"
 msgid "Locating places ({done} of {total}) {label}"
 msgstr "場所を検索中（{done} / {total}）{label}"
 
-#: src/features/map/components/MapArea.tsx:441
-#: src/features/map/components/MapArea.tsx:481
-#: src/features/map/components/MapArea.tsx:520
+#: src/features/map/components/MapArea.tsx:331
+#: src/features/map/components/MapArea.tsx:371
+#: src/features/map/components/MapArea.tsx:410
 #: src/hooks/useWaypointActions.ts:17
 #: src/hooks/useWaypointActions.ts:51
 msgid "Locating..."
@@ -3560,12 +3560,12 @@ msgid "Make the walking clip again"
 msgstr "歩くクリップを作り直す"
 
 #: src/features/map/components/DrawBar.tsx:495
-#: src/features/map/components/MapArea.tsx:1207
+#: src/features/map/components/MapArea.tsx:955
 msgid "Make this a corner"
 msgstr "角にする"
 
 #: src/features/map/components/DrawBar.tsx:495
-#: src/features/map/components/MapArea.tsx:1207
+#: src/features/map/components/MapArea.tsx:955
 msgid "Make this smooth"
 msgstr "なめらかにする"
 
@@ -4402,7 +4402,7 @@ msgstr "上へパン"
 msgid "Parsing Maps & GPS Data{prog}..."
 msgstr "マップとGPSデータを解析中{prog}..."
 
-#: src/features/map/components/MapArea.tsx:1276
+#: src/features/map/components/MapArea.tsx:1024
 msgid "Parsing Route Data..."
 msgstr "ルートデータを解析中..."
 
@@ -4579,7 +4579,7 @@ msgid "Playing..."
 msgstr "再生中..."
 
 #. placeholder {0}: idx + 1
-#: src/features/map/components/MapArea.tsx:1192
+#: src/features/map/components/MapArea.tsx:940
 msgid "Point {0}"
 msgstr "点 {0}"
 
@@ -5220,7 +5220,7 @@ msgstr "Ollama 公式のインストーラーを実行します"
 msgid "Runs open models such as Gemma 4 on this PC. Download a model in Settings > AI models."
 msgstr "Gemma 4などのオープンモデルをこのPCで実行します。モデルは「設定 > AIモデル」でダウンロードしてください。"
 
-#: src/features/map/components/MapArea.tsx:961
+#: src/features/map/components/MapArea.tsx:709
 msgid "S"
 msgstr "始"
 
@@ -5861,7 +5861,7 @@ msgstr "停止"
 msgid "Stop {0}"
 msgstr "地点 {0}"
 
-#: src/features/map/components/MapArea.tsx:534
+#: src/features/map/components/MapArea.tsx:424
 msgid "Stop By"
 msgstr "経由地"
 
@@ -5927,7 +5927,7 @@ msgid "Street view"
 msgstr "ストリートビュー"
 
 #. placeholder {0}: prev.filter((w) => w.isStreetView).length + 1
-#: src/features/map/components/MapArea.tsx:553
+#: src/features/map/components/MapArea.tsx:443
 msgid "Street view {0}"
 msgstr "ストリートビュー {0}"
 
@@ -6561,9 +6561,9 @@ msgstr "下線"
 msgid "Undo"
 msgstr "元に戻す"
 
-#: src/features/map/components/MapArea.tsx:465
-#: src/features/map/components/MapArea.tsx:506
-#: src/features/map/components/MapArea.tsx:541
+#: src/features/map/components/MapArea.tsx:355
+#: src/features/map/components/MapArea.tsx:396
+#: src/features/map/components/MapArea.tsx:431
 #: src/features/map/components/stopEditor/StopHeader.tsx:72
 #: src/hooks/useWaypointActions.ts:44
 #: src/hooks/useWaypointActions.ts:60
@@ -6704,7 +6704,7 @@ msgstr "バージョンラベル"
 #~ msgstr "縦長 9:16"
 
 #. placeholder {0}: idx + 1
-#: src/features/map/components/MapArea.tsx:1134
+#: src/features/map/components/MapArea.tsx:882
 msgid "Via {0} · Right-click for options"
 msgstr "中継点 {0} · 右クリックで操作"
 
@@ -6881,9 +6881,9 @@ msgid "Watch preview"
 msgstr "プレビューを見る"
 
 #: src/features/map/components/DrawBar.tsx:348
-#: src/features/map/components/MapArea.tsx:499
-#: src/features/map/components/MapArea.tsx:1001
-#: src/features/map/components/MapArea.tsx:1064
+#: src/features/map/components/MapArea.tsx:389
+#: src/features/map/components/MapArea.tsx:749
+#: src/features/map/components/MapArea.tsx:812
 #: src/features/map/hooks/useStopMenus.ts:160
 #: src/features/map/hooks/useStopMenus.ts:236
 msgid "Waypoint"

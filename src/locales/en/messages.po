@@ -588,7 +588,7 @@ msgstr "Add English voices"
 msgid "Add music"
 msgstr "Add music"
 
-#: src/features/map/components/MapArea.tsx:1194
+#: src/features/map/components/MapArea.tsx:942
 msgid "Add new points after this one"
 msgstr "Add new points after this one"
 
@@ -601,7 +601,7 @@ msgstr "Add photo"
 msgid "Add place names automatically"
 msgstr "Add place names automatically"
 
-#: src/features/map/components/MapArea.tsx:378
+#: src/features/map/components/MapArea.tsx:268
 msgid "Add point here"
 msgstr "Add point here"
 
@@ -667,7 +667,7 @@ msgstr "Add title here"
 msgid "Add up to 3 images that will pop up during the narration at this stop"
 msgstr "Add up to 3 images that will pop up during the narration at this stop"
 
-#: src/features/map/components/MapArea.tsx:393
+#: src/features/map/components/MapArea.tsx:283
 msgid "Add via point here"
 msgstr "Add via point here"
 
@@ -826,12 +826,12 @@ msgstr "An unknown error occurred during rendering."
 #~ msgstr "Anchor {0}"
 
 #. placeholder {0}: idx + 1
-#: src/features/map/components/MapArea.tsx:1235
+#: src/features/map/components/MapArea.tsx:983
 msgid "Anchor {0} · corner · double-click to smooth"
 msgstr "Anchor {0} · corner · double-click to smooth"
 
 #. placeholder {0}: idx + 1
-#: src/features/map/components/MapArea.tsx:1235
+#: src/features/map/components/MapArea.tsx:983
 msgid "Anchor {0} · smooth · double-click for a corner"
 msgstr "Anchor {0} · smooth · double-click for a corner"
 
@@ -1429,7 +1429,7 @@ msgstr "Click the map to add points. Drag a point to move it; click one to inser
 msgid "Click the map to add:"
 msgstr "Click the map to add:"
 
-#: src/features/map/components/MapArea.tsx:868
+#: src/features/map/components/MapArea.tsx:616
 msgid "Click the map to nudge the route. Drag a via point to move it, or right-click it for options."
 msgstr "Click the map to nudge the route. Drag a via point to move it, or right-click it for options."
 
@@ -1825,8 +1825,8 @@ msgid "Custom Color"
 msgstr "Custom Color"
 
 #: src/components/ui/settings/AppearanceTab.tsx:166
-#: src/features/map/components/MapArea.tsx:1019
-#: src/features/map/components/MapArea.tsx:1081
+#: src/features/map/components/MapArea.tsx:767
+#: src/features/map/components/MapArea.tsx:829
 #: src/features/map/components/stopEditor/StopSidebar.tsx:149
 msgid "Custom Marker"
 msgstr "Custom Marker"
@@ -1911,7 +1911,7 @@ msgstr "Delete Anchor"
 msgid "Delete and generate"
 msgstr "Delete and generate"
 
-#: src/features/map/components/MapArea.tsx:1213
+#: src/features/map/components/MapArea.tsx:961
 msgid "Delete point"
 msgstr "Delete point"
 
@@ -2091,17 +2091,17 @@ msgstr "Don't Save"
 #: src/components/ui/SetupGate.tsx:72
 #: src/features/editor/ExportDialog.tsx:104
 #: src/features/map/components/DrawBar.tsx:382
-#: src/features/map/components/MapArea.tsx:882
+#: src/features/map/components/MapArea.tsx:630
 #: src/features/map/components/Sidebar.tsx:292
 msgid "Done"
 msgstr "Done"
 
-#: src/features/map/components/MapArea.tsx:398
+#: src/features/map/components/MapArea.tsx:288
 #: src/features/map/components/WaypointItem.tsx:394
 msgid "Done adjusting"
 msgstr "Done adjusting"
 
-#: src/features/map/components/MapArea.tsx:383
+#: src/features/map/components/MapArea.tsx:273
 msgid "Done drawing"
 msgstr "Done drawing"
 
@@ -2178,7 +2178,7 @@ msgstr "Drive"
 msgid "Driving"
 msgstr "Driving"
 
-#: src/features/map/components/MapArea.tsx:1267
+#: src/features/map/components/MapArea.tsx:1015
 msgid "Drop photos or GPS files to plot route"
 msgstr "Drop photos or GPS files to plot route"
 
@@ -2197,7 +2197,7 @@ msgstr "Duplicate Project"
 msgid "Duplicate Project Name"
 msgstr "Duplicate Project Name"
 
-#: src/features/map/components/MapArea.tsx:964
+#: src/features/map/components/MapArea.tsx:712
 msgid "E"
 msgstr "E"
 
@@ -3422,9 +3422,9 @@ msgstr "Locating places"
 msgid "Locating places ({done} of {total}) {label}"
 msgstr "Locating places ({done} of {total}) {label}"
 
-#: src/features/map/components/MapArea.tsx:441
-#: src/features/map/components/MapArea.tsx:481
-#: src/features/map/components/MapArea.tsx:520
+#: src/features/map/components/MapArea.tsx:331
+#: src/features/map/components/MapArea.tsx:371
+#: src/features/map/components/MapArea.tsx:410
 #: src/hooks/useWaypointActions.ts:17
 #: src/hooks/useWaypointActions.ts:51
 msgid "Locating..."
@@ -3564,12 +3564,12 @@ msgid "Make the walking clip again"
 msgstr "Make the walking clip again"
 
 #: src/features/map/components/DrawBar.tsx:495
-#: src/features/map/components/MapArea.tsx:1207
+#: src/features/map/components/MapArea.tsx:955
 msgid "Make this a corner"
 msgstr "Make this a corner"
 
 #: src/features/map/components/DrawBar.tsx:495
-#: src/features/map/components/MapArea.tsx:1207
+#: src/features/map/components/MapArea.tsx:955
 msgid "Make this smooth"
 msgstr "Make this smooth"
 
@@ -4406,7 +4406,7 @@ msgstr "Pan Up"
 msgid "Parsing Maps & GPS Data{prog}..."
 msgstr "Parsing Maps & GPS Data{prog}..."
 
-#: src/features/map/components/MapArea.tsx:1276
+#: src/features/map/components/MapArea.tsx:1024
 msgid "Parsing Route Data..."
 msgstr "Parsing Route Data..."
 
@@ -4583,7 +4583,7 @@ msgid "Playing..."
 msgstr "Playing..."
 
 #. placeholder {0}: idx + 1
-#: src/features/map/components/MapArea.tsx:1192
+#: src/features/map/components/MapArea.tsx:940
 msgid "Point {0}"
 msgstr "Point {0}"
 
@@ -5224,7 +5224,7 @@ msgstr "Runs Ollama's own installer"
 msgid "Runs open models such as Gemma 4 on this PC. Download a model in Settings > AI models."
 msgstr "Runs open models such as Gemma 4 on this PC. Download a model in Settings > AI models."
 
-#: src/features/map/components/MapArea.tsx:961
+#: src/features/map/components/MapArea.tsx:709
 msgid "S"
 msgstr "S"
 
@@ -5865,7 +5865,7 @@ msgstr "Stop"
 msgid "Stop {0}"
 msgstr "Stop {0}"
 
-#: src/features/map/components/MapArea.tsx:534
+#: src/features/map/components/MapArea.tsx:424
 msgid "Stop By"
 msgstr "Stop By"
 
@@ -5931,7 +5931,7 @@ msgid "Street view"
 msgstr "Street view"
 
 #. placeholder {0}: prev.filter((w) => w.isStreetView).length + 1
-#: src/features/map/components/MapArea.tsx:553
+#: src/features/map/components/MapArea.tsx:443
 msgid "Street view {0}"
 msgstr "Street view {0}"
 
@@ -6573,9 +6573,9 @@ msgstr "Underline"
 msgid "Undo"
 msgstr "Undo"
 
-#: src/features/map/components/MapArea.tsx:465
-#: src/features/map/components/MapArea.tsx:506
-#: src/features/map/components/MapArea.tsx:541
+#: src/features/map/components/MapArea.tsx:355
+#: src/features/map/components/MapArea.tsx:396
+#: src/features/map/components/MapArea.tsx:431
 #: src/features/map/components/stopEditor/StopHeader.tsx:72
 #: src/hooks/useWaypointActions.ts:44
 #: src/hooks/useWaypointActions.ts:60
@@ -6716,7 +6716,7 @@ msgstr "Version label"
 #~ msgstr "Vertical 9:16"
 
 #. placeholder {0}: idx + 1
-#: src/features/map/components/MapArea.tsx:1134
+#: src/features/map/components/MapArea.tsx:882
 msgid "Via {0} · Right-click for options"
 msgstr "Via {0} · Right-click for options"
 
@@ -6893,9 +6893,9 @@ msgid "Watch preview"
 msgstr "Watch preview"
 
 #: src/features/map/components/DrawBar.tsx:348
-#: src/features/map/components/MapArea.tsx:499
-#: src/features/map/components/MapArea.tsx:1001
-#: src/features/map/components/MapArea.tsx:1064
+#: src/features/map/components/MapArea.tsx:389
+#: src/features/map/components/MapArea.tsx:749
+#: src/features/map/components/MapArea.tsx:812
 #: src/features/map/hooks/useStopMenus.ts:160
 #: src/features/map/hooks/useStopMenus.ts:236
 msgid "Waypoint"
