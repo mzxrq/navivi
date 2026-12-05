@@ -262,7 +262,7 @@ def _group_stopbys(waypoints: List[dict]) -> Tuple[Dict[int, int], Dict[int, Lis
     host, first_of_run = None, False
     for w in waypoints:
         if w.get("skipAssetGeneration") and w is not waypoints[0] and w is not waypoints[-1]:
-            continue  # passed with a pip card, never part of a batch (popups.py)
+            continue  # passed with a pip card, never part of a batch (card_layout.py)
         if is_inaccessible(w):
             continue  # told on its own after the stop-bys ({closed}), not in a batch
         is_effectively_stopby = w.get("isStopBy") and not (w.get("connectToRoute") and w.get("pauseAtWaypoint") is not False)

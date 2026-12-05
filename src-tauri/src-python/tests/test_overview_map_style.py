@@ -5,11 +5,12 @@ import pytest
 
 from services.mapfetcher.graphicengine import GraphicsEngine
 from services.vdoprocessing.spatial_renderer.pins import PinPainter
-from services.vdoprocessing.spatial_renderer.popups import _PopupMixin
+from services.vdoprocessing.spatial_renderer.card_layout import CardLayout
+from services.vdoprocessing.spatial_renderer.card_stage import CardStage
 from services.vdoprocessing.storyboard import of
 
 
-class _Layout(_PopupMixin):
+class _Layout(CardLayout):
     pass
 
 
@@ -60,11 +61,12 @@ def test_a_map_stop_keeps_its_big_card_until_it_closes_then_stands_at_its_spot()
 @pytest.mark.parametrize("switch, left", [(True, 1), (False, 0)])
 def test_the_standing_card_takes_over_when_the_big_one_closes(switch, left):
     layout = _layout({"overview_cards_stay": switch})
+    stage = CardStage(layout)
     popup = _map_popup(big=True)
     live = [{"popup": popup, "frames_left": 1, "total_frames": 30, "fade_frames": 5}]
     frame = np.zeros((1080, 1920, 3), np.uint8)
     layout._layout_recap_popups = lambda *a, **k: None
-    _, live = layout._composite_baked_popups(frame, live, 1920, 1080, None, active_popups=[], total_points=3, fps=30)
+    _, live = stage._composite_baked_popups(frame, live, 1920, 1080, None, active_popups=[], total_points=3, fps=30)
     assert len(live) == left and "big" not in popup
     if left:
         assert live[0]["popup"] is popup and live[0]["frames_left"] == live[0]["total_frames"]

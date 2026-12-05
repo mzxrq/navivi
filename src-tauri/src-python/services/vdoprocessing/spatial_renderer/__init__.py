@@ -3,7 +3,9 @@ overview and waypoint maps, split by concern:
 
 - base.py: __init__, mode-speed config, job-config/heading helpers (_SpatialRendererBase)
 - pins.py: waypoint pin coloring and drawing (PinPainter, held as self.pins)
-- popups.py: flow-through popup layout, baked-popup lifecycle, recap frame (_PopupMixin)
+- card_layout.py: where the photo cards go (CardLayout, `self.layout`), with pill_lattice.py / pill_slots.py
+  (`layout.pills`, `layout.slots`), layout_geometry.py and layout_spaces.py
+- card_stage.py: baked pop-ups over time and the recap frame (CardStage, `self.stage`)
 - transitions.py: cut/fade + blur-out transitions, recap/summary, ending highlight (_TransitionMixin)
 - overview_pacing.py: mode-breakpoint lookup + speed-weighted path building (plain functions)
 - overview_animation.py: the overview's frame-by-frame animation loop (_OverviewAnimationMixin)
@@ -15,11 +17,14 @@ overview and waypoint maps, split by concern:
 method set/behavior as the original single-file class.
 """
 
+from functools import cached_property
+
 from .base import _SpatialRendererBase
+from .card_layout import CardLayout
+from .card_stage import CardStage
 from .course import _CourseOverviewMixin
 from .overview import _OverviewRenderMixin
 from .overview_animation import _OverviewAnimationMixin
-from .popups import _PopupMixin
 from .transitions import _TransitionMixin
 from .waypoints import _WaypointRenderMixin
 
@@ -35,10 +40,15 @@ class SpatialRenderer(
     _OverviewAnimationMixin,
     _WaypointRenderMixin,
     _TransitionMixin,
-    _PopupMixin,
     _SpatialRendererBase,
 ):
-    pass
+    @cached_property
+    def layout(self) -> CardLayout:
+        return CardLayout(self.graphics, self.pins, self.config, lambda: self._is_loop_route)
+
+    @cached_property
+    def stage(self) -> CardStage:
+        return CardStage(self.layout, lambda: self.out_dir, self._get_job_config)
 
 
 __all__ = ["SpatialRenderer"]

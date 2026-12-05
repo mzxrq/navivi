@@ -7,13 +7,15 @@ import pytest
 from services import tuning
 from services.mapfetcher.graphicengine.leader import draw_leader_line
 from services.mapfetcher.graphicengine.popup_box import fill_card_shape
-from services.vdoprocessing.spatial_renderer import SpatialRenderer, popups as popups_module
+from services.vdoprocessing.spatial_renderer import SpatialRenderer, card_layout as card_layout_module
 from services.vdoprocessing.spatial_renderer.overview import _standing_cards
 from services.vdoprocessing.spatial_renderer.pins import PinPainter
-from services.vdoprocessing.spatial_renderer.popups import _PopupMixin, zoom_card_alphas
+from services.vdoprocessing.spatial_renderer.card_stage import CardStage
+from services.vdoprocessing.spatial_renderer.card_layout import CardLayout
+from services.vdoprocessing.spatial_renderer.layout_geometry import zoom_card_alphas
 
 
-class _Layout(_PopupMixin):
+class _Layout(CardLayout):
     pass
 
 
@@ -118,7 +120,7 @@ def test_the_walk_draws_a_card_exactly_at_its_spot():
 
 def test_a_kept_card_reserves_the_space_it_is_drawn_in():
     popup = {"stay_box": (700, 200), "stay_scale": 2.0, "card_scale": 1.0, "beside_box": (0, 0), "data": {}}
-    assert _layout()._active_card_boxes([{"popup": popup}]) == [(700, 200, 700 + 420, 200 + 340)]
+    assert CardStage(_layout())._active_card_boxes([{"popup": popup}]) == [(700, 200, 700 + 420, 200 + 340)]
 
 
 def test_the_intro_cards_use_their_spots_and_stay_for_the_walk():
@@ -142,7 +144,7 @@ def test_a_standing_cards_pin_shows_before_the_walker_arrives():
     popups[-1]["standing"] = True
     drawn = []
     renderer.pins.draw = lambda frame, wp, n, **k: drawn.append(wp["index"])
-    renderer.pins.pop_scale, renderer._pop_now = lambda *a: 1.0, 0
+    renderer.pins.pop_scale, renderer.stage._pop_now = lambda *a: 1.0, 0
     renderer._draw_arrived_pins(SimpleNamespace(active_popups=popups, n_points=5, fps=30), None)
     assert drawn == [0, 4]
 
@@ -150,7 +152,7 @@ def test_a_standing_cards_pin_shows_before_the_walker_arrives():
 @pytest.mark.parametrize("config", [{}, {"overview_cards_stay": False}])
 def test_the_recap_draws_each_card_where_it_stood(config):
     renderer, popups = _laid_out(config)
-    cards = renderer._recap_cards(popups)
+    cards = renderer.layout._recap_cards(popups)
     assert [(c["beside_box"], c["card_scale"]) for c in cards] == [
         (p["stay_box"], p["stay_scale"]) for p in popups if p.get("stay_box")]
     assert not any(c.get("is_pill_badge") for c in cards)
@@ -166,7 +168,7 @@ def test_the_recap_marks_every_place_with_its_pin_and_draws_cards_as_the_walk_di
     pins, cards = [], []
     renderer.pins.draw = lambda frame, wp, n, **k: pins.append(wp["index"])
     renderer.graphics.cards.render_popup_box = lambda frame, info, **k: cards.append(info) or frame
-    renderer._render_recap_frame(np.zeros((1080, 1920, 3), np.uint8), popups, group_popups=renderer._recap_cards(popups))
+    renderer.stage._render_recap_frame(np.zeros((1080, 1920, 3), np.uint8), popups, group_popups=renderer.layout._recap_cards(popups))
     assert pins == [0, 1, 2, 3, 4]  # the stop-by with no photo too
     assert len(cards) == (6 if photos else 0)  # three cards, line then box
     assert not any("leader_line_color" in c for c in cards)  # no recap restyling
@@ -277,7 +279,7 @@ def test_cards_keep_off_a_route_drawn_between_two_far_apart_points():
 
 def test_the_free_layout_is_used_where_it_fits(monkeypatch):
     seen = []
-    monkeypatch.setattr(popups_module, "place_cards",
+    monkeypatch.setattr(card_layout_module, "place_cards",
                         lambda pins, w, h, reserved, route, r, cw, ch, others=(), route_line=None: seen.append((cw, ch)) or [
                             (10.0 + 400 * i, 20.0, 10.0 + 400 * i + cw, 20.0 + ch) for i in range(len(pins))])
     cards = _layout()._layout_ring_cards(_pins(3), 1920, 1080)
@@ -286,7 +288,7 @@ def test_the_free_layout_is_used_where_it_fits(monkeypatch):
 
 
 def test_when_nothing_fits_freely_every_card_still_gets_a_spot(monkeypatch):
-    monkeypatch.setattr(popups_module, "place_cards", lambda *a, **k: None)
+    monkeypatch.setattr(card_layout_module, "place_cards", lambda *a, **k: None)
     cards = _layout()._layout_ring_cards(_pins(24), 1920, 1080)
     assert len(cards) == 24 and not _overlapping(cards)
 
@@ -299,7 +301,7 @@ def test_the_largest_size_that_fits_wins_even_when_the_next_one_down_would_not(m
         return [(10.0 + 400 * i, 20.0, 10.0 + 400 * i + cw, 20.0 + ch)
                 for i in range(len(pins))] if len(calls) == 4 else None
 
-    monkeypatch.setattr(popups_module, "place_cards", fake)
+    monkeypatch.setattr(card_layout_module, "place_cards", fake)
     cards = _layout()._layout_ring_cards(_pins(3), 1920, 1080)
     assert len(calls) == 4
     assert cards[0]["card_scale"] == pytest.approx(
@@ -314,7 +316,7 @@ def test_pins_without_a_photo_are_handed_to_the_layout(monkeypatch, style):
         seen.append(list(others))
         return None
 
-    monkeypatch.setattr(popups_module, "place_cards", fake)
+    monkeypatch.setattr(card_layout_module, "place_cards", fake)
     renderer, popups = _renderer({"overview_style": style}), _stops()
     del popups[0]["data"]["popup_image"]  # a numbered stop with no photo, besides the stop-by
     if style == "walk":

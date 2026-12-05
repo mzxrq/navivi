@@ -17,8 +17,8 @@ def test_static_highlight_zooms_toward_the_stop_on_the_highlight_image(monkeypat
     r.pins = PinPainter(r.graphics)
     r.config, r.transition_cfg, r.last_frame = {}, {}, np.zeros((90, 160, 3), np.uint8)
     r._get_job_config = lambda: {"start_point": {"lat": 35.0, "lng": 139.0}}
-    r._fetch_highlight_image = lambda *a, **k: ("h.png", (0, 0, 1, 1))
-    r._layout_recap_popups = r._place_cards_above_pins = lambda *a, **k: None
+    r.stage._fetch_highlight_image = lambda *a, **k: ("h.png", (0, 0, 1, 1))
+    r.layout._layout_recap_popups = r.layout._place_cards_above_pins = lambda *a, **k: None
     r._draw_route_line_on_extent = r._draw_nearby_waypoints = lambda *a, **k: None
     monkeypatch.setattr(
         "services.vdoprocessing.spatial_renderer.transitions.RouteGeometryProcessor.project_latlon_to_pixel",

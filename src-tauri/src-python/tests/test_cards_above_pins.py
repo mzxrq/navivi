@@ -4,10 +4,10 @@ unless there's no room above it or the spot is already taken."""
 from types import SimpleNamespace
 
 from services.vdoprocessing.spatial_renderer.pins import PinPainter
-from services.vdoprocessing.spatial_renderer.popups import _PopupMixin
+from services.vdoprocessing.spatial_renderer.card_layout import CardLayout
 
 
-class _Layout(_PopupMixin):
+class _Layout(CardLayout):
     pass
 
 

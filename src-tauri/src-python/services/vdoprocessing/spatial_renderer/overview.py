@@ -192,7 +192,7 @@ def _checkpoint_reusable(
 
 # Overview render tuning constants (none are read from self.config/tuning, they're fixed constants of this render).
 _MIN_OVERVIEW_FRAMES = 10  # floor on num_frames even for a very short duration
-_ROUTE_LATLON_SAMPLE_STRIDE = 500  # decimation stride for self._route_latlon_path
+_ROUTE_LATLON_SAMPLE_STRIDE = 500  # decimation stride for stage._route_latlon_path
 _ROUTE_OBSTACLE_MAX_POINTS = 400  # cap on the decimated obstacle array's size
 _MIN_LEG_DISPLAY_SECONDS = 1.5  # floor on a flow-through popup's own leg_display_seconds
 _EXPECTED_FRAME_SEARCH_MARGIN_MIN_FRAMES = 20  # floor on the expected-frame search window
@@ -672,7 +672,7 @@ def _spots_decided(popup: Dict) -> bool:
 def _intro_freeze_seconds(start_popup: Dict) -> float:
     if "freeze_seconds" not in start_popup["data"]:
         return _DEFAULT_INTRO_FREEZE_SECONDS
-    # Floored like every other freeze_seconds read (popups.py), which this raw job_config value bypasses.
+    # Floored like every other freeze_seconds read (card_stage.py), which this raw job_config value bypasses.
     return max(float(start_popup["data"]["freeze_seconds"]), tuning.POPUP_MIN_DISPLAY_SECONDS)
 
 
@@ -803,7 +803,7 @@ class _OverviewRenderMixin:
         self._closed_popups = []
         if sb.passby_closed:
             self._closed_popups = [ap for ap in active_popups if ap["data"].get("inaccessible")]
-        self._attach_stopby_groups(active_popups, pass_by=sb.passby_stopbys)
+        self.layout._attach_stopby_groups(active_popups, pass_by=sb.passby_stopbys)
         if sb.leg_cards:
             from .map_style import attach_leg_cards
 
@@ -832,7 +832,7 @@ class _OverviewRenderMixin:
         # Pin centers alone under-protect a pin's drawn silhouette (cards composite after pins and would erase it).
         pin_obstacles = self.pins.obstacle_points(active_popups)
         # Pins alone, for the "photo straight above its pin" check in _layout_beside_popups.
-        self._layout_pin_obstacles = pin_obstacles
+        self.layout._layout_pin_obstacles = pin_obstacles
         if len(pin_obstacles):
             route_obstacle_arr = np.vstack([route_obstacle_arr, pin_obstacles])
         # A closed place's name shows at the end: the ending's cards keep off it.
@@ -848,7 +848,7 @@ class _OverviewRenderMixin:
         """The start (and, with a photo, the stop) preview cards, laid out beside their own pins and moved above
         them where there is room."""
         if _spots_decided(start_popup):  # the cards stand where they stay, at the video's one size
-            return [self.walk_card_hud(p, 0, 0, None, None) for p in _standing_cards(start_popup, stop_popup)]
+            return [self.layout.walk_card_hud(p, 0, 0, None, None) for p in _standing_cards(start_popup, stop_popup)]
         intro_card_scale = self.config.get("overview_intro_card_scale", 1.3)
         footprint_w, footprint_h = self.graphics.cards.beside_card_footprint(intro_card_scale)
 
@@ -872,11 +872,11 @@ class _OverviewRenderMixin:
         intro_cards = [temp_sp] + ([temp_ep] if temp_ep else [])
         # Laid out together so they can't overlap, with a wide search radius (the default ~260px settled on spots
         # overlapping another pin: there is no "stay near the traveler" need on this one-off intro).
-        self._layout_recap_popups(
+        self.layout._layout_recap_popups(
             [{"popup": c, "frames_left": 1} for c in intro_cards], w, h,
             card_w=footprint_w, card_h=footprint_h,
             route_obstacles=route_obstacle_arr)
-        self._place_cards_above_pins(intro_cards, w, h, footprint_w, footprint_h)
+        self.layout._place_cards_above_pins(intro_cards, w, h, footprint_w, footprint_h)
         for c in intro_cards:
             CardState.stamp(c, hud_corner=None)
             LeaderStyle.stamp(c, draw_leader_line=True)
@@ -897,7 +897,7 @@ class _OverviewRenderMixin:
         self, video, base: np.ndarray, alpha: float, frames_left: int, bounce_frames: int, intro: _IntroCards
     ) -> None:
         """One frame of the intro cards sliding (_popup_slide_offset_y, as every other card) while they fade."""
-        slide = self._popup_slide_offset_y(
+        slide = self.stage._popup_slide_offset_y(
             {"total_frames": bounce_frames, "frames_left": frames_left, "fade_frames": bounce_frames}
         )
         for c, box in zip(intro.cards, intro.base_boxes):
@@ -952,7 +952,7 @@ class _OverviewRenderMixin:
         )
         for _ in range(remaining_frames):
             video.write(self._apply_hud(intro_frame))
-        if self._cards_stay() and _spots_decided(start_popup):
+        if self.layout._cards_stay() and _spots_decided(start_popup):
             self.last_frame = intro_frame
             return intro_frame
         # Mirror of the entrance, so the cards don't cut straight to "traveler moving".
@@ -1055,7 +1055,7 @@ class _OverviewRenderMixin:
         if route_path is not None:
             line = densify(route_path)
             route_obstacle_arr = line if route_obstacle_arr is None else np.vstack([line, route_obstacle_arr])
-        places = [ap for ap in self._recap_popup_set(active_popups, stop_popup) if ap["data"].get("popup_image")]
+        places = [ap for ap in self.layout._recap_popup_set(active_popups, stop_popup) if ap["data"].get("popup_image")]
         self.graphics.cards.name_inside = not storyboard_for(self.config).stop_card_spotlight
         copies = [dict(ap) for ap in places]  # the layout stamps its own keys on what it is given
         originals = {id(copy): ap for copy, ap in zip(copies, places)}
@@ -1065,7 +1065,7 @@ class _OverviewRenderMixin:
                     CardStyle.stamp(copy, name_w=self.graphics.cards.named_card_width(copy["label"], h))
         carded = {id(ap) for ap in places}  # every other pin, a numbered stop with no photo among them
         bare = [Place.from_popup(ap).pin for ap in active_popups if id(ap) not in carded]
-        for copy in self._layout_ring_cards(copies, w, h, reserved_boxes=reserved_boxes,
+        for copy in self.layout._layout_ring_cards(copies, w, h, reserved_boxes=reserved_boxes,
                                             route_obstacles=route_obstacle_arr, others=bare, route_line=line,
                                             max_scale=tuning.OVERVIEW_NAMED_CARD_MAX_SCALE
                                             if self.graphics.cards.name_inside else None):
@@ -1108,7 +1108,7 @@ class _OverviewRenderMixin:
             if not spotlit:
                 CardStyle.stamp(ap, named_card=True)  # not spot_label: the ending's pop-up copies this and keeps its look
                 continue
-            hud = self.walk_card_hud(ap, 0, 0, None, None)
+            hud = self.layout.walk_card_hud(ap, 0, 0, None, None)
             bx, by, tw, th = self.graphics.cards.popup_card_geometry(hud, w, h)
             CardState.stamp(ap, spot_center=spotlight.pick_center(
                 (bx + tw / 2, by + th / 2), spotlight.big_size(self.graphics, hud, w, h), (w, h), pins,
@@ -1153,7 +1153,7 @@ class _OverviewRenderMixin:
             ]
             if total_smooth_dist else None
         )
-        return self.plain_recap_plate(current_bg, walk.path, modes)
+        return self.stage.plain_recap_plate(current_bg, walk.path, modes)
 
     def _ov_write_recap_preview(
         self, pre_popup_frame, active_popups: List[Dict], stop_popup: Optional[Dict], w: int, h: int,
@@ -1162,15 +1162,15 @@ class _OverviewRenderMixin:
         """Just the final recap frame as an image, laid out exactly as _render_recap_and_summary does."""
         out_img = str(self.out_dir / "01_overview_recap_preview.png")
         if storyboard_for(self.config).cards_stay:
-            laid_out = self._recap_cards(active_popups)
+            laid_out = self.layout._recap_cards(active_popups)
         else:
-            laid_out = self._layout_recap_cards(
-                self._recap_popup_set(active_popups, stop_popup), w, h,
+            laid_out = self.layout.pills._layout_recap_cards(
+                self.layout._recap_popup_set(active_popups, stop_popup), w, h,
                 reserved_boxes=reserved_boxes, route_obstacles=recap_obstacle_arr,
                 background=pre_popup_frame, leaders=False,
                 total_points=1 + max((ap["index"] for ap in active_popups), default=0),
             )
-        final_frame = self._render_recap_frame(pre_popup_frame, active_popups, group_popups=laid_out)
+        final_frame = self.stage._render_recap_frame(pre_popup_frame, active_popups, group_popups=laid_out)
         if getattr(self, "_walk_themed", None) is not None:  # the themed cards, as the video's last frame has them
             if summary_card is not None:
                 final_frame = self.graphics.composite_card_on_frame(
@@ -1388,7 +1388,7 @@ class _OverviewRenderMixin:
             if point_colors and any(point_colors)
             else []
         )
-        self._route_latlon_path = _route_latlon_samples(smooth_path, extent, w, h)
+        self.stage._route_latlon_path = _route_latlon_samples(smooth_path, extent, w, h)
         return smooth_path, mode_breakpoints, cum_smooth_dist, total_smooth_dist
 
     def _ov_time_walk(
@@ -1456,7 +1456,7 @@ class _OverviewRenderMixin:
                 video, job.current_bg, None, False, w, h, fps,
                 walk.path, job.mode_breakpoints, walk.scale.cum_smooth_dist, job.total_smooth_dist,
                 active_popups, stop_popup, job.points, route_avoid_points, route_obstacle_arr,
-                standing_cards=_standing_cards(start_popup, stop_popup) if self._cards_stay() else (),
+                standing_cards=_standing_cards(start_popup, stop_popup) if self.layout._cards_stay() else (),
                 camera=camera,
             )
         return self._ov_write_ending(

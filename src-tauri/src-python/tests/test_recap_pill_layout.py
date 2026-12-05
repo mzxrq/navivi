@@ -4,10 +4,11 @@ from their shared point without moving either pin."""
 from types import SimpleNamespace
 
 from services.vdoprocessing.spatial_renderer.pins import PinPainter
-from services.vdoprocessing.spatial_renderer.popups import _PopupMixin
+from services.vdoprocessing.spatial_renderer.card_layout import CardLayout
+from services.vdoprocessing.spatial_renderer.card_stage import CardStage
 
 
-class _Layout(_PopupMixin):
+class _Layout(CardLayout):
     pass
 
 
@@ -29,7 +30,7 @@ def _popup(x, y, label, order):
 def test_near_pins_share_one_leader_line():
     near_a, near_b = _popup(900, 600, "AB", 1), _popup(915, 606, "CD", 2)
     far = _popup(1500, 300, "EF", 3)
-    laid = _layout()._layout_recap_cards([near_a, near_b, far], 1920, 1080)
+    laid = _layout().pills._layout_recap_cards([near_a, near_b, far], 1920, 1080)
     assert len(laid) == 3
     drawn = [p for p in (near_a, near_b) if not p.get("suppress_leader_line")]
     assert len(drawn) == 1
@@ -38,7 +39,7 @@ def test_near_pins_share_one_leader_line():
 
 def test_the_shared_line_does_not_move_either_pin():
     near_a, near_b = _popup(900, 600, "AB", 1), _popup(915, 606, "CD", 2)
-    _layout()._layout_recap_cards([near_a, near_b], 1920, 1080)
+    _layout().pills._layout_recap_cards([near_a, near_b], 1920, 1080)
     for popup, spot in ((near_a, (900, 600)), (near_b, (915, 606))):
         assert (popup.get("pin_x", popup["x"]), popup.get("pin_y", popup["y"])) == spot
     shared = next(p for p in (near_a, near_b) if not p.get("suppress_leader_line"))
@@ -77,6 +78,7 @@ def test_a_staying_card_fades_in_without_moving():
 
     seen = []
     layout = _card_layout()
+    stage = CardStage(layout)
     layout.graphics.cards.render_popup_box = lambda frame, info, **kw: (
         seen.append((info.get("beside_box"), round(info.get("card_scale", 1.0), 3)))
         if not kw.get("line_only") else None
@@ -93,7 +95,7 @@ def test_a_staying_card_fades_in_without_moving():
     frame = np.zeros((1080, 1920, 3), dtype=np.uint8)
     live = [bp]
     for _ in range(14):
-        _, live = layout._composite_baked_popups(
+        _, live = stage._composite_baked_popups(
             frame, live, 1920, 1080, None, active_popups=[], total_points=3, fps=30,
         )
     assert len(set(seen)) == 1  # same spot, same size, every frame of its entrance
@@ -106,6 +108,7 @@ def test_a_card_stays_a_card_for_the_whole_walk():
 
     drawn = []
     layout = _card_layout()
+    stage = CardStage(layout)
     layout.graphics.cards.render_popup_box = lambda frame, info, **kw: (
         drawn.append("pill" if info.get("is_pill_badge") else "card")
         if not kw.get("line_only") else None
@@ -129,7 +132,7 @@ def test_a_card_stays_a_card_for_the_whole_walk():
         if n in (0, 18):
             live.append(bps[n // 18])
         drawn.clear()
-        _, live = layout._composite_baked_popups(
+        _, live = stage._composite_baked_popups(
             frame, live, 1920, 1080, None, active_popups=[], total_points=4, fps=fps,
         )
         assert "pill" not in drawn
@@ -137,7 +140,7 @@ def test_a_card_stays_a_card_for_the_whole_walk():
 
 def test_every_badge_is_the_same_width_whatever_its_name():
     short, long_name = _popup(400, 400, "A", 1), _popup(1400, 700, "A" * 12, 2)
-    _layout()._layout_recap_cards([short, long_name], 1920, 1080)
+    _layout().pills._layout_recap_cards([short, long_name], 1920, 1080)
     assert short["is_pill_badge"] and long_name["is_pill_badge"]
     assert "pill_scale" not in short and "pill_scale" not in long_name
 
@@ -168,25 +171,26 @@ def test_near_pins_get_neighbouring_slots():
     layout = _layout()
     cw, ch = 60, 260  # a Japanese name's badge, the size that showed the bug
     layout.graphics.cards.beside_card_footprint = lambda *a, **k: (cw, ch)
-    laid = layout._layout_recap_cards(
+    laid = layout.pills._layout_recap_cards(
         pops, 1920, 1080,
         reserved_boxes=[(1920 - 380, 1080 - 220, 1900.0, 1060.0)],
         route_obstacles=route,
     )
     assert len(laid) == len(pops)
 
-    from services.vdoprocessing.spatial_renderer.popups import _PopupMixin
+    from services.vdoprocessing.spatial_renderer.card_layout import CardLayout
+    from services.vdoprocessing.spatial_renderer.pill_lattice import PillLattice
 
     pair = pops[1], pops[2]  # 38 px apart — the pair that shares a leader
     (ax, ay), (bx, by) = (p["beside_box"] for p in pair)
     # Neighbouring cells of the one lattice every badge sits on, nothing between them: one
     # badge's width plus whichever gap that lattice was cut at (see _layout_recap_cards).
-    gaps = (_PopupMixin._RECAP_CARD_GAP, _PopupMixin._RECAP_BADGE_GAP)
+    gaps = (CardLayout._RECAP_CARD_GAP, PillLattice._RECAP_BADGE_GAP)
     assert ay == by and abs(ax - bx) in {cw + g for g in gaps}
 
     # ...and no other badge is packed against them, or the pair stops reading
     # as a pair (寺田橋バス停, a kilometre up the road, was sitting right there).
-    room = (cw + _PopupMixin._RECAP_BADGE_GAP) * 0.9
+    room = (cw + PillLattice._RECAP_BADGE_GAP) * 0.9
     for other in pops:
         if other in pair:
             continue
@@ -222,9 +226,7 @@ def test_a_leader_over_the_route_is_seen_as_such():
     would run over the route is treated as much further away)."""
     import numpy as np
 
-    from services.vdoprocessing.spatial_renderer.popups import (
-        _ROUTE_CROSS_TOLERANCE_PX, _route_cells, _segment_hits_route,
-    )
+    from services.vdoprocessing.spatial_renderer.layout_geometry import _ROUTE_CROSS_TOLERANCE_PX, _route_cells, _segment_hits_route
 
     route = np.array([[900.0, y] for y in range(200, 900, 4)])  # a wall down the middle
     cell = _ROUTE_CROSS_TOLERANCE_PX
@@ -245,7 +247,7 @@ def test_a_stop_near_a_pair_is_not_packed_flush_against_it():
     along = _popup(980, 606, "EF", 3)  # just outside the pair's own link distance
     further = _popup(1050, 606, "GH", 4)
     layout = _layout()
-    layout._layout_recap_cards([near_a, near_b, along, further], 1920, 1080)
+    layout.pills._layout_recap_cards([near_a, near_b, along, further], 1920, 1080)
     assert not along.get("suppress_leader_line")  # it is not one of the pair
 
     cw, ch = 34, 180
@@ -264,15 +266,13 @@ def test_no_leader_is_drawn_over_the_route_while_a_clear_slot_is_free():
     placement alone, one of them reaches across it."""
     import numpy as np
 
-    from services.vdoprocessing.spatial_renderer.popups import (
-        _ROUTE_CROSS_TOLERANCE_PX, _anchor_point, _leader_over_route, _route_cells,
-    )
+    from services.vdoprocessing.spatial_renderer.layout_geometry import _ROUTE_CROSS_TOLERANCE_PX, _anchor_point, _leader_over_route, _route_cells
 
     route = np.array([[960.0, y] for y in range(100, 980, 4)])
     pins = [(990, 200), (990, 400), (990, 600), (990, 800), (930, 300), (930, 500)]
     pops = [_popup(x, y, "s%d" % i, i + 1) for i, (x, y) in enumerate(pins)]
     layout = _layout()
-    laid = layout._layout_recap_cards(pops, 1920, 1080, route_obstacles=route)
+    laid = layout.pills._layout_recap_cards(pops, 1920, 1080, route_obstacles=route)
     assert len(laid) == len(pops)
 
     cell = _ROUTE_CROSS_TOLERANCE_PX
@@ -295,7 +295,7 @@ def test_a_stop_and_a_stopby_at_the_same_spot_are_not_a_pair():
     stop = _popup(900, 600, "AB", 1)
     side = _popup(908, 604, "CD", 2)
     side["data"]["is_stopby"] = True
-    _layout()._layout_recap_cards([stop, side], 1920, 1080)
+    _layout().pills._layout_recap_cards([stop, side], 1920, 1080)
     assert not stop.get("suppress_leader_line")
     assert not side.get("suppress_leader_line")  # each draws its own
 
@@ -311,17 +311,17 @@ def test_a_badge_rests_against_its_own_stop_even_on_the_route_line():
     route = np.array([[x, 540.0] for x in range(100, 1800, 4)])
     pop = _popup(600, 540, "AB", 1)
     layout = _layout()
-    assert len(layout._layout_recap_cards([pop], 1920, 1080, route_obstacles=route)) == 1
+    assert len(layout.pills._layout_recap_cards([pop], 1920, 1080, route_obstacles=route)) == 1
     bx, by = pop["beside_box"]
     cw, ch = 34, 180
-    assert math.hypot(bx + cw / 2 - 600, by + ch / 2 - 540) <= ch * layout._BADGE_BESIDE_PIN
+    assert math.hypot(bx + cw / 2 - 600, by + ch / 2 - 540) <= ch * layout.pills._BADGE_BESIDE_PIN
 
 
 def test_badges_line_up_on_one_grid():
     """Badges all come off the same frame-wide lattice, so however they are matched their tops
     and left edges line up instead of sitting at whatever spot each pin happened to spiral into."""
     pops = [_popup(300 + 120 * i, 400 + 37 * i, "s%d" % i, i + 1) for i in range(6)]
-    laid = _layout()._layout_recap_cards(pops, 1920, 1080)
+    laid = _layout().pills._layout_recap_cards(pops, 1920, 1080)
     assert len(laid) == 6
     tops = {int(p["beside_box"][1]) for p in pops}
     lefts = sorted({int(p["beside_box"][0]) for p in pops})
@@ -341,7 +341,7 @@ def test_a_run_of_touching_badges_never_mixes_kinds():
         if i % 2:
             p["data"]["is_stopby"] = True
         pops.append(p)
-    laid = _layout()._layout_recap_cards(pops, 1920, 1080)
+    laid = _layout().pills._layout_recap_cards(pops, 1920, 1080)
     assert len(laid) == 8
 
     placed = sorted(pops, key=lambda p: (p["beside_box"][1], p["beside_box"][0]))
@@ -370,7 +370,7 @@ def test_a_badge_prefers_the_clear_half_of_the_map():
     background = np.full((1080, 1920, 3), 200, dtype=np.uint8)  # flat...
     background[:, 960:] = rng.integers(0, 255, (1080, 960, 3), dtype=np.uint8)  # ...busy right
     pop = _popup(960, 540, "AB", 1)
-    laid = _layout()._layout_recap_cards([pop], 1920, 1080, background=background)
+    laid = _layout().pills._layout_recap_cards([pop], 1920, 1080, background=background)
     assert len(laid) == 1
     assert pop["beside_box"][0] + 34 <= 960  # wholly on the flat side
 
@@ -379,7 +379,7 @@ def test_the_recap_draws_no_leader_lines():
     """The recap ties a badge to its stop by the number they share, not by a line: with
     leaders off nothing is kept clear for a line and every badge is marked to draw none."""
     pops = [_popup(300 + 90 * i, 500, "s%d" % i, i + 1) for i in range(5)]
-    laid = _layout()._layout_recap_cards(pops, 1920, 1080, leaders=False)
+    laid = _layout().pills._layout_recap_cards(pops, 1920, 1080, leaders=False)
     assert len(laid) == 5
     assert all(p.get("suppress_leader_line") for p in pops)
     assert not any(p.get("leader_via") or p.get("leader_from") for p in pops)
@@ -391,9 +391,9 @@ def test_a_reserved_box_at_the_top_only_shortens_its_columns():
     the frame with no cell at all and crowded every badge into the right-hand columns."""
     layout = _layout()
     head = [(0.0, 0.0, 960.0, 150.0)]  # the headline, half the frame wide
-    with_head = layout._recap_card_slots(1920, 1080, 34, 283, head)
+    with_head = layout.slots._recap_card_slots(1920, 1080, 34, 283, head)
     assert [x for x, _ in with_head if x < 960]
-    assert len(with_head) > len(layout._recap_card_slots(1920, 1080, 34, 283, None)) / 2
+    assert len(with_head) > len(layout.slots._recap_card_slots(1920, 1080, 34, 283, None)) / 2
 
 
 def test_clear_space_moves_a_badge_but_only_within_reach():
@@ -410,15 +410,15 @@ def test_clear_space_moves_a_badge_but_only_within_reach():
     pop = _popup(700, 540, "AB", 1)
     busy = []
     for pull in (0.0, 2000.0):
-        layout._layout_recap_cards([pop], 1920, 1080, background=near, clutter_pull=pull)
+        layout.pills._layout_recap_cards([pop], 1920, 1080, background=near, clutter_pull=pull)
         busy.append(layout._clutter_cost(near, [pop["beside_box"]], 34, 180)[0])
     assert busy[1] < busy[0]  # quiet map a short step away: worth taking
 
     far = rng.integers(0, 255, (1080, 1920, 3), dtype=np.uint8)
     far[:, 1600:] = 200  # the only quiet map is right across the frame
     pop = _popup(300, 540, "AB", 1)
-    layout._layout_recap_cards([pop], 1920, 1080, background=far, clutter_pull=2000.0)
-    assert pop["beside_box"][0] < 300 + layout._CLUTTER_REACH_PX
+    layout.pills._layout_recap_cards([pop], 1920, 1080, background=far, clutter_pull=2000.0)
+    assert pop["beside_box"][0] < 300 + layout.pills._CLUTTER_REACH_PX
 
 
 def _ring_layout():
@@ -476,7 +476,7 @@ def test_the_start_badge_keeps_the_cell_nearest_its_pin():
     start = dict(_popup(1640, 560, "S", 0), index=0)
     crowd = [dict(_popup(x, 560, f"N{k}", k + 1), index=10 * (k + 1))
              for k, x in enumerate((1430, 1500, 1570, 1710, 1780, 1850))]
-    laid = _layout()._layout_recap_cards([start] + crowd, 1920, 1080, leaders=False)
+    laid = _layout().pills._layout_recap_cards([start] + crowd, 1920, 1080, leaders=False)
     centre = start["beside_box"][0] + 17
     assert all(abs(centre - 1640) <= abs(p["beside_box"][0] + 17 - 1640) for p in laid)
 
@@ -489,7 +489,7 @@ def test_the_start_badge_never_splits_a_row_of_stop_bys():
         p = dict(_popup(x, 560, f"B{k}", k + 1), index=10 * (k + 1))
         p["data"]["is_stopby"] = True
         sides.append(p)
-    _layout()._layout_recap_cards([start] + sides, 1920, 1080, leaders=False)
+    _layout().pills._layout_recap_cards([start] + sides, 1920, 1080, leaders=False)
     row = sorted((p for p in [start] + sides if p["beside_box"][1] == start["beside_box"][1]),
                  key=lambda p: p["beside_box"][0])
     assert len(row) > 2 and row.index(start) in (0, len(row) - 1)
@@ -501,7 +501,7 @@ def test_a_badge_leaves_a_dense_route_loop_clear():
 
     loop = np.array([[900 + 60 * np.cos(a), 600 + 60 * np.sin(a)] for a in np.linspace(0, 6.28, 300)])
     pin = _popup(900, 600, "AB", 1)
-    _layout()._layout_recap_cards([pin], 1920, 1080, route_obstacles=loop, leaders=False)
+    _layout().pills._layout_recap_cards([pin], 1920, 1080, route_obstacles=loop, leaders=False)
     bx, by = pin["beside_box"]
     covered = (loop[:, 0] >= bx) & (loop[:, 0] <= bx + 34) & (loop[:, 1] >= by) & (loop[:, 1] <= by + 180)
     assert not covered.any()
@@ -520,7 +520,7 @@ def test_a_numbered_pin_wears_its_badges_color_and_a_start_badge_the_start_pins(
 
     start = dict(_popup(300, 300, "S", 0), index=0)
     stops = [dict(_popup(700 + 200 * k, 500, f"N{k}", k + 1), index=10 * (k + 1)) for k in range(3)]
-    laid = _layout()._layout_recap_cards([start] + stops, 1920, 1080, leaders=False, total_points=31)
+    laid = _layout().pills._layout_recap_cards([start] + stops, 1920, 1080, leaders=False, total_points=31)
     for p in laid:
         if p is start:
             assert tuple(p["recap_line_color"]) == tuple(tuning.START_PIN_COLOR) and "pin_color" not in p
@@ -535,7 +535,7 @@ def test_on_a_loop_the_last_badge_is_a_numbered_stop_not_the_end():
     """A loop route's E has no badge of its own (it shares S's), so the last badge is a numbered stop."""
     start = dict(_popup(300, 300, "S", 0), index=0)
     stops = [dict(_popup(700 + 200 * k, 500, f"N{k}", k + 1), index=10 * (k + 1)) for k in range(3)]
-    _layout()._layout_recap_cards([start] + stops, 1920, 1080, leaders=False, total_points=41)  # E is index 40
+    _layout().pills._layout_recap_cards([start] + stops, 1920, 1080, leaders=False, total_points=41)  # E is index 40
     assert stops[-1]["pin_color"] == stops[-1]["recap_line_color"]
 
 
@@ -544,7 +544,7 @@ def test_a_badge_stranded_across_the_route_comes_back_beside_its_pin():
     it. That badge moves to clear space beside the pin; a badge merely far away (no route between) keeps its grid cell."""
     import numpy as np
 
-    from services.vdoprocessing.spatial_renderer.popups import _RecapCardsGeom
+    from services.vdoprocessing.spatial_renderer.layout_geometry import _RecapCardsGeom
 
     route = np.array([[x, 400.0] for x in range(0, 1900, 6)])  # a line between the pin and its badge
     pin = (300.0, 600.0)
@@ -554,7 +554,7 @@ def test_a_badge_stranded_across_the_route_comes_back_beside_its_pin():
         geom = _RecapCardsGeom([(1000, 60)], 34, 180, False, obstacles, 20)
         geom.card_hs = [180]
         slot_for = [0]
-        layout._recap_cards_pull_in(geom, slot_for, [pin], set(), [kind], 1920, 1080, [], obstacles)
+        layout.pills._recap_cards_pull_in(geom, slot_for, [pin], set(), [kind], 1920, 1080, [], obstacles)
         return geom.slots[slot_for[0]]
 
     x, y = run(route)  # a stop-by
@@ -584,14 +584,14 @@ def test_a_closed_place_the_route_loops_around_still_gets_its_badge_beside_it():
     (still off every pin) instead of staying across the map."""
     import numpy as np
 
-    from services.vdoprocessing.spatial_renderer.popups import _RecapCardsGeom
+    from services.vdoprocessing.spatial_renderer.layout_geometry import _RecapCardsGeom
 
     route = np.array([[x, y] for y in range(100, 1000, 40) for x in range(0, 1900, 6)], dtype=float)  # lines everywhere
     pin, other_pin = (300.0, 600.0), (300.0, 420.0)
     geom = _RecapCardsGeom([(1000, 60), (1400, 60)], 34, 180, False, route, 20)
     geom.card_hs = [180, 180]
     slot_for = [0, 1]
-    _layout()._recap_cards_pull_in(geom, slot_for, [pin, other_pin], {1}, [2, 0], 1920, 1080, [], route)
+    _layout().pills._recap_cards_pull_in(geom, slot_for, [pin, other_pin], {1}, [2, 0], 1920, 1080, [], route)
     x, y = geom.slots[slot_for[0]]
     assert abs(x + 17 - pin[0]) < 150 and abs(y + 90 - pin[1]) < 250
     for qx, qy in (pin, other_pin):
@@ -604,7 +604,7 @@ def test_pill_badges_lock_only_stopby_clusters_into_one_block():
     8 stops only fitted in a row 300 px off); a cluster of stop-bys still claims its block together."""
     import numpy as np
 
-    from services.vdoprocessing.spatial_renderer.popups import _RecapCardsGeom
+    from services.vdoprocessing.spatial_renderer.layout_geometry import _RecapCardsGeom
 
     slots = [(100 + 48 * i, 60) for i in range(10)]
     pins = [(300.0, 600.0), (310.0, 600.0), (320.0, 600.0)]
@@ -613,7 +613,7 @@ def test_pill_badges_lock_only_stopby_clusters_into_one_block():
     def run(kind):
         geom = _RecapCardsGeom(slots, 34, 180, False, None, 20)
         geom.card_hs = [180] * 3
-        return layout._recap_cards_lock_clusters(
+        return layout.pills._recap_cards_lock_clusters(
             geom, [[0, 1, 2]], pins, [1, 2, 3], np.zeros(len(slots)), [0] * 3, 3, [kind] * 3)
 
     locked, free = run(0)
@@ -630,7 +630,7 @@ def test_a_band_of_columns_slides_its_row_off_the_route():
     layout = _layout()
     head = [(0.0, 0.0, 1920.0, 185.0)]
     route = np.array([[x, 400.0] for x in range(0, 1920, 6)])  # crosses the centred row, clear of the bottom one
-    slots = layout._recap_card_slots(1920, 1080, 34, 395, head, route)
+    slots = layout.slots._recap_card_slots(1920, 1080, 34, 395, head, route)
     assert slots and len({y for _, y in slots}) == 1
     y = slots[0][1]
     assert y > 400  # below the line

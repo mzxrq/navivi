@@ -1,4 +1,5 @@
 import math
+from functools import cached_property
 from types import SimpleNamespace
 
 import cv2
@@ -11,7 +12,7 @@ from services.vdoprocessing.storyboard import of
 from services.vdoprocessing.spatial_renderer.course import (
     _CourseOverviewMixin, _drawn_path, _Trace, dense_zooms, zoom_view)
 from services.vdoprocessing.spatial_renderer.cluster_zoom import gl_view_state, pin_head_box as _pin_head_box
-from services.vdoprocessing.spatial_renderer.popups import _PopupMixin
+from services.vdoprocessing.spatial_renderer.card_layout import CardLayout
 
 W, H = 1920, 1080
 
@@ -103,9 +104,13 @@ def test_zoom_lets_go_before_the_trace_head_leaves_the_view():
     assert t_in == 1.0 and t_out < 8.0
 
 
-class _Course(_CourseOverviewMixin, _PopupMixin):
+class _Course(_CourseOverviewMixin):
     # a stand-in for the pins: no number, so no card badge
     pins = SimpleNamespace(label_and_color=lambda wp, total_points: ("・", (0, 0, 0), None))
+
+    @cached_property
+    def layout(self):
+        return CardLayout(self.graphics, self.pins, self.config)
 
 
 def _course(cards, zooms):
@@ -230,7 +235,7 @@ def test_a_course_leader_is_unbroken_from_its_pin_to_the_card_as_drawn(tmp_path,
     background = np.full((H, W, 3), 230, np.uint8)
     keep, layer = course._course_overlay(scene, course._course_plate_state(scene, 5.0), background)
     frame = np.clip(background * keep + layer, 0, 255)
-    x, y, cw, ch = course.graphics.cards.popup_card_geometry(course._recap_cards([card])[0], W, H)
+    x, y, cw, ch = course.graphics.cards.popup_card_geometry(course.layout._recap_cards([card])[0], W, H)
     end = (min(max(pin[0], x + 18), x + cw - 18), min(max(pin[1], y + 18), y + ch - 18))  # toward the rounded card
     length = math.dist(pin, end)
     for step in range(8, int(length)):

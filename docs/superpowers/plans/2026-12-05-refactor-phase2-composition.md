@@ -62,6 +62,11 @@ layout is now a plain `_PopupMixin()` with its own `pins`.
       `cards.py` until Task 9.
 
 ### Task 4: `CardLayout` (`popups.py`, `card_spots.py`); the pill lattice in its own file
+
+- [x] Done 2026-12-05: `popups.py` is gone. `renderer.layout` (CardLayout, with `layout.pills`, `layout.slots`),
+      `renderer.stage` (CardStage), `layout_geometry.py`, `layout_spaces.py`. The unreachable radial layout was removed
+      first, in its own commit. 2,000 tests pass, ruff clean, the 28 comparison scenarios are equal. The finale's
+      fingerprint lists the new files, so each finale renders once more.
 ### Task 5: `Ending` (`transitions.py`)
 ### Task 6: `CourseOverview` (`course.py`)
 ### Task 7: `WalkOverview` (`overview.py`, `overview_animation.py`)

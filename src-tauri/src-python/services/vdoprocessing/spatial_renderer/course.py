@@ -33,7 +33,7 @@ from .cluster_zoom import (
     _ClusterZoomMixin, cluster_views, moved_to, pin_width, smoothstep as _smoothstep,
     crop_zoom as _crop_zoom, pin_in_view as _pin_in_view, view_key as _view_key)
 from . import spotlight
-from .popups import zoom_card_alphas
+from .layout_geometry import zoom_card_alphas
 from services.vdoprocessing.overview_model import CardSpot, CardStyle, Place, PlaceTiming, known
 
 _STORYBOARD = storyboard_of("course")  # this module renders the course storyboard
@@ -794,7 +794,7 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
             card_popups = [ap for ap in card_popups if ap is not stop_popup]
         carded = {id(ap) for ap in card_popups}
         bare = [Place.from_popup(ap).pin for ap in on_route + extras if id(ap) not in carded]
-        laid_out = self._layout_ring_cards(card_popups, w, h, reserved_boxes=reserved,
+        laid_out = self.layout._layout_ring_cards(card_popups, w, h, reserved_boxes=reserved,
                                            route_obstacles=route_obstacle_arr, others=bare, route_line=route_line)
         for ap in laid_out:
             laid = CardSpot.from_popup(ap)
@@ -853,7 +853,7 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         one pops, and every card is back at its spot from `back_at` (the trace is done).
         From `extras_at` the walked stops' cards fade back to _BADGE_DIM."""
         pop = tuning.COURSE_CARD_POP_SECONDS
-        stays = self._cards_stay()
+        stays = self.layout._cards_stay()
         times = sorted(PlaceTiming.from_popup(ap).course_at for ap in scene.laid_out)
         shown, anim = [], []
         for ap in scene.laid_out:
@@ -875,7 +875,7 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         spot = None  # (index, 0..1) of the card in its spotlight now
         waiting = set()  # cards whose turn has not come: not drawn at all while an earlier one is still big
         for index, start, end in self._spot_schedule(scene):
-            if t < start and self._cards_stay():  # (closing cards keep their own turn-taking)
+            if t < start and self.layout._cards_stay():  # (closing cards keep their own turn-taking)
                 waiting.add(index)
             elif t < end and index in shown:
                 x, ease = t - start, min(tuning.SPOTLIGHT_EASE_SECONDS, (end - start) / 4)
@@ -908,7 +908,7 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         def strength(index: int) -> float:
             return _smoothstep(alpha.get(index, 1.0)) * (dim if index in walked else 1.0)
 
-        huds = self._recap_cards([scene.cards[i] for i in shown if strength(i) > 0])
+        huds = self.layout._recap_cards([scene.cards[i] for i in shown if strength(i) > 0])
         for hud in huds:  # the pin's number on its card: a card too small to carry its name still matches its pin
             label = self.pins.label_and_color(hud, scene.total_points)
             if str(label[0]) not in ("・", ""):
@@ -1025,7 +1025,7 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
             lines, a_lines = lines * keep_line, a_lines * keep_line
         cut = np.zeros(a_lines.shape[:2], dtype=np.uint8)  # no line shows through a photo (a dimmed one is see-through)
         gone = {ap["index"] for ap in scene.on_route} if state[5] <= 0 else set()
-        for hud in self._recap_cards([scene.cards[i] for i in state[0] if i not in gone]):
+        for hud in self.layout._recap_cards([scene.cards[i] for i in state[0] if i not in gone]):
             # The card AS DRAWN: the layout's footprint leaves room for a two-line name, and cut the lines short.
             fill_card_shape(cut, *self.graphics.cards.popup_card_geometry(hud, a_lines.shape[1], a_lines.shape[0]))
         keep = (cut == 0)[..., None]
@@ -1176,7 +1176,7 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
                 if not _pin_in_view(card, tuple(zoom[2:]), w, h):
                     continue
                 box, fade = self._zoom_card_place(card, scene, t, view, reserved, w, h)[:2], by_pin
-            hud = dict(self.walk_card_hud(moved_to(card, view), 0, 0, None, None), beside_box=box)
+            hud = dict(self.layout.walk_card_hud(moved_to(card, view), 0, 0, None, None), beside_box=box)
             cards.append((hud, fade * _smoothstep(alpha.get(index, 1.0)) * (dim if index in walked else 1.0)))
 
         frame = gl_bg.copy()

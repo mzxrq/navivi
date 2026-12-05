@@ -57,7 +57,7 @@ def draw_leader_line(
     via = known(leader.leader_via)
     if known(leader.leader_straight):
         # The overview's cards: one straight line from the pin to the nearest point of the card, which is
-        # what the layout keeps clear of every other card (popups._ring_attempt).
+        # what the layout keeps clear of every other card (CardLayout._ring_attempt).
         # On the ROUNDED card: stopping at the square corner left a gap there. Ends 2 px inside, under it.
         r = min(CARD_CORNER_RADIUS, total_w // 2, total_h // 2)
         cx = min(max(point_x, box_x + r), box_x + total_w - r)  # the nearest point of the card shrunk by r

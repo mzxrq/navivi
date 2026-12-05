@@ -166,7 +166,7 @@ class _TransitionMixin:
             if base_plate is None or base_plate.shape[:2] != (h, w):  # not this render's
                 base_plate = pre_popup_frame if pre_popup_frame is not None else self.last_frame
             outro_frame = base_plate.copy()
-            all_recap_popups = self._recap_popup_set(active_popups, stop_popup)
+            all_recap_popups = self.layout._recap_popup_set(active_popups, stop_popup)
             total_freeze = float(
                 stop_popup["data"].get("freeze_seconds", self._DEFAULT_FREEZE_SECONDS)
             )
@@ -175,11 +175,11 @@ class _TransitionMixin:
 
             if storyboard_for(self.config).cards_stay:
                 # The same cards at the same spots: nothing moves, resizes or turns into a badge.
-                final_frame = self._render_recap_frame(
-                    outro_frame, active_popups, group_popups=self._recap_cards(active_popups)
+                final_frame = self.stage._render_recap_frame(
+                    outro_frame, active_popups, group_popups=self.layout._recap_cards(active_popups)
                 )
             elif all_recap_popups:
-                laid_out = self._layout_recap_cards(
+                laid_out = self.layout.pills._layout_recap_cards(
                     all_recap_popups, w, h,
                     reserved_boxes=reserved_boxes,
                     route_obstacles=route_obstacle_arr,
@@ -187,7 +187,7 @@ class _TransitionMixin:
                     leaders=False,  # the badge's number and its pin's are the tie, not a line
                     total_points=1 + max((ap["index"] for ap in active_popups), default=0),
                 )
-                final_frame = self._render_recap_frame(
+                final_frame = self.stage._render_recap_frame(
                     outro_frame, active_popups, group_popups=laid_out
                 )
             else:
@@ -207,7 +207,7 @@ class _TransitionMixin:
 
         if final_frame is not None:
             # Cards that stayed up are already on the last frame: fading from the bare map would blink them.
-            source = self.last_frame if self._cards_stay() or outro_frame is None else outro_frame
+            source = self.last_frame if self.layout._cards_stay() or outro_frame is None else outro_frame
             # The beat where every stop's card is still up, before they all
             # become badges, is written by the walk itself (see
             # _animate_overview_frames' own RECAP_CARD_HOLD_SECONDS tail) —
@@ -258,12 +258,12 @@ class _TransitionMixin:
         ending highlight's own extent is a genuinely different (much more
         zoomed-in) map than the main overview render, so the pixel-space
         path drawn there doesn't carry over; this reprojects the lat/lon
-        route (stashed by render_overview as self._route_latlon_path) onto
+        route (stashed by render_overview as stage._route_latlon_path) onto
         THIS frame's extent instead. Drawn before pins/markers so it sits
         underneath them, matching the main overview's own draw order. A
         no-op when there's no stashed route (e.g. render_overview wasn't
         given an extent to reproject from in the first place)."""
-        route_latlon = getattr(self, "_route_latlon_path", None)
+        route_latlon = getattr(self.stage, "_route_latlon_path", None)
         if not route_latlon:
             return
         pts = [
@@ -442,7 +442,7 @@ class _TransitionMixin:
         LeaderStyle.stamp(highlight_popup, draw_leader_line=True)
         # Short-leader placement (starts ~55px from the pin); render_popup_box's own fallback
         # is meant for corner-avoidance and can land the card far across the frame.
-        self._layout_recap_popups([{"popup": highlight_popup, "frames_left": 1}], w, h)
+        self.layout._layout_recap_popups([{"popup": highlight_popup, "frames_left": 1}], w, h)
         scale = 1.0
         if known(CardStyle.from_popup(highlight_popup).named_card):  # the walk's and recap's card: size, name inside
             scale = known(CardSpot.from_popup(highlight_popup).stay_scale, 1.0)
@@ -450,7 +450,7 @@ class _TransitionMixin:
             CardStyle.stamp(highlight_popup, spot_label=True)
         # The photo sits on top of its pin (the free layout could hang it below).
         card_w, card_h = self.graphics.cards.beside_card_footprint(scale)
-        self._place_cards_above_pins(
+        self.layout._place_cards_above_pins(
             [highlight_popup], w, h, max(card_w, known(CardStyle.from_popup(highlight_popup).name_w, 0)), card_h)
         return highlight_popup
 
@@ -472,7 +472,7 @@ class _TransitionMixin:
                 map_style=map_style,
                 # The route this video drew (stashed by render_overview), so the push settles
                 # on a view that keeps the line through this point in shot.
-                route_latlon=getattr(self, "_route_latlon_path", None),
+                route_latlon=getattr(self.stage, "_route_latlon_path", None),
                 next_lat=next_lat, next_lon=next_lon,
                 must_fit_latlon=must_fit_latlon,
             )
@@ -497,12 +497,12 @@ class _TransitionMixin:
         highlight_popup["x"], highlight_popup["y"] = frame_px, frame_py
         card = highlight_popup.copy()
         pop["frames_left"] = frames_left
-        alpha = self._popup_fade_alpha(pop)
+        alpha = self.stage._popup_fade_alpha(pop)
         style = CardStyle.from_popup(card)
         if known(CardSpot.from_popup(card).beside_box):
             bx, by = CardSpot.from_popup(card).beside_box
-            by += self._popup_slide_offset_y(pop)
-            grow = self._popup_enter_scale(pop)
+            by += self.stage._popup_slide_offset_y(pop)
+            grow = self.stage._popup_enter_scale(pop)
             if grow < 0.999:
                 base = CardSpot.from_popup(card).card_scale if known(style.named_card) else 1.0
                 full_w, full_h = self.graphics.cards.beside_card_footprint(base)
@@ -576,7 +576,7 @@ class _TransitionMixin:
         """Static-tile path: a lead-in push on the wide map, a hard cut to a freshly fetched
         higher-zoom tile, then a continuous Ken Burns zoom while held. Returns the highlight
         popup, or None when there is no tile to show."""
-        fetched = self._fetch_highlight_image(lat, lng, (w, h), next_lat=next_lat, next_lon=next_lon)
+        fetched = self.stage._fetch_highlight_image(lat, lng, (w, h), next_lat=next_lat, next_lon=next_lon)
         if not fetched:
             return None
         highlight_path, highlight_extent = fetched
