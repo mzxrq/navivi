@@ -1,6 +1,5 @@
 """The photo cards a 3D leg plays: the opening previews and the arrival photo (frames written through `LegClip`)."""
 
-import math
 import os
 import shutil
 from dataclasses import dataclass
@@ -8,6 +7,7 @@ from typing import Any, Awaitable, Callable, Dict, Optional
 
 from services import tuning
 
+from .leg_card_plan import CARD_EDGE_MARGIN, CARD_GAP, card_timing, default_card_spot, leader_end
 from .leg_camera import _clear_card_spot, _ease_in_out_cubic, _project_lonlat_to_px
 from .popupsequence import _wait_for_paint
 from .stopby_pause import _FRAME_SHOT, screen_props
@@ -84,69 +84,16 @@ async def play_leg_photo_card(
     shutil.copy2(image_path, os.path.join(clip.html_dir, img_name))
     img_url = f"http://127.0.0.1:{clip.port}/{img_name}"
 
-    # quick (the at-arrival photo): a brief pop-in and an immediate grow
-    # to fullscreen - a transition, not a beat to sit on.
-    fade_in_s, small_hold_s, grow_s = (0.2, 0.0, tuning.FULLSCREEN_GROW_SECONDS) if quick else (0.3, 0.4, tuning.FULLSCREEN_GROW_SECONDS)
-    if small_hold_seconds is not None:
-        small_hold_s = float(small_hold_seconds)  # arrived early: the small card waits for the voice
-    if hold_seconds is not None:
-        # Explicit override -- NOT run through the POPUP_MIN_DISPLAY_
-        # SECONDS floor below, since the only caller that passes it
-        # deliberately wants a hold shorter than that floor (see
-        # tuning.RESIDENTIAL_ARRIVAL_POPUP_HOLD_SECONDS).
-        freeze_sec = float(hold_seconds)
-    else:
-        freeze_sec = (
-            float(freeze_seconds_raw)
-            if freeze_seconds_raw is not None
-            else tuning.POPUP_MIN_DISPLAY_SECONDS
-        )
-        freeze_sec = min(
-            max(freeze_sec, tuning.POPUP_MIN_DISPLAY_SECONDS),
-            tuning.POPUP_FREEZE_SECONDS_MAX,
-        )
+    fade_in_s, small_hold_s, grow_s, freeze_sec = card_timing(freeze_seconds_raw, quick, small_hold_seconds, hold_seconds)
 
     out_w, out_h = clip.output_size
 
-    card_w = 360.0
-    # Same aspect ratio as the fullscreen frame itself (not the photo's
-    # own natural aspect ratio) -- with object-fit:cover, changing the
-    # BOX's aspect ratio mid-shrink/grow changes which slice of the
-    # photo is visible, so the image read as swapping to a different
-    # crop/zoom partway through. Keeping the box's aspect ratio
-    # constant throughout means the same crop is shown at every size,
-    # just scaled.
-    card_h = card_w * (float(out_h) / float(out_w))
     full_box = (0.0, 0.0, float(out_w), float(out_h))
     if marker_px is None:
-        # The camera is centered exactly on the start marker for this
-        # whole phase (see warm_js in the caller), so its on-screen
-        # position is simply the viewport's own center -- no need to
-        # reproject lon/lat to pixels.
+        # The camera is centered exactly on the start marker for this whole phase (see warm_js in the caller), so
+        # its on-screen position is simply the viewport's own center -- no need to reproject lon/lat to pixels.
         marker_px = (out_w / 2.0, out_h / 2.0)
-
-    # Place the popup image floating directly above the marker, instead
-    # of shoving it into a random corner. Target the top of the
-    # teardrop pin (which is 44px tall).
-    leader_target_y = marker_px[1] - 44.0
-    # 108px, not 64: the pin's own name label floats ABOVE the pin (pin_icons.label_offset's own
-    # clear_above=64 band) with its own ~34px height on top of that -- 64 only cleared the pin
-    # itself, so the card's bottom edge still landed right on the label sitting over it.
-    card_gap = 108.0
-    card_left = marker_px[0] - card_w / 2.0
-    card_top = leader_target_y - card_gap - card_h
-    # Clamped to stay fully on screen -- the shrink path's marker_px is
-    # always the viewport center so this never kicks in there, but the
-    # at-arrival grow path's marker_px is the destination pin's REAL
-    # position, which can sit close enough to an edge that the
-    # marker-relative placement above would push the card partway off
-    # frame. The leader line still points at marker_px itself
-    # (unclamped) -- only the card's own box is kept in bounds.
-    edge_margin = 20.0
-    card_left = min(max(card_left, edge_margin), out_w - card_w - edge_margin)
-    card_top = min(max(card_top, edge_margin), out_h - card_h - edge_margin)
-    anchor_x = card_left + card_w / 2.0
-    anchor_y = card_top + card_h
+    card_left, card_top, card_w, card_h, anchor_x, anchor_y, leader_target_y = default_card_spot(marker_px, clip.output_size)
     if view is not None:
         # `view` (lon, lat, zoom, pitch): the camera this card is shown in; the card goes where it covers
         # the least of the route line (it used to sit straight above the pin, on top of the line).
@@ -155,7 +102,7 @@ async def play_leg_photo_card(
             for lo, la in zip(clip.smooth_df["lon"], clip.smooth_df["lat"])
         ]
         card_left, card_top = _clear_card_spot(
-            route_px, marker_px[0], leader_target_y, card_w, card_h, card_gap, edge_margin, out_w, out_h,
+            route_px, marker_px[0], leader_target_y, card_w, card_h, CARD_GAP, CARD_EDGE_MARGIN, out_w, out_h,
             await screen_props(clip.page),  # off the banners, stop chain, compass and summary card too
             prefer_top=prefer_top,
         )
@@ -163,19 +110,7 @@ async def play_leg_photo_card(
         anchor_y = min(max(leader_target_y, card_top), card_top + card_h)
     card_box = (card_left, card_top, card_w, card_h)
 
-    # Leader line: a short stub toward the marker rather than a full connector reaching it. The pin
-    # and its own name label are deck.gl layers painted on the canvas BELOW this HTML/SVG overlay, so
-    # a line drawn all the way to the marker visibly crossed over both of them. Stopping well short
-    # reads as the line simply continuing on behind them instead.
-    _leader_dx = marker_px[0] - anchor_x
-    _leader_dy = leader_target_y - anchor_y
-    _leader_dist = math.hypot(_leader_dx, _leader_dy)
-    _leader_stub = min(_leader_dist, 40.0)
-    if _leader_dist > 1e-6:
-        leader_end_x = anchor_x + _leader_dx * (_leader_stub / _leader_dist)
-        leader_end_y = anchor_y + _leader_dy * (_leader_stub / _leader_dist)
-    else:
-        leader_end_x, leader_end_y = anchor_x, anchor_y
+    leader_end_x, leader_end_y = leader_end((anchor_x, anchor_y), (marker_px[0], leader_target_y))
 
     if grow:
         # Pop in AT the small card size with the leader line already
@@ -417,18 +352,8 @@ async def play_leg_photo_card(
     leader_grow_frames = max(1, int(0.3 * clip.fps))
     anchor_x = card_box[0] + card_w / 2.0
     anchor_y = card_box[1] + card_h
-    # Same short-stub logic as the other leader line above (card settled at its final small size
-    # here, so recomputed against THIS anchor): stop well short of the marker/label instead of
-    # drawing across them.
-    _leader_dx = marker_px[0] - anchor_x
-    _leader_dy = leader_target_y - anchor_y
-    _leader_dist = math.hypot(_leader_dx, _leader_dy)
-    _leader_stub = min(_leader_dist, 40.0)
-    if _leader_dist > 1e-6:
-        leader_end_x = anchor_x + _leader_dx * (_leader_stub / _leader_dist)
-        leader_end_y = anchor_y + _leader_dy * (_leader_stub / _leader_dist)
-    else:
-        leader_end_x, leader_end_y = anchor_x, anchor_y
+    # settled at its final small size, so the stub is worked out again from THIS anchor
+    leader_end_x, leader_end_y = leader_end((anchor_x, anchor_y), (marker_px[0], leader_target_y))
     for i in range(leader_grow_frames):
         t = _ease_in_out_cubic((i + 1) / leader_grow_frames)
         await clip.page.evaluate(
