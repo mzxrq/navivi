@@ -1,5 +1,5 @@
-import { invoke } from "@tauri-apps/api/core";
 import { announceSetupRequired, isSetupRequired } from "./setup";
+import { call } from "./backend";
 
 // The Python sidecar (src-tauri/src-python/main.py), reached through the Rust command `run_python_blueprint`.
 //
@@ -47,7 +47,7 @@ export const sidecarBusy = () => inFlight > 0;
 
 // A pipeline stage run on a project: resolves with the process's stdout, rejects with its error text.
 export function runStage(configPath: string, mode: string): Promise<string> {
-  return invoke<string>("run_python_blueprint", { action: configPath, payload: mode }).catch((e) => {
+  return call("run_python_blueprint", { action: configPath, payload: mode }).catch((e) => {
     if (isSetupRequired(e)) announceSetupRequired();
     throw messageOf(e);
   });
@@ -66,7 +66,7 @@ export async function callSidecar<T>(mode: string, input: string | object = {}):
   inFlight += 1;
   try {
     const command = READ_ONLY_MODES.has(mode) ? "run_python_utility" : "run_python_blueprint";
-    return parseReply<T>(await invoke<string>(command, { action: mode, payload }));
+    return parseReply<T>(await call(command, { action: mode, payload }));
   } catch (e) {
     if (isSetupRequired(e)) announceSetupRequired();
     const error = messageOf(e);
@@ -80,7 +80,7 @@ export async function callSidecar<T>(mode: string, input: string | object = {}):
 // (the voice list, a preview, a render stage) neither stop them nor are stopped by them. Progress arrives as `install-log` events.
 export async function callSidecarInstall<T>(mode: string): Promise<SidecarReply<T>> {
   try {
-    return parseReply<T>(await invoke<string>("run_python_install", { action: mode, payload: "{}" }));
+    return parseReply<T>(await call("run_python_install", { action: mode, payload: "{}" }));
   } catch (e) {
     if (isSetupRequired(e)) announceSetupRequired();
     const error = messageOf(e);
@@ -92,7 +92,7 @@ export async function callSidecarInstall<T>(mode: string): Promise<SidecarReply<
 export async function callSidecarUtility<T>(mode: string, input: string | object = {}): Promise<SidecarReply<T>> {
   const payload = typeof input === "string" ? input : JSON.stringify(input);
   try {
-    return parseReply<T>(await invoke<string>("run_python_utility", { action: mode, payload }));
+    return parseReply<T>(await call("run_python_utility", { action: mode, payload }));
   } catch (e) {
     if (isSetupRequired(e)) announceSetupRequired();
     return { success: false, error: messageOf(e) };

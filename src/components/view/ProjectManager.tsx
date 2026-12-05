@@ -1,5 +1,5 @@
 import { useState, MouseEvent } from "react";
-import { convertFileSrc, invoke } from "@tauri-apps/api/core";
+import { convertFileSrc } from "@tauri-apps/api/core";
 import { readTextFile, readDir } from "@tauri-apps/plugin-fs";
 import { join, dirname } from "@tauri-apps/api/path";
 import { useLingui } from "@lingui/react";
@@ -33,6 +33,8 @@ import { runStage } from "../../services/sidecar";
 import { MenuEntry, openContextMenu, separator } from "../ui/menuItems";
 import { Dialog, dialogButton, dialogInput } from "../ui/Dialog";
 import { LanguageVersionDialog } from "./LanguageVersionDialog";
+import { call } from "../../services/backend";
+import { emitAppEvent } from "../../utils/appEvents";
 
 type ModalActionType = "rename" | "duplicate" | "remove" | "settings" | "version" | null;
 
@@ -268,7 +270,7 @@ export function ProjectManager() {
           showToast(t`This project is still an archive file. Open it once, then export.`, "info");
           return;
         }
-        window.dispatchEvent(new CustomEvent("export-project", { detail: { dir: project.path, name: project.name } }));
+        emitAppEvent("export-project", { dir: project.path, name: project.name });
       },
     },
     separator,
@@ -282,7 +284,7 @@ export function ProjectManager() {
       icon: Folder,
       onSelect: async () => {
         try {
-          await invoke("open_in_explorer", { path: project.path });
+          await call("open_in_explorer", { path: project.path });
         } catch {
           showToast(t`Could not open file location`, "error");
         }

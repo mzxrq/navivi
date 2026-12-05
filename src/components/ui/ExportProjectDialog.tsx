@@ -1,6 +1,5 @@
 import { docsDir } from "../../utils/docsDir";
 import { useEffect, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
 import { join } from "@tauri-apps/api/path";
 import { save } from "@tauri-apps/plugin-dialog";
 import { mkdir, exists } from "@tauri-apps/plugin-fs";
@@ -11,8 +10,9 @@ import { fileSystem } from "../../config/constants";
 import { CheckCircle, Folder, Loader2 } from "./icons";
 import { Dialog, dialogButton } from "./Dialog";
 import { Switch } from "./Switch";
+import { call } from "../../services/backend";
 
-// Opened with: window.dispatchEvent(new CustomEvent("export-project", { detail: { dir?, name? } }))
+// Opened with: emitAppEvent("export-project", { dir?, name? })
 // No `dir` means the project that is open in the editor (it is saved first).
 interface Target {
   dir?: string;
@@ -58,7 +58,7 @@ export function ExportProjectDialog() {
       setPhase("working");
       const dir = target.dir ?? (await saveProject());
       if (!dir) throw new Error(t`Save the project first`);
-      const bytes = await invoke<number>("export_project_archive", { sourceDir: dir, destFile: dest, includeRendered: withRendered });
+      const bytes = await call("export_project_archive", { sourceDir: dir, destFile: dest, includeRendered: withRendered });
       setResult({ path: dest, bytes });
       setPhase("done");
     } catch (e: any) {
@@ -76,7 +76,7 @@ export function ExportProjectDialog() {
       footer={
         phase === "done" ? (
           <>
-            <button className={`${dialogButton.secondary} flex items-center gap-1.5`} onClick={() => invoke("open_in_explorer", { path: result?.path }).catch(() => undefined)}>
+            <button className={`${dialogButton.secondary} flex items-center gap-1.5`} onClick={() => call("open_in_explorer", { path: result?.path }).catch(() => undefined)}>
               <Folder className="w-3.5 h-3.5" /> <Trans>Show file</Trans>
             </button>
             <button className={dialogButton.primary} onClick={close}>

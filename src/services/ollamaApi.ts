@@ -1,6 +1,6 @@
+import { call } from "./backend";
 import { fetch } from '@tauri-apps/plugin-http';
 import { readFile } from '@tauri-apps/plugin-fs';
-import { invoke } from '@tauri-apps/api/core';
 import { tidyPlaceName } from '../utils/gpxTrack';
 import { buildWaypointPrompt, cleanNarration, courseEnd, dropRepeatedSentences, RouteContext } from './narrationPrompt';
 import { AiEngine, isOnlineEngine } from './ai/engine';
@@ -148,7 +148,7 @@ async function ollamaAnswers(): Promise<boolean> {
 export async function ensureOllamaRunning(timeoutMs = 20000): Promise<void> {
     if (await ollamaAnswers()) return;
     try {
-        await invoke("wake_up_ollama");
+        await call("wake_up_ollama");
     } catch (e) {
         throw new Error(String(e));
     }

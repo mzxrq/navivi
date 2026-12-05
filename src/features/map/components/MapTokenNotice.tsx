@@ -2,13 +2,14 @@ import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { primaryButton } from "../../../components/ui/SettingsParts";
 import { useUI } from "../../../hooks/useUI";
+import { emitAppEvent } from "../../../utils/appEvents";
 
 // Shown over the map until a Mapbox token is saved (the app ships without one; each user enters their own).
 export function MapTokenNotice() {
   const { setShowAppSettings } = useUI();
   const open = () => {
     setShowAppSettings(true);
-    setTimeout(() => window.dispatchEvent(new CustomEvent("open-app-settings-tab", { detail: "api" })), 50);
+    setTimeout(() => emitAppEvent("open-app-settings-tab", "api"), 50);
   };
   return (
     <div

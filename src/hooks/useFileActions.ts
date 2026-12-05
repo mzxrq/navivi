@@ -1,7 +1,6 @@
 import { docsDir } from "../utils/docsDir";
 import { LatLon, legAlongTrack, legElevations, stopsAlongTrack, tidyPlaceName, TrackStop } from "../utils/gpxTrack";
 import { announceVcRuntimeMissing, isVcRuntimeMissing } from "../services/setup";
-import { invoke } from "@tauri-apps/api/core";
 import { useWorkspace } from "./useWorkspace";
 import { useUI } from "./useUI";
 import { open } from "@tauri-apps/plugin-dialog";
@@ -13,6 +12,7 @@ import * as exifr from "exifr";
 import { t } from "@lingui/core/macro";
 import { placeNameOf } from "../utils/placeName";
 import { SOURCE_EXTENSIONS, isSupportedDocument, readSource } from "../services/assistant/sources";
+import { call } from "../services/backend";
 
 export function useFileActions() {
   const { setRoutePoints, waypoints, setWaypoints, setIsDirty } = useWorkspace();
@@ -206,7 +206,7 @@ export function useFileActions() {
         else if (selectedPath.toLowerCase().endsWith(".fit")) inputFormat = "garmin_fit";
         else if (selectedPath.toLowerCase().endsWith(".kml")) inputFormat = "kml";
         
-        fileContent = await invoke<string>("convert_gps_to_gpx", {
+        fileContent = await call("convert_gps_to_gpx", {
            inputPath: selectedPath,
            inputFormat
         }).catch((e) => {

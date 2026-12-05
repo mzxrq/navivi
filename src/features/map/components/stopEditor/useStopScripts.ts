@@ -1,6 +1,5 @@
 import { t } from "@lingui/core/macro";
 import { i18n } from "@lingui/core";
-import { invoke } from "@tauri-apps/api/core";
 import { useRef, useState } from "react";
 import { useUI } from "../../../../hooks/useUI";
 import { useWorkspace } from "../../../../hooks/useWorkspace";
@@ -10,6 +9,7 @@ import { fetchLegScripts } from "../../../../services/legScripts";
 import { legOf } from "../../../../services/narrationPrompt";
 import { checkModelExists, generateWaypointScriptStream } from "../../../../services/ollamaApi";
 import { resolveNarrationLanguage } from "../../../../utils/narrationLanguage";
+import { call } from "../../../../services/backend";
 
 /** Writing a stop's narration (AI, or the way read off the route). Held by the editor, so Cancel survives a tab switch. */
 export function useStopScripts(wpId: string, isStart: boolean, routeDirections: boolean) {
@@ -121,7 +121,7 @@ export function useStopScripts(wpId: string, isStart: boolean, routeDirections: 
     updateWaypoint(wp.id, { generatingScriptType: null });
     abortControllerRef.current?.abort();
     abortControllerRef.current = null;
-    invoke("cancel_python_blueprint").catch(console.error);
+    call("cancel_python_blueprint").catch(console.error);
   };
 
   return { thoughtProcess, handleGenerateScript, cancelGeneration };

@@ -1,6 +1,6 @@
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
-import { convertFileSrc, invoke } from "@tauri-apps/api/core";
+import { convertFileSrc } from "@tauri-apps/api/core";
 import { useState } from "react";
 import { Folder, Loader2, Plus, Search, Sparkles, Trash2, Video } from "../../../../components/ui/icons";
 import { openContextMenu, separator } from "../../../../components/ui/menuItems";
@@ -9,6 +9,7 @@ import type { Waypoint } from "../../../../types";
 import { creditLine, shortCredit, sourceHost, videoCredit, withCredit } from "../../../../utils/photoCredits";
 import { useCameraMotions } from "./useCameraMotions";
 import { MAX_IMAGES, type usePhotoActions } from "./usePhotoActions";
+import { call } from "../../../../services/backend";
 
 export function PhotosTab({ wp, photos }: { wp: Waypoint; photos: ReturnType<typeof usePhotoActions> }) {
   const { updateWaypoint, setIsDirty, settings } = useWorkspace();
@@ -77,7 +78,7 @@ export function PhotosTab({ wp, photos }: { wp: Waypoint; photos: ReturnType<typ
                                       label: t`Reveal in File Explorer`,
                                       icon: Folder,
                                       onSelect: () =>
-                                        void invoke("open_in_explorer", { path: img }).catch(console.error),
+                                        void call("open_in_explorer", { path: img }).catch(console.error),
                                     },
                                     separator,
                                     {
@@ -173,7 +174,7 @@ export function PhotosTab({ wp, photos }: { wp: Waypoint; photos: ReturnType<typ
                                   {wp.imageCredits?.[img]?.url ? (
                                     <button
                                       type="button"
-                                      onClick={() => void invoke("plugin:opener|open_url", { url: wp.imageCredits![img].url }).catch(console.error)}
+                                      onClick={() => void call("plugin:opener|open_url", { url: wp.imageCredits![img].url }).catch(console.error)}
                                       title={`${creditLine(wp.imageCredits[img]) || wp.imageCredits[img].url}
     ${t`Open the page this photo came from`}`}
                                       className="block w-full text-left text-[10px] text-zinc-400 hover:text-navi truncate transition-colors"

@@ -1,5 +1,4 @@
 import { t } from "@lingui/core/macro";
-import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 import { useEffect, useRef, useState } from "react";
 import { useUI } from "../../../../hooks/useUI";
@@ -7,6 +6,7 @@ import { useWorkspace } from "../../../../hooks/useWorkspace";
 import { isHeic, PHOTO_EXTENSIONS, preparePhotos } from "../../../../services/imageImport";
 import { downloadPhotos, findPlacePhotos } from "../../../../services/placePhotos";
 import { MAX_PHOTOS_PER_STOP, photoSource, sourceHost, withCredit, withFoundPhotos } from "../../../../utils/photoCredits";
+import { call } from "../../../../services/backend";
 
 export const MAX_IMAGES = MAX_PHOTOS_PER_STOP;
 
@@ -88,7 +88,7 @@ export function usePhotoActions(wpId: string) {
 
   // The page a downloaded photo came from (Windows notes it on the file), kept as the credit's link; the name is the user's to type.
   const findSource = async (img: string) => {
-    const origin = await invoke<[string | null, string | null]>("photo_origin", { path: img }).catch(() => [null, null] as [null, null]);
+    const origin = await call("photo_origin", { path: img }).catch(() => [null, null] as [null, null]);
     const url = photoSource(origin);
     if (url) {
       // A starting credit to edit: the license is not on the file, so it is a guess to check on the page.
@@ -99,8 +99,8 @@ export function usePhotoActions(wpId: string) {
       return;
     }
     showToast(t`This photo doesn't say where it came from. Drop it into Google Lens to search for it.`, "info");
-    void invoke("open_in_explorer", { path: img }).catch(console.error);
-    void invoke("plugin:opener|open_url", { url: "https://lens.google.com/" }).catch(console.error);
+    void call("open_in_explorer", { path: img }).catch(console.error);
+    void call("plugin:opener|open_url", { url: "https://lens.google.com/" }).catch(console.error);
   };
 
   const removeImage = (idx: number) => {

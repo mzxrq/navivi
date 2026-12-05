@@ -1,8 +1,8 @@
-import { invoke } from "@tauri-apps/api/core";
 import { basename, dirname } from "@tauri-apps/api/path";
 import { exists } from "@tauri-apps/plugin-fs";
 import type { Waypoint } from "../types";
 import { stopLabel } from "./stopLabel";
+import { call } from "../services/backend";
 
 const samePath = (a: string, b: string) => {
   const norm = (p: string) => p.replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase();
@@ -45,7 +45,7 @@ export async function importAssets(destDir: string, sources: string[], nameOf?: 
     const key = `${destDir}|${src}`;
     let target = imported.get(key);
     if (!target || !(await exists(target))) {
-      target = await invoke<string>("copy_asset_file", { sourcePath: src, targetDir: destDir, targetName: nameOf?.get(src) ?? null });
+      target = await call("copy_asset_file", { sourcePath: src, targetDir: destDir, targetName: nameOf?.get(src) ?? null });
       imported.set(key, target);
     }
     names.set(src, await basename(target));

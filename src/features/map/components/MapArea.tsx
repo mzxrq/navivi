@@ -34,6 +34,7 @@ import { curvesOf, insertAnchor, moveAnchor, removeAnchors, toggleAnchorCurve } 
 import { setDrawPreview } from "../drawPreview";
 import { DrawHandles } from "./DrawHandles";
 import { appendStop, inSubCourse, legEnds, mainStops } from "../../../utils/courses";
+import { emitAppEvent } from "../../../utils/appEvents";
 
 export function MapArea() {
   const { i18n } = useLingui();
@@ -195,11 +196,7 @@ export function MapArea() {
             const insertIdx = activeAnchorIndexRef.current;
             const after = insertIdx !== null && insertIdx >= 0 && insertIdx < count;
             if (after) {
-              window.dispatchEvent(
-                new CustomEvent("select-anchor", {
-                  detail: { index: insertIdx + 1 },
-                }),
-              );
+              emitAppEvent("select-anchor", { index: insertIdx + 1 });
             }
             return {
               ...wp,
@@ -288,7 +285,7 @@ export function MapArea() {
           label: t`Done adjusting`,
           icon: Check,
           onSelect: () =>
-            window.dispatchEvent(new CustomEvent("exit-via-mode")),
+            emitAppEvent("exit-via-mode"),
         },
       ]);
       return;
@@ -466,9 +463,7 @@ export function MapArea() {
         activeAnchorIndexRef.current === idx
           ? null
           : activeAnchorIndexRef.current - 1;
-      window.dispatchEvent(
-        new CustomEvent("select-anchor", { detail: { index } }),
-      );
+      emitAppEvent("select-anchor", { index });
     }
     setIsDirty(true);
   };
@@ -623,7 +618,7 @@ export function MapArea() {
               onClick={() => {
                 setIsViaMode(false);
                 viaTargetWpIdRef.current = null;
-                window.dispatchEvent(new CustomEvent("exit-via-mode"));
+                emitAppEvent("exit-via-mode");
               }}
               className="h-7 px-2.5 rounded-lg text-[12px] font-semibold bg-navi text-white hover:brightness-110 transition shrink-0"
             >
@@ -919,18 +914,14 @@ export function MapArea() {
                       e.stopPropagation();
                       if (isEraserMode) return;
                       toggleCurve(idx);
-                      window.dispatchEvent(new CustomEvent("select-anchor", { detail: { index: idx } }));
+                      emitAppEvent("select-anchor", { index: idx });
                     }}
                     onClick={(e) => {
                       e.stopPropagation();
                       if (!isEraserMode) {
                         const index =
                           activeAnchorIndexRef.current === idx ? null : idx;
-                        window.dispatchEvent(
-                          new CustomEvent("select-anchor", {
-                            detail: { index },
-                          }),
-                        );
+                        emitAppEvent("select-anchor", { index });
                         return;
                       }
                       removeAnchor(idx);
@@ -943,13 +934,9 @@ export function MapArea() {
                           icon: Pencil,
                           checked: selectedAnchor === idx,
                           onSelect: () =>
-                            window.dispatchEvent(
-                              new CustomEvent("select-anchor", {
-                                detail: {
+                            emitAppEvent("select-anchor", {
                                   index: selectedAnchor === idx ? null : idx,
-                                },
-                              }),
-                            ),
+                                }),
                         },
                         {
                           label: drawnCurves[idx] ? t`Make this a corner` : t`Make this smooth`,

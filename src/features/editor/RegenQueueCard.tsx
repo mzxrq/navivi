@@ -1,10 +1,10 @@
 import { createPortal } from "react-dom";
-import { invoke } from "@tauri-apps/api/core";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { ArrowDown, ArrowUp, Loader2, Trash2 } from "../../components/ui/icons";
 import { moveQueued, removeQueued } from "../../hooks/useStopRegen";
 import type { RouteClip } from "../../services/stopRegen";
+import { call } from "../../services/backend";
 
 type Job = { index: number | RouteClip; kind: string };
 
@@ -54,7 +54,7 @@ export function RegenQueueCard({ busy, waiting, label }: { busy: Job; waiting: J
         <div className="flex items-center gap-1.5 -mb-0.5">
           <button
             type="button"
-            onClick={() => invoke("cancel_python_blueprint").catch(console.error)}
+            onClick={() => call("cancel_python_blueprint").catch(console.error)}
             className="h-7 px-2.5 rounded-md text-[12px] text-zinc-500 hover:text-red-500 hover:bg-zinc-100 dark:hover:bg-white/5 transition-colors"
           >
             <Trans>Stop this one</Trans>

@@ -1,5 +1,5 @@
-import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { call } from "./backend";
 
 export interface RuntimeStatus {
   installed: boolean; // an installed app, not `tauri dev`
@@ -18,7 +18,7 @@ export interface SetupStep {
 export const SETUP_REQUIRED_EVENT = "navivi-setup-required";
 const SETUP_REQUIRED = /SETUP_REQUIRED/;
 
-export const getRuntimeStatus = () => invoke<RuntimeStatus>("runtime_status");
+export const getRuntimeStatus = () => call("runtime_status");
 
 // The installed app has no Python for the media tools until the first-run setup has run.
 export const needsSetup = (status: RuntimeStatus) => status.installed && !status.pythonReady;
@@ -30,9 +30,9 @@ export const announceSetupRequired = () => window.dispatchEvent(new Event(SETUP_
 export const VC_RUNTIME_EVENT = "navivi-vc-runtime-missing";
 export const isVcRuntimeMissing = (error: unknown) => /VC_RUNTIME_MISSING/.test(error instanceof Error ? error.message : String(error));
 export const announceVcRuntimeMissing = () => window.dispatchEvent(new Event(VC_RUNTIME_EVENT));
-export const installVcRuntime = () => invoke<void>("install_vc_runtime");
+export const installVcRuntime = () => call("install_vc_runtime");
 // Stops the first-run setup (the running uv / pip / browser download and the steps after it); `installRuntime` then rejects with "cancelled".
-export const cancelRuntimeInstall = () => invoke<void>("runtime_cancel");
+export const cancelRuntimeInstall = () => call("runtime_cancel");
 export const isSetupCancelled = (error: unknown) => /was cancelled/i.test(error instanceof Error ? error.message : String(error));
 
 // A tool's own download bar (Playwright: `|■■■■    |  40% of 150 MiB`, sometimes several joined by carriage returns): the latest percentage, or null for any other line.
@@ -54,7 +54,7 @@ export async function installRuntime(onStep: (step: SetupStep) => void, onLog: (
     listen<string>("setup-log", (e) => onLog(e.payload)),
   ]);
   try {
-    await invoke("runtime_install");
+    await call("runtime_install");
   } finally {
     unlisten.forEach((off) => off());
   }

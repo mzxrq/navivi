@@ -18,6 +18,7 @@ import { parseCoordinates } from "../../../utils/coordinates";
 import { curvesOf, isAllSmooth, moveAnchor, pathOf, removeAnchors, reorderAnchors, setAllCurves, toggleAnchorCurve } from "../../../utils/drawnPath";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
+import { emitAppEvent } from "../../../utils/appEvents";
 
 interface DrawBarProps {
   waypoints: Waypoint[];
@@ -98,7 +99,7 @@ export function DrawBar({
 
   const selectAnchor = (index: number | null) => {
     setSelectedAnchorIdx(index);
-    window.dispatchEvent(new CustomEvent("select-anchor", { detail: { index } }));
+    emitAppEvent("select-anchor", { index });
   };
 
   const legs = waypoints.slice(0, -1).map((wp, i) => ({ wp, next: waypoints[i + 1] }));

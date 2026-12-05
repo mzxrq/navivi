@@ -49,7 +49,7 @@ export function ContextMenu() {
     };
 
     window.addEventListener("contextmenu", handleNativeContextMenu);
-    window.addEventListener("open-context-menu" as any, handleOpenMenu);
+    window.addEventListener("open-context-menu", handleOpenMenu);
     window.addEventListener("mousedown", handleMouseDown);
     window.addEventListener("close-context-menus", close);
     window.addEventListener("resize", close);
@@ -58,7 +58,7 @@ export function ContextMenu() {
 
     return () => {
       window.removeEventListener("contextmenu", handleNativeContextMenu);
-      window.removeEventListener("open-context-menu" as any, handleOpenMenu);
+      window.removeEventListener("open-context-menu", handleOpenMenu);
       window.removeEventListener("mousedown", handleMouseDown);
       window.removeEventListener("close-context-menus", close);
       window.removeEventListener("resize", close);

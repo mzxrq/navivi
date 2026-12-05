@@ -1,6 +1,6 @@
 import { Trans } from "@lingui/react/macro";
-import { invoke } from "@tauri-apps/api/core";
 import type { RenderSession } from "../../../hooks/useRenderSession";
+import { call } from "../../../services/backend";
 
 /** Close or retry after a failed run. */
 export function ErrorFooter({ session }: { session: RenderSession }) {
@@ -19,7 +19,7 @@ export function ErrorFooter({ session }: { session: RenderSession }) {
       <button
         onClick={async () => {
           try {
-            await invoke("cancel_render");
+            await call("cancel_render");
           } catch {
             // No live child after failure
           }

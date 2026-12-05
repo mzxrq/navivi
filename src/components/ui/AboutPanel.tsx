@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
@@ -8,10 +7,11 @@ import stockVoices from "../../../scripts/stock-voices.json";
 import { MODEL_CREDITS } from "../../config/credits";
 import { Check, Copy, ExternalLink } from "./icons";
 import { Row, secondaryButton, Section } from "./SettingsParts";
+import { call } from "../../services/backend";
 
 const REPO = "https://github.com/mzxrq/navivi";
 
-const open = (url: string) => invoke("plugin:opener|open_url", { url }).catch(console.error);
+const open = (url: string) => call("plugin:opener|open_url", { url }).catch(console.error);
 
 function LinkButton({ url, label }: { url: string; label: string }) {
   return (

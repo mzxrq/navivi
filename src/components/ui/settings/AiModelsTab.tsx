@@ -1,7 +1,6 @@
 import { useLingui } from "@lingui/react";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
-import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useState } from "react";
 import { useWorkspace } from "../../../hooks/useWorkspace";
 import { getLocalModels, modelSeesPhotos, getModelSizes, pullModelStream } from "../../../services/ollamaApi";
@@ -13,6 +12,7 @@ import { AlertTriangle, CheckCircle2, ExternalLink, X } from "../icons";
 import { OnlineProviderSettings, ProviderPicker } from "../OnlineAiSettings";
 import { Row, secondaryButton, Section } from "../SettingsParts";
 import { Select } from "../Select";
+import { call } from "../../../services/backend";
 
 export function AiModelsTab() {
   const { settings, updateSettings, setIsDirty } = useWorkspace();
@@ -170,7 +170,7 @@ export function AiModelsTab() {
           <button
             type="button"
             className={secondaryButton}
-            onClick={() => invoke("plugin:opener|open_url", { url: "https://ollama.com/download" }).catch(console.error)}
+            onClick={() => call("plugin:opener|open_url", { url: "https://ollama.com/download" }).catch(console.error)}
           >
             <ExternalLink className="w-3.5 h-3.5" /> <Trans>Get Ollama</Trans>
           </button>

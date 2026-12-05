@@ -20,6 +20,7 @@ import { db } from "../../services/db";
 import { writeFileSafely } from "../../services/fileSystem";
 import { VideoLookSettings } from "../ui/VideoLookSettings";
 import { applyOption, lookPatch } from "../../utils/videoLook";
+import { emitAppEvent } from "../../utils/appEvents";
 
 const dialogWidth = "w-[clamp(36rem,52vw,48rem)]";
 
@@ -198,7 +199,7 @@ function ProjectSettingsForm({
 
   const openAppSettings = (tab: string) => {
     setShowAppSettings(true);
-    setTimeout(() => window.dispatchEvent(new CustomEvent("open-app-settings-tab", { detail: tab })), 0);
+    setTimeout(() => emitAppEvent("open-app-settings-tab", tab), 0);
     onLeave?.();
   };
 

@@ -1,16 +1,13 @@
-import { invoke } from "@tauri-apps/api/core";
 import {
   DbError,
-  DbImportReport,
   DbLegacyImport,
-  DbProject,
   DbProjectInput,
   DbProjectPatch,
   DbProjectQuery,
   DbVersion,
   ProjectSettings,
-  ProjectVersion,
 } from "../types";
+import { call } from "./backend";
 
 type RouteCache = Record<string, [number, number][]>;
 
@@ -21,50 +18,50 @@ export function isDbError(value: unknown): value is DbError {
 }
 
 const projects = {
-  upsert: (input: DbProjectInput) => invoke<DbProject>("project_upsert", { input }),
-  get: (id: string) => invoke<DbProject | null>("project_get", { id }),
-  list: (query: DbProjectQuery = {}) => invoke<DbProject[]>("project_list", { query }),
+  upsert: (input: DbProjectInput) => call("project_upsert", { input }),
+  get: (id: string) => call("project_get", { id }),
+  list: (query: DbProjectQuery = {}) => call("project_list", { query }),
   update: (id: string, patch: DbProjectPatch) =>
-    invoke<DbProject>("project_update", { id, patch }),
-  touchOpened: (id: string) => invoke<DbProject>("project_touch_opened", { id }),
-  forgetOpened: (id: string) => invoke<boolean>("project_forget_opened", { id }),
+    call("project_update", { id, patch }),
+  touchOpened: (id: string) => call("project_touch_opened", { id }),
+  forgetOpened: (id: string) => call("project_forget_opened", { id }),
   importLegacy: (data: DbLegacyImport) =>
-    invoke<DbImportReport>("project_import_legacy", { data }),
+    call("project_import_legacy", { data }),
 };
 
 const settings = {
   get: (projectId: string) =>
-    invoke<ProjectSettings | null>("settings_get", { projectId }),
+    call("settings_get", { projectId }),
   put: (projectId: string, value: ProjectSettings) =>
-    invoke<ProjectSettings>("settings_put", { projectId, settings: value }),
+    call("settings_put", { projectId, settings: value }),
   /** JSON merge patch: nested objects merge, `null` removes a key. */
   patch: (projectId: string, patch: Partial<Record<keyof ProjectSettings, unknown>>) =>
-    invoke<ProjectSettings>("settings_patch", { projectId, patch }),
+    call("settings_patch", { projectId, patch }),
   reset: (projectId: string, defaults: ProjectSettings) =>
-    invoke<ProjectSettings>("settings_put", { projectId, settings: defaults }),
+    call("settings_put", { projectId, settings: defaults }),
 };
 
 const versions = {
-  create: (version: DbVersion) => invoke<ProjectVersion>("version_create", { version }),
-  list: (projectId: string) => invoke<ProjectVersion[]>("version_list", { projectId }),
+  create: (version: DbVersion) => call("version_create", { version }),
+  list: (projectId: string) => call("version_list", { projectId }),
   get: (projectId: string, id: string) =>
-    invoke<DbVersion | null>("version_get", { projectId, id }),
+    call("version_get", { projectId, id }),
   rename: (projectId: string, id: string, label: string) =>
-    invoke<ProjectVersion>("version_rename", { projectId, id, label }),
+    call("version_rename", { projectId, id, label }),
   delete: (projectId: string, id: string) =>
-    invoke<boolean>("version_delete", { projectId, id }),
+    call("version_delete", { projectId, id }),
 };
 
 const routeCache = {
-  getAll: (projectId: string) => invoke<RouteCache>("route_cache_get_all", { projectId }),
+  getAll: (projectId: string) => call("route_cache_get_all", { projectId }),
   /** Makes the stored cache exactly `entries`. */
   replace: (projectId: string, entries: RouteCache) =>
-    invoke<number>("route_cache_replace", { projectId, entries }),
+    call("route_cache_replace", { projectId, entries }),
 };
 
 const appSettings = {
-  get: <T = unknown>(key: string) => invoke<T | null>("app_setting_get", { key }),
-  set: (key: string, value: unknown) => invoke<void>("app_setting_set", { key, value }),
+  get: <T = unknown>(key: string) => call("app_setting_get", { key }) as Promise<T | null>,
+  set: (key: string, value: unknown) => call("app_setting_set", { key, value }),
 };
 
 export const db = { projects, settings, versions, routeCache, appSettings };

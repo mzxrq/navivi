@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
 import { join } from "@tauri-apps/api/path";
 import { open } from "@tauri-apps/plugin-dialog";
 import { writeTextFile } from "@tauri-apps/plugin-fs";
@@ -11,8 +10,9 @@ import { mapboxTileLoader, segmentElevations } from "../../utils/terrainElevatio
 import { CheckCircle, Folder, Loader2 } from "./icons";
 import { Checkbox } from "./Checkbox";
 import { Dialog, dialogButton } from "./Dialog";
+import { call } from "../../services/backend";
 
-// Opened with: window.dispatchEvent(new CustomEvent("export-csv")). Exports the project that is open in the editor.
+// Opened with: emitAppEvent("export-csv"). Exports the project that is open in the editor.
 type Table = "stops" | "legs" | "subtitles";
 
 // Excel needs the BOM to read UTF-8 (Japanese) instead of the system code page.
@@ -87,7 +87,7 @@ export function ExportCsvDialog() {
       footer={
         phase === "done" ? (
           <>
-            <button className={`${dialogButton.secondary} flex items-center gap-1.5`} onClick={() => invoke("open_in_explorer", { path: folder }).catch(() => undefined)}>
+            <button className={`${dialogButton.secondary} flex items-center gap-1.5`} onClick={() => call("open_in_explorer", { path: folder }).catch(() => undefined)}>
               <Folder className="w-3.5 h-3.5" /> <Trans>Show folder</Trans>
             </button>
             <button className={dialogButton.primary} onClick={close}>

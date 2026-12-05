@@ -12,6 +12,7 @@ import { StopHeader } from "./stopEditor/StopHeader";
 import { StopSidebar } from "./stopEditor/StopSidebar";
 import { MAX_IMAGES, usePhotoActions } from "./stopEditor/usePhotoActions";
 import { useStopScripts } from "./stopEditor/useStopScripts";
+import { emitAppEvent } from "../../../utils/appEvents";
 
 export function WaypointEditor({
   wpId,
@@ -130,9 +131,7 @@ export function WaypointEditor({
                       setShowAppSettings(true);
                       setTimeout(
                         () =>
-                          window.dispatchEvent(
-                            new CustomEvent("open-app-settings-tab", { detail: "tts_dictionary" }),
-                          ),
+                          emitAppEvent("open-app-settings-tab", "tts_dictionary"),
                         50,
                       );
                     }}

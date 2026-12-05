@@ -34,6 +34,7 @@ import { useWorkspace } from "../../../hooks/useWorkspace";
 import { RouteMode, Waypoint } from "../../../types/index";
 import { pathOf, reversedPathOf } from "../../../utils/drawnPath";
 import { courseOf, inSubCourse, legIndexOf, removeSubCourse, startSubCourse } from "../../../utils/courses";
+import { emitAppEvent } from "../../../utils/appEvents";
 
 export type ModeOption = { id: RouteMode; icon: typeof Car; label: string };
 
@@ -56,10 +57,10 @@ export function useLegActions() {
   const { waypoints, routeSegments, updateWaypoint } = useWorkspace();
 
   const startDrawing = (wpId: string) =>
-    window.dispatchEvent(new CustomEvent("enter-draw-mode", { detail: { wpId } }));
+    emitAppEvent("enter-draw-mode", { wpId });
 
   const startAdjusting = (wpId: string) =>
-    window.dispatchEvent(new CustomEvent("enter-via-mode", { detail: { wpId } }));
+    emitAppEvent("enter-via-mode", { wpId });
 
   const setLegMode = (wp: Waypoint, mode: RouteMode) => {
     if (mode === wp.routeMode) return;
@@ -239,7 +240,7 @@ export function useStopMenus() {
         label: t`Show on map`,
         icon: LocateFixed,
         onSelect: () =>
-          window.dispatchEvent(new CustomEvent("focus-waypoint", { detail: { wpId: wp.id } })),
+          emitAppEvent("focus-waypoint", { wpId: wp.id }),
       },
       separator,
       {
