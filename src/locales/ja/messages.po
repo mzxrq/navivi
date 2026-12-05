@@ -9,49 +9,49 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 
 #. js-lingui-explicit-id
-#: src/components/ui/AppSettings.tsx:355
+#: src/components/ui/settings/AiModelsTab.tsx:77
+msgid "Starting..."
+msgstr "ダウンロード開始中..."
+
+#. js-lingui-explicit-id
+#: src/components/ui/settings/AppearanceTab.tsx:35
 msgid "Light"
 msgstr "ライト"
 
 #. js-lingui-explicit-id
-#: src/components/ui/AppSettings.tsx:356
+#: src/components/ui/settings/AppearanceTab.tsx:36
 msgid "Dark"
 msgstr "ダーク"
 
 #. js-lingui-explicit-id
-#: src/components/ui/AppSettings.tsx:360
+#: src/components/ui/settings/AppearanceTab.tsx:40
 msgid "System"
 msgstr "コンピュータと同期"
 
 #. js-lingui-explicit-id
-#: src/components/ui/AppSettings.tsx:401
+#: src/components/ui/settings/AppearanceTab.tsx:81
 msgid "Navi Blue"
 msgstr "Navi青色"
 
 #. js-lingui-explicit-id
-#: src/components/ui/AppSettings.tsx:406
+#: src/components/ui/settings/AppearanceTab.tsx:86
 msgid "Emerald"
 msgstr "エメラルド色"
 
 #. js-lingui-explicit-id
-#: src/components/ui/AppSettings.tsx:411
+#: src/components/ui/settings/AppearanceTab.tsx:91
 msgid "Violet"
 msgstr "紫色"
 
 #. js-lingui-explicit-id
-#: src/components/ui/AppSettings.tsx:416
+#: src/components/ui/settings/AppearanceTab.tsx:96
 msgid "Amber"
 msgstr "アンバー色"
 
 #. js-lingui-explicit-id
-#: src/components/ui/AppSettings.tsx:418
+#: src/components/ui/settings/AppearanceTab.tsx:98
 msgid "Rose"
 msgstr "ローズ色"
-
-#. js-lingui-explicit-id
-#: src/components/ui/AppSettings.tsx:1182
-msgid "Starting..."
-msgstr "ダウンロード開始中..."
 
 #. placeholder {0}: built.photosAdded
 #: src/hooks/useAssistant.tsx:291
@@ -350,7 +350,7 @@ msgstr "1個のファイルをスキップしました。ここにドロップ�
 msgid "1 leg"
 msgstr "1区間"
 
-#: src/components/ui/AppSettings.tsx:310
+#: src/components/ui/settings/GeneralTab.tsx:51
 msgid "1 minute"
 msgstr "1分"
 
@@ -374,15 +374,15 @@ msgstr "1件の音声"
 msgid "1 waiting"
 msgstr "1件待機中"
 
-#: src/components/ui/AppSettings.tsx:311
+#: src/components/ui/settings/GeneralTab.tsx:52
 msgid "10 minutes"
 msgstr "10分"
 
-#: src/components/ui/AppSettings.tsx:308
+#: src/components/ui/settings/GeneralTab.tsx:49
 msgid "3 seconds"
 msgstr "3秒"
 
-#: src/components/ui/AppSettings.tsx:309
+#: src/components/ui/settings/GeneralTab.tsx:50
 msgid "30 seconds"
 msgstr "30秒"
 
@@ -446,7 +446,7 @@ msgstr "この名前のボイスはすでにあります。"
 msgid "A Windows component is missing"
 msgstr "Windows のコンポーネントが見つかりません"
 
-#: src/components/ui/AppSettings.tsx:188
+#: src/components/ui/AppSettings.tsx:132
 msgid "About"
 msgstr "このアプリについて"
 
@@ -515,7 +515,7 @@ msgstr "約4 GB · 声のクローン対応"
 #~ msgid "About 4 GB. Clones a voice from a recording in about a third of the natural voice's time. By {0}, {1}."
 #~ msgstr "約4GB。録音から声を複製します。自然な声の約3分の1の時間で作れます。作者: {0}、{1}。"
 
-#: src/components/ui/AppSettings.tsx:395
+#: src/components/ui/settings/AppearanceTab.tsx:75
 msgid "Accent color"
 msgstr "アクセントカラー"
 
@@ -531,8 +531,8 @@ msgstr "アクセントカラー"
 msgid "Accept and export"
 msgstr "承認して書き出す"
 
-#: src/components/ui/AppSettings.tsx:1286
-#: src/components/ui/AppSettings.tsx:1290
+#: src/components/ui/settings/AiModelsTab.tsx:181
+#: src/components/ui/settings/AiModelsTab.tsx:185
 msgid "Active model"
 msgstr "使用するモデル"
 
@@ -596,8 +596,8 @@ msgstr "この点の後に点を追加"
 msgid "Add photo"
 msgstr "写真を追加"
 
-#: src/components/ui/AppSettings.tsx:736
-#: src/components/ui/AppSettings.tsx:744
+#: src/components/ui/settings/PronunciationTab.tsx:88
+#: src/components/ui/settings/PronunciationTab.tsx:96
 msgid "Add place names automatically"
 msgstr "地名を自動で追加"
 
@@ -682,11 +682,11 @@ msgstr "動画を追加"
 msgid "Add voice"
 msgstr "ボイスを追加"
 
-#: src/components/ui/AppSettings.tsx:986
+#: src/components/ui/settings/PronunciationTab.tsx:320
 msgid "Add word"
 msgstr "単語を追加"
 
-#: src/components/ui/AppSettings.tsx:972
+#: src/components/ui/settings/PronunciationTab.tsx:306
 msgid "Add words below or extract them from narration scripts."
 msgstr "以下に単語を追加するか、スクリプトから抽出する"
 
@@ -746,12 +746,12 @@ msgstr "AIアシスタント"
 msgid "AI clip for this photo"
 msgstr "この写真はAIクリップにする"
 
-#: src/components/ui/AppSettings.tsx:317
-#: src/components/ui/AppSettings.tsx:324
+#: src/components/ui/settings/GeneralTab.tsx:58
+#: src/components/ui/settings/GeneralTab.tsx:65
 msgid "AI features"
 msgstr "AI 機能"
 
-#: src/components/ui/AppSettings.tsx:185
+#: src/components/ui/AppSettings.tsx:129
 msgid "AI models"
 msgstr "AI モデル"
 
@@ -797,8 +797,8 @@ msgstr "すべてのナレーションの文..."
 msgid "all projects"
 msgstr "すべてのプロジェクト"
 
-#: src/components/ui/AppSettings.tsx:705
 #: src/components/ui/ReviewStep.tsx:98
+#: src/components/ui/settings/PronunciationTab.tsx:57
 msgid "All projects"
 msgstr "すべてのプロジェクト"
 
@@ -853,13 +853,13 @@ msgstr "そのままにした項目は、これまでどおりにレンダリン
 msgid "Anything you redo is made in the background while you work in the timeline editor. Turn that off below to change a clip's photo, script or route first."
 msgstr "やり直したものは、タイムラインエディタで作業している間にバックグラウンドで作られます。クリップの写真、台本、ルートを先に変えたいときは、下でオフにしてください。"
 
-#: src/components/ui/AppSettings.tsx:570
 #: src/components/ui/OnlineAiSettings.tsx:204
 #: src/components/ui/OnlineAiSettings.tsx:263
+#: src/components/ui/settings/ApiKeysTab.tsx:37
 msgid "API key"
 msgstr "API キー"
 
-#: src/components/ui/AppSettings.tsx:183
+#: src/components/ui/AppSettings.tsx:127
 msgid "API keys"
 msgstr "API キー"
 
@@ -868,7 +868,7 @@ msgstr "API キー"
 msgid "App Settings"
 msgstr "アプリ設定"
 
-#: src/components/ui/AppSettings.tsx:182
+#: src/components/ui/AppSettings.tsx:126
 msgid "Appearance"
 msgstr "外観"
 
@@ -876,7 +876,7 @@ msgstr "外観"
 msgid "Appears after"
 msgstr "表示までの秒数"
 
-#: src/components/ui/AppSettings.tsx:279
+#: src/components/ui/settings/GeneralTab.tsx:20
 msgid "Application"
 msgstr "アプリ"
 
@@ -960,11 +960,11 @@ msgstr "観光地動画"
 msgid "Audio"
 msgstr "音声"
 
-#: src/components/ui/AppSettings.tsx:926
+#: src/components/ui/settings/PronunciationTab.tsx:260
 msgid "auto"
 msgstr "自動"
 
-#: src/components/ui/AppSettings.tsx:631
+#: src/components/ui/settings/VideoTab.tsx:53
 #: src/components/ui/VoiceSettings.tsx:268
 msgid "Auto"
 msgstr "自動"
@@ -977,7 +977,7 @@ msgstr "自動編集"
 msgid "Auto edit: order clips, add fades and subtitles"
 msgstr "自動編集:クリップの並び替え、フェード、字幕を追加"
 
-#: src/components/ui/AppSettings.tsx:660
+#: src/components/ui/settings/VideoTab.tsx:82
 msgid "Auto-Detect (Recommended)"
 msgstr "自動検出 (推奨)"
 
@@ -989,12 +989,12 @@ msgstr "自動検出 (推奨)"
 #~ msgid "Auto-Director proposal"
 #~ msgstr "オートディレクターの提案"
 
-#: src/components/ui/AppSettings.tsx:1018
+#: src/components/ui/settings/PronunciationTab.tsx:352
 msgid "Auto-fill readings"
 msgstr "読み方を自動入力"
 
-#: src/components/ui/AppSettings.tsx:299
-#: src/components/ui/AppSettings.tsx:303
+#: src/components/ui/settings/GeneralTab.tsx:40
+#: src/components/ui/settings/GeneralTab.tsx:44
 msgid "Auto-save"
 msgstr "自動保存"
 
@@ -1220,8 +1220,8 @@ msgstr "キャンセル"
 msgid "Cancel"
 msgstr "キャンセル"
 
-#: src/components/ui/AppSettings.tsx:1380
-#: src/components/ui/AppSettings.tsx:1382
+#: src/components/ui/settings/AiModelsTab.tsx:275
+#: src/components/ui/settings/AiModelsTab.tsx:277
 msgid "Cancel download"
 msgstr "ダウンロードをキャンセル"
 
@@ -1310,8 +1310,8 @@ msgstr "ファイルを選択…"
 msgid "Choose a leg"
 msgstr "区間を選択"
 
-#: src/components/ui/AppSettings.tsx:1292
 #: src/components/ui/ComponentsChecklist.tsx:260
+#: src/components/ui/settings/AiModelsTab.tsx:187
 msgid "Choose a model"
 msgstr "モデルを選択"
 
@@ -1319,7 +1319,7 @@ msgstr "モデルを選択"
 msgid "Choose a recording…"
 msgstr "録音ファイルを選択…"
 
-#: src/components/ui/AppSettings.tsx:513
+#: src/components/ui/settings/AppearanceTab.tsx:193
 #: src/components/view/ProjectSettingsModal.tsx:242
 msgid "Choose file…"
 msgstr "ファイルを選択…"
@@ -1345,7 +1345,7 @@ msgstr "このナレーションで録り直す文を選ぶ"
 msgid "Choose sentences to voice again..."
 msgstr "録り直す文を選ぶ..."
 
-#: src/components/ui/AppSettings.tsx:282
+#: src/components/ui/settings/GeneralTab.tsx:23
 msgid "Choose your preferred language for the application"
 msgstr "アプリケーションの言語を選択してください"
 
@@ -1362,10 +1362,10 @@ msgstr "シネマティック"
 msgid "Clean map before the card"
 msgstr "カードの前にきれいな地図を表示"
 
-#: src/components/ui/AppSettings.tsx:1380
-#: src/components/ui/AppSettings.tsx:1382
 #: src/components/ui/NewProject.tsx:317
 #: src/components/ui/ReviewStep.tsx:182
+#: src/components/ui/settings/AiModelsTab.tsx:275
+#: src/components/ui/settings/AiModelsTab.tsx:277
 #: src/components/ui/StatusBar.tsx:402
 #: src/components/ui/VoiceSettings.tsx:608
 #: src/features/map/components/DrawBar.tsx:414
@@ -1469,8 +1469,8 @@ msgstr "クリップを並べ替え、フェードと字幕を追加しました
 msgid "Clones a voice from a recording in about a third of the natural voice's time. By {0}, {1}."
 msgstr "録音から声をクローンします。生成にかかる時間はナチュラルの約3分の1です。{0}、{1}。"
 
-#: src/components/ui/AppSettings.tsx:264
-#: src/components/ui/AppSettings.tsx:265
+#: src/components/ui/AppSettings.tsx:197
+#: src/components/ui/AppSettings.tsx:198
 #: src/components/ui/AutoDirectorModal.tsx:295
 #: src/components/ui/AutoDirectorModal.tsx:296
 #: src/components/ui/AutoDirectorModal.tsx:311
@@ -1518,7 +1518,7 @@ msgstr "色"
 msgid "Color route lines by slope gradient"
 msgstr "勾配グラデーションでルート線を色付けする"
 
-#: src/components/ui/AppSettings.tsx:519
+#: src/components/ui/settings/AppearanceTab.tsx:199
 msgid "Color the route by steepness, using the GPX elevation or 3D terrain"
 msgstr "GPX の標高または3D地形をもとに、勾配に応じてルートを色付けします"
 
@@ -1559,7 +1559,7 @@ msgstr "確認"
 msgid "Connected to route"
 msgstr "ルートに接続済み"
 
-#: src/components/ui/AppSettings.tsx:300
+#: src/components/ui/settings/GeneralTab.tsx:41
 msgid "Controls auto save of editors that have unsaved changes"
 msgstr "未保存の変更があるエディタの自動保存を制御します"
 
@@ -1649,7 +1649,7 @@ msgstr "角のポイント:クリックでなめらかに"
 msgid "Corner radius"
 msgstr "角の丸み"
 
-#: src/components/ui/AppSettings.tsx:687
+#: src/components/ui/settings/PronunciationTab.tsx:39
 msgid "Correct words or kanji that are read incorrectly by the AI voice. You can auto-extract entries from scripts by typing <0>漢字(よみがな)</0> in any narration script."
 msgstr "以下に音声が誤って読み上げる単語や漢字を修正してください。"
 
@@ -1742,7 +1742,7 @@ msgid "Could not save this version"
 msgstr "このバージョンを保存できませんでした"
 
 #. placeholder {0}: res.error
-#: src/components/ui/AppSettings.tsx:824
+#: src/components/ui/settings/PronunciationTab.tsx:158
 msgid "Could not voice that word: {0}"
 msgstr "この単語を読み上げられませんでした: {0}"
 
@@ -1824,7 +1824,7 @@ msgstr "CSVを書き出しました"
 msgid "Custom Color"
 msgstr "カスタムカラー"
 
-#: src/components/ui/AppSettings.tsx:486
+#: src/components/ui/settings/AppearanceTab.tsx:166
 #: src/features/map/components/MapArea.tsx:1019
 #: src/features/map/components/MapArea.tsx:1081
 #: src/features/map/components/WaypointEditor.tsx:1042
@@ -1860,12 +1860,12 @@ msgstr "減らす"
 msgid "Default"
 msgstr "標準"
 
-#: src/components/ui/AppSettings.tsx:452
+#: src/components/ui/settings/AppearanceTab.tsx:132
 #: src/components/view/ProjectSettingsModal.tsx:214
 msgid "Default marker for all waypoints. Can be overridden per-stop."
 msgstr "すべてのポイントのデフォルトマーカーです。ポイントごとに上書きできます"
 
-#: src/components/ui/AppSettings.tsx:459
+#: src/components/ui/settings/AppearanceTab.tsx:139
 #: src/features/map/components/WaypointEditor.tsx:1054
 msgid "Default pin"
 msgstr "標準のピン"
@@ -2125,7 +2125,7 @@ msgstr "ダブルクリックで座標を入力"
 msgid "Downhill"
 msgstr "下り"
 
-#: src/components/ui/AppSettings.tsx:1399
+#: src/components/ui/settings/AiModelsTab.tsx:294
 msgid "Download"
 msgstr "ダウンロード"
 
@@ -2256,8 +2256,8 @@ msgstr "マップ上のポイントを編集しています"
 msgid "Editor view"
 msgstr "エディター表示"
 
-#: src/components/ui/AppSettings.tsx:518
-#: src/components/ui/AppSettings.tsx:524
+#: src/components/ui/settings/AppearanceTab.tsx:198
+#: src/components/ui/settings/AppearanceTab.tsx:204
 msgid "Elevation heatmap"
 msgstr "標高ヒートマップ"
 
@@ -2359,7 +2359,7 @@ msgstr "見積もり中…"
 msgid "Every caption with its start and end time in the video"
 msgstr "すべての字幕と、動画内での開始・終了時刻"
 
-#: src/components/ui/AppSettings.tsx:1054
+#: src/components/ui/settings/VideoTab.tsx:109
 msgid "Every subtitle starts from this look"
 msgstr "すべての字幕の基本の見た目になります"
 
@@ -2545,9 +2545,9 @@ msgstr "高速ドラフト"
 msgid "Fast render"
 msgstr "高速レンダリング"
 
-#: src/components/ui/AppSettings.tsx:335
-#: src/components/ui/AppSettings.tsx:341
 #: src/components/ui/NewProject.tsx:390
+#: src/components/ui/settings/GeneralTab.tsx:76
+#: src/components/ui/settings/GeneralTab.tsx:82
 msgid "Fast render mode"
 msgstr "高速レンダリングモード"
 
@@ -2725,7 +2725,7 @@ msgstr "文字がある端に、横幅いっぱいで表示します。高さは
 msgid "Full-screen photos"
 msgstr "全画面の写真"
 
-#: src/components/ui/AppSettings.tsx:181
+#: src/components/ui/AppSettings.tsx:125
 msgid "General"
 msgstr "一般"
 
@@ -2779,7 +2779,7 @@ msgstr "サンプルを生成しています。最初の1回は音声モデル�
 msgid "Generating..."
 msgstr "生成中..."
 
-#: src/components/ui/AppSettings.tsx:640
+#: src/components/ui/settings/VideoTab.tsx:62
 msgid "Generation"
 msgstr "生成"
 
@@ -2812,8 +2812,8 @@ msgstr "フォントを追加"
 msgid "Get name from coordinate"
 msgstr "座標から名前をと取得"
 
-#: src/components/ui/AppSettings.tsx:1280
 #: src/components/ui/ComponentsChecklist.tsx:249
+#: src/components/ui/settings/AiModelsTab.tsx:175
 msgid "Get Ollama"
 msgstr "Ollama を入手"
 
@@ -2868,8 +2868,8 @@ msgstr "グリッド表示"
 msgid "Hard cut"
 msgstr "カット"
 
-#: src/components/ui/AppSettings.tsx:652
-#: src/components/ui/AppSettings.tsx:656
+#: src/components/ui/settings/VideoTab.tsx:74
+#: src/components/ui/settings/VideoTab.tsx:78
 msgid "Hardware mode"
 msgstr "ハードウェアモード"
 
@@ -2908,7 +2908,7 @@ msgstr "ログを隠す"
 msgid "Hide the route behind photos"
 msgstr "写真の背後でルートを隠す"
 
-#: src/components/ui/AppSettings.tsx:662
+#: src/components/ui/settings/VideoTab.tsx:84
 msgid "High-spec Mode"
 msgstr "ハイスペックモード"
 
@@ -2916,11 +2916,11 @@ msgstr "ハイスペックモード"
 msgid "High-spec system detected: {gpuRenderer} ({logicalCores} CPU threads)"
 msgstr "ハイスペックシステムが検出されました: {gpuRenderer} (CPUスレッド数: {logicalCores})"
 
-#: src/components/ui/AppSettings.tsx:861
+#: src/components/ui/settings/PronunciationTab.tsx:195
 msgid "High/low"
 msgstr "高低"
 
-#: src/components/ui/AppSettings.tsx:909
+#: src/components/ui/settings/PronunciationTab.tsx:243
 msgid "High/low pattern, one H or L per sound of the reading (かつらぎ: LHHH). The voice is taken again until it matches."
 msgstr "高低のパターン。読みの1音ごとにHかL（かつらぎ: LHHH）。合うまで音声を取り直します。"
 
@@ -2944,7 +2944,7 @@ msgstr "全体表示を、通常のペースのルートより何倍速く再生
 #~ msgid "How much of the page below the title the photos use. Smaller makes the cards smaller."
 #~ msgstr "タイトルの下で写真が使う高さです。小さくすると写真カードも小さくなります。"
 
-#: src/components/ui/AppSettings.tsx:379
+#: src/components/ui/settings/AppearanceTab.tsx:59
 msgid "How solid the elevation profile and the uphill/downhill key on the map are."
 msgstr "地図上の標高プロファイルと上り/下りの凡例の濃さです。"
 
@@ -3146,7 +3146,7 @@ msgstr "Ollamaをインストール中です。数分かかります。"
 msgid "Installing…"
 msgstr "インストール中…"
 
-#: src/components/ui/AppSettings.tsx:351
+#: src/components/ui/settings/AppearanceTab.tsx:31
 msgid "Interface"
 msgstr "インターフェース"
 
@@ -3199,8 +3199,8 @@ msgstr "日本語"
 msgid "Keep all"
 msgstr "すべて残す"
 
-#: src/components/ui/AppSettings.tsx:955
-#: src/components/ui/AppSettings.tsx:956
+#: src/components/ui/settings/PronunciationTab.tsx:289
+#: src/components/ui/settings/PronunciationTab.tsx:290
 msgid "Keep as written"
 msgstr "表記のまま読む"
 
@@ -3253,7 +3253,7 @@ msgstr "Kokoro-82Mには1回限りのセットアップが必要です。小さ�
 msgid "Kyoto Demo Route"
 msgstr "京都デモルート"
 
-#: src/components/ui/AppSettings.tsx:625
+#: src/components/ui/settings/VideoTab.tsx:47
 msgid "Labels, route banners and cards drawn into the video. Auto follows the language the app was in when the project was last saved."
 msgstr "動画に描画されるラベル、ルートバナー、カードの言語です。「自動」では、プロジェクトを最後に保存したときのアプリの言語になります。"
 
@@ -3261,8 +3261,8 @@ msgstr "動画に描画されるラベル、ルートバナー、カードの言
 #~ msgid "Landscape 16:9"
 #~ msgstr "横長 16:9"
 
-#: src/components/ui/AppSettings.tsx:281
-#: src/components/ui/AppSettings.tsx:285
+#: src/components/ui/settings/GeneralTab.tsx:22
+#: src/components/ui/settings/GeneralTab.tsx:26
 msgid "Language"
 msgstr "言語"
 
@@ -3270,7 +3270,7 @@ msgstr "言語"
 msgid "Language of the new version"
 msgstr "新しいバージョンの言語"
 
-#: src/components/ui/AppSettings.tsx:624
+#: src/components/ui/settings/VideoTab.tsx:46
 msgid "Language of the text in the video"
 msgstr "動画内の文字の言語"
 
@@ -3385,8 +3385,8 @@ msgstr "クリップにリンク"
 msgid "Listen"
 msgstr "聞く"
 
-#: src/components/ui/AppSettings.tsx:933
-#: src/components/ui/AppSettings.tsx:934
+#: src/components/ui/settings/PronunciationTab.tsx:267
+#: src/components/ui/settings/PronunciationTab.tsx:268
 msgid "Listen (a new take each time)"
 msgstr "聞く（押すたびに新しい読み）"
 
@@ -3492,7 +3492,7 @@ msgstr "探しています…"
 msgid "Looks on Wikimedia Commons for free photos of this place. Sends the place name and position to Wikimedia."
 msgstr "この場所の自由に使える写真を Wikimedia Commons から探します。場所の名前と位置が Wikimedia に送信されます。"
 
-#: src/components/ui/AppSettings.tsx:661
+#: src/components/ui/settings/VideoTab.tsx:83
 msgid "Low-spec Mode"
 msgstr "ロースペックモード"
 
@@ -3624,7 +3624,7 @@ msgstr "このクリップを作り直しています。数分かかることが
 msgid "Making this stop again..."
 msgstr "この地点を作り直しています..."
 
-#: src/components/ui/AppSettings.tsx:449
+#: src/components/ui/settings/AppearanceTab.tsx:129
 #: src/components/ui/TitleBar.tsx:426
 msgid "Map"
 msgstr "マップ"
@@ -3642,8 +3642,8 @@ msgstr "地図データ"
 msgid "Map label size"
 msgstr "地図ラベルのサイズ"
 
-#: src/components/ui/AppSettings.tsx:379
-#: src/components/ui/AppSettings.tsx:386
+#: src/components/ui/settings/AppearanceTab.tsx:59
+#: src/components/ui/settings/AppearanceTab.tsx:66
 msgid "Map panel opacity"
 msgstr "地図パネルの不透明度"
 
@@ -3660,11 +3660,11 @@ msgstr "動画内の地図スタイル"
 msgid "Map tools"
 msgstr "マップツール"
 
-#: src/components/ui/AppSettings.tsx:544
+#: src/components/ui/settings/ApiKeysTab.tsx:11
 msgid "Mapbox"
 msgstr "Mapbox"
 
-#: src/components/ui/AppSettings.tsx:576
+#: src/components/ui/settings/ApiKeysTab.tsx:43
 msgid "Mapillary"
 msgstr "Mapillary"
 
@@ -3824,7 +3824,7 @@ msgstr "続行するにはプロジェクト名を入力してください"
 msgid "Name, position, route mode, scripts and media counts for each stop"
 msgstr "各地点の名前、位置、移動手段、台本、写真・動画の数"
 
-#: src/components/ui/AppSettings.tsx:1284
+#: src/components/ui/settings/AiModelsTab.tsx:179
 #: src/features/assistant/AssistantChat.tsx:20
 #: src/features/editor/EditorView.tsx:373
 #: src/features/editor/ExportDialog.tsx:86
@@ -3941,7 +3941,7 @@ msgstr "太字なし"
 msgid "No clips yet"
 msgstr "クリップがありません"
 
-#: src/components/ui/AppSettings.tsx:969
+#: src/components/ui/settings/PronunciationTab.tsx:303
 msgid "No entries yet."
 msgstr "まだ投稿がありません"
 
@@ -3953,7 +3953,7 @@ msgstr "一致するフォントがありません。"
 msgid "No free photos of this place were found."
 msgstr "この場所の自由に使える写真は見つかりませんでした。"
 
-#: src/components/ui/AppSettings.tsx:1270
+#: src/components/ui/settings/AiModelsTab.tsx:165
 msgid "No local models found. To write scripts on this PC, install Ollama and keep it running, then download a model below. Or pick an online provider above, which needs nothing installed."
 msgstr "ローカルモデルが見つかりません。このPCでスクリプトを書くには、Ollama をインストールして起動したまま、下のモデルをダウンロードしてください。インストール不要のオンラインプロバイダーを上で選ぶこともできます。"
 
@@ -3961,7 +3961,7 @@ msgstr "ローカルモデルが見つかりません。このPCでスクリプ�
 #~ msgid "No locations found in document"
 #~ msgstr "ドキュメントに場所が見つかりませんでした"
 
-#: src/components/ui/AppSettings.tsx:1299
+#: src/components/ui/settings/AiModelsTab.tsx:194
 msgid "No models installed"
 msgstr "インストールされているモデルがありません"
 
@@ -4046,7 +4046,7 @@ msgstr "字幕はまだありません。ツールバーの字幕から追加で
 msgid "No tracks yet. Put music files in the folder (use Open music folder), or choose a file from anywhere. An optional library.json can add titles, tags and credits."
 msgstr "曲がまだありません。フォルダ(「音楽フォルダを開く」)に音楽ファイルを入れるか、任意の場所からファイルを選んでください。library.jsonを置くとタイトル、タグ、クレジットを付けられます。"
 
-#: src/components/ui/AppSettings.tsx:868
+#: src/components/ui/settings/PronunciationTab.tsx:202
 msgid "No words match \"{query}\"."
 msgstr "「{query}」に一致する語はありません。"
 
@@ -4130,7 +4130,7 @@ msgstr "何も作成されませんでした: {skipped}"
 #~ msgid "Now:"
 #~ msgstr "実行中："
 
-#: src/components/ui/AppSettings.tsx:307
+#: src/components/ui/settings/GeneralTab.tsx:48
 #: src/features/map/components/GenerateDialog.tsx:106
 #: src/features/map/components/OverviewPanel.tsx:49
 msgid "Off"
@@ -4152,7 +4152,7 @@ msgstr "オフにすると、この地点は全体ナレーションに含まれ
 #~ msgid "Ollama on this PC · open models such as Gemma 4"
 #~ msgstr "このPCのOllama · Gemma 4 などのオープンモデル"
 
-#: src/components/ui/AppSettings.tsx:318
+#: src/components/ui/settings/GeneralTab.tsx:59
 msgid "Ollama or online AI"
 msgstr "Ollama またはオンラインAI"
 
@@ -4282,7 +4282,7 @@ msgstr "書き出しの一文"
 msgid "Opening the timeline editor so you can change the clip by hand."
 msgstr "タイムラインエディタを開きます。クリップを手動で変更できます。"
 
-#: src/components/ui/AppSettings.tsx:560
+#: src/components/ui/settings/ApiKeysTab.tsx:27
 msgid "OpenRouteService"
 msgstr "OpenRouteService"
 
@@ -4338,7 +4338,7 @@ msgstr "縁取りの色"
 #~ msgid "Outline width"
 #~ msgstr "縁取りの太さ"
 
-#: src/components/ui/AppSettings.tsx:616
+#: src/components/ui/settings/VideoTab.tsx:38
 msgid "Output"
 msgstr "出力"
 
@@ -4626,7 +4626,7 @@ msgid "Previous page"
 msgstr "前のページ"
 
 #: src/components/ui/AboutPanel.tsx:60
-#: src/components/ui/AppSettings.tsx:172
+#: src/components/ui/AppSettings.tsx:116
 msgid "Project"
 msgstr "プロジェクト"
 
@@ -4704,7 +4704,7 @@ msgstr "プロジェクトタイトル"
 msgid "project-name-placeholder"
 msgstr "京都観光"
 
-#: src/components/ui/AppSettings.tsx:179
+#: src/components/ui/AppSettings.tsx:123
 msgid "Pronunciation"
 msgstr "発音辞書"
 
@@ -4721,8 +4721,8 @@ msgstr "プロバイダー"
 msgid "Purple"
 msgstr "紫"
 
-#: src/components/ui/AppSettings.tsx:642
-#: src/components/ui/AppSettings.tsx:648
+#: src/components/ui/settings/VideoTab.tsx:64
+#: src/components/ui/settings/VideoTab.tsx:70
 msgid "Quick export"
 msgstr "クイック書き出し"
 
@@ -4778,7 +4778,7 @@ msgstr "各地点に到着する"
 msgid "Reading"
 msgstr "読み"
 
-#: src/components/ui/AppSettings.tsx:889
+#: src/components/ui/settings/PronunciationTab.tsx:223
 msgid "Reading (e.g. かだ)"
 msgstr "読み方 (例: かだ)"
 
@@ -4786,7 +4786,7 @@ msgstr "読み方 (例: かだ)"
 msgid "Reading (e.g. さんだんべき)"
 msgstr "読み(例: さんだんべき)"
 
-#: src/components/ui/AppSettings.tsx:858
+#: src/components/ui/settings/PronunciationTab.tsx:192
 msgid "Reading (Furigana)"
 msgstr "読み方（フリガナ）"
 
@@ -4794,7 +4794,7 @@ msgstr "読み方（フリガナ）"
 #~ msgid "Reading guessed automatically from the scripts. Edit it to keep your own."
 #~ msgstr "台本から自動で推定した読みです。編集すると、あなたの読みとして固定されます。"
 
-#: src/components/ui/AppSettings.tsx:923
+#: src/components/ui/settings/PronunciationTab.tsx:257
 msgid "Reading guessed automatically. Click to keep it as yours: the voice is then always given this reading instead of guessing from the kanji."
 msgstr "台本から自動で推定した読みです。クリックするとあなたの読みとして固定され、音声は漢字から推測せず、常にこの読みで話します。"
 
@@ -4815,8 +4815,8 @@ msgstr "読み上げています..."
 msgid "Readings of place names for the voice."
 msgstr "ナレーションでの地名の読みに使用しています。"
 
-#: src/components/ui/AppSettings.tsx:1391
 #: src/components/ui/ComponentsChecklist.tsx:148
+#: src/components/ui/settings/AiModelsTab.tsx:286
 msgid "Ready"
 msgstr "準備完了"
 
@@ -4833,7 +4833,7 @@ msgstr "作成の準備ができました"
 msgid "Recent"
 msgstr "最近のプロジェクト"
 
-#: src/components/ui/AppSettings.tsx:1336
+#: src/components/ui/settings/AiModelsTab.tsx:231
 msgid "Recommended models"
 msgstr "おすすめのモデル"
 
@@ -4892,10 +4892,10 @@ msgstr "モデル一覧を更新"
 msgid "Reload Application"
 msgstr "アプリを再読み込み"
 
-#: src/components/ui/AppSettings.tsx:955
-#: src/components/ui/AppSettings.tsx:956
 #: src/components/ui/OnlineAiSettings.tsx:226
 #: src/components/ui/ReviewStep.tsx:111
+#: src/components/ui/settings/PronunciationTab.tsx:289
+#: src/components/ui/settings/PronunciationTab.tsx:290
 #: src/components/view/ProjectManager.tsx:649
 #: src/features/assistant/AssistantChat.tsx:179
 #: src/features/editor/EditorView.tsx:425
@@ -5017,11 +5017,11 @@ msgstr "このプロジェクトの立ち寄り先を新しいものに置き換
 msgid "Report a problem"
 msgstr "不具合を報告"
 
-#: src/components/ui/AppSettings.tsx:561
+#: src/components/ui/settings/ApiKeysTab.tsx:28
 msgid "Required for driving and some hiking routes"
 msgstr "自動車ルートや一部の歩行ルートで必要です"
 
-#: src/components/ui/AppSettings.tsx:545
+#: src/components/ui/settings/ApiKeysTab.tsx:12
 msgid "Required for map rendering and 3D terrain"
 msgstr "マップのレンダリングや3D地形で必要です"
 
@@ -5159,11 +5159,11 @@ msgstr "ルート線"
 msgid "Route Lines Config"
 msgstr "ルート線の設定"
 
-#: src/components/ui/AppSettings.tsx:609
+#: src/components/ui/settings/VideoTab.tsx:31
 msgid "Route map"
 msgstr "ルート地図"
 
-#: src/components/ui/AppSettings.tsx:451
+#: src/components/ui/settings/AppearanceTab.tsx:131
 #: src/components/view/ProjectSettingsModal.tsx:211
 msgid "Route marker"
 msgstr "ルートマーカー"
@@ -5305,11 +5305,11 @@ msgstr "保存済み"
 msgid "Saved in this PC's credential store, not in the project."
 msgstr "このPCの資格情報ストアに保存されています（プロジェクトには保存されません）。"
 
-#: src/components/ui/AppSettings.tsx:542
+#: src/components/ui/settings/ApiKeysTab.tsx:9
 msgid "Saved on this PC only, never inside projects or shared files"
 msgstr "この PC にのみ保存され、プロジェクトや共有ファイルには含まれません"
 
-#: src/components/ui/AppSettings.tsx:332
+#: src/components/ui/settings/GeneralTab.tsx:73
 msgid "Saved with the project"
 msgstr "プロジェクトに保存されます"
 
@@ -5318,7 +5318,7 @@ msgstr "プロジェクトに保存されます"
 msgid "Scan script for all Kanji and add to Dictionary"
 msgstr "スクリプト内にあるすべての漢字をスキャンし辞書に追加する"
 
-#: src/components/ui/AppSettings.tsx:737
+#: src/components/ui/settings/PronunciationTab.tsx:89
 msgid "Scans the scripts for place names and adds their readings (marked auto). Turning it off removes the auto words."
 msgstr "台本から地名を探して読みを追加します（autoの印）。オフにすると自動で追加された語を削除します。"
 
@@ -5354,8 +5354,8 @@ msgstr "フォントを検索"
 msgid "Search for the right place"
 msgstr "正しい場所を検索"
 
-#: src/components/ui/AppSettings.tsx:844
-#: src/components/ui/AppSettings.tsx:845
+#: src/components/ui/settings/PronunciationTab.tsx:178
+#: src/components/ui/settings/PronunciationTab.tsx:179
 msgid "Search words or readings"
 msgstr "語や読みを検索"
 
@@ -5443,7 +5443,7 @@ msgstr "1語だけのリクエストを送って、キーとモデルを確認�
 msgid "Serious"
 msgstr "まじめ"
 
-#: src/components/ui/AppSettings.tsx:542
+#: src/components/ui/settings/ApiKeysTab.tsx:9
 msgid "Services"
 msgstr "サービス"
 
@@ -5498,12 +5498,12 @@ msgstr "{0} をセットアップ中"
 msgid "Setting up…"
 msgstr "セットアップ中…"
 
-#: src/components/ui/AppSettings.tsx:215
-#: src/components/ui/AppSettings.tsx:220
+#: src/components/ui/AppSettings.tsx:148
+#: src/components/ui/AppSettings.tsx:153
 msgid "Settings"
 msgstr "設定"
 
-#: src/components/ui/AppSettings.tsx:187
+#: src/components/ui/AppSettings.tsx:131
 #: src/components/ui/TitleBar.tsx:410
 msgid "Setup"
 msgstr "セットアップ"
@@ -5536,7 +5536,7 @@ msgstr "表示"
 msgid "Show a box"
 msgstr "ボックスを表示"
 
-#: src/components/ui/AppSettings.tsx:529
+#: src/components/ui/settings/AppearanceTab.tsx:209
 msgid "Show a Mapillary street photo at each turn of a walking leg (needs a Mapillary key)"
 msgstr "徒歩区間の曲がり角ごとに Mapillary の街並み写真を表示します（Mapillary キーが必要）"
 
@@ -5635,8 +5635,8 @@ msgstr "1080p フレームでのピクセル数"
 msgid "Size in pixels on a 1080p frame; 0 is square"
 msgstr "1080p フレーム上のピクセル数。0 で角を丸めません"
 
-#: src/components/ui/AppSettings.tsx:336
 #: src/components/ui/NewProject.tsx:391
+#: src/components/ui/settings/GeneralTab.tsx:77
 msgid "Skip AI voiceover synthesis and pop-up images during generation"
 msgstr "生成時にAI音声合成とポップアップ画像をスキップする"
 
@@ -5655,7 +5655,7 @@ msgstr "動画のエクスポート時にスキップ"
 msgid "Skipped"
 msgstr "スキップ"
 
-#: src/components/ui/AppSettings.tsx:643
+#: src/components/ui/settings/VideoTab.tsx:65
 msgid "Skips asset review and automatically stitches & exports finished video"
 msgstr "アセットの確認をスキップし、完成した動画を自動的に結合してエクスポートします"
 
@@ -5840,9 +5840,9 @@ msgstr "クリップのつなぎ合わせ、ナレーション、字幕"
 msgid "Stitching Videos & Finalizing Export..."
 msgstr "動画を結合し、エクスポートを確定しています．．．"
 
-#: src/components/ui/AppSettings.tsx:933
-#: src/components/ui/AppSettings.tsx:934
 #: src/components/ui/RenderOverlay.tsx:398
+#: src/components/ui/settings/PronunciationTab.tsx:267
+#: src/components/ui/settings/PronunciationTab.tsx:268
 #: src/features/editor/VoicePiecesDialog.tsx:186
 #: src/features/editor/VoicePiecesDialog.tsx:187
 #: src/features/map/components/MapToolbar.tsx:88
@@ -5912,12 +5912,12 @@ msgstr "地点数"
 msgid "Stops containing custom images or AI scripts"
 msgstr "カスタム画像またはスクリプトを含む地点"
 
-#: src/components/ui/AppSettings.tsx:577
+#: src/components/ui/settings/ApiKeysTab.tsx:44
 msgid "Street photos at each turn of a walking leg"
 msgstr "徒歩区間の曲がり角ごとの街並み写真"
 
-#: src/components/ui/AppSettings.tsx:528
-#: src/components/ui/AppSettings.tsx:534
+#: src/components/ui/settings/AppearanceTab.tsx:208
+#: src/components/ui/settings/AppearanceTab.tsx:214
 msgid "Street photos at turns"
 msgstr "曲がり角の街並み写真"
 
@@ -5935,7 +5935,7 @@ msgstr "ストリートビュー {0}"
 msgid "Streets"
 msgstr "ストリート"
 
-#: src/components/ui/AppSettings.tsx:598
+#: src/components/ui/settings/VideoTab.tsx:20
 #: src/features/editor/Inspector.tsx:230
 #: src/features/editor/Inspector.tsx:263
 #: src/features/map/components/OverviewPanel.tsx:151
@@ -5966,9 +5966,9 @@ msgstr "サブタイトル（任意）"
 msgid "Subtitle lines in the timeline"
 msgstr "タイムライン内の字幕行"
 
-#: src/components/ui/AppSettings.tsx:1054
 #: src/components/ui/ExportCsvDialog.tsx:78
 #: src/components/ui/PipelineLogPanel.tsx:50
+#: src/components/ui/settings/VideoTab.tsx:109
 #: src/features/editor/EditorView.tsx:58
 #: src/features/editor/EditorView.tsx:190
 #: src/features/editor/EditorView.tsx:389
@@ -6014,7 +6014,7 @@ msgstr "システムログと通知"
 msgid "Table View"
 msgstr "テーブル表示"
 
-#: src/components/ui/AppSettings.tsx:617
+#: src/components/ui/settings/VideoTab.tsx:39
 msgid "Target FPS"
 msgstr "ターゲットフレームレート"
 
@@ -6067,7 +6067,7 @@ msgstr "アシスタントがプロジェクトを作成できませんでした
 msgid "The assistant needs an AI model. Turn on AI features, then pick a local model or add an API key."
 msgstr "アシスタントには AI モデルが必要です。AI 機能をオンにして、ローカルモデルを選ぶか API キーを追加してください。"
 
-#: src/components/ui/AppSettings.tsx:319
+#: src/components/ui/settings/GeneralTab.tsx:60
 msgid "The assistant, Auto-Write script buttons and overview narration, in every project. Needs Ollama running locally, or an online provider set up in AI models."
 msgstr "アシスタント、台本の自動作成ボタン、全体ナレーションを、すべてのプロジェクトで使えるようにします。ローカルで Ollama を起動しておくか、「AI モデル」でオンラインのプロバイダーを設定してください。"
 
@@ -6136,7 +6136,7 @@ msgstr "地図には Mapbox のトークンが必要です"
 msgid "The map overlays and cards in the video, not the app."
 msgstr "アプリではなく、動画内の地図オーバーレイとカードに適用されます。"
 
-#: src/components/ui/AppSettings.tsx:1287
+#: src/components/ui/settings/AiModelsTab.tsx:182
 msgid "The model that writes narration scripts and answers in the assistant chat. Only downloaded models are shown."
 msgstr "ナレーション原稿の作成とアシスタントチャットの返答に使うモデルです。ダウンロード済みのモデルのみ表示されます。"
 
@@ -6185,7 +6185,7 @@ msgid "The places-visited clip at the end of the video."
 msgstr "動画の最後に表示される、訪れた場所のクリップです。"
 
 #. placeholder {0}: moraCount(entry.reading)
-#: src/components/ui/AppSettings.tsx:908
+#: src/components/ui/settings/PronunciationTab.tsx:242
 msgid "The reading has {0} sounds; give one H or L for each."
 msgstr "読みは{0}音です。1音ごとにHかLを入れてください。"
 
@@ -6249,7 +6249,7 @@ msgstr "地点の名前が読み上げられるころに、歩きがその地点
 msgid "The walking clip is ready."
 msgstr "歩くクリップができました。"
 
-#: src/components/ui/AppSettings.tsx:352
+#: src/components/ui/settings/AppearanceTab.tsx:32
 msgid "Theme"
 msgstr "テーマ"
 
@@ -6285,13 +6285,13 @@ msgstr "このバージョン"
 #~ msgid "This downloads about 30 GB and can take an hour or more. Stay on this tab; a stopped download continues where it left off."
 #~ msgstr "約30GBをダウンロードするため、1時間以上かかることがあります。このタブを開いたままにしてください。中断してもダウンロードは続きから再開します。"
 
-#: src/components/ui/AppSettings.tsx:1325
+#: src/components/ui/settings/AiModelsTab.tsx:220
 msgid "This model cannot read photos. Scripts for stops with photos are written from the place name and location facts only. A vision model such as Gemma 4 can use the photos."
 msgstr "このモデルは写真を読み取れません。写真のある立ち寄り先でも、台本は地名と位置情報だけから作られます。Gemma 4 などの画像対応モデルなら写真を活用できます。"
 
 #. placeholder {0}: fit.sizeGb.toFixed(0)
 #. placeholder {1}: fit.ramGb.toFixed(0)
-#: src/components/ui/AppSettings.tsx:1310
+#: src/components/ui/settings/AiModelsTab.tsx:205
 msgid "This model is about {0} GB and this PC has {1} GB of memory, so it loads slowly and writes only a word or two a second. A 3-4B model is much faster here."
 msgstr "このモデルは約 {0} GB で、このPCのメモリは {1} GB です。読み込みが遅く、1秒に1〜2語しか書けません。3〜4Bクラスのモデルのほうがずっと速く動きます。"
 
@@ -6311,9 +6311,9 @@ msgstr "この写真には出典の情報がありません。Google レンズ�
 msgid "this project"
 msgstr "このプロジェクト"
 
-#: src/components/ui/AppSettings.tsx:331
-#: src/components/ui/AppSettings.tsx:704
 #: src/components/ui/ReviewStep.tsx:97
+#: src/components/ui/settings/GeneralTab.tsx:72
+#: src/components/ui/settings/PronunciationTab.tsx:56
 msgid "This project"
 msgstr "このプロジェクト"
 
@@ -6713,7 +6713,7 @@ msgstr "中継点 {0} · 右クリックで操作"
 msgid "Via point {0} of {count}"
 msgstr "中継点 {0} / {count}"
 
-#: src/components/ui/AppSettings.tsx:175
+#: src/components/ui/AppSettings.tsx:119
 #: src/components/ui/ComponentsChecklist.tsx:276
 #: src/features/editor/EditorView.tsx:58
 #: src/features/editor/EditorView.tsx:94
@@ -6729,7 +6729,7 @@ msgstr "動画を書き出しました"
 msgid "Video Exported Successfully!"
 msgstr "動画のエクスポートに成功しました"
 
-#: src/components/ui/AppSettings.tsx:600
+#: src/components/ui/settings/VideoTab.tsx:22
 msgid "Video style"
 msgstr "動画のスタイル"
 
@@ -6746,7 +6746,7 @@ msgstr "タイムラインで表示"
 msgid "Visited pin"
 msgstr "訪問済みのピン"
 
-#: src/components/ui/AppSettings.tsx:176
+#: src/components/ui/AppSettings.tsx:120
 #: src/components/ui/VoiceSettings.tsx:318
 #: src/components/ui/VoiceSettings.tsx:420
 #: src/features/editor/EditorView.tsx:58
@@ -6852,11 +6852,11 @@ msgstr "ウォークイン"
 msgid "Walk slower while the voice says the selected words (the rest of the walk makes up the time)"
 msgstr "選んだ言葉を話している間はゆっくり歩く（残りの歩きで時間を合わせます）"
 
-#: src/components/ui/AppSettings.tsx:607
+#: src/components/ui/settings/VideoTab.tsx:29
 msgid "Walk the route"
 msgstr "ルートを歩く"
 
-#: src/components/ui/AppSettings.tsx:601
+#: src/components/ui/settings/VideoTab.tsx:23
 msgid "Walk the route: a walker travels the map and stops at each place. Whole route first: the whole route is shown and traced, stop-bys come last, and every stop-by gets its own stop in its leg. Route map: like Walk the route, but each stop's photo pops up big and slides over to that leg's distance and time. Each style has its own overview script; switching rewrites an automatic one."
 msgstr "ルートを歩く：地図上を歩きながら、各地点で止まって紹介します。ルート全体から：ルート全体を見せてからなぞり、立ち寄りスポットは最後に紹介します。区間の動画では、立ち寄りスポットごとに止まります。ルート地図：ルートを歩くと同じですが、各地点の写真が大きく表示され、その区間の距離と時間にスライドします。スタイルごとにオーバービューの原稿が異なり、切り替えると自動作成の原稿は書き直されます。"
 
@@ -6930,7 +6930,7 @@ msgstr "読み込んだデータを配置する前に地図を開く場所"
 msgid "Where to save"
 msgstr "保存先"
 
-#: src/components/ui/AppSettings.tsx:653
+#: src/components/ui/settings/VideoTab.tsx:75
 msgid "Which pipeline to use when regenerating assets"
 msgstr "素材を再生成するときに使う処理方式"
 
@@ -6947,7 +6947,7 @@ msgstr "白"
 msgid "Whole route before the outro"
 msgstr "アウトロの前にルート全体"
 
-#: src/components/ui/AppSettings.tsx:608
+#: src/components/ui/settings/VideoTab.tsx:30
 msgid "Whole route first"
 msgstr "ルート全体から"
 
@@ -6985,11 +6985,11 @@ msgstr "単語"
 msgid "Word (e.g. 三段壁)"
 msgstr "単語(例: 三段壁)"
 
-#: src/components/ui/AppSettings.tsx:878
+#: src/components/ui/settings/PronunciationTab.tsx:212
 msgid "Word (e.g. 加太)"
 msgstr "単語 (例: 加太)"
 
-#: src/components/ui/AppSettings.tsx:855
+#: src/components/ui/settings/PronunciationTab.tsx:189
 msgid "Word / Kanji"
 msgstr "単語 / 漢字"
 
@@ -6997,7 +6997,7 @@ msgstr "単語 / 漢字"
 msgid "Words every project shares live in App Settings, which you can open from here without opening a project."
 msgstr "すべてのプロジェクトで共有する単語はアプリ設定にあります。プロジェクトを開かずにここから開けます。"
 
-#: src/components/ui/AppSettings.tsx:727
+#: src/components/ui/settings/PronunciationTab.tsx:79
 msgid "Words here apply to every project. A project's own entry for the same word wins."
 msgstr "ここにある単語はすべてのプロジェクトに適用されます。同じ単語がプロジェクト側にある場合は、プロジェクトが優先されます。"
 
@@ -7063,7 +7063,7 @@ msgstr "最近のワークスペースはありませんね。新しいプロジ
 msgid "You're watching the last version. The new one opens for review when it finishes."
 msgstr "前回の版を表示しています。完了すると新しい版の確認画面が開きます。"
 
-#: src/components/ui/AppSettings.tsx:452
+#: src/components/ui/settings/AppearanceTab.tsx:132
 #: src/components/view/ProjectSettingsModal.tsx:215
 msgid "Your own image is also drawn as the pin in the video; the built-in icons show on the map only."
 msgstr "ご自身の画像は動画内のピンとしても描画されます。内蔵のアイコンは地図上にのみ表示されます。"

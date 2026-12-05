@@ -151,7 +151,7 @@ Done when: no function in `pydeckrecorder/` is over about 150 lines.
 
 ## Phase 5: frontend
 
-- [ ] 5.1 `AppSettings.tsx`: one file per tab.
+- [x] 5.1 `AppSettings.tsx`: one file per tab. (2026-12-05: `components/ui/settings/`; the HTML of all 17 tab views is unchanged.)
 - [ ] 5.2 `RenderOverlay.tsx`: render state into a hook; views into components.
 - [ ] 5.3 `MapArea.tsx`: draw mode, camera and window events into hooks; keep the map camera uncontrolled.
 - [ ] 5.4 `WaypointEditor.tsx`: one component per section.
