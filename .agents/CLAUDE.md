@@ -211,7 +211,7 @@ tidied the first time they are opened (Rust `tidy_project_folder`), and Python r
   in; `_NoticeWriter` swaps in `_walk_zoomed_frame`, and the walk ends back on the whole map). The GL map is captured
   once per distinct view (`_gl_view_frames`, `gl_view_state`, frames saved to a temp dir as they come), and
   `_course_zoomed_map` / `_walk_zoomed_frame` redraw route, pins, walker and cards on it at their zoomed places but
-  normal size. A zoomed frame redraws the Route map's card, so it restores `graphics._slide_frames` (one count a frame), and
+  normal size. A zoomed frame redraws the Route map's card, so it restores `graphics.cards._slide_frames` (one count a frame), and
   that big card fades to its own zoomed spot too (`_walk_zoom_big_spot`; left in place, the pins moved under it).
   A card up during a zoom keeps its size: it fades out at its spot and in at the nearest clear one by its zoomed pin,
   and back (`layout_geometry.zoom_card_alphas`; never sliding). A card whose pin is out of view is hidden meanwhile
