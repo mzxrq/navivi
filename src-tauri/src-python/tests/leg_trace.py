@@ -61,7 +61,7 @@ class FakePage:
         self.trace.add("wait", ms)
 
     async def evaluate(self, script, arg=None):
-        self.trace.add("js", hashlib.sha1(script.encode()).hexdigest()[:10], arg)
+        self.trace.add("js", hashlib.sha1(" ".join(script.split()).encode()).hexdigest()[:10], arg)  # indentation aside
         return []  # no on-screen props to keep clear of
 
     async def screenshot(self, **_):

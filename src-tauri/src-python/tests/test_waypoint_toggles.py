@@ -74,7 +74,7 @@ def test_the_arrived_map_hold_only_plays_when_there_is_no_arrival_photo():
     from services.vdoprocessing.pydeckrecorder import pedestrian
 
     src = inspect.getsource(pedestrian)
-    between = src[src.index("cut_on_arrival = await _play_leg_photo_card("):src.index("hold_frames = max(0, int(")]
+    between = src[src.index("cut_on_arrival = await play_leg_photo_card("):src.index("hold_frames = max(0, int(")]
     assert between.rstrip().endswith("else:") and "\n                    if " not in between
 
 
