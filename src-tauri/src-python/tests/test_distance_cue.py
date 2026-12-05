@@ -3,7 +3,7 @@ import numpy as np
 import pytest
 
 from services.vdoprocessing.spatial_renderer import SpatialRenderer
-from services.vdoprocessing.spatial_renderer.course import _course_timing
+from services.vdoprocessing.spatial_renderer.course_timing import _course_timing
 
 FPS = 30
 CARD = np.zeros((10, 10, 4), np.uint8)

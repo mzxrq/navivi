@@ -5,7 +5,7 @@ from unittest.mock import MagicMock
 import numpy as np
 import pytest
 
-from services.vdoprocessing.spatial_renderer import SpatialRenderer, overview, transitions
+from services.vdoprocessing.spatial_renderer import SpatialRenderer, overview_checkpoint, transitions
 from services.vdoprocessing.spatial_renderer.pins import PinPainter
 from services.vdoprocessing.storyboard import of
 from services.vdoprocessing.videopipeline import render_checkpoint
@@ -72,10 +72,10 @@ def test_the_featured_start_takes_the_same_shape(monkeypatch, shape, drawn):
 
 
 def test_editing_a_storyboard_renders_the_overview_again(monkeypatch, tmp_path):
-    before = overview._overview_fingerprint_parts({}, None, tmp_path / "bg.png", {})
+    before = overview_checkpoint._overview_fingerprint_parts({}, None, tmp_path / "bg.png", {})
     edited = of("walk").__class__(**{**of("walk").__dict__, "ending_pin_shape": "dot"})
-    monkeypatch.setattr(overview, "storyboard_for", lambda config: edited)
-    after = overview._overview_fingerprint_parts({}, None, tmp_path / "bg.png", {})
+    monkeypatch.setattr(overview_checkpoint, "storyboard_for", lambda config: edited)
+    after = overview_checkpoint._overview_fingerprint_parts({}, None, tmp_path / "bg.png", {})
     assert before["storyboard"] != after["storyboard"]
 
 

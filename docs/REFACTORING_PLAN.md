@@ -128,6 +128,9 @@ Target shape: `SpatialRenderer` holds collaborators and delegates.
 
 Done when: no `_...Mixin` class is left and no module is over about 800 lines.
 
+Both met 2026-12-06: the six long files were split without moving any state (new objects reach it through their owner).
+The longest renderer or graphics file is 777 lines.
+
 ## Phase 3: leg recorder
 
 `_record_leg` (1,663 lines) mixes planning, browser control and frame writing.

@@ -226,7 +226,7 @@ def test_upscaled_photos_invalidate_the_route_render_caches(tmp_path, gpu):
 
     from services.vdoprocessing.route2vdo import _leg_fingerprint_parts
     from services.vdoprocessing.route_inputs import photo_inputs_hash
-    from services.vdoprocessing.spatial_renderer.overview import _overview_fingerprint_parts
+    from services.vdoprocessing.spatial_renderer.overview_checkpoint import _overview_fingerprint_parts
     from services.vdoprocessing.videopipeline import render_checkpoint
 
     cfg, images = _project(tmp_path, small=(640, 480))

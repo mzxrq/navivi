@@ -14,6 +14,10 @@ overview and waypoint maps, split by concern:
 - cluster_zoom.py: the zoom on a cluster of stops (ClusterZoom, `self.zoom`)
 - waypoints.py: render_waypoints — the per-residential-leg entry point (LegMapRenderer, `self.legs`)
 
+Larger parts keep their pieces beside them: overview.py with overview_plan.py / overview_checkpoint.py /
+overview_intro.py; course.py with course_timing.py / course_marks.py; overview_animation.py with walk_state.py /
+walk_stops.py; waypoints.py with leg_parts.py / leg_intro.py; card_layout.py with ring_layout.py.
+
 `SpatialRenderer` holds one of each; none of them is a mixin.
 """
 

@@ -136,7 +136,7 @@ def _checkpoint_parts(
     )
     # A new overview look (its render version) re-renders the overview; a manifest from before this has none,
     # so each project re-renders its overview once.
-    from services.vdoprocessing.spatial_renderer.overview import OVERVIEW_RENDER_VERSION
+    from services.vdoprocessing.spatial_renderer.overview_checkpoint import OVERVIEW_RENDER_VERSION
 
     parts["route.overview_version"] = str(OVERVIEW_RENDER_VERSION)
     # Likewise a new leg look (LEG_RENDER_VERSION): without it here, the whole render was skipped before any

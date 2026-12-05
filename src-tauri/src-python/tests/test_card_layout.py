@@ -7,8 +7,8 @@ import pytest
 from services import tuning
 from services.mapfetcher.graphicengine.leader import draw_leader_line
 from services.mapfetcher.graphicengine.popup_box import fill_card_shape
-from services.vdoprocessing.spatial_renderer import SpatialRenderer, card_layout as card_layout_module
-from services.vdoprocessing.spatial_renderer.overview import _standing_cards
+from services.vdoprocessing.spatial_renderer import SpatialRenderer, ring_layout as ring_layout_module
+from services.vdoprocessing.spatial_renderer.overview_plan import _standing_cards
 from services.vdoprocessing.spatial_renderer.pins import PinPainter
 from services.vdoprocessing.spatial_renderer.card_stage import CardStage
 from services.vdoprocessing.spatial_renderer.card_layout import CardLayout
@@ -42,18 +42,18 @@ def _overlapping(cards):
 
 
 def test_all_cards_share_one_size_and_none_overlap():
-    cards = _layout()._layout_ring_cards(_pins(24), 1920, 1080)
+    cards = _layout().ring._layout_ring_cards(_pins(24), 1920, 1080)
     assert len(cards) == 24 and len({c["card_scale"] for c in cards}) == 1 and not _overlapping(cards)
 
 
 def test_fewer_places_get_bigger_cards():
-    few = _layout()._layout_ring_cards(_pins(5), 1920, 1080)
-    many = _layout()._layout_ring_cards(_pins(24), 1920, 1080)
+    few = _layout().ring._layout_ring_cards(_pins(5), 1920, 1080)
+    many = _layout().ring._layout_ring_cards(_pins(24), 1920, 1080)
     assert few[0]["card_scale"] > many[0]["card_scale"]
 
 
 def test_sixty_places_all_get_a_card():
-    cards = _layout()._layout_ring_cards(_pins(60), 1920, 1080)
+    cards = _layout().ring._layout_ring_cards(_pins(60), 1920, 1080)
     assert len(cards) == 60 and not _overlapping(cards)
 
 
@@ -125,7 +125,7 @@ def test_a_kept_card_reserves_the_space_it_is_drawn_in():
 
 def test_the_intro_cards_use_their_spots_and_stay_for_the_walk():
     renderer, popups = _laid_out({})
-    cards = renderer.walk._ov_make_intro_cards(popups[0], popups[-1], 1920, 1080, None)
+    cards = renderer.walk.intro._ov_make_intro_cards(popups[0], popups[-1], 1920, 1080, None)
     assert [c["beside_box"] for c in cards] == [popups[0]["stay_box"], popups[-1]["stay_box"]]
     assert [c["card_scale"] for c in cards] == [popups[0]["stay_scale"]] * 2
     assert _standing_cards(popups[0], popups[-1]) == [popups[0], popups[-1]]
@@ -135,7 +135,7 @@ def test_a_start_with_no_photo_gets_no_intro_card():
     renderer, popups = _renderer({}), _stops()
     del popups[0]["data"]["popup_image"]
     renderer.walk._ov_layout_stay_cards(popups, popups[-1], 1920, 1080, [], None)
-    cards = renderer.walk._ov_make_intro_cards(popups[0], popups[-1], 1920, 1080, None)
+    cards = renderer.walk.intro._ov_make_intro_cards(popups[0], popups[-1], 1920, 1080, None)
     assert [c["beside_box"] for c in cards] == [popups[-1]["stay_box"]]
 
 
@@ -177,7 +177,7 @@ def test_the_recap_marks_every_place_with_its_pin_and_draws_cards_as_the_walk_di
 @pytest.mark.parametrize("count", [40, 80])
 def test_a_tight_cluster_still_gets_every_card(count):
     pins = [{"x": 900 + (i % 8) * 8, "y": 500 + (i // 8) * 8, "index": i, "data": {}} for i in range(count)]
-    cards = _layout()._layout_ring_cards(pins, 1920, 1080)
+    cards = _layout().ring._layout_ring_cards(pins, 1920, 1080)
     assert len(cards) == count and len({c["card_scale"] for c in cards}) == 1 and not _overlapping(cards)
 
 
@@ -248,7 +248,7 @@ _HARBOUR = [(1331, 693), (1377, 690), (1390, 660), (1547, 668), (1478, 656), (14
 @pytest.mark.parametrize("pins", [_ISLAND, _ISLAND + _HARBOUR])
 def test_no_leader_passes_under_another_card(pins):
     popups = [{"x": x, "y": y, "index": i, "data": {}} for i, (x, y) in enumerate(pins)]
-    cards = _layout()._layout_ring_cards(popups, 1920, 1080)
+    cards = _layout().ring._layout_ring_cards(popups, 1920, 1080)
     assert len(cards) == len(pins) and not _overlapping(cards)
     assert _under_another_card(cards) == []
 
@@ -256,7 +256,7 @@ def test_no_leader_passes_under_another_card(pins):
 def test_clearing_the_leaders_never_shrinks_the_cards_to_stamps():
     pins = [(900 + 37 * (i % 5), 500 + 29 * (i // 5)) for i in range(15)]  # crossing-free only at 0.41
     popups = [{"x": x, "y": y, "index": i, "data": {}} for i, (x, y) in enumerate(pins)]
-    cards = _layout()._layout_ring_cards(popups, 1920, 1080)
+    cards = _layout().ring._layout_ring_cards(popups, 1920, 1080)
     assert len(cards) == 15 and not _overlapping(cards) and cards[0]["card_scale"] > 0.7
 
 
@@ -279,17 +279,17 @@ def test_cards_keep_off_a_route_drawn_between_two_far_apart_points():
 
 def test_the_free_layout_is_used_where_it_fits(monkeypatch):
     seen = []
-    monkeypatch.setattr(card_layout_module, "place_cards",
+    monkeypatch.setattr(ring_layout_module, "place_cards",
                         lambda pins, w, h, reserved, route, r, cw, ch, others=(), route_line=None: seen.append((cw, ch)) or [
                             (10.0 + 400 * i, 20.0, 10.0 + 400 * i + cw, 20.0 + ch) for i in range(len(pins))])
-    cards = _layout()._layout_ring_cards(_pins(3), 1920, 1080)
+    cards = _layout().ring._layout_ring_cards(_pins(3), 1920, 1080)
     assert [c["beside_box"] for c in cards] == [(10, 20), (410, 20), (810, 20)]
     assert {c["card_scale"] for c in cards} == {tuning.OVERVIEW_CARD_MAX_SCALE}  # the largest size that works
 
 
 def test_when_nothing_fits_freely_every_card_still_gets_a_spot(monkeypatch):
-    monkeypatch.setattr(card_layout_module, "place_cards", lambda *a, **k: None)
-    cards = _layout()._layout_ring_cards(_pins(24), 1920, 1080)
+    monkeypatch.setattr(ring_layout_module, "place_cards", lambda *a, **k: None)
+    cards = _layout().ring._layout_ring_cards(_pins(24), 1920, 1080)
     assert len(cards) == 24 and not _overlapping(cards)
 
 
@@ -301,8 +301,8 @@ def test_the_largest_size_that_fits_wins_even_when_the_next_one_down_would_not(m
         return [(10.0 + 400 * i, 20.0, 10.0 + 400 * i + cw, 20.0 + ch)
                 for i in range(len(pins))] if len(calls) == 4 else None
 
-    monkeypatch.setattr(card_layout_module, "place_cards", fake)
-    cards = _layout()._layout_ring_cards(_pins(3), 1920, 1080)
+    monkeypatch.setattr(ring_layout_module, "place_cards", fake)
+    cards = _layout().ring._layout_ring_cards(_pins(3), 1920, 1080)
     assert len(calls) == 4
     assert cards[0]["card_scale"] == pytest.approx(
         tuning.OVERVIEW_CARD_MAX_SCALE * tuning.OVERVIEW_CARD_FREE_SHRINK_STEP ** 3)
@@ -316,7 +316,7 @@ def test_pins_without_a_photo_are_handed_to_the_layout(monkeypatch, style):
         seen.append(list(others))
         return None
 
-    monkeypatch.setattr(card_layout_module, "place_cards", fake)
+    monkeypatch.setattr(ring_layout_module, "place_cards", fake)
     renderer, popups = _renderer({"overview_style": style}), _stops()
     del popups[0]["data"]["popup_image"]  # a numbered stop with no photo, besides the stop-by
     if style == "walk":
@@ -328,6 +328,6 @@ def test_pins_without_a_photo_are_handed_to_the_layout(monkeypatch, style):
 
 
 def test_the_size_stops_at_the_maximum_and_follows_the_frame_height():
-    assert _layout()._layout_ring_cards(_pins(1), 1920, 1080)[0]["card_scale"] == tuning.OVERVIEW_CARD_MAX_SCALE
-    small = _layout()._layout_ring_cards(_pins(1), 1280, 720)[0]["card_scale"]
+    assert _layout().ring._layout_ring_cards(_pins(1), 1920, 1080)[0]["card_scale"] == tuning.OVERVIEW_CARD_MAX_SCALE
+    small = _layout().ring._layout_ring_cards(_pins(1), 1280, 720)[0]["card_scale"]
     assert small == tuning.OVERVIEW_CARD_MAX_SCALE * 720 / 1080

@@ -157,9 +157,9 @@ tidied the first time they are opened (Rust `tidy_project_folder`), and Python r
   The map editor's own `src/utils/stopLabel.ts` still numbers a return stop separately (it also names asset files).
 - Overview cards (all styles, `docs/OVERVIEW_RULES.md` 8.18, `tests/test_card_layout.py`,
   `tests/test_card_spots.py`): one card per place with a photo, one spot and one size for the whole video, the
-  recap / last frame included. `CardLayout._layout_ring_cards` lays them all out before the first frame: freely round
+  recap / last frame included. `RingLayout._layout_ring_cards` lays them all out before the first frame: freely round
   their pins (`card_spots.place_cards`: leaders ≤ `OVERVIEW_CARD_MAX_LEADER_PX` 250 that cross nothing and pass over
-  no other pin, cards facing away from their group; `CardLayout._free_search` tries every size from the largest down, as
+  no other pin, cards facing away from their group; `RingLayout._free_search` tries every size from the largest down, as
   a size can fit where a smaller one does not; counts bound the search, never time), falling back to the
   nearest-free-spot search (`_layout_ring_search`) where nothing fits or one group has over 30 pins. Pins that get no
   card are passed as `others` so cards and leaders keep off them too. walk/map stamp the stay spot
@@ -206,7 +206,7 @@ tidied the first time they are opened (Rust `tidy_project_folder`), and Python r
   2026-11-30, the user's choice). When on, camera moves are real map zooms (`spatial_renderer/cluster_zoom.py`, 8.9): a cluster is the
   storyboard's `cluster_min_stops` (2) or more stops in route order, each within one pin width
   (`CLUSTER_PIN_WIDTH_RADII` marker radii) of the next on screen (`cluster_views`; true positions, not decluttered
-  pins). The course times it by its trace (`course.zoom_view(t)`: the opening ease-out, then `dense_zooms`, held until
+  pins). The course times it by its trace (`course_timing.zoom_view(t)`: the opening ease-out, then `dense_zooms`, held until
   the trace leaves); walk and map by the walker (`WalkCamera`, counted in written frames so a wait on the voice stays
   in; `_NoticeWriter` swaps in `_walk_zoomed_frame`, and the walk ends back on the whole map). The GL map is captured
   once per distinct view (`_gl_view_frames`, `gl_view_state`, frames saved to a temp dir as they come), and

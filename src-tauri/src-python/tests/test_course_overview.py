@@ -5,7 +5,7 @@ import pytest
 from services import tuning
 from services.localization.overview_script import course_summary
 from services.vdoprocessing.pydeckrecorder.routedata import arrival_time_fraction
-from services.vdoprocessing.spatial_renderer.course import distance_at, trace_anchors
+from services.vdoprocessing.spatial_renderer.course_timing import (distance_at, trace_anchors)
 from services.vdoprocessing.stopby_visits import set_visit_all_stopbys, visits_stopby
 
 
@@ -121,7 +121,7 @@ def test_passed_places_are_reached_within_the_cue_window_and_settling_stops_exac
 
 
 def test_go_stop_is_reached_when_named_then_waits():
-    from services.vdoprocessing.spatial_renderer.course import distance_at, trace_anchors
+    from services.vdoprocessing.spatial_renderer.course_timing import (distance_at, trace_anchors)
 
     anchors = trace_anchors([(2.0, 100.0, True, 6.0)], 200.0, 0.0, 9.0, 2)
     assert distance_at(anchors, 2.0) == 100.0 and distance_at(anchors, 5.0) == 100.0
@@ -129,7 +129,7 @@ def test_go_stop_is_reached_when_named_then_waits():
 
 
 def test_close_places_wait_then_walk_instead_of_crawling():
-    from services.vdoprocessing.spatial_renderer.course import distance_at, hold_before_slow_stretches
+    from services.vdoprocessing.spatial_renderer.course_timing import (distance_at, hold_before_slow_stretches)
 
     # 1000 px in 10 s on average, but the last 20 px take 5 s: wait, then go at >= half the average pace
     anchors = hold_before_slow_stretches([(0.0, 0.0), (5.0, 980.0, False), (10.0, 1000.0)], 0.5)
@@ -138,7 +138,7 @@ def test_close_places_wait_then_walk_instead_of_crawling():
 
 
 def test_go_then_next_name_at_once_still_stops_at_the_next_place():
-    from services.vdoprocessing.spatial_renderer.course import distance_at
+    from services.vdoprocessing.spatial_renderer.course_timing import distance_at
 
     # "{go}{2}": stop 1's {go} and stop 2's name at the same second (52.8); stop 2's {go} at 56.5
     anchors = trace_anchors([(49.9, 100.0, True, 52.8), (52.8, 160.0, True, 56.5)], 400.0, 40.0, 60.0, 3)
@@ -148,7 +148,7 @@ def test_go_then_next_name_at_once_still_stops_at_the_next_place():
 
 def test_a_pier_passed_twice_is_matched_to_the_pass_in_route_order():
     import numpy as np
-    from services.vdoprocessing.spatial_renderer.course import stop_distances
+    from services.vdoprocessing.spatial_renderer.course_timing import stop_distances
 
     # pier (0,0) -> loop out to (100,0) and back to the pier -> on to (0,100)
     path = np.array([[0, 0], [50, 0], [100, 0], [50, 0], [0, 0], [0, 50], [0, 100]], float)

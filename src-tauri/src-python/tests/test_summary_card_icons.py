@@ -303,17 +303,17 @@ class TestColumnsSummaryCard:
             mode_duration={"walking": 5 * 3600 + 28 * 60, "ferry": 13 * 60},
         )
         kwargs.update(overrides)
-        return eng.summary.create_summary_card_columns(**kwargs)
+        return eng.summary.columns.create_summary_card_columns(**kwargs)
 
     def test_dispatches_through_render_summary_card(self):
         eng = GraphicsEngine(summary_card_style="columns")
-        direct = eng.summary.create_summary_card_columns(distance_km=1.0, duration_seconds=600)
+        direct = eng.summary.columns.create_summary_card_columns(distance_km=1.0, duration_seconds=600)
         dispatched = eng.summary.render_summary_card(distance_km=1.0, duration_seconds=600)
         assert direct.shape == dispatched.shape
 
     def test_no_breakdown_is_one_column_with_a_walking_icon_and_distance_label(self):
         eng = GraphicsEngine(summary_card_style="columns")
-        canvas = eng.summary.create_summary_card_columns(distance_km=0.8, duration_seconds=3900)
+        canvas = eng.summary.columns.create_summary_card_columns(distance_km=0.8, duration_seconds=3900)
         arr = np.array(canvas)
         assert canvas.shape[2] == 4
         # Plain text color (no accent), unlike the multi-mode columns below.
@@ -322,11 +322,11 @@ class TestColumnsSummaryCard:
 
     def test_a_single_named_mode_uses_that_modes_own_icon_and_name(self):
         eng = GraphicsEngine(summary_card_style="columns")
-        ferry_only = eng.summary.create_summary_card_columns(
+        ferry_only = eng.summary.columns.create_summary_card_columns(
             distance_km=5.0, duration_seconds=3600,
             mode_breakdown={"ferry": 5.0}, mode_duration={"ferry": 3600},
         )
-        walking_only = eng.summary.create_summary_card_columns(distance_km=5.0, duration_seconds=3600)
+        walking_only = eng.summary.columns.create_summary_card_columns(distance_km=5.0, duration_seconds=3600)
         # Different icon glyph (ship vs. walking figure) -> different pixels,
         # even though the numbers are identical.
         assert ferry_only.shape != walking_only.shape or not (ferry_only == walking_only).all()
@@ -362,7 +362,7 @@ class TestColumnsSummaryCard:
         # icons must now be centered on the same x - one directly above the
         # other - not just both "somewhere on the left".
         eng = GraphicsEngine(summary_card_style="columns")
-        canvas = eng.summary.create_summary_card_columns(
+        canvas = eng.summary.columns.create_summary_card_columns(
             distance_km=5.0, duration_seconds=3600,
             mode_breakdown={"ferry": 5.0}, mode_duration={"ferry": 3600},
         )

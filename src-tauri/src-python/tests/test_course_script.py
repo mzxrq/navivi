@@ -14,7 +14,7 @@ from services.localization.overview_script import (
     totals_text,
 )
 from services.localization.route_brief import build_brief
-from services.vdoprocessing.spatial_renderer.course import _course_timing
+from services.vdoprocessing.spatial_renderer.course_timing import _course_timing
 
 
 def _line(lat0, lng0, lat1, lng1, n):

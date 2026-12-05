@@ -270,7 +270,7 @@ class TestCacheKeys:
         assert "video_text" in __import__("services.vdoprocessing.route2vdo", fromlist=["x"])._LEG_CHECKPOINT_PARTS
 
     def test_overview_parts_follow_the_language(self, tmp_path):
-        from services.vdoprocessing.spatial_renderer.overview import _overview_fingerprint_parts
+        from services.vdoprocessing.spatial_renderer.overview_checkpoint import _overview_fingerprint_parts
 
         _config(tmp_path, map_language="ja")
         ja = _overview_fingerprint_parts({}, {}, tmp_path / "bg.png", {})
