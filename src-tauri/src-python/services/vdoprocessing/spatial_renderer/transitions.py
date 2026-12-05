@@ -33,7 +33,14 @@ _ENDING_KEN_BURNS_ZOOM_MID = 1.18
 _ENDING_KEN_BURNS_ZOOM_END = 1.35
 
 
-class _TransitionMixin:
+class Ending:
+    """The recap, the summary card and the closing zoom of an overview (SpatialRenderer.ending)."""
+
+    def __init__(self, renderer) -> None:
+        # The renderer, for the state the ending shares with the overview: the last frame written, the tail length,
+        # the recap plate and where the summary card sits.
+        self.renderer = renderer
+
     # Divisor/floor used to size _blur_out's max Gaussian kernel radius
     # relative to the frame's short edge (see the comment at its call site).
     _BLUR_KSIZE_DIVISOR = 20
@@ -115,7 +122,7 @@ class _TransitionMixin:
     def _ending_zoom_follows(self, stop_popup) -> bool:
         """The summary is followed by the zoom to the start point and its photo (not the course style)."""
         return bool(
-            stop_popup and self.config.get("enable_ending_highlight", True) and storyboard_for(self.config).ending_zoom_after_summary
+            stop_popup and self.renderer.config.get("enable_ending_highlight", True) and storyboard_for(self.renderer.config).ending_zoom_after_summary
         )
 
     def _render_recap_and_summary(
@@ -133,7 +140,7 @@ class _TransitionMixin:
     ) -> float:
         """Builds the end-of-video recap and fades the summary stat card in
         on top of it, returning how long (seconds) the caller should hold
-        on the result before moving on. Updates self.last_frame; does not
+        on the result before moving on. Updates self.renderer.last_frame; does not
         write that final hold itself, since the highlight
         (_render_ending_highlight) may still need to run first.
 
@@ -154,7 +161,7 @@ class _TransitionMixin:
 
         if stop_popup:
             # Clean plate (see pre_popup_frame's own comment above) rather
-            # than self.last_frame, which can still have a not-yet-finished
+            # than self.renderer.last_frame, which can still have a not-yet-finished
             # popup fade-out baked into it. Preferably the walk's PIN-FREE
             # plate (_recap_plate, stashed by _animate_overview_frames):
             # the recap marks each stop with its own plain dot instead
@@ -162,24 +169,24 @@ class _TransitionMixin:
             # the walk left behind would leave that pin sticking out
             # around it. The fullscreen photo comes later, in
             # _render_ending_highlight after the zoom — never here.
-            base_plate = getattr(self, "_recap_plate", None)
+            base_plate = getattr(self.renderer, "_recap_plate", None)
             if base_plate is None or base_plate.shape[:2] != (h, w):  # not this render's
-                base_plate = pre_popup_frame if pre_popup_frame is not None else self.last_frame
+                base_plate = pre_popup_frame if pre_popup_frame is not None else self.renderer.last_frame
             outro_frame = base_plate.copy()
-            all_recap_popups = self.layout._recap_popup_set(active_popups, stop_popup)
+            all_recap_popups = self.renderer.layout._recap_popup_set(active_popups, stop_popup)
             total_freeze = float(
                 stop_popup["data"].get("freeze_seconds", self._DEFAULT_FREEZE_SECONDS)
             )
             # With the zoom next, the summary hold (ENDING_SUMMARY_HOLD_SECONDS) is the only wait.
             hold_frames = 0 if self._ending_zoom_follows(stop_popup) else max(0, int(total_freeze * fps))
 
-            if storyboard_for(self.config).cards_stay:
+            if storyboard_for(self.renderer.config).cards_stay:
                 # The same cards at the same spots: nothing moves, resizes or turns into a badge.
-                final_frame = self.stage._render_recap_frame(
-                    outro_frame, active_popups, group_popups=self.layout._recap_cards(active_popups)
+                final_frame = self.renderer.stage._render_recap_frame(
+                    outro_frame, active_popups, group_popups=self.renderer.layout._recap_cards(active_popups)
                 )
             elif all_recap_popups:
-                laid_out = self.layout.pills._layout_recap_cards(
+                laid_out = self.renderer.layout.pills._layout_recap_cards(
                     all_recap_popups, w, h,
                     reserved_boxes=reserved_boxes,
                     route_obstacles=route_obstacle_arr,
@@ -187,7 +194,7 @@ class _TransitionMixin:
                     leaders=False,  # the badge's number and its pin's are the tie, not a line
                     total_points=1 + max((ap["index"] for ap in active_popups), default=0),
                 )
-                final_frame = self.stage._render_recap_frame(
+                final_frame = self.renderer.stage._render_recap_frame(
                     outro_frame, active_popups, group_popups=laid_out
                 )
             else:
@@ -198,23 +205,23 @@ class _TransitionMixin:
         # it used to fade in on its own, after the recap cards had already
         # settled and held, which read as two separate reveals.
         if summary_card is not None:
-            base = final_frame if final_frame is not None else self.last_frame
-            final_frame = self.graphics.summary.composite_card_on_frame(
-                base, summary_card, alpha=1.0, **getattr(self, "_summary_place", {}))
+            base = final_frame if final_frame is not None else self.renderer.last_frame
+            final_frame = self.renderer.graphics.summary.composite_card_on_frame(
+                base, summary_card, alpha=1.0, **getattr(self.renderer, "_summary_place", {}))
             outro_hold_sec = max(
-                outro_hold_sec, float(self.config.get("summary_hold", 4.0))
+                outro_hold_sec, float(self.renderer.config.get("summary_hold", 4.0))
             )
 
         if final_frame is not None:
             # Cards that stayed up are already on the last frame: fading from the bare map would blink them.
-            source = self.last_frame if self.layout._cards_stay() or outro_frame is None else outro_frame
+            source = self.renderer.last_frame if self.renderer.layout._cards_stay() or outro_frame is None else outro_frame
             # The beat where every stop's card is still up, before they all
             # become badges, is written by the walk itself (see
             # _animate_overview_frames' own RECAP_CARD_HOLD_SECONDS tail) —
             # there the cards are still live, so one that popped as the walk
             # ended finishes fading in instead of freezing half-drawn.
             fade_sec = max(
-                tuning.RECAP_GROUP_FADE_SECONDS, float(self.config.get("summary_fade", 0.5))
+                tuning.RECAP_GROUP_FADE_SECONDS, float(self.renderer.config.get("summary_fade", 0.5))
             )
             fade_frames = max(1, int(fade_sec * fps))
             for i in range(fade_frames):
@@ -222,7 +229,7 @@ class _TransitionMixin:
                 video.write(cv2.addWeighted(final_frame, alpha, source, 1 - alpha, 0))
             for _ in range(max(0, hold_frames - fade_frames)):
                 video.write(final_frame)
-            self.last_frame = final_frame
+            self.renderer.last_frame = final_frame
 
         return outro_hold_sec
 
@@ -263,7 +270,7 @@ class _TransitionMixin:
         underneath them, matching the main overview's own draw order. A
         no-op when there's no stashed route (e.g. render_overview wasn't
         given an extent to reproject from in the first place)."""
-        route_latlon = getattr(self.stage, "_route_latlon_path", None)
+        route_latlon = getattr(self.renderer.stage, "_route_latlon_path", None)
         if not route_latlon:
             return
         pts = [
@@ -279,15 +286,15 @@ class _TransitionMixin:
             for px, py in pts
         ]
         arr = np.array(pts, dtype=np.int32)
-        if self.graphics.line_border_thickness:
+        if self.renderer.graphics.line_border_thickness:
             cv2.polylines(
-                frame, [arr], False, self.graphics.line_border_color,
-                self.graphics.line_thickness + self.graphics.line_border_thickness * 2,
+                frame, [arr], False, self.renderer.graphics.line_border_color,
+                self.renderer.graphics.line_thickness + self.renderer.graphics.line_border_thickness * 2,
                 cv2.LINE_AA,
             )
         cv2.polylines(
-            frame, [arr], False, self.graphics.line_color,
-            self.graphics.line_thickness, cv2.LINE_AA,
+            frame, [arr], False, self.renderer.graphics.line_color,
+            self.renderer.graphics.line_thickness, cv2.LINE_AA,
         )
 
     def _draw_nearby_waypoints(
@@ -307,7 +314,7 @@ class _TransitionMixin:
         S/E/stop-by/number precedence as everywhere else (via
         pins.label_and_color), computed from each waypoint's real
         position in job_config's own waypoints list."""
-        job_waypoints = (self._get_job_config() or {}).get("waypoints", [])
+        job_waypoints = (self.renderer._get_job_config() or {}).get("waypoints", [])
         # job_config's own "waypoints" array holds only the INTERMEDIATE
         # stops — the true start/end live in separate "start_point"/
         # "end_point" keys (see _render_ending_highlight's own zoom_point
@@ -323,7 +330,7 @@ class _TransitionMixin:
         # themselves, so the numbers start after them, as in the overview (they were one too high).
         from services.vdoprocessing.route_inputs import same_place
 
-        start_point = (self._get_job_config() or {}).get("start_point") or {}
+        start_point = (self.renderer._get_job_config() or {}).get("start_point") or {}
         holds_ends = bool(job_waypoints) and bool(start_point) and same_place(job_waypoints[0], start_point)
         offset = 0 if holds_ends else 1
         if holds_ends:
@@ -349,7 +356,7 @@ class _TransitionMixin:
             # extra, oddly-numbered pin sitting right next to S/E (e.g.
             # "12" for a 10-stop route). Skipped outright here instead of
             # relying on the distance check to catch it.
-            if self._is_loop_route and pos == total_wp - 1:
+            if self.renderer._is_loop_route and pos == total_wp - 1:
                 continue
             lat, lng = jw.get("lat"), jw.get("lng", jw.get("lon"))
             if lat is None or lng is None:
@@ -360,7 +367,7 @@ class _TransitionMixin:
                 continue
             if (
                 math.hypot(px - exclude_px, py - exclude_py)
-                < self.graphics.marker_radius * self._SAME_POINT_RADIUS_MULTIPLIER
+                < self.renderer.graphics.marker_radius * self._SAME_POINT_RADIUS_MULTIPLIER
             ):
                 continue  # the featured waypoint itself
             # "arrived": True — this only ever runs at the very end of
@@ -380,13 +387,13 @@ class _TransitionMixin:
     ) -> None:
         """One place's marker in the ending zoom, in the shape the storyboard names (ending_pin_shape): a
         teardrop with the pin's own label and color, else a dot in `dot_color` (default: the pin's color)."""
-        if storyboard_for(self.config).ending_pin_shape == "teardrop":
-            self.pins.draw(frame, {**wp, "x": px, "y": py}, total_points)
+        if storyboard_for(self.renderer.config).ending_pin_shape == "teardrop":
+            self.renderer.pins.draw(frame, {**wp, "x": px, "y": py}, total_points)
         else:
-            self.pins.draw_dot_color(frame, px, py, dot_color or self.pins.label_and_color(wp, total_points)[1])
+            self.renderer.pins.draw_dot_color(frame, px, py, dot_color or self.renderer.pins.label_and_color(wp, total_points)[1])
 
     def _gl_ending_zoom_enabled(self, bounding_box) -> bool:
-        settings = (self._get_job_config() or {}).get("settings", {}) or {}
+        settings = (self.renderer._get_job_config() or {}).get("settings", {}) or {}
         return bounding_box is not None and (
             bool(settings.get("enable_gl_ending_zoom", True))  # on by default; false turns the pydeck zoom off
             or str(settings.get("overview_background", "")).lower() == "pydeck"
@@ -442,15 +449,15 @@ class _TransitionMixin:
         LeaderStyle.stamp(highlight_popup, draw_leader_line=True)
         # Short-leader placement (starts ~55px from the pin); render_popup_box's own fallback
         # is meant for corner-avoidance and can land the card far across the frame.
-        self.layout._layout_recap_popups([{"popup": highlight_popup, "frames_left": 1}], w, h)
+        self.renderer.layout._layout_recap_popups([{"popup": highlight_popup, "frames_left": 1}], w, h)
         scale = 1.0
         if known(CardStyle.from_popup(highlight_popup).named_card):  # the walk's and recap's card: size, name inside
             scale = known(CardSpot.from_popup(highlight_popup).stay_scale, 1.0)
             CardSpot.stamp(highlight_popup, card_scale=scale)
             CardStyle.stamp(highlight_popup, spot_label=True)
         # The photo sits on top of its pin (the free layout could hang it below).
-        card_w, card_h = self.graphics.cards.beside_card_footprint(scale)
-        self.layout._place_cards_above_pins(
+        card_w, card_h = self.renderer.graphics.cards.beside_card_footprint(scale)
+        self.renderer.layout._place_cards_above_pins(
             [highlight_popup], w, h, max(card_w, known(CardStyle.from_popup(highlight_popup).name_w, 0)), card_h)
         return highlight_popup
 
@@ -472,7 +479,7 @@ class _TransitionMixin:
                 map_style=map_style,
                 # The route this video drew (stashed by render_overview), so the push settles
                 # on a view that keeps the line through this point in shot.
-                route_latlon=getattr(self.stage, "_route_latlon_path", None),
+                route_latlon=getattr(self.renderer.stage, "_route_latlon_path", None),
                 next_lat=next_lat, next_lon=next_lon,
                 must_fit_latlon=must_fit_latlon,
             )
@@ -497,30 +504,30 @@ class _TransitionMixin:
         highlight_popup["x"], highlight_popup["y"] = frame_px, frame_py
         card = highlight_popup.copy()
         pop["frames_left"] = frames_left
-        alpha = self.stage._popup_fade_alpha(pop)
+        alpha = self.renderer.stage._popup_fade_alpha(pop)
         style = CardStyle.from_popup(card)
         if known(CardSpot.from_popup(card).beside_box):
             bx, by = CardSpot.from_popup(card).beside_box
-            by += self.stage._popup_slide_offset_y(pop)
-            grow = self.stage._popup_enter_scale(pop)
+            by += self.renderer.stage._popup_slide_offset_y(pop)
+            grow = self.renderer.stage._popup_enter_scale(pop)
             if grow < 0.999:
                 base = CardSpot.from_popup(card).card_scale if known(style.named_card) else 1.0
-                full_w, full_h = self.graphics.cards.beside_card_footprint(base)
-                now_w, now_h = self.graphics.cards.beside_card_footprint(base * grow)
+                full_w, full_h = self.renderer.graphics.cards.beside_card_footprint(base)
+                now_w, now_h = self.renderer.graphics.cards.beside_card_footprint(base * grow)
                 if known(style.name_w):
                     full_w, now_w = max(full_w, style.name_w), max(now_w, int(style.name_w * grow))
                     CardStyle.stamp(card, name_w=int(style.name_w * grow))
                 bx, by = bx + (full_w - now_w) / 2, by + (full_h - now_h) / 2
                 CardSpot.stamp(card, card_scale=base * grow)
             CardSpot.stamp(card, beside_box=(int(bx), int(by)))
-        frame = self.graphics.cards.render_popup_box(frame, card, alpha=alpha, line_only=True)
+        frame = self.renderer.graphics.cards.render_popup_box(frame, card, alpha=alpha, line_only=True)
         self._draw_featured_pin(frame, frame_px, frame_py, is_start)
-        return self.graphics.cards.render_popup_box(frame, card, alpha=alpha, skip_line=True)
+        return self.renderer.graphics.cards.render_popup_box(frame, card, alpha=alpha, skip_line=True)
 
     def _draw_featured_pin(self, frame: np.ndarray, px: int, py: int, is_start: bool) -> None:
         """The zoomed-on start (or end) point's own marker."""
         wp = {"index": 0 if is_start else 1, "data": {}}  # of two points: "S" / "E"
-        color = self.pins.start_color if is_start else self.pins.end_color
+        color = self.renderer.pins.start_color if is_start else self.renderer.pins.end_color
         self._draw_ending_pin(frame, wp, 2, px, py, color)
 
     def _play_dynamic_ending(
@@ -565,7 +572,7 @@ class _TransitionMixin:
                     frame_px, frame_py, is_start,
                 )
             video.write(frame_out)
-        self.last_frame = frame_out
+        self.renderer.last_frame = frame_out
         return highlight_popup
 
     def _play_static_ending(
@@ -576,11 +583,11 @@ class _TransitionMixin:
         """Static-tile path: a lead-in push on the wide map, a hard cut to a freshly fetched
         higher-zoom tile, then a continuous Ken Burns zoom while held. Returns the highlight
         popup, or None when there is no tile to show."""
-        fetched = self.stage._fetch_highlight_image(lat, lng, (w, h), next_lat=next_lat, next_lon=next_lon)
+        fetched = self.renderer.stage._fetch_highlight_image(lat, lng, (w, h), next_lat=next_lat, next_lon=next_lon)
         if not fetched:
             return None
         highlight_path, highlight_extent = fetched
-        highlight_bg = self.graphics.read_image_safe(highlight_path)
+        highlight_bg = self.renderer.graphics.read_image_safe(highlight_path)
         if highlight_bg is None:
             return None
         if highlight_bg.shape[:2] != (h, w):
@@ -594,8 +601,8 @@ class _TransitionMixin:
         self._draw_nearby_waypoints(highlight_bg, w, h, highlight_extent, px, py)
 
         # Lead-in: push in on the clean plate (no cards) toward the point before the cut.
-        lead_in_source = clean_map_frame if clean_map_frame is not None else self.last_frame
-        self.last_frame = self._ken_burns_hold(
+        lead_in_source = clean_map_frame if clean_map_frame is not None else self.renderer.last_frame
+        self.renderer.last_frame = self._ken_burns_hold(
             video, lead_in_source, fps, self._BIG_MAP_ZOOM_LEAD_SECONDS,
             featured_popup["x"], featured_popup["y"],
             zoom_from=1.0, zoom_to=self._BIG_MAP_ZOOM_TARGET,
@@ -603,18 +610,18 @@ class _TransitionMixin:
 
         highlight_popup = self._fresh_highlight_popup(featured_popup, px, py, w, h)
         # Line, then marker, then card, so the leader line sits behind both.
-        highlight_bg = self.graphics.cards.render_popup_box(highlight_bg, highlight_popup, line_only=True)
+        highlight_bg = self.renderer.graphics.cards.render_popup_box(highlight_bg, highlight_popup, line_only=True)
         self._draw_featured_pin(highlight_bg, px, py, is_start)
-        highlight_frame = self.graphics.cards.render_popup_box(highlight_bg, highlight_popup, skip_line=True)
+        highlight_frame = self.renderer.graphics.cards.render_popup_box(highlight_bg, highlight_popup, skip_line=True)
 
         # Zoom toward the stop at px/py in the highlight image's own pixels (featured_popup's
         # x/y are overview-map pixels, a different image).
-        self.last_frame = self._ken_burns_hold(
+        self.renderer.last_frame = self._ken_burns_hold(
             video, highlight_frame, fps, self._ENDING_HIGHLIGHT_WAIT_SECONDS, px, py,
             zoom_from=1.0, zoom_to=_ENDING_KEN_BURNS_ZOOM_MID,
         )
         # Continue the same push through the hold: one continuous zoom, not moving-then-frozen.
-        self.last_frame = self._ken_burns_hold(
+        self.renderer.last_frame = self._ken_burns_hold(
             video, highlight_frame, fps, highlight_hold_sec, px, py,
             zoom_from=_ENDING_KEN_BURNS_ZOOM_MID, zoom_to=_ENDING_KEN_BURNS_ZOOM_END,
         )
@@ -623,16 +630,16 @@ class _TransitionMixin:
     def _play_ending_fullscreen(self, video: VideoExporter, highlight_popup: Dict, fps: int) -> bool:
         """The narration has ended by now: the photo grows to fullscreen, holds briefly and
         blurs out. True when it played (the video's hard ending)."""
-        scale_sec = self.transition_cfg["scale_seconds"]
-        hold_sec = self.transition_cfg["min_hold_seconds"]
+        scale_sec = self.renderer.transition_cfg["scale_seconds"]
+        hold_sec = self.renderer.transition_cfg["min_hold_seconds"]
         tail_start = video.frames_written
-        t_frames = self.graphics.fullscreen.generate_fullscreen_popup_transition(
-            base_frame=self.last_frame,
+        t_frames = self.renderer.graphics.fullscreen.generate_fullscreen_popup_transition(
+            base_frame=self.renderer.last_frame,
             popup_info=highlight_popup,
             fps=fps,
             duration_sec=scale_sec,
             hold_sec=hold_sec,
-            fade_out_sec=self.transition_cfg["fade_out_seconds"],
+            fade_out_sec=self.renderer.transition_cfg["fade_out_seconds"],
         )
         if not t_frames:
             return False
@@ -644,9 +651,9 @@ class _TransitionMixin:
 
         # Blur out rather than cutting on the photo, which would jump straight into the next
         # clip even when it opens on this same picture.
-        self.last_frame = self._blur_out(video, t_frames[-1], fps)
+        self.renderer.last_frame = self._blur_out(video, t_frames[-1], fps)
         # Plays after the voice, so not part of the audio/video match.
-        self.ending_tail_seconds = (video.frames_written - tail_start) / fps
+        self.renderer.ending_tail_seconds = (video.frames_written - tail_start) / fps
         return True
 
     def _render_ending_highlight(
@@ -677,9 +684,9 @@ class _TransitionMixin:
         The highlight beat itself opens with a lead-in push toward the same
         point on `clean_map_frame` — a plain map+route+pins plate with no
         popup cards or the summary stat card baked in (pass the recap's own
-        pre-popup-card frame here; falls back to self.last_frame, cards and
+        pre-popup-card frame here; falls back to self.renderer.last_frame, cards and
         all, if not given) — before the hard cut to the freshly fetched
-        close-up tile. Zooming on the clean plate rather than self.last_frame
+        close-up tile. Zooming on the clean plate rather than self.renderer.last_frame
         (which by this point has every waypoint's leader-lined photo card
         AND the summary card composited on top) keeps that lead-in a plain
         map push instead of dragging a screenful of cards along with it.
@@ -708,7 +715,7 @@ class _TransitionMixin:
         so the highlight stays up until the closing line (distance/stats)
         finishes, rather than the caller's own fixed floor cutting it off
         early with narration still playing over a frozen last frame."""
-        job_config = self._get_job_config() or {}
+        job_config = self.renderer._get_job_config() or {}
         is_start = bool(job_config.get("start_point"))
         zoom_point = job_config.get("start_point") or job_config.get("end_point") or {}
         lat, lng = zoom_point.get("lat"), zoom_point.get("lng")

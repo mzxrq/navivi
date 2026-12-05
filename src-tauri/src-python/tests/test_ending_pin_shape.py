@@ -38,7 +38,7 @@ def _renderer(monkeypatch, shape):
 
 
 def _draw(r):
-    r._draw_nearby_waypoints(np.zeros((900, 900, 3), np.uint8), 900, 900, (0, 0, 1, 1), -999, -999)
+    r.ending._draw_nearby_waypoints(np.zeros((900, 900, 3), np.uint8), 900, 900, (0, 0, 1, 1), -999, -999)
 
 
 def test_every_style_ends_on_teardrops_unless_its_file_says_otherwise():
@@ -63,7 +63,7 @@ def test_teardrops_show_the_overviews_own_pin_labels(monkeypatch):
 @pytest.mark.parametrize("shape, drawn", [("dot", "dot"), ("teardrop", "S")])
 def test_the_featured_start_takes_the_same_shape(monkeypatch, shape, drawn):
     r = _renderer(monkeypatch, shape)
-    r._draw_ending_pin(np.zeros((90, 90, 3), np.uint8), {"index": 0, "data": {}}, 2, 10, 20, r.pins.start_color)
+    r.ending._draw_ending_pin(np.zeros((90, 90, 3), np.uint8), {"index": 0, "data": {}}, 2, 10, 20, r.pins.start_color)
     if drawn == "dot":
         assert r.pins.draw_dot_color.call_args.args[1:] == (10, 20, r.pins.start_color)
     else:
