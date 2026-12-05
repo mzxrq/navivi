@@ -93,7 +93,7 @@ def test_a_two_digit_stop_by_fits_inside_its_pin():
     engine = GraphicsEngine()
     for radius in (14, 26, 44):
         frame = np.zeros((200, 200, 3), np.uint8)
-        engine._draw_pin_label(frame, 100, 100, radius, "+12", (0, 0, 255))
+        engine.draw._draw_pin_label(frame, 100, 100, radius, "+12", (0, 0, 255))
         ys, xs = np.nonzero((frame[:, :, 2] > 128) & (frame[:, :, 1] < 128))  # the red text on the white centre
         assert len(xs) and np.hypot(xs - 100, ys - 100).max() <= int(radius * 0.65)
 

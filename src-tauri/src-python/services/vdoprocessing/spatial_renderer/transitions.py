@@ -199,7 +199,7 @@ class _TransitionMixin:
         # settled and held, which read as two separate reveals.
         if summary_card is not None:
             base = final_frame if final_frame is not None else self.last_frame
-            final_frame = self.graphics.composite_card_on_frame(
+            final_frame = self.graphics.summary.composite_card_on_frame(
                 base, summary_card, alpha=1.0, **getattr(self, "_summary_place", {}))
             outro_hold_sec = max(
                 outro_hold_sec, float(self.config.get("summary_hold", 4.0))
@@ -626,7 +626,7 @@ class _TransitionMixin:
         scale_sec = self.transition_cfg["scale_seconds"]
         hold_sec = self.transition_cfg["min_hold_seconds"]
         tail_start = video.frames_written
-        t_frames = self.graphics.generate_fullscreen_popup_transition(
+        t_frames = self.graphics.fullscreen.generate_fullscreen_popup_transition(
             base_frame=self.last_frame,
             popup_info=highlight_popup,
             fps=fps,

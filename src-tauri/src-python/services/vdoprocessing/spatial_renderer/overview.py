@@ -707,25 +707,25 @@ class _OverviewRenderMixin:
         heading, prev = 0.0, None
         for i, (cx, cy) in enumerate(path):
             frame = base.copy()
-            self.graphics.draw_path(frame, path[: i + 1], [(sub.get("mode") or "walking", color)] * (i + 1))
+            self.graphics.draw.draw_path(frame, path[: i + 1], [(sub.get("mode") or "walking", color)] * (i + 1))
             for n, (s, r) in enumerate(zip(stops, reach), start=1):
                 if r <= i:
-                    self.graphics.draw_marker(frame, s["x"], s["y"], number=f"B{n}", color=color)
+                    self.graphics.draw.draw_marker(frame, s["x"], s["y"], number=f"B{n}", color=color)
             heading = self._smoothed_heading(heading, cx, cy, *(prev or (None, None)))
-            self.graphics.draw_transport_icon(frame, cx, cy, i, heading, mode=sub.get("mode") or "walking")
+            self.graphics.sprites.draw_transport_icon(frame, cx, cy, i, heading, mode=sub.get("mode") or "walking")
             if title:
                 frame = self.graphics.hud.render_top_banner(frame, title)
             video.write(frame)
             prev = (cx, cy)
         end = frame
         summary = sub.get("summary") or {}
-        card = self.graphics.render_summary_card(
+        card = self.graphics.summary.render_summary_card(
             distance_km=summary.get("total_distance_km", 0.0),
             duration_seconds=summary.get("total_duration_seconds", 0.0),
             mode_breakdown=summary.get("mode_breakdown"),
             mode_duration=summary.get("mode_duration"),
         )
-        final = self.graphics.composite_card_on_frame(end, card, alpha=1.0)
+        final = self.graphics.summary.composite_card_on_frame(end, card, alpha=1.0)
         fade_frames = max(1, int(tuning.POPUP_FADE_SECONDS * fps))
         for i in range(fade_frames):
             video.write(cv2.addWeighted(final, (i + 1) / fade_frames, end, 1 - (i + 1) / fade_frames, 0))
@@ -973,7 +973,7 @@ class _OverviewRenderMixin:
         if self._walk_themed is not None and self._walk_modes_art is not None:
             summary_card = self._walk_modes_art
         elif summary:
-            summary_card = self.graphics.render_summary_card(
+            summary_card = self.graphics.summary.render_summary_card(
                 distance_km=summary.get("total_distance_km", 0.0),
                 duration_seconds=summary.get("total_duration_seconds", 0.0),
                 mode_breakdown=summary.get("mode_breakdown"),
@@ -1173,7 +1173,7 @@ class _OverviewRenderMixin:
         final_frame = self.stage._render_recap_frame(pre_popup_frame, active_popups, group_popups=laid_out)
         if getattr(self, "_walk_themed", None) is not None:  # the themed cards, as the video's last frame has them
             if summary_card is not None:
-                final_frame = self.graphics.composite_card_on_frame(
+                final_frame = self.graphics.summary.composite_card_on_frame(
                     final_frame, summary_card, alpha=1.0, **self._summary_place)
             final_frame = self._apply_hud(final_frame)
         cv2.imwrite(out_img, final_frame)

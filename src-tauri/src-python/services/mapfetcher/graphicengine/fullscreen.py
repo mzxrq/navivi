@@ -94,7 +94,12 @@ def _cover_crop(frame: np.ndarray, target_w: int, target_h: int) -> np.ndarray:
     return resized[y_offset : y_offset + target_h, x_offset : x_offset + target_w]
 
 
-class _FullscreenMixin:
+class FullscreenPopup:
+    """A popup that grows to full screen, plays, and fades back."""
+
+    def __init__(self, engine) -> None:
+        self.engine = engine
+
     def generate_fullscreen_popup_transition(
         self,
         base_frame: np.ndarray,
@@ -110,7 +115,7 @@ class _FullscreenMixin:
 
         if not img_url or not os.path.exists(img_url):
             return frames
-        pop_img = self.read_image_safe(img_url)
+        pop_img = self.engine.read_image_safe(img_url)
         if pop_img is None:
             return frames
 
@@ -123,7 +128,7 @@ class _FullscreenMixin:
         # (as this used to, with its own hardcoded size/position guesses)
         # let the growing image start from a visibly different spot than
         # the small card actually sat at.
-        box_x, box_y, total_w, total_h = self.cards.popup_card_geometry(
+        box_x, box_y, total_w, total_h = self.engine.cards.popup_card_geometry(
             popup_info, w, h
         )
         target_img_h = int(total_w / _POPUP_RATIO)
@@ -227,7 +232,7 @@ class _FullscreenMixin:
         takes over immediately once the scale finishes instead of the
         blur-and-cut; otherwise the caller's own next beat follows the
         blur."""
-        freeze_frame = self.cards.render_popup_box(base_frame, popup_info)
+        freeze_frame = self.engine.cards.render_popup_box(base_frame, popup_info)
         confirm_t = transition_cfg.get("confirm_seconds", 0.4)
         scale_t = transition_cfg.get("scale_seconds", 2.5)
         blur_t = transition_cfg.get("blur_seconds", 0.5)

@@ -236,7 +236,7 @@ class PinPainter:
         # A closed place is a circle, not a teardrop: it is not a stop on the
         # walk, and the recap marks every stop it did make with a dot.
         is_circle = bool(wp.get("data", {}).get("inaccessible"))
-        self.graphics.draw_marker(
+        self.graphics.draw.draw_marker(
             frame, px, py, number=label, color=pin_color, split_color=split_color, is_circle=is_circle,
             scale=scale, image=wp.get("data", {}).get("pin_image"),
         )

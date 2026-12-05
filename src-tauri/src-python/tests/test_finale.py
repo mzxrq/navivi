@@ -178,14 +178,14 @@ def test_the_finale_map_draws_the_storyboards_pin(shape, teardrops):
     from services.vdoprocessing.videopipeline.finale_step import _map_frame
 
     engine = GraphicsEngine()
-    engine.draw_marker = MagicMock()
+    engine.draw.draw_marker = MagicMock()
     extent = (0.0, 1000.0, 0.0, 1000.0)
     lat, lon = _at(500.0, 500.0)
     stop = {"lat": lat, "lon": lon, "at": 1, "badge": "1", "color": (200, 10, 20)}
     frame = np.zeros((1080, 1920, 3), np.uint8)
     out = np.asarray(_map_frame(engine, frame, extent, [_at(100.0, 100.0), (lat, lon)], [stop], (0, 255, 0), 6, 1.0,
                                 pin_shape=shape))
-    assert engine.draw_marker.call_count == teardrops
+    assert engine.draw.draw_marker.call_count == teardrops
     assert bool((out == (200, 10, 20)).all(axis=2).any()) == (shape == "dot")  # the dot is in the stop's color
 
 

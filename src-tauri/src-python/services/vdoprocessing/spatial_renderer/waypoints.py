@@ -306,7 +306,7 @@ class _WaypointRenderMixin:
     def _leg_summary_card(self, res_data: Dict, duration_seconds: float, mode: str) -> np.ndarray:
         """This leg's summary card, in the same template as the overview's."""
         distance_km = res_data.get("distance_km", 0.0)
-        return self.graphics.render_summary_card(
+        return self.graphics.summary.render_summary_card(
             distance_km=distance_km,
             duration_seconds=duration_seconds,
             mode_breakdown={mode: distance_km},
@@ -351,14 +351,14 @@ class _WaypointRenderMixin:
             t = (frame_idx + 1) / fade_frames
             eased = 1 - (1 - t) ** 3
             video.write(
-                self.graphics.composite_card_on_frame(
+                self.graphics.summary.composite_card_on_frame(
                     base_frame, seg_card, alpha=t, margin=margin, corner=corner, margin_y=margin_y,
                     slide_offset_y=slide_distance * (1 - eased),
                 )
             )
 
         if play_hold:
-            held_frame = self.graphics.composite_card_on_frame(
+            held_frame = self.graphics.summary.composite_card_on_frame(
                 base_frame, seg_card, alpha=1.0, margin=margin, corner=corner, margin_y=margin_y,
             )
             for _ in range(max(0, int(clip_hold_sec * fps) - fade_frames)):
@@ -369,7 +369,7 @@ class _WaypointRenderMixin:
                 t = (frame_idx + 1) / fade_frames
                 eased = 1 - (1 - t) ** 3
                 video.write(
-                    self.graphics.composite_card_on_frame(
+                    self.graphics.summary.composite_card_on_frame(
                         base_frame, seg_card, alpha=1.0 - t, margin=margin, corner=corner, margin_y=margin_y,
                         slide_offset_y=slide_distance * eased,
                     )
@@ -498,9 +498,9 @@ class _WaypointRenderMixin:
 
     def _draw_map_chrome(self, bg: np.ndarray) -> None:
         if self.config.get("waypoint_map_border", True):
-            self.graphics.draw_frame_border(bg)
+            self.graphics.draw.draw_frame_border(bg)
         if self.config.get("show_compass", True):
-            self.graphics.draw_compass(bg)
+            self.graphics.draw.draw_compass(bg)
 
     def _open_leg_background(self, bg_path):
         """(cap or None, first frame, h, w) with even dimensions and map chrome drawn, or None if unreadable."""
@@ -668,8 +668,8 @@ class _WaypointRenderMixin:
             lbl = item["label"]
             if lbl not in landmark_sprites:
                 landmark_sprites[lbl] = {
-                    "right": self.graphics.prebake_landmark_sprite(lbl, side="right"),
-                    "left": self.graphics.prebake_landmark_sprite(lbl, side="left"),
+                    "right": self.graphics.sprites.prebake_landmark_sprite(lbl, side="right"),
+                    "left": self.graphics.sprites.prebake_landmark_sprite(lbl, side="left"),
                 }
 
         resolved: Dict[Any, Tuple[str, int, int]] = {}
@@ -738,7 +738,7 @@ class _WaypointRenderMixin:
             if pos_info:
                 side, lx, ly = pos_info
                 sprite, anchor = scene.landmark_sprites[item["label"]][side]
-                self.graphics.blit_sprite(frame, sprite, anchor, lx, ly)
+                self.graphics.sprites.blit_sprite(frame, sprite, anchor, lx, ly)
 
     def _route_preview_frame(self, scene: _LegScene, current_bg: np.ndarray) -> np.ndarray:
         """The route line at reduced opacity plus every pin: the base for the popup intro and the summary slide-in."""
@@ -836,7 +836,7 @@ class _WaypointRenderMixin:
             t = (current_frame - ic.hold_frames + 1) / ic.exit_frames
             eased = 1 - (1 - t) ** 3
             alpha, slide = 1.0 - t, ic.slide_distance * eased
-        return self.graphics.composite_card_on_frame(
+        return self.graphics.summary.composite_card_on_frame(
             frame, ic.card, alpha=alpha, margin=self._LEG_CARD_MARGIN_PX, margin_y=self._LEG_CARD_MARGIN_BOTTOM_PX,
             slide_offset_y=slide,
         )
@@ -877,12 +877,12 @@ class _WaypointRenderMixin:
                 (scene.res_points[0], scene.start_pin, scene.start_wp),
                 (scene.res_points[-1], scene.end_pin, scene.end_wp),
             ):
-                self.graphics.draw_marker(
+                self.graphics.draw.draw_marker(
                     frame, int(px), int(py), number=pin_label, color=pin_color,
                     is_circle=bool(wp.get("data", {}).get("is_stopby")),
                 )
         # Drawn LAST so the mode icon isn't hidden behind a pin the traveler is at.
-        self.graphics.draw_transport_icon(frame, cx, cy, current_frame, smoothed_angle, mode=scene.res_mode)
+        self.graphics.sprites.draw_transport_icon(frame, cx, cy, current_frame, smoothed_angle, mode=scene.res_mode)
         return smoothed_angle
 
     def _play_passby_card(self, pb: _LegPlayback, marker_pin: Dict, frame: np.ndarray) -> None:
@@ -932,7 +932,7 @@ class _WaypointRenderMixin:
 
         # Every arrival uses the scale-up-with-blur-to-fullscreen transition whatever its image_display.
         arrival_popup = {**popup, "data": {**popup["data"], "freeze_seconds": pb.arrival_hold_seconds}}
-        end_frame, _ = self.graphics.play_fullscreen_popup_sequence(
+        end_frame, _ = self.graphics.fullscreen.play_fullscreen_popup_sequence(
             video=pb.video,
             base_frame=frame,
             popup_info=arrival_popup,

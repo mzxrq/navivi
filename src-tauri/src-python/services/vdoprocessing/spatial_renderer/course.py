@@ -658,9 +658,9 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         """The planned route under everything, drawn once, and the style the trace is drawn over it in."""
         route_bg = current_bg.copy()
         pts = [(int(x), int(y)) for x, y in path]
-        self.graphics.draw_path(route_bg, pts, modes)
+        self.graphics.draw.draw_path(route_bg, pts, modes)
         on_black = np.zeros_like(route_bg)  # where the route is, so the leader lines can pass behind it
-        self.graphics.draw_path(on_black, pts, modes)
+        self.graphics.draw.draw_path(on_black, pts, modes)
         self._course_route_mask = on_black.any(axis=2)
         return route_bg, _Trace(
             path, cum, pts, modes,
@@ -706,7 +706,7 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
             # The discs-and-chips template unless the theme names a design: the corners already hold the top bar's
             # panels, and a third accent panel there was one too many (summary_card_style is the walk's).
             themed = tuning.overview_theme(self.config.get("overview_theme")).get("card_style")
-            draw = self.graphics.render_summary_card if themed else self.graphics.create_summary_card_circles
+            draw = self.graphics.summary.render_summary_card if themed else self.graphics.summary.create_summary_card_circles
             summary_card = draw(
                 distance_km=summary.get("total_distance_km", 0.0),
                 duration_seconds=summary.get("total_duration_seconds", 0.0),
@@ -939,7 +939,7 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
             plate = self._draw_spotlight(scene, plate, huds, spot, min(1.0, spot[1] * 3.0) * (dim if spot[0] in walked else 1.0))
         for ap in scene.extras:  # above the cards, should no side be free
             if id(ap) in scene.label_at and scales.get(ap["index"], 0.0) >= 0.99:
-                self.graphics.blit_sprite(plate, scene.labels[id(ap)], (0, 0), *scene.label_at[id(ap)])
+                self.graphics.sprites.blit_sprite(plate, scene.labels[id(ap)], (0, 0), *scene.label_at[id(ap)])
         return plate
 
     @staticmethod
@@ -1184,7 +1184,7 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
             frame = self.graphics.cards.render_popup_box(frame, hud, alpha=a, line_only=True)
         path = (trace.path - np.array([x0, y0])) * s
         zoomed = trace._replace(path=path, pts=[(int(x), int(y)) for x, y in path])
-        self.graphics.draw_path(frame, zoomed.pts, trace.modes)
+        self.graphics.draw.draw_path(frame, zoomed.pts, trace.modes)
         head_at = np.array(at(*head), dtype=float)
         if t >= timing.route_at and k > 0:
             self._draw_trace_line(frame, zoomed, k, head_at)
@@ -1317,10 +1317,10 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
         heading.x, heading.y = cx, cy
 
         if fade >= 1.0:
-            self.graphics.draw_transport_icon(frame, cx, cy, i, heading.angle, mode)
+            self.graphics.sprites.draw_transport_icon(frame, cx, cy, i, heading.angle, mode)
             return
         overlay = frame.copy()
-        self.graphics.draw_transport_icon(overlay, cx, cy, i, heading.angle, mode)
+        self.graphics.sprites.draw_transport_icon(overlay, cx, cy, i, heading.angle, mode)
         cv2.addWeighted(overlay, fade, frame, 1.0 - fade, 0, dst=frame)
 
     def _composite_course_panels(
@@ -1341,7 +1341,7 @@ class _CourseOverviewMixin(_ClusterZoomMixin):
             top_margin=margin, side_margin=margin, **live)
         if panels.summary_card is not None and t >= timing.stats_at:
             u = _smoothstep((t - timing.stats_at) / _TIMINGS["stats_slide_seconds"])
-            frame = self.graphics.composite_card_on_frame(
+            frame = self.graphics.summary.composite_card_on_frame(
                 frame, panels.summary_card, alpha=u, margin=margin, corner="top_right",
                 margin_y=panels.stats_y, slide_offset_y=-(1 - u) * 80)
         if getattr(self, "_course_callouts", None) is not None:

@@ -72,4 +72,10 @@ layout is now a plain `_PopupMixin()` with its own `pins`.
 ### Task 7: `WalkOverview` (`overview.py`, `overview_animation.py`)
 ### Task 8: `LegMapRenderer` (`waypoints.py`)
 ### Task 9: the remaining `GraphicsEngine` mixins
+
+- [x] Done 2026-12-05 (before Tasks 5-8, as it is a leaf): `engine.draw`, `engine.sprites`, `engine.icons`,
+      `engine.fullscreen`, `engine.summary`. No graphics mixin is left. 1,989 tests passed in the full run and the 11 stale
+      test doubles pass after the fix; ruff clean; the 28 comparison scenarios are equal. Still open: `cards.py` is about
+      1,200 lines.
+
 ### Task 10: typed `OverviewSettings` instead of `self.config` reads

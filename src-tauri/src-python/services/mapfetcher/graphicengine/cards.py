@@ -66,7 +66,12 @@ def _blend_card(out: np.ndarray, card_bgra: np.ndarray, x0: int, y0: int, alpha:
     ).astype(np.uint8)
 
 
-class _CardMixin:
+class SummaryCards:
+    """The summary stat cards and card compositing."""
+
+    def __init__(self, engine) -> None:
+        self.engine = engine
+
     @staticmethod
     def _draw_clock_icon(draw: ImageDraw.ImageDraw, cx: float, cy: float, size: float, color: Tuple):
         r = size / 2
@@ -115,21 +120,21 @@ class _CardMixin:
     # Every summary-card display string (mode names, "distance"/"total"
     # labels, the taskbar card's title) lives in assets/config/labels_ja.json
     # by default, layered with this project's own job_config.json
-    # settings.summary_card_labels override (see self.summary_card_labels,
+    # settings.summary_card_labels override (see self.engine.summary_card_labels,
     # set in GraphicsEngineBase.__init__) — instance methods, not static, so
     # they can actually see that per-project override.
     def _mode_duration_label(self, mode: str) -> str:
-        labels = getattr(self, "summary_card_labels", None) or video_text.current_labels()
+        labels = getattr(self.engine, "summary_card_labels", None) or video_text.current_labels()
         return labels["mode_duration_label"].get((mode or "").lower(), labels["duration_fallback"])
 
     def _mode_name_ja(self, mode: str) -> str:
-        labels = getattr(self, "summary_card_labels", None) or video_text.current_labels()
+        labels = getattr(self.engine, "summary_card_labels", None) or video_text.current_labels()
         return labels["mode_name"].get((mode or "").lower(), (mode or "").capitalize())
 
     def _format_duration_ja(self, seconds: float) -> str:
         """Name kept from when the text was Japanese only; the wording is the project's language."""
         return video_text.format_duration(
-            getattr(self, "summary_card_labels", None) or video_text.current_labels(), seconds)
+            getattr(self.engine, "summary_card_labels", None) or video_text.current_labels(), seconds)
 
     def _mode_accent(self, mode: str) -> Tuple:
         """Same color the route line itself uses for this mode
@@ -138,12 +143,12 @@ class _CardMixin:
         column/row back to its own line color on the map instead of
         every one sharing one generic accent. "total" isn't a real
         travel mode with a line color of its own, so it always gets the
-        same neutral dark color instead (self.ui["card_text"]) — never one
+        same neutral dark color instead (self.engine.ui["card_text"]) — never one
         of the vivid per-mode accents, so it can't end up looking like
         whichever mode happens to also be that hue (walking's blue, say)."""
         if mode == "total":
-            return self.ui["card_text"]
-        return tuple(reversed(self.MODE_COLORS.get(mode, self.line_color))) + (255,)
+            return self.engine.ui["card_text"]
+        return tuple(reversed(self.engine.MODE_COLORS.get(mode, self.engine.line_color))) + (255,)
 
     @staticmethod
     def _add_card_shadow(
@@ -195,24 +200,24 @@ class _CardMixin:
         # add it when there's more than one mode to actually total up, or
         # none at all (nothing else to show).
         if not mode_breakdown or len(mode_breakdown) > 1:
-            columns.append((self.summary_card_labels["total_label"], "total", distance_km, duration_seconds))
+            columns.append((self.engine.summary_card_labels["total_label"], "total", distance_km, duration_seconds))
         return columns
 
     def _summary_pill(self, column: Tuple[str, str, float, float], border_rgba: tuple, scale: int):
         """The single-mode card: a light, fully-rounded "pill" — icon on the left of each stat, its
         label/value stacked to the right. Returns (canvas, corner radius px)."""
-        bg_color = self.ui["card_bg"]
-        text_color, label_color = self.ui["card_text"], self.ui["card_label"]
-        icon_color = self.ui["card_text"]
+        bg_color = self.engine.ui["card_bg"]
+        text_color, label_color = self.engine.ui["card_text"], self.engine.ui["card_label"]
+        icon_color = self.engine.ui["card_text"]
 
         # Bold, not regular — Noto Sans's regular weight read as too
         # thin for this small a caption; size/color still separate it
         # from the (also bold) value below it.
-        font_label = self._load_font(
-            self.FONT_CANDIDATES_BOLD, tuning.SUMMARY_CARD_LABEL_FONT_SIZE * scale
+        font_label = self.engine._load_font(
+            self.engine.FONT_CANDIDATES_BOLD, tuning.SUMMARY_CARD_LABEL_FONT_SIZE * scale
         )
-        font_value = self._load_font(
-            self.FONT_CANDIDATES_BOLD, tuning.SUMMARY_CARD_VALUE_FONT_SIZE * scale
+        font_value = self.engine._load_font(
+            self.engine.FONT_CANDIDATES_BOLD, tuning.SUMMARY_CARD_VALUE_FONT_SIZE * scale
         )
 
         tiles = self._pill_tiles(column)
@@ -249,7 +254,7 @@ class _CardMixin:
         card_radius_px = 22 * scale
         canvas, draw = self._rounded_card(
             card_w_px, card_h_px, card_radius_px, bg_color,
-            border_rgba if self.card_border_thickness else None, self.card_border_thickness * scale,
+            border_rgba if self.engine.card_border_thickness else None, self.engine.card_border_thickness * scale,
         )
 
         center_y = card_h_px / 2
@@ -268,11 +273,11 @@ class _CardMixin:
         label, mode, dist, dur = column
         distance_str = f"{dist * 1000:.0f} m" if dist < 1 else f"{dist:.1f} km"
         dur_str = self._format_duration_ja(dur) if dur > 0 else "--"
-        time_icon = lambda d, cx, cy, sz, col: self._draw_mode_icon(d, mode, cx, cy, sz, col)
+        time_icon = lambda d, cx, cy, sz, col: self.engine.icons._draw_mode_icon(d, mode, cx, cy, sz, col)
 
         return [
             (time_icon, self._mode_duration_label(mode), dur_str),
-            (self._draw_ruler_icon, self.summary_card_labels["distance_label"], distance_str),
+            (self.engine.icons._draw_ruler_icon, self.engine.summary_card_labels["distance_label"], distance_str),
         ]
 
     @staticmethod
@@ -326,9 +331,9 @@ class _CardMixin:
             )
 
         if mode == "total":
-            self._draw_total_icon(draw, col_cx, icon_cy, icon_size, text_color)
+            self.engine.icons._draw_total_icon(draw, col_cx, icon_cy, icon_size, text_color)
         else:
-            self._draw_mode_icon(draw, mode, col_cx, icon_cy, icon_size, col_accent)
+            self.engine.icons._draw_mode_icon(draw, mode, col_cx, icon_cy, icon_size, col_accent)
 
         label_w = draw.textlength(label, font=font_label)
         label_y = icon_cy + icon_size / 2 + label_gap
@@ -363,9 +368,9 @@ class _CardMixin:
     def _summary_modes(self, columns: list, w: int, h: int, border_rgba: tuple, scale: int):
         """The multi-mode card: the same light "residential" theme as the single-mode pill (white glass, dark
         text, thin neutral border); only the layout (one column per mode) differs. Returns (canvas, corner radius px)."""
-        bg_color = self.ui["card_bg"]
-        text_color, label_color = self.ui["card_text"], self.ui["card_label"]
-        divider_color = self.ui["divider"]
+        bg_color = self.engine.ui["card_bg"]
+        text_color, label_color = self.engine.ui["card_text"], self.engine.ui["card_label"]
+        divider_color = self.engine.ui["divider"]
 
         # Mode header ("Draw"/"Walking"/"Driving"/"Total") is Regular —
         # LINE Seed JP's regular weight reads fine at this size, unlike
@@ -373,14 +378,14 @@ class _CardMixin:
         # for. Kept bold for the per-column time caption below it
         # (font_label_time) and the big distance value, so those two
         # still stand out from the plain mode name above them.
-        font_label = self._load_font(
-            self.FONT_CANDIDATES_REGULAR, tuning.SUMMARY_CARD_LABEL_FONT_SIZE * scale
+        font_label = self.engine._load_font(
+            self.engine.FONT_CANDIDATES_REGULAR, tuning.SUMMARY_CARD_LABEL_FONT_SIZE * scale
         )
-        font_label_time = self._load_font(
-            self.FONT_CANDIDATES_BOLD, tuning.SUMMARY_CARD_LABEL_FONT_SIZE * scale
+        font_label_time = self.engine._load_font(
+            self.engine.FONT_CANDIDATES_BOLD, tuning.SUMMARY_CARD_LABEL_FONT_SIZE * scale
         )
-        font_value_2 = self._load_font(
-            self.FONT_CANDIDATES_BOLD, tuning.SUMMARY_CARD_VALUE_FONT_SIZE * scale
+        font_value_2 = self.engine._load_font(
+            self.engine.FONT_CANDIDATES_BOLD, tuning.SUMMARY_CARD_VALUE_FONT_SIZE * scale
         )
 
         icon_size = 26 * scale
@@ -412,8 +417,8 @@ class _CardMixin:
             [0, 0, card_w_px - 1, card_h_px - 1],
             radius=card_radius_px,
             fill=bg_color,
-            outline=border_rgba if self.card_border_thickness else None,
-            width=self.card_border_thickness * scale,
+            outline=border_rgba if self.engine.card_border_thickness else None,
+            width=self.engine.card_border_thickness * scale,
         )
         # label_gap was 6*scale — the icon and the mode label ("Draw",
         # "Walking", ...) sat almost touching with no visible breathing
@@ -465,7 +470,7 @@ class _CardMixin:
         # BGR, like every other color in job_config.json's settings —
         # reversed here since the canvas is RGBA->BGR swapped as a
         # whole at the end (see _mode_accent's own comment).
-        border_rgba = tuple(reversed(self.card_border_color)) + (255,)
+        border_rgba = tuple(reversed(self.engine.card_border_color)) + (255,)
 
         # A single mode gets a light, fully-rounded "pill" card — icon on
         # the left of each stat, its label/value stacked to the right —
@@ -503,19 +508,19 @@ class _CardMixin:
             blocks: List[List[Tuple]] = []
             for mode, dist in sorted(mode_breakdown.items(), key=lambda kv: -kv[1]):
                 accent = self._mode_accent(mode)
-                mode_icon = (lambda d, cx, cy, sz, col, m=mode: self._draw_mode_icon(d, m, cx, cy, sz, col))
+                mode_icon = (lambda d, cx, cy, sz, col, m=mode: self.engine.icons._draw_mode_icon(d, m, cx, cy, sz, col))
                 blocks.append([
                     (mode_icon, _fmt_distance(dist), accent),
                     (self._draw_clock_icon, self._fmt_duration(mode_duration.get(mode, 0.0)), accent),
                 ])
             blocks.append([
-                (self._draw_ruler_icon, _fmt_distance(distance_km), self.ui["card_text"]),
-                (self._draw_clock_icon, self._fmt_duration(duration_seconds), self.ui["card_text"]),
+                (self.engine.icons._draw_ruler_icon, _fmt_distance(distance_km), self.engine.ui["card_text"]),
+                (self._draw_clock_icon, self._fmt_duration(duration_seconds), self.engine.ui["card_text"]),
             ])
             return blocks, 22 * scale
         blocks = [[
-            (self._draw_walking_icon, _fmt_distance(distance_km), self.ui["card_text"]),
-            (self._draw_clock_icon, self._fmt_duration(duration_seconds), self.ui["card_text"]),
+            (self.engine.icons._draw_walking_icon, _fmt_distance(distance_km), self.engine.ui["card_text"]),
+            (self._draw_clock_icon, self._fmt_duration(duration_seconds), self.engine.ui["card_text"]),
         ]]
         return blocks, row_gap
 
@@ -553,18 +558,18 @@ class _CardMixin:
         pill uses. More than one mode gets a "route mode" block per mode
         (distance row, then duration row, each colored in that mode's own
         route-line accent — see _mode_accent) plus a Total block in
-        self.ui["card_text"], the same color language create_summary_card's
+        self.engine.ui["card_text"], the same color language create_summary_card's
         multi-column layout already uses, just as rows instead of columns."""
         scale = 2
 
-        font_value = self._load_font(
-            self.FONT_CANDIDATES_BOLD, tuning.SUMMARY_CARD_VALUE_FONT_SIZE * scale
+        font_value = self.engine._load_font(
+            self.engine.FONT_CANDIDATES_BOLD, tuning.SUMMARY_CARD_VALUE_FONT_SIZE * scale
         )
         icon_size = 34 * scale
         icon_text_gap = 16 * scale
         row_gap = 14 * scale
         margin_x, margin_y = 26 * scale, 20 * scale
-        border_rgba = tuple(reversed(self.card_border_color)) + (255,)
+        border_rgba = tuple(reversed(self.engine.card_border_color)) + (255,)
 
         # blocks: a list of rows, each (icon_fn, text, color); the
         # (slightly larger) gap between blocks can be told apart from the
@@ -590,8 +595,8 @@ class _CardMixin:
         card_h_px = int(content_h + margin_y * 2)
         card_radius_px = 20 * scale
         canvas, draw = self._rounded_card(
-            card_w_px, card_h_px, card_radius_px, self.ui["card_bg"],
-            border_rgba if self.card_border_thickness else None, self.card_border_thickness * scale,
+            card_w_px, card_h_px, card_radius_px, self.engine.ui["card_bg"],
+            border_rgba if self.engine.card_border_thickness else None, self.engine.card_border_thickness * scale,
         )
 
         self._draw_stacked_rows(
@@ -613,8 +618,8 @@ class _CardMixin:
         `remaining`: the Total column is what is LEFT of the trip (a leg's card), labelled remaining_label."""
         mode_duration = mode_duration or {}
         multi_mode = bool(mode_breakdown) and len(mode_breakdown) > 1
-        total_label = self.summary_card_labels.get(
-            "remaining_label" if remaining else "total_label") or self.summary_card_labels["total_label"]
+        total_label = self.engine.summary_card_labels.get(
+            "remaining_label" if remaining else "total_label") or self.engine.summary_card_labels["total_label"]
         if multi_mode:
             columns = [
                 (self._mode_name_ja(mode), mode, dist, mode_duration.get(mode, 0.0), self._mode_accent(mode))
@@ -622,7 +627,7 @@ class _CardMixin:
             ]
             columns.append((
                 total_label, "total", total_dist, total_dur,
-                self.ui["card_text"],
+                self.engine.ui["card_text"],
             ))
         elif mode_breakdown and len(mode_breakdown) == 1:
             # The total is shown even when it repeats the one mode (user's choice).
@@ -634,17 +639,17 @@ class _CardMixin:
                 ),
                 (
                     total_label, "total", total_dist, total_dur,
-                    self.ui["card_text"],
+                    self.engine.ui["card_text"],
                 ),
             ]
         else:
             columns = [(
-                self.summary_card_labels["distance_label"], "walking", distance_km, duration_seconds,
-                self.ui["card_text"],
+                self.engine.summary_card_labels["distance_label"], "walking", distance_km, duration_seconds,
+                self.engine.ui["card_text"],
             )]
 
         if banner_theme:
-            bright = self.ui["pill_text"]
+            bright = self.engine.ui["pill_text"]
             columns = [(lab, mode, d, t, bright) for lab, mode, d, t, _ in columns]
         return columns
 
@@ -667,8 +672,8 @@ class _CardMixin:
             )
 
         icon_fn = (
-            self._draw_total_icon if mode == "total"
-            else (lambda d, cx, cy, sz, col, m=mode: self._draw_mode_icon(d, m, cx, cy, sz, col))
+            self.engine.icons._draw_total_icon if mode == "total"
+            else (lambda d, cx, cy, sz, col, m=mode: self.engine.icons._draw_mode_icon(d, m, cx, cy, sz, col))
         )
         icon_cx = col_x0 + icon_col_w / 2  # both icons share this x - vertical alignment
         # Mode icon, centered on the label/value pair's own height.
@@ -715,7 +720,7 @@ class _CardMixin:
         VALUE_FONT_SIZE size the label/value; time reuses the label size).
         A single mode (or no breakdown at all) is one column, no dividers,
         in plain text color; more than one mode gets one column per mode
-        plus a Total column, colored via _mode_accent / self.ui["card_text"]
+        plus a Total column, colored via _mode_accent / self.engine.ui["card_text"]
         — same reasoning create_summary_card's own single-vs-multi split
         uses. `total_km`/`total_seconds` override the Total column (a leg's
         card shows the whole trip still ahead there).
@@ -747,7 +752,7 @@ class _CardMixin:
         icon_col_gap = 14 * scale
         col_pad_x = 26 * scale
         margin_y = 22 * scale
-        border_rgba = tuple(reversed(self.card_border_color)) + (255,)
+        border_rgba = tuple(reversed(self.engine.card_border_color)) + (255,)
 
         rows, fixed_text_w = self._column_rows(columns, font_label, font_value, font_time)
         col_w = icon_col_w + icon_col_gap + max(fixed_text_w, *(r[5] for r in rows)) + col_pad_x * 2
@@ -764,7 +769,7 @@ class _CardMixin:
 
         canvas = self._add_card_shadow(
             canvas, card_radius_px,
-            self.ui["pill_bg"][:3] if banner_theme else border_rgba[:3], scale,
+            self.engine.ui["pill_bg"][:3] if banner_theme else border_rgba[:3], scale,
         )
         w, h = round(canvas.size[0] * out_scale / scale), round(canvas.size[1] * out_scale / scale)
         canvas = canvas.resize((w, h), Image.Resampling.LANCZOS)
@@ -788,8 +793,8 @@ class _CardMixin:
         scale = 2
         total_dist = distance_km if total_km is None else total_km
         total_dur = duration_seconds if total_seconds is None else total_seconds
-        font = self._load_font(
-            self.FONT_CANDIDATES_BOLD, tuning.SUMMARY_CARD_LABEL_FONT_SIZE * scale
+        font = self.engine._load_font(
+            self.engine.FONT_CANDIDATES_BOLD, tuning.SUMMARY_CARD_LABEL_FONT_SIZE * scale
         )
         mode_duration = mode_duration or {}
         columns = [
@@ -825,14 +830,14 @@ class _CardMixin:
 
     def _columns_fonts(self, scale: int) -> tuple:
         """(label Regular, value ExtraBold, time Bold) fonts of the columns card."""
-        font_label = self._load_font(
-            self.FONT_CANDIDATES_REGULAR, tuning.SUMMARY_CARD_LABEL_FONT_SIZE * scale
+        font_label = self.engine._load_font(
+            self.engine.FONT_CANDIDATES_REGULAR, tuning.SUMMARY_CARD_LABEL_FONT_SIZE * scale
         )
-        font_value = self._load_font(
-            self.FONT_CANDIDATES_EXTRABOLD, tuning.SUMMARY_CARD_VALUE_FONT_SIZE * scale
+        font_value = self.engine._load_font(
+            self.engine.FONT_CANDIDATES_EXTRABOLD, tuning.SUMMARY_CARD_VALUE_FONT_SIZE * scale
         )
-        font_time = self._load_font(
-            self.FONT_CANDIDATES_BOLD, tuning.SUMMARY_CARD_LABEL_FONT_SIZE * scale
+        font_time = self.engine._load_font(
+            self.engine.FONT_CANDIDATES_BOLD, tuning.SUMMARY_CARD_LABEL_FONT_SIZE * scale
         )
         return font_label, font_value, font_time
 
@@ -841,13 +846,13 @@ class _CardMixin:
         card_w_px, card_h_px, card_radius_px, col_w, scale = size
         canvas, draw = self._rounded_card(
             card_w_px, card_h_px, card_radius_px,
-            self.ui["pill_bg"] if banner_theme else self.ui["card_bg"],
-            None if banner_theme else (border_rgba if self.card_border_thickness else None),
-            0 if banner_theme else self.card_border_thickness * scale,
+            self.engine.ui["pill_bg"] if banner_theme else self.engine.ui["card_bg"],
+            None if banner_theme else (border_rgba if self.engine.card_border_thickness else None),
+            0 if banner_theme else self.engine.card_border_thickness * scale,
         )
 
         divider_color = (
-            (*self.ui["pill_text"][:3], 90) if banner_theme else self.ui["divider"]
+            (*self.engine.ui["pill_text"][:3], 90) if banner_theme else self.engine.ui["divider"]
         )
         for i, row in enumerate(rows):
             self._draw_stat_column(draw, i, row, col_w, card_h_px, scale, fonts, metrics, divider_color)
@@ -879,18 +884,18 @@ class _CardMixin:
         ascent = sum(font.getmetrics())
         # The disc and the chips share the card's own ground/ink pair, so the icon reads
         # against the disc whichever theme is on.
-        ink = tuple(self.ui["card_text"][:3])
-        disc_fill = tuple(self.ui["card_bg"][:3]) + (205,)
-        chip_fill = tuple(self.ui["card_bg"][:3]) + (238,)
+        ink = tuple(self.engine.ui["card_text"][:3])
+        disc_fill = tuple(self.engine.ui["card_bg"][:3]) + (205,)
+        chip_fill = tuple(self.engine.ui["card_bg"][:3]) + (238,)
 
         x = 0
         for mode, chips, col_w in rows:
             cx = x + col_w / 2
             draw.ellipse([cx - disc_d / 2, 0, cx + disc_d / 2, disc_d], fill=disc_fill)
             if mode == "total":
-                self._draw_total_icon(draw, cx, disc_d / 2, disc_d * 0.5, ink + (235,))
+                self.engine.icons._draw_total_icon(draw, cx, disc_d / 2, disc_d * 0.5, ink + (235,))
             else:
-                self._draw_mode_icon(draw, mode, cx, disc_d / 2, disc_d * 0.5, ink + (235,))
+                self.engine.icons._draw_mode_icon(draw, mode, cx, disc_d / 2, disc_d * 0.5, ink + (235,))
             y = disc_d + disc_gap
             for text in chips:
                 tw = probe.textlength(text, font=font)
@@ -939,21 +944,21 @@ class _CardMixin:
         # Light "white glass" flyout — same family as create_summary_card's
         # own light palette (this project's actual card theme) rather than
         # the dark mica look this template first shipped with.
-        bg_color = self.ui["card_bg"]
-        border_rgba = tuple(reversed(self.card_border_color)) + (255,)
+        bg_color = self.engine.ui["card_bg"]
+        border_rgba = tuple(reversed(self.engine.card_border_color)) + (255,)
 
         scale = 2
-        font_header = self._load_font(self.FONT_CANDIDATES_BOLD, 22 * scale)
+        font_header = self.engine._load_font(self.engine.FONT_CANDIDATES_BOLD, 22 * scale)
         # Bold, not regular — same reasoning as create_summary_card's own
         # font_label (see its comment): a mode label drawn in its own
         # accent color (rather than plain text-color gray) needs the extra
         # weight to stay legible against the card's light background,
         # especially for a pale accent like the walking mode's yellow.
-        font_label = self._load_font(
-            self.FONT_CANDIDATES_BOLD, tuning.SUMMARY_CARD_LABEL_FONT_SIZE * scale
+        font_label = self.engine._load_font(
+            self.engine.FONT_CANDIDATES_BOLD, tuning.SUMMARY_CARD_LABEL_FONT_SIZE * scale
         )
-        font_value = self._load_font(
-            self.FONT_CANDIDATES_BOLD, int(tuning.SUMMARY_CARD_LABEL_FONT_SIZE * 1.15) * scale
+        font_value = self.engine._load_font(
+            self.engine.FONT_CANDIDATES_BOLD, int(tuning.SUMMARY_CARD_LABEL_FONT_SIZE * 1.15) * scale
         )
 
         pad_x = 20 * scale
@@ -979,7 +984,7 @@ class _CardMixin:
         card_h_px = int(header_h + row_h * len(rows) + 14 * scale)
         canvas, draw = self._rounded_card(
             card_w_px, card_h_px, radius, bg_color,
-            border_rgba if self.card_border_thickness else None, max(1, self.card_border_thickness) * scale,
+            border_rgba if self.engine.card_border_thickness else None, max(1, self.engine.card_border_thickness) * scale,
         )
         self._draw_taskbar_header(draw, title_text, font_header, pad_x, header_h, badge_r, text_gap, card_w_px, scale)
         self._draw_taskbar_rows(
@@ -1014,7 +1019,7 @@ class _CardMixin:
     def _taskbar_title(self, title: Optional[str], max_title_w_px: float, font_header) -> Tuple[str, float]:
         """(the header text, its width), cut with an ellipsis past `max_title_w_px`."""
         probe_draw = ImageDraw.Draw(Image.new("RGBA", (1, 1)))
-        title_text = title if title is not None else self.summary_card_labels["taskbar_card_title"]
+        title_text = title if title is not None else self.engine.summary_card_labels["taskbar_card_title"]
         title_w = probe_draw.textlength(title_text, font=font_header)
         if title_w > max_title_w_px:
             while title_text and probe_draw.textlength(title_text + "…", font=font_header) > max_title_w_px:
@@ -1030,38 +1035,38 @@ class _CardMixin:
         """Header: small route badge + title, like a notification's own app-icon-and-name row."""
         # BGR, like every other color in job_config.json's settings — reversed here since the canvas is
         # RGBA->BGR swapped as a whole at the end (same convention create_summary_card uses).
-        accent = tuple(reversed(self.line_color)) + (255,)
+        accent = tuple(reversed(self.engine.line_color)) + (255,)
         badge_cx, badge_cy = pad_x + badge_r, header_h / 2
         draw.ellipse(
             [badge_cx - badge_r, badge_cy - badge_r, badge_cx + badge_r, badge_cy + badge_r],
             fill=accent,
         )
-        self._draw_ruler_icon(draw, badge_cx, badge_cy, int(badge_r * 1.1), (255, 255, 255, 255))
+        self.engine.icons._draw_ruler_icon(draw, badge_cx, badge_cy, int(badge_r * 1.1), (255, 255, 255, 255))
         title_x = badge_cx + badge_r + text_gap
         header_ascent, _ = font_header.getmetrics()
         draw.text(
             (title_x, header_h / 2 - header_ascent / 2),
-            title_text, font=font_header, fill=self.ui["card_text"],
+            title_text, font=font_header, fill=self.engine.ui["card_text"],
         )
         draw.line(
             [(pad_x, header_h), (card_w_px - pad_x, header_h)],
-            fill=self.ui["divider"], width=max(1, scale),
+            fill=self.engine.ui["divider"], width=max(1, scale),
         )
 
     def _draw_taskbar_rows(self, draw, row_texts: list, fonts: tuple, sizes: tuple, card_w_px: float, scale: int) -> None:
         """One label + value row per mode, each in its accent color, with dividers between them."""
         font_label, font_value = fonts
         pad_x, header_h, row_h, icon_size, text_gap = sizes
-        divider_color = self.ui["divider"]
+        divider_color = self.engine.ui["divider"]
         y = header_h
         for i, (label, value_str, col_accent, mode) in enumerate(row_texts):
             row_top = y
             row_cy = row_top + row_h / 2
             icon_cx = pad_x + icon_size / 2
             if mode == "total":
-                self._draw_total_icon(draw, icon_cx, row_cy, icon_size, col_accent)
+                self.engine.icons._draw_total_icon(draw, icon_cx, row_cy, icon_size, col_accent)
             else:
-                self._draw_mode_icon(draw, mode, icon_cx, row_cy, icon_size, col_accent)
+                self.engine.icons._draw_mode_icon(draw, mode, icon_cx, row_cy, icon_size, col_accent)
 
             text_x = pad_x + icon_size + text_gap
             label_ascent, _ = font_label.getmetrics()
@@ -1096,13 +1101,13 @@ class _CardMixin:
         minimal two-row create_summary_card_stacked (icon + number, no
         labels), or create_summary_card_columns (columns again, colored per
         mode, but a tall icon spanning the label+value inside each one —
-        the user's own sketch), based on self.summary_card_style, which
+        the user's own sketch), based on self.engine.summary_card_style, which
         GraphicsEngine sets from job_config.json's settings.summary_card_style
         (default "glass" — see tuning.DEFAULT_SUMMARY_CARD_STYLE). Call
         sites should use this instead of calling any create_summary_card*
         method directly, so a project can opt into a different template
         without every call site needing its own if/else."""
-        style = getattr(self, "summary_card_style", tuning.DEFAULT_SUMMARY_CARD_STYLE)
+        style = getattr(self.engine, "summary_card_style", tuning.DEFAULT_SUMMARY_CARD_STYLE)
         out_scale = kwargs.pop("out_scale", 1.0)
         banner_theme = kwargs.pop("banner_theme", False)
         if style == "circles":

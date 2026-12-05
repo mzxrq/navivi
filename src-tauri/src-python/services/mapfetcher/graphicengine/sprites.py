@@ -28,7 +28,12 @@ _FERRY_SHAPES: Final = (
 _FERRY_WINDOW_X: Final = (0.365, 0.4525, 0.54, 0.6275)  # the four square windows, along the deckhouse
 
 
-class _SpriteMixin:
+class Sprites:
+    """Sprite blitting and the cached walker / vehicle sprites."""
+
+    def __init__(self, engine) -> None:
+        self.engine = engine
+
     def prebake_landmark_sprite(
         self, label: str, side: str = "right"
     ) -> Tuple[np.ndarray, Tuple[int, int]]:
@@ -38,10 +43,10 @@ class _SpriteMixin:
         rounded, soft-shadowed card (matching the popup cards' look)
         instead of a plain hard-edged rectangle. Supports side="right" (chip
         to the right of the pin anchor) or side="left" (chip to the left)."""
-        font_size = max(13, int(self.font_size * tuning.WAYPOINT_LABEL_FONT_SCALE))
+        font_size = max(13, int(self.engine.font_size * tuning.WAYPOINT_LABEL_FONT_SCALE))
         # Bold, not regular — at this small a size on a busy map tile,
         # Noto Sans's regular weight reads as too thin/hard to make out.
-        font = self._load_font(self.FONT_CANDIDATES_BOLD, font_size)
+        font = self.engine._load_font(self.engine.FONT_CANDIDATES_BOLD, font_size)
         label = drawable(label)
         measure_draw = ImageDraw.Draw(Image.new("RGBA", (1, 1)))
         bbox = measure_draw.textbbox((0, 0), label, font=font)
@@ -49,9 +54,9 @@ class _SpriteMixin:
         pad_x, pad_y = 10, 6
         chip_w = tw + pad_x * 2
         chip_h = th + pad_y * 2
-        pin_gap = int(self.marker_radius + _LABEL_CHIP_GAP)
+        pin_gap = int(self.engine.marker_radius + _LABEL_CHIP_GAP)
         sprite_w = int(pin_gap + chip_w + pin_gap)
-        sprite_h = int(max(2 * (self.marker_radius + 3), chip_h) + 8)
+        sprite_h = int(max(2 * (self.engine.marker_radius + 3), chip_h) + 8)
 
         cy = sprite_h // 2
         by1 = cy - (th // 2) - pad_y
@@ -142,9 +147,9 @@ class _SpriteMixin:
         if key in cache:
             return cache[key]
 
-        size = max(24, int(self.marker_radius * 2.4))
+        size = max(24, int(self.engine.marker_radius * 2.4))
         canvas = np.zeros((size, size, 4), dtype=np.uint8)
-        color = (*self.marker_color, 255)
+        color = (*self.engine.marker_color, 255)
         white = (255, 255, 255, 255)
         cx, cy = size // 2, size - 2
         head_r = max(3, size // 8)
@@ -208,9 +213,9 @@ class _SpriteMixin:
         if mode in cache:
             return cache[mode]
 
-        size = max(28, int(self.marker_radius * 3.2))
+        size = max(28, int(self.engine.marker_radius * 3.2))
         canvas = np.zeros((size, size, 4), dtype=np.uint8)
-        color = (*self.MODE_COLORS.get(mode, self.marker_color), 255)
+        color = (*self.engine.MODE_COLORS.get(mode, self.engine.marker_color), 255)
         white = (255, 255, 255, 255)
         cx, cy = size // 2, size // 2
         body = self._vehicle_body(mode, size, cx, cy)
@@ -256,7 +261,7 @@ class _SpriteMixin:
 
         A themed overview sets `ferry_art` (BGRA), shown instead at the same width."""
         cache = self._mode_icon_cache()
-        size = max(28, int(self.marker_radius * 4.6))
+        size = max(28, int(self.engine.marker_radius * 4.6))
         art = getattr(self, "ferry_art", None)
         if art is not None:
             if "ferry_art" not in cache:
@@ -267,7 +272,7 @@ class _SpriteMixin:
             return cache["ferry_flat"]
 
         canvas = np.zeros((size, size, 4), dtype=np.uint8)
-        color = (*self.MODE_COLORS.get("ferry", self.marker_color), 255)
+        color = (*self.engine.MODE_COLORS.get("ferry", self.engine.marker_color), 255)
         white = (255, 255, 255, 255)
         cx, cy = size / 2, size / 2
 
@@ -372,10 +377,10 @@ class _SpriteMixin:
             return
 
         # [NOTE] [Animation] Any mode not walking/airplane/ferry/car/driving falls back to a plain colored dot with a heading arrow instead of a dedicated sprite.
-        color = self.MODE_COLORS.get(mode, self.marker_color)
-        radius = int(self.marker_radius)
+        color = self.engine.MODE_COLORS.get(mode, self.engine.marker_color)
+        radius = int(self.engine.marker_radius)
 
-        if self.line_border_thickness:
+        if self.engine.line_border_thickness:
             cv2.circle(frame, (cx, cy), radius + 6, (255, 255, 255), -1, cv2.LINE_AA)
             cv2.circle(frame, (cx, cy), radius + 6, (200, 200, 200), 1, cv2.LINE_AA)
         cv2.circle(frame, (cx, cy), radius, color, -1, cv2.LINE_AA)

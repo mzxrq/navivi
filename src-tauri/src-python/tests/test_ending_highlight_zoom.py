@@ -27,7 +27,7 @@ def test_static_highlight_zooms_toward_the_stop_on_the_highlight_image(monkeypat
     centres = []
     r._ken_burns_hold = lambda video, frame, fps, sec, cx, cy, **k: centres.append((cx, cy)) or frame
     r.transition_cfg = {"scale_seconds": 0.1, "min_hold_seconds": 0.1, "fade_out_seconds": 0.1}
-    r.graphics.generate_fullscreen_popup_transition.return_value = []
+    r.graphics.fullscreen.generate_fullscreen_popup_transition.return_value = []
     stop = {"index": 3, "x": 10, "y": 80, "data": {}}  # where the stop sits on the overview map
     r._render_ending_highlight(MagicMock(frames_written=0), 160, 90, 10, stop)
     assert centres[0] == (10, 80)  # the lead-in still pushes in on the overview

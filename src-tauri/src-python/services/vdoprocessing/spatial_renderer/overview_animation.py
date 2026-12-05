@@ -204,13 +204,13 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
         still-ahead pins."""
         base = current_bg.copy()
         if self.hide_route_on_popup:
-            self.graphics.draw_path(
+            self.graphics.draw.draw_path(
                 base,
                 path_history[: last_leg_boundary + 1],
                 mode_history[: last_leg_boundary + 1],
             )
         else:
-            self.graphics.draw_path(base, path_history, mode_history)
+            self.graphics.draw.draw_path(base, path_history, mode_history)
         for wp in active_popups:
             if wp["data"].get("arrived"):
                 self.pins.draw(base, wp, total_points)
@@ -270,7 +270,7 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
             frame = self.graphics.cards.render_popup_box(frame, hud, alpha=alpha, line_only=True)
         scale, x0, y0 = view
         history = ((np.asarray(s.path_history, dtype=float) - (x0, y0)) * scale).round().astype(int)
-        self.graphics.draw_path(frame, [(int(x), int(y)) for x, y in history], s.mode_history)
+        self.graphics.draw.draw_path(frame, [(int(x), int(y)) for x, y in history], s.mode_history)
         for wp in s.active_popups:
             if wp["data"].get("arrived") or wp["index"] == 0 or known(CardState.from_popup(wp).standing):
                 self.pins.draw(frame, moved_to(wp, view), s.n_points,
@@ -281,7 +281,7 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
             self.graphics.cards._slide_frames.update(drawn_before)
         beat = s.last_beat
         cx, cy = int(round((beat.cx - x0) * scale)), int(round((beat.cy - y0) * scale))
-        self.graphics.draw_transport_icon(frame, cx, cy, beat.index, s.smoothed_angle, mode=beat.mode)
+        self.graphics.sprites.draw_transport_icon(frame, cx, cy, beat.index, s.smoothed_angle, mode=beat.mode)
         return frame
 
     def _walk_zoom_spot(
@@ -723,7 +723,7 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
         s.path_history.append((int(path_point[0]), int(path_point[1])))
         mode = self._track_mode(s, current_frame)
         if not s.is_video:
-            self.graphics.draw_path(frame, s.path_history, s.mode_history)
+            self.graphics.draw.draw_path(frame, s.path_history, s.mode_history)
 
         # [NOTE] [Animation] Detected BEFORE the pin/popup drawing so a waypoint's pin and card
         # appear on the very frame it's reached; detecting after left them invisible until the
@@ -807,7 +807,7 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
         )
 
     def _walk_draw_icon(self, s: _WalkState, frame: np.ndarray, beat: _Beat) -> None:
-        self.graphics.draw_transport_icon(
+        self.graphics.sprites.draw_transport_icon(
             frame, beat.cx, beat.cy, beat.index, s.smoothed_angle, mode=beat.mode
         )
 
@@ -902,7 +902,7 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
         if s.is_video or not self.hide_route_on_popup:
             return None
         frame_no_route = s.current_bg.copy()
-        self.graphics.draw_path(
+        self.graphics.draw.draw_path(
             frame_no_route,
             s.path_history[: s.last_leg_boundary + 1],
             s.mode_history[: s.last_leg_boundary + 1],

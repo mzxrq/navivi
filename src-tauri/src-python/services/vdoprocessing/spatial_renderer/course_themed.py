@@ -139,7 +139,7 @@ class ThemedPanels:
         self.cards = _render(wanted, w, h, unit)
         if any(s.mode == "ferry" for s in self.segments):  # the trace and the strip carry the themed ferry
             art = render.render_cards([cards.ferry_card(theme)], 1.0)[0]
-            graphics.ferry_art = np.array(art.crop(art.getbbox()))[:, :, [2, 1, 0, 3]]
+            graphics.sprites.ferry_art = np.array(art.crop(art.getbbox()))[:, :, [2, 1, 0, 3]]
 
         strip, gap = self.cards.get("strip"), _BANNER_GAP_PX * unit
         if strip is not None and reach is not None and _overlaps(strip.box, reach, gap):
@@ -274,9 +274,9 @@ class ThemedPanels:
         elif band.size:
             colour = np.array([int(self.theme["accent"][j:j + 2], 16) for j in (5, 3, 1)], dtype=np.float32)
             band[:] = np.clip(band * 0.55 + colour * 0.45, 0, 255).astype(np.uint8)
-        icon = None if arrived else self.graphics.transport_icon_sprite(i, 0.0, mode, max(4, int(round(30 * k))))
+        icon = None if arrived else self.graphics.sprites.transport_icon_sprite(i, 0.0, mode, max(4, int(round(30 * k))))
         if icon is not None:
-            self.graphics.blit_sprite(frame, icon, (icon.shape[1] // 2, icon.shape[0]), end, y + half)
+            self.graphics.sprites.blit_sprite(frame, icon, (icon.shape[1] // 2, icon.shape[0]), end, y + half)
 
 
 def themed_panels(

@@ -143,15 +143,15 @@ def _card_engine(tmp_path, language):
 class TestCards:
     def test_duration_wording(self, tmp_path):
         eng = _card_engine(tmp_path, "en")
-        assert eng._format_duration_ja(30) == "30 sec"
-        assert eng._format_duration_ja(25 * 60) == "25 min"
-        assert eng._format_duration_ja(95 * 60) == "1h 35m"
-        assert eng._mode_name_ja("ferry") == "Ferry"
-        assert eng._mode_duration_label("airplane") == "Flight time"
+        assert eng.summary._format_duration_ja(30) == "30 sec"
+        assert eng.summary._format_duration_ja(25 * 60) == "25 min"
+        assert eng.summary._format_duration_ja(95 * 60) == "1h 35m"
+        assert eng.summary._mode_name_ja("ferry") == "Ferry"
+        assert eng.summary._mode_duration_label("airplane") == "Flight time"
         ja = _card_engine(tmp_path, "ja")
-        assert ja._format_duration_ja(95 * 60) == "1時間35分"
-        assert ja._format_duration_ja(30) == "30秒"
-        assert ja._mode_name_ja("walking") == "歩く"
+        assert ja.summary._format_duration_ja(95 * 60) == "1時間35分"
+        assert ja.summary._format_duration_ja(30) == "30秒"
+        assert ja.summary._mode_name_ja("walking") == "歩く"
 
     def test_project_override_still_wins(self, tmp_path):
         _config(tmp_path, settings={"video_text_language": "en"})
@@ -170,7 +170,7 @@ class TestCards:
         for lang in ("en", "ja"):
             eng = _card_engine(tmp_path, lang)
             eng.summary_card_style = style
-            frames[lang] = eng.render_summary_card(**kwargs)
+            frames[lang] = eng.summary.render_summary_card(**kwargs)
         en = frames["en"]
         assert en.ndim == 3 and en.shape[0] > 40 and en.shape[1] > 100
         assert en.shape != frames["ja"].shape or not np.array_equal(en, frames["ja"])

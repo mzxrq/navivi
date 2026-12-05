@@ -140,7 +140,7 @@ class HudPainter:
         icon_d = int(38 * s)
         ix = body[0] + int(22 * s)
         iy = body[1] + int(18 * s) + int(body_font.size * 1.45 - icon_d) // 2 + int(4 * s)
-        # The pin will be drawn via self.engine.draw_marker on the BGR frame afterwards
+        # The pin will be drawn via self.engine.draw.draw_marker on the BGR frame afterwards
         cx, cy = ix + icon_d / 2, iy + icon_d / 2
         tx = ix + icon_d + int(14 * s)
         ty = body[1] + int(18 * s) + int(4 * s)
@@ -172,7 +172,7 @@ class HudPainter:
         marks = []
         for bg in (0, 255):
             plate = np.full((y1 - y0, x1 - x0, 3), bg, np.uint8)
-            self.engine.draw_marker(plate, int(cx) - x0, int(cy + icon_d / 2 - 2 * s) - y0,
+            self.engine.draw.draw_marker(plate, int(cx) - x0, int(cy + icon_d / 2 - 2 * s) - y0,
                              number="×" if kind == "closed" else "+",  # the stop-by pins' "+N", for all of them
                              color=tuning.CLOSED_PIN_COLOR if kind == "closed" else marker_color,
                              is_circle=False, scale=s * 0.7)
@@ -229,9 +229,9 @@ class HudPainter:
         # The traveler rides the head of the fill, shrunk to the rail: the same walker,
         # ferry or vehicle as on the map, so the two read as one journey.
         if mode and end > x0:
-            icon = self.engine.transport_icon_sprite(frame_count, 0.0, mode, int(rail_h * 0.62))
+            icon = self.engine.sprites.transport_icon_sprite(frame_count, 0.0, mode, int(rail_h * 0.62))
             if icon is not None:
-                self.engine.blit_sprite(out, icon, (icon.shape[1] // 2, icon.shape[0]), end, y + 1)
+                self.engine.sprites.blit_sprite(out, icon, (icon.shape[1] // 2, icon.shape[0]), end, y + 1)
 
         sprite = self._progress_rail_sprite(w, h, tuple(marks), margin, left)
         roi = out[top:top + sprite.shape[0], 0:w].astype(np.float32)
@@ -425,7 +425,7 @@ class HudPainter:
                 continue
             distance = f"{km * 1000:.0f} m" if km < 1 else f"{km:.1f} km"
             # nothing left is "0 min": _format_duration_ja never says less than 1 second
-            duration = (self.engine._format_duration_ja(seconds) if seconds > 0
+            duration = (self.engine.summary._format_duration_ja(seconds) if seconds > 0
                         else labels["duration_minutes"].format(m=0))
             rows.append((labels[key].format(distance=distance, duration=duration), tuning.MIN_TEXT_PX, False))
         return left, self._hud_panel(tuple(rows))

@@ -1,11 +1,12 @@
-from services.mapfetcher.graphicengine.drawing import _DrawingMixin
+from types import SimpleNamespace
+
+from services.mapfetcher.graphicengine.drawing import RouteDrawer
 from services.vdoprocessing.spatial_renderer.overview_pacing import build_mode_breakpoints, mode_at_fraction
 from services.vdoprocessing.videopipeline.helpers import _build_point_colors, leg_line_color_rgb
 
 
-class _Engine(_DrawingMixin):
-    MODE_COLORS = {"walking": (1, 1, 1), "ferry": (2, 2, 2)}
-    line_color = (9, 9, 9)
+def _Engine():
+    return RouteDrawer(SimpleNamespace(MODE_COLORS={"walking": (1, 1, 1), "ferry": (2, 2, 2)}, line_color=(9, 9, 9)))
 
 
 def test_leg_line_color_reads_rgb_and_ignores_junk():

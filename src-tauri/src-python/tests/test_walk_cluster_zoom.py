@@ -137,8 +137,8 @@ def _zoomed_draws(ease):
     renderer = SpatialRenderer.__new__(SpatialRenderer)
     renderer.config = {"overview_style": "walk"}
     renderer.graphics = SimpleNamespace(
-        marker_radius=20, draw_path=lambda *a, **k: None,
-        draw_transport_icon=lambda *a, **k: None,
+        marker_radius=20, draw=SimpleNamespace(draw_path=lambda *a, **k: None),
+        sprites=SimpleNamespace(draw_transport_icon=lambda *a, **k: None),
         cards=SimpleNamespace(
             render_popup_box=card,
             beside_card_footprint=lambda scale=1.0, **k: (int(210 * scale), int(170 * scale))))
