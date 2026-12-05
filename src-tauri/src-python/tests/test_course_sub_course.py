@@ -51,7 +51,7 @@ def test_the_sub_course_takes_the_place_of_course_frames(sub_at):
         write = staticmethod(written.append)
 
     video = _Video()
-    renderer = SimpleNamespace()
+    renderer = SimpleNamespace(walk=SimpleNamespace())
     course = CourseOverview(renderer)
     course._course_zooms = []
     course._course_plate_state = lambda *a, **k: ()
@@ -59,7 +59,7 @@ def test_the_sub_course_takes_the_place_of_course_frames(sub_at):
     course._course_ripples = lambda *a: []
     renderer._initial_heading = lambda path: 0.0
     course._course_frame = lambda *a, **k: "course"
-    renderer._render_sub_course_part = lambda v, fps, bg, frame: [v.write("sub") for _ in range(45)]
+    renderer.walk._render_sub_course_part = lambda v, fps, bg, frame: [v.write("sub") for _ in range(45)]
     timing = SimpleNamespace(end_at=6.0, sub_at=sub_at, extras_at=None, trace_end=1.0)
     scene = SimpleNamespace(fps=FPS)
     course._course_play(video, scene, np.zeros((4, 4, 3), np.uint8), SimpleNamespace(path=None), timing,

@@ -576,7 +576,7 @@ class RouteAnimator:
         return render
 
     def _render_residential_pydeck(self, res_sequence: List[Dict], fps: int) -> List[str]:
-        """GeoJsonLayer-driven alternative to SpatialRenderer.render_waypoints (flat top-down): a pedestrian-scale
+        """GeoJsonLayer-driven alternative to LegMapRenderer.render_waypoints (flat top-down): a pedestrian-scale
         chase camera, one clip per leg.
 
         Reuses each res_sequence entry's own real `lats`/`lons` (already resolved by render_step.py, including
@@ -630,7 +630,7 @@ class RouteAnimator:
                     "2D SpatialRenderer instead of the chase camera."
                 )
                 output_paths.extend(
-                    self.spatial_renderer.render_waypoints([res_data], fps)
+                    self.spatial_renderer.legs.render_waypoints([res_data], fps)
                 )
                 continue
             plan = self._plan_leg(ctx, i, res_data, res_sequence, leg_latlon, dest_label, leg_mode, prev_end_view)
@@ -1078,7 +1078,7 @@ class RouteAnimator:
         self, img_path: str, points: List, labels: List, popups: List, fps: int, summary: Optional[Dict],
         point_modes: Optional[List[str]], point_colors: Optional[List], kwargs: Dict[str, Any],
     ) -> Optional[str]:
-        return self.spatial_renderer.render_overview(
+        return self.spatial_renderer.walk.render_overview(
             img_path, points, labels, popups, fps, summary=summary, point_modes=point_modes,
             point_colors=point_colors,
             bounding_box=kwargs.get("overview_bounding_box"),
@@ -1134,7 +1134,7 @@ class RouteAnimator:
         output_paths = []
 
         if render_mode == "recap_frame":
-            overview_path = self.spatial_renderer.render_overview(
+            overview_path = self.spatial_renderer.walk.render_overview(
                 img_path, points, labels, popups, fps, summary=summary, point_modes=point_modes,
                 point_colors=point_colors,
                 bounding_box=kwargs.get("overview_bounding_box"),
@@ -1170,7 +1170,7 @@ class RouteAnimator:
                 logger.info(
                     "Rendering Residential Sequence using 2D SpatialRenderer..."
                 )
-                output_paths.extend(self.spatial_renderer.render_waypoints(res_sequence, fps))
+                output_paths.extend(self.spatial_renderer.legs.render_waypoints(res_sequence, fps))
 
         return output_paths
 

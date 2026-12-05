@@ -8,14 +8,13 @@ overview and waypoint maps, split by concern:
 - card_stage.py: baked pop-ups over time and the recap frame (CardStage, `self.stage`)
 - transitions.py: cut/fade + blur-out transitions, recap/summary, ending highlight (Ending, `self.ending`)
 - overview_pacing.py: mode-breakpoint lookup + speed-weighted path building (plain functions)
-- overview_animation.py: the overview's frame-by-frame animation loop (_OverviewAnimationMixin)
-- overview.py: render_overview — setup + wrap-up orchestration around the above (_OverviewRenderMixin)
+- overview_animation.py: the overview's frame-by-frame animation loop (WalkAnimation, `self.walk_animation`)
+- overview.py: render_overview — setup + wrap-up orchestration around the above (WalkOverview, `self.walk`)
 - course.py: the "course" overview (whole route first), branched to from render_overview (CourseOverview, `self.course`)
 - cluster_zoom.py: the zoom on a cluster of stops (ClusterZoom, `self.zoom`)
-- waypoints.py: render_waypoints — the per-residential-leg entry point (_WaypointRenderMixin)
+- waypoints.py: render_waypoints — the per-residential-leg entry point (LegMapRenderer, `self.legs`)
 
-`SpatialRenderer` composes all of the above, preserving the exact same
-method set/behavior as the original single-file class.
+`SpatialRenderer` holds one of each; none of them is a mixin.
 """
 
 from functools import cached_property
@@ -25,23 +24,26 @@ from .card_layout import CardLayout
 from .card_stage import CardStage
 from .cluster_zoom import ClusterZoom
 from .course import CourseOverview
-from .overview import _OverviewRenderMixin
-from .overview_animation import _OverviewAnimationMixin
+from .overview import WalkOverview
+from .overview_animation import WalkAnimation
 from .transitions import Ending
-from .waypoints import _WaypointRenderMixin
+from .waypoints import LegMapRenderer
 
 
-# [NOTE] [Core] MRO order matters here: Python resolves same-named methods
-# left-to-right, and _SpatialRendererBase (providing __init__ and shared
-# state) is listed last deliberately so every mixin's own methods take
-# priority over it while all mixins still see the base's attributes via
-# super()/self.
-class SpatialRenderer(
-    _OverviewRenderMixin,
-    _OverviewAnimationMixin,
-    _WaypointRenderMixin,
-    _SpatialRendererBase,
-):
+# The renderer holds the state of a render (base.py) and one object per concern; each is built on first use.
+class SpatialRenderer(_SpatialRendererBase):
+    @cached_property
+    def walk(self) -> WalkOverview:
+        return WalkOverview(self)
+
+    @cached_property
+    def walk_animation(self) -> WalkAnimation:
+        return WalkAnimation(self)
+
+    @cached_property
+    def legs(self) -> LegMapRenderer:
+        return LegMapRenderer(self)
+
     @cached_property
     def course(self) -> CourseOverview:
         return CourseOverview(self)

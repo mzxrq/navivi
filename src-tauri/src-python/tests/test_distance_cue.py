@@ -41,18 +41,18 @@ def _walk():
 @pytest.mark.parametrize("cues, until", [({"distance": 14.0}, 14.0), ({}, 10.0), ({"distance": 8.0}, 10.0)])
 def test_walk_totals_card_waits_for_the_distance_cue(cues, until):
     video = _Video(10.0)
-    _walk()._ov_wait_for_distance(video, cues, FPS)
+    _walk().walk._ov_wait_for_distance(video, cues, FPS)
     assert video.seconds == pytest.approx(until, abs=1 / FPS)
 
 
 @pytest.mark.parametrize("zoom_follows", [True, False])
 def test_walk_totals_are_held_after_the_distance_cue_before_anything_else(zoom_follows):
     video = _Video(14.5)  # the card has just faded in
-    _walk()._ov_hold_summary(video, CARD, {"distance": 14.0}, 0.5, zoom_follows, FPS)
+    _walk().walk._ov_hold_summary(video, CARD, {"distance": 14.0}, 0.5, zoom_follows, FPS)
     assert video.seconds == pytest.approx(17.0, abs=1 / FPS)
 
 
 def test_walk_hold_is_as_before_without_a_distance_cue():
     video = _Video(14.5)
-    _walk()._ov_hold_summary(video, CARD, {}, 2.0, True, FPS)
+    _walk().walk._ov_hold_summary(video, CARD, {}, 2.0, True, FPS)
     assert video.seconds == pytest.approx(16.5, abs=1 / FPS)

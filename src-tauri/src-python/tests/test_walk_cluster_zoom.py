@@ -78,7 +78,7 @@ def _render(style, xs, tmp_path, monkeypatch, bounding_box=None, zoom=True):
               "summary_hold": 0.5}
     renderer = SpatialRenderer(config, GraphicsEngine(), tmp_path / "out")
     (tmp_path / "out").mkdir()
-    renderer.render_overview(str(background), points, names, popups, 10, point_modes=["walking"] * len(points),
+    renderer.walk.render_overview(str(background), points, names, popups, 10, point_modes=["walking"] * len(points),
                              bounding_box=bounding_box)
     return renderer, steps
 
@@ -158,7 +158,7 @@ def _zoomed_draws(ease):
     zoom = (0.0, 985.0, 1.5, 400.0, 150.0)
     camera = WalkCamera([zoom], 30, 48.0)
     view = (1.0 + 0.5 * ease, 400.0 * ease, 150.0 * ease)
-    renderer._walk_zoomed_frame(walk, camera, zoom, view, ease)
+    renderer.walk_animation._walk_zoomed_frame(walk, camera, zoom, view, ease)
     return [d for d in drawn if d[2] > 0]
 
 
@@ -199,7 +199,7 @@ def test_the_route_maps_arriving_card_covers_no_zoomed_pin_or_card():
                                             for p in popups],
         frozen_cards=[], last_beat=SimpleNamespace(index=1, cx=815, cy=430, mode="walking"), smoothed_angle=0.0,
         n_points=3, fps=30, route_obstacles=None, cum=np.array([0.0, 100.0]))
-    renderer._walk_zoomed_frame(walk, WalkCamera([zoom], 30, 48.0), zoom, zoom[2:], 1.0)
+    renderer.walk_animation._walk_zoomed_frame(walk, WalkCamera([zoom], 30, 48.0), zoom, zoom[2:], 1.0)
     boxes = {}
     for index, (x, y), scale, _alpha in drawn:
         cw, ch = renderer.graphics.cards.beside_card_footprint(scale)

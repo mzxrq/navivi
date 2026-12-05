@@ -27,7 +27,7 @@ def test_an_overview_style_renders_a_finished_video(style, tmp_path):
     renderer = SpatialRenderer(config, GraphicsEngine(), tmp_path / "out")
     (tmp_path / "out").mkdir()
 
-    result = renderer.render_overview(str(background), points, names, popups, 10)
+    result = renderer.walk.render_overview(str(background), points, names, popups, 10)
 
     assert result and Path(result).stat().st_size > 0
     assert renderer.last_rendered_seconds > 0
@@ -36,5 +36,5 @@ def test_an_overview_style_renders_a_finished_video(style, tmp_path):
 def test_a_project_still_carrying_the_old_3d_setting_renders_the_cue_driven_overview():
     animator = RouteAnimator.__new__(RouteAnimator)
     animator.config = {"overview_style": "walk"}
-    animator.spatial_renderer = SimpleNamespace(render_overview=lambda *a, **k: "01_overview.mp4")
+    animator.spatial_renderer = SimpleNamespace(walk=SimpleNamespace(render_overview=lambda *a, **k: "01_overview.mp4"))
     assert animator._overview_clip("bg.png", [], [], [], 30, None, None, None, {}) == "01_overview.mp4"

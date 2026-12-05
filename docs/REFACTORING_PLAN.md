@@ -122,7 +122,7 @@ Target shape: `SpatialRenderer` holds collaborators and delegates.
 
 - [x] 2.1 Extract the leaf objects first (pins, painters): they need little shared state.
 - [x] 2.2 Extract `CardLayout`; split the pill lattice into its own file.
-- [ ] 2.3 Extract `Ending`, then `CourseOverview`, then `WalkOverview`.
+- [x] 2.3 Extract `Ending`, then `CourseOverview`, then `WalkOverview`.
 - [x] 2.4 Do the same for `GraphicsEngine`, one mixin per commit.
 - [ ] 2.5 Replace `self.config` reads with a typed `OverviewSettings` passed in.
 

@@ -187,7 +187,12 @@ def _retime_walk(
     )
 
 
-class _OverviewAnimationMixin:
+class WalkAnimation:
+    """The overview's frame-by-frame walk (SpatialRenderer.walk_animation)."""
+
+    def __init__(self, renderer) -> None:
+        self.renderer = renderer  # holds the render's state; these are its methods
+
     def _build_freeze_frame(
         self,
         current_bg: np.ndarray,
@@ -203,22 +208,22 @@ class _OverviewAnimationMixin:
         stops doesn't bury the one that just triggered under a scatter of
         still-ahead pins."""
         base = current_bg.copy()
-        if self.hide_route_on_popup:
-            self.graphics.draw.draw_path(
+        if self.renderer.hide_route_on_popup:
+            self.renderer.graphics.draw.draw_path(
                 base,
                 path_history[: last_leg_boundary + 1],
                 mode_history[: last_leg_boundary + 1],
             )
         else:
-            self.graphics.draw.draw_path(base, path_history, mode_history)
+            self.renderer.graphics.draw.draw_path(base, path_history, mode_history)
         for wp in active_popups:
             if wp["data"].get("arrived"):
-                self.pins.draw(base, wp, total_points)
+                self.renderer.pins.draw(base, wp, total_points)
         return base
 
     def _apply_walk_zoom(self, frame: np.ndarray) -> np.ndarray:
         """`frame`, or while the walk's camera is on a cluster of stops the same moment drawn zoomed in."""
-        camera, s = getattr(self, "_walk_zoom", None) or (None, None)
+        camera, s = getattr(self.renderer, "_walk_zoom", None) or (None, None)
         if camera is None or s.last_beat is None:
             return frame
         now = camera.step(s.cum, s.last_beat.index)
@@ -237,11 +242,11 @@ class _OverviewAnimationMixin:
         frame = camera.image[1].copy() if path else crop_zoom(s.current_bg, *view)
         at_spot, by_pin = zoom_card_alphas(ease)
         # The Route map's card counts the frames it is drawn to time its slide (slide_to_card): this is the same frame.
-        drawn_before = dict(getattr(self.graphics.cards, "_slide_frames", {}))
+        drawn_before = dict(getattr(self.renderer.graphics.cards, "_slide_frames", {}))
         cards = []  # (hud, alpha) per card to draw
         for bp in s.frozen_cards + s.baked_popups:
             popup = bp["popup"]
-            alpha = self.stage._popup_fade_alpha(bp)
+            alpha = self.renderer.stage._popup_fade_alpha(bp)
             spot, state = CardSpot.from_popup(popup), CardState.from_popup(popup)
             if known(spot.stay_box) and not known(state.big) and not popup["data"].get("freeze_frame"):
                 box, fade = spot.stay_box, at_spot
@@ -249,11 +254,11 @@ class _OverviewAnimationMixin:
                     if not pin_in_view(popup, zoom[2:], w, h):
                         continue
                     box, fade = self._walk_zoom_spot(s, camera, zoom, popup, w, h), by_pin
-                hud = self.layout.walk_card_hud(moved_to(popup, view), w, h, None, None)
+                hud = self.renderer.layout.walk_card_hud(moved_to(popup, view), w, h, None, None)
                 CardSpot.stamp(hud, beside_box=box)
                 alpha = alpha * fade
             else:
-                hud = self.stage._composite_hud_popup(bp, s.baked_popups, w, h, s.route_obstacles)
+                hud = self.renderer.stage._composite_hud_popup(bp, s.baked_popups, w, h, s.route_obstacles)
                 if hud is None:
                     continue
                 hud = moved_to(hud, view)
@@ -267,21 +272,21 @@ class _OverviewAnimationMixin:
             cards.append((hud, alpha))
 
         for hud, alpha in cards:  # the leader lines go under the route
-            frame = self.graphics.cards.render_popup_box(frame, hud, alpha=alpha, line_only=True)
+            frame = self.renderer.graphics.cards.render_popup_box(frame, hud, alpha=alpha, line_only=True)
         scale, x0, y0 = view
         history = ((np.asarray(s.path_history, dtype=float) - (x0, y0)) * scale).round().astype(int)
-        self.graphics.draw.draw_path(frame, [(int(x), int(y)) for x, y in history], s.mode_history)
+        self.renderer.graphics.draw.draw_path(frame, [(int(x), int(y)) for x, y in history], s.mode_history)
         for wp in s.active_popups:
             if wp["data"].get("arrived") or wp["index"] == 0 or known(CardState.from_popup(wp).standing):
-                self.pins.draw(frame, moved_to(wp, view), s.n_points,
-                               scale=self.pins.pop_scale(wp, getattr(self.stage, "_pop_now", 0), s.fps))
+                self.renderer.pins.draw(frame, moved_to(wp, view), s.n_points,
+                               scale=self.renderer.pins.pop_scale(wp, getattr(self.renderer.stage, "_pop_now", 0), s.fps))
         for hud, alpha in cards:
-            frame = self.graphics.cards.render_popup_box(frame, hud, alpha=alpha, skip_line=True)
+            frame = self.renderer.graphics.cards.render_popup_box(frame, hud, alpha=alpha, skip_line=True)
         if drawn_before:
-            self.graphics.cards._slide_frames.update(drawn_before)
+            self.renderer.graphics.cards._slide_frames.update(drawn_before)
         beat = s.last_beat
         cx, cy = int(round((beat.cx - x0) * scale)), int(round((beat.cy - y0) * scale))
-        self.graphics.sprites.draw_transport_icon(frame, cx, cy, beat.index, s.smoothed_angle, mode=beat.mode)
+        self.renderer.graphics.sprites.draw_transport_icon(frame, cx, cy, beat.index, s.smoothed_angle, mode=beat.mode)
         return frame
 
     def _walk_zoom_spot(
@@ -306,7 +311,7 @@ class _OverviewAnimationMixin:
             if not any(ap["index"] == popup["index"] for ap in group):
                 group.append(popup)
             order = sorted(range(len(group)), key=lambda i: reached(group[i]))
-            spots = self.zoom._place_zoom_cards(group, order, shown, hold, camera.route, camera.reserved, w, h)
+            spots = self.renderer.zoom._place_zoom_cards(group, order, shown, hold, camera.route, camera.reserved, w, h)
             camera.spots.update({(zoom, index): spot for index, spot in spots.items()})
         return camera.spots[key][:2]
 
@@ -322,17 +327,17 @@ class _OverviewAnimationMixin:
             taken = list(camera.reserved)
             for other, spot in camera.spots.items():
                 if len(other) == 2 and other[0] == zoom and other[1] != popup["index"]:
-                    cw, ch = self.graphics.cards.beside_card_footprint(spot[2])
+                    cw, ch = self.renderer.graphics.cards.beside_card_footprint(spot[2])
                     taken.append((spot[0], spot[1], spot[0] + cw, spot[1] + ch))
-            taken += [pin_head_box(self.graphics, *zoomed_pin(ap, hold))
+            taken += [pin_head_box(self.renderer.graphics, *zoomed_pin(ap, hold))
                       for ap in s.active_popups if pin_in_view(ap, hold, w, h)]
             route = camera.route
             if route is not None:
                 route = (route - np.array(hold[1:])) * hold[0]
             probe = moved_to(popup, hold)
             CardSpot.clear(probe, beside_box=True)
-            cw, ch = self.graphics.cards.beside_card_footprint(CardSpot.from_popup(probe).card_scale)
-            self.layout._layout_recap_popups([{"popup": probe, "frames_left": 1}], w, h, card_w=cw, card_h=ch,
+            cw, ch = self.renderer.graphics.cards.beside_card_footprint(CardSpot.from_popup(probe).card_scale)
+            self.renderer.layout._layout_recap_popups([{"popup": probe, "frames_left": 1}], w, h, card_w=cw, card_h=ch,
                                       reserved_boxes=taken, route_obstacles=route)
             camera.spots[key] = known(CardSpot.from_popup(probe).beside_box)
         return camera.spots[key]
@@ -344,34 +349,34 @@ class _OverviewAnimationMixin:
         frame this loop writes gets it, regardless of which branch (walk,
         holds, batches) produced it — same reasoning as the stop-by notice
         it's drawn alongside."""
-        themed = getattr(self, "_walk_themed", None)
+        themed = getattr(self.renderer, "_walk_themed", None)
         if themed is not None:
             frame = frame.copy()
             for card in themed.cards.values():
                 card.paste(frame)
             return self._apply_rail(frame)
-        total_km = getattr(self, "_hud_total_distance_km", None)
-        total_s = getattr(self, "_hud_total_duration_seconds", None)
-        frac = getattr(self, "_hud_progress_frac", None)
+        total_km = getattr(self.renderer, "_hud_total_distance_km", None)
+        total_s = getattr(self.renderer, "_hud_total_duration_seconds", None)
+        frac = getattr(self.renderer, "_hud_progress_frac", None)
         live = {}
         if total_km is not None and total_s is not None and frac is not None:
             remaining = max(0.0, 1.0 - frac)
             live = {"remaining_km": total_km * remaining, "remaining_seconds": total_s * remaining}
-        frame = self.graphics.hud.render_overview_hud(
-            frame, title=getattr(self, "_hud_title", None), total_km=total_km, total_seconds=total_s, **live)
+        frame = self.renderer.graphics.hud.render_overview_hud(
+            frame, title=getattr(self.renderer, "_hud_title", None), total_km=total_km, total_seconds=total_s, **live)
         return self._apply_rail(frame)
 
     def _start_stopby_notice(self, fps: int, seconds: float, kind: str = "stopby") -> None:
         """Shows the stop-by notice (or, kind "closed", the closed-place one) once per video, from the next frame."""
-        shown = self.__dict__.setdefault("_notice_kinds_shown", set())
+        shown = self.renderer.__dict__.setdefault("_notice_kinds_shown", set())
         if kind in shown:
             return
         shown.add(kind)
         if kind == "stopby":
-            self._stopby_notice_shown = True
+            self.renderer._stopby_notice_shown = True
         fade = max(1, int(tuning.STOPBY_NOTICE_FADE_SECONDS * fps))
         min_total = math.ceil(tuning.STOPBY_NOTICE_MIN_READ_SECONDS * fps) + 2 * fade
-        self.__dict__.setdefault("_stopby_notices", {})[kind] = {
+        self.renderer.__dict__.setdefault("_stopby_notices", {})[kind] = {
             "i": 0,
             "total": max(min_total, int(seconds * fps)),
             "fade": fade,
@@ -380,10 +385,10 @@ class _OverviewAnimationMixin:
     def _active_notices(self, w: int, h: int):
         """(kind, notice, x offset, box) of the notices up now, side by side from the bottom left."""
         x = 0
-        notices = getattr(self, "_stopby_notices", None) or {}
+        notices = getattr(self.renderer, "_stopby_notices", None) or {}
         for kind in ("stopby", "closed"):
             if kind in notices:
-                box = self.graphics.hud.stopby_notice_box(w, h, kind, x)
+                box = self.renderer.graphics.hud.stopby_notice_box(w, h, kind, x)
                 yield kind, notices[kind], x, box
                 x += box[2] - box[0] + int(tuning.NOTICE_RAIL_GAP * h / 1080)
 
@@ -393,29 +398,29 @@ class _OverviewAnimationMixin:
     def _apply_stopby_notice(self, frame: np.ndarray) -> np.ndarray:
         """Draws the notices up now and notes their right edges and opacity for the rail (`_notice_edges`)."""
         h, w = frame.shape[:2]
-        self._notice_edges = []
+        self.renderer._notice_edges = []
         for kind, notice, x, box in list(self._active_notices(w, h)):
             i, total, fade = notice["i"], notice["total"], notice["fade"]
             alpha = max(0.0, min(1.0, (i + 1) / fade, (total - i) / fade))
             notice["i"] += 1
             if notice["i"] >= total:
-                del self._stopby_notices[kind]
-            frame = self.graphics.hud.render_stopby_notice(
-                frame, alpha=alpha, marker_color=self.pins.stopby_color, kind=kind, x_offset=x)
-            self._notice_edges.append((box[2], alpha))
+                del self.renderer._stopby_notices[kind]
+            frame = self.renderer.graphics.hud.render_stopby_notice(
+                frame, alpha=alpha, marker_color=self.renderer.pins.stopby_color, kind=kind, x_offset=x)
+            self.renderer._notice_edges.append((box[2], alpha))
         return frame
 
     def _apply_rail(self, frame: np.ndarray) -> np.ndarray:
         """The progress rail across the foot (the same as the course's), right of any notice."""
-        marks = getattr(self, "_rail_marks", None)
+        marks = getattr(self.renderer, "_rail_marks", None)
         if not marks:
             return frame
         margin = int(frame.shape[0] * 0.03)
-        self._rail_frame = getattr(self, "_rail_frame", 0) + 1  # the traveler icon's animation frame
-        return self.graphics.hud.render_route_progress_rail(
-            frame, getattr(self, "_hud_progress_frac", None) or 0.0, marks, margin=margin,
-            mode=getattr(self, "_rail_mode", None), frame_count=self._rail_frame,
-            left=rail_left(margin, getattr(self, "_notice_edges", ())))
+        self.renderer._rail_frame = getattr(self.renderer, "_rail_frame", 0) + 1  # the traveler icon's animation frame
+        return self.renderer.graphics.hud.render_route_progress_rail(
+            frame, getattr(self.renderer, "_hud_progress_frac", None) or 0.0, marks, margin=margin,
+            mode=getattr(self.renderer, "_rail_mode", None), frame_count=self.renderer._rail_frame,
+            left=rail_left(margin, getattr(self.renderer, "_notice_edges", ())))
 
     def _play_stopby_batch(
         self,
@@ -483,7 +488,7 @@ class _OverviewAnimationMixin:
         held = stopby_group[: tuning.STOPBY_BATCH_MAX_HELD]
         overflow = stopby_group[tuning.STOPBY_BATCH_MAX_HELD:]
         for stopby in overflow:
-            self.pins.draw(plate, stopby, total_points)
+            self.renderer.pins.draw(plate, stopby, total_points)
 
         # animate_host: the host joins the SAME laid-out group (not sliced by
         # STOPBY_BATCH_MAX_HELD, it's the actual stop) and holds as long as the batch.
@@ -494,7 +499,7 @@ class _OverviewAnimationMixin:
             LeaderStyle.stamp(hud, draw_leader_line=True)
         # Laid out TOGETHER in one pass so they all appear at once instead of
         # each sliding into whatever spot was free after the last settled.
-        self.layout._layout_recap_popups(
+        self.renderer.layout._layout_recap_popups(
             [{"popup": hud, "frames_left": 1} for _, hud in huds], w, h,
             reserved_boxes=reserved, route_obstacles=route_obstacles,
         )
@@ -503,7 +508,7 @@ class _OverviewAnimationMixin:
         no_room = [stopby for stopby, hud in huds if not known(CardSpot.from_popup(hud).beside_box)]
         for stopby in no_room:
             # Better a landmark with a pin and no card than a card dropped on its own stop.
-            self.pins.draw(plate, stopby, total_points)
+            self.renderer.pins.draw(plate, stopby, total_points)
 
         if not placed:
             self._start_stopby_notice(fps, tuning.STOPBY_NOTICE_SECONDS)
@@ -527,25 +532,25 @@ class _OverviewAnimationMixin:
         reserved = []
         # The first stop-by of the video also explains what these round markers are
         # (bottom-left ribbon + card, see _start_stopby_notice); the cards are kept off it.
-        if not getattr(self, "_stopby_notice_shown", False):
-            reserved.append(self.graphics.hud.stopby_notice_box(w, h))
+        if not getattr(self.renderer, "_stopby_notice_shown", False):
+            reserved.append(self.renderer.graphics.hud.stopby_notice_box(w, h))
         else:
             reserved.extend(self._stopby_notice_reserved(w, h))
-        card_w, card_h = self.graphics.cards.beside_card_footprint()
-        reserved.extend(self.stage._active_card_boxes(carried))
+        card_w, card_h = self.renderer.graphics.cards.beside_card_footprint()
+        reserved.extend(self.renderer.stage._active_card_boxes(carried))
         if not draw_host_card:
-            self.pins.draw(plate, host_popup, total_points)
+            self.renderer.pins.draw(plate, host_popup, total_points)
             return plate, reserved
         existing_box = known(CardSpot.from_popup(host_popup).beside_box)
         if existing_box:
             CardSpot.stamp(host_hud, beside_box=existing_box)
         else:
-            self.layout._layout_recap_popups(
+            self.renderer.layout._layout_recap_popups(
                 [{"popup": host_hud, "frames_left": 1}], w, h, route_obstacles=route_obstacles,
             )
-        plate = self.graphics.cards.render_popup_box(plate, host_hud, alpha=1.0, line_only=True)
-        self.pins.draw(plate, host_popup, total_points)
-        plate = self.graphics.cards.render_popup_box(plate, host_hud, alpha=1.0, skip_line=True)
+        plate = self.renderer.graphics.cards.render_popup_box(plate, host_hud, alpha=1.0, line_only=True)
+        self.renderer.pins.draw(plate, host_popup, total_points)
+        plate = self.renderer.graphics.cards.render_popup_box(plate, host_hud, alpha=1.0, skip_line=True)
         host_box = known(CardSpot.from_popup(host_hud).beside_box)
         if host_box:
             reserved.append((host_box[0], host_box[1], host_box[0] + card_w, host_box[1] + card_h))
@@ -558,7 +563,7 @@ class _OverviewAnimationMixin:
         """Fades the placed landmark cards in and back out TOGETHER over
         `batch_seconds`, then bakes their pins into `plate`; returns the last frame."""
         base_boxes = {id(hud): CardSpot.from_popup(hud).beside_box for _, hud in placed}
-        bp = self.stage._make_baked_popup(
+        bp = self.renderer.stage._make_baked_popup(
             placed[0][0], batch_seconds, fps, min_display_seconds=batch_seconds,
         )
         total_frames = bp["total_frames"]
@@ -567,25 +572,25 @@ class _OverviewAnimationMixin:
         for i in range(total_frames):
             # Drives the shared fade/slide envelope straight off this loop's progress.
             bp["frames_left"] = total_frames - i - 1
-            alpha = self.stage._popup_fade_alpha(bp)
-            slide = self.stage._popup_slide_offset_y(bp)
+            alpha = self.renderer.stage._popup_fade_alpha(bp)
+            slide = self.renderer.stage._popup_slide_offset_y(bp)
 
             frame = plate
             for _, hud in placed:
                 bx, by = base_boxes[id(hud)]
                 CardSpot.stamp(hud, beside_box=(bx, int(by + slide)))
-                frame = self.graphics.cards.render_popup_box(frame, hud, alpha=alpha, line_only=True)
+                frame = self.renderer.graphics.cards.render_popup_box(frame, hud, alpha=alpha, line_only=True)
             for stopby, _ in placed:
-                self.pins.draw(frame, stopby, total_points)
+                self.renderer.pins.draw(frame, stopby, total_points)
             for _, hud in placed:
-                frame = self.graphics.cards.render_popup_box(frame, hud, alpha=alpha, skip_line=True)
+                frame = self.renderer.graphics.cards.render_popup_box(frame, hud, alpha=alpha, skip_line=True)
             frame = self._draw_carried(frame, carried, w, h, route_obstacles, total_points, fps)
             last_frame = frame
             video.write(frame)
 
         # Bake every landmark's pin into the plate so it stays put after the batch.
         for stopby, _ in placed:
-            self.pins.draw(plate, stopby, total_points)
+            self.renderer.pins.draw(plate, stopby, total_points)
         return last_frame
 
     def _draw_carried(
@@ -597,7 +602,7 @@ class _OverviewAnimationMixin:
         are dropped from `carried` in place."""
         if not carried:
             return frame
-        frame, survivors = self.stage._composite_baked_popups(
+        frame, survivors = self.renderer.stage._composite_baked_popups(
             frame, carried, w, h, route_obstacles, total_points=total_points, fps=fps,
         )
         carried[:] = survivors
@@ -625,7 +630,7 @@ class _OverviewAnimationMixin:
         camera: Optional[WalkCamera] = None,
     ) -> Optional[np.ndarray]:
         """Drives the traveler along `smooth_path`, triggering pins/popups
-        (`standing_cards`: the intro's cards, up from the first frame) as it goes, and writes every frame to `video`. Mutates `self.last_frame`
+        (`standing_cards`: the intro's cards, up from the first frame) as it goes, and writes every frame to `video`. Mutates `self.renderer.last_frame`
         and each popup dict's own "triggered" state in place (active_popups
         is a list of dicts shared with the caller) rather than returning
         them. Returns pre_popup_frame — the last frame's plain map+pins
@@ -648,14 +653,14 @@ class _OverviewAnimationMixin:
             if ap["index"] != 0
             and (not stop_popup or ap["index"] != stop_popup["index"])
             and known(CardState.from_popup(ap).stopby_host) is None
-            and not self.layout._is_loose_stopby(ap)
+            and not self.renderer.layout._is_loose_stopby(ap)
         ]
         s = _WalkState(
             video=_NoticeWriter(video, self), current_bg=current_bg, cap=cap, is_video=is_video,
             w=w, h=h, fps=fps, n_points=len(points), smooth_path=smooth_path, cum=cum_smooth_dist,
             total_dist=total_smooth_dist, mode_breakpoints=mode_breakpoints,
             active_popups=active_popups, stop_popup=stop_popup, route_obstacles=route_obstacle_arr,
-            sequential_popups=sequential_popups, smoothed_angle=self._initial_heading(smooth_path),
+            sequential_popups=sequential_popups, smoothed_angle=self.renderer._initial_heading(smooth_path),
             # excludes the start pin (index 0), which never arrives
             total_stops=max(1, len(active_popups) - 1),
             min_trigger_gap_frames=min_trigger_gap_frames,
@@ -665,13 +670,13 @@ class _OverviewAnimationMixin:
             CardState.stamp(popup, standing=True, hud_corner=None)
             CardSpot.stamp(popup, beside_box=CardSpot.from_popup(popup).stay_box)
             CardState.stamp(popup, spot_from=s.video.frames_written)  # the intro's cards take their turn now
-            card = self.stage._make_baked_popup(popup, CARD_STAYS_SECONDS, fps)
+            card = self.renderer.stage._make_baked_popup(popup, CARD_STAYS_SECONDS, fps)
             card["frames_left"] -= card["fade_frames"]  # already faded in, over the intro
             s.baked_popups.append(card)
         tracker.begin_substeps(s.total_stops)
-        self.layout._spot_ctx = (s.video, fps, w, h)  # what the cards' spotlight reads (walk_card_hud)
-        self.layout._spot_free = 0  # the frame the spotlight now up ends at
-        self._walk_zoom = (camera, s) if camera else None
+        self.renderer.layout._spot_ctx = (s.video, fps, w, h)  # what the cards' spotlight reads (walk_card_hud)
+        self.renderer.layout._spot_free = 0  # the frame the spotlight now up ends at
+        self.renderer._walk_zoom = (camera, s) if camera else None
         self._play_start_batch(s)
 
         clock = _WalkClock(smooth_path, cum_smooth_dist)
@@ -690,9 +695,9 @@ class _OverviewAnimationMixin:
             camera.released = True  # the walk is over: ease back out over the final hold
         self._hold_final_cards(s)
         while camera and camera.k:
-            s.video.write(self.last_frame)
-        self._walk_zoom = None
-        self.layout._spot_ctx = None
+            s.video.write(self.renderer.last_frame)
+        self.renderer._walk_zoom = None
+        self.renderer.layout._spot_ctx = None
         return s.pre_popup_frame
 
     def _play_start_batch(self, s: _WalkState) -> None:
@@ -703,8 +708,8 @@ class _OverviewAnimationMixin:
         if not (start_popup and known(CardState.from_popup(start_popup).stopby_group)):
             return
         start_frame = s.current_bg.copy()
-        self.pins.draw(start_frame, start_popup, s.n_points)
-        self.last_frame = self._play_stopby_batch(
+        self.renderer.pins.draw(start_frame, start_popup, s.n_points)
+        self.renderer.last_frame = self._play_stopby_batch(
             s.video, start_frame, start_popup, start_popup.copy(),
             CardState.from_popup(start_popup).stopby_group, s.w, s.h, s.fps, s.n_points,
             route_obstacles=s.route_obstacles, draw_host_card=False,
@@ -723,7 +728,7 @@ class _OverviewAnimationMixin:
         s.path_history.append((int(path_point[0]), int(path_point[1])))
         mode = self._track_mode(s, current_frame)
         if not s.is_video:
-            self.graphics.draw.draw_path(frame, s.path_history, s.mode_history)
+            self.renderer.graphics.draw.draw_path(frame, s.path_history, s.mode_history)
 
         # [NOTE] [Animation] Detected BEFORE the pin/popup drawing so a waypoint's pin and card
         # appear on the very frame it's reached; detecting after left them invisible until the
@@ -746,7 +751,7 @@ class _OverviewAnimationMixin:
         triggered_popup = self._pop_trigger(s, clock, current_frame)
 
         # Pins reached in the last tuning.PIN_POP_SECONDS are still popping in.
-        self.stage._pop_now = s.video.frames_written
+        self.renderer.stage._pop_now = s.video.frames_written
         frame_no_route = self._frame_without_current_leg(s)
         if not s.is_video:
             self._draw_walk_pins(s, frame, at_end)
@@ -759,7 +764,7 @@ class _OverviewAnimationMixin:
         # and a stale still-fading card baked into it would show next to the new stop's card.
         s.frame_before_popups = frame
         self._trim_cards_for_return(s, triggered_popup)
-        frame, s.baked_popups = self.stage._composite_baked_popups(
+        frame, s.baked_popups = self.renderer.stage._composite_baked_popups(
             frame, s.baked_popups, s.w, s.h, s.route_obstacles,
             active_popups=s.active_popups, total_points=s.n_points, fps=s.fps,
         )
@@ -772,7 +777,7 @@ class _OverviewAnimationMixin:
             if not s.is_video:
                 self._walk_turn(s, beat)
                 self._walk_draw_icon(s, frame, beat)
-            self.last_frame = frame
+            self.renderer.last_frame = frame
             s.video.write(frame)
         s.prev_cx, s.prev_cy = cx, cy
 
@@ -791,23 +796,23 @@ class _OverviewAnimationMixin:
         if s.cum is not None:
             frac = s.cum[current_frame] / s.total_dist
             mode = mode_at_fraction(s.mode_breakpoints, frac)
-            color_breakpoints = getattr(self, "_color_breakpoints", None)
+            color_breakpoints = getattr(self.renderer, "_color_breakpoints", None)
             if color_breakpoints:
                 leg_color = mode_at_fraction(color_breakpoints, frac)
-            self._hud_progress_frac = frac
+            self.renderer._hud_progress_frac = frac
         else:
             mode = "walking"
-        self._rail_mode = mode
+        self.renderer._rail_mode = mode
         s.mode_history.append((mode, leg_color) if leg_color else mode)
         return mode
 
     def _walk_turn(self, s: _WalkState, beat: _Beat) -> None:
-        s.smoothed_angle = self._smoothed_heading(
+        s.smoothed_angle = self.renderer._smoothed_heading(
             s.smoothed_angle, beat.cx, beat.cy, s.prev_cx, s.prev_cy
         )
 
     def _walk_draw_icon(self, s: _WalkState, frame: np.ndarray, beat: _Beat) -> None:
-        self.graphics.sprites.draw_transport_icon(
+        self.renderer.graphics.sprites.draw_transport_icon(
             frame, beat.cx, beat.cy, beat.index, s.smoothed_angle, mode=beat.mode
         )
 
@@ -823,7 +828,7 @@ class _OverviewAnimationMixin:
         # (see _play_stopby_batch); triggering here too would show it twice.
         if known(CardState.from_popup(popup).stopby_host) is not None:
             return
-        is_stopby = self.layout._is_loose_stopby(popup)
+        is_stopby = self.renderer.layout._is_loose_stopby(popup)
         seq = s.sequential_popups
         if not is_stopby and (s.seq_ptr >= len(seq) or popup is not seq[s.seq_ptr]):
             return
@@ -847,8 +852,8 @@ class _OverviewAnimationMixin:
                 popup["x"], popup["y"], beat.px, beat.py, beat.cx, beat.cy
             )
             < (
-                self.graphics.marker_radius
-                + self.trigger_radius_padding["overview"]
+                self.renderer.graphics.marker_radius
+                + self.renderer.trigger_radius_padding["overview"]
             )
         )
         if not near_enough:
@@ -890,8 +895,8 @@ class _OverviewAnimationMixin:
             )
         # border_color was set before any waypoint had "arrived", so it is the pre-arrival
         # marker color; recompute now so the card border matches its pin.
-        _, fresh_border_color, _ = self.pins.label_and_color(popup, s.n_points)
-        LeaderStyle.stamp(popup, border_color=fresh_border_color or self.graphics.marker_color)
+        _, fresh_border_color, _ = self.renderer.pins.label_and_color(popup, s.n_points)
+        LeaderStyle.stamp(popup, border_color=fresh_border_color or self.renderer.graphics.marker_color)
         return popup
 
     def _frame_without_current_leg(self, s: _WalkState) -> Optional[np.ndarray]:
@@ -899,10 +904,10 @@ class _OverviewAnimationMixin:
         leg stays drawn, only the CURRENT one (since the last waypoint) is left off, so
         arriving doesn't erase the route travelled so far. Built separately from the walk
         frame because pins must render on top of the route line there."""
-        if s.is_video or not self.hide_route_on_popup:
+        if s.is_video or not self.renderer.hide_route_on_popup:
             return None
         frame_no_route = s.current_bg.copy()
-        self.graphics.draw.draw_path(
+        self.renderer.graphics.draw.draw_path(
             frame_no_route,
             s.path_history[: s.last_leg_boundary + 1],
             s.mode_history[: s.last_leg_boundary + 1],
@@ -915,14 +920,14 @@ class _OverviewAnimationMixin:
         here on a pin only reappears once the traveler reaches it."""
         for wp in s.active_popups:
             if wp["data"].get("arrived") or wp["index"] == 0 or known(CardState.from_popup(wp).standing):
-                self.pins.draw(frame, wp, s.n_points, scale=self.pins.pop_scale(wp, self.stage._pop_now, s.fps))
+                self.renderer.pins.draw(frame, wp, s.n_points, scale=self.renderer.pins.pop_scale(wp, self.renderer.stage._pop_now, s.fps))
 
     def _draw_walk_pins(self, s: _WalkState, frame: np.ndarray, at_end: bool) -> None:
         # The recap draws a plain dot per stop, so it gets the plate from BEFORE the
         # teardrop pins go on (dots over pins would leave each teardrop sticking out).
         if s.stop_popup and at_end:
             # The map faded back with the route redrawn on it (see plain_recap_plate).
-            self._recap_plate = self.stage.plain_recap_plate(
+            self.renderer._recap_plate = self.renderer.stage.plain_recap_plate(
                 s.current_bg, s.path_history, s.mode_history
             )
         self._draw_arrived_pins(s, frame)
@@ -932,7 +937,7 @@ class _OverviewAnimationMixin:
         ahead (the "Return" stretch: just line, pins and banner), so every card but
         the last stop's is cleared, with no fade. `triggered_popup is None` lets
         the frame the last waypoint itself triggers play out normally."""
-        if triggered_popup is None and s.seq_ptr >= len(s.sequential_popups) and not self.layout._cards_stay():
+        if triggered_popup is None and s.seq_ptr >= len(s.sequential_popups) and not self.renderer.layout._cards_stay():
             last_stop = s.sequential_popups[-1] if s.sequential_popups else None
             s.baked_popups = [b for b in s.baked_popups if b["popup"] is last_stop]
 
@@ -956,13 +961,13 @@ class _OverviewAnimationMixin:
         # and the lingering HUD all reuse the identical spot; every card already on screen is
         # reserved or this lone popup could land on a still-visible neighbour.
         spot_now = CardSpot.from_popup(popup)
-        if storyboard_for(self.config).big_stop_card and scale_if_set(popup) and not spot_now.no_card:
+        if storyboard_for(self.renderer.config).big_stop_card and scale_if_set(popup) and not spot_now.no_card:
             CardState.stamp(popup, big=True)  # the Route map's arriving card: laid out here, stands at its spot once closed
         if known(CardState.from_popup(popup).big) or not (known(spot_now.stay_box) or spot_now.no_card):  # else its spot is decided
-            self.layout._layout_recap_popups(
+            self.renderer.layout._layout_recap_popups(
                 [{"popup": popup, "frames_left": 1}], s.w, s.h,
                 route_obstacles=s.route_obstacles,
-                reserved_boxes=self.stage._active_card_boxes(
+                reserved_boxes=self.renderer.stage._active_card_boxes(
                     s.baked_popups, exclude=popup
                 ) + self._stopby_notice_reserved(s.w, s.h),
             )
@@ -971,14 +976,14 @@ class _OverviewAnimationMixin:
 
         # Shared base for the arrival pause and the popup: only already-arrived pins when
         # requested, so the pause and the popup read as one "you arrived" beat.
-        if self.hide_upcoming_pins_on_popup:
+        if self.renderer.hide_upcoming_pins_on_popup:
             popup_base_frame = self._build_freeze_frame(
                 s.current_bg, s.path_history, s.mode_history,
                 s.last_leg_boundary, s.active_popups, s.n_points,
             )
         else:
             popup_base_frame = (
-                frame_no_route if self.hide_route_on_popup else s.frame_before_popups
+                frame_no_route if self.renderer.hide_route_on_popup else s.frame_before_popups
             )
 
         # [NOTE] [Animation] Waypoints flow through by default (the traveler keeps moving); one
@@ -1005,7 +1010,7 @@ class _OverviewAnimationMixin:
         if timing.no_pause:
             early = 0
             clock.wait = 0  # "Pause at Location" off: walk straight on
-        map_stop = storyboard_for(self.config).big_stop_card and scale_if_set(popup)
+        map_stop = storyboard_for(self.renderer.config).big_stop_card and scale_if_set(popup)
         depart_frame = known(timing.depart_frame)
         if depart_frame is not None:
             clock.wait = max(
@@ -1024,7 +1029,7 @@ class _OverviewAnimationMixin:
             )
         if map_stop and not timing.no_pause:
             # Route map: stand here long enough to see the photo and read the leg card.
-            clock.wait = max(clock.wait, int(storyboard_for(self.config).timings["map_min_stop_seconds"] * fps))
+            clock.wait = max(clock.wait, int(storyboard_for(self.renderer.config).timings["map_min_stop_seconds"] * fps))
         return map_stop
 
     def _flow_display_seconds(self, s: _WalkState, clock: _WalkClock, popup: Dict, map_stop) -> float:
@@ -1035,8 +1040,8 @@ class _OverviewAnimationMixin:
             or popup["data"].get("freeze_seconds", _DEFAULT_FREEZE_SECONDS)
         ) + clock.wait / s.fps
         if map_stop:
-            display_seconds = clock.wait / s.fps + self.stage._POPUP_FADE_SECONDS  # closes as the walker leaves
-        if self.layout._cards_stay() and not map_stop:
+            display_seconds = clock.wait / s.fps + self.renderer.stage._POPUP_FADE_SECONDS  # closes as the walker leaves
+        if self.renderer.layout._cards_stay() and not map_stop:
             # Every stop's card stays up to the end, at its one spot and size (a map stop's big card closes
             # first, then stands there: _composite_baked_popups).
             display_seconds = CARD_STAYS_SECONDS
@@ -1055,13 +1060,13 @@ class _OverviewAnimationMixin:
         new_order = popup.get("order", 0)
         min_display_frames = max(1, int(tuning.POPUP_MIN_DISPLAY_SECONDS * fps))
         # Where cards stay, only a big (Route map) card is closed by the next stop.
-        for bp in [b for b in s.baked_popups if known(CardState.from_popup(b["popup"]).big) or not self.layout._cards_stay()]:
+        for bp in [b for b in s.baked_popups if known(CardState.from_popup(b["popup"]).big) or not self.renderer.layout._cards_stay()]:
             if bp["popup"]["data"].get("freeze_frame", False):
                 continue
             if bp["popup"].get("order", 0) >= new_order:
                 continue
             wrap_up_frames = bp.get("fade_frames") or max(
-                1, int(self.stage._POPUP_FADE_SECONDS * fps)
+                1, int(self.renderer.stage._POPUP_FADE_SECONDS * fps)
             )
             elapsed = bp.get("total_frames", bp["frames_left"]) - bp["frames_left"]
             remaining_for_min_display = max(0, min_display_frames - elapsed)
@@ -1071,7 +1076,7 @@ class _OverviewAnimationMixin:
             target_frames_left = max(
                 wrap_up_frames, remaining_for_min_display, hold_left + wrap_up_frames
             )
-            if storyboard_for(self.config).one_card_at_a_time:
+            if storyboard_for(self.renderer.config).one_card_at_a_time:
                 target_frames_left = wrap_up_frames  # one big card at a time: the last one closes now
             bp["frames_left"] = min(bp["frames_left"], target_frames_left)
 
@@ -1088,19 +1093,19 @@ class _OverviewAnimationMixin:
             frame = self._redraw_other_cards(s, popup_base_frame, None)
             if not s.is_video:
                 self._walk_turn(s, beat)
-                self.pins.draw(frame, popup, s.n_points, scale=self.pins.pop_scale(popup, self.stage._pop_now, s.fps))
+                self.renderer.pins.draw(frame, popup, s.n_points, scale=self.renderer.pins.pop_scale(popup, self.renderer.stage._pop_now, s.fps))
                 self._walk_draw_icon(s, frame, beat)
-            self.last_frame = frame
+            self.renderer.last_frame = frame
             s.video.write(frame)
             return
-        new_bp = self.stage._make_baked_popup(
+        new_bp = self.renderer.stage._make_baked_popup(
             popup, display_seconds, s.fps, min_hold_seconds=tuning.OVERVIEW_POPUP_MIN_HOLD_SECONDS,
         )
         s.baked_popups.append(new_bp)
         frame = self._redraw_other_cards(s, popup_base_frame, new_bp)
         if not s.is_video:
             frame = self._draw_arriving_card(s, frame, popup, new_bp, beat)
-        self.last_frame = frame
+        self.renderer.last_frame = frame
         s.video.write(frame)
 
     def _redraw_other_cards(self, s: _WalkState, frame: np.ndarray, new_bp: Optional[Dict]) -> np.ndarray:
@@ -1114,17 +1119,17 @@ class _OverviewAnimationMixin:
             other_popup = other_bp["popup"]
             if not known(CardSpot.from_popup(other_popup).beside_box):
                 continue
-            other_hud = self.layout.walk_card_hud(
+            other_hud = self.renderer.layout.walk_card_hud(
                 other_popup, s.w, s.h, s.route_obstacles,
-                lambda popup: self.stage._active_card_boxes(s.baked_popups, exclude=popup),
+                lambda popup: self.renderer.stage._active_card_boxes(s.baked_popups, exclude=popup),
                 big=bool(known(CardState.from_popup(other_popup).big)),
             )
-            other_alpha = self.stage._popup_fade_alpha(other_bp)
-            frame = self.graphics.cards.render_popup_box(
+            other_alpha = self.renderer.stage._popup_fade_alpha(other_bp)
+            frame = self.renderer.graphics.cards.render_popup_box(
                 frame, other_hud, alpha=other_alpha, line_only=True
             )
-            self.pins.draw(frame, other_popup, s.n_points, scale=self.pins.pop_scale(other_popup, self.stage._pop_now, s.fps))
-            frame = self.graphics.cards.render_popup_box(
+            self.renderer.pins.draw(frame, other_popup, s.n_points, scale=self.renderer.pins.pop_scale(other_popup, self.renderer.stage._pop_now, s.fps))
+            frame = self.renderer.graphics.cards.render_popup_box(
                 frame, other_hud, alpha=other_alpha, skip_line=True
             )
         return frame
@@ -1140,29 +1145,29 @@ class _OverviewAnimationMixin:
         # another would show it there for one frame and jump back on the next.
         stays = known(CardSpot.from_popup(popup).stay_box) and not known(CardState.from_popup(popup).big)
         if not stays:
-            self.layout._layout_recap_popups(
+            self.renderer.layout._layout_recap_popups(
                 [new_bp], s.w, s.h, route_obstacles=s.route_obstacles,
-                reserved_boxes=self.stage._active_card_boxes(
+                reserved_boxes=self.renderer.stage._active_card_boxes(
                     s.baked_popups, exclude=popup
                 ) + self._stopby_notice_reserved(s.w, s.h),
             )
-        hud_new = self.layout.walk_card_hud(
+        hud_new = self.renderer.layout.walk_card_hud(
             popup, s.w, s.h, s.route_obstacles,
-            lambda other: self.stage._active_card_boxes(s.baked_popups, exclude=other),
+            lambda other: self.renderer.stage._active_card_boxes(s.baked_popups, exclude=other),
             big=bool(known(CardState.from_popup(popup).big)),
         )
         # Slide-up entrance (see _popup_slide_offset_y); a staying card doesn't slide.
         if known(CardSpot.from_popup(hud_new).beside_box) and not stays:
             bx, by = CardSpot.from_popup(hud_new).beside_box
-            CardSpot.stamp(hud_new, beside_box=(bx, int(by + self.stage._popup_slide_offset_y(new_bp))))
+            CardSpot.stamp(hud_new, beside_box=(bx, int(by + self.renderer.stage._popup_slide_offset_y(new_bp))))
         # Line, then pin, then card: the pin is already in `frame`, so a combined call
         # would land the line over it.
-        frame = self.graphics.cards.render_popup_box(
-            frame, hud_new, alpha=self.stage._popup_fade_alpha(new_bp), line_only=True,
+        frame = self.renderer.graphics.cards.render_popup_box(
+            frame, hud_new, alpha=self.renderer.stage._popup_fade_alpha(new_bp), line_only=True,
         )
-        self.pins.draw(frame, popup, s.n_points, scale=self.pins.pop_scale(popup, self.stage._pop_now, s.fps))
-        frame = self.graphics.cards.render_popup_box(
-            frame, hud_new, alpha=self.stage._popup_fade_alpha(new_bp), skip_line=True,
+        self.renderer.pins.draw(frame, popup, s.n_points, scale=self.renderer.pins.pop_scale(popup, self.renderer.stage._pop_now, s.fps))
+        frame = self.renderer.graphics.cards.render_popup_box(
+            frame, hud_new, alpha=self.renderer.stage._popup_fade_alpha(new_bp), skip_line=True,
         )
         # Drawn LAST: the traveler sits on this pin the instant it triggers.
         self._walk_draw_icon(s, frame, beat)
@@ -1178,7 +1183,7 @@ class _OverviewAnimationMixin:
         popup_base_frame is a clean plate, so they used to vanish when the map stopped."""
         carried = s.frozen_cards = s.baked_popups
         s.baked_popups = []
-        if not s.is_video and self.post_arrival_hold_seconds > 0:
+        if not s.is_video and self.renderer.post_arrival_hold_seconds > 0:
             self._arrival_pause(s, beat, popup, popup_base_frame, carried)
 
         display_seconds = float(popup["data"].get("freeze_seconds", _DEFAULT_FREEZE_SECONDS))
@@ -1202,7 +1207,7 @@ class _OverviewAnimationMixin:
             hud_settled = popup.copy()
             CardState.stamp(hud_settled, hud_corner=None)
             LeaderStyle.stamp(hud_settled, draw_leader_line=True)
-            self.last_frame = self._play_stopby_batch(
+            self.renderer.last_frame = self._play_stopby_batch(
                 s.video, popup_base_frame, popup, hud_settled,
                 stopby_group, s.w, s.h, s.fps, s.n_points,
                 route_obstacles=s.route_obstacles,
@@ -1221,9 +1226,9 @@ class _OverviewAnimationMixin:
         here made one pop-in twice: opaque, then dipping to restart its fade)."""
         pause_frame = popup_base_frame.copy()
         self._walk_turn(s, beat)
-        self.pins.draw(pause_frame, popup, s.n_points)
+        self.renderer.pins.draw(pause_frame, popup, s.n_points)
         self._walk_draw_icon(s, pause_frame, beat)
-        for _ in range(int(self.post_arrival_hold_seconds * s.fps)):
+        for _ in range(int(self.renderer.post_arrival_hold_seconds * s.fps)):
             s.video.write(self._draw_carried(
                 pause_frame, carried, s.w, s.h, s.route_obstacles, s.n_points, s.fps
             ))
@@ -1236,12 +1241,12 @@ class _OverviewAnimationMixin:
         alpha can ramp) and, unless a stop-by batch follows, lingers as a baked popup once
         the walk resumes. With a batch it is NOT appended: the batch makes the host's card
         vanish, and reappearing after it read as a stray "already shown image" flash."""
-        lingering_bp = self.stage._make_baked_popup(popup, display_seconds, s.fps)
+        lingering_bp = self.renderer.stage._make_baked_popup(popup, display_seconds, s.fps)
         no_card = bool(CardSpot.from_popup(popup).no_card)
         if not (stopby_group or no_card):
             s.baked_popups.append(lingering_bp)
         stays = bool(known(CardSpot.from_popup(popup).stay_box)) and not known(CardState.from_popup(popup).big)
-        hud_triggered = self.layout.walk_card_hud(popup, s.w, s.h, s.route_obstacles, None) if stays else popup.copy()
+        hud_triggered = self.renderer.layout.walk_card_hud(popup, s.w, s.h, s.route_obstacles, None) if stays else popup.copy()
 
         total_hold_frames = lingering_bp["total_frames"]
         fade_in_frames = lingering_bp["fade_frames"]
@@ -1250,11 +1255,11 @@ class _OverviewAnimationMixin:
         for i in range(total_hold_frames):
             alpha = 0.0 if no_card else min(1.0, (i + 1) / fade_in_frames)
             if stays:  # re-read every frame: its spotlight grows and settles while the map is held
-                hud_triggered = self.layout.walk_card_hud(popup, s.w, s.h, s.route_obstacles, None)
+                hud_triggered = self.renderer.layout.walk_card_hud(popup, s.w, s.h, s.route_obstacles, None)
             if base_beside_box:
                 bx, by = base_beside_box
                 # Reuses _popup_slide_offset_y via a throwaway bp-shaped dict of this loop's progress.
-                slide = self.stage._popup_slide_offset_y(
+                slide = self.renderer.stage._popup_slide_offset_y(
                     {
                         "total_frames": total_hold_frames,
                         "frames_left": total_hold_frames - i,
@@ -1263,11 +1268,11 @@ class _OverviewAnimationMixin:
                 )
                 CardSpot.stamp(hud_triggered, beside_box=(bx, int(by + slide)))
             # Line, then pin, then card: the base's own pin(s) are baked in already.
-            temp_frame = self.graphics.cards.render_popup_box(
+            temp_frame = self.renderer.graphics.cards.render_popup_box(
                 popup_base_frame, hud_triggered, alpha=alpha, line_only=True
             )
-            self.pins.draw(temp_frame, popup, s.n_points)
-            temp_frame = self.graphics.cards.render_popup_box(
+            self.renderer.pins.draw(temp_frame, popup, s.n_points)
+            temp_frame = self.renderer.graphics.cards.render_popup_box(
                 temp_frame, hud_triggered, alpha=alpha, skip_line=True
             )
             temp_frame = self._draw_carried(
@@ -1276,7 +1281,7 @@ class _OverviewAnimationMixin:
             lingering_bp["frames_left"] = max(total_hold_frames - i - 1, fade_in_frames)  # for a zoomed frame
             s.video.write(temp_frame)
 
-        self.last_frame = temp_frame
+        self.renderer.last_frame = temp_frame
         # [NOTE] [Animation] The hold loop writes straight to video, never through
         # _composite_baked_popups, so lingering_bp's frames_left never counted down; left alone
         # the card re-entered from scratch when the walk resumed. Jump to "just past its fade-in".
@@ -1288,19 +1293,19 @@ class _OverviewAnimationMixin:
         frame by frame, since the final stop's card pops as the walk ends and a frozen
         frame would hold it half faded-in."""
         if not (
-            s.stop_popup and not s.is_video and self.layout._cards_stay()
+            s.stop_popup and not s.is_video and self.renderer.layout._cards_stay()
             and s.frame_before_popups is not None
         ):
             return
         beat = s.last_beat
         # long enough for the cards still waiting for their big turn
-        behind = self.layout._spot_free - s.video.frames_written
+        behind = self.renderer.layout._spot_free - s.video.frames_written
         for _ in range(max(int(tuning.RECAP_CARD_HOLD_SECONDS * s.fps), behind)):
             held = s.frame_before_popups.copy()
-            held, s.baked_popups = self.stage._composite_baked_popups(
+            held, s.baked_popups = self.renderer.stage._composite_baked_popups(
                 held, s.baked_popups, s.w, s.h, s.route_obstacles,
                 active_popups=s.active_popups, total_points=s.n_points, fps=s.fps,
             )
             self._walk_draw_icon(s, held, beat)
-            self.last_frame = held
+            self.renderer.last_frame = held
             s.video.write(held)
