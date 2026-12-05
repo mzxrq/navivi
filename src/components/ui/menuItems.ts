@@ -1,4 +1,5 @@
 import type { ComponentType } from "react";
+import { emitAppEvent } from "../../utils/appEvents";
 
 export interface MenuItem {
   type?: "item";
@@ -25,16 +26,12 @@ export function openContextMenu(
 ) {
   event.preventDefault?.();
   event.stopPropagation?.();
-  window.dispatchEvent(
-    new CustomEvent("open-context-menu", {
-      detail: {
+  emitAppEvent("open-context-menu", {
         x: event.clientX,
         y: event.clientY,
         type: "items",
         items: tidy(items.filter(Boolean) as MenuEntry[]),
-      },
-    }),
-  );
+      });
 }
 
 export function tidy(entries: MenuEntry[]): MenuEntry[] {

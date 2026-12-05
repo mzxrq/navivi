@@ -2,7 +2,6 @@ import { docsDir } from "../utils/docsDir";
 import { join, basename, dirname } from "@tauri-apps/api/path";
 import { writeFile, mkdir, exists, readTextFile, readDir, BaseDirectory, open as fsOpen } from "@tauri-apps/plugin-fs";
 import { open as dialogOpen } from "@tauri-apps/plugin-dialog";
-import { invoke } from "@tauri-apps/api/core";
 import { appConfig, fileSystem, GLOBAL_DICTIONARY_KEY, resolveVideoStyle } from "../config/constants";
 import { buildAssetManifest } from "../utils/manifestBuilder";
 import { RecentProjects, ProjectMetadata } from "../types";
@@ -18,6 +17,7 @@ import { resolveNarrationLanguage } from "../utils/narrationLanguage";
 import { db } from "./db";
 import { SUB_TRACK, trackGpx } from "./projectfs/gpx";
 import { isAbsolutePath, writeFileSafely } from "./projectfs/paths";
+import { call } from "./backend";
 
 // Callers import these from here.
 export { SUB_TRACK, trackGpx };
@@ -370,7 +370,7 @@ export const saveProjectData = async (
 export async function tidyProjectFolder(projectDir: string): Promise<void> {
   try {
     const sharedTileCache = await join(await docsDir(), fileSystem.rootFolder, fileSystem.cacheFolder, "tiles");
-    const report = await invoke<{ moved: string[]; removed: string[]; kept: string[] }>("tidy_project_folder", {
+    const report = await call("tidy_project_folder", {
       projectDir,
       sharedTileCache,
       removeHistory: true,
@@ -404,7 +404,7 @@ async function freeWorkspaceDir(docsPath: string, projectName: string): Promise<
 export async function duplicateProjectFolder(sourceDir: string, name: string): Promise<string> {
   const destDir = await freeWorkspaceDir(await docsDir(), name);
   const config = JSON.parse(await readProjectFile(sourceDir, (await readDir(sourceDir)).map((e) => e.name ?? "")));
-  await invoke("duplicate_project_folder", { sourceDir, destDir });
+  await call("duplicate_project_folder", { sourceDir, destDir });
   let id = await basename(destDir);
   if (await isProjectIdTaken(id, destDir)) id = `${id}_${Date.now()}`;
   config.project_id = id;
@@ -458,7 +458,7 @@ export const loadProjectData = async (forcePath?: string, isFolder = false) => {
       // Attempt to unzip it into a Workspace folder (in case it is a single-file ZIP archive)
       const workspaceDir = await freeWorkspaceDir(docsPath, await basename(selectedPath, `.${fileSystem.extensions.project}`));
 
-      await invoke("unzip_project", { sourceFile: selectedPath, destDir: workspaceDir });
+      await call("unzip_project", { sourceFile: selectedPath, destDir: workspaceDir });
 
       // If we reach here, it was a valid ZIP project file!
       projectDir = workspaceDir;

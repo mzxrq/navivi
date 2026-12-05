@@ -9,6 +9,7 @@ import { ArrowUp, FileText, Footprints, Map, Plus, Route, Square, X } from "../.
 import { SOURCE_EXTENSIONS } from "../../services/assistant/sources";
 import { primaryButton, secondaryButton } from "../../components/ui/SettingsParts";
 import { Checkbox } from "../../components/ui/Checkbox";
+import { emitAppEvent } from "../../utils/appEvents";
 
 const PICK_EXTENSIONS = [...SOURCE_EXTENSIONS, "gpx", "jpg", "jpeg", "png", "heic", "heif"];
 const baseName = (p: string) => p.split(/[\\/]/).pop() ?? p;
@@ -72,7 +73,7 @@ export function AssistantChat({ variant }: { variant: "hero" | "panel" }) {
           <p>
             <Trans>The assistant needs an AI model. Turn on AI features, then pick a local model or add an API key.</Trans>
           </p>
-          <button type="button" className={`${secondaryButton} mt-2`} onClick={() => { setShowAppSettings(true); window.dispatchEvent(new CustomEvent("open-app-settings-tab", { detail: "general" })); }}>
+          <button type="button" className={`${secondaryButton} mt-2`} onClick={() => { setShowAppSettings(true); emitAppEvent("open-app-settings-tab", "general"); }}>
             <Trans>Open settings</Trans>
           </button>
         </div>

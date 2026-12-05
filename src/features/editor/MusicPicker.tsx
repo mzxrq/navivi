@@ -1,12 +1,13 @@
 import { docsDir } from "../../utils/docsDir";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { convertFileSrc, invoke } from "@tauri-apps/api/core";
+import { convertFileSrc } from "@tauri-apps/api/core";
 import { join } from "@tauri-apps/api/path";
 import { exists, mkdir, readDir, readTextFile } from "@tauri-apps/plugin-fs";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { Dialog, dialogButton } from "../../components/ui/Dialog";
 import { Folder, Loader2, Music, Pause, Play } from "../../components/ui/icons";
+import { call } from "../../services/backend";
 
 export interface LibraryTrack {
   title: string;
@@ -100,7 +101,7 @@ export function MusicPicker({ onPick, onChooseFile, onClose }: MusicPickerProps)
       subtitle={t`Tracks in your Music folder`}
       footer={
         <>
-          <button className={`${dialogButton.secondary} mr-auto flex items-center gap-1.5`} onClick={() => library?.dir && invoke("open_in_explorer", { path: library.dir })}>
+          <button className={`${dialogButton.secondary} mr-auto flex items-center gap-1.5`} onClick={() => library?.dir && call("open_in_explorer", { path: library.dir })}>
             <Folder className="w-3.5 h-3.5" /> <Trans>Open music folder</Trans>
           </button>
           <button className={dialogButton.secondary} onClick={onChooseFile}>

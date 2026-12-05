@@ -1,4 +1,4 @@
-import { convertFileSrc, invoke } from "@tauri-apps/api/core";
+import { convertFileSrc } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
@@ -7,6 +7,7 @@ import { openContextMenu, separator } from "../../../components/ui/menuItems";
 import { Switch } from "../../../components/ui/Switch";
 import { useWorkspace } from "../../../hooks/useWorkspace";
 import type { Waypoint } from "../../../types";
+import { call } from "../../../services/backend";
 
 export const MAX_VIDEOS = 3;
 export const VIDEO_EXTENSIONS = ["mp4", "mov", "m4v", "mkv", "webm"];
@@ -55,7 +56,7 @@ export function WaypointVideos({ wp }: { wp: Waypoint }) {
               onContextMenu={(e) =>
                 openContextMenu(e, [
                   { type: "label", label: fileName(video) },
-                  { label: t`Reveal in File Explorer`, icon: Folder, onSelect: () => void invoke("open_in_explorer", { path: video }).catch(console.error) },
+                  { label: t`Reveal in File Explorer`, icon: Folder, onSelect: () => void call("open_in_explorer", { path: video }).catch(console.error) },
                   separator,
                   { label: t`Remove video`, icon: Trash2, danger: true, onSelect: () => remove(idx) },
                 ])

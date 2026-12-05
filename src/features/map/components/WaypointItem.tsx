@@ -27,6 +27,7 @@ import { LegColorButton } from "./LegColorButton";
 import { LegStats } from "./LegStats";
 import { stopLabel } from "../../../utils/stopLabel";
 import { courseOf, legIndexOf } from "../../../utils/courses";
+import { appEvent } from "../../../utils/appEvents";
 
 interface WaypointItemProps {
   wp: Waypoint;
@@ -375,10 +376,8 @@ export function WaypointItem({
                     e.stopPropagation();
                     window.dispatchEvent(
                       isViaActive
-                        ? new CustomEvent("exit-via-mode")
-                        : new CustomEvent("enter-via-mode", {
-                            detail: { wpId: wp.id },
-                          }),
+                        ? appEvent("exit-via-mode")
+                        : appEvent("enter-via-mode", { wpId: wp.id }),
                     );
                   }}
                   aria-pressed={isViaActive}

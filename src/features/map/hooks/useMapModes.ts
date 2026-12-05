@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { RouteSegment, Waypoint } from "../../../types";
 import type { AddType } from "../components/MapToolbar";
+import { emitAppEvent } from "../../../utils/appEvents";
 
 /** Which map tool is on (add, draw, erase, via points), and the window events that switch between them. */
 export function useMapModes(
@@ -34,7 +35,7 @@ export function useMapModes(
     }) as EventListener;
 
     const handleEnterDraw = ((e: CustomEvent) => {
-      if (isViaMode) window.dispatchEvent(new CustomEvent("exit-via-mode"));
+      if (isViaMode) emitAppEvent("exit-via-mode");
       drawTargetRef.current = e.detail.wpId;
       setActiveWaypointId(e.detail.wpId);
       setIsAddMode(false);
@@ -70,9 +71,7 @@ export function useMapModes(
 
   useEffect(() => {
     if (!isDrawMode) setIsEraserMode(false);
-    window.dispatchEvent(
-      new CustomEvent("select-anchor", { detail: { index: null } }),
-    );
+    emitAppEvent("select-anchor", { index: null });
   }, [isDrawMode, activeWaypointId]);
 
   const activeAnchorIndexRef = useRef<number | null>(null);
@@ -93,7 +92,7 @@ export function useMapModes(
         if (e.key === "Escape") {
           setIsViaMode(false);
           viaTargetWpIdRef.current = null;
-          window.dispatchEvent(new CustomEvent("exit-via-mode"));
+          emitAppEvent("exit-via-mode");
         }
       };
       window.addEventListener("keydown", onKey);

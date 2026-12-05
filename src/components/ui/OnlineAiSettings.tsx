@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useWorkspace } from "../../hooks/useWorkspace";
@@ -39,6 +38,7 @@ import {
 } from "./SettingsParts";
 import { Select } from "./Select";
 import { Switch } from "./Switch";
+import { call } from "../../services/backend";
 
 type Check =
   | { state: "idle" }
@@ -277,7 +277,7 @@ export function OnlineProviderSettings({
               <button
                 type="button"
                 onClick={() =>
-                  invoke("plugin:opener|open_url", { url: info.keyPage }).catch(
+                  call("plugin:opener|open_url", { url: info.keyPage }).catch(
                     console.error,
                   )
                 }

@@ -47,9 +47,9 @@ export function AppSettings() {
         setActiveTab(e.detail as SettingsTab);
       }
     };
-    window.addEventListener("open-app-settings-tab" as any, handleOpenTab);
+    window.addEventListener("open-app-settings-tab", handleOpenTab);
     return () =>
-      window.removeEventListener("open-app-settings-tab" as any, handleOpenTab);
+      window.removeEventListener("open-app-settings-tab", handleOpenTab);
   }, []);
   const { shouldRender, isAnimatingOut } = useAnimatedUnmount(
     showAppSettings,

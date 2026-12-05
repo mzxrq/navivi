@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
@@ -12,6 +11,7 @@ import { saveTimelineManifest } from "../../services/fileSystem";
 import { collectCredits } from "../../utils/photoCredits";
 import { exportOptionsFrom, layout, TimelineData } from "./model";
 import { formatTime } from "./player";
+import { call } from "../../services/backend";
 
 interface ExportDialogProps {
   timeline: TimelineData;
@@ -48,7 +48,7 @@ export function ExportDialog({ timeline, projectDir, projectName, onClose }: Exp
       // The progress bar is a nicety: if registering for it fails the export still runs, without one (and the dialog is not stuck).
       unlisten = await listen<number>("export-progress", (e) => setProgress((p) => Math.max(p, e.payload))).catch(() => undefined);
       if (!(await saveTimelineManifest(projectDir, projectName, timeline, settings.caption_style ?? {}, options))) throw new Error(t`Could not save the timeline`);
-      setOutput(await invoke<string>("export_video", { projectDir }));
+      setOutput(await call("export_video", { projectDir }));
       setPhase("done");
     } catch (e: any) {
       if (stopped.current) {
@@ -65,7 +65,7 @@ export function ExportDialog({ timeline, projectDir, projectName, onClose }: Exp
   // Ends the export's Python process (and ffmpeg, Chromium with it); the call then comes back as cancelled.
   const stop = () => {
     stopped.current = true;
-    invoke("cancel_export").catch(() => undefined);
+    call("cancel_export").catch(() => undefined);
   };
 
   useEffect(() => {
@@ -78,7 +78,7 @@ export function ExportDialog({ timeline, projectDir, projectName, onClose }: Exp
   const elapsed = Math.max(0, (now - startedAt.current) / 1000);
   const remaining = progress >= 3 && elapsed >= 3 ? (elapsed * (100 - progress)) / progress : null;
 
-  const reveal = () => invoke("open_in_explorer", { path: output || projectDir }).catch(() => undefined);
+  const reveal = () => call("open_in_explorer", { path: output || projectDir }).catch(() => undefined);
 
   const facts = [
     [t`Length`, formatTime(total, false)],

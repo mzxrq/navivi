@@ -19,10 +19,11 @@ import { useAssistant } from "../../hooks/useAssistant";
 import { useAiReady } from "../../hooks/useAiReady";
 import { Tip } from "./Tip";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { invoke } from "@tauri-apps/api/core";
 import { SaveAs } from "./SaveAs";
 import { UnsavedChanges } from "./UnsavedChanges";
 import { useFileActions } from "../../hooks/useFileActions";
+import { call } from "../../services/backend";
+import { emitAppEvent } from "../../utils/appEvents";
 
 export function TitleBar() {
   const {
@@ -273,7 +274,7 @@ export function TitleBar() {
                     <MenuItem
                       onClick={() => {
                         setIsMenuOpen(false);
-                        window.dispatchEvent(new CustomEvent("export-project", { detail: {} }));
+                        emitAppEvent("export-project", {});
                       }}
                     >
                       <Trans>Export for sharing...</Trans>
@@ -281,7 +282,7 @@ export function TitleBar() {
                     <MenuItem
                       onClick={() => {
                         setIsMenuOpen(false);
-                        window.dispatchEvent(new CustomEvent("export-csv"));
+                        emitAppEvent("export-csv");
                       }}
                     >
                       <Trans>Export CSV...</Trans>
@@ -290,7 +291,7 @@ export function TitleBar() {
                       onClick={() => {
                         setIsMenuOpen(false);
                         setShowAppSettings(true);
-                        setTimeout(() => window.dispatchEvent(new CustomEvent("open-app-settings-tab", { detail: "project" })), 0);
+                        setTimeout(() => emitAppEvent("open-app-settings-tab", "project"), 0);
                       }}
                     >
                       <Trans>Project settings...</Trans>
@@ -309,7 +310,7 @@ export function TitleBar() {
                           return;
                         }
                         try {
-                          await invoke("open_in_explorer", {
+                          await call("open_in_explorer", {
                             path: targetPath,
                           });
                         } catch (err) {

@@ -1,6 +1,6 @@
-import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { callSidecarInstall } from "./sidecar";
+import { call } from "./backend";
 
 // Engine installs (voices, ComfyUI, Ollama) run in the background: they live here, not in the dialog that started them,
 // so closing the window does not lose them. Python prints `[progress] <done>/<total>|<label>` (services/install_progress.py);
@@ -101,7 +101,7 @@ export async function startInstall(id: string, label: string, action: string): P
 // Stops the install's Python process; the call then comes back as cancelled and the job disappears. Installs resume where they stopped.
 export async function cancelInstall(id: string) {
   if (!jobs.some((j) => j.id === id && j.state === "running")) return;
-  await invoke("cancel_python_install").catch(() => {});
+  await call("cancel_python_install").catch(() => {});
 }
 
 export function dismissInstall(id: string) {

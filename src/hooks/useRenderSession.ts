@@ -1,6 +1,6 @@
 import { takeForcedRender } from "../services/renderOptions";
 import { t } from "@lingui/core/macro";
-import { convertFileSrc, invoke } from "@tauri-apps/api/core";
+import { convertFileSrc } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { join } from "@tauri-apps/api/path";
 import { exists, readDir, readTextFile, remove } from "@tauri-apps/plugin-fs";
@@ -20,6 +20,7 @@ import { runStage } from "../services/sidecar";
 import { announceSetupRequired, announceVcRuntimeMissing, isSetupRequired, isVcRuntimeMissing } from "../services/setup";
 import { GLOBAL_DICTIONARY_KEY } from "../config/constants";
 import { sameWord } from "../utils/autoReadings";
+import { call } from "../services/backend";
 
 export type WizardStep = "generating" | "verifying" | "exporting" | "finished";
 
@@ -221,7 +222,7 @@ export function useRenderSession() {
 
       // Never start a render from an effect run that has already been torn down.
       if (disposed) return;
-      invoke("start_render", { configPath, force: takeForcedRender() || undefined }).catch((err) => {
+      call("start_render", { configPath, force: takeForcedRender() || undefined }).catch((err) => {
         if (isSetupRequired(err)) announceSetupRequired();
         if (isVcRuntimeMissing(err)) announceVcRuntimeMissing();
         setStatus("error");
@@ -637,7 +638,7 @@ export function useRenderSession() {
       );
 
       // timeline.json is the one the pipeline just wrote (video + narration per clip); re-saving it from editor state would drop the audio.
-      const exported = await invoke<string>("export_video", {
+      const exported = await call("export_video", {
         projectDir: metadata.directory_path,
       });
 
@@ -736,7 +737,7 @@ export function useRenderSession() {
     const path = target || metadata.directory_path;
     if (!path) return;
     try {
-      await invoke("open_in_explorer", { path });
+      await call("open_in_explorer", { path });
     } catch (e) {
       console.warn("open_in_explorer failed:", e);
     }
@@ -747,7 +748,7 @@ export function useRenderSession() {
     pushSystemLog(t`Sending cancellation signal to backend...`);
 
     try {
-      const result = await invoke<string>("cancel_render");
+      const result = await call("cancel_render");
       if (result === "No active process to cancel") {
         setIsRendering(false);
         setIsRenderCollapsed(false);

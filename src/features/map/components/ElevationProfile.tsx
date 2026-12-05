@@ -5,6 +5,7 @@ import { ChevronDown, ChevronUp, Mountain } from "../../../components/ui/icons";
 import { panelAlphaStyle, useMapPanelOpacity } from "../../../hooks/useMapPanelOpacity";
 import { useWorkspace } from "../../../hooks/useWorkspace";
 import { gradientColor, routeProfile, segmentGradients, type LegElevation } from "../../../utils/elevation";
+import { emitAppEvent } from "../../../utils/appEvents";
 
 const MAX_POINTS = 300;
 const HIDDEN_KEY = "navivi_elevation_hidden";
@@ -24,7 +25,7 @@ export function ElevationProfile({ legs }: { legs: LegElevation[] }) {
     setHiddenState(next);
     if (next) {
       setHoverIndex(null);
-      window.dispatchEvent(new CustomEvent("elevation-hover", { detail: null }));
+      emitAppEvent("elevation-hover", null);
     }
     try {
       localStorage.setItem(HIDDEN_KEY, next ? "1" : "0");
@@ -94,7 +95,7 @@ export function ElevationProfile({ legs }: { legs: LegElevation[] }) {
         className="relative flex-1 min-h-0 w-full group"
         onMouseLeave={() => {
           setHoverIndex(null);
-          window.dispatchEvent(new CustomEvent("elevation-hover", { detail: null }));
+          emitAppEvent("elevation-hover", null);
         }}
       >
         <svg className="absolute inset-0 w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
@@ -123,9 +124,7 @@ export function ElevationProfile({ legs }: { legs: LegElevation[] }) {
               if (Math.abs(dist[i] - target) < Math.abs(dist[closest] - target)) closest = i;
             }
             setHoverIndex(closest);
-            window.dispatchEvent(
-              new CustomEvent("elevation-hover", { detail: [points[closest][0], points[closest][1], ele[closest]] }),
-            );
+            emitAppEvent("elevation-hover", [points[closest][0], points[closest][1], ele[closest]]);
           }}
         />
         {hoverIndex !== null && dist[hoverIndex] !== undefined && (

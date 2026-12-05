@@ -1,5 +1,5 @@
-import { invoke } from "@tauri-apps/api/core";
 import { fetch } from "@tauri-apps/plugin-http";
+import { call } from "../backend";
 
 // OpenRouter is the one provider that lets an app obtain a user's API key by sign-in (OAuth PKCE). Anthropic, OpenAI and
 // Google only issue keys from their own consoles, so those stay paste-a-key.
@@ -20,17 +20,17 @@ export function authUrl(port: number, challenge: string, nonce: string): string 
   return `${AUTH_PAGE}?callback_url=${encodeURIComponent(callback)}&code_challenge=${challenge}&code_challenge_method=S256`;
 }
 
-export const cancelSignIn = () => invoke("oauth_listen_cancel").catch(() => {});
+export const cancelSignIn = () => call("oauth_listen_cancel").catch(() => {});
 
 // Opens the browser, waits for the redirect on a local port, and trades the code for the user's own key.
 export async function signInWithOpenRouter(): Promise<string> {
   const verifier = newVerifier();
   const nonce = newVerifier();
-  const port = await invoke<number>("oauth_listen_start", { nonce });
+  const port = await call("oauth_listen_start", { nonce });
   let code: string;
   try {
-    await invoke("plugin:opener|open_url", { url: authUrl(port, await challengeFor(verifier), nonce) });
-    code = await invoke<string>("oauth_listen_wait", { timeoutSecs: WAIT_SECONDS });
+    await call("plugin:opener|open_url", { url: authUrl(port, await challengeFor(verifier), nonce) });
+    code = await call("oauth_listen_wait", { timeoutSecs: WAIT_SECONDS });
   } catch (e) {
     await cancelSignIn();
     throw e;

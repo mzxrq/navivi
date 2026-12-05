@@ -51,6 +51,7 @@ import { refreshMedia } from "../features/editor/player";
 import { useHistory } from "./useHistory";
 import { useUI } from "./useUI";
 import { UnsavedChanges } from "../components/ui/UnsavedChanges";
+import { emitAppEvent } from "../utils/appEvents";
 
 const WorkspaceContext = createContext<WorkspaceState | undefined>(undefined);
 
@@ -442,7 +443,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
 
       await saveTimelineManifest(result.projectDir, result.projName, timeline, settings.caption_style, exportOptionsFrom(settings));
       // The assistant keeps its chat in the project folder: a first save or a Save As tells it where the chat now lives.
-      window.dispatchEvent(new CustomEvent("project-saved", { detail: { dir: result.projectDir, saveAs: !!asDuplicate } }));
+      emitAppEvent("project-saved", { dir: result.projectDir, saveAs: !!asDuplicate });
 
       // Functional: text typed while the save ran (title, narration) must not be put back to what it was when the save began.
       setMetadata((current) => ({

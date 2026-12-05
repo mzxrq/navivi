@@ -19,6 +19,7 @@ import { GenerateDialog } from "./GenerateDialog";
 import { AssetGroup, clearAssets } from "../../../services/assetCleanup";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
+import { emitAppEvent } from "../../../utils/appEvents";
 
 export function Sidebar() {
   const {
@@ -52,7 +53,7 @@ export function Sidebar() {
 
   const openProjectSettings = () => {
     setShowAppSettings(true);
-    setTimeout(() => window.dispatchEvent(new CustomEvent("open-app-settings-tab", { detail: "project" })), 50);
+    setTimeout(() => emitAppEvent("open-app-settings-tab", "project"), 50);
   };
 
   useEffect(() => {

@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { callSidecarShared } from "../../services/sidecar";
@@ -17,6 +16,7 @@ import { Dialog, dialogButton } from "./Dialog";
 import { OnlineProviderSettings, ProviderPicker } from "./OnlineAiSettings";
 import { primaryButton, Row, secondaryButton, Section } from "./SettingsParts";
 import { Select } from "./Select";
+import { call } from "../../services/backend";
 
 type Engine = "irodori" | "qwen3" | "kokoro" | "comfyui";
 type EngineStatus = Record<Engine, boolean | null>;
@@ -245,7 +245,7 @@ export function ComponentsChecklist({ onReadyChange }: { onReadyChange?: (voiceR
                     <button type="button" className={primaryButton} disabled={busy} onClick={() => setAskOllama(true)}>
                       <Trans>Install now</Trans>
                     </button>
-                    <button type="button" className={secondaryButton} onClick={() => invoke("plugin:opener|open_url", { url: OLLAMA_PAGE }).catch(console.error)}>
+                    <button type="button" className={secondaryButton} onClick={() => call("plugin:opener|open_url", { url: OLLAMA_PAGE }).catch(console.error)}>
                       <ExternalLink className="w-3.5 h-3.5" /> <Trans>Get Ollama</Trans>
                     </button>
                   </div>

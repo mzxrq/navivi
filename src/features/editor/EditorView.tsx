@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
 import { open as dialogOpen, save as dialogSave } from "@tauri-apps/plugin-dialog";
 import { readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import { t } from "@lingui/core/macro";
@@ -41,6 +40,7 @@ import { Inspector } from "./Inspector";
 import { player } from "./player";
 import { Preview } from "./Preview";
 import { cueSelection, Lane, Selection, selectedCueIds, TIMELINE_HEIGHT, TimelinePane } from "./TimelinePane";
+import { call } from "../../services/backend";
 
 const VIDEO_EXT = ["mp4", "mov", "mkv", "webm", "m4v"];
 const AUDIO_EXT = ["mp3", "wav", "m4a", "aac", "ogg", "flac"];
@@ -97,7 +97,7 @@ export function EditorView() {
     const files = Array.isArray(picked) ? picked : [picked];
     const out: { rel: string; duration: number; name: string }[] = [];
     for (const file of files) {
-      const copied = await invoke<string>("copy_asset_file", { sourcePath: file, targetDir: `${dir}/assets/${subdir}` });
+      const copied = await call("copy_asset_file", { sourcePath: file, targetDir: `${dir}/assets/${subdir}` });
       const rel = toRel(copied);
       const abs = await toAbsoluteProjectPath(rel, dir);
       out.push({ rel, duration: await probeDuration(convertFileSrc(abs), kind, kind === "video" ? 5 : 0), name: stem(file) });
@@ -135,7 +135,7 @@ export function EditorView() {
   };
 
   const placeMusic = async (source: string, label: string, credit?: string) => {
-    const copied = await invoke<string>("copy_asset_file", { sourcePath: source, targetDir: `${dir}/assets/audio/music` });
+    const copied = await call("copy_asset_file", { sourcePath: source, targetDir: `${dir}/assets/audio/music` });
     const rel = toRel(copied);
     const duration = await probeDuration(convertFileSrc((await toAbsoluteProjectPath(rel, dir)).split(String.fromCharCode(92)).join("/")), "audio", 0);
     const current = latestTimeline.current;
