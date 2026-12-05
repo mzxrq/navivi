@@ -82,7 +82,16 @@ layout is now a plain `_PopupMixin()` with its own `pins`.
       `course.py` is still about 1,400 lines.
 
 ### Task 7: `WalkOverview` (`overview.py`, `overview_animation.py`)
+
+- [x] Done 2026-12-05: `renderer.walk` (WalkOverview) and `renderer.walk_animation` (WalkAnimation). Only methods moved:
+      the render's state stays on the renderer, since the two share most of it.
+
 ### Task 8: `LegMapRenderer` (`waypoints.py`)
+
+- [x] Done 2026-12-05 (with Task 7): `renderer.legs`. No renderer mixin is left. 1,988 tests passed in the full run and the
+      12 stale test doubles pass after the fix; ruff clean; the 28 comparison scenarios are equal; one 2D leg gives 664
+      identical frames. Still open: `overview.py`, `overview_animation.py`, `course.py`, `waypoints.py` are over 800 lines.
+
 ### Task 9: the remaining `GraphicsEngine` mixins
 
 - [x] Done 2026-12-05 (before Tasks 5-8, as it is a leaf): `engine.draw`, `engine.sprites`, `engine.icons`,

@@ -583,7 +583,7 @@ class CourseOverview:
         timing = _course_timing(
             cues, audio_seconds, numbered, extras, total,
             float(self.renderer.config.get("overview_recap_hold_seconds", tuning.OVERVIEW_RECAP_HOLD_SECONDS)),
-            self.renderer._sub_course_frames(fps) / fps)
+            self.renderer.walk._sub_course_frames(fps) / fps)
         extras = sorted(timing.stopbys + timing.closed, key=lambda ap: ap["index"])  # only those with a cue
         panels = self._course_panels(
             summary, w, h, on_route, timing, total_points, total_smooth_dist, cum, modes)
@@ -1230,7 +1230,7 @@ class CourseOverview:
             i += 1
             if sub_frame is not None and i >= sub_frame:
                 before, sub_frame = video.frames_written, None
-                self.renderer._render_sub_course_part(video, fps, base_map, frame)  # in place of that many course frames
+                self.renderer.walk._render_sub_course_part(video, fps, base_map, frame)  # in place of that many course frames
                 i += video.frames_written - before - 1
                 continue
             t = i / fps

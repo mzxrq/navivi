@@ -55,7 +55,7 @@ def test_the_overview_frames_are_unchanged(style, tmp_path, monkeypatch):
     # never read a job_config.json from the folders above
     renderer._get_job_config = lambda: {"waypoints": waypoints}
 
-    renderer.render_overview(
+    renderer.walk.render_overview(
         str(background), points, names, popups, 10,
         summary={"total_distance_km": 4.2, "total_duration_seconds": 5400},
         point_modes=["walking"] * len(points),

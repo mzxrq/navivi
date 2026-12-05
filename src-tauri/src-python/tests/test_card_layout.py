@@ -89,7 +89,7 @@ def _stops():
 
 def _laid_out(config):
     renderer, popups = _renderer(config), _stops()
-    renderer._ov_layout_stay_cards(popups, popups[-1], 1920, 1080, [], None)
+    renderer.walk._ov_layout_stay_cards(popups, popups[-1], 1920, 1080, [], None)
     return renderer, popups
 
 
@@ -107,7 +107,7 @@ def test_cards_keep_clear_of_the_top_panels():
     renderer = _renderer({})
     renderer.graphics.hud.overview_hud_panels = lambda *a, **k: (SimpleNamespace(size=(300, 70)),
                                                             SimpleNamespace(size=(420, 110)))
-    _card, reserved = renderer._ov_reserved_boxes(None, 1920, 1080)
+    _card, reserved = renderer.walk._ov_reserved_boxes(None, 1920, 1080)
     assert any(top < 40 and left < 400 for left, top, right, bottom in reserved)  # title, top left
     assert any(top < 40 and right > 1500 for left, top, right, bottom in reserved)  # remaining, top right
 
@@ -125,7 +125,7 @@ def test_a_kept_card_reserves_the_space_it_is_drawn_in():
 
 def test_the_intro_cards_use_their_spots_and_stay_for_the_walk():
     renderer, popups = _laid_out({})
-    cards = renderer._ov_make_intro_cards(popups[0], popups[-1], 1920, 1080, None)
+    cards = renderer.walk._ov_make_intro_cards(popups[0], popups[-1], 1920, 1080, None)
     assert [c["beside_box"] for c in cards] == [popups[0]["stay_box"], popups[-1]["stay_box"]]
     assert [c["card_scale"] for c in cards] == [popups[0]["stay_scale"]] * 2
     assert _standing_cards(popups[0], popups[-1]) == [popups[0], popups[-1]]
@@ -134,8 +134,8 @@ def test_the_intro_cards_use_their_spots_and_stay_for_the_walk():
 def test_a_start_with_no_photo_gets_no_intro_card():
     renderer, popups = _renderer({}), _stops()
     del popups[0]["data"]["popup_image"]
-    renderer._ov_layout_stay_cards(popups, popups[-1], 1920, 1080, [], None)
-    cards = renderer._ov_make_intro_cards(popups[0], popups[-1], 1920, 1080, None)
+    renderer.walk._ov_layout_stay_cards(popups, popups[-1], 1920, 1080, [], None)
+    cards = renderer.walk._ov_make_intro_cards(popups[0], popups[-1], 1920, 1080, None)
     assert [c["beside_box"] for c in cards] == [popups[-1]["stay_box"]]
 
 
@@ -145,7 +145,7 @@ def test_a_standing_cards_pin_shows_before_the_walker_arrives():
     drawn = []
     renderer.pins.draw = lambda frame, wp, n, **k: drawn.append(wp["index"])
     renderer.pins.pop_scale, renderer.stage._pop_now = lambda *a: 1.0, 0
-    renderer._draw_arrived_pins(SimpleNamespace(active_popups=popups, n_points=5, fps=30), None)
+    renderer.walk_animation._draw_arrived_pins(SimpleNamespace(active_popups=popups, n_points=5, fps=30), None)
     assert drawn == [0, 4]
 
 
@@ -164,7 +164,7 @@ def test_the_recap_marks_every_place_with_its_pin_and_draws_cards_as_the_walk_di
     if not photos:
         for p in popups:
             p["data"].pop("popup_image", None)
-    renderer._ov_layout_stay_cards(popups, popups[-1], 1920, 1080, [], None)
+    renderer.walk._ov_layout_stay_cards(popups, popups[-1], 1920, 1080, [], None)
     pins, cards = [], []
     renderer.pins.draw = lambda frame, wp, n, **k: pins.append(wp["index"])
     renderer.graphics.cards.render_popup_box = lambda frame, info, **k: cards.append(info) or frame
@@ -220,7 +220,7 @@ def test_every_overview_card_has_a_straight_leader(style):
     renderer, popups = _renderer({"overview_style": style}), _stops()
     renderer.pins.label_and_color = lambda wp, total: ("1", (0, 0, 0), None)
     renderer.graphics.marker_color = (0, 0, 0)
-    renderer._ov_style_badges(popups, len(popups))
+    renderer.walk._ov_style_badges(popups, len(popups))
     assert all(p["leader_straight"] for p in popups)
 
 
@@ -272,7 +272,7 @@ def test_whole_route_first_gives_each_place_with_a_photo_one_card():
 
 def test_cards_keep_off_a_route_drawn_between_two_far_apart_points():
     renderer, popups = _renderer({}), _stops()  # a ferry leg: only its two ends are in the path
-    renderer._ov_layout_stay_cards(popups, popups[-1], 1920, 1080, [], None, route_path=[(0, 420), (1920, 420)])
+    renderer.walk._ov_layout_stay_cards(popups, popups[-1], 1920, 1080, [], None, route_path=[(0, 420), (1920, 420)])
     placed = [(p["stay_box"], _size(p["stay_scale"])) for p in popups if p.get("stay_box")]
     assert placed and not any(y <= 420 <= y + ch for (_, y), (_, ch) in placed)
 
@@ -320,7 +320,7 @@ def test_pins_without_a_photo_are_handed_to_the_layout(monkeypatch, style):
     renderer, popups = _renderer({"overview_style": style}), _stops()
     del popups[0]["data"]["popup_image"]  # a numbered stop with no photo, besides the stop-by
     if style == "walk":
-        renderer._ov_layout_stay_cards(popups, popups[-1], 1920, 1080, [], None)
+        renderer.walk._ov_layout_stay_cards(popups, popups[-1], 1920, 1080, [], None)
     else:
         renderer.course._course_cards([popups[i] for i in (0, 1, 3, 4)], [popups[2]], {id(popups[3])}, popups[4],
                                [], None, 1920, 1080)

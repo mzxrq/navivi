@@ -314,7 +314,7 @@ def _walk_look(settings: dict) -> bool:
 
 
 def _named_cards(settings: dict) -> bool:
-    """The overview's cards carry their name inside the photo (as overview._ov_layout_stay_cards decides)."""
+    """The overview's cards carry their name inside the photo (as WalkOverview._ov_layout_stay_cards decides)."""
     board = storyboard.of(_overview_style(settings))
     return board.cards_stay and not board.stop_card_spotlight
 
@@ -338,7 +338,7 @@ def _overview_hud(settings: dict, config_path: Path, project_dir: Path, engine, 
         hud = _hud_config(JobConfigManager(config_path), project_dir, settings).get("hud")
         if not hud:
             return None
-        if _walk_look(settings):  # as the walk overview's recap (overview._ov_walk_theme)
+        if _walk_look(settings):  # as the walk overview's recap (WalkOverview._ov_walk_theme)
             hud = {**hud, "title_as_totals": True, "layout": {
                 "title": {"scale": 1.21}, "totals": {"anchor": "bottom-right", "scale": 1.21},
                 "modes": {"anchor": "top-right"}, **(hud.get("layout") or {})}}

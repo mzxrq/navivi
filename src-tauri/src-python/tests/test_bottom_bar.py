@@ -51,14 +51,14 @@ def _walk():
 def test_walk_shows_both_notices_side_by_side_and_moves_its_rail_past_them():
     renderer = _walk()
     for kind in ("stopby", "closed"):
-        renderer._start_stopby_notice(30, 8.0, kind=kind)
+        renderer.walk_animation._start_stopby_notice(30, 8.0, kind=kind)
     for notice in renderer._stopby_notices.values():
         notice["i"] = notice["fade"]  # fully in
-    renderer._apply_stopby_notice(np.zeros((H, W, 3), np.uint8))
+    renderer.walk_animation._apply_stopby_notice(np.zeros((H, W, 3), np.uint8))
     (first, a), (second, b) = renderer._notice_edges
     wide = renderer.graphics.hud.stopby_notice_box(W, H, "closed")
     assert a == b == 1.0 and second - first > wide[2] - wide[0]  # beside it, not on it
-    boxes = renderer._stopby_notice_reserved(W, H)
+    boxes = renderer.walk_animation._stopby_notice_reserved(W, H)
     assert len(boxes) == 2 and boxes[1][0] >= boxes[0][2]
 
 
@@ -66,6 +66,6 @@ def test_walk_draws_the_rail_and_keeps_its_cards_off_it():
     renderer = _walk()
     renderer._rail_marks, renderer._hud_progress_frac = MARKS, 0.5
     frame = np.full((H, W, 3), 200, np.uint8)
-    assert (renderer._apply_rail(frame)[H - 120:] != 200).any()
-    _card, reserved = renderer._ov_reserved_boxes(None, W, H)
+    assert (renderer.walk_animation._apply_rail(frame)[H - 120:] != 200).any()
+    _card, reserved = renderer.walk._ov_reserved_boxes(None, W, H)
     assert any(x0 == 0 and x1 == W and y1 == H for x0, y0, x1, y1 in reserved)  # the rail's band
