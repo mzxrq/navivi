@@ -22,7 +22,7 @@ from .cluster_zoom import (
     WalkCamera, _ClusterZoomMixin, crop_zoom, moved_to, pin_head_box, pin_in_view, view_key, zoomed_pin)
 from .overview_pacing import mode_at_fraction
 from .overview_timing import warp_path
-from .popups import CARD_STAYS_SECONDS, zoom_card_alphas
+from .layout_geometry import CARD_STAYS_SECONDS, zoom_card_alphas
 from services.vdoprocessing.overview_model import (
     CardSpot, CardState, LeaderStyle, PlaceTiming, known, scale_if_set,
 )
@@ -241,7 +241,7 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
         cards = []  # (hud, alpha) per card to draw
         for bp in s.frozen_cards + s.baked_popups:
             popup = bp["popup"]
-            alpha = self._popup_fade_alpha(bp)
+            alpha = self.stage._popup_fade_alpha(bp)
             spot, state = CardSpot.from_popup(popup), CardState.from_popup(popup)
             if known(spot.stay_box) and not known(state.big) and not popup["data"].get("freeze_frame"):
                 box, fade = spot.stay_box, at_spot
@@ -249,11 +249,11 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
                     if not pin_in_view(popup, zoom[2:], w, h):
                         continue
                     box, fade = self._walk_zoom_spot(s, camera, zoom, popup, w, h), by_pin
-                hud = self.walk_card_hud(moved_to(popup, view), w, h, None, None)
+                hud = self.layout.walk_card_hud(moved_to(popup, view), w, h, None, None)
                 CardSpot.stamp(hud, beside_box=box)
                 alpha = alpha * fade
             else:
-                hud = self._composite_hud_popup(bp, s.baked_popups, w, h, s.route_obstacles)
+                hud = self.stage._composite_hud_popup(bp, s.baked_popups, w, h, s.route_obstacles)
                 if hud is None:
                     continue
                 hud = moved_to(hud, view)
@@ -274,7 +274,7 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
         for wp in s.active_popups:
             if wp["data"].get("arrived") or wp["index"] == 0 or known(CardState.from_popup(wp).standing):
                 self.pins.draw(frame, moved_to(wp, view), s.n_points,
-                               scale=self.pins.pop_scale(wp, getattr(self, "_pop_now", 0), s.fps))
+                               scale=self.pins.pop_scale(wp, getattr(self.stage, "_pop_now", 0), s.fps))
         for hud, alpha in cards:
             frame = self.graphics.cards.render_popup_box(frame, hud, alpha=alpha, skip_line=True)
         if drawn_before:
@@ -332,7 +332,7 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
             probe = moved_to(popup, hold)
             CardSpot.clear(probe, beside_box=True)
             cw, ch = self.graphics.cards.beside_card_footprint(CardSpot.from_popup(probe).card_scale)
-            self._layout_recap_popups([{"popup": probe, "frames_left": 1}], w, h, card_w=cw, card_h=ch,
+            self.layout._layout_recap_popups([{"popup": probe, "frames_left": 1}], w, h, card_w=cw, card_h=ch,
                                       reserved_boxes=taken, route_obstacles=route)
             camera.spots[key] = known(CardSpot.from_popup(probe).beside_box)
         return camera.spots[key]
@@ -494,7 +494,7 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
             LeaderStyle.stamp(hud, draw_leader_line=True)
         # Laid out TOGETHER in one pass so they all appear at once instead of
         # each sliding into whatever spot was free after the last settled.
-        self._layout_recap_popups(
+        self.layout._layout_recap_popups(
             [{"popup": hud, "frames_left": 1} for _, hud in huds], w, h,
             reserved_boxes=reserved, route_obstacles=route_obstacles,
         )
@@ -532,7 +532,7 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
         else:
             reserved.extend(self._stopby_notice_reserved(w, h))
         card_w, card_h = self.graphics.cards.beside_card_footprint()
-        reserved.extend(self._active_card_boxes(carried))
+        reserved.extend(self.stage._active_card_boxes(carried))
         if not draw_host_card:
             self.pins.draw(plate, host_popup, total_points)
             return plate, reserved
@@ -540,7 +540,7 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
         if existing_box:
             CardSpot.stamp(host_hud, beside_box=existing_box)
         else:
-            self._layout_recap_popups(
+            self.layout._layout_recap_popups(
                 [{"popup": host_hud, "frames_left": 1}], w, h, route_obstacles=route_obstacles,
             )
         plate = self.graphics.cards.render_popup_box(plate, host_hud, alpha=1.0, line_only=True)
@@ -558,7 +558,7 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
         """Fades the placed landmark cards in and back out TOGETHER over
         `batch_seconds`, then bakes their pins into `plate`; returns the last frame."""
         base_boxes = {id(hud): CardSpot.from_popup(hud).beside_box for _, hud in placed}
-        bp = self._make_baked_popup(
+        bp = self.stage._make_baked_popup(
             placed[0][0], batch_seconds, fps, min_display_seconds=batch_seconds,
         )
         total_frames = bp["total_frames"]
@@ -567,8 +567,8 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
         for i in range(total_frames):
             # Drives the shared fade/slide envelope straight off this loop's progress.
             bp["frames_left"] = total_frames - i - 1
-            alpha = self._popup_fade_alpha(bp)
-            slide = self._popup_slide_offset_y(bp)
+            alpha = self.stage._popup_fade_alpha(bp)
+            slide = self.stage._popup_slide_offset_y(bp)
 
             frame = plate
             for _, hud in placed:
@@ -597,7 +597,7 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
         are dropped from `carried` in place."""
         if not carried:
             return frame
-        frame, survivors = self._composite_baked_popups(
+        frame, survivors = self.stage._composite_baked_popups(
             frame, carried, w, h, route_obstacles, total_points=total_points, fps=fps,
         )
         carried[:] = survivors
@@ -648,7 +648,7 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
             if ap["index"] != 0
             and (not stop_popup or ap["index"] != stop_popup["index"])
             and known(CardState.from_popup(ap).stopby_host) is None
-            and not self._is_loose_stopby(ap)
+            and not self.layout._is_loose_stopby(ap)
         ]
         s = _WalkState(
             video=_NoticeWriter(video, self), current_bg=current_bg, cap=cap, is_video=is_video,
@@ -665,12 +665,12 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
             CardState.stamp(popup, standing=True, hud_corner=None)
             CardSpot.stamp(popup, beside_box=CardSpot.from_popup(popup).stay_box)
             CardState.stamp(popup, spot_from=s.video.frames_written)  # the intro's cards take their turn now
-            card = self._make_baked_popup(popup, CARD_STAYS_SECONDS, fps)
+            card = self.stage._make_baked_popup(popup, CARD_STAYS_SECONDS, fps)
             card["frames_left"] -= card["fade_frames"]  # already faded in, over the intro
             s.baked_popups.append(card)
         tracker.begin_substeps(s.total_stops)
-        self._spot_ctx = (s.video, fps, w, h)  # what the cards' spotlight reads (popups.walk_card_hud)
-        self._spot_free = 0  # the frame the spotlight now up ends at
+        self.layout._spot_ctx = (s.video, fps, w, h)  # what the cards' spotlight reads (walk_card_hud)
+        self.layout._spot_free = 0  # the frame the spotlight now up ends at
         self._walk_zoom = (camera, s) if camera else None
         self._play_start_batch(s)
 
@@ -692,7 +692,7 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
         while camera and camera.k:
             s.video.write(self.last_frame)
         self._walk_zoom = None
-        self._spot_ctx = None
+        self.layout._spot_ctx = None
         return s.pre_popup_frame
 
     def _play_start_batch(self, s: _WalkState) -> None:
@@ -746,7 +746,7 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
         triggered_popup = self._pop_trigger(s, clock, current_frame)
 
         # Pins reached in the last tuning.PIN_POP_SECONDS are still popping in.
-        self._pop_now = s.video.frames_written
+        self.stage._pop_now = s.video.frames_written
         frame_no_route = self._frame_without_current_leg(s)
         if not s.is_video:
             self._draw_walk_pins(s, frame, at_end)
@@ -759,7 +759,7 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
         # and a stale still-fading card baked into it would show next to the new stop's card.
         s.frame_before_popups = frame
         self._trim_cards_for_return(s, triggered_popup)
-        frame, s.baked_popups = self._composite_baked_popups(
+        frame, s.baked_popups = self.stage._composite_baked_popups(
             frame, s.baked_popups, s.w, s.h, s.route_obstacles,
             active_popups=s.active_popups, total_points=s.n_points, fps=s.fps,
         )
@@ -823,7 +823,7 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
         # (see _play_stopby_batch); triggering here too would show it twice.
         if known(CardState.from_popup(popup).stopby_host) is not None:
             return
-        is_stopby = self._is_loose_stopby(popup)
+        is_stopby = self.layout._is_loose_stopby(popup)
         seq = s.sequential_popups
         if not is_stopby and (s.seq_ptr >= len(seq) or popup is not seq[s.seq_ptr]):
             return
@@ -915,14 +915,14 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
         here on a pin only reappears once the traveler reaches it."""
         for wp in s.active_popups:
             if wp["data"].get("arrived") or wp["index"] == 0 or known(CardState.from_popup(wp).standing):
-                self.pins.draw(frame, wp, s.n_points, scale=self.pins.pop_scale(wp, self._pop_now, s.fps))
+                self.pins.draw(frame, wp, s.n_points, scale=self.pins.pop_scale(wp, self.stage._pop_now, s.fps))
 
     def _draw_walk_pins(self, s: _WalkState, frame: np.ndarray, at_end: bool) -> None:
         # The recap draws a plain dot per stop, so it gets the plate from BEFORE the
         # teardrop pins go on (dots over pins would leave each teardrop sticking out).
         if s.stop_popup and at_end:
             # The map faded back with the route redrawn on it (see plain_recap_plate).
-            self._recap_plate = self.plain_recap_plate(
+            self._recap_plate = self.stage.plain_recap_plate(
                 s.current_bg, s.path_history, s.mode_history
             )
         self._draw_arrived_pins(s, frame)
@@ -932,7 +932,7 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
         ahead (the "Return" stretch: just line, pins and banner), so every card but
         the last stop's is cleared, with no fade. `triggered_popup is None` lets
         the frame the last waypoint itself triggers play out normally."""
-        if triggered_popup is None and s.seq_ptr >= len(s.sequential_popups) and not self._cards_stay():
+        if triggered_popup is None and s.seq_ptr >= len(s.sequential_popups) and not self.layout._cards_stay():
             last_stop = s.sequential_popups[-1] if s.sequential_popups else None
             s.baked_popups = [b for b in s.baked_popups if b["popup"] is last_stop]
 
@@ -959,10 +959,10 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
         if storyboard_for(self.config).big_stop_card and scale_if_set(popup) and not spot_now.no_card:
             CardState.stamp(popup, big=True)  # the Route map's arriving card: laid out here, stands at its spot once closed
         if known(CardState.from_popup(popup).big) or not (known(spot_now.stay_box) or spot_now.no_card):  # else its spot is decided
-            self._layout_recap_popups(
+            self.layout._layout_recap_popups(
                 [{"popup": popup, "frames_left": 1}], s.w, s.h,
                 route_obstacles=s.route_obstacles,
-                reserved_boxes=self._active_card_boxes(
+                reserved_boxes=self.stage._active_card_boxes(
                     s.baked_popups, exclude=popup
                 ) + self._stopby_notice_reserved(s.w, s.h),
             )
@@ -1035,8 +1035,8 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
             or popup["data"].get("freeze_seconds", _DEFAULT_FREEZE_SECONDS)
         ) + clock.wait / s.fps
         if map_stop:
-            display_seconds = clock.wait / s.fps + self._POPUP_FADE_SECONDS  # closes as the walker leaves
-        if self._cards_stay() and not map_stop:
+            display_seconds = clock.wait / s.fps + self.stage._POPUP_FADE_SECONDS  # closes as the walker leaves
+        if self.layout._cards_stay() and not map_stop:
             # Every stop's card stays up to the end, at its one spot and size (a map stop's big card closes
             # first, then stands there: _composite_baked_popups).
             display_seconds = CARD_STAYS_SECONDS
@@ -1055,13 +1055,13 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
         new_order = popup.get("order", 0)
         min_display_frames = max(1, int(tuning.POPUP_MIN_DISPLAY_SECONDS * fps))
         # Where cards stay, only a big (Route map) card is closed by the next stop.
-        for bp in [b for b in s.baked_popups if known(CardState.from_popup(b["popup"]).big) or not self._cards_stay()]:
+        for bp in [b for b in s.baked_popups if known(CardState.from_popup(b["popup"]).big) or not self.layout._cards_stay()]:
             if bp["popup"]["data"].get("freeze_frame", False):
                 continue
             if bp["popup"].get("order", 0) >= new_order:
                 continue
             wrap_up_frames = bp.get("fade_frames") or max(
-                1, int(self._POPUP_FADE_SECONDS * fps)
+                1, int(self.stage._POPUP_FADE_SECONDS * fps)
             )
             elapsed = bp.get("total_frames", bp["frames_left"]) - bp["frames_left"]
             remaining_for_min_display = max(0, min_display_frames - elapsed)
@@ -1088,12 +1088,12 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
             frame = self._redraw_other_cards(s, popup_base_frame, None)
             if not s.is_video:
                 self._walk_turn(s, beat)
-                self.pins.draw(frame, popup, s.n_points, scale=self.pins.pop_scale(popup, self._pop_now, s.fps))
+                self.pins.draw(frame, popup, s.n_points, scale=self.pins.pop_scale(popup, self.stage._pop_now, s.fps))
                 self._walk_draw_icon(s, frame, beat)
             self.last_frame = frame
             s.video.write(frame)
             return
-        new_bp = self._make_baked_popup(
+        new_bp = self.stage._make_baked_popup(
             popup, display_seconds, s.fps, min_hold_seconds=tuning.OVERVIEW_POPUP_MIN_HOLD_SECONDS,
         )
         s.baked_popups.append(new_bp)
@@ -1114,16 +1114,16 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
             other_popup = other_bp["popup"]
             if not known(CardSpot.from_popup(other_popup).beside_box):
                 continue
-            other_hud = self.walk_card_hud(
+            other_hud = self.layout.walk_card_hud(
                 other_popup, s.w, s.h, s.route_obstacles,
-                lambda popup: self._active_card_boxes(s.baked_popups, exclude=popup),
+                lambda popup: self.stage._active_card_boxes(s.baked_popups, exclude=popup),
                 big=bool(known(CardState.from_popup(other_popup).big)),
             )
-            other_alpha = self._popup_fade_alpha(other_bp)
+            other_alpha = self.stage._popup_fade_alpha(other_bp)
             frame = self.graphics.cards.render_popup_box(
                 frame, other_hud, alpha=other_alpha, line_only=True
             )
-            self.pins.draw(frame, other_popup, s.n_points, scale=self.pins.pop_scale(other_popup, self._pop_now, s.fps))
+            self.pins.draw(frame, other_popup, s.n_points, scale=self.pins.pop_scale(other_popup, self.stage._pop_now, s.fps))
             frame = self.graphics.cards.render_popup_box(
                 frame, other_hud, alpha=other_alpha, skip_line=True
             )
@@ -1140,29 +1140,29 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
         # another would show it there for one frame and jump back on the next.
         stays = known(CardSpot.from_popup(popup).stay_box) and not known(CardState.from_popup(popup).big)
         if not stays:
-            self._layout_recap_popups(
+            self.layout._layout_recap_popups(
                 [new_bp], s.w, s.h, route_obstacles=s.route_obstacles,
-                reserved_boxes=self._active_card_boxes(
+                reserved_boxes=self.stage._active_card_boxes(
                     s.baked_popups, exclude=popup
                 ) + self._stopby_notice_reserved(s.w, s.h),
             )
-        hud_new = self.walk_card_hud(
+        hud_new = self.layout.walk_card_hud(
             popup, s.w, s.h, s.route_obstacles,
-            lambda other: self._active_card_boxes(s.baked_popups, exclude=other),
+            lambda other: self.stage._active_card_boxes(s.baked_popups, exclude=other),
             big=bool(known(CardState.from_popup(popup).big)),
         )
         # Slide-up entrance (see _popup_slide_offset_y); a staying card doesn't slide.
         if known(CardSpot.from_popup(hud_new).beside_box) and not stays:
             bx, by = CardSpot.from_popup(hud_new).beside_box
-            CardSpot.stamp(hud_new, beside_box=(bx, int(by + self._popup_slide_offset_y(new_bp))))
+            CardSpot.stamp(hud_new, beside_box=(bx, int(by + self.stage._popup_slide_offset_y(new_bp))))
         # Line, then pin, then card: the pin is already in `frame`, so a combined call
         # would land the line over it.
         frame = self.graphics.cards.render_popup_box(
-            frame, hud_new, alpha=self._popup_fade_alpha(new_bp), line_only=True,
+            frame, hud_new, alpha=self.stage._popup_fade_alpha(new_bp), line_only=True,
         )
-        self.pins.draw(frame, popup, s.n_points, scale=self.pins.pop_scale(popup, self._pop_now, s.fps))
+        self.pins.draw(frame, popup, s.n_points, scale=self.pins.pop_scale(popup, self.stage._pop_now, s.fps))
         frame = self.graphics.cards.render_popup_box(
-            frame, hud_new, alpha=self._popup_fade_alpha(new_bp), skip_line=True,
+            frame, hud_new, alpha=self.stage._popup_fade_alpha(new_bp), skip_line=True,
         )
         # Drawn LAST: the traveler sits on this pin the instant it triggers.
         self._walk_draw_icon(s, frame, beat)
@@ -1236,12 +1236,12 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
         alpha can ramp) and, unless a stop-by batch follows, lingers as a baked popup once
         the walk resumes. With a batch it is NOT appended: the batch makes the host's card
         vanish, and reappearing after it read as a stray "already shown image" flash."""
-        lingering_bp = self._make_baked_popup(popup, display_seconds, s.fps)
+        lingering_bp = self.stage._make_baked_popup(popup, display_seconds, s.fps)
         no_card = bool(CardSpot.from_popup(popup).no_card)
         if not (stopby_group or no_card):
             s.baked_popups.append(lingering_bp)
         stays = bool(known(CardSpot.from_popup(popup).stay_box)) and not known(CardState.from_popup(popup).big)
-        hud_triggered = self.walk_card_hud(popup, s.w, s.h, s.route_obstacles, None) if stays else popup.copy()
+        hud_triggered = self.layout.walk_card_hud(popup, s.w, s.h, s.route_obstacles, None) if stays else popup.copy()
 
         total_hold_frames = lingering_bp["total_frames"]
         fade_in_frames = lingering_bp["fade_frames"]
@@ -1250,11 +1250,11 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
         for i in range(total_hold_frames):
             alpha = 0.0 if no_card else min(1.0, (i + 1) / fade_in_frames)
             if stays:  # re-read every frame: its spotlight grows and settles while the map is held
-                hud_triggered = self.walk_card_hud(popup, s.w, s.h, s.route_obstacles, None)
+                hud_triggered = self.layout.walk_card_hud(popup, s.w, s.h, s.route_obstacles, None)
             if base_beside_box:
                 bx, by = base_beside_box
                 # Reuses _popup_slide_offset_y via a throwaway bp-shaped dict of this loop's progress.
-                slide = self._popup_slide_offset_y(
+                slide = self.stage._popup_slide_offset_y(
                     {
                         "total_frames": total_hold_frames,
                         "frames_left": total_hold_frames - i,
@@ -1288,16 +1288,16 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
         frame by frame, since the final stop's card pops as the walk ends and a frozen
         frame would hold it half faded-in."""
         if not (
-            s.stop_popup and not s.is_video and self._cards_stay()
+            s.stop_popup and not s.is_video and self.layout._cards_stay()
             and s.frame_before_popups is not None
         ):
             return
         beat = s.last_beat
         # long enough for the cards still waiting for their big turn
-        behind = self.__dict__.get("_spot_free", 0) - s.video.frames_written
+        behind = self.layout._spot_free - s.video.frames_written
         for _ in range(max(int(tuning.RECAP_CARD_HOLD_SECONDS * s.fps), behind)):
             held = s.frame_before_popups.copy()
-            held, s.baked_popups = self._composite_baked_popups(
+            held, s.baked_popups = self.stage._composite_baked_popups(
                 held, s.baked_popups, s.w, s.h, s.route_obstacles,
                 active_popups=s.active_popups, total_points=s.n_points, fps=s.fps,
             )

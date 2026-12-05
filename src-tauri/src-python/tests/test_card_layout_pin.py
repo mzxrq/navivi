@@ -3,10 +3,11 @@ from types import SimpleNamespace
 
 from services.vdoprocessing.overview_model import CardSpot
 from services.vdoprocessing.spatial_renderer.pins import PinPainter
-from services.vdoprocessing.spatial_renderer.popups import _PopupMixin
+from services.vdoprocessing.spatial_renderer.card_stage import CardStage
+from services.vdoprocessing.spatial_renderer.card_layout import CardLayout
 
 
-class _Layout(_PopupMixin):
+class _Layout(CardLayout):
     pass
 
 
@@ -47,7 +48,7 @@ def test_active_card_boxes_pinned():
         {"popup": {"stay_box": (1, 2), "stay_scale": 0.5, "big": True,            # big: beside values
                    "beside_box": (3, 4), "card_scale": 2.0}},
     ]
-    assert _layout()._active_card_boxes(baked) == [
+    assert CardStage(_layout())._active_card_boxes(baked) == [
         (10, 20, 115, 105),
         (100, 200, 310, 370),
         (3, 4, 423, 344),
@@ -59,5 +60,5 @@ def test_active_card_boxes_sees_a_stamp_made_after_a_typed_read():
     popup = {"beside_box": (1, 1), "card_scale": 1.0}
     spot = CardSpot.from_popup(popup)
     popup["beside_box"] = (5, 6)
-    assert _layout()._active_card_boxes([{"popup": popup}]) == [(5, 6, 215, 176)]
+    assert CardStage(_layout())._active_card_boxes([{"popup": popup}]) == [(5, 6, 215, 176)]
     assert spot.beside_box == (1, 1)

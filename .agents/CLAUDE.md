@@ -157,9 +157,9 @@ tidied the first time they are opened (Rust `tidy_project_folder`), and Python r
   The map editor's own `src/utils/stopLabel.ts` still numbers a return stop separately (it also names asset files).
 - Overview cards (all styles, `docs/OVERVIEW_RULES.md` 8.18, `tests/test_card_layout.py`,
   `tests/test_card_spots.py`): one card per place with a photo, one spot and one size for the whole video, the
-  recap / last frame included. `popups._layout_ring_cards` lays them all out before the first frame: freely round
+  recap / last frame included. `CardLayout._layout_ring_cards` lays them all out before the first frame: freely round
   their pins (`card_spots.place_cards`: leaders ≤ `OVERVIEW_CARD_MAX_LEADER_PX` 250 that cross nothing and pass over
-  no other pin, cards facing away from their group; `popups._free_search` tries every size from the largest down, as
+  no other pin, cards facing away from their group; `CardLayout._free_search` tries every size from the largest down, as
   a size can fit where a smaller one does not; counts bound the search, never time), falling back to the
   nearest-free-spot search (`_layout_ring_search`) where nothing fits or one group has over 30 pins. Pins that get no
   card are passed as `others` so cards and leaders keep off them too. walk/map stamp the stay spot
@@ -179,7 +179,7 @@ tidied the first time they are opened (Rust `tidy_project_folder`), and Python r
   `summary_card_style` says. The walk overview draws no preview badge for the stop ahead (removed 2026-11-21); the
   top bar is the same in every style (`render_overview_hud`: title left; remaining over whole route right; no
   headline, "A → B", mode times or stop counter, 8.14). `shoot.py` previews the course last frame for a course project.
-- Pill badges (`popups.py::_layout_recap_cards`, `tests/test_recap_pill_layout.py`): used by the ending clip
+- Pill badges (`pill_lattice.py::PillLattice._layout_recap_cards`, `tests/test_recap_pill_layout.py`): used by the ending clip
   (`finale_step._recap_badges`) and by a recap whose storyboard keeps no cards up. **No leader lines**
   (`leaders=False`), so the badges pack at `_RECAP_BADGE_TOUCH_GAP`. Numbered stops are never locked into one cluster
   block (each takes its nearest cell, the run ordering keeps S, 1, 2 …), a band of lattice columns slides its rows off
@@ -214,7 +214,7 @@ tidied the first time they are opened (Rust `tidy_project_folder`), and Python r
   normal size. A zoomed frame redraws the Route map's card, so it restores `graphics._slide_frames` (one count a frame), and
   that big card fades to its own zoomed spot too (`_walk_zoom_big_spot`; left in place, the pins moved under it).
   A card up during a zoom keeps its size: it fades out at its spot and in at the nearest clear one by its zoomed pin,
-  and back (`popups.zoom_card_alphas`; never sliding). A card whose pin is out of view is hidden meanwhile
+  and back (`layout_geometry.zoom_card_alphas`; never sliding). A card whose pin is out of view is hidden meanwhile
   (`_place_zoom_cards`, circle or ring search, all in-view cards at once, kept for the zoom). The overview background
   is always the straight-down GL map in every style (`mapfetcher.fetch_image`, GPU; no key or a failed capture is an
   error, no raster fallback; `raster=True` only for `recap_frame` and `test_overview_map`). If only the zoom capture

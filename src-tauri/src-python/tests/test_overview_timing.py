@@ -95,19 +95,19 @@ def test_short_legs_are_left_alone():
 
 def test_an_overview_card_is_fully_shown_at_least_the_minimum_hold():
     from services import tuning
-    from services.vdoprocessing.spatial_renderer.popups import _PopupMixin
+    from services.vdoprocessing.spatial_renderer.card_stage import CardStage
 
     fps = 30
     for asked in (0.3, 2.0, 8.0):  # a very short leg, the old floor, a long one
-        bp = _PopupMixin._make_baked_popup(
+        bp = CardStage._make_baked_popup(
             {"data": {}}, asked, fps, min_hold_seconds=tuning.OVERVIEW_POPUP_MIN_HOLD_SECONDS
         )
         fully_shown = bp["total_frames"] - 2 * bp["fade_frames"]
         assert fully_shown >= int(tuning.OVERVIEW_POPUP_MIN_HOLD_SECONDS * fps)
-    assert _PopupMixin._make_baked_popup({"data": {}}, 8.0, fps)["total_frames"] == 8 * fps  # long ones untouched
+    assert CardStage._make_baked_popup({"data": {}}, 8.0, fps)["total_frames"] == 8 * fps  # long ones untouched
     # a card over a frozen map (a stop-by batch) keeps its own length: the
     # floor would lengthen the freeze itself
-    assert _PopupMixin._make_baked_popup({"data": {}}, 2.0, fps)["total_frames"] == 2 * fps
+    assert CardStage._make_baked_popup({"data": {}}, 2.0, fps)["total_frames"] == 2 * fps
 
 
 def test_stops_close_together_are_not_rushed():

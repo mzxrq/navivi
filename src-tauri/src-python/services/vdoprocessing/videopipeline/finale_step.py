@@ -88,9 +88,9 @@ def _stop_colors(badge: str, settings: dict) -> Tuple[int, int, int]:
 def _layout(engine):
     """The overview's pin drawing and card layouts, on this clip's graphics engine."""
     from services.vdoprocessing.spatial_renderer.pins import PinPainter
-    from services.vdoprocessing.spatial_renderer.popups import _PopupMixin
+    from services.vdoprocessing.spatial_renderer.card_layout import CardLayout
 
-    layout = _PopupMixin()
+    layout = CardLayout()
     layout.config = {}
     layout.graphics = engine
     layout.pins = PinPainter(engine)
@@ -211,7 +211,7 @@ def _recap_badges(engine, stops, extent, size, reserved, route_px, card_style: s
             return cards
         # No leader lines, as every other recap (the badge's number and its dot's colour are the tie): with
         # them the badges were all strung along the top, their lines crossing the whole map.
-        return layout._layout_recap_cards(popups, w, h, reserved_boxes=reserved, route_obstacles=route_px,
+        return layout.pills._layout_recap_cards(popups, w, h, reserved_boxes=reserved, route_obstacles=route_px,
                                           leaders=False)
     except Exception as exc:  # a layout that can't place them is no reason to lose the clip
         logger.warning("Finale: no recap badges (%s).", exc, exc_info=True)
@@ -495,7 +495,11 @@ def _clip_key(
             gps_data_dir(project_dir) / "gpsdata.csv", photo_path, voice and voice[0], leg_end and leg_end[1],
             __file__, tuning.__file__, storyboard._DIR / "finale.json",
             # the card layouts the finale borrows
-            Path(__file__).parents[1] / "spatial_renderer" / "popups.py",
+            Path(__file__).parents[1] / "spatial_renderer" / "card_layout.py",
+            Path(__file__).parents[1] / "spatial_renderer" / "layout_geometry.py",
+            Path(__file__).parents[1] / "spatial_renderer" / "layout_spaces.py",
+            Path(__file__).parents[1] / "spatial_renderer" / "pill_lattice.py",
+            Path(__file__).parents[1] / "spatial_renderer" / "pill_slots.py",
             Path(__file__).parents[1] / "spatial_renderer" / "card_spots.py",
             Path(__file__).parents[1] / "spatial_renderer" / "course_themed.py",
         ],

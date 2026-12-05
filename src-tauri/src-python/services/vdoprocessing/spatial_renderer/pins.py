@@ -47,7 +47,7 @@ class PinPainter:
         self, pins: List[Dict], cols: int = 3, rows: int = 4
     ) -> np.ndarray:
         """A grid of points covering each pin's DRAWN silhouette, for use as
-        popup-layout obstacles (see popups.py's _layout_beside_popups, which
+        popup-layout obstacles (see CardLayout._layout_beside_popups, which
         rejects any candidate card box containing an obstacle point).
 
         Passing the route line alone isn't enough to keep a card off the
@@ -297,5 +297,5 @@ class PinPainter:
             if self._is_loop_route():
                 return "E", self.start_color, self.end_color
             return "E", self.end_color, None
-        # `pin_color`: its recap badge's own color (popups._recap_cards_match_pin_colors).
+        # `pin_color`: its recap badge's own color (PillLattice._recap_cards_match_pin_colors).
         return wp.get("order"), known(BadgeStyle.from_popup(wp).pin_color) or self.color(wp), None

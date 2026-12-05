@@ -112,7 +112,7 @@ def moved_to(ap: Dict, view: Tuple[float, float, float]) -> Dict:
 
 
 def pin_head_box(graphics, px: float, py: float) -> Tuple[float, float, float, float]:
-    """The box a stop's teardrop covers: its head stands above the point (as popups._recap_cards_pin_cover)."""
+    """The box a stop's teardrop covers: its head stands above the point (as PillLattice._recap_cards_pin_cover)."""
     r = float(graphics.marker_radius)
     return px - 1.2 * r, py - 3.0 * r, px + 1.2 * r, py + 0.5 * r
 
@@ -227,10 +227,10 @@ class _ClusterZoomMixin:
         if boxes is not None:
             spots = [(i, box[0], box[1]) for i, box in enumerate(boxes)]
         else:
-            fixed, route_layer = self._ring_grids(w, h, keep_off, route)
-            steps = int(math.hypot(w, h) // self._RING_STEP_PX)
-            spots = self._ring_untangle(
-                pins, self._ring_attempt(scale, False, w, h, pins, order, fixed, route_layer, steps),
+            fixed, route_layer = self.layout._ring_grids(w, h, keep_off, route)
+            steps = int(math.hypot(w, h) // self.layout._RING_STEP_PX)
+            spots = self.layout._ring_untangle(
+                pins, self.layout._ring_attempt(scale, False, w, h, pins, order, fixed, route_layer, steps),
                 card_w, card_h)[0]
         placed = {group[i]["index"]: (int(x), int(y), scale) for i, x, y in spots}
         for c in group:  # no room anywhere: it keeps its whole-map spot

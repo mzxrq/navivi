@@ -1,7 +1,7 @@
 """Pins the zoom card fade as literals (plan Part B: the zoom path is pinned before the painter changes)."""
 import pytest
 
-from services.vdoprocessing.spatial_renderer.popups import zoom_card_alphas
+from services.vdoprocessing.spatial_renderer.layout_geometry import zoom_card_alphas
 
 
 @pytest.mark.parametrize("t, expected", [

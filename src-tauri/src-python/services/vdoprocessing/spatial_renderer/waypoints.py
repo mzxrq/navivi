@@ -778,7 +778,7 @@ class _WaypointRenderMixin:
                 pin_obstacles if route_obstacle_arr is None else np.vstack([route_obstacle_arr, pin_obstacles])
             )
         footprint_w, footprint_h = self.graphics.cards.beside_card_footprint()
-        self._layout_beside_popups(
+        self.layout._layout_beside_popups(
             [{"popup": c, "frames_left": 1} for c in popup_cards], scene.w, scene.h,
             card_w=footprint_w, card_h=footprint_h,
             route_obstacles=route_obstacle_arr,
