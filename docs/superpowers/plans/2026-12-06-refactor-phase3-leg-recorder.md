@@ -1,0 +1,64 @@
+# Refactoring Phase 3: the 3D leg recorder
+
+**Goal:** no function in `services/vdoprocessing/pydeckrecorder/` is over about 150 lines, with no change to the videos.
+
+**Spec:** `docs/REFACTORING_PLAN.md`, Phase 3.
+
+## Global constraints
+
+- Frames do not change; no leg render version bump.
+- Move code verbatim; one task, one commit; no `Co-Authored-By` lines.
+- Render only on copies in `Documents/Navivi/RenderTest`.
+
+## 3.1 Map (measured 2026-12-06, line numbers in `pedestrian.py`)
+
+`render_residential_leg_pydeck` (line 367, 525 lines, 55 parameters) prepares and calls
+`_record_leg` (line 894, 1,766 lines, 55 parameters, 225 local names). `_play_stopby_photo_pause`
+(`stopby_pause.py`, 377 lines, 20 parameters) is the third long function.
+
+### Stages of `_record_leg`
+
+| Lines | Stage |
+|---|---|
+| 894-1401 | Setup: frame sink, `_play_leg_photo_card` (449 lines), data for banner, followers, voice, windows |
+| 1402-1434 | Browser and page |
+| 1435-1547 | The overlay's HTML, installed by one script |
+| 1555-1581 | Elevation profile card |
+| 1583-1700 | HUD card, compass needle, themed panels |
+| 1727-1940 | Opening: intro frames and opening photo cards |
+| 1963-2275 | Per-frame helpers: camera ease, banner, followers, voice holds, `_draw_walker_frame` (103 lines) |
+| 2297-2455 | The walk loop |
+| 2474-2648 | Arrival and ending |
+
+### What the helpers share
+
+Only `_draw_walker_frame` rebinds an outer name (`crashed`). Names each helper reads from `_record_leg`:
+
+| Helper | Lines | Shared names it reads |
+|---|---|---|
+| `_write_frame` | 3 | fps, frame_state, rings, sink |
+| `_ring` | 5 | follow_pitch, frame_state, locked camera, output_size, rings |
+| `_play_leg_photo_card` | 449 | _write_frame, end_card, fps, hold_end_card, html_dir, output_size, page, port, smooth_df |
+| `_set_hud_card` | 31 | _set_elev, _show_themed, hud_card_cache, hud_card_png, hud_card_shown, page, remaining_km, themed, total_leg_km |
+| `_show_themed` | 17 | elev, headings, output_size, page, remaining_km, themed, themed_now, windows |
+| `_banner_to` | 12 | _show_themed, banner_items, banner_stop_items, banner_stretch, page, remaining_km, themed, themed_now |
+| `_play_followers` | 32 | 23 names: camera, page, followers, landmarks, voice-hold and cut helpers |
+| `_draw_walker_frame` | 103 | 29 names: HUD, banner, trail, walker, distances, `crashed` |
+
+So the state falls into four groups: **the page and the clip** (page, port, html_dir, output_size, fps, sink,
+frame_state, rings), **the camera** (locked lon/lat/zoom, pitch, bottom reserve), **the HUD** (themed, banner,
+elevation, HUD card cache) and **the route** (smooth_df, distances, landmarks, followers).
+
+## Tasks, in order
+
+- [ ] **3a. Safety net without a graphics card.** A fake `page` that records every script and argument and returns
+      fixed screenshots; run `_record_leg` on a small made-up leg and keep the call trace as a golden file. Every
+      later task must leave the trace unchanged. Without this, only slow real renders can check the recorder.
+- [ ] **3.2 Pure planning with tests:** photo-card timing and placement, the pace and voice-hold schedule, the
+      pop-up schedule. No browser.
+- [ ] **3.3 `LegState`:** the four groups above as dataclasses; helpers take them instead of closing over locals.
+- [ ] **3.4 Playback out of the recorder:** the photo card (its own module, one function per beat) and the stop-by
+      pause.
+- [ ] **3.5 One browser session class** for Playwright and frame capture, shared with `overview_pydeck.py`.
+- [ ] **3.6 Real render** of the same legs before and after, compared frame by frame. Real legs are not
+      bit-identical from run to run (similarity 0.966-1.000 on one project), so compare against two old renders.
