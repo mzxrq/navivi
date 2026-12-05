@@ -1,4 +1,10 @@
 {
+  "after_a_return_stop": {
+    "clips": 2,
+    "events": 16230,
+    "frames": 5430,
+    "sha": "76f21fcb9c1b3fe99717c7277bccbf076f9abb51"
+  },
   "first_leg_with_photos": {
     "clips": 1,
     "events": 16132,
