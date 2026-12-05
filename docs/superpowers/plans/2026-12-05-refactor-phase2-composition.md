@@ -74,6 +74,13 @@ layout is now a plain `_PopupMixin()` with its own `pins`.
       after the fix; ruff clean; the 28 comparison scenarios are equal.
 
 ### Task 6: `CourseOverview` (`course.py`)
+
+- [x] Done 2026-12-05: `renderer.course` (CourseOverview) and `renderer.zoom` (ClusterZoom, which the walk shares). The
+      course keeps its own drawing state; only the title, closed places, last frame and last-render results stay on the
+      renderer. 1,999 tests passed in the full run and the one stale test double passes after the fix; ruff clean; the 28
+      comparison scenarios are equal (the comparison script needs `CourseOverview` in place of the old mixin name).
+      `course.py` is still about 1,400 lines.
+
 ### Task 7: `WalkOverview` (`overview.py`, `overview_animation.py`)
 ### Task 8: `LegMapRenderer` (`waypoints.py`)
 ### Task 9: the remaining `GraphicsEngine` mixins

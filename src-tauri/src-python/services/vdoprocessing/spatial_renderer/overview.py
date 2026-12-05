@@ -836,7 +836,7 @@ class _OverviewRenderMixin:
         if len(pin_obstacles):
             route_obstacle_arr = np.vstack([route_obstacle_arr, pin_obstacles])
         # A closed place's name shows at the end: the ending's cards keep off it.
-        closed_obstacles = self._closed_obstacle_points()
+        closed_obstacles = self.course._closed_obstacle_points()
         recap_obstacle_arr = (
             np.vstack([route_obstacle_arr, closed_obstacles]) if len(closed_obstacles) else route_obstacle_arr
         )
@@ -1039,7 +1039,7 @@ class _OverviewRenderMixin:
                 PlaceTiming.stamp(stop, course_dist=float(cum[min(int(at), len(cum) - 1)]))
                 stops.append(stop)
         stops.sort(key=lambda ap: PlaceTiming.from_popup(ap).course_dist)
-        return self._course_rail_marks(stops, n_points, walk.scale.total_smooth_dist)
+        return self.course._course_rail_marks(stops, n_points, walk.scale.total_smooth_dist)
 
     def _ov_layout_stay_cards(
         self, active_popups: List[Dict], stop_popup: Optional[Dict], w: int, h: int,
@@ -1329,7 +1329,7 @@ class _OverviewRenderMixin:
             total_smooth_dist,
         )
         if storyboard_for(self.config).traced_route:
-            result = self._render_course_overview(
+            result = self.course._render_course_overview(
                 current_bg, w, h, fps, points, smooth_path, mode_breakpoints, cum_smooth_dist,
                 total_smooth_dist, active_popups, route_obstacle_arr, summary, overview_path,
                 bounding_box=bounding_box, preview_only=preview_recap_only,
@@ -1450,7 +1450,7 @@ class _OverviewRenderMixin:
         camera = self._ov_walk_camera(job, walk, active_popups, reserved_boxes)
         with tempfile.TemporaryDirectory(prefix="navivi_walk_zoom_") as gl_dir:
             if camera:
-                camera.frames = self._gl_view_frames(camera.views(), job.bounding_box, w, h, gl_dir)
+                camera.frames = self.zoom._gl_view_frames(camera.views(), job.bounding_box, w, h, gl_dir)
             # [NOTE] Background video is not supported here: no capture, is_video False.
             pre_popup_frame = self._animate_overview_frames(
                 video, job.current_bg, None, False, w, h, fps,

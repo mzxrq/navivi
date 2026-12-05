@@ -10,6 +10,7 @@ import pytest
 from services import tuning
 from services.mapfetcher.graphicengine import GraphicsEngine
 from services.vdoprocessing import storyboard
+from services.vdoprocessing.spatial_renderer.cluster_zoom import ClusterZoom
 from services.vdoprocessing.spatial_renderer import SpatialRenderer, overview
 from services.vdoprocessing.spatial_renderer.cluster_zoom import WalkCamera
 from services.vdoprocessing.spatial_renderer.pins import PinPainter
@@ -117,7 +118,7 @@ def test_a_walk_overview_with_spread_stops_never_zooms(style, tmp_path, monkeypa
 
 def test_the_gl_map_is_captured_once_for_every_view_the_walk_will_use(tmp_path, monkeypatch):
     asked = []
-    monkeypatch.setattr(SpatialRenderer, "_gl_view_frames",
+    monkeypatch.setattr(ClusterZoom, "_gl_view_frames",
                         lambda self, views, box, w, h, out: asked.append((views, box)) or {})
     box = {"min_lat": 34.24, "max_lat": 34.30, "min_lon": 135.02, "max_lon": 135.14}
     _, steps = _render("walk", [60, 330, 355, 900, 1220], tmp_path, monkeypatch, bounding_box=box)

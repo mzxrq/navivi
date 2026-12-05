@@ -160,7 +160,12 @@ class WalkCamera:
         return self.zoom, self.view(self.zoom, self.k), smoothstep(self.k / self.steps)
 
 
-class _ClusterZoomMixin:
+class ClusterZoom:
+    """Redraws the overview zoomed on a cluster of stops (SpatialRenderer.zoom)."""
+
+    def __init__(self, renderer) -> None:
+        self.renderer = renderer
+
     def _gl_view_frames(
         self, views: List[Tuple[float, float, float]], bounding_box: Optional[Dict[str, float]],
         w: int, h: int, out_dir: str,
@@ -171,7 +176,7 @@ class _ClusterZoomMixin:
         from services.mapfetcher.maplanguage import resolve_map_style
         from services.mapfetcher.pydeck_overview import _capture_zoom_raw, compute_pydeck_view
 
-        settings = (self._get_job_config() or {}).get("settings", {}) or {}
+        settings = (self.renderer._get_job_config() or {}).get("settings", {}) or {}
         key = resolve_mapbox_token(settings)
         keys = sorted({view_key(v) for v in views})
         if not keys or not key or bounding_box is None:
@@ -217,20 +222,20 @@ class _ClusterZoomMixin:
         if route is not None:
             route = (route - np.array([x0, y0])) * s
             route = route[((route >= 0) & (route < (w, h))).all(axis=1)]  # off view it would block the edge cells
-        keep_off = list(reserved) + [pin_head_box(self.graphics, *at(p)) for p in pins_shown]
+        keep_off = list(reserved) + [pin_head_box(self.renderer.graphics, *at(p)) for p in pins_shown]
         scale = CardSpot.from_popup(group[0]).stay_scale  # every card has the video's one size
-        card_w, card_h = self.graphics.cards.beside_card_footprint(scale)
+        card_w, card_h = self.renderer.graphics.cards.beside_card_footprint(scale)
         grouped = {id(c) for c in group}
         boxes = place_cards(
-            pins, w, h, keep_off, route, float(self.graphics.marker_radius), card_w, card_h,
+            pins, w, h, keep_off, route, float(self.renderer.graphics.marker_radius), card_w, card_h,
             others=[at(p) for p in pins_shown if id(p) not in grouped])
         if boxes is not None:
             spots = [(i, box[0], box[1]) for i, box in enumerate(boxes)]
         else:
-            fixed, route_layer = self.layout._ring_grids(w, h, keep_off, route)
-            steps = int(math.hypot(w, h) // self.layout._RING_STEP_PX)
-            spots = self.layout._ring_untangle(
-                pins, self.layout._ring_attempt(scale, False, w, h, pins, order, fixed, route_layer, steps),
+            fixed, route_layer = self.renderer.layout._ring_grids(w, h, keep_off, route)
+            steps = int(math.hypot(w, h) // self.renderer.layout._RING_STEP_PX)
+            spots = self.renderer.layout._ring_untangle(
+                pins, self.renderer.layout._ring_attempt(scale, False, w, h, pins, order, fixed, route_layer, steps),
                 card_w, card_h)[0]
         placed = {group[i]["index"]: (int(x), int(y), scale) for i, x, y in spots}
         for c in group:  # no room anywhere: it keeps its whole-map spot

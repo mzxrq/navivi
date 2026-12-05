@@ -70,7 +70,7 @@ def test_only_the_permit_place_keeps_ringing_from_its_warning_on():
     permit = dict(_stop(5, 0.0, is_stopby=True, permit_note="Get a permit"), course_at=41.0)
     scene = _Scene([start, _stop(1, 300.0)], [spot, permit], [], {}, set(), {}, {}, 6, 30, None)
     timing = _timing({"extras": 40.0, "permit": 50.0}, [spot, permit])
-    rings = _renderer()._course_ripples(scene, timing)
+    rings = _renderer().course._course_ripples(scene, timing)
     later = [(at, x) for at, x, _y, _c in rings if at > 42.0]
     assert {x for _at, x in later} == {500} and later[0][0] == 50.0
     assert later[-1][0] > timing.end_at - 3.0

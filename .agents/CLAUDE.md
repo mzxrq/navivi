@@ -163,7 +163,7 @@ tidied the first time they are opened (Rust `tidy_project_folder`), and Python r
   a size can fit where a smaller one does not; counts bound the search, never time), falling back to the
   nearest-free-spot search (`_layout_ring_search`) where nothing fits or one group has over 30 pins. Pins that get no
   card are passed as `others` so cards and leaders keep off them too. walk/map stamp the stay spot
-  (`overview._ov_layout_stay_cards`, via `CardSpot.stamp`), course in `course._course_cards`. Typed view of the card
+  (`overview._ov_layout_stay_cards`, via `CardSpot.stamp`), course in `CourseOverview._course_cards`. Typed view of the card
   dict: `services/vdoprocessing/overview_model.py` (`CardSpot`, `PlaceTiming`, `LeaderStyle`, `CardState`,
   `CardStyle`, `Place`); the dict stays the carrier between functions and the painter's API. A place without a photo
   shows its pin only (`no_card`). Route map's big arriving photo (`CardState.big`) becomes the standing card when
