@@ -59,6 +59,7 @@ Edge (`playwright.config.ts`, no browser download), reusing a dev server on :142
 - `services/versionHistory.ts` — persistent snapshots in `<project>/.history/` (max 30).
 - `services/ollamaApi.ts` — script/prompt generation via Ollama (`127.0.0.1:11434`) through `@tauri-apps/plugin-http`.
 - `features/map|editor` — feature folders; `components/ui` — shared chrome (TitleBar, StatusBar, AppSettings, RenderOverlay…).
+- Render screen: `hooks/useRenderSession.ts` holds the run (events, review, redo, export); `RenderOverlay.tsx` only picks a view from `components/ui/render/`.
 - `types/index.ts` — `Waypoint`, `ProjectSettings`, `ProjectMetadata`, `TimelineData` (segments + subtitle cues, defined in `features/editor/model.ts`).
 - `config/constants.ts` — `appConfig`, `fileSystem` names, `mapDefaults`, default settings, map styles.
 - Icons: import from `components/ui/icons.tsx` (lucide re-exports), not lucide directly.

@@ -211,15 +211,15 @@ msgstr "{0} waiting"
 msgid "{0}–{1} of {2}"
 msgstr "{0}–{1} of {2}"
 
-#: src/components/ui/RenderOverlay.tsx:826
+#: src/components/ui/render/BackgroundPill.tsx:45
 msgid "{backgroundLabel} ready to check"
 msgstr "{backgroundLabel} ready to check"
 
-#: src/components/ui/RenderOverlay.tsx:620
+#: src/hooks/useRenderSession.ts:589
 msgid "{clips} clips"
 msgstr "{clips} clips"
 
-#: src/components/ui/RenderOverlay.tsx:568
+#: src/hooks/useRenderSession.ts:537
 msgid "{count} clips are ready to be redone. Change their photo, script or route, then choose Resume Generation."
 msgstr "{count} clips are ready to be redone. Change their photo, script or route, then choose Resume Generation."
 
@@ -313,7 +313,7 @@ msgstr "{unnamedRemaining} more steps"
 msgid "{viaCount} via"
 msgstr "{viaCount} via"
 
-#: src/components/ui/RenderOverlay.tsx:620
+#: src/hooks/useRenderSession.ts:589
 msgid "{voices} voices"
 msgstr "{voices} voices"
 
@@ -322,7 +322,7 @@ msgstr "{voices} voices"
 msgid "~{0} to render"
 msgstr "~{0} to render"
 
-#: src/components/ui/RenderOverlay.tsx:1250
+#: src/components/ui/render/FinishedView.tsx:31
 msgid "💡 <0>Quick Export Notice:</0> To customize individual video clips or fix TTS pronunciation, uncheck \"Quick Export\" in generation settings and re-run."
 msgstr "💡 <0>Quick Export Notice:</0> To customize individual video clips or fix TTS pronunciation, uncheck \"Quick Export\" in generation settings and re-run."
 
@@ -330,7 +330,7 @@ msgstr "💡 <0>Quick Export Notice:</0> To customize individual video clips or 
 msgid "0 = no limit"
 msgstr "0 = no limit"
 
-#: src/components/ui/RenderOverlay.tsx:620
+#: src/hooks/useRenderSession.ts:589
 msgid "1 clip"
 msgstr "1 clip"
 
@@ -366,7 +366,7 @@ msgstr "1 stop"
 msgid "1 stop has no narration and will be silent"
 msgstr "1 stop has no narration and will be silent"
 
-#: src/components/ui/RenderOverlay.tsx:620
+#: src/hooks/useRenderSession.ts:589
 msgid "1 voice"
 msgstr "1 voice"
 
@@ -527,7 +527,7 @@ msgstr "Accent color"
 #~ msgid "Accept and apply to project"
 #~ msgstr "Accept and apply to project"
 
-#: src/components/ui/RenderOverlay.tsx:1350
+#: src/components/ui/render/ReviewFooter.tsx:62
 msgid "Accept and export"
 msgstr "Accept and export"
 
@@ -781,7 +781,7 @@ msgstr "All"
 msgid "All changes safely stored to disk"
 msgstr "All changes safely stored to disk"
 
-#: src/components/ui/RenderOverlay.tsx:1243
+#: src/components/ui/render/FinishedView.tsx:24
 msgid "All media was automatically generated, stitched, and exported to your project folder without stopping for manual review"
 msgstr "All media was automatically generated, stitched, and exported to your project folder without stopping for manual review"
 
@@ -815,8 +815,8 @@ msgstr "All voices"
 msgid "Also save subtitles as .srt"
 msgstr "Also save subtitles as .srt"
 
-#: src/components/ui/RenderOverlay.tsx:824
-#: src/components/ui/RenderOverlay.tsx:1191
+#: src/components/ui/render/BackgroundPill.tsx:43
+#: src/components/ui/render/GeneratingView.tsx:88
 msgid "An unknown error occurred during rendering."
 msgstr "An unknown error occurred during rendering."
 
@@ -917,7 +917,7 @@ msgstr "Arriving Script"
 msgid "Ask or add details…"
 msgstr "Ask or add details…"
 
-#: src/components/ui/RenderOverlay.tsx:1244
+#: src/components/ui/render/FinishedView.tsx:25
 msgid "Assets accepted and stitched into your final deliverable video"
 msgstr "Assets accepted and stitched into your final deliverable video"
 
@@ -927,7 +927,7 @@ msgstr "Assets accepted and stitched into your final deliverable video"
 msgid "Assistant"
 msgstr "Assistant"
 
-#: src/components/ui/RenderOverlay.tsx:403
+#: src/hooks/useRenderSession.ts:372
 msgid "At {stopName}"
 msgstr "At {stopName}"
 
@@ -1002,11 +1002,11 @@ msgstr "Auto-save"
 msgid "Auto-save failed"
 msgstr "Auto-save failed"
 
-#: src/components/ui/RenderOverlay.tsx:1044
+#: src/components/ui/render/WizardHeader.tsx:81
 msgid "Auto-skipped (Quick Export)"
 msgstr "Auto-skipped (Quick Export)"
 
-#: src/components/ui/RenderOverlay.tsx:1050
+#: src/components/ui/render/WizardHeader.tsx:87
 msgid "Auto-stitched Video"
 msgstr "Auto-stitched Video"
 
@@ -1152,7 +1152,7 @@ msgstr "Boxed"
 msgid "Boxed keeps the photo in a card with its caption; full photo fills the frame."
 msgstr "Boxed keeps the photo in a card with its caption; full photo fills the frame."
 
-#: src/components/ui/RenderOverlay.tsx:1037
+#: src/components/ui/render/WizardHeader.tsx:74
 msgid "Build Assets"
 msgstr "Build Assets"
 
@@ -1199,8 +1199,8 @@ msgstr "Cancel"
 #: src/components/ui/ExportProjectDialog.tsx:89
 #: src/components/ui/NewProject.tsx:401
 #: src/components/ui/OnlineAiSettings.tsx:249
-#: src/components/ui/RenderOverlay.tsx:856
-#: src/components/ui/RenderOverlay.tsx:1015
+#: src/components/ui/render/BackgroundPill.tsx:75
+#: src/components/ui/render/WizardHeader.tsx:52
 #: src/components/ui/SaveAs.tsx:106
 #: src/components/ui/SetupGate.tsx:127
 #: src/components/ui/UnsavedChanges.tsx:35
@@ -1231,11 +1231,11 @@ msgstr "Cancel download"
 msgid "Cancel install"
 msgstr "Cancel install"
 
-#: src/components/ui/RenderOverlay.tsx:1171
+#: src/components/ui/render/GeneratingView.tsx:68
 msgid "Cancelling process..."
 msgstr "Cancelling process..."
 
-#: src/components/ui/RenderOverlay.tsx:819
+#: src/components/ui/render/BackgroundPill.tsx:38
 msgid "Cancelling..."
 msgstr "Cancelling..."
 
@@ -1277,7 +1277,7 @@ msgstr "Centre"
 msgid "Change scenes in the intro"
 msgstr "Change scenes in the intro"
 
-#: src/components/ui/RenderOverlay.tsx:1045
+#: src/components/ui/render/WizardHeader.tsx:82
 msgid "Check Audio & Video"
 msgstr "Check Audio & Video"
 
@@ -1478,7 +1478,7 @@ msgstr "Clones a voice from a recording in about a third of the natural voice's 
 #: src/components/ui/FontDownloadDialog.tsx:80
 #: src/components/ui/InstallToast.tsx:43
 #: src/components/ui/NewProject.tsx:232
-#: src/components/ui/RenderOverlay.tsx:1363
+#: src/components/ui/render/ErrorFooter.tsx:17
 #: src/components/ui/StatusBar.tsx:454
 #: src/components/ui/TitleBar.tsx:495
 #: src/features/assistant/AssistantPanel.tsx:21
@@ -1542,7 +1542,7 @@ msgstr "Colour, and width in pixels (0 = none)"
 msgid "Columns"
 msgstr "Columns"
 
-#: src/components/ui/RenderOverlay.tsx:1222
+#: src/components/ui/render/ExportingView.tsx:14
 msgid "Combining all route segments, narration voiceovers, and transitions into your completed master navigation video."
 msgstr "Combining all route segments, narration voiceovers, and transitions into your completed master navigation video."
 
@@ -1674,7 +1674,7 @@ msgid "Could not delete this version"
 msgstr "Could not delete this version"
 
 #. placeholder {0}: row.title
-#: src/components/ui/RenderOverlay.tsx:430
+#: src/hooks/useRenderSession.ts:399
 msgid "Could not load audio for {0}"
 msgstr "Could not load audio for {0}"
 
@@ -1716,7 +1716,7 @@ msgid "Could not read the file: {0}"
 msgstr "Could not read the file: {0}"
 
 #. placeholder {0}: err?.message ?? err
-#: src/components/ui/RenderOverlay.tsx:652
+#: src/hooks/useRenderSession.ts:621
 msgid "Could not redo that: {0}"
 msgstr "Could not redo that: {0}"
 
@@ -1831,7 +1831,7 @@ msgstr "Custom Color"
 msgid "Custom Marker"
 msgstr "Custom Marker"
 
-#: src/components/ui/RenderOverlay.tsx:1330
+#: src/components/ui/render/ReviewFooter.tsx:42
 msgid "Customize in Timeline"
 msgstr "Customize in Timeline"
 
@@ -1982,7 +1982,7 @@ msgstr "Destination"
 #: src/components/ui/AboutPanel.tsx:76
 #: src/components/ui/AboutPanel.tsx:92
 #: src/components/ui/PipelineLogPanel.tsx:119
-#: src/components/ui/RenderOverlay.tsx:887
+#: src/components/ui/render/BackgroundPill.tsx:100
 msgid "Details"
 msgstr "Details"
 
@@ -2006,13 +2006,13 @@ msgstr "Dictionaries"
 msgid "Direct"
 msgstr "Direct"
 
-#: src/components/ui/RenderOverlay.tsx:943
+#: src/components/ui/render/OnHoldPill.tsx:58
 msgid "Discard"
 msgstr "Discard"
 
 #: src/components/ui/InstallToast.tsx:85
 #: src/components/ui/InstallToast.tsx:86
-#: src/components/ui/RenderOverlay.tsx:861
+#: src/components/ui/render/BackgroundPill.tsx:80
 #: src/components/ui/Toast.tsx:68
 #: src/components/ui/Toast.tsx:69
 msgid "Dismiss"
@@ -2087,7 +2087,7 @@ msgstr "Don't Save"
 
 #: src/components/ui/ExportCsvDialog.tsx:94
 #: src/components/ui/ExportProjectDialog.tsx:83
-#: src/components/ui/RenderOverlay.tsx:1294
+#: src/components/ui/render/FinishedView.tsx:75
 #: src/components/ui/SetupGate.tsx:72
 #: src/features/editor/ExportDialog.tsx:104
 #: src/features/map/components/DrawBar.tsx:382
@@ -2244,11 +2244,11 @@ msgstr "Edit Stop"
 msgid "Edit the drawn path on the map"
 msgstr "Edit the drawn path on the map"
 
-#: src/components/ui/RenderOverlay.tsx:929
+#: src/components/ui/render/OnHoldPill.tsx:44
 msgid "Edit the image, script, or route mode in the Waypoint Editor. Click Resume when ready to re-render"
 msgstr "Edit the image, script, or route mode in the Waypoint Editor. Click Resume when ready to re-render"
 
-#: src/components/ui/RenderOverlay.tsx:915
+#: src/components/ui/render/OnHoldPill.tsx:30
 msgid "Editing Waypoint on Map"
 msgstr "Editing Waypoint on Map"
 
@@ -2271,9 +2271,9 @@ msgstr "Elevation profile"
 msgid "Enable 3D Terrain"
 msgstr "Enable 3D Terrain"
 
-#: src/components/ui/RenderOverlay.tsx:385
 #: src/features/map/components/MapToolbar.tsx:91
 #: src/hooks/useFileActions.ts:288
+#: src/hooks/useRenderSession.ts:354
 msgid "End"
 msgstr "End"
 
@@ -2290,7 +2290,7 @@ msgstr "End at the main destination"
 msgid "End pin"
 msgstr "End pin"
 
-#: src/components/ui/RenderOverlay.tsx:411
+#: src/hooks/useRenderSession.ts:380
 msgid "Ending card"
 msgstr "Ending card"
 
@@ -2326,7 +2326,7 @@ msgstr "Erase"
 msgid "Erase points (E)"
 msgstr "Erase points (E)"
 
-#: src/components/ui/RenderOverlay.tsx:1187
+#: src/components/ui/render/GeneratingView.tsx:84
 msgid "Error Details:"
 msgstr "Error Details:"
 
@@ -2380,11 +2380,11 @@ msgstr "Exit"
 msgid "Expand"
 msgstr "Expand"
 
-#: src/components/ui/RenderOverlay.tsx:922
+#: src/components/ui/render/OnHoldPill.tsx:37
 msgid "Expand Review"
 msgstr "Expand Review"
 
-#: src/components/ui/RenderOverlay.tsx:1049
+#: src/components/ui/render/WizardHeader.tsx:86
 #: src/features/editor/EditorView.tsx:533
 #: src/features/editor/ExportDialog.tsx:113
 msgid "Export"
@@ -2403,7 +2403,7 @@ msgid "Export CSV..."
 msgstr "Export CSV..."
 
 #. placeholder {0}: err?.message || err
-#: src/components/ui/RenderOverlay.tsx:711
+#: src/hooks/useRenderSession.ts:680
 msgid "Export failed: {0}"
 msgstr "Export failed: {0}"
 
@@ -2424,7 +2424,7 @@ msgstr "Export video"
 msgid "Export…"
 msgstr "Export…"
 
-#: src/components/ui/RenderOverlay.tsx:707
+#: src/hooks/useRenderSession.ts:676
 msgid "exportSuccessToastMsg"
 msgstr "Export process completed successfully!"
 
@@ -2454,7 +2454,7 @@ msgid "Fades into the next clip"
 msgstr "Fades into the next clip"
 
 #: src/components/ui/InstallToast.tsx:33
-#: src/components/ui/RenderOverlay.tsx:1022
+#: src/components/ui/render/WizardHeader.tsx:59
 msgid "Failed"
 msgstr "Failed"
 
@@ -2475,8 +2475,8 @@ msgstr "Failed to generate script"
 #~ msgid "Failed to geocode any locations. Tried: {0}"
 #~ msgstr "Failed to geocode any locations. Tried: {0}"
 
-#: src/components/ui/RenderOverlay.tsx:259
-#: src/components/ui/RenderOverlay.tsx:267
+#: src/hooks/useRenderSession.ts:228
+#: src/hooks/useRenderSession.ts:236
 msgid "Failed to invoke Python render: {err}"
 msgstr "Failed to invoke Python render: {err}"
 
@@ -2585,7 +2585,7 @@ msgstr "Fetching..."
 msgid "File Path"
 msgstr "File Path"
 
-#: src/components/ui/RenderOverlay.tsx:318
+#: src/hooks/useRenderSession.ts:287
 msgid "Finalizing Project Timeline..."
 msgstr "Finalizing Project Timeline..."
 
@@ -2751,19 +2751,19 @@ msgstr "Generate only makes what is missing and reuses the rest, so running it a
 msgid "Generate the video first"
 msgstr "Generate the video first"
 
-#: src/components/ui/RenderOverlay.tsx:1150
+#: src/components/ui/render/GeneratingView.tsx:47
 msgid "Generating Assets (Quick Export Mode)..."
 msgstr "Generating Assets (Quick Export Mode)..."
 
-#: src/components/ui/RenderOverlay.tsx:1151
+#: src/components/ui/render/GeneratingView.tsx:48
 msgid "Generating Assets..."
 msgstr "Generating Assets..."
 
-#: src/components/ui/RenderOverlay.tsx:820
+#: src/components/ui/render/BackgroundPill.tsx:39
 msgid "Generating in the background"
 msgstr "Generating in the background"
 
-#: src/components/ui/RenderOverlay.tsx:312
+#: src/hooks/useRenderSession.ts:281
 msgid "Generating Subtitles{prog}..."
 msgstr "Generating Subtitles{prog}..."
 
@@ -2783,15 +2783,15 @@ msgstr "Generating..."
 msgid "Generation"
 msgstr "Generation"
 
-#: src/components/ui/RenderOverlay.tsx:815
+#: src/components/ui/render/BackgroundPill.tsx:34
 msgid "Generation failed"
 msgstr "Generation failed"
 
-#: src/components/ui/RenderOverlay.tsx:1183
+#: src/components/ui/render/GeneratingView.tsx:80
 msgid "Generation Failed"
 msgstr "Generation Failed"
 
-#: src/components/ui/RenderOverlay.tsx:908
+#: src/components/ui/render/OnHoldPill.tsx:23
 msgid "Generation On Hold"
 msgstr "Generation On Hold"
 
@@ -3035,7 +3035,7 @@ msgstr "Included"
 msgid "Increase"
 msgstr "Increase"
 
-#: src/components/ui/RenderOverlay.tsx:299
+#: src/hooks/useRenderSession.ts:268
 msgid "Initializing pipeline..."
 msgstr "Initializing pipeline..."
 
@@ -3212,11 +3212,11 @@ msgstr "Keep its sound"
 msgid "Keep the sound of this video"
 msgstr "Keep the sound of this video"
 
-#: src/components/ui/RenderOverlay.tsx:1007
+#: src/components/ui/render/WizardHeader.tsx:44
 msgid "Keep working"
 msgstr "Keep working"
 
-#: src/components/ui/RenderOverlay.tsx:850
+#: src/components/ui/render/BackgroundPill.tsx:69
 msgid "Keep working in the timeline editor. Export is available when it finishes."
 msgstr "Keep working in the timeline editor. Export is available when it finishes."
 
@@ -3319,7 +3319,7 @@ msgstr "Leave this stop out"
 msgid "Left"
 msgstr "Left"
 
-#: src/components/ui/RenderOverlay.tsx:390
+#: src/hooks/useRenderSession.ts:359
 msgid "Leg {n}: {fromName} → {toName}"
 msgstr "Leg {n}: {fromName} → {toName}"
 
@@ -3500,7 +3500,7 @@ msgstr "Looks on Wikimedia Commons for free photos of this place. Sends the plac
 msgid "Low-spec Mode"
 msgstr "Low-spec Mode"
 
-#: src/components/ui/RenderOverlay.tsx:910
+#: src/components/ui/render/OnHoldPill.tsx:25
 msgid "Low-Spec Mode"
 msgstr "Low-Spec Mode"
 
@@ -3517,7 +3517,7 @@ msgstr "Lower turns the camera more gently."
 msgid "Lower under voice"
 msgstr "Lower under voice"
 
-#: src/components/ui/RenderOverlay.tsx:565
+#: src/hooks/useRenderSession.ts:534
 msgid "lowSpecGenSessionMessage"
 msgstr "System in low-spec mode. Opened Waypoint Editor on map to adjust images, script, or route mode before re-running generation"
 
@@ -3594,7 +3594,7 @@ msgstr "Making it again"
 msgid "Making the new voice for this stop. The first one can take a while."
 msgstr "Making the new voice for this stop. The first one can take a while."
 
-#: src/components/ui/RenderOverlay.tsx:639
+#: src/hooks/useRenderSession.ts:608
 msgid "Making the new voice. The first one can take a while."
 msgstr "Making the new voice. The first one can take a while."
 
@@ -4105,7 +4105,7 @@ msgstr "Nothing found. Try another spelling, or type the coordinates below."
 msgid "Nothing is installed outside Navivi's own folder."
 msgstr "Nothing is installed outside Navivi's own folder."
 
-#: src/components/ui/RenderOverlay.tsx:1307
+#: src/components/ui/render/ReviewFooter.tsx:19
 msgid "Nothing selected. Accept to export, or mark what to redo."
 msgstr "Nothing selected. Accept to export, or mark what to redo."
 
@@ -4218,7 +4218,7 @@ msgstr "Open a single project file (.nvv or .zip archive)"
 msgid "Open API keys"
 msgstr "Open API keys"
 
-#: src/components/ui/RenderOverlay.tsx:847
+#: src/components/ui/render/BackgroundPill.tsx:66
 msgid "Open Details to see what went wrong."
 msgstr "Open Details to see what went wrong."
 
@@ -4254,7 +4254,7 @@ msgstr "Open Project"
 msgid "Open Project File..."
 msgstr "Open Project File..."
 
-#: src/components/ui/RenderOverlay.tsx:1273
+#: src/components/ui/render/FinishedView.tsx:54
 msgid "Open Project Folder"
 msgstr "Open Project Folder"
 
@@ -4282,7 +4282,7 @@ msgstr "Opening"
 msgid "Opening line"
 msgstr "Opening line"
 
-#: src/components/ui/RenderOverlay.tsx:545
+#: src/hooks/useRenderSession.ts:514
 msgid "Opening the timeline editor so you can change the clip by hand."
 msgstr "Opening the timeline editor so you can change the clip by hand."
 
@@ -4402,7 +4402,7 @@ msgstr "Pan Right"
 msgid "Pan Up"
 msgstr "Pan Up"
 
-#: src/components/ui/RenderOverlay.tsx:308
+#: src/hooks/useRenderSession.ts:277
 msgid "Parsing Maps & GPS Data{prog}..."
 msgstr "Parsing Maps & GPS Data{prog}..."
 
@@ -4730,11 +4730,11 @@ msgstr "Purple"
 msgid "Quick export"
 msgstr "Quick export"
 
-#: src/components/ui/RenderOverlay.tsx:990
+#: src/components/ui/render/WizardHeader.tsx:27
 msgid "Quick Export"
 msgstr "Quick Export"
 
-#: src/components/ui/RenderOverlay.tsx:1238
+#: src/components/ui/render/FinishedView.tsx:19
 msgid "Quick Export Complete!"
 msgstr "Quick Export Complete!"
 
@@ -4750,11 +4750,11 @@ msgstr "Quick Render complete for "
 msgid "Quick Render started for "
 msgstr "Quick Render started for "
 
-#: src/components/ui/RenderOverlay.tsx:666
+#: src/hooks/useRenderSession.ts:635
 msgid "quickExportToastMsg1"
 msgstr "Quick Export: Stitching and exporting video automatically..."
 
-#: src/components/ui/RenderOverlay.tsx:666
+#: src/hooks/useRenderSession.ts:635
 msgid "quickExportToastMsg2"
 msgstr "Stitching videos together and exporting..."
 
@@ -4854,16 +4854,16 @@ msgstr "Redo"
 msgid "Redo clip"
 msgstr "Redo clip"
 
-#: src/components/ui/RenderOverlay.tsx:817
+#: src/components/ui/render/BackgroundPill.tsx:36
 msgid "Redo finished"
 msgstr "Redo finished"
 
-#: src/components/ui/RenderOverlay.tsx:1312
-#: src/components/ui/RenderOverlay.tsx:1313
+#: src/components/ui/render/ReviewFooter.tsx:24
+#: src/components/ui/render/ReviewFooter.tsx:25
 msgid "Redo in the background"
 msgstr "Redo in the background"
 
-#: src/components/ui/RenderOverlay.tsx:1338
+#: src/components/ui/render/ReviewFooter.tsx:50
 msgid "Redo selected"
 msgstr "Redo selected"
 
@@ -4879,11 +4879,11 @@ msgstr "Redoing a video clip opens the map editor with that stop selected, so yo
 msgid "Redoing a video clip opens the timeline editor on this computer."
 msgstr "Redoing a video clip opens the timeline editor on this computer."
 
-#: src/components/ui/RenderOverlay.tsx:820
+#: src/components/ui/render/BackgroundPill.tsx:39
 msgid "Redoing in the background"
 msgstr "Redoing in the background"
 
-#: src/components/ui/RenderOverlay.tsx:625
+#: src/hooks/useRenderSession.ts:594
 msgid "Redoing in the background. You can keep working in the timeline editor."
 msgstr "Redoing in the background. You can keep working in the timeline editor."
 
@@ -4973,15 +4973,15 @@ msgstr "Rename"
 msgid "Rename Project"
 msgstr "Rename Project"
 
-#: src/components/ui/RenderOverlay.tsx:244
+#: src/hooks/useRenderSession.ts:213
 msgid "renderFinishCancelMessage"
 msgstr "Rendering cancelled"
 
-#: src/components/ui/RenderOverlay.tsx:248
+#: src/hooks/useRenderSession.ts:217
 msgid "renderFinishErrorMessage"
 msgstr "Rendering error"
 
-#: src/components/ui/RenderOverlay.tsx:221
+#: src/hooks/useRenderSession.ts:190
 msgid "renderFinishSuccessMessage"
 msgstr "Asset generation finished successfully"
 
@@ -4989,19 +4989,19 @@ msgstr "Asset generation finished successfully"
 msgid "Rendering"
 msgstr "Rendering"
 
-#: src/components/ui/RenderOverlay.tsx:1038
+#: src/components/ui/render/WizardHeader.tsx:75
 msgid "Rendering & Synthesis"
 msgstr "Rendering & Synthesis"
 
-#: src/components/ui/RenderOverlay.tsx:314
+#: src/hooks/useRenderSession.ts:283
 msgid "Rendering Media & Animations{prog}..."
 msgstr "Rendering Media & Animations{prog}..."
 
-#: src/components/ui/RenderOverlay.tsx:316
+#: src/hooks/useRenderSession.ts:285
 msgid "Rendering Route Video{prog}..."
 msgstr "Rendering Route Video{prog}..."
 
-#: src/components/ui/RenderOverlay.tsx:190
+#: src/hooks/useRenderSession.ts:159
 msgid "renderTerminalMessage"
 msgstr "Starting Python generation pipeline..."
 
@@ -5075,7 +5075,7 @@ msgstr "Restore"
 msgid "Restore version"
 msgstr "Restore version"
 
-#: src/components/ui/RenderOverlay.tsx:956
+#: src/components/ui/render/OnHoldPill.tsx:71
 #: src/features/map/components/Sidebar.tsx:323
 msgid "Resume Generation"
 msgstr "Resume Generation"
@@ -5084,8 +5084,8 @@ msgstr "Resume Generation"
 msgid "Retrace previous path"
 msgstr "Retrace previous path"
 
-#: src/components/ui/RenderOverlay.tsx:875
-#: src/components/ui/RenderOverlay.tsx:1380
+#: src/components/ui/render/BackgroundPill.tsx:88
+#: src/components/ui/render/ErrorFooter.tsx:30
 msgid "Retry"
 msgstr "Retry"
 
@@ -5096,16 +5096,16 @@ msgstr "Retry"
 msgid "Reveal in File Explorer"
 msgstr "Reveal in File Explorer"
 
-#: src/components/ui/RenderOverlay.tsx:887
+#: src/components/ui/render/BackgroundPill.tsx:100
 msgid "Review"
 msgstr "Review"
 
-#: src/components/ui/RenderOverlay.tsx:949
-#: src/components/ui/RenderOverlay.tsx:1042
+#: src/components/ui/render/OnHoldPill.tsx:64
+#: src/components/ui/render/WizardHeader.tsx:79
 msgid "Review Assets"
 msgstr "Review Assets"
 
-#: src/components/ui/RenderOverlay.tsx:845
+#: src/components/ui/render/BackgroundPill.tsx:64
 msgid "Review them, or carry on in the timeline editor."
 msgstr "Review them, or carry on in the timeline editor."
 
@@ -5176,7 +5176,7 @@ msgstr "Route marker"
 msgid "Route only. Skips voiceover and photo clips."
 msgstr "Route only. Skips voiceover and photo clips."
 
-#: src/components/ui/RenderOverlay.tsx:378
+#: src/hooks/useRenderSession.ts:347
 msgid "Route overview"
 msgstr "Route overview"
 
@@ -5417,7 +5417,7 @@ msgstr "Select all"
 msgid "Select:"
 msgstr "Select:"
 
-#: src/components/ui/RenderOverlay.tsx:1308
+#: src/components/ui/render/ReviewFooter.tsx:20
 msgid "Selected to redo: clips {pickedClips}, voices {pickedVoices}"
 msgstr "Selected to redo: clips {pickedClips}, voices {pickedVoices}"
 
@@ -5431,11 +5431,11 @@ msgstr "Send"
 msgid "Send photos"
 msgstr "Send photos"
 
-#: src/components/ui/RenderOverlay.tsx:778
+#: src/hooks/useRenderSession.ts:747
 msgid "Sending cancellation signal to backend..."
 msgstr "Sending cancellation signal to backend..."
 
-#: src/components/ui/RenderOverlay.tsx:1174
+#: src/components/ui/render/GeneratingView.tsx:71
 msgid "Sending interrupt signal to renderer."
 msgstr "Sending interrupt signal to renderer."
 
@@ -5594,7 +5594,7 @@ msgstr "Show the stop-bys"
 msgid "Show video"
 msgstr "Show video"
 
-#: src/components/ui/RenderOverlay.tsx:1265
+#: src/components/ui/render/FinishedView.tsx:46
 msgid "Show Video"
 msgstr "Show Video"
 
@@ -5776,11 +5776,11 @@ msgstr "Stacked"
 msgid "Stand still while the voice says the selected words, then walk on"
 msgstr "Stand still while the voice says the selected words, then walk on"
 
-#: src/components/ui/RenderOverlay.tsx:384
 #: src/features/map/components/MapToolbar.tsx:90
 #: src/features/map/components/stopEditor/StopHeader.tsx:130
 #: src/features/map/hooks/useStopMenus.ts:249
 #: src/hooks/useFileActions.ts:288
+#: src/hooks/useRenderSession.ts:353
 msgid "Start"
 msgstr "Start"
 
@@ -5840,11 +5840,10 @@ msgstr "Stitch the clips and export when done, without pausing to review."
 msgid "Stitching clips, narration and subtitles."
 msgstr "Stitching clips, narration and subtitles."
 
-#: src/components/ui/RenderOverlay.tsx:1219
+#: src/components/ui/render/ExportingView.tsx:11
 msgid "Stitching Videos & Finalizing Export..."
 msgstr "Stitching Videos & Finalizing Export..."
 
-#: src/components/ui/RenderOverlay.tsx:398
 #: src/components/ui/settings/PronunciationTab.tsx:267
 #: src/components/ui/settings/PronunciationTab.tsx:268
 #: src/features/editor/VoicePiecesDialog.tsx:186
@@ -5852,6 +5851,7 @@ msgstr "Stitching Videos & Finalizing Export..."
 #: src/features/map/components/MapToolbar.tsx:88
 #: src/features/map/components/stopEditor/StopHeader.tsx:135
 #: src/features/map/hooks/useStopMenus.ts:250
+#: src/hooks/useRenderSession.ts:367
 msgid "Stop"
 msgstr "Stop"
 
@@ -6001,7 +6001,7 @@ msgstr "Summary card"
 msgid "Sync with the editor's map"
 msgstr "Sync with the editor's map"
 
-#: src/components/ui/RenderOverlay.tsx:310
+#: src/hooks/useRenderSession.ts:279
 msgid "Synthesizing AI Voiceovers{prog}..."
 msgstr "Synthesizing AI Voiceovers{prog}..."
 
@@ -6116,7 +6116,7 @@ msgstr "The editor's map is {editorLabel}."
 #~ msgid "The fast voice needs a one-time setup: a small separate Python environment and the model files (about 2 GB in all). It takes a few minutes and needs an internet connection. Keep this window open while it runs."
 #~ msgstr "The fast voice needs a one-time setup: a small separate Python environment and the model files (about 2 GB in all). It takes a few minutes and needs an internet connection. Keep this window open while it runs."
 
-#: src/components/ui/RenderOverlay.tsx:847
+#: src/components/ui/render/BackgroundPill.tsx:66
 msgid "The files that were removed will be made again the next time you generate."
 msgstr "The files that were removed will be made again the next time you generate."
 
@@ -6193,15 +6193,15 @@ msgstr "The places-visited clip at the end of the video."
 msgid "The reading has {0} sounds; give one H or L for each."
 msgstr "The reading has {0} sounds; give one H or L for each."
 
-#: src/components/ui/RenderOverlay.tsx:815
+#: src/components/ui/render/BackgroundPill.tsx:34
 msgid "The redo failed"
 msgstr "The redo failed"
 
-#: src/components/ui/RenderOverlay.tsx:610
+#: src/hooks/useRenderSession.ts:579
 msgid "The redone clips are ready to check."
 msgstr "The redone clips are ready to check."
 
-#: src/components/ui/RenderOverlay.tsx:610
+#: src/hooks/useRenderSession.ts:579
 msgid "The redone clips are ready. Your timeline edits were kept."
 msgstr "The redone clips are ready. Your timeline edits were kept."
 
@@ -6233,7 +6233,7 @@ msgstr "The voice is ready."
 msgid "The voice is ready. If its length changed, redo the photo clip so it fits."
 msgstr "The voice is ready. If its length changed, redo the photo clip so it fits."
 
-#: src/components/ui/RenderOverlay.tsx:641
+#: src/hooks/useRenderSession.ts:610
 msgid "The voice is ready. Listen to check it."
 msgstr "The voice is ready. Listen to check it."
 
@@ -6425,9 +6425,9 @@ msgid "Title and ending cards"
 msgstr "Title and ending cards"
 
 #: src/components/ui/NewProject.tsx:362
-#: src/components/ui/RenderOverlay.tsx:409
-#: src/components/ui/RenderOverlay.tsx:411
 #: src/features/map/components/GenerateDialog.tsx:105
+#: src/hooks/useRenderSession.ts:378
+#: src/hooks/useRenderSession.ts:380
 msgid "Title card"
 msgstr "Title card"
 
@@ -6737,7 +6737,7 @@ msgstr "Video"
 msgid "Video exported"
 msgstr "Video exported"
 
-#: src/components/ui/RenderOverlay.tsx:1239
+#: src/components/ui/render/FinishedView.tsx:20
 msgid "Video Exported Successfully!"
 msgstr "Video Exported Successfully!"
 
@@ -6750,7 +6750,7 @@ msgstr "Video style"
 msgid "Videos"
 msgstr "Videos"
 
-#: src/components/ui/RenderOverlay.tsx:1287
+#: src/components/ui/render/FinishedView.tsx:68
 msgid "View in Timeline"
 msgstr "View in Timeline"
 
@@ -6888,7 +6888,7 @@ msgstr "Walking clip"
 msgid "Warm"
 msgstr "Warm"
 
-#: src/components/ui/RenderOverlay.tsx:1007
+#: src/components/ui/render/WizardHeader.tsx:44
 msgid "Watch preview"
 msgstr "Watch preview"
 
@@ -7071,7 +7071,7 @@ msgstr "You can do this later in Settings > Setup"
 msgid "You don't have any recent workspaces. Create a new project or open an existing .nvv file to get started."
 msgstr "You don't have any recent workspaces. Create a new project or open an existing .nvv file to get started."
 
-#: src/components/ui/RenderOverlay.tsx:849
+#: src/components/ui/render/BackgroundPill.tsx:68
 msgid "You're watching the last version. The new one opens for review when it finishes."
 msgstr "You're watching the last version. The new one opens for review when it finishes."
 
