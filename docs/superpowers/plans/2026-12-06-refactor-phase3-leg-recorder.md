@@ -56,6 +56,8 @@ elevation, HUD card cache) and **the route** (smooth_df, distances, landmarks, f
       after an arrival are only 25% covered.) Original wording: A fake `page` that records every script and argument and returns
       fixed screenshots; run `_record_leg` on a small made-up leg and keep the call trace as a golden file. Every
       later task must leave the trace unchanged. Without this, only slow real renders can check the recorder.
+- Progress 2026-12-06: the photo card is in `leg_photo_card.py` (part of 3.4) and its timing and placement are plain
+  functions in `leg_card_plan.py` with tests (part of 3.2). `pedestrian.py` is about 2,200 lines.
 - [ ] **3.2 Pure planning with tests:** photo-card timing and placement, the pace and voice-hold schedule, the
       pop-up schedule. No browser.
 - [ ] **3.3 `LegState`:** the four groups above as dataclasses; helpers take them instead of closing over locals.
