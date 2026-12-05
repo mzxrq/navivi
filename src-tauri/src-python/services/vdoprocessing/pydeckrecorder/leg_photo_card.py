@@ -28,240 +28,10 @@ class LegClip:
     hold_end_card: bool
 
 
-async def play_leg_photo_card(
-    clip: LegClip, image_path, freeze_seconds_raw, card_key: str, marker_px=None, grow: bool = False,
-    cut_after: bool = False, hold_seconds: Optional[float] = None,
-    quick: bool = False, small_hold_seconds: Optional[float] = None,
-    pip_end: bool = False, view=None, prefer_top: bool = False,
-) -> bool:
-    """Shared by every one of this leg's photo beats -- the opening
-    departure preview (`start_popup_image`, only ever set on the trip's
-    very first leg), the opening destination preview
-    (`dest_popup_image`), and the at-arrival destination preview (see
-    this function's own arrival caller) -- called one after another
-    (never concurrently) on this leg's single page/DOM, so all three
-    safely reuse the same element ids; `card_key` only needs to keep
-    their COPIED IMAGE FILEs distinct (see pedestrian.py's own stop-by
-    trigger_index comment on why a shared filename risks serving the
-    wrong cached photo).
-
-    `marker_px`: where the card's leader line points -- defaults to the
-    viewport's own center (correct for the two OPENING previews, whose
-    camera is centered exactly on the start marker for that whole warm
-    phase -- see the warm_js call). The at-arrival call passes the
-    destination pin's own actual on-screen position instead (projected
-    via `_project_lonlat_to_px`), since the locked camera does NOT
-    recenter on it.
-
-    `grow` (default False): fullscreen photo -> shrink to a small
-    leader-line card -> freeze -> fade out -- used for the two OPENING
-    previews. True reverses the direction -- pops in AT the small card
-    size (leader line already drawn) -> holds -> GROWS to fullscreen ->
-    freeze -> fade out -- mirroring `_play_stopby_photo_pause`'s own
-    card-then-fullscreen treatment, so the at-arrival preview reads
-    consistently with every other in-route popup instead of standing
-    out as the only fullscreen-first one.
-
-    `cut_after` (grow only): skips the fade-out -- holds at fullscreen
-    for `freeze_sec` then returns immediately, leaving the fullscreen
-    photo as the last frame written. The caller is expected to end the
-    clip right there (no outro afterward) rather than write anything
-    more after this returns.
-
-    `hold_seconds`: overrides how long the photo is held at its final
-    size, replacing both the waypoint's own `freeze_seconds_raw` AND the
-    POPUP_MIN_DISPLAY_SECONDS floor it would otherwise be clamped to --
-    the at-arrival caller uses it for a hold deliberately shorter than
-    that floor.
-
-    Returns True if it actually played something (a caller that also
-    wants to skip its own post-photo steps, like the outro, checks
-    this instead of re-deriving "did this leg have a photo" itself)."""
-    if not image_path or not os.path.exists(image_path):
-        return False
-    img_ext = os.path.splitext(image_path)[1] or ".jpg"
-    img_name = f"leg_photo_card_{card_key}{img_ext}"
-    shutil.copy2(image_path, os.path.join(clip.html_dir, img_name))
-    img_url = f"http://127.0.0.1:{clip.port}/{img_name}"
-
-    fade_in_s, small_hold_s, grow_s, freeze_sec = card_timing(freeze_seconds_raw, quick, small_hold_seconds, hold_seconds)
-
-    out_w, out_h = clip.output_size
-
-    full_box = (0.0, 0.0, float(out_w), float(out_h))
-    if marker_px is None:
-        # The camera is centered exactly on the start marker for this whole phase (see warm_js in the caller), so
-        # its on-screen position is simply the viewport's own center -- no need to reproject lon/lat to pixels.
-        marker_px = (out_w / 2.0, out_h / 2.0)
-    card_left, card_top, card_w, card_h, anchor_x, anchor_y, leader_target_y = default_card_spot(marker_px, clip.output_size)
-    if view is not None:
-        # `view` (lon, lat, zoom, pitch): the camera this card is shown in; the card goes where it covers
-        # the least of the route line (it used to sit straight above the pin, on top of the line).
-        route_px = [
-            _project_lonlat_to_px(lo, la, view[0], view[1], view[2], clip.output_size, pitch=view[3])
-            for lo, la in zip(clip.smooth_df["lon"], clip.smooth_df["lat"])
-        ]
-        card_left, card_top = _clear_card_spot(
-            route_px, marker_px[0], leader_target_y, card_w, card_h, CARD_GAP, CARD_EDGE_MARGIN, out_w, out_h,
-            await screen_props(clip.page),  # off the banners, stop chain, compass and summary card too
-            prefer_top=prefer_top,
-        )
-        anchor_x = min(max(marker_px[0], card_left), card_left + card_w)
-        anchor_y = min(max(leader_target_y, card_top), card_top + card_h)
-    card_box = (card_left, card_top, card_w, card_h)
-
-    leader_end_x, leader_end_y = leader_end((anchor_x, anchor_y), (marker_px[0], leader_target_y))
-
-    if grow:
-        # Pop in AT the small card size with the leader line already
-        # drawn (mirrors _play_stopby_photo_pause's own card-then-
-        # fullscreen treatment) -- then grows to fullscreen below,
-        # instead of opening fullscreen and shrinking down.
-        await clip.page.evaluate(
-            """([url, left, top, w, h, x1, y1, x2, y2]) => new Promise((resolve) => {
-                const img = document.createElement('img');
-                img.id = 'leg-dest-preview';
-                img.src = url;
-                Object.assign(img.style, {
-                    position: 'fixed', zIndex: '9998',
-                    left: left + 'px', top: top + 'px', width: w + 'px', height: h + 'px',
-                    objectFit: 'cover', opacity: '0', borderRadius: '15px',
-                    boxShadow: '0 15px 35px rgba(0,0,0,0.4)',
-                });
-                document.body.appendChild(img);
-
-                const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-                svg.id = 'leg-dest-leader';
-                Object.assign(svg.style, {
-                    position: 'fixed', inset: '0', width: '100vw', height: '100vh',
-                    zIndex: '9997', pointerEvents: 'none',
-                });
-                const line = document.createElementNS(svg.namespaceURI, 'line');
-                line.id = 'leg-dest-leader-line';
-                line.setAttribute('x1', x1); line.setAttribute('y1', y1);
-                line.setAttribute('x2', x2); line.setAttribute('y2', y2);
-                line.setAttribute('stroke', 'white');
-                line.setAttribute('stroke-width', '3');
-                line.setAttribute('opacity', '0');
-                svg.appendChild(line);
-                document.body.appendChild(svg);
-
-                if (img.decode) { img.decode().then(resolve).catch(resolve); }
-                else { img.onload = resolve; img.onerror = resolve; }
-                setTimeout(resolve, 2000);
-            })""",
-            [
-                img_url, card_box[0], card_box[1], card_box[2], card_box[3],
-                anchor_x, anchor_y, leader_end_x, leader_end_y,
-            ],
-        )
-        await _wait_for_paint(clip.page)
-
-        fade_in_frames = max(1, int(fade_in_s * clip.fps))
-        for i in range(fade_in_frames):
-            alpha = (i + 1) / fade_in_frames
-            await clip.page.evaluate(
-                """(alpha) => {
-                    const img = document.getElementById('leg-dest-preview');
-                    if (img) img.style.opacity = alpha;
-                    const line = document.getElementById('leg-dest-leader-line');
-                    if (line) line.setAttribute('opacity', alpha);
-                }""",
-                alpha,
-            )
-            await clip.write_frame(await clip.page.screenshot(**_FRAME_SHOT))
-
-        hold_small_png = await clip.page.screenshot(**_FRAME_SHOT)
-        if pip_end:
-            # image_display "pip": the photo stays a small card - it never
-            # grows. It holds (at least a beat, longer if the walker is
-            # waiting for the voice), then fades: the clip ends on the plain
-            # map, the frame the next leg opens on (`opening_view`).
-            for _ in range(max(1, int(max(0.5, small_hold_s) * clip.fps))):
-                await clip.write_frame(hold_small_png)
-            if clip.hold_end_card:
-                clip.end_card.update(image=image_path, box=list(card_box), anchor=[anchor_x, anchor_y],
-                                marker=[leader_end_x, leader_end_y])
-                return True
-            fade_frames = max(1, int(tuning.LEG_PHOTO_FADE_SECONDS * clip.fps))
-            for i in range(fade_frames):
-                await clip.page.evaluate(
-                    """(alpha) => {
-                        const img = document.getElementById('leg-dest-preview');
-                        if (img) img.style.opacity = alpha;
-                        const line = document.getElementById('leg-dest-leader-line');
-                        if (line) line.setAttribute('opacity', alpha);
-                    }""",
-                    1.0 - (i + 1) / fade_frames,
-                )
-                await clip.write_frame(await clip.page.screenshot(**_FRAME_SHOT))
-            return True
-        for _ in range(int(small_hold_s * clip.fps) if quick else max(1, int(small_hold_s * clip.fps))):
-            await clip.write_frame(hold_small_png)
-
-        grow_frames = max(1, int(grow_s * clip.fps))
-        for i in range(grow_frames):
-            t = _ease_in_out_cubic((i + 1) / grow_frames)
-            left = card_box[0] + (full_box[0] - card_box[0]) * t
-            top = card_box[1] + (full_box[1] - card_box[1]) * t
-            w = card_box[2] + (full_box[2] - card_box[2]) * t
-            h = card_box[3] + (full_box[3] - card_box[3]) * t
-            radius = 15.0 * (1.0 - t)
-            # Leader line fades out over the first ~2/3 of the grow so
-            # it's gone well before the card fills the frame (a line
-            # still pointing at a full-bleed image reads as a stray
-            # mark, not a callout).
-            line_alpha = max(0.0, 1.0 - t * 1.5)
-            await clip.page.evaluate(
-                """([left, top, w, h, radius, alpha]) => {
-                    const img = document.getElementById('leg-dest-preview');
-                    if (img) {
-                        img.style.left = left + 'px';
-                        img.style.top = top + 'px';
-                        img.style.width = w + 'px';
-                        img.style.height = h + 'px';
-                        img.style.borderRadius = radius + 'px';
-                    }
-                    const line = document.getElementById('leg-dest-leader-line');
-                    if (line) line.setAttribute('opacity', alpha);
-                }""",
-                [left, top, w, h, radius, line_alpha],
-            )
-            await clip.write_frame(await clip.page.screenshot(**_FRAME_SHOT))
-
-        full_hold_png = await clip.page.screenshot(**_FRAME_SHOT)
-        for _ in range(max(1, int(freeze_sec * clip.fps))):
-            await clip.write_frame(full_hold_png)
-
-        if cut_after:
-            # No fade-out, no cleanup evaluate -- the fullscreen photo
-            # is meant to be the LAST frame this clip ever writes; the
-            # caller ends the clip right after this returns instead of
-            # continuing on to an outro.
-            return True
-
-        fade_frames = max(1, int(tuning.LEG_PHOTO_FADE_SECONDS * clip.fps))
-        for i in range(fade_frames):
-            alpha = 1.0 - ((i + 1) / fade_frames)
-            await clip.page.evaluate(
-                """(alpha) => {
-                    const img = document.getElementById('leg-dest-preview');
-                    if (img) img.style.opacity = alpha;
-                }""",
-                alpha,
-            )
-            await clip.write_frame(await clip.page.screenshot(**_FRAME_SHOT))
-
-        await clip.page.evaluate(
-            """() => {
-                const img = document.getElementById('leg-dest-preview');
-                if (img) img.remove();
-                const svg = document.getElementById('leg-dest-leader');
-                if (svg) svg.remove();
-            }"""
-        )
-        return True
-
+async def _shrink_to_card(
+    clip, freeze_sec, marker_px, img_url, out_w, out_h, full_box, card_w, card_h, leader_target_y, card_box,
+):
+    """The opening previews: full screen, shrinking to a card with its leader, a hold, a fade out."""
     await clip.page.evaluate(
         """([url, w, h]) => new Promise((resolve) => {
             const img = document.createElement('img');
@@ -402,3 +172,253 @@ async def play_leg_photo_card(
         }"""
     )
     return True
+
+
+async def _grow_to_fullscreen(
+    clip, freeze_sec, img_url, full_box, card_box, anchor_x, anchor_y, leader_end_x, leader_end_y, image_path,
+    cut_after, quick, small_hold_s, pip_end, fade_in_s, grow_s,
+):
+    """The arrival photo: a card with its leader pops in, grows to full screen and holds (and fades, unless cut)."""
+    # Pop in AT the small card size with the leader line already
+    # drawn (mirrors _play_stopby_photo_pause's own card-then-
+    # fullscreen treatment) -- then grows to fullscreen below,
+    # instead of opening fullscreen and shrinking down.
+    await clip.page.evaluate(
+        """([url, left, top, w, h, x1, y1, x2, y2]) => new Promise((resolve) => {
+            const img = document.createElement('img');
+            img.id = 'leg-dest-preview';
+            img.src = url;
+            Object.assign(img.style, {
+                position: 'fixed', zIndex: '9998',
+                left: left + 'px', top: top + 'px', width: w + 'px', height: h + 'px',
+                objectFit: 'cover', opacity: '0', borderRadius: '15px',
+                boxShadow: '0 15px 35px rgba(0,0,0,0.4)',
+            });
+            document.body.appendChild(img);
+
+            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            svg.id = 'leg-dest-leader';
+            Object.assign(svg.style, {
+                position: 'fixed', inset: '0', width: '100vw', height: '100vh',
+                zIndex: '9997', pointerEvents: 'none',
+            });
+            const line = document.createElementNS(svg.namespaceURI, 'line');
+            line.id = 'leg-dest-leader-line';
+            line.setAttribute('x1', x1); line.setAttribute('y1', y1);
+            line.setAttribute('x2', x2); line.setAttribute('y2', y2);
+            line.setAttribute('stroke', 'white');
+            line.setAttribute('stroke-width', '3');
+            line.setAttribute('opacity', '0');
+            svg.appendChild(line);
+            document.body.appendChild(svg);
+
+            if (img.decode) { img.decode().then(resolve).catch(resolve); }
+            else { img.onload = resolve; img.onerror = resolve; }
+            setTimeout(resolve, 2000);
+        })""",
+        [
+            img_url, card_box[0], card_box[1], card_box[2], card_box[3],
+            anchor_x, anchor_y, leader_end_x, leader_end_y,
+        ],
+    )
+    await _wait_for_paint(clip.page)
+
+    fade_in_frames = max(1, int(fade_in_s * clip.fps))
+    for i in range(fade_in_frames):
+        alpha = (i + 1) / fade_in_frames
+        await clip.page.evaluate(
+            """(alpha) => {
+                const img = document.getElementById('leg-dest-preview');
+                if (img) img.style.opacity = alpha;
+                const line = document.getElementById('leg-dest-leader-line');
+                if (line) line.setAttribute('opacity', alpha);
+            }""",
+            alpha,
+        )
+        await clip.write_frame(await clip.page.screenshot(**_FRAME_SHOT))
+
+    hold_small_png = await clip.page.screenshot(**_FRAME_SHOT)
+    if pip_end:
+        # image_display "pip": the photo stays a small card - it never
+        # grows. It holds (at least a beat, longer if the walker is
+        # waiting for the voice), then fades: the clip ends on the plain
+        # map, the frame the next leg opens on (`opening_view`).
+        for _ in range(max(1, int(max(0.5, small_hold_s) * clip.fps))):
+            await clip.write_frame(hold_small_png)
+        if clip.hold_end_card:
+            clip.end_card.update(image=image_path, box=list(card_box), anchor=[anchor_x, anchor_y],
+                            marker=[leader_end_x, leader_end_y])
+            return True
+        fade_frames = max(1, int(tuning.LEG_PHOTO_FADE_SECONDS * clip.fps))
+        for i in range(fade_frames):
+            await clip.page.evaluate(
+                """(alpha) => {
+                    const img = document.getElementById('leg-dest-preview');
+                    if (img) img.style.opacity = alpha;
+                    const line = document.getElementById('leg-dest-leader-line');
+                    if (line) line.setAttribute('opacity', alpha);
+                }""",
+                1.0 - (i + 1) / fade_frames,
+            )
+            await clip.write_frame(await clip.page.screenshot(**_FRAME_SHOT))
+        return True
+    for _ in range(int(small_hold_s * clip.fps) if quick else max(1, int(small_hold_s * clip.fps))):
+        await clip.write_frame(hold_small_png)
+
+    grow_frames = max(1, int(grow_s * clip.fps))
+    for i in range(grow_frames):
+        t = _ease_in_out_cubic((i + 1) / grow_frames)
+        left = card_box[0] + (full_box[0] - card_box[0]) * t
+        top = card_box[1] + (full_box[1] - card_box[1]) * t
+        w = card_box[2] + (full_box[2] - card_box[2]) * t
+        h = card_box[3] + (full_box[3] - card_box[3]) * t
+        radius = 15.0 * (1.0 - t)
+        # Leader line fades out over the first ~2/3 of the grow so
+        # it's gone well before the card fills the frame (a line
+        # still pointing at a full-bleed image reads as a stray
+        # mark, not a callout).
+        line_alpha = max(0.0, 1.0 - t * 1.5)
+        await clip.page.evaluate(
+            """([left, top, w, h, radius, alpha]) => {
+                const img = document.getElementById('leg-dest-preview');
+                if (img) {
+                    img.style.left = left + 'px';
+                    img.style.top = top + 'px';
+                    img.style.width = w + 'px';
+                    img.style.height = h + 'px';
+                    img.style.borderRadius = radius + 'px';
+                }
+                const line = document.getElementById('leg-dest-leader-line');
+                if (line) line.setAttribute('opacity', alpha);
+            }""",
+            [left, top, w, h, radius, line_alpha],
+        )
+        await clip.write_frame(await clip.page.screenshot(**_FRAME_SHOT))
+
+    full_hold_png = await clip.page.screenshot(**_FRAME_SHOT)
+    for _ in range(max(1, int(freeze_sec * clip.fps))):
+        await clip.write_frame(full_hold_png)
+
+    if cut_after:
+        # No fade-out, no cleanup evaluate -- the fullscreen photo
+        # is meant to be the LAST frame this clip ever writes; the
+        # caller ends the clip right after this returns instead of
+        # continuing on to an outro.
+        return True
+
+    fade_frames = max(1, int(tuning.LEG_PHOTO_FADE_SECONDS * clip.fps))
+    for i in range(fade_frames):
+        alpha = 1.0 - ((i + 1) / fade_frames)
+        await clip.page.evaluate(
+            """(alpha) => {
+                const img = document.getElementById('leg-dest-preview');
+                if (img) img.style.opacity = alpha;
+            }""",
+            alpha,
+        )
+        await clip.write_frame(await clip.page.screenshot(**_FRAME_SHOT))
+
+    await clip.page.evaluate(
+        """() => {
+            const img = document.getElementById('leg-dest-preview');
+            if (img) img.remove();
+            const svg = document.getElementById('leg-dest-leader');
+            if (svg) svg.remove();
+        }"""
+    )
+    return True
+
+
+async def play_leg_photo_card(
+    clip: LegClip, image_path, freeze_seconds_raw, card_key: str, marker_px=None, grow: bool = False,
+    cut_after: bool = False, hold_seconds: Optional[float] = None,
+    quick: bool = False, small_hold_seconds: Optional[float] = None,
+    pip_end: bool = False, view=None, prefer_top: bool = False,
+) -> bool:
+    """Shared by every one of this leg's photo beats -- the opening
+    departure preview (`start_popup_image`, only ever set on the trip's
+    very first leg), the opening destination preview
+    (`dest_popup_image`), and the at-arrival destination preview (see
+    this function's own arrival caller) -- called one after another
+    (never concurrently) on this leg's single page/DOM, so all three
+    safely reuse the same element ids; `card_key` only needs to keep
+    their COPIED IMAGE FILEs distinct (see pedestrian.py's own stop-by
+    trigger_index comment on why a shared filename risks serving the
+    wrong cached photo).
+
+    `marker_px`: where the card's leader line points -- defaults to the
+    viewport's own center (correct for the two OPENING previews, whose
+    camera is centered exactly on the start marker for that whole warm
+    phase -- see the warm_js call). The at-arrival call passes the
+    destination pin's own actual on-screen position instead (projected
+    via `_project_lonlat_to_px`), since the locked camera does NOT
+    recenter on it.
+
+    `grow` (default False): fullscreen photo -> shrink to a small
+    leader-line card -> freeze -> fade out -- used for the two OPENING
+    previews. True reverses the direction -- pops in AT the small card
+    size (leader line already drawn) -> holds -> GROWS to fullscreen ->
+    freeze -> fade out -- mirroring `_play_stopby_photo_pause`'s own
+    card-then-fullscreen treatment, so the at-arrival preview reads
+    consistently with every other in-route popup instead of standing
+    out as the only fullscreen-first one.
+
+    `cut_after` (grow only): skips the fade-out -- holds at fullscreen
+    for `freeze_sec` then returns immediately, leaving the fullscreen
+    photo as the last frame written. The caller is expected to end the
+    clip right there (no outro afterward) rather than write anything
+    more after this returns.
+
+    `hold_seconds`: overrides how long the photo is held at its final
+    size, replacing both the waypoint's own `freeze_seconds_raw` AND the
+    POPUP_MIN_DISPLAY_SECONDS floor it would otherwise be clamped to --
+    the at-arrival caller uses it for a hold deliberately shorter than
+    that floor.
+
+    Returns True if it actually played something (a caller that also
+    wants to skip its own post-photo steps, like the outro, checks
+    this instead of re-deriving "did this leg have a photo" itself)."""
+    if not image_path or not os.path.exists(image_path):
+        return False
+    img_ext = os.path.splitext(image_path)[1] or ".jpg"
+    img_name = f"leg_photo_card_{card_key}{img_ext}"
+    shutil.copy2(image_path, os.path.join(clip.html_dir, img_name))
+    img_url = f"http://127.0.0.1:{clip.port}/{img_name}"
+
+    fade_in_s, small_hold_s, grow_s, freeze_sec = card_timing(freeze_seconds_raw, quick, small_hold_seconds, hold_seconds)
+
+    out_w, out_h = clip.output_size
+
+    full_box = (0.0, 0.0, float(out_w), float(out_h))
+    if marker_px is None:
+        # The camera is centered exactly on the start marker for this whole phase (see warm_js in the caller), so
+        # its on-screen position is simply the viewport's own center -- no need to reproject lon/lat to pixels.
+        marker_px = (out_w / 2.0, out_h / 2.0)
+    card_left, card_top, card_w, card_h, anchor_x, anchor_y, leader_target_y = default_card_spot(marker_px, clip.output_size)
+    if view is not None:
+        # `view` (lon, lat, zoom, pitch): the camera this card is shown in; the card goes where it covers
+        # the least of the route line (it used to sit straight above the pin, on top of the line).
+        route_px = [
+            _project_lonlat_to_px(lo, la, view[0], view[1], view[2], clip.output_size, pitch=view[3])
+            for lo, la in zip(clip.smooth_df["lon"], clip.smooth_df["lat"])
+        ]
+        card_left, card_top = _clear_card_spot(
+            route_px, marker_px[0], leader_target_y, card_w, card_h, CARD_GAP, CARD_EDGE_MARGIN, out_w, out_h,
+            await screen_props(clip.page),  # off the banners, stop chain, compass and summary card too
+            prefer_top=prefer_top,
+        )
+        anchor_x = min(max(marker_px[0], card_left), card_left + card_w)
+        anchor_y = min(max(leader_target_y, card_top), card_top + card_h)
+    card_box = (card_left, card_top, card_w, card_h)
+
+    leader_end_x, leader_end_y = leader_end((anchor_x, anchor_y), (marker_px[0], leader_target_y))
+
+    if grow:
+        return await _grow_to_fullscreen(
+            clip, freeze_sec, img_url, full_box, card_box, anchor_x, anchor_y, leader_end_x, leader_end_y,
+            image_path, cut_after, quick, small_hold_s, pip_end, fade_in_s, grow_s,
+        )
+
+    return await _shrink_to_card(
+        clip, freeze_sec, marker_px, img_url, out_w, out_h, full_box, card_w, card_h, leader_target_y, card_box,
+    )
