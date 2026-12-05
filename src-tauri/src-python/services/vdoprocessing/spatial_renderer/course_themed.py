@@ -99,10 +99,10 @@ class ThemedPanels:
         if self.show_notices:
             with self.banners():
                 if has_stopbys:
-                    banners.append(graphics.stopby_notice_box(w, h))
+                    banners.append(graphics.hud.stopby_notice_box(w, h))
                     self.closed_offset = banners[0][2] - banners[0][0] + int(24 * h / 1080)
                 if has_closed:
-                    banners.append(graphics.stopby_notice_box(w, h, "closed", self.closed_offset))
+                    banners.append(graphics.hud.stopby_notice_box(w, h, "closed", self.closed_offset))
             group = (min(b[0] for b in banners), min(b[1] for b in banners),
                      max(b[2] for b in banners), max(b[3] for b in banners))
             x, y = layout.place(entries["notices"], (group[2] - group[0], group[3] - group[1]), (w, h), unit)
@@ -185,12 +185,12 @@ class ThemedPanels:
     def banners(self):
         """The app's stop-by / closed banners as the themed design wants them; restored afterwards."""
         graphics = self.graphics
-        saved = (getattr(graphics, "equal_stopby_notices", False), getattr(graphics, "stopby_notice_colors", None))
-        graphics.equal_stopby_notices, graphics.stopby_notice_colors = True, self.notice_colors
+        saved = (getattr(graphics.hud, "equal_stopby_notices", False), getattr(graphics.hud, "stopby_notice_colors", None))
+        graphics.hud.equal_stopby_notices, graphics.hud.stopby_notice_colors = True, self.notice_colors
         try:
             yield
         finally:
-            graphics.equal_stopby_notices, graphics.stopby_notice_colors = saved
+            graphics.hud.equal_stopby_notices, graphics.hud.stopby_notice_colors = saved
 
     def _beckon(self, frame: np.ndarray, box: Box, since: float) -> None:
         """An outline pulsing out of the card at `box`, COURSE_BAR_PULSES times from `since` = 0: it draws the eye to
@@ -240,7 +240,7 @@ class ThemedPanels:
                                          (timing.closed_at if timing.closed else None, "closed", self.closed_offset)):
                     if at is not None and t >= at:
                         u = min(1.0, (t - at) / _NOTICE_FADE_SECONDS)
-                        frame = self.graphics.render_stopby_notice(
+                        frame = self.graphics.hud.render_stopby_notice(
                             frame, alpha=u * u * (3 - 2 * u), kind=kind, x_offset=offset + self.notice_dx,
                             y_offset=self.notice_dy)
         return frame

@@ -351,7 +351,7 @@ def test_the_keep_clear_boxes_follow_the_cards_wherever_they_are_put():
     assert abs((box[0] + box[2]) / 2 - 640) < 1 and tuple(box) in moved.reserved
     assert usual.notice_dx == pytest.approx(0, abs=2) and usual.notice_dy == pytest.approx(0, abs=2)
     assert moved.notice_dy < -300 and len(moved.reserved) == len(moved.cards) + 2
-    assert getattr(usual.graphics, "equal_stopby_notices", False) is False  # restored
+    assert getattr(usual.graphics.hud, "equal_stopby_notices", False) is False  # restored
 
 
 def test_a_themed_frame_draws_the_cards_and_the_progress():

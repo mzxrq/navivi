@@ -714,7 +714,7 @@ class _OverviewRenderMixin:
             heading = self._smoothed_heading(heading, cx, cy, *(prev or (None, None)))
             self.graphics.draw_transport_icon(frame, cx, cy, i, heading, mode=sub.get("mode") or "walking")
             if title:
-                frame = self.graphics.render_top_banner(frame, title)
+                frame = self.graphics.hud.render_top_banner(frame, title)
             video.write(frame)
             prev = (cx, cy)
         end = frame
@@ -754,7 +754,7 @@ class _OverviewRenderMixin:
         ).get("project_name")
         self._hud_progress_frac = 0.0  # the intro, before any walking: the whole trip is still ahead
         self._walk_themed = None
-        self.graphics.equal_stopby_notices, self.graphics.stopby_notice_colors = False, None
+        self.graphics.hud.equal_stopby_notices, self.graphics.hud.stopby_notice_colors = False, None
 
     def _ov_walk_theme(self, summary: Optional[Dict], w: int, h: int):
         """The walk overview's title and totals in the project's hud.json design, or None (no hud.json, another
@@ -778,7 +778,7 @@ class _OverviewRenderMixin:
         self._walk_modes_art = None if modes is None else modes.picture
         themed.cards = {name: card for name, card in themed.cards.items() if name in ("title", "totals")}
         # the notices stay at the foot, in the design's colors
-        self.graphics.equal_stopby_notices, self.graphics.stopby_notice_colors = True, themed.notice_colors
+        self.graphics.hud.equal_stopby_notices, self.graphics.hud.stopby_notice_colors = True, themed.notice_colors
         return themed
 
     def _ov_prepare_popups(self, points: List, popups: List, labels: List, extent, w: int, h: int, fps: int) -> List[Dict]:
@@ -1001,21 +1001,21 @@ class _OverviewRenderMixin:
         # a themed walk gives the foot to the cards: no progress rail, and no notice without a stop-by
         if self._walk_themed is None or getattr(self, "_walk_notices", True):
             reserved_boxes += [
-                tuple(float(v) for v in self.graphics.stopby_notice_box(w, h, kind))
+                tuple(float(v) for v in self.graphics.hud.stopby_notice_box(w, h, kind))
                 for kind in ("stopby", "closed")
             ]
             first = reserved_boxes[-2]  # ...and the closed one beside the stop-by one
             beside = int(first[2] - first[0] + tuning.NOTICE_RAIL_GAP * h / 1080)
-            reserved_boxes.append(tuple(float(v) for v in self.graphics.stopby_notice_box(w, h, "closed", beside)))
+            reserved_boxes.append(tuple(float(v) for v in self.graphics.hud.stopby_notice_box(w, h, "closed", beside)))
         if self._walk_themed is None:
-            rail = self.graphics.route_progress_rail_height(h) + int(h * 0.03)  # the progress rail's band
+            rail = self.graphics.hud.route_progress_rail_height(h) + int(h * 0.03)  # the progress rail's band
             reserved_boxes.append((0.0, float(h - rail), float(w), float(h)))
         if self._walk_themed is not None:
             reserved_boxes += [tuple(float(v) for v in card.box) for card in self._walk_themed.cards.values()]
             return summary_card, reserved_boxes
         # The top bar's two panels, at their widest (nothing of the route walked yet).
         km, seconds = (summary or {}).get("total_distance_km"), (summary or {}).get("total_duration_seconds")
-        left, right = self.graphics.overview_hud_panels(
+        left, right = self.graphics.hud.overview_hud_panels(
             w, getattr(self, "_hud_title", None), km, seconds, km, seconds)
         if left is not None:
             reserved_boxes.append((0.0, 0.0, float(_HUD_SIDE + left.size[0] + 12), float(_HUD_TOP + left.size[1] + 12)))

@@ -11,7 +11,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 import cv2
 import numpy as np
 
-from services.mapfetcher.graphicengine.cards import rail_left
+from services.mapfetcher.graphicengine.hud import rail_left
 from services.mapfetcher.mapgeometry import RouteGeometryProcessor
 from services.vdoprocessing.storyboard import for_config as storyboard_for
 from services.vdoprocessing.vdoexporter import VideoExporter
@@ -357,7 +357,7 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
         if total_km is not None and total_s is not None and frac is not None:
             remaining = max(0.0, 1.0 - frac)
             live = {"remaining_km": total_km * remaining, "remaining_seconds": total_s * remaining}
-        frame = self.graphics.render_overview_hud(
+        frame = self.graphics.hud.render_overview_hud(
             frame, title=getattr(self, "_hud_title", None), total_km=total_km, total_seconds=total_s, **live)
         return self._apply_rail(frame)
 
@@ -383,7 +383,7 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
         notices = getattr(self, "_stopby_notices", None) or {}
         for kind in ("stopby", "closed"):
             if kind in notices:
-                box = self.graphics.stopby_notice_box(w, h, kind, x)
+                box = self.graphics.hud.stopby_notice_box(w, h, kind, x)
                 yield kind, notices[kind], x, box
                 x += box[2] - box[0] + int(tuning.NOTICE_RAIL_GAP * h / 1080)
 
@@ -400,7 +400,7 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
             notice["i"] += 1
             if notice["i"] >= total:
                 del self._stopby_notices[kind]
-            frame = self.graphics.render_stopby_notice(
+            frame = self.graphics.hud.render_stopby_notice(
                 frame, alpha=alpha, marker_color=self.pins.stopby_color, kind=kind, x_offset=x)
             self._notice_edges.append((box[2], alpha))
         return frame
@@ -412,7 +412,7 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
             return frame
         margin = int(frame.shape[0] * 0.03)
         self._rail_frame = getattr(self, "_rail_frame", 0) + 1  # the traveler icon's animation frame
-        return self.graphics.render_route_progress_rail(
+        return self.graphics.hud.render_route_progress_rail(
             frame, getattr(self, "_hud_progress_frac", None) or 0.0, marks, margin=margin,
             mode=getattr(self, "_rail_mode", None), frame_count=self._rail_frame,
             left=rail_left(margin, getattr(self, "_notice_edges", ())))
@@ -528,7 +528,7 @@ class _OverviewAnimationMixin(_ClusterZoomMixin):
         # The first stop-by of the video also explains what these round markers are
         # (bottom-left ribbon + card, see _start_stopby_notice); the cards are kept off it.
         if not getattr(self, "_stopby_notice_shown", False):
-            reserved.append(self.graphics.stopby_notice_box(w, h))
+            reserved.append(self.graphics.hud.stopby_notice_box(w, h))
         else:
             reserved.extend(self._stopby_notice_reserved(w, h))
         card_w, card_h = self.graphics.cards.beside_card_footprint()

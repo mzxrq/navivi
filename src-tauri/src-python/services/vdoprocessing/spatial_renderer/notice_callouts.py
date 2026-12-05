@@ -64,7 +64,7 @@ class NoticeCallouts:
         self.kinds, self.boxes = [], []
         with self.banners():
             for kind, at, places in kinds:
-                box = graphics.stopby_notice_box(w, h, kind)
+                box = graphics.hud.stopby_notice_box(w, h, kind)
                 size = (int(box[2] - box[0]), int(box[3] - box[1]))
                 pin = _largest_group([p for _, p, _ in places], 220 * self.k)
                 x, y = _free_spot(pin, size, avoid, route, w, h, int(28 * self.k), int(10 * self.k))
@@ -110,6 +110,6 @@ class NoticeCallouts:
         with self.banners():
             for (kind, _, _, (dx, dy), _), s in zip(self.kinds, strength):
                 if s > 0:
-                    frame = self.graphics.render_stopby_notice(
+                    frame = self.graphics.hud.render_stopby_notice(
                         frame, alpha=s, marker_color=marker_color, kind=kind, x_offset=dx, y_offset=dy)
         return frame

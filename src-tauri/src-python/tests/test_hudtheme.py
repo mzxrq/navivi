@@ -281,13 +281,13 @@ def test_the_themed_banners_are_the_same_size_and_level(language, monkeypatch):
 
     monkeypatch.setattr(video_text, "current_labels", lambda: video_text.labels_for(language))
     engine = GraphicsEngine()
-    plain = [engine.stopby_notice_box(1920, 1080, kind) for kind in ("stopby", "closed")]
-    engine.equal_stopby_notices = True
-    stopby, closed = [engine.stopby_notice_box(1920, 1080, kind) for kind in ("stopby", "closed")]
+    plain = [engine.hud.stopby_notice_box(1920, 1080, kind) for kind in ("stopby", "closed")]
+    engine.hud.equal_stopby_notices = True
+    stopby, closed = [engine.hud.stopby_notice_box(1920, 1080, kind) for kind in ("stopby", "closed")]
 
     assert stopby == closed  # same width, height, top and bottom (the second is only slid right)
     assert plain[0] != plain[1]  # the classic banners keep their own sizes
-    ribbons = [engine._stopby_notice_layout(1920, 1080, kind)[4] for kind in ("stopby", "closed")]
+    ribbons = [engine.hud._stopby_notice_layout(1920, 1080, kind)[4] for kind in ("stopby", "closed")]
     assert ribbons[0] == ribbons[1]
 
 
@@ -400,10 +400,10 @@ def test_the_apps_banners_can_wear_the_dark_themes_surface(monkeypatch):
     assert model.notice_colors(model.load_theme("sea")) is None  # light keeps the app's white banner
     theme = model.load_theme("mine", dark=True)
     engine = GraphicsEngine()
-    engine.stopby_notice_colors = model.notice_colors(theme)
-    body = engine._stopby_notice_layout(1920, 1080)[5]
+    engine.hud.stopby_notice_colors = model.notice_colors(theme)
+    body = engine.hud._stopby_notice_layout(1920, 1080)[5]
 
-    layer = engine._stopby_notice_layer(1920, 1080, "stopby")[0]
+    layer = engine.hud._stopby_notice_layer(1920, 1080, "stopby")[0]
 
     paper = tuple(int(theme["paper"][i:i + 2], 16) for i in (1, 3, 5))
     assert layer.getpixel((int(body[2]) - 20, int(body[3]) - 20))[:3] == paper

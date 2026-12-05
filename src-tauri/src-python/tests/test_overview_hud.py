@@ -20,7 +20,7 @@ def _engine():
 
 def _hud(**kwargs):
     frame = np.full((H, W, 3), 200, np.uint8)
-    return frame, _engine().render_overview_hud(frame, **kwargs)
+    return frame, _engine().hud.render_overview_hud(frame, **kwargs)
 
 
 def test_hud_draws_both_corners_and_nothing_else():
@@ -36,29 +36,29 @@ def test_hud_skips_missing_pieces():
 
 
 def test_missing_totals_draw_the_title_only():
-    left, right = _engine().overview_hud_panels(W, "Trip", None, None, None, None)
+    left, right = _engine().hud.overview_hud_panels(W, "Trip", None, None, None, None)
     assert left is not None and right is None
 
 
 def test_the_right_panel_is_what_is_left_over_the_whole_route_in_one_format():
     engine = _engine()
-    engine.overview_hud_panels(W, None, **TOTALS)
+    engine.hud.overview_hud_panels(W, None, **TOTALS)
     labels = video_text.current_labels()
     rows = [(labels[key].format(distance=d, duration=engine._format_duration_ja(s)), tuning.MIN_TEXT_PX, False)
             for key, d, s in (("overview_remaining_hud", "14.3 km", 600), ("overview_total_hud", "23.9 km", 13680))]
-    assert tuple(rows) in [key[0] for key in engine._hud_panels]
+    assert tuple(rows) in [key[0] for key in engine.hud._hud_panels]
 
 
 def test_nothing_left_reads_as_zero_minutes_not_one_second():
     engine = _engine()
-    engine.overview_hud_panels(W, None, 0.0, 0.0, 23.9, 13680)
+    engine.hud.overview_hud_panels(W, None, 0.0, 0.0, 23.9, 13680)
     labels = video_text.current_labels()
     row = labels["overview_remaining_hud"].format(distance="0 m", duration=labels["duration_minutes"].format(m=0))
-    assert any(key[0][0][0] == row for key in engine._hud_panels)
+    assert any(key[0][0][0] == row for key in engine.hud._hud_panels)
 
 
 def test_a_long_title_stays_inside_its_panel_and_clear_of_the_right_one():
-    left, right = _engine().overview_hud_panels(W, "和歌山市の友ヶ島をめぐる葛城修験の道" * 4, **TOTALS)
+    left, right = _engine().hud.overview_hud_panels(W, "和歌山市の友ヶ島をめぐる葛城修験の道" * 4, **TOTALS)
     assert left.size[0] <= W * tuning.OVERVIEW_HUD_TITLE_MAX_WIDTH
     assert left.size[0] + right.size[0] + 3 * 32 <= W
 
@@ -66,7 +66,7 @@ def test_a_long_title_stays_inside_its_panel_and_clear_of_the_right_one():
 def test_the_course_top_bar_counts_down_with_the_trace():
     seen = {}
     course = _CourseOverviewMixin()
-    course.graphics = SimpleNamespace(render_overview_hud=lambda frame, **kwargs: seen.update(kwargs) or frame)
+    course.graphics = SimpleNamespace(hud=SimpleNamespace(render_overview_hud=lambda frame, **kwargs: seen.update(kwargs) or frame))
     panels = SimpleNamespace(title="Trip", total_km=20.0, total_seconds=1000.0, margin=32, rail_marks=[],
                              summary_card=None, closed=[], themed=None)
     timing = SimpleNamespace(route_at=0.0, extras_at=None, closed=[], closed_at=None)

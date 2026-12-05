@@ -169,7 +169,7 @@ def is_dark(settings: Dict) -> bool:
 
 
 def notice_colors(theme: Dict) -> Optional[Tuple[Tuple[int, ...], Tuple[int, ...]]]:
-    """(body, text) RGBA for the app's stop-by / closed banners (engine.stopby_notice_colors); None in the light
+    """(body, text) RGBA for the app's stop-by / closed banners (engine.hud.stopby_notice_colors); None in the light
     themes, which keep the app's white card."""
     if not theme["dark"]:
         return None

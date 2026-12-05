@@ -5,7 +5,7 @@ import pytest
 
 from services import tuning, video_text
 from services.mapfetcher.graphicengine import GraphicsEngine
-from services.mapfetcher.graphicengine.cards import rail_left
+from services.mapfetcher.graphicengine.hud import rail_left
 from services.vdoprocessing.spatial_renderer import SpatialRenderer
 from services.vdoprocessing.spatial_renderer.pins import PinPainter
 
@@ -28,15 +28,15 @@ def test_the_rail_starts_after_the_last_visible_notice(notices, left):
 def test_a_rail_with_no_room_left_is_not_drawn():
     frame = np.full((H, W, 3), 200, np.uint8)
     engine = GraphicsEngine()
-    assert (engine.render_route_progress_rail(frame, 0.5, MARKS, left=W - 100) == frame).all()
-    assert (engine.render_route_progress_rail(frame, 0.5, MARKS, left=2 * W) == frame).all()  # never negative
-    assert (engine.render_route_progress_rail(frame, 0.5, MARKS, left=600) != frame).any()
+    assert (engine.hud.render_route_progress_rail(frame, 0.5, MARKS, left=W - 100) == frame).all()
+    assert (engine.hud.render_route_progress_rail(frame, 0.5, MARKS, left=2 * W) == frame).all()  # never negative
+    assert (engine.hud.render_route_progress_rail(frame, 0.5, MARKS, left=600) != frame).any()
 
 
 def test_a_notice_is_as_wide_as_its_text(monkeypatch):
     labels = dict(video_text.current_labels(), stopby_notice_title="x", stopby_notice_body="y")
     monkeypatch.setattr(video_text, "current_labels", lambda: labels)
-    x0, _, x1, _ = GraphicsEngine().stopby_notice_box(W, H)
+    x0, _, x1, _ = GraphicsEngine().hud.stopby_notice_box(W, H)
     assert x1 - x0 < 200
 
 
@@ -56,7 +56,7 @@ def test_walk_shows_both_notices_side_by_side_and_moves_its_rail_past_them():
         notice["i"] = notice["fade"]  # fully in
     renderer._apply_stopby_notice(np.zeros((H, W, 3), np.uint8))
     (first, a), (second, b) = renderer._notice_edges
-    wide = renderer.graphics.stopby_notice_box(W, H, "closed")
+    wide = renderer.graphics.hud.stopby_notice_box(W, H, "closed")
     assert a == b == 1.0 and second - first > wide[2] - wide[0]  # beside it, not on it
     boxes = renderer._stopby_notice_reserved(W, H)
     assert len(boxes) == 2 and boxes[1][0] >= boxes[0][2]

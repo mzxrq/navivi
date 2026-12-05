@@ -9,6 +9,7 @@
 - fullscreen.py: fullscreen popup transition, B-roll playback, consolidated
   freeze/scale/hold/fade sequence (_FullscreenMixin)
 - cards.py: end-of-video summary stat card + generic card compositing (_CardMixin)
+- hud.py: top bar, notices, progress rail, top banner (HudPainter, `engine.hud`)
 
 `GraphicsEngine` composes the mixins and holds the collaborators.
 """
@@ -17,6 +18,7 @@ from .base import _GraphicsEngineBase
 from .cards import _CardMixin
 from .drawing import _DrawingMixin
 from .fullscreen import _FullscreenMixin
+from .hud import HudPainter
 from .icons import _IconMixin
 from .popup_box import CardPainter
 from .sprites import _SpriteMixin
@@ -33,6 +35,7 @@ class GraphicsEngine(
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.cards = CardPainter(self)
+        self.hud = HudPainter(self)
 
 
 __all__ = ["GraphicsEngine"]

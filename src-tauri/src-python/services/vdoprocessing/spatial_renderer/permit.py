@@ -65,7 +65,7 @@ def banner_sprite(graphics, note: str, s: float) -> np.ndarray:
     d = ImageDraw.Draw(layer)
 
     amber = tuple(reversed(tuning.PERMIT_PIN_COLOR))
-    fill, text = getattr(graphics, "stopby_notice_colors", None) or ((255, 251, 240, 255), (50, 38, 20, 255))
+    fill, text = getattr(graphics.hud, "stopby_notice_colors", None) or ((255, 251, 240, 255), (50, 38, 20, 255))
     d.rounded_rectangle(body, radius=int(18 * s), fill=fill, outline=amber + (255,), width=max(2, int(5 * s)))
     inset = int(10 * s)
     d.rounded_rectangle((body[0] + inset, body[1] + inset, body[2] - inset, body[3] - inset), radius=int(10 * s),
