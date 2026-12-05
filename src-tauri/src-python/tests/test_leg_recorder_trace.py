@@ -6,6 +6,7 @@ A change here is a change to the videos. Rewrite the golden file only on purpose
 import json
 import os
 from pathlib import Path
+from types import SimpleNamespace
 
 import cv2
 import numpy as np
@@ -22,6 +23,37 @@ def _photo(tmp_path, name, shade):
     path = tmp_path / f"{name}.jpg"
     cv2.imwrite(str(path), np.full((90, 160, 3), shade, np.uint8))
     return str(path)
+
+
+class _ThemedHud:
+    """A project's themed cards, standing in: what the recorder asks of them is kept in `log`."""
+
+    unit = 1.0
+
+    def __init__(self):
+        self.log = []
+
+    def margins(self, output_size, top, bottom):
+        return top + 10, bottom + 10
+
+    def room(self, frame):
+        return [(0.0, 0.0, 200.0, 80.0)]
+
+    def places_of(self, items, dest, badges, passed):
+        self.log.append(["places", [i[0] for i in items], dest, list(badges), sorted(passed)])
+        return [SimpleNamespace(glyph=str(k)) for k in range(len(items))]
+
+    def prepare(self, output_size, places, passed, shares, headings, windows, compass):
+        self.log.append(["prepare", list(output_size), passed, len(shares), len(headings), [list(w) for w in windows], compass])
+
+    async def start(self, page):
+        await page.evaluate("themed-start")
+
+    async def show(self, page, share, heading, window):
+        await page.evaluate("themed-show", [share, heading, list(window)])
+
+    def rail_top(self):
+        return 300
 
 
 def _scenarios(tmp_path):
@@ -52,6 +84,10 @@ def _scenarios(tmp_path):
                                    "lonlat": [135.7300, 34.4400]}},
             landmarks=[{"lat": 34.4600, "lon": 135.7600, "label": "Far spring", "popup_image": spot,
                         "connect_to_route": True, "pops_after": "", "wait_seconds": 2.0, "waypoint_id": "far"}]),
+        "themed_cards": dict(
+            themed=_ThemedHud(), dest_popup_image=dest, route_chain=["Temple", "Shrine"],
+            stopby_chain=[["Tea house", 1, 34.4440, 135.7303]], leg_elevations=[100.0 + i * 3 for i in range(40)],
+            landmarks=[{"lat": 34.4440, "lon": 135.7303, "label": "Tea house", "popup_image": spot, "connect_to_route": True}]),
         "short_and_slow_arrival": dict(target_duration_seconds=6.0, arrival_slow_seconds=1.5, arrival_hold_seconds=1.0,
                                        progress=None),
     }
@@ -63,13 +99,16 @@ def _record(tmp_path, monkeypatch, name, extra):
     out = tmp_path / name / "02_waypoint_01_Shrine.mp4"
     out.parent.mkdir()
     extra.pop("progress", None)
+    themed = extra.get("themed")
     produced = render_residential_leg_pydeck(
         list(LEG), "Shrine", str(out), fps=6, output_size=(640, 360), mapbox_key="pk.test", **extra)
+    if themed:
+        trace.add("themed", themed.log)
     trace.add("produced", [Path(p).name for p in produced])
     return trace
 
 
-@pytest.mark.parametrize("name", ["plain", "first_leg_with_photos", "pip_stopby_and_cues", "handoff_to_next_leg", "after_a_return_stop", "short_and_slow_arrival"])
+@pytest.mark.parametrize("name", ["plain", "first_leg_with_photos", "pip_stopby_and_cues", "handoff_to_next_leg", "after_a_return_stop", "themed_cards", "short_and_slow_arrival"])
 def test_the_recorder_does_what_it_did(tmp_path, monkeypatch, name):
     trace = _record(tmp_path, monkeypatch, name, _scenarios(tmp_path)[name])
     got = trace.summary()

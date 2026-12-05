@@ -12,7 +12,6 @@ pipeline this deliberately does not touch.
 from __future__ import annotations
 
 import asyncio
-import base64
 import bisect
 import json
 import math
@@ -32,6 +31,7 @@ from .common import MAPBOX_API_KEY, logger
 from .geomath import cumulative_distance_km, haversine_km
 from .httpserver import start_local_server
 from .leg_arrival import Arrival, play_arrival
+from .leg_walk_hud import LegHud
 from .leg_triggers import plan_triggers
 from .leg_voice import VoiceClock, _piece_lead
 from .leg_opening import Opening, play_opening
@@ -40,15 +40,14 @@ from .leg_photo_card import LegClip
 from .popupsequence import _wait_for_paint
 from .recorder import _route_gradient_feature, _route_linestring_feature
 from .frame_sink import FrameSink
-from .elevation import leg_segment_colors, profile_card, quantize, usable_heights
+from .elevation import leg_segment_colors, quantize, usable_heights
 from .routedata import interpolate_route_data, patch_pydeck_html
 from .leg_camera import (
     _LEG_TOP_MARGIN_PX, _ease_in_out_cubic, _fit_view_for_path, _framed_points, _leg_bottom_margin_px, _view_keeping_pin,
     _project_lonlat_to_px,
 )
 from .leg_hud import (
-    _DEFAULT_MODE_HUD, _MODE_HUD, _css_rgba, _heading_label,
-    _hud_text, _localized_hud, _remaining_minutes, _walk_headings,
+    _DEFAULT_MODE_HUD, _MODE_HUD, _hud_text, _localized_hud, _remaining_minutes,
 )
 from .pin_icons import (
     _DEST_PIN_URL, _START_PIN_URL, _TEARDROP_PIN_H, _TEARDROP_PIN_W, LabelSpace, _label_pill_layer, _landmark_layers,
@@ -955,154 +954,15 @@ async def _record_leg(
                 await install_overlay(page, banner, hud_labels=hud_labels, hud_card_png=hud_card_png, mode_hud=mode_hud,
                                       theme=theme, progress=progress)
 
-                hud_card_cache: Dict[Tuple[int, int, bool], str] = {}
-                hud_card_shown: List[Optional[str]] = [None]
-
-                # [NOTE] [Heatmap] With the heatmap's heights, an elevation profile sits bottom-left, level with the
-                # summary card, and its marker follows the walker.
-                elev = None
-                if "ele" in df_raw.columns:
-                    scale = output_size[1] / 1080.0
-                    palette = tuning.ui_theme(theme)
-                    label = palette["card_label"]
-                    elev = profile_card(
-                        df_raw[["lat", "lon"]].values.tolist(), df_raw["ele"].tolist(),
-                        (int(tuning.LEG_ELEVATION_CARD_SIZE[0]), int(tuning.LEG_ELEVATION_CARD_SIZE[1])),
-                        hud_labels["elevation_profile"],
-                        {"text": _css_rgba(palette["card_text"]), "label": _css_rgba(label),
-                         "fill": _css_rgba((*label[:3], 40))},
-                    )
-                    if elev is not None:
-                        await page.evaluate(
-                            """([svg, bg, left, scale]) => {
-                                const card = document.createElement('div');
-                                card.id = 'hud-elev-card';
-                                card.innerHTML = svg;
-                                Object.assign(card.style, {
-                                    position: 'fixed', left: left + 'px', bottom: '32px', zIndex: 1000,
-                                    background: bg, borderRadius: '24px', boxShadow: '0 6px 20px rgba(0,0,0,0.35)',
-                                    fontFamily: '"Noto Sans JP", sans-serif', transformOrigin: 'bottom left',
-                                    transform: `scale(${scale})`, lineHeight: 0,
-                                });
-                                document.body.appendChild(card);
-                            }""",
-                            [elev[0], _css_rgba(palette["card_bg"]), tuning.LEG_CARD_MARGIN_PX + 20, scale],
-                        )
-
-                async def _set_elev(share: float) -> None:
-                    """The profile's marker at this share of the leg, the card's bottom level with the summary card's."""
-                    if elev is None:
-                        return
-                    x, y = elev[1](share)
-                    await page.evaluate(
-                        """([x, y]) => {
-                            const marker = document.getElementById('elev-marker');
-                            if (marker) marker.setAttribute('transform', `translate(${x},${y})`);
-                            const card = document.getElementById('hud-elev-card');
-                            const beside = document.getElementById('hud-card-img') || document.getElementById('hud-card');
-                            if (card && beside && beside.offsetHeight) {
-                                card.style.bottom = (window.innerHeight - beside.getBoundingClientRect().bottom) + 'px';
-                            }
-                        }""",
-                        [x, y],
-                    )
-
-                async def _set_hud_card(rem_m: float, rem_min: int, arrived: bool = False) -> None:
-                    """Swaps in the summary-card image for these numbers (rendered
-                    once per distinct value) and waits for it to decode; moves the
-                    elevation marker along with it."""
-                    path_km = total_leg_km if arrived else float(remaining_km.iloc[0])
-                    await _set_elev(1.0 if arrived else 1.0 - rem_m / (path_km * 1000.0) if path_km > 0 else 0.0)
-                    if themed:
-                        await _show_themed(rem_m, arrived)
-                    if hud_card_png is None:
-                        return
-                    key = (int(round(rem_m)), int(rem_min), arrived)
-                    src = hud_card_cache.get(key)
-                    if src is None:
-                        # Walking frames count down the smoothed path, the arrival frame is the raw leg.
-                        path_m = (total_leg_km if arrived else float(remaining_km.iloc[0])) * 1000.0
-                        share = min(1.0, key[0] / path_m) if path_m > 0 else 1.0
-                        png = hud_card_png(key[0] / 1000.0, key[1] * 60.0, arrived, share)
-                        src = "data:image/png;base64," + base64.b64encode(png).decode("ascii")
-                        hud_card_cache[key] = src
-                    if hud_card_shown[0] == src:
-                        return
-                    hud_card_shown[0] = src
-                    await page.evaluate(
-                        """async (src) => {
-                            const img = document.getElementById('hud-card-img');
-                            if (!img) return;
-                            img.src = src;
-                            try { await img.decode(); } catch (e) {}
-                        }""",
-                        src,
-                    )
-
                 all_trail_points = df_raw[["lon", "lat"]].values.tolist()
-                headings = _walk_headings(
-                    smooth_df["lon"].tolist(), smooth_df["lat"].tolist(),
-                    float(tuning.RESIDENTIAL_COMPASS_HEADING_WINDOW_M),
-                )
-
-                def _needle_js(index: int) -> str:
-                    deg = headings[min(index, len(headings) - 1)] if headings else 0.0
-                    point, deg_text = _heading_label(deg).split(" ", 1)
-                    return (
-                        "const np = document.getElementById('hud-compass-pointer');"
-                        f" if (np) np.setAttribute('transform', 'rotate({deg} 60 60)');"
-                        " const nd = document.getElementById('hud-compass-letter');"
-                        f" if (nd) nd.textContent = {json.dumps(point)};"
-                        " const nl = document.getElementById('hud-compass-label');"
-                        f" if (nl) nl.textContent = {json.dumps(deg_text)};"
-                    )
-
-                await page.evaluate(f"() => {{ {_needle_js(0)} }}")
-
-                # Themed HUD: every picture the walk can show is drawn now, then swapped in as the numbers change.
-                themed_now: Dict[str, Any] = {"index": 0, "window": (0, len(banner_items) - 1)}
-                if themed:
-                    def _nearest(lat, lon) -> int:
-                        return int(((smooth_df["lat"] - lat) ** 2 + (smooth_df["lon"] - lon) ** 2).to_numpy().argmin())
-
-                    whole_km = float(remaining_km.iloc[0]) if len(remaining_km) else 0.0
-                    shares = [1.0 - float(km) / whole_km if whole_km > 0 else 0.0 for km in remaining_km]
-                    passed_at: List[int] = []
-                    windows = [themed_now["window"]]
-                    if banner_stop_items and _stopby_frames_ok:
-                        for s in stopby_chain:
-                            passed_at.append(max(_nearest(s[2], s[3]), passed_at[-1] if passed_at else 0))
-                        ends = banner_stop_items + [len(banner_items) - 1]
-                        windows = [(banner_stop_items[k - 1] if k else 0, end) for k, end in enumerate(ends)]
-                        themed_now["window"] = windows[0]
-                    named = [lm for lm in (landmarks or []) if lm.get("label")]
-                    places = themed.places_of(
-                        banner_items, dest_label, chain_badges or (None, None),
-                        {str(lm["label"]) for lm in named if not lm.get("connect_to_route")})
-                    via_glyphs = [places[i].glyph for i in banner_stop_items]
-                    await asyncio.to_thread(
-                        themed.prepare, output_size, places,
-                        [(shares[i], glyph) for i, glyph in zip(passed_at, via_glyphs)], shares, headings, windows,
-                        bool(tuning.RESIDENTIAL_SHOW_COMPASS))
-                    await themed.start(page)
-
-                async def _show_themed(rem_m: float, arrived: bool) -> None:
-                    """The themed cards for this moment; the elevation card rides above the progress rail."""
-                    whole_m = float(remaining_km.iloc[0]) * 1000.0 if len(remaining_km) else 0.0
-                    share = 1.0 if arrived else 1.0 - rem_m / whole_m if whole_m > 0 else 0.0
-                    if arrived:
-                        themed_now.update(index=len(headings) - 1, window=windows[-1])
-                    heading = headings[max(0, min(themed_now["index"], len(headings) - 1))] if headings else 0.0
-                    await themed.show(page, share, heading, themed_now["window"])
-                    top = themed.rail_top()
-                    if elev is not None and top is not None:
-                        await page.evaluate(
-                            """(bottom) => {
-                                const card = document.getElementById('hud-elev-card');
-                                if (card) card.style.bottom = bottom + 'px';
-                            }""",
-                            output_size[1] - top + 12 * themed.unit,
-                        )
+                hud = LegHud(
+                    page, themed=themed, hud_card_png=hud_card_png, remaining_km=remaining_km, total_leg_km=total_leg_km,
+                    output_size=output_size, theme=theme, hud_labels=hud_labels, df_raw=df_raw, smooth_df=smooth_df,
+                    banner_items=banner_items)
+                await hud.install_elevation()
+                await page.evaluate(f"() => {{ {hud.needle_js(0)} }}")
+                await hud.prepare_themed(
+                    banner_items, banner_stop_items, _stopby_frames_ok, stopby_chain, landmarks, dest_label, chain_badges)
 
                 c_trail = json.dumps(walker_color)
                 c_glow = json.dumps(walker_color + [90])
@@ -1141,8 +1001,8 @@ async def _record_leg(
                         dest_freeze_seconds=dest_popup_freeze_seconds, name_pills=name_pills, dest_label=dest_label,
                         remaining_km=remaining_km, travel_speed_kmh=travel_speed_kmh,
                         arrive_threshold_m=arrive_threshold_m, mode_hud=mode_hud, hud_labels=hud_labels,
-                        hud_minutes=hud_minutes, glow_color=c_glow, trail_color=c_trail, set_hud_card=_set_hud_card,
-                        needle_js=_needle_js))
+                        hud_minutes=hud_minutes, glow_color=c_glow, trail_color=c_trail, set_hud_card=hud.set_card,
+                        needle_js=hud.needle_js))
 
                 if prior_trail and intro_frames == 0:
                     await page.evaluate(
@@ -1195,10 +1055,10 @@ async def _record_leg(
                         return
                     first, last = _banner_window(banner_stop_items, len(banner_items) - 1, k)
                     banner_stretch["passed"] = k
-                    themed_now.update(window=(first, last))
+                    hud.themed_now.update(window=(first, last))
                     await page.evaluate(f"() => {{ if (window.__chainWindow) window.__chainWindow({first}, {last}); }}")
                     if themed:
-                        await _show_themed(float(remaining_km.iloc[themed_now["index"]]) * 1000.0, False)
+                        await hud.show_themed(float(remaining_km.iloc[hud.themed_now["index"]]) * 1000.0, False)
 
                 async def _play_followers(after: str, tag) -> None:
                     group = [lm for lm in followers if lm.get("pops_after") == after]
@@ -1300,7 +1160,7 @@ async def _record_leg(
                     for at in [at for at in ring_at if at <= index]:
                         for lm in ring_at.pop(at):
                             _ring(lm["lon"], lm["lat"], bool(lm.get("inaccessible")))
-                    themed_now["index"] = index
+                    hud.themed_now["index"] = index
                     row = smooth_df.iloc[index]
                     rem_km = float(remaining_km.iloc[index])
                     # Trail must end exactly where the walker dot actually is
@@ -1339,7 +1199,7 @@ async def _record_leg(
                             banner_stretch["passed"] = passed
                             first, last = _banner_window(banner_stop_items, len(banner_items) - 1, passed)
                             stretch_js = f"if (window.__chainWindow) window.__chainWindow({first}, {last});"
-                            themed_now.update(window=(first, last))
+                            hud.themed_now.update(window=(first, last))
                     js = f"""
                     {stretch_js}
                     if (window.deckgl) {{
@@ -1378,11 +1238,11 @@ async def _record_leg(
                         document.getElementById('hud-banner-text').textContent = {json.dumps(banner_text)};
                         document.getElementById('hud-time').textContent = {json.dumps(hud_minutes.format(n=rem_min))};
                         document.getElementById('hud-dist').textContent = {json.dumps(dist_text)};
-                        {_needle_js(index)}
+                        {hud.needle_js(index)}
                     }}
                     """
                     await page.evaluate(js)
-                    await _set_hud_card(rem_m, rem_min)
+                    await hud.set_card(rem_m, rem_min)
                     await _wait_for_paint(page)
                     png_bytes = await page.screenshot(**_FRAME_SHOT)
                     try:
@@ -1596,7 +1456,7 @@ async def _record_leg(
                         hold_seconds=arrival_hold_seconds, photo_hold_seconds=arrival_photo_hold_seconds,
                         wait_seconds=arrival_wait_seconds, topdown_transition_seconds=topdown_transition_seconds,
                         end_view_path=end_view_path, ripple_dest=ripple_dest, hud_minutes=hud_minutes,
-                        set_hud_card=_set_hud_card, ring=_ring, card_hold=voice.card_hold))
+                        set_hud_card=hud.set_card, ring=_ring, card_hold=voice.card_hold))
             finally:
                 await browser.close()
     except BaseException:
