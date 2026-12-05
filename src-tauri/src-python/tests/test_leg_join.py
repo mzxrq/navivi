@@ -10,9 +10,8 @@ from services.vdoprocessing.pydeckrecorder import pedestrian
 from services.vdoprocessing.pydeckrecorder.leg_camera import (
     _framed_points, _project_lonlat_to_px, _recenter_view_for_target_px,
 )
-from services.vdoprocessing.pydeckrecorder.pedestrian import (
-    _banner_window, _glide_seconds, _glide_view, _joined_zoom, _opening_marker_px, _piece_glide, _stops_passed,
-)
+from services.vdoprocessing.pydeckrecorder.pedestrian import (_banner_window, _glide_seconds, _joined_zoom, _piece_glide, _stops_passed)
+from services.vdoprocessing.pydeckrecorder.leg_view import _glide_view, _opening_marker_px
 from services.vdoprocessing.route2vdo import (
     RouteAnimator, _leg_fingerprint_parts, _LegReuse, _legs_join, leg_changed_parts,
 )
@@ -233,7 +232,7 @@ def test_legs_cut_at_a_stop_by_carry_the_piece_glide_key(stopby):
 
 
 def test_the_line_of_the_leg_before_fades_away_as_the_camera_settles():
-    from services.vdoprocessing.pydeckrecorder.pedestrian import _prior_trail_opacity
+    from services.vdoprocessing.pydeckrecorder.leg_view import _prior_trail_opacity
 
     shown = [_prior_trail_opacity(i, 30) for i in range(30)]
 
@@ -244,7 +243,7 @@ def test_the_line_of_the_leg_before_fades_away_as_the_camera_settles():
 
 
 def test_a_departure_name_hides_while_the_zoomed_out_view_puts_it_on_the_destinations():
-    from services.vdoprocessing.pydeckrecorder.pedestrian import _pill_opacity
+    from services.vdoprocessing.pydeckrecorder.leg_view import _pill_opacity
 
     def pill(lon):
         return {"lon": lon, "lat": 34.0, "offset": [0, -80], "icon": {"width": 280, "height": 72}}

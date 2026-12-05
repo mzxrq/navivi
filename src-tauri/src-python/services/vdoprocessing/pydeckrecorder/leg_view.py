@@ -1,0 +1,53 @@
+"""Camera and fade arithmetic of a leg's opening."""
+
+from __future__ import annotations
+from typing import Dict, Optional
+from services import tuning
+from .leg_camera import (
+    _project_lonlat_to_px,
+)
+
+
+def _glide_view(start, end, t: float) -> tuple:
+    """The (lon, lat, zoom) a share `t` of the way from view `start` to view `end`. The centre moves in step with
+    the map's scale, so a point seen in both stays on screen all the way: moved evenly, it left the frame while the
+    camera was still zoomed in."""
+    zoom = start[2] + (end[2] - start[2]) * t
+    a, b = 2.0 ** -start[2], 2.0 ** -end[2]
+    moved = (2.0 ** -zoom - a) / (b - a) if abs(b - a) > 1e-12 else t
+    return start[0] + (end[0] - start[0]) * moved, start[1] + (end[1] - start[1]) * moved, zoom
+
+
+_PILL_PX = 34  # how tall a place name pill is drawn
+
+
+def _prior_trail_opacity(frame: int, frames: int) -> float:
+    """How visible the leg before's line is on glide frame `frame` (0-based) of `frames`: whole while the camera
+    sets off, then fading out over the glide's last LEG_PRIOR_TRAIL_FADE_SHARE, gone on its last frame."""
+    left = 1.0 - (frame + 1) / max(1, frames)
+    return min(1.0, max(0.0, left / tuning.LEG_PRIOR_TRAIL_FADE_SHARE))
+
+
+def _pill_opacity(pill, other, view, output_size) -> float:
+    """How visible `pill` may be beside `other` (each a _label_pill_layer data entry) under camera `view`
+    (lon, lat, zoom, pitch): gone where their boxes touch, whole from 4 px apart (placed pills keep 6)."""
+    boxes = []
+    for entry in (pill, other):
+        x, y = _project_lonlat_to_px(
+            entry["lon"], entry["lat"], view[0], view[1], view[2], output_size, pitch=view[3])
+        w = entry["icon"]["width"] * _PILL_PX / entry["icon"]["height"]
+        x, y = x + entry["offset"][0], y + entry["offset"][1]
+        boxes.append((x - w / 2, y - _PILL_PX / 2, x + w / 2, y + _PILL_PX / 2))
+    (ax0, ay0, ax1, ay1), (bx0, by0, bx1, by1) = boxes
+    return min(1.0, max(0.0, max(bx0 - ax1, ax0 - bx1, by0 - ay1, ay0 - by1) / 4))
+
+
+def _opening_marker_px(start_lonlat, opening_view: Optional[Dict], output_size):
+    """Where the opening photo card's leader points: the start pin under the leg before's last camera, or None (the
+    frame's centre) for a leg that opens centred on its start."""
+    if not opening_view:
+        return None
+    return _project_lonlat_to_px(
+        *start_lonlat, opening_view["lon"], opening_view["lat"], opening_view["zoom"], output_size,
+        pitch=opening_view["pitch"],
+    )
