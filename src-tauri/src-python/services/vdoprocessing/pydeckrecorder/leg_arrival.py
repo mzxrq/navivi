@@ -37,6 +37,48 @@ class Arrival:
     card_hold: Callable[..., Any]
 
 
+async def _pull_out(
+    topdown_zoom, page, fps, smooth_df, _write_frame, locked_lon, locked_lat, locked_zoom, follow_pitch,
+    outro_frames,
+):
+    """The reverse of the opening: eases back out to a top-down shot of the destination."""
+    if outro_frames > 0:
+        last_row = smooth_df.iloc[-1]
+        for i in range(outro_frames):
+            t = _ease_in_out_cubic((i + 1) / outro_frames)
+            zoom = locked_zoom + (topdown_zoom - locked_zoom) * t
+            pitch = follow_pitch * (1.0 - t)
+            bearing = 0.0
+            lon = locked_lon + (last_row["lon"] - locked_lon) * t
+            lat = locked_lat + (last_row["lat"] - locked_lat) * t
+            js = f"""
+            if (window.deckgl) {{
+                window.deckgl.setProps({{
+                    viewState: {{
+                        longitude: {lon}, latitude: {lat},
+                        zoom: {zoom}, pitch: {pitch}, bearing: {bearing},
+                        transitionDuration: 0
+                    }}
+                }});
+            }}
+            """
+            await page.evaluate(js)
+            await page.wait_for_timeout(50)
+            png_bytes = await page.screenshot(**_FRAME_SHOT)
+            await _write_frame(png_bytes)
+
+        # Same tile warm-up problem as the intro's, mirrored:
+        # the outro just swept zoom all the way down to
+        # `topdown_zoom` in <2s, so give Mapbox a real beat
+        # to finish loading those low-zoom tiles before the
+        # clip ends on this frame (it's also what the NEXT
+        # leg's own intro warm-up starts from, visually).
+        await page.wait_for_timeout(400)
+        final_topdown_png = await page.screenshot(**_FRAME_SHOT)
+        for _ in range(max(1, int(0.3 * fps))):
+            await _write_frame(final_topdown_png)
+
+
 async def play_arrival(clip: LegClip, arrival: Arrival) -> None:
     page, fps, output_size = clip.page, clip.fps, clip.output_size
     smooth_df, end_card, _write_frame = clip.smooth_df, clip.end_card, clip.write_frame
@@ -190,38 +232,7 @@ async def play_arrival(clip: LegClip, arrival: Arrival) -> None:
     outro_frames = (
         0 if cut_on_arrival or end_view_path else max(0, int(topdown_transition_seconds * fps))
     )
-    if outro_frames > 0:
-        last_row = smooth_df.iloc[-1]
-        for i in range(outro_frames):
-            t = _ease_in_out_cubic((i + 1) / outro_frames)
-            zoom = locked_zoom + (topdown_zoom - locked_zoom) * t
-            pitch = follow_pitch * (1.0 - t)
-            bearing = 0.0
-            lon = locked_lon + (last_row["lon"] - locked_lon) * t
-            lat = locked_lat + (last_row["lat"] - locked_lat) * t
-            js = f"""
-            if (window.deckgl) {{
-                window.deckgl.setProps({{
-                    viewState: {{
-                        longitude: {lon}, latitude: {lat},
-                        zoom: {zoom}, pitch: {pitch}, bearing: {bearing},
-                        transitionDuration: 0
-                    }}
-                }});
-            }}
-            """
-            await page.evaluate(js)
-            await page.wait_for_timeout(50)
-            png_bytes = await page.screenshot(**_FRAME_SHOT)
-            await _write_frame(png_bytes)
-
-        # Same tile warm-up problem as the intro's, mirrored:
-        # the outro just swept zoom all the way down to
-        # `topdown_zoom` in <2s, so give Mapbox a real beat
-        # to finish loading those low-zoom tiles before the
-        # clip ends on this frame (it's also what the NEXT
-        # leg's own intro warm-up starts from, visually).
-        await page.wait_for_timeout(400)
-        final_topdown_png = await page.screenshot(**_FRAME_SHOT)
-        for _ in range(max(1, int(0.3 * fps))):
-            await _write_frame(final_topdown_png)
+    await _pull_out(
+        topdown_zoom, page, fps, smooth_df, _write_frame, locked_lon, locked_lat, locked_zoom, follow_pitch,
+        outro_frames,
+    )

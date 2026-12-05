@@ -46,6 +46,88 @@ class Opening:
     needle_js: Callable[[int], str]
 
 
+async def _pull_in(
+    hud_minutes, page, _write_frame, locked_lon, locked_lat, locked_zoom, follow_pitch, intro_frames, c_glow,
+    c_trail, _set_hud_card, _needle_js, rem_m0, rem_min0, banner_text0, dist_text0, walker_json0, from_view,
+    _departure_name_opacity, carried, _move_carried,
+):
+    """The eased descent from the opening view to the walk's camera, a frame at a time."""
+    for i in range(intro_frames):
+        t = _ease_in_out_cubic((i + 1) / intro_frames)
+        pitch = from_view["pitch"] + (follow_pitch - from_view["pitch"]) * t
+        bearing = 0.0
+        lon, lat, zoom = _glide_view(
+            (from_view["lon"], from_view["lat"], from_view["zoom"]),
+            (locked_lon, locked_lat, locked_zoom), t)
+        js = f"""
+        if (window.deckgl) {{
+            const currentLayers = window.deckgl.props.layers || [];
+            // Pins/dots redrawn above the route line, and name
+            // pills above THOSE -- otherwise whichever line/dot
+            // layer happens to be re-appended after them each
+            // frame would paint straight over them.
+            const fade = l => l.id.startsWith('prior-trail') ? l.clone({{opacity: {_prior_trail_opacity(i, intro_frames)}}})
+                : l.id === 'leg-start-label' ? l.clone({{opacity: {_departure_name_opacity(lon, lat, zoom, pitch)}}}) : l;
+            const labelLayers = currentLayers.filter(l => l.id.includes('label')).map(fade);
+            const pinLayers = currentLayers.filter(l => !l.id.includes('label') && (l.id.includes('pin') || l.id.includes('dots'))).map(fade);
+            const staticLayers = currentLayers.filter(l => !['walker-trail', 'walker-dot', 'walker-halo'].includes(l.id) && !l.id.includes('label') && !l.id.includes('pin') && !l.id.includes('dots'))
+                .map(fade);
+            const newHalo = new deck.ScatterplotLayer({{
+                id: 'walker-halo', data: {walker_json0},
+                getPosition: d => [d.lon, d.lat], getFillColor: {c_glow},
+                getRadius: 6, radiusMinPixels: 26
+            }});
+            const newDot = new deck.ScatterplotLayer({{
+                id: 'walker-dot', data: {walker_json0},
+                getPosition: d => [d.lon, d.lat], getFillColor: [255, 255, 255, 255],
+                getLineColor: {c_trail}, stroked: true, lineWidthMinPixels: 4,
+                getRadius: 2, radiusMinPixels: 12
+            }});
+            window.deckgl.setProps({{
+                viewState: {{
+                    longitude: {lon}, latitude: {lat},
+                    zoom: {zoom}, pitch: {pitch}, bearing: {bearing},
+                    transitionDuration: 0
+                }},
+                layers: [...staticLayers, newHalo, newDot, ...pinLayers, ...labelLayers]
+            }});
+            document.getElementById('hud-banner-text').textContent = {json.dumps(banner_text0)};
+            document.getElementById('hud-time').textContent = {json.dumps(hud_minutes.format(n=rem_min0))};
+            document.getElementById('hud-dist').textContent = {json.dumps(dist_text0)};
+            {_needle_js(0)}
+        }}
+        """
+        await page.evaluate(js)
+        await _set_hud_card(rem_m0, rem_min0)
+        if carried:
+            await _move_carried(lon, lat, zoom, pitch)
+        await page.wait_for_timeout(50)
+        png_bytes = await page.screenshot(**_FRAME_SHOT)
+        await _write_frame(png_bytes)
+    return i
+
+
+async def _departure_photo(
+    opening_marker_px, _write_frame, from_view, clip, fps, opening_view, opening_photo, start_popup_image,
+    start_popup_freeze_seconds, dest_popup_image, dest_popup_freeze_seconds, warm_png,
+):
+    """The opening photo: the departure's, else the destination's, else a short hold."""
+    if not opening_photo or (not dest_popup_image and not start_popup_image):
+        # From the previous leg's own last frame: one frame, no establishing hold.
+        for _ in range(1 if opening_view else max(1, int(0.3 * fps))):
+            await _write_frame(warm_png)
+    elif start_popup_image:
+        await play_leg_photo_card(clip, 
+            start_popup_image, start_popup_freeze_seconds, "start", marker_px=opening_marker_px,
+            view=(from_view["lon"], from_view["lat"], from_view["zoom"], from_view["pitch"]),
+        )
+    elif dest_popup_image:
+        await play_leg_photo_card(clip, 
+            dest_popup_image, dest_popup_freeze_seconds, "dest_opening", marker_px=opening_marker_px,
+            view=(from_view["lon"], from_view["lat"], from_view["zoom"], from_view["pitch"]),
+        )
+
+
 async def play_opening(clip: LegClip, opening: Opening) -> None:
     page, fps, output_size, html_dir, port = clip.page, clip.fps, clip.output_size, clip.html_dir, clip.port
     smooth_df, _write_frame = clip.smooth_df, clip.write_frame
@@ -197,73 +279,16 @@ async def play_opening(clip: LegClip, opening: Opening) -> None:
     opening_marker_px = _opening_marker_px(
         (smooth_df.iloc[0]["lon"], smooth_df.iloc[0]["lat"]), opening_view, output_size,
     )
-    if not opening_photo or (not dest_popup_image and not start_popup_image):
-        # From the previous leg's own last frame: one frame, no establishing hold.
-        for _ in range(1 if opening_view else max(1, int(0.3 * fps))):
-            await _write_frame(warm_png)
-    elif start_popup_image:
-        await play_leg_photo_card(clip, 
-            start_popup_image, start_popup_freeze_seconds, "start", marker_px=opening_marker_px,
-            view=(from_view["lon"], from_view["lat"], from_view["zoom"], from_view["pitch"]),
-        )
-    elif dest_popup_image:
-        await play_leg_photo_card(clip, 
-            dest_popup_image, dest_popup_freeze_seconds, "dest_opening", marker_px=opening_marker_px,
-            view=(from_view["lon"], from_view["lat"], from_view["zoom"], from_view["pitch"]),
-        )
+    await _departure_photo(
+        opening_marker_px, _write_frame, from_view, clip, fps, opening_view, opening_photo, start_popup_image,
+        start_popup_freeze_seconds, dest_popup_image, dest_popup_freeze_seconds, warm_png,
+    )
 
-    for i in range(intro_frames):
-        t = _ease_in_out_cubic((i + 1) / intro_frames)
-        pitch = from_view["pitch"] + (follow_pitch - from_view["pitch"]) * t
-        bearing = 0.0
-        lon, lat, zoom = _glide_view(
-            (from_view["lon"], from_view["lat"], from_view["zoom"]),
-            (locked_lon, locked_lat, locked_zoom), t)
-        js = f"""
-        if (window.deckgl) {{
-            const currentLayers = window.deckgl.props.layers || [];
-            // Pins/dots redrawn above the route line, and name
-            // pills above THOSE -- otherwise whichever line/dot
-            // layer happens to be re-appended after them each
-            // frame would paint straight over them.
-            const fade = l => l.id.startsWith('prior-trail') ? l.clone({{opacity: {_prior_trail_opacity(i, intro_frames)}}})
-                : l.id === 'leg-start-label' ? l.clone({{opacity: {_departure_name_opacity(lon, lat, zoom, pitch)}}}) : l;
-            const labelLayers = currentLayers.filter(l => l.id.includes('label')).map(fade);
-            const pinLayers = currentLayers.filter(l => !l.id.includes('label') && (l.id.includes('pin') || l.id.includes('dots'))).map(fade);
-            const staticLayers = currentLayers.filter(l => !['walker-trail', 'walker-dot', 'walker-halo'].includes(l.id) && !l.id.includes('label') && !l.id.includes('pin') && !l.id.includes('dots'))
-                .map(fade);
-            const newHalo = new deck.ScatterplotLayer({{
-                id: 'walker-halo', data: {walker_json0},
-                getPosition: d => [d.lon, d.lat], getFillColor: {c_glow},
-                getRadius: 6, radiusMinPixels: 26
-            }});
-            const newDot = new deck.ScatterplotLayer({{
-                id: 'walker-dot', data: {walker_json0},
-                getPosition: d => [d.lon, d.lat], getFillColor: [255, 255, 255, 255],
-                getLineColor: {c_trail}, stroked: true, lineWidthMinPixels: 4,
-                getRadius: 2, radiusMinPixels: 12
-            }});
-            window.deckgl.setProps({{
-                viewState: {{
-                    longitude: {lon}, latitude: {lat},
-                    zoom: {zoom}, pitch: {pitch}, bearing: {bearing},
-                    transitionDuration: 0
-                }},
-                layers: [...staticLayers, newHalo, newDot, ...pinLayers, ...labelLayers]
-            }});
-            document.getElementById('hud-banner-text').textContent = {json.dumps(banner_text0)};
-            document.getElementById('hud-time').textContent = {json.dumps(hud_minutes.format(n=rem_min0))};
-            document.getElementById('hud-dist').textContent = {json.dumps(dist_text0)};
-            {_needle_js(0)}
-        }}
-        """
-        await page.evaluate(js)
-        await _set_hud_card(rem_m0, rem_min0)
-        if carried:
-            await _move_carried(lon, lat, zoom, pitch)
-        await page.wait_for_timeout(50)
-        png_bytes = await page.screenshot(**_FRAME_SHOT)
-        await _write_frame(png_bytes)
+    i = await _pull_in(
+        hud_minutes, page, _write_frame, locked_lon, locked_lat, locked_zoom, follow_pitch, intro_frames, c_glow,
+        c_trail, _set_hud_card, _needle_js, rem_m0, rem_min0, banner_text0, dist_text0, walker_json0, from_view,
+        _departure_name_opacity, carried, _move_carried,
+    )
     if carried:
         # Slid into place: a short beat, then the card fades and the walk starts.
         hold_png = await page.screenshot(**_FRAME_SHOT)
