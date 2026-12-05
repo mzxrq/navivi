@@ -100,3 +100,9 @@ layout is now a plain `_PopupMixin()` with its own `pins`.
       1,200 lines.
 
 ### Task 10: typed `OverviewSettings` instead of `self.config` reads
+
+- [x] Done 2026-12-05: `vdoprocessing/overview_settings.py`, a typed view of the live config dict (the pipeline adds to it
+      after the renderer is built, so it must not copy). Construction-time reads in `base.py` and `pins.py` stay: they already
+      become attributes. 2,001 tests passed and the one stale test passes after the fix; ruff clean; the 28 comparison
+      scenarios are equal; one 2D leg gives 664 identical frames.
+

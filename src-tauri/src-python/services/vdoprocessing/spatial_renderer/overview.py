@@ -19,6 +19,7 @@ import numpy as np
 from services import tuning, video_text
 from services.mapfetcher.mapgeometry import RouteGeometryProcessor
 from services.vdoprocessing.route_inputs import photo_inputs_hash, returns_to, route_inputs_hash
+from services.vdoprocessing.overview_settings import OverviewSettings
 from services.vdoprocessing.storyboard import for_config as storyboard_for
 from services.vdoprocessing.vdoexporter import VideoExporter
 
@@ -298,10 +299,6 @@ def _is_numbered_stop(ap: Dict, stop_popup: Optional[Dict]) -> bool:
     )
 
 
-def _timing(config: Dict, name: str) -> float:
-    """settings.overview_<name>, else the style's storyboard timing."""
-    return float(config.get(f"overview_{name}", storyboard_for(config).timings[name]))
-
 
 def _intro_cue_walk_frames(popups: List, audio_cues: Dict, config: Dict, fps: int) -> int:
     """Frames before the walk sets off when the narration has cues: the intro's length, or the {start} cue."""
@@ -312,7 +309,7 @@ def _intro_cue_walk_frames(popups: List, audio_cues: Dict, config: Dict, fps: in
             intro_freeze = max(float(first["freeze_seconds"]), tuning.POPUP_MIN_DISPLAY_SECONDS)
         clean_hold = min(
             intro_freeze * _INTRO_CLEAN_HOLD_FRACTION_OF_FREEZE,
-            _timing(config, "intro_clean_hold_seconds"),
+            OverviewSettings(config).timing("intro_clean_hold_seconds"),
         )
         return intro_frame_count(
             intro_freeze, clean_hold, max(1, int(tuning.POPUP_FADE_SECONDS * fps)), fps,
@@ -457,8 +454,8 @@ def _route_obstacle_array(route_avoid_points: List) -> np.ndarray:
 
 def _set_cue_waits(active_popups: List[Dict], stop_popup: Optional[Dict], audio_cues: Dict, config: Dict, fps: int) -> None:
     # A cue at the start of a sentence: the walker waits at that stop a moment (popup fading in) to stay in step.
-    wait_tags = {str(t) for t in (config.get("overview_cue_wait_tags") or [])}
-    wait_frames = int(fps * _timing(config, "cue_wait_seconds"))
+    wait_tags = OverviewSettings(config).cue_wait_tags
+    wait_frames = int(fps * OverviewSettings(config).timing("cue_wait_seconds"))
     for ap in active_popups:
         numbered = _is_numbered_stop(ap, stop_popup)
         cue_wait = (
@@ -682,9 +679,13 @@ class WalkOverview:
     def __init__(self, renderer) -> None:
         self.renderer = renderer  # holds the render's state; these are its methods
 
+    @property
+    def settings(self) -> OverviewSettings:
+        return OverviewSettings(self.renderer.config)
+
     def _sub_course_frames(self, fps: int) -> int:
         """How many frames _render_sub_course_part writes: 0 with no sub course."""
-        if len((self.renderer.config.get("sub_course_overview") or {}).get("points") or []) < 2:
+        if len(self.settings.sub_course_points) < 2:
             return 0
         walk = max(2, int(storyboard_for(self.renderer.config).timings["sub_course_seconds"] * fps))
         return walk + max(1, int(tuning.POPUP_FADE_SECONDS * fps))
@@ -693,7 +694,7 @@ class WalkOverview:
         """After the main course's summary: the main route stays, faded, the marker sets off again from the branch
         stop along the sub course (config "sub_course_overview", render_step._sub_overview_frame), then its own
         summary card (main start -> sub course end)."""
-        sub = self.renderer.config.get("sub_course_overview")
+        sub = self.settings.sub_course
         if not sub or len(sub.get("points") or []) < 2:
             return
         h, w = route_frame.shape[:2]
@@ -754,7 +755,7 @@ class WalkOverview:
         overview_animation.py's _NoticeWriter; each piece is skipped when its value is missing."""
         self.renderer._hud_total_distance_km = (summary or {}).get("total_distance_km")
         self.renderer._hud_total_duration_seconds = (summary or {}).get("total_duration_seconds")
-        self.renderer._hud_title = self.renderer.config.get("overview_title") or (
+        self.renderer._hud_title = self.settings.title or (
             self.renderer._get_job_config() or {}
         ).get("project_name")
         self.renderer._hud_progress_frac = 0.0  # the intro, before any walking: the whole trip is still ahead
@@ -765,8 +766,8 @@ class WalkOverview:
         """The walk overview's title and totals in the project's hud.json design, or None (no hud.json, another
         overview style, an unknown theme): then the plain top bar is drawn. Totals sit bottom right here, and the
         recap's summary card goes top right (_ov_reserved_boxes)."""
-        hud = self.renderer.config.get("hud")
-        if not hud or (self.renderer.config.get("overview_style") or tuning.DEFAULT_OVERVIEW_STYLE) != "walk":
+        hud = self.settings.hud
+        if not hud or self.settings.style != "walk":
             return None
         # the title and the totals the same size
         layout = {"title": {"scale": 1.21}, "totals": {"anchor": "bottom-right", "scale": 1.21},
@@ -812,7 +813,7 @@ class WalkOverview:
         if sb.leg_cards:
             from .map_style import attach_leg_cards
 
-            attach_leg_cards(active_popups, self.renderer.config.get("res_route_path"), self.renderer.graphics, fps)
+            attach_leg_cards(active_popups, self.settings.leg_route_path, self.renderer.graphics, fps)
 
     def _ov_style_badges(self, active_popups: List[Dict], total_points: int) -> None:
         """Card border = the waypoint's own pin color, and its badge shows the glyph its pin does ("S", "E", "+1" or
@@ -854,7 +855,7 @@ class WalkOverview:
         them where there is room."""
         if _spots_decided(start_popup):  # the cards stand where they stay, at the video's one size
             return [self.renderer.layout.walk_card_hud(p, 0, 0, None, None) for p in _standing_cards(start_popup, stop_popup)]
-        intro_card_scale = self.renderer.config.get("overview_intro_card_scale", 1.3)
+        intro_card_scale = self.settings.intro_card_scale
         footprint_w, footprint_h = self.renderer.graphics.cards.beside_card_footprint(intro_card_scale)
 
         def _make_intro_card(popup: Dict) -> Dict:
@@ -862,7 +863,7 @@ class WalkOverview:
             card["data"] = popup["data"].copy()
             CardSpot.stamp(card, card_scale=intro_card_scale)
             # card_scale alone grew the caption with the photo; scaled back down independently.
-            CardStyle.stamp(card, label_font_scale=self.renderer.config.get("overview_intro_label_font_scale", 0.7))
+            CardStyle.stamp(card, label_font_scale=self.settings.intro_label_font_scale)
             return card
 
         temp_sp = _make_intro_card(start_popup)
@@ -933,7 +934,7 @@ class WalkOverview:
         # Clean beat first, so the video opens on the route itself rather than cutting straight to a photo.
         clean_hold_sec = min(
             intro_freeze_sec * _INTRO_CLEAN_HOLD_FRACTION_OF_FREEZE,
-            _timing(self.renderer.config, "intro_clean_hold_seconds"),
+            self.settings.timing("intro_clean_hold_seconds"),
         )
         if not preview_recap_only:
             for _ in range(int(clean_hold_sec * fps)):
@@ -953,7 +954,7 @@ class WalkOverview:
         intro_frame = self._ov_draw_intro_cards(intro_frame, 1.0, intro)
         remaining_frames = intro_card_hold_frames(
             intro_freeze_sec, clean_hold_sec, bounce_frames, fps,
-            start_cue_sec=(self.renderer.config.get("overview_cue_seconds") or {}).get("start"),
+            start_cue_sec=self.settings.cue_seconds.get("start"),
         )
         for _ in range(remaining_frames):
             video.write(self.renderer.walk_animation._apply_hud(intro_frame))
@@ -1190,14 +1191,14 @@ class WalkOverview:
     ) -> _Ending:
         """With narration the ending lasts as long as its closing line: the summary hold and the last pause stretch
         or shrink so the video ends with the voice (overview_timing.fit_ending)."""
-        end_pause_sec = float(self.renderer.config.get("pause", 2.0))
-        audio_seconds = float(self.renderer.config.get("overview_audio_seconds") or 0.0)
+        end_pause_sec = self.settings.pause
+        audio_seconds = self.settings.audio_seconds
         zoom_follows = self.renderer.ending._ending_zoom_follows(stop_popup)
         if zoom_follows:
             # The photo after the zoom stays up for the rest of the voice, so the summary only holds briefly.
             return _Ending(tuning.ENDING_SUMMARY_HOLD_SECONDS, end_pause_sec, audio_seconds, zoom_follows)
         if audio_seconds and audio_cues:
-            highlight_on = bool(stop_popup and self.renderer.config.get("enable_ending_highlight", True))
+            highlight_on = bool(stop_popup and self.settings.ending_highlight)
             featured = start_popup or stop_popup
             # Only the pip hold is timed to the voice: the fullscreen transition plays after the narration ended.
             highlight_hold = tuning.ENDING_HIGHLIGHT_PIP_HOLD_SECONDS if featured else 0.0
@@ -1227,7 +1228,7 @@ class WalkOverview:
         """Write the held summary frame, long enough after the {distance} cue to be read, and to the {closed} cue."""
         distance_cue = audio_cues.get("distance") if audio_cues else None
         if summary_card is not None and distance_cue is not None:
-            hold = float(self.renderer.config.get("overview_recap_hold_seconds", tuning.OVERVIEW_RECAP_HOLD_SECONDS))
+            hold = self.settings.recap_hold_seconds
             until = distance_cue + hold - video.frames_written / fps
             if until > outro_hold_sec:
                 logger.info(
@@ -1363,19 +1364,19 @@ class WalkOverview:
         self.renderer.last_overview_reused = False
         self.renderer.pending_overview_checkpoint = None
         self.renderer.last_overview_reused = _checkpoint_reusable(
-            self.renderer.config.get("checkpoint_enabled", False), overview_path, inputs_path, fingerprint_parts
+            self.settings.checkpoint_enabled, overview_path, inputs_path, fingerprint_parts
         )
         return save_fingerprint
 
     def _ov_plan_frames(self, popups: List, fps: int) -> Tuple[int, Dict, int]:
         """(num_frames, audio_cues, walk_start_frames), and the stop-by notice state reset for this video."""
-        num_frames = max(_MIN_OVERVIEW_FRAMES, int(self.renderer.config.get("duration", 30.0) * fps))
+        num_frames = max(_MIN_OVERVIEW_FRAMES, int(self.settings.duration * fps))
         # the stop-by notice plays at the first stop-by of each video
         self.renderer._stopby_notice_shown = False
         self.renderer._notice_kinds_shown = set()
         self.renderer._stopby_notices, self.renderer._notice_edges = {}, []
         self.renderer._rail_marks, self.renderer._rail_mode = None, None
-        audio_cues = dict(self.renderer.config.get("overview_cue_seconds") or {})
+        audio_cues = self.settings.cue_seconds
         walk_start_frames = 0
         if audio_cues:
             walk_start_frames, num_frames = _cue_walk_timing(popups, audio_cues, self.renderer.config, fps, num_frames)
@@ -1403,7 +1404,7 @@ class WalkOverview:
         fps, audio_cues = job.fps, job.audio_cues
         walk = _initial_walk(job.points, job.smooth_path, job.cum_smooth_dist, job.total_smooth_dist)
         _set_cue_waits(active_popups, stop_popup, audio_cues, self.renderer.config, fps)
-        cap_frames = int(fps * _timing(self.renderer.config, "max_leg_seconds"))
+        cap_frames = int(fps * self.settings.timing("max_leg_seconds"))
         walk = _cap_legs(walk, active_popups, cap_frames, fps)
         if audio_cues:
             walk = _retime_to_cues(
@@ -1420,7 +1421,7 @@ class WalkOverview:
     ) -> str:
         """The intro, the walk, then (unless only the recap preview was asked for) the recap and ending."""
         w, h, fps, audio_cues = job.w, job.h, job.fps, job.audio_cues
-        logger.info(f"Rendering Overview Map ({self.renderer.config.get('duration', 30.0)}s)")
+        logger.info(f"Rendering Overview Map ({self.settings.duration}s)")
         video = VideoExporter(job.overview_path, w, h, fps)
         intro_frame = job.current_bg.copy()
         start_popup = next((p for p in active_popups if p["index"] == 0), None)

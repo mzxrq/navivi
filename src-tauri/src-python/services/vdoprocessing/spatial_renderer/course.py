@@ -20,6 +20,7 @@ from services.mapfetcher.graphicengine.hud import rail_left
 from services.mapfetcher.graphicengine.glyphs import drawable
 from services.mapfetcher.graphicengine.popup_box import fill_card_shape
 from services.logger.progress import tracker
+from services.vdoprocessing.overview_settings import OverviewSettings
 from services.vdoprocessing.storyboard import of as storyboard_of
 from services.vdoprocessing.vdoexporter import VideoExporter
 
@@ -547,6 +548,10 @@ class CourseOverview:
     def __init__(self, renderer) -> None:
         self.renderer = renderer
 
+    @property
+    def settings(self) -> OverviewSettings:
+        return OverviewSettings(self.renderer.config)
+
     def _render_course_overview(
         self,
         current_bg: np.ndarray,
@@ -571,8 +576,8 @@ class CourseOverview:
         _SPOT_SCHEDULES.clear()
         self.__dict__.pop("_spot_centers", None)
         self.__dict__.pop("_zoom_card_sides", None)
-        cues = dict(self.renderer.config.get("overview_cue_seconds") or {})
-        audio_seconds = float(self.renderer.config.get("overview_audio_seconds") or 0.0)
+        cues = self.settings.cue_seconds
+        audio_seconds = self.settings.audio_seconds
         total_points = len(points)
 
         path, cum, total = _drawn_path(smooth_path)
@@ -582,7 +587,7 @@ class CourseOverview:
         returns = _return_stops(numbered, on_route, stop_popup, self.renderer._is_loop_route)
         timing = _course_timing(
             cues, audio_seconds, numbered, extras, total,
-            float(self.renderer.config.get("overview_recap_hold_seconds", tuning.OVERVIEW_RECAP_HOLD_SECONDS)),
+            self.settings.recap_hold_seconds,
             self.renderer.walk._sub_course_frames(fps) / fps)
         extras = sorted(timing.stopbys + timing.closed, key=lambda ap: ap["index"])  # only those with a cue
         panels = self._course_panels(
@@ -646,7 +651,7 @@ class CourseOverview:
 
         # After the voice, the walk overview's ending: the GL zoom to the start and its photo.
         hard_ended = False
-        if stop_popup is not None and self.renderer.config.get("enable_ending_highlight", True):
+        if stop_popup is not None and self.settings.ending_highlight:
             hard_ended = self._course_ending(
                 video, w, h, fps, route_bg, trace, scene, stop_popup, active_popups, bounding_box)
 
@@ -669,7 +674,7 @@ class CourseOverview:
         self._course_route_mask = on_black.any(axis=2)
         return route_bg, _Trace(
             path, cum, pts, modes,
-            tuple(self.renderer.config.get("course_trace_color") or tuning.COURSE_TRACE_COLOR),
+            self.settings.course_trace_color,
             max(3, int(round(self.renderer.graphics.line_thickness * 1.4))),
             self.renderer.graphics.line_border_thickness,
         )
@@ -695,10 +700,10 @@ class CourseOverview:
     ) -> _Panels:
         """Everything fixed on the frame, and `reserved`: the boxes the cards are laid out clear of (the
         top bar, the stats card, the progress rail and the stop-by notices)."""
-        summary = self.renderer.config.get("course_summary") or summary  # the numbers the script speaks
+        summary = self.settings.course_summary or summary  # the numbers the script speaks
         leg_stops = self._course_leg_stops(on_route, total_points)
         margin = int(h * 0.03)
-        hud = self.renderer.config.get("hud")
+        hud = self.settings.hud
         if hud:  # the travel-mode figures go top right here (the bottom left holds the stop-by notices)
             hud = {**hud, "layout": {"modes": {"anchor": "top-right"}, **(hud.get("layout") or {})}}
         themed = themed_panels(
@@ -710,7 +715,7 @@ class CourseOverview:
         if summary:
             # The discs-and-chips template unless the theme names a design: the corners already hold the top bar's
             # panels, and a third accent panel there was one too many (summary_card_style is the walk's).
-            themed = tuning.overview_theme(self.renderer.config.get("overview_theme")).get("card_style")
+            themed = tuning.overview_theme(self.settings.theme).get("card_style")
             draw = self.renderer.graphics.summary.render_summary_card if themed else self.renderer.graphics.summary.create_summary_card_circles
             summary_card = draw(
                 distance_km=summary.get("total_distance_km", 0.0),

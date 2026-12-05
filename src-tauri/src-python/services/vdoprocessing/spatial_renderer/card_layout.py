@@ -10,6 +10,7 @@ from scipy.optimize import linear_sum_assignment
 
 from services import tuning
 from services.logger.logger import setup_logger
+from services.vdoprocessing.overview_settings import OverviewSettings
 from services.vdoprocessing.storyboard import for_config as storyboard_for
 
 from . import spotlight
@@ -802,7 +803,7 @@ A connected stop-by is loose as well: the walker passes every
 
     def _cards_stay(self) -> bool:
         """Walk the route (settings.overview_cards_stay, on by default): each stop's card stays up once shown."""
-        return storyboard_for(self.config).cards_stay and bool(self.config.get("overview_cards_stay", True))
+        return storyboard_for(self.config).cards_stay and OverviewSettings(self.config).cards_stay_switch
 
     def walk_card_hud(
         self,
