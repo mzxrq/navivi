@@ -8,6 +8,7 @@ from typing import Any, Dict, List, NamedTuple, Optional, Tuple
 import cv2
 import numpy as np
 
+from services.vdoprocessing.overview_settings import OverviewSettings
 from services.logger.progress import tracker
 from services.mapfetcher.mapfetcher import MapFetcher
 from services.mapfetcher.mapgeometry import RouteGeometryProcessor
@@ -271,6 +272,10 @@ class LegMapRenderer:
     def __init__(self, renderer) -> None:
         self.renderer = renderer  # holds the render's state; these are its methods
 
+    @property
+    def settings(self) -> OverviewSettings:
+        return OverviewSettings(self.renderer.config)
+
     # Extra pixels below the frame a sliding summary card starts from, on
     # top of its own height, so it genuinely starts off-screen rather than
     # just below its resting spot. Shared by _play_leg_summary_card's own
@@ -447,12 +452,12 @@ class LegMapRenderer:
 
         chunk_output_path = self._leg_chunk_path(res_data, leg_label, i)
         # [NOTE] [Checkpoint] Existence check only (no content hash), so an interrupted run resumes after the finished legs.
-        if self.renderer.config.get("checkpoint_enabled", False) and _output_is_valid(chunk_output_path):
+        if self.settings.checkpoint_enabled and _output_is_valid(chunk_output_path):
             return chunk_output_path
 
         video = VideoExporter(chunk_output_path, w, h, fps)
         # Off by default (settings.show_leg_wide_intro): the clip opens straight on the waypoint-level map.
-        if self.renderer.config.get("show_leg_wide_intro", False):
+        if self.settings.leg_wide_intro:
             self._play_leg_wide_intro(video, res_data, current_bg, fps)
 
         scene = self._build_leg_scene(
@@ -462,7 +467,7 @@ class LegMapRenderer:
         show_segment_summary = pb.show_summary
 
         route_preview_frame = self._route_preview_frame(scene, current_bg)
-        waypoint_intro_freeze = float(self.renderer.config.get("waypoint_intro_freeze", 2.0))
+        waypoint_intro_freeze = self.settings.leg_intro_freeze
         if waypoint_intro_freeze > 0 and len(res_points) >= 2:
             route_preview_frame = self._play_intro_popups(pb, scene, route_preview_frame, waypoint_intro_freeze)
         intro_card = _IntroCard()
@@ -493,8 +498,8 @@ class LegMapRenderer:
 
     def _leg_playback(self, video: VideoExporter, fps: int, real_duration: float) -> _LegPlayback:
         return _LegPlayback(
-            video, fps, self.renderer.config.get("summary_fade", 0.5), self.renderer.config.get("clip_summary_hold", 2.0),
-            self.renderer.config.get("show_segment_summary", True), real_duration,
+            video, fps, self.settings.summary_fade, self.settings.leg_summary_hold,
+            self.settings.leg_segment_summary, real_duration,
             max(
                 self._ARRIVAL_HOLD_MIN_SECONDS,
                 min(self._ARRIVAL_HOLD_MAX_SECONDS, float(self.renderer.post_arrival_hold_seconds)),
@@ -502,9 +507,9 @@ class LegMapRenderer:
         )
 
     def _draw_map_chrome(self, bg: np.ndarray) -> None:
-        if self.renderer.config.get("waypoint_map_border", True):
+        if self.settings.leg_map_border:
             self.renderer.graphics.draw.draw_frame_border(bg)
-        if self.renderer.config.get("show_compass", True):
+        if self.settings.leg_compass:
             self.renderer.graphics.draw.draw_compass(bg)
 
     def _open_leg_background(self, bg_path):
@@ -544,7 +549,7 @@ class LegMapRenderer:
         return (distance_km / speed_kmh) * 3600.0
 
     def _leg_timing(self, res_data: Dict, res_mode: str, fps: int) -> _LegTiming:
-        total_duration = res_data.get("segment_duration", self.renderer.config.get("res_duration", 12.0))
+        total_duration = res_data.get("segment_duration", self.settings.leg_duration)
         travel_duration = res_data.get("travel_duration", total_duration)
         # "real_duration_seconds" is explicitly 0.0 (not absent) when the chunk has no timestamp data.
         real_duration = res_data.get("real_duration_seconds") or 0.0

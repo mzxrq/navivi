@@ -124,7 +124,7 @@ Target shape: `SpatialRenderer` holds collaborators and delegates.
 - [x] 2.2 Extract `CardLayout`; split the pill lattice into its own file.
 - [x] 2.3 Extract `Ending`, then `CourseOverview`, then `WalkOverview`.
 - [x] 2.4 Do the same for `GraphicsEngine`, one mixin per commit.
-- [ ] 2.5 Replace `self.config` reads with a typed `OverviewSettings` passed in.
+- [x] 2.5 Replace `self.config` reads with a typed `OverviewSettings` passed in.
 
 Done when: no `_...Mixin` class is left and no module is over about 800 lines.
 

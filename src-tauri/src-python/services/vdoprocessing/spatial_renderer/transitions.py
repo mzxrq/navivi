@@ -9,6 +9,7 @@ import numpy as np
 
 from services.mapfetcher.mapgeometry import RouteGeometryProcessor
 from services.vdoprocessing.route_inputs import returns_to, stop_is_numbered, stopby_labels
+from services.vdoprocessing.overview_settings import OverviewSettings
 from services.vdoprocessing.storyboard import for_config as storyboard_for
 from services.vdoprocessing.vdoexporter import VideoExporter
 from services import tuning
@@ -40,6 +41,10 @@ class Ending:
         # The renderer, for the state the ending shares with the overview: the last frame written, the tail length,
         # the recap plate and where the summary card sits.
         self.renderer = renderer
+
+    @property
+    def settings(self) -> OverviewSettings:
+        return OverviewSettings(self.renderer.config)
 
     # Divisor/floor used to size _blur_out's max Gaussian kernel radius
     # relative to the frame's short edge (see the comment at its call site).
@@ -122,7 +127,7 @@ class Ending:
     def _ending_zoom_follows(self, stop_popup) -> bool:
         """The summary is followed by the zoom to the start point and its photo (not the course style)."""
         return bool(
-            stop_popup and self.renderer.config.get("enable_ending_highlight", True) and storyboard_for(self.renderer.config).ending_zoom_after_summary
+            stop_popup and self.settings.ending_highlight and storyboard_for(self.renderer.config).ending_zoom_after_summary
         )
 
     def _render_recap_and_summary(
@@ -209,7 +214,7 @@ class Ending:
             final_frame = self.renderer.graphics.summary.composite_card_on_frame(
                 base, summary_card, alpha=1.0, **getattr(self.renderer, "_summary_place", {}))
             outro_hold_sec = max(
-                outro_hold_sec, float(self.renderer.config.get("summary_hold", 4.0))
+                outro_hold_sec, self.settings.summary_hold
             )
 
         if final_frame is not None:
@@ -221,7 +226,7 @@ class Ending:
             # there the cards are still live, so one that popped as the walk
             # ended finishes fading in instead of freezing half-drawn.
             fade_sec = max(
-                tuning.RECAP_GROUP_FADE_SECONDS, float(self.renderer.config.get("summary_fade", 0.5))
+                tuning.RECAP_GROUP_FADE_SECONDS, float(self.settings.summary_fade)
             )
             fade_frames = max(1, int(fade_sec * fps))
             for i in range(fade_frames):
