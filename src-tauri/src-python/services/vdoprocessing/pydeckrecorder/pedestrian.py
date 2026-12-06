@@ -27,7 +27,7 @@ from services.vdoprocessing.route_inputs import is_stopby_label
 
 from .common import MAPBOX_API_KEY, logger
 from .geomath import cumulative_distance_km, haversine_km
-from .httpserver import start_local_server
+from .browser import open_page
 from .leg_arrival import Arrival, play_arrival
 from .leg_followers import Followers
 from .leg_view import _intro_frames, _leg_bands, _topdown_zoom
@@ -873,7 +873,6 @@ async def _record_leg(
     """`wait_spots`: [(walk seconds, card, hold seconds)] for {view wait} street views (see _wait_view_plan).
     `hold_end_card`: the arrival photo card (pip) stays up at the end instead of fading: the next leg slides on with it
     (its box goes into the end view file, `opening_view["card"]` of that leg)."""
-    from playwright.async_api import async_playwright
     wait_spots = wait_spots or []
 
     hud_labels = video_text.current_labels()
@@ -897,91 +896,73 @@ async def _record_leg(
 
     end_card: Dict[str, Any] = {}  # the card left up at the end (hold_end_card)
 
-    server, port = start_local_server(html_dir)
     try:
-        rel_path = os.path.relpath(html_path, html_dir).replace("\\", "/")
-        async with async_playwright() as p:
-            browser = await p.chromium.launch(headless=True)
-            try:
-                context = await browser.new_context(viewport={"width": output_size[0], "height": output_size[1]})
-                page = await context.new_page()
-                page.on("pageerror", lambda exc: logger.error(f"  [PAGE ERROR] {exc}"))
-                await page.goto(f"http://127.0.0.1:{port}/{rel_path}")
-                try:
-                    await page.wait_for_load_state("load", timeout=5000)
-                except Exception:
-                    pass
-                await page.wait_for_timeout(2500)
-                clip = LegClip(page, port, html_dir, output_size, fps, _write_frame, smooth_df, end_card, hold_end_card)
+        async with open_page(html_path, html_dir, output_size) as (page, port):
+            clip = LegClip(page, port, html_dir, output_size, fps, _write_frame, smooth_df, end_card, hold_end_card)
 
-                banner = banner_of(route_chain, stopby_chain, chain_badges)
-                banner_items, banner_stop_items, _stopby_frames_ok = banner
-                await install_overlay(page, banner, hud_labels=hud_labels, hud_card_png=hud_card_png, mode_hud=mode_hud,
-                                      theme=theme, progress=progress)
+            banner = banner_of(route_chain, stopby_chain, chain_badges)
+            banner_items, banner_stop_items, _stopby_frames_ok = banner
+            await install_overlay(page, banner, hud_labels=hud_labels, hud_card_png=hud_card_png, mode_hud=mode_hud,
+                                  theme=theme, progress=progress)
 
-                hud = LegHud(
-                    page, themed=themed, hud_card_png=hud_card_png, remaining_km=remaining_km, total_leg_km=total_leg_km,
-                    output_size=output_size, theme=theme, hud_labels=hud_labels, df_raw=df_raw, smooth_df=smooth_df,
-                    banner_items=banner_items)
-                await hud.install_elevation()
-                await page.evaluate(f"() => {{ {hud.needle_js(0)} }}")
-                await hud.prepare_themed(
-                    banner_items, banner_stop_items, _stopby_frames_ok, stopby_chain, landmarks, dest_label, chain_badges)
+            hud = LegHud(
+                page, themed=themed, hud_card_png=hud_card_png, remaining_km=remaining_km, total_leg_km=total_leg_km,
+                output_size=output_size, theme=theme, hud_labels=hud_labels, df_raw=df_raw, smooth_df=smooth_df,
+                banner_items=banner_items)
+            await hud.install_elevation()
+            await page.evaluate(f"() => {{ {hud.needle_js(0)} }}")
+            await hud.prepare_themed(
+                banner_items, banner_stop_items, _stopby_frames_ok, stopby_chain, landmarks, dest_label, chain_badges)
 
-                c_trail = json.dumps(walker_color)
-                c_glow = json.dumps(walker_color + [90])
+            c_trail = json.dumps(walker_color)
+            c_glow = json.dumps(walker_color + [90])
 
-                intro_frames = _intro_frames(prior_trail, opening_view, locked_zoom, topdown_transition_seconds, fps)
-                topdown_zoom = _topdown_zoom(locked_zoom, follow_zoom, topdown_zoom_delta)
-                if intro_frames > 0:
-                    await play_opening(clip, Opening(
-                        camera=(locked_lon, locked_lat, locked_zoom, follow_pitch), topdown_zoom=topdown_zoom,
-                        frames=intro_frames, view=opening_view, photo=opening_photo, start_image=start_popup_image,
-                        start_freeze_seconds=start_popup_freeze_seconds, dest_image=dest_popup_image,
-                        dest_freeze_seconds=dest_popup_freeze_seconds, name_pills=name_pills, dest_label=dest_label,
-                        remaining_km=remaining_km, travel_speed_kmh=travel_speed_kmh,
-                        arrive_threshold_m=arrive_threshold_m, mode_hud=mode_hud, hud_labels=hud_labels,
-                        hud_minutes=hud_minutes, glow_color=c_glow, trail_color=c_trail, set_hud_card=hud.set_card,
-                        needle_js=hud.needle_js))
+            intro_frames = _intro_frames(prior_trail, opening_view, locked_zoom, topdown_transition_seconds, fps)
+            topdown_zoom = _topdown_zoom(locked_zoom, follow_zoom, topdown_zoom_delta)
+            if intro_frames > 0:
+                await play_opening(clip, Opening(
+                    camera=(locked_lon, locked_lat, locked_zoom, follow_pitch), topdown_zoom=topdown_zoom,
+                    frames=intro_frames, view=opening_view, photo=opening_photo, start_image=start_popup_image,
+                    start_freeze_seconds=start_popup_freeze_seconds, dest_image=dest_popup_image,
+                    dest_freeze_seconds=dest_popup_freeze_seconds, name_pills=name_pills, dest_label=dest_label,
+                    remaining_km=remaining_km, travel_speed_kmh=travel_speed_kmh,
+                    arrive_threshold_m=arrive_threshold_m, mode_hud=mode_hud, hud_labels=hud_labels,
+                    hud_minutes=hud_minutes, glow_color=c_glow, trail_color=c_trail, set_hud_card=hud.set_card,
+                    needle_js=hud.needle_js))
 
-                if prior_trail and intro_frames == 0:
-                    await page.evaluate(
-                        "window.deckgl && window.deckgl.setProps({layers: (window.deckgl.props.layers || [])"
-                        ".filter(l => !l.id.startsWith('prior-trail'))})")
+            if prior_trail and intro_frames == 0:
+                await page.evaluate(
+                    "window.deckgl && window.deckgl.setProps({layers: (window.deckgl.props.layers || [])"
+                    ".filter(l => !l.id.startsWith('prior-trail'))})")
 
-                voice = VoiceClock(fps, frame_state, proc_ref, piece_start_cues, _write_frame)
-                walk = WalkState(camera=(locked_lon, locked_lat, locked_zoom))
-                followers = Followers(
-                    clip, landmarks, follow_pitch, themed, bottom_reserve_px, banner_items, banner_stop_items,
-                    walk, hud, remaining_km, voice, frame_state, _cut_to_new_clip, _ring)
-                walker = Walker(
-                    clip, walk, hud, voice, followers, frame_state, _cut_to_new_clip, _ring, df_raw, remaining_km,
-                    leg_dist_km, total_leg_km, travel_speed_kmh, arrive_threshold_m, line_thickness, walker_color,
-                    segment_colors, mode_hud, hud_labels, dest_label, (dest_lat, dest_lon), follow_pitch, themed,
-                    bottom_reserve_px, landmarks, banner_items, banner_stop_items, _stopby_frames_ok, stopby_chain,
-                    wait_spots, prior_trail)
+            voice = VoiceClock(fps, frame_state, proc_ref, piece_start_cues, _write_frame)
+            walk = WalkState(camera=(locked_lon, locked_lat, locked_zoom))
+            followers = Followers(
+                clip, landmarks, follow_pitch, themed, bottom_reserve_px, banner_items, banner_stop_items,
+                walk, hud, remaining_km, voice, frame_state, _cut_to_new_clip, _ring)
+            walker = Walker(
+                clip, walk, hud, voice, followers, frame_state, _cut_to_new_clip, _ring, df_raw, remaining_km,
+                leg_dist_km, total_leg_km, travel_speed_kmh, arrive_threshold_m, line_thickness, walker_color,
+                segment_colors, mode_hud, hud_labels, dest_label, (dest_lat, dest_lon), follow_pitch, themed,
+                bottom_reserve_px, landmarks, banner_items, banner_stop_items, _stopby_frames_ok, stopby_chain,
+                wait_spots, prior_trail)
 
-                await voice.begin_walk(output_path, start_cue_seconds)
-                await walker.run()
+            await voice.begin_walk(output_path, start_cue_seconds)
+            await walker.run()
 
-                if not walk.crashed and walk.last_png is not None:
-                    await play_arrival(clip, Arrival(
-                        camera=(*walk.camera, follow_pitch), topdown_zoom=topdown_zoom,
-                        last_png_bytes=walk.last_png, dest=(dest_lat, dest_lon), popup_image=dest_popup_image,
-                        popup_freeze_seconds=dest_popup_freeze_seconds,
-                        popup_narration_seconds=dest_popup_narration_seconds, image_display=dest_image_display,
-                        hold_seconds=arrival_hold_seconds, photo_hold_seconds=arrival_photo_hold_seconds,
-                        wait_seconds=arrival_wait_seconds, topdown_transition_seconds=topdown_transition_seconds,
-                        end_view_path=end_view_path, ripple_dest=ripple_dest, hud_minutes=hud_minutes,
-                        set_hud_card=hud.set_card, ring=_ring, card_hold=voice.card_hold))
-            finally:
-                await browser.close()
+            if not walk.crashed and walk.last_png is not None:
+                await play_arrival(clip, Arrival(
+                    camera=(*walk.camera, follow_pitch), topdown_zoom=topdown_zoom,
+                    last_png_bytes=walk.last_png, dest=(dest_lat, dest_lon), popup_image=dest_popup_image,
+                    popup_freeze_seconds=dest_popup_freeze_seconds,
+                    popup_narration_seconds=dest_popup_narration_seconds, image_display=dest_image_display,
+                    hold_seconds=arrival_hold_seconds, photo_hold_seconds=arrival_photo_hold_seconds,
+                    wait_seconds=arrival_wait_seconds, topdown_transition_seconds=topdown_transition_seconds,
+                    end_view_path=end_view_path, ripple_dest=ripple_dest, hud_minutes=hud_minutes,
+                    set_hud_card=hud.set_card, ring=_ring, card_hold=voice.card_hold))
     except BaseException:
         await sink.abort()
         raise
-    finally:
-        server.shutdown()
-        server.server_close()
 
     await _finalize_clip()
     return produced_paths

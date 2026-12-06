@@ -37,7 +37,7 @@ from services.mapfetcher.mapgeometry import (
     choose_route_focus_view, extent_for_view as _extent_for_view, meters_per_pixel,
 )
 from services.vdoprocessing.pydeckrecorder.common import MAPBOX_API_KEY
-from services.vdoprocessing.pydeckrecorder.httpserver import start_local_server
+from services.vdoprocessing.pydeckrecorder.browser import open_page
 from services.vdoprocessing.pydeckrecorder.popupsequence import _wait_for_paint
 from services.vdoprocessing.pydeckrecorder.routedata import patch_pydeck_html
 
@@ -101,32 +101,8 @@ def compute_pydeck_view(
 async def _capture_static_deck(
     html_path: str, html_dir: str, output_size: Tuple[int, int], output_path: str
 ) -> None:
-    from playwright.async_api import async_playwright
-
-    server, port = start_local_server(html_dir)
-    try:
-        rel_path = os.path.relpath(html_path, html_dir).replace("\\", "/")
-        async with async_playwright() as p:
-            browser = await p.chromium.launch(headless=True)
-            try:
-                context = await browser.new_context(
-                    viewport={"width": output_size[0], "height": output_size[1]}
-                )
-                page = await context.new_page()
-                await page.goto(f"http://127.0.0.1:{port}/{rel_path}")
-                try:
-                    await page.wait_for_load_state("load", timeout=5000)
-                except Exception:
-                    pass
-                # Basemap tiles stream in after load: a real-time margin so
-                # tiles aren't still mid-fade-in when the shot is taken.
-                await page.wait_for_timeout(2500)
-                await page.screenshot(path=output_path)
-            finally:
-                await browser.close()
-    finally:
-        server.shutdown()
-        server.server_close()
+    async with open_page(html_path, html_dir, output_size) as (page, _):
+        await page.screenshot(path=output_path)
 
 
 def fetch_overview_image_pydeck(
@@ -204,70 +180,47 @@ async def _capture_zoom_frames(
     _capture_static_deck uses on every single frame — for a real
     multi-second zoom sequence that's the difference between a few
     seconds total and minutes."""
-    from playwright.async_api import async_playwright
-
-    server, port = start_local_server(html_dir)
-    try:
-        rel_path = os.path.relpath(html_path, html_dir).replace("\\", "/")
-        async with async_playwright() as p:
-            browser = await p.chromium.launch(headless=True)
-            try:
-                context = await browser.new_context(
-                    viewport={"width": output_size[0], "height": output_size[1]},
-                    # Without this, Playwright defaults to 1x — a plain,
-                    # non-retina capture — noticeably softer than what an
-                    # actual interactive map shows on any real (typically
-                    # 2x+) display, and softer than the "retina=True"
-                    # tiles the rest of this app already fetches for the
-                    # static overview background (see MapTile's own log
-                    # line). Screenshots come back at 2x output_size;
-                    # capture_pydeck_zoom_sequence downsamples each one
-                    # back to output_size, which is what actually buys the
-                    # extra sharpness (supersampling), not just a bigger
-                    # image.
-                    device_scale_factor=2,
-                )
-                page = await context.new_page()
-                await page.goto(f"http://127.0.0.1:{port}/{rel_path}")
-                try:
-                    await page.wait_for_load_state("load", timeout=5000)
-                except Exception:
-                    pass
-                await page.wait_for_timeout(2500)
-                for lon, lat, zoom in view_states:
-                    await page.evaluate(
-                        """([lon, lat, zoom]) => {
-                            if (window.deckgl) {
-                                window.deckgl.setProps({
-                                    viewState: {
-                                        longitude: lon, latitude: lat, zoom,
-                                        pitch: 0, bearing: 0, transitionDuration: 0
-                                    }
-                                });
+    # Without this, Playwright defaults to 1x — a plain,
+    # non-retina capture — noticeably softer than what an
+    # actual interactive map shows on any real (typically
+    # 2x+) display, and softer than the "retina=True"
+    # tiles the rest of this app already fetches for the
+    # static overview background (see MapTile's own log
+    # line). Screenshots come back at 2x output_size;
+    # capture_pydeck_zoom_sequence downsamples each one
+    # back to output_size, which is what actually buys the
+    # extra sharpness (supersampling), not just a bigger
+    # image.
+    async with open_page(html_path, html_dir, output_size, device_scale_factor=2) as (page, _):
+        for lon, lat, zoom in view_states:
+            await page.evaluate(
+                """([lon, lat, zoom]) => {
+                    if (window.deckgl) {
+                        window.deckgl.setProps({
+                            viewState: {
+                                longitude: lon, latitude: lat, zoom,
+                                pitch: 0, bearing: 0, transitionDuration: 0
                             }
-                        }""",
-                        [lon, lat, zoom],
-                    )
-                    await _wait_for_paint(page)
-                    # A repaint (_wait_for_paint) only guarantees the
-                    # CANVAS drew a frame — it does NOT mean the new
-                    # zoom's vector tiles have finished arriving or that
-                    # Mapbox's label placement (asynchronous, separate
-                    # from the raster draw) has settled. Without this,
-                    # every frame except the very first (which gets a
-                    # long initial wait in _capture_static_deck/above)
-                    # rendered street/building geometry with NO text
-                    # labels at all — verified empirically: a captured
-                    # frame at zoom ~15.5 with only _wait_for_paint had
-                    # zero road names, even though that zoom level
-                    # normally shows them once tiles finish loading.
-                    await page.wait_for_timeout(350)
-                    out_frames.append(await page.screenshot())
-            finally:
-                await browser.close()
-    finally:
-        server.shutdown()
-        server.server_close()
+                        });
+                    }
+                }""",
+                [lon, lat, zoom],
+            )
+            await _wait_for_paint(page)
+            # A repaint (_wait_for_paint) only guarantees the
+            # CANVAS drew a frame — it does NOT mean the new
+            # zoom's vector tiles have finished arriving or that
+            # Mapbox's label placement (asynchronous, separate
+            # from the raster draw) has settled. Without this,
+            # every frame except the very first (which gets a
+            # long initial wait in _capture_static_deck/above)
+            # rendered street/building geometry with NO text
+            # labels at all — verified empirically: a captured
+            # frame at zoom ~15.5 with only _wait_for_paint had
+            # zero road names, even though that zoom level
+            # normally shows them once tiles finish loading.
+            await page.wait_for_timeout(350)
+            out_frames.append(await page.screenshot())
 
 
 def capture_pydeck_zoom_sequence(
