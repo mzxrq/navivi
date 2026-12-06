@@ -25,7 +25,10 @@ export function InstallProgressBar({ job }: { job: InstallJob }) {
 
 function InstallDetails({ job, onClose }: { job: InstallJob; onClose: () => void }) {
   const end = useRef<HTMLDivElement>(null);
-  useEffect(() => end.current?.scrollIntoView({ block: "end" }), [job.log.length]);
+  // Braces matter: newer WebView2 returns a Promise from scrollIntoView, which React would call as the cleanup.
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: "end" });
+  }, [job.log.length]);
   return (
     <Dialog
       width="w-[34rem]"
