@@ -33,6 +33,7 @@ from .httpserver import start_local_server
 from .leg_arrival import Arrival, play_arrival
 from .leg_walk_hud import LegHud
 from .leg_triggers import plan_triggers
+from .leg_walk_state import WalkState
 from .leg_voice import VoiceClock, _piece_lead
 from .leg_opening import Opening, play_opening
 from .leg_overlay import banner_of, install_overlay
@@ -1054,7 +1055,7 @@ async def _record_leg(
                     if k is None:
                         return
                     first, last = _banner_window(banner_stop_items, len(banner_items) - 1, k)
-                    banner_stretch["passed"] = k
+                    walk.passed = k
                     hud.themed_now.update(window=(first, last))
                     await page.evaluate(f"() => {{ if (window.__chainWindow) window.__chainWindow({first}, {last}); }}")
                     if themed:
@@ -1129,8 +1130,6 @@ async def _record_leg(
                 smooth_total_km = float(remaining_km.iloc[0]) if len(remaining_km) else 0.0
 
                 frame_total = len(smooth_df)
-                last_png_bytes = None
-                crashed = False
 
                 # The frame where the walker is nearest each stop-by (never before the one ahead of it): the banner
                 # moves on to the next stretch from there. [] = no switching.
@@ -1139,26 +1138,24 @@ async def _record_leg(
                     for s in stopby_chain:
                         near = int(((smooth_df["lat"] - s[2]) ** 2 + (smooth_df["lon"] - s[3]) ** 2).to_numpy().argmin())
                         banner_pass.append(max(near, banner_pass[-1] if banner_pass else 0))
-                banner_stretch = {"passed": 0}
+                walk = WalkState(banner_pass=banner_pass)
 
                 # {frame: places with nothing to tell the walker is nearest there}; one popping up without a walk
                 # to it rings as its card does (_play_followers).
-                ring_at: Dict[int, List[Dict]] = {}
                 for lm in landmarks or []:
                     if lm.get("quiet") and lm.get("pops_after") is None and lm.get("lat") is not None:
                         near = ((smooth_df["lat"] - lm["lat"]) ** 2 + (smooth_df["lon"] - lm["lon"]) ** 2)
-                        ring_at.setdefault(int(near.to_numpy().argmin()), []).append(lm)
+                        walk.ring_at.setdefault(int(near.to_numpy().argmin()), []).append(lm)
 
                 async def _draw_walker_frame(index: int):
                     """Draws/writes exactly one walking frame at `index` and
                     returns its PNG bytes, or None if ffmpeg crashed (sets
-                    the enclosing `crashed` flag too). Pulled out of the
+                    `walk.crashed` too). Pulled out of the
                     main loop below so a pip popup's own advance-while-
                     showing-the-card beat (see `_play_stopby_photo_pause`)
                     can call this too, instead of freezing the walker."""
-                    nonlocal crashed
-                    for at in [at for at in ring_at if at <= index]:
-                        for lm in ring_at.pop(at):
+                    for at in [at for at in walk.ring_at if at <= index]:
+                        for lm in walk.ring_at.pop(at):
                             _ring(lm["lon"], lm["lat"], bool(lm.get("inaccessible")))
                     hud.themed_now["index"] = index
                     row = smooth_df.iloc[index]
@@ -1193,10 +1190,10 @@ async def _record_leg(
                         dest_label, rem_m, arrive_threshold_m, mode=mode_hud["mode"], labels=hud_labels
                     )
                     stretch_js = ""
-                    if banner_pass:
-                        passed = _stops_passed(banner_pass, index)
-                        if passed != banner_stretch["passed"]:
-                            banner_stretch["passed"] = passed
+                    if walk.banner_pass:
+                        passed = _stops_passed(walk.banner_pass, index)
+                        if passed != walk.passed:
+                            walk.passed = passed
                             first, last = _banner_window(banner_stop_items, len(banner_items) - 1, passed)
                             stretch_js = f"if (window.__chainWindow) window.__chainWindow({first}, {last});"
                             hud.themed_now.update(window=(first, last))
@@ -1249,7 +1246,7 @@ async def _record_leg(
                         await _write_frame(png_bytes)
                     except Exception as e:
                         logger.error(f"[ERROR] FFmpeg crashed: {e}")
-                        crashed = True
+                        walk.crashed = True
                         return None
                     return png_bytes
 
@@ -1270,11 +1267,11 @@ async def _record_leg(
                 )
 
                 index = 0
-                while index < frame_total and not crashed:
+                while index < frame_total and not walk.crashed:
                     png_bytes = await _draw_walker_frame(index)
                     if png_bytes is None:
                         break
-                    last_png_bytes = png_bytes
+                    walk.last_png = png_bytes
                     # Throttled (every 5 frames, not every single one) so
                     # the CLI's live status line actually moves DURING a
                     # leg's render instead of sitting frozen on whatever
@@ -1447,10 +1444,10 @@ async def _record_leg(
                 # hides the teardrop underneath -- clearing those two
                 # layers first lets the actual pin read clearly in the held
                 # frame instead of looking like an oversized blurry circle.
-                if not crashed and last_png_bytes is not None:
+                if not walk.crashed and walk.last_png is not None:
                     await play_arrival(clip, Arrival(
                         camera=(locked_lon, locked_lat, locked_zoom, follow_pitch), topdown_zoom=topdown_zoom,
-                        last_png_bytes=last_png_bytes, dest=(dest_lat, dest_lon), popup_image=dest_popup_image,
+                        last_png_bytes=walk.last_png, dest=(dest_lat, dest_lon), popup_image=dest_popup_image,
                         popup_freeze_seconds=dest_popup_freeze_seconds,
                         popup_narration_seconds=dest_popup_narration_seconds, image_display=dest_image_display,
                         hold_seconds=arrival_hold_seconds, photo_hold_seconds=arrival_photo_hold_seconds,
