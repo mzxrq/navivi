@@ -71,7 +71,7 @@ def test_only_unconnected_stopbys_have_no_attraction_video():
 
 def test_a_stopby_with_nothing_to_tell_pops_up_as_a_card_not_fullscreen():
     from services import tuning
-    from services.vdoprocessing.pydeckrecorder.pedestrian import _quiet_card
+    from services.vdoprocessing.pydeckrecorder.leg_followers import _quiet_card
     from services.vdoprocessing.route2vdo import _leg_fingerprint_parts, leg_changed_parts
 
     assert _quiet_card({"popup_image": "a.jpg"}) == {}  # has narration: the usual fullscreen beat

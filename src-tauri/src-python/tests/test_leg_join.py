@@ -10,7 +10,10 @@ from services.vdoprocessing.pydeckrecorder import pedestrian
 from services.vdoprocessing.pydeckrecorder.leg_camera import (
     _framed_points, _project_lonlat_to_px, _recenter_view_for_target_px,
 )
-from services.vdoprocessing.pydeckrecorder.pedestrian import (_banner_window, _glide_seconds, _joined_zoom, _piece_glide, _stops_passed)
+from services.vdoprocessing.pydeckrecorder.leg_camera import _joined_zoom, _piece_glide
+from services.vdoprocessing.pydeckrecorder.leg_followers import _banner_window
+from services.vdoprocessing.pydeckrecorder.leg_walk import _stops_passed
+from services.vdoprocessing.pydeckrecorder.pedestrian import _glide_seconds
 from services.vdoprocessing.pydeckrecorder.leg_view import _glide_view, _opening_marker_px
 from services.vdoprocessing.route2vdo import (
     RouteAnimator, _leg_fingerprint_parts, _LegReuse, _legs_join, leg_changed_parts,

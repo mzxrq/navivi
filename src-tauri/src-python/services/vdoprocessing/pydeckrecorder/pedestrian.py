@@ -23,7 +23,6 @@ import pandas as pd
 import pydeck as pdk
 
 from services import tuning, video_text
-from services.logger.progress import tracker
 from services.vdoprocessing.cliptiming import write_audio_offset
 from services.vdoprocessing.route_inputs import is_stopby_label
 
@@ -31,33 +30,31 @@ from .common import MAPBOX_API_KEY, logger
 from .geomath import cumulative_distance_km, haversine_km
 from .httpserver import start_local_server
 from .leg_arrival import Arrival, play_arrival
-from .leg_followers import Followers, _banner_window, _quiet_card
-from .leg_view import _leg_bands, _off_screen
+from .leg_followers import Followers
+from .leg_view import _leg_bands
 from .leg_walk_hud import LegHud
-from .leg_triggers import plan_triggers
+from .leg_walk import Walker
 from .leg_walk_state import WalkState
 from .leg_voice import VoiceClock, _piece_lead
 from .leg_opening import Opening, play_opening
 from .leg_overlay import banner_of, install_overlay
 from .leg_photo_card import LegClip
-from .popupsequence import _wait_for_paint
 from .recorder import _route_gradient_feature, _route_linestring_feature
 from .frame_sink import FrameSink
 from .elevation import leg_segment_colors, quantize, usable_heights
 from .routedata import interpolate_route_data, patch_pydeck_html
 from .leg_camera import (
-    _ease_in_out_cubic, _fit_view_for_path, _framed_points, _view_keeping_pin,
+    _fit_view_for_path, _framed_points, _joined_zoom, _view_keeping_pin,
     _project_lonlat_to_px,
 )
 from .leg_hud import (
-    _DEFAULT_MODE_HUD, _MODE_HUD, _hud_text, _localized_hud, _remaining_minutes,
+    _DEFAULT_MODE_HUD, _MODE_HUD, _localized_hud,
 )
 from .pin_icons import (
     _DEST_PIN_URL, _START_PIN_URL, _TEARDROP_PIN_H, _TEARDROP_PIN_W, LabelSpace, _label_pill_layer, _landmark_layers,
     _leg_pin_url,
 )
 from .ripple import Ring, ripple_frame
-from .stopby_pause import _FRAME_SHOT, _play_stopby_photo_pause
 from .themed_leg import ThemedLegHud
 
 
@@ -184,30 +181,10 @@ def _paced_plan(leg_dist_km, plan, spans, start_cue_seconds=None, slow=0.5, fast
     return out, stops, held
 
 
-def _joined_zoom(fit: float, prev: float) -> float:
-    """The zoom of a leg that carries on from the one before: `prev` (a pure slide) while the leg fits at it and is
-    not too small (within tuning.LEG_KEEP_ZOOM_SLACK of `fit`), else the leg's own `fit`."""
-    return prev if fit - tuning.LEG_KEEP_ZOOM_SLACK <= prev <= fit else fit
-
-
-def _stops_passed(banner_pass: List[int], index: int) -> int:
-    """How many stop-bys the walk has left behind at frame `index`; `banner_pass`: the frame that reaches each. On
-    that frame (and while its photo holds the walk there) the next-stop card still names it."""
-    return bisect.bisect_left(banner_pass, index)
-
-
 def _glide_seconds(from_zoom: float, to_zoom: float) -> float:
     """How long a leg that carries on from the one before takes to move into its own framing."""
     wanted = abs(to_zoom - from_zoom) * tuning.LEG_GLIDE_SECONDS_PER_ZOOM
     return min(tuning.LEG_GLIDE_MAX_SECONDS, max(tuning.LEG_CONTINUE_GLIDE_SECONDS, wanted))
-
-
-def _piece_glide(start, fit, frames: int) -> list:
-    """The camera's (lon, lat, zoom) per frame from `start` into the next stop-by piece's `fit` framing: a straight
-    eased glide, zooming only as far as _joined_zoom needs."""
-    end = (fit[0], fit[1], _joined_zoom(fit[2], start[2]))
-    steps = (_ease_in_out_cubic((i + 1) / frames) for i in range(frames))
-    return [tuple(a + (b - a) * t for a, b in zip(start, end)) for t in steps]
 
 
 def _at_points_plan(df_raw, leg_dist_km, plan, at_cues, start_cue_seconds=None, stands=()):
@@ -910,7 +887,7 @@ async def _record_leg(
     def _ring(lon, lat, closed: bool = False, view=None) -> None:
         """Rings go out from this place, starting on the next frame."""
         x, y = _project_lonlat_to_px(
-            lon, lat, *(view or (locked_lon, locked_lat, locked_zoom)), output_size, pitch=follow_pitch)
+            lon, lat, *(view or walk.camera), output_size, pitch=follow_pitch)
         rings.append((frame_state["count"], x, y, tuning.CLOSED_PIN_COLOR if closed else (51, 51, 51)))
 
     end_card: Dict[str, Any] = {}  # the card left up at the end (hold_end_card)
@@ -937,7 +914,6 @@ async def _record_leg(
                 await install_overlay(page, banner, hud_labels=hud_labels, hud_card_png=hud_card_png, mode_hud=mode_hud,
                                       theme=theme, progress=progress)
 
-                all_trail_points = df_raw[["lon", "lat"]].values.tolist()
                 hud = LegHud(
                     page, themed=themed, hud_card_png=hud_card_png, remaining_km=remaining_km, total_leg_km=total_leg_km,
                     output_size=output_size, theme=theme, hud_labels=hud_labels, df_raw=df_raw, smooth_df=smooth_df,
@@ -992,170 +968,17 @@ async def _record_leg(
                         "window.deckgl && window.deckgl.setProps({layers: (window.deckgl.props.layers || [])"
                         ".filter(l => !l.id.startsWith('prior-trail'))})")
 
-                # Connected stop-by photo pauses (see render_residential_leg_
-                # pydeck's `landmarks` docstring): a merged-in stop-by with
-                # "connectToRoute" true AND its own photo gets a full
-                # fullscreen-pause moment the instant the walker reaches it,
-                # not just the plain static dot every other landmark gets.
-                # Triggered on whichever walking-loop frame's own position
-                # lands closest to that stop-by's coordinates.
-                stopby_triggers, pip_triggers, wait_triggers, timed_views = plan_triggers(
-                    landmarks, smooth_df, wait_spots, fps)
                 voice = VoiceClock(fps, frame_state, proc_ref, piece_start_cues, _write_frame)
-                walk = WalkState(banner_pass=[])
+                walk = WalkState(camera=(locked_lon, locked_lat, locked_zoom))
                 followers = Followers(
                     clip, landmarks, follow_pitch, themed, bottom_reserve_px, banner_items, banner_stop_items,
                     walk, hud, remaining_km, voice, frame_state, _cut_to_new_clip, _ring)
-
-                # Every trigger index on this leg, connected or not, in
-                # order. A pip popup now keeps the walker moving through
-                # real path frames while its card is up (see
-                # `_play_stopby_photo_pause`'s pip_only branch) -- with two
-                # trigger points close together (an unconnected landmark
-                # sitting right before a connected stop-by, say), that walk-
-                # through could otherwise land PAST the next trigger's own
-                # index before the outer loop ever checks it, silently
-                # skipping that stop-by's pause/cut entirely. Passed to the
-                # pip call below as a hard ceiling so it never advances past
-                # whatever comes next.
-                all_trigger_indices = sorted(set(stopby_triggers) | set(pip_triggers) | set(wait_triggers))
-                route_lonlat = list(zip(smooth_df["lon"], smooth_df["lat"]))
-                route_lonlat += [(p[1], p[0]) for p in prior_trail or []]  # cards keep off the line already walked too
-
-                # remaining_km's own total (its value at frame 0, before any
-                # distance has been walked) -- the SMOOTH path's cumulative
-                # length, which is not necessarily equal to total_leg_km (the
-                # RAW polyline's length): linearly resampling lon/lat between
-                # sparse raw points cuts corners on any sharp turn or loop,
-                # shortening (or occasionally lengthening) the smooth path
-                # relative to the raw one. On a leg with a tight loop (like a
-                # small-island stop-by circuit) that gap can be large enough
-                # that subtracting a SMOOTH remaining-distance from the RAW
-                # total below would land on the wrong raw point entirely --
-                # exactly where bisect crosses the loop's densely-packed raw
-                # points, a small km error jumps `n_pts` by a visible chunk,
-                # reading as the blue trail blinking ahead of (or behind) the
-                # walker dot right at the loop.
-                smooth_total_km = float(remaining_km.iloc[0]) if len(remaining_km) else 0.0
-
-                frame_total = len(smooth_df)
-
-                # The frame where the walker is nearest each stop-by (never before the one ahead of it): the banner
-                # moves on to the next stretch from there. [] = no switching.
-                if banner_stop_items and _stopby_frames_ok:
-                    for s in stopby_chain:
-                        near = int(((smooth_df["lat"] - s[2]) ** 2 + (smooth_df["lon"] - s[3]) ** 2).to_numpy().argmin())
-                        walk.banner_pass.append(max(near, walk.banner_pass[-1] if walk.banner_pass else 0))
-
-                # {frame: places with nothing to tell the walker is nearest there}; one popping up without a walk
-                # to it rings as its card does (leg_followers.py).
-                for lm in landmarks or []:
-                    if lm.get("quiet") and lm.get("pops_after") is None and lm.get("lat") is not None:
-                        near = ((smooth_df["lat"] - lm["lat"]) ** 2 + (smooth_df["lon"] - lm["lon"]) ** 2)
-                        walk.ring_at.setdefault(int(near.to_numpy().argmin()), []).append(lm)
-
-                async def _draw_walker_frame(index: int):
-                    """Draws/writes exactly one walking frame at `index` and
-                    returns its PNG bytes, or None if ffmpeg crashed (sets
-                    `walk.crashed` too). Pulled out of the
-                    main loop below so a pip popup's own advance-while-
-                    showing-the-card beat (see `_play_stopby_photo_pause`)
-                    can call this too, instead of freezing the walker."""
-                    for at in [at for at in walk.ring_at if at <= index]:
-                        for lm in walk.ring_at.pop(at):
-                            _ring(lm["lon"], lm["lat"], bool(lm.get("inaccessible")))
-                    hud.themed_now["index"] = index
-                    row = smooth_df.iloc[index]
-                    rem_km = float(remaining_km.iloc[index])
-                    # Trail must end exactly where the walker dot actually is
-                    # -- picking raw points by ANIMATION-FRAME fraction (the
-                    # old `index / total_frames` approach) assumes frames and
-                    # raw route points advance in lockstep, which they don't
-                    # (smooth_df is a separately time-based resampling), so
-                    # the blue trail could visibly run ahead of or behind the
-                    # dot. Selecting raw points by actual DISTANCE traveled
-                    # so far, then appending the dot's own real position as
-                    # the trail's final vertex, keeps the two in exact sync --
-                    # but only once that traveled distance is expressed as a
-                    # FRACTION of the smooth path's own total and rescaled
-                    # onto the raw path's total (see smooth_total_km above),
-                    # rather than mixed directly across the two different
-                    # length scales.
-                    traveled_frac = max(0.0, min(1.0, 1.0 - rem_km / smooth_total_km)) if smooth_total_km > 0 else 0.0
-                    traveled_km = traveled_frac * (total_leg_km or 0.0)
-                    n_pts = bisect.bisect_right(leg_dist_km, traveled_km) if leg_dist_km else 0
-                    active_trail = all_trail_points[:n_pts] + [[row["lon"], row["lat"]]]
-                    trail_geojson = json.dumps(
-                        _route_gradient_feature(active_trail, [c[:3] + [255] for c in segment_colors])
-                        if segment_colors else _route_linestring_feature(active_trail, line_color=walker_color)
-                    ) if len(active_trail) >= 2 else json.dumps({"type": "FeatureCollection", "features": []})
-                    walker_json = json.dumps([{"lon": row["lon"], "lat": row["lat"]}])
-
-                    rem_m = rem_km * 1000.0
-                    rem_min = _remaining_minutes(rem_m, rem_km, travel_speed_kmh)
-                    banner_text, dist_text = _hud_text(
-                        dest_label, rem_m, arrive_threshold_m, mode=mode_hud["mode"], labels=hud_labels
-                    )
-                    stretch_js = ""
-                    if walk.banner_pass:
-                        passed = _stops_passed(walk.banner_pass, index)
-                        if passed != walk.passed:
-                            walk.passed = passed
-                            first, last = _banner_window(banner_stop_items, len(banner_items) - 1, passed)
-                            stretch_js = f"if (window.__chainWindow) window.__chainWindow({first}, {last});"
-                            hud.themed_now.update(window=(first, last))
-                    js = f"""
-                    {stretch_js}
-                    if (window.deckgl) {{
-                        const currentLayers = window.deckgl.props.layers || [];
-                        const afterRemoval = currentLayers.filter(l => !['walker-trail', 'walker-dot', 'walker-halo'].includes(l.id));
-                        // Pins/dots redrawn above the route line, and name
-                        // pills above THOSE -- otherwise whichever line/dot
-                        // layer happens to be re-appended after them each
-                        // frame would paint straight over them.
-                        const labelLayers = afterRemoval.filter(l => l.id.includes('label'));
-                        const pinLayers = afterRemoval.filter(l => !l.id.includes('label') && (l.id.includes('pin') || l.id.includes('dots')));
-                        const staticLayers = afterRemoval.filter(l => !l.id.includes('label') && !l.id.includes('pin') && !l.id.includes('dots'));
-                        const newTrail = new deck.GeoJsonLayer({{
-                            id: 'walker-trail', data: {trail_geojson},
-                            stroked: true, filled: false, getLineColor: d => d.properties.line_color,
-                            lineWidthScale: 1, lineWidthMinPixels: {line_thickness}
-                        }});
-                        const newHalo = new deck.ScatterplotLayer({{
-                            id: 'walker-halo', data: {walker_json},
-                            getPosition: d => [d.lon, d.lat], getFillColor: {c_glow},
-                            getRadius: 6, radiusMinPixels: 26
-                        }});
-                        const newDot = new deck.ScatterplotLayer({{
-                            id: 'walker-dot', data: {walker_json},
-                            getPosition: d => [d.lon, d.lat], getFillColor: [255, 255, 255, 255],
-                            getLineColor: {c_trail}, stroked: true, lineWidthMinPixels: 4,
-                            getRadius: 2, radiusMinPixels: 12
-                        }});
-                        // Camera is locked for the whole leg (see the intro's
-                        // zoom-in above) -- no viewState here, so deck.gl just
-                        // keeps whatever view the intro left it at instead of
-                        // re-centering on the walker every frame.
-                        window.deckgl.setProps({{
-                            layers: [...staticLayers, newTrail, newHalo, newDot, ...pinLayers, ...labelLayers]
-                        }});
-                        document.getElementById('hud-banner-text').textContent = {json.dumps(banner_text)};
-                        document.getElementById('hud-time').textContent = {json.dumps(hud_minutes.format(n=rem_min))};
-                        document.getElementById('hud-dist').textContent = {json.dumps(dist_text)};
-                        {hud.needle_js(index)}
-                    }}
-                    """
-                    await page.evaluate(js)
-                    await hud.set_card(rem_m, rem_min)
-                    await _wait_for_paint(page)
-                    png_bytes = await page.screenshot(**_FRAME_SHOT)
-                    try:
-                        await _write_frame(png_bytes)
-                    except Exception as e:
-                        logger.error(f"[ERROR] FFmpeg crashed: {e}")
-                        walk.crashed = True
-                        return None
-                    return png_bytes
+                walker = Walker(
+                    clip, walk, hud, voice, followers, frame_state, _cut_to_new_clip, _ring, df_raw, remaining_km,
+                    leg_dist_km, total_leg_km, travel_speed_kmh, arrive_threshold_m, line_thickness, walker_color,
+                    segment_colors, mode_hud, hud_labels, dest_label, (dest_lat, dest_lon), follow_pitch, themed,
+                    bottom_reserve_px, landmarks, banner_items, banner_stop_items, _stopby_frames_ok, stopby_chain,
+                    wait_spots, prior_trail)
 
                 # The opening is over: the walker starts moving on the next
                 # frame. Line the narration up with that moment (see
@@ -1173,177 +996,7 @@ async def _record_leg(
                     max(0.0, lead_in - cue),
                 )
 
-                index = 0
-                while index < frame_total and not walk.crashed:
-                    png_bytes = await _draw_walker_frame(index)
-                    if png_bytes is None:
-                        break
-                    walk.last_png = png_bytes
-                    # Throttled (every 5 frames, not every single one) so
-                    # the CLI's live status line actually moves DURING a
-                    # leg's render instead of sitting frozen on whatever
-                    # static "rendering leg N" text route2vdo.py's own
-                    # per-leg tracker call left it on for the whole
-                    # multi-minute walk.
-                    if index % 5 == 0 or index == frame_total - 1:
-                        pct = int(100 * (index + 1) / frame_total) if frame_total else 100
-                        tracker.show(f"{dest_label}: walking frame {index + 1}/{frame_total} ({pct}%)")
-                    row = smooth_df.iloc[index]
-
-                    if index == 0:
-                        await followers.play("", "start", (locked_lon, locked_lat, locked_zoom))
-
-                    stopby_lm = stopby_triggers.get(index)
-                    if stopby_lm is not None:
-                        # Arrived early: the walker stands here, with the small
-                        # photo card up, until this piece's narration is done;
-                        # then the card grows to fullscreen.
-                        # (the small photo card is up while it waits)
-                        wait_s = float(stopby_lm.get("wait_seconds") or 0.0)
-                        cuts_before = frame_state["cuts"]
-                        await _play_stopby_photo_pause(
-                            page, _write_frame, _cut_to_new_clip, fps, html_dir, port,
-                            stopby_lm, locked_lon, locked_lat, locked_zoom, output_size, index,
-                            pitch=follow_pitch,
-                            **_quiet_card(stopby_lm),
-                            small_hold_seconds=voice.card_hold(
-                                wait_s if wait_s > 0 else None, stopby_lm.get("narration_audio_seconds"),
-                            ),
-                        )
-                        if followers.any_after(stopby_lm.get("waypoint_id")):
-                            if frame_state["cuts"] > cuts_before:
-                                await voice.open_piece()
-                            await followers.play(
-                                stopby_lm.get("waypoint_id"), index, (locked_lon, locked_lat, locked_zoom))
-
-                        # Glide to the NEXT segment's framing for the new clip.
-                        # (the piece's opening - photo beat and hop - is measured
-                        # below, once the hop is done, as this piece's voice delay)
-                        future_indices = [k for k in stopby_triggers if k > index]
-                        if future_indices:
-                            next_index = min(future_indices)
-                            next_lm = stopby_triggers[next_index]
-                            n_lat, n_lon = next_lm.get("lat"), next_lm.get("lon")
-                        else:
-                            n_lat, n_lon = dest_lat, dest_lon
-                            
-                        if n_lat is not None and n_lon is not None:
-                            sq_dist_curr = (df_raw["lat"] - row["lat"]) ** 2 + (df_raw["lon"] - row["lon"]) ** 2
-                            curr_df_idx = int(sq_dist_curr.idxmin())
-                            sq_dist_next = (df_raw["lat"] - n_lat) ** 2 + (df_raw["lon"] - n_lon) ** 2
-                            next_df_idx = int(sq_dist_next.idxmin())
-                            
-                            next_fit_lons, next_fit_lats = _framed_points(df_raw, curr_df_idx, next_df_idx + 2, landmarks)
-                            # Only move when the next stretch doesn't already fit the current frame.
-                            if next_fit_lons and any(
-                                _off_screen(
-                                    lo, la, (locked_lon, locked_lat, locked_zoom), follow_pitch, output_size,
-                                    _leg_bands(themed, output_size, bottom_reserve_px))
-                                for lo, la in zip(next_fit_lons, next_fit_lats)
-                            ):
-                                new_lon, new_lat, new_zoom = _fit_view_for_path(
-                                    next_fit_lons, next_fit_lats, output_size,
-                                    padding_frac=tuning.LEG_FRAME_PADDING, pitch=follow_pitch,
-                                    bottom_margin_px=_leg_bands(themed, output_size, bottom_reserve_px)[1],
-                                    top_margin_px=_leg_bands(themed, output_size, bottom_reserve_px)[0],
-                                )
-                                # Lock max zoom to prevent zooming in too much on short segments
-                                new_zoom = min(new_zoom, tuning.LEG_FRAME_MAX_ZOOM)
-                                new_lon, new_lat, new_zoom = _view_keeping_pin(
-                                    (new_lon, new_lat, new_zoom), next_fit_lons, next_fit_lats, (dest_lon, dest_lat),
-                                    output_size, pitch=follow_pitch, padding_frac=tuning.LEG_FRAME_PADDING,
-                                    bottom_margin_px=_leg_bands(themed, output_size, bottom_reserve_px)[1],
-                                    top_margin_px=_leg_bands(themed, output_size, bottom_reserve_px)[0],
-                                )
-                                
-                                hop_frames = max(1, int(tuning.STOPBY_PIECE_HOP_SECONDS * fps))
-                                views = _piece_glide(
-                                    (locked_lon, locked_lat, locked_zoom), (new_lon, new_lat, new_zoom), hop_frames,
-                                )
-                                for pan_lon, pan_lat, pan_zoom in views:
-                                    js_hop = f"""
-                                    if (window.deckgl) {{
-                                        window.deckgl.setProps({{
-                                            viewState: {{
-                                                longitude: {pan_lon}, latitude: {pan_lat},
-                                                zoom: {pan_zoom}, pitch: {follow_pitch}, bearing: 0.0,
-                                                transitionDuration: 0
-                                            }}
-                                        }});
-                                    }}"""
-                                    await page.evaluate(js_hop)
-                                    await _wait_for_paint(page)
-                                    png_bytes = await page.screenshot(**_FRAME_SHOT)
-                                    await _write_frame(png_bytes)
-                                
-                                locked_lon, locked_lat, locked_zoom = views[-1]
-
-                        if frame_state["cuts"] > cuts_before:
-                            await voice.open_piece()
-
-                    while timed_views and timed_views[0]["piece"] < voice.piece:
-                        timed_views.pop(0)  # its piece is over before the voice got there
-                    if (
-                        timed_views and voice.start is not None and timed_views[0]["piece"] == voice.piece
-                        and (frame_state["count"] - voice.start) / fps >= timed_views[0]["show_seconds"]
-                    ):
-                        view_lm = timed_views.pop(0)
-                        index = await _play_stopby_photo_pause(
-                            page, _write_frame, _cut_to_new_clip, fps, html_dir, port,
-                            view_lm, locked_lon, locked_lat, locked_zoom, output_size, index,
-                            pitch=follow_pitch, pip_only=True,
-                            advance_frame=_draw_walker_frame, frame_index=index + 1,
-                            frame_total=next((k for k in all_trigger_indices if k > index), frame_total),
-                            avoid_lonlat=route_lonlat,
-                            hold_seconds=view_lm["hide_seconds"] - view_lm["show_seconds"],
-                        )
-                        continue
-
-                    wait_lm, wait_hold = wait_triggers.pop(index, (None, 0.0))
-                    if wait_lm is not None:
-                        # No advance_frame: the walker stands still while the voice talks about the view.
-                        await _play_stopby_photo_pause(
-                            page, _write_frame, _cut_to_new_clip, fps, html_dir, port,
-                            wait_lm, locked_lon, locked_lat, locked_zoom, output_size, index,
-                            pitch=follow_pitch, pip_only=True, avoid_lonlat=route_lonlat,
-                            hold_seconds=wait_hold,
-                        )
-                        continue
-
-                    pip_lm = pip_triggers.get(index)
-                    if pip_lm is not None:
-                        # Unconnected landmark: no camera hop, and no leg cut unless it is a stop-by with a
-                        # narration piece of its own (a street photo is "passing" and never cuts) --
-                        # the walker keeps moving under the pip card itself
-                        # (see `_play_stopby_photo_pause`'s pip_only branch),
-                        # so it hands back whichever frame index it actually
-                        # got to instead of the one it started on. Capped at
-                        # the NEXT trigger's own index (see
-                        # `all_trigger_indices`) so a nearby stop-by right
-                        # after this pip never gets walked straight past.
-                        next_trigger = next(
-                            (k for k in all_trigger_indices if k > index), frame_total
-                        )
-                        cuts_before = frame_state["cuts"]
-                        index = await _play_stopby_photo_pause(
-                            page, _write_frame, _cut_to_new_clip, fps, html_dir, port,
-                            pip_lm, locked_lon, locked_lat, locked_zoom, output_size, index,
-                            pitch=follow_pitch, pip_only=True,
-                            advance_frame=_draw_walker_frame, frame_index=index + 1, frame_total=next_trigger,
-                            avoid_lonlat=route_lonlat,
-                        )
-                        # It cut: this new piece needs its own voice delay, or the one beside it stays whatever
-                        # an earlier render left there (a stale sidecar made that piece's narration start late).
-                        if frame_state["cuts"] > cuts_before:
-                            await voice.open_piece()
-                        continue
-
-                    index += 1
-
-                # A voice-timed photo shows only while the walk is going: say which ones the walk ended before.
-                for lm in timed_views:
-                    logger.warning("{view} photo '%s' is due %.1f s into the voice, after the walker arrives; not "
-                                   "shown. Move its {view} earlier.", lm.get("label") or "", lm["show_seconds"])
+                await walker.run()
 
                 # Freeze-frame on arrival: holds the final (arrived) frame
                 # -- destination banner + marker already on screen -- for a
@@ -1359,7 +1012,7 @@ async def _record_leg(
                 # frame instead of looking like an oversized blurry circle.
                 if not walk.crashed and walk.last_png is not None:
                     await play_arrival(clip, Arrival(
-                        camera=(locked_lon, locked_lat, locked_zoom, follow_pitch), topdown_zoom=topdown_zoom,
+                        camera=(*walk.camera, follow_pitch), topdown_zoom=topdown_zoom,
                         last_png_bytes=walk.last_png, dest=(dest_lat, dest_lon), popup_image=dest_popup_image,
                         popup_freeze_seconds=dest_popup_freeze_seconds,
                         popup_narration_seconds=dest_popup_narration_seconds, image_display=dest_image_display,

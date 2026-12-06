@@ -281,3 +281,17 @@ def _clear_card_spot(
         if hidden(*top_spot) == 0:
             return top_spot
     return min(placed, key=lambda p: (hidden(*p[1]), covered(*p[1]), p[0]))[1]
+
+
+def _joined_zoom(fit: float, prev: float) -> float:
+    """The zoom of a leg that carries on from the one before: `prev` (a pure slide) while the leg fits at it and is
+    not too small (within tuning.LEG_KEEP_ZOOM_SLACK of `fit`), else the leg's own `fit`."""
+    return prev if fit - tuning.LEG_KEEP_ZOOM_SLACK <= prev <= fit else fit
+
+
+def _piece_glide(start, fit, frames: int) -> list:
+    """The camera's (lon, lat, zoom) per frame from `start` into the next stop-by piece's `fit` framing: a straight
+    eased glide, zooming only as far as _joined_zoom needs."""
+    end = (fit[0], fit[1], _joined_zoom(fit[2], start[2]))
+    steps = (_ease_in_out_cubic((i + 1) / frames) for i in range(frames))
+    return [tuple(a + (b - a) * t for a, b in zip(start, end)) for t in steps]
