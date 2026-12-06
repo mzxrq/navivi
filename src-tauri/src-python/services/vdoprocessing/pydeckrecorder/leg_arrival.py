@@ -80,6 +80,9 @@ async def _pull_out(
 
 
 async def play_arrival(clip: LegClip, arrival: Arrival) -> None:
+    """Holds the arrived frame (banner and marker on screen) so a viewer has time to register where this is,
+    instead of cutting away the instant the walker reaches the destination. The walker's halo and dot sit on top of
+    the destination pin and are bigger than it, so they are cleared first to let the pin read."""
     page, fps, output_size = clip.page, clip.fps, clip.output_size
     smooth_df, end_card, _write_frame = clip.smooth_df, clip.end_card, clip.write_frame
     locked_lon, locked_lat, locked_zoom, follow_pitch = arrival.camera

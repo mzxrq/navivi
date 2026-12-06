@@ -65,3 +65,28 @@ def _off_screen(lon, lat, camera, pitch, output_size, bands) -> bool:
     w, h = output_size
     top, bottom = bands
     return not (0.08 * w <= x <= 0.92 * w and top <= y <= h - bottom)
+
+
+def _glide_seconds(from_zoom: float, to_zoom: float) -> float:
+    """How long a leg that carries on from the one before takes to move into its own framing."""
+    wanted = abs(to_zoom - from_zoom) * tuning.LEG_GLIDE_SECONDS_PER_ZOOM
+    return min(tuning.LEG_GLIDE_MAX_SECONDS, max(tuning.LEG_CONTINUE_GLIDE_SECONDS, wanted))
+
+
+def _intro_frames(prior_trail, opening_view: Optional[Dict], locked_zoom, transition_seconds: float, fps: int) -> int:
+    """The opening's pull-in, in frames. It opens on a true top-down shot (pitch 0, north-up, zoomed out, centred on
+    the walker's start marker) and eases into the locked whole-leg framing before the walker starts moving; the
+    camera then STAYS there for the whole walk. A leg that carries on from the one before glides instead."""
+    seconds = (
+        _glide_seconds(float(opening_view["zoom"]), locked_zoom)
+        if prior_trail and opening_view else transition_seconds
+    )
+    return max(0, int(seconds * fps))
+
+
+def _topdown_zoom(locked_zoom, follow_zoom: float, delta: float) -> float:
+    """The establishing shot's zoom, floored well above a country/region scale: locked_zoom is a per-leg
+    fit-to-path zoom (often much lower than the old fixed follow_zoom=19 the delta was tuned against), so
+    subtracting the full delta unclamped could push a short leg's shot out to a whole-Japan view."""
+    zoom = locked_zoom if locked_zoom is not None else follow_zoom
+    return max(zoom - delta, zoom - 1.5, 13.5)

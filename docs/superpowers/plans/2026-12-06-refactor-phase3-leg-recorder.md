@@ -69,9 +69,9 @@ elevation, HUD card cache) and **the route** (smooth_df, distances, landmarks, f
   The follow-up cards are `Followers` (`leg_followers.py`); the trace has an eighth scenario for them,
   `cards_after_a_stopby`, recorded from the code before the move.
   The walk itself is `Walker` (`leg_walk.py`: frame drawing, loop, stop-by hop); the camera lives on `WalkState`.
-  `_record_leg` is 196 lines, `pedestrian.py` about 1,030.
-  Next: get `_record_leg` under 150, then `play_opening`, `play_arrival`, `render_residential_leg_pydeck` and
-  `_grow_to_fullscreen`.
+  `_record_leg` is 145 lines (opening arithmetic in `leg_view.py`, the voice lead-in in `VoiceClock.begin_walk`),
+  `pedestrian.py` about 970.
+  Next: `play_opening`, `play_arrival`, `render_residential_leg_pydeck` and `_grow_to_fullscreen`.
 - [ ] **3.2 Pure planning with tests:** photo-card timing and placement, the pace and voice-hold schedule, the
       pop-up schedule. No browser.
 - [ ] **3.3 `LegState`:** the four groups above as dataclasses; helpers take them instead of closing over locals.

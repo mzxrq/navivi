@@ -23,7 +23,6 @@ import pandas as pd
 import pydeck as pdk
 
 from services import tuning, video_text
-from services.vdoprocessing.cliptiming import write_audio_offset
 from services.vdoprocessing.route_inputs import is_stopby_label
 
 from .common import MAPBOX_API_KEY, logger
@@ -31,7 +30,7 @@ from .geomath import cumulative_distance_km, haversine_km
 from .httpserver import start_local_server
 from .leg_arrival import Arrival, play_arrival
 from .leg_followers import Followers
-from .leg_view import _leg_bands
+from .leg_view import _intro_frames, _leg_bands, _topdown_zoom
 from .leg_walk_hud import LegHud
 from .leg_walk import Walker
 from .leg_walk_state import WalkState
@@ -179,12 +178,6 @@ def _paced_plan(leg_dist_km, plan, spans, start_cue_seconds=None, slow=0.5, fast
             walked += pending
         start_idx = end_idx
     return out, stops, held
-
-
-def _glide_seconds(from_zoom: float, to_zoom: float) -> float:
-    """How long a leg that carries on from the one before takes to move into its own framing."""
-    wanted = abs(to_zoom - from_zoom) * tuning.LEG_GLIDE_SECONDS_PER_ZOOM
-    return min(tuning.LEG_GLIDE_MAX_SECONDS, max(tuning.LEG_CONTINUE_GLIDE_SECONDS, wanted))
 
 
 def _at_points_plan(df_raw, leg_dist_km, plan, at_cues, start_cue_seconds=None, stands=()):
@@ -926,32 +919,8 @@ async def _record_leg(
                 c_trail = json.dumps(walker_color)
                 c_glow = json.dumps(walker_color + [90])
 
-                # Intro: opens on a true top-down shot (pitch 0, north-up,
-                # zoomed out `topdown_zoom_delta` levels below the locked
-                # whole-leg framing, centered exactly on the walker's start
-                # marker -- a big establishing map) and eases zoom/position
-                # in a bit into that locked framing (see `locked_lon`/
-                # `locked_lat`/`locked_zoom`, computed once in
-                # render_residential_leg_pydeck to fit the whole leg) before
-                # the walker starts moving. Unlike the old chase-cam, the
-                # camera then STAYS at this locked view for the entire main
-                # loop below -- it never re-centers on the walker.
-                intro_seconds = (
-                    _glide_seconds(float(opening_view["zoom"]), locked_zoom)
-                    if prior_trail and opening_view else topdown_transition_seconds
-                )
-                intro_frames = max(0, int(intro_seconds * fps))
-                # Floored well above a country/region-scale zoom -- locked_zoom
-                # is now a per-leg fit-to-path zoom (often much lower than the
-                # old fixed follow_zoom=19 baseline this delta was originally
-                # tuned against), so subtracting the full delta unclamped could
-                # push a short leg's establishing shot out to a whole-Japan
-                # view instead of a "zoomed out a bit" local one.
-                topdown_zoom = max(
-                    (locked_zoom if locked_zoom is not None else follow_zoom) - topdown_zoom_delta,
-                    (locked_zoom if locked_zoom is not None else follow_zoom) - 1.5,
-                    13.5,
-                )
+                intro_frames = _intro_frames(prior_trail, opening_view, locked_zoom, topdown_transition_seconds, fps)
+                topdown_zoom = _topdown_zoom(locked_zoom, follow_zoom, topdown_zoom_delta)
                 if intro_frames > 0:
                     await play_opening(clip, Opening(
                         camera=(locked_lon, locked_lat, locked_zoom, follow_pitch), topdown_zoom=topdown_zoom,
@@ -980,36 +949,9 @@ async def _record_leg(
                     bottom_reserve_px, landmarks, banner_items, banner_stop_items, _stopby_frames_ok, stopby_chain,
                     wait_spots, prior_trail)
 
-                # The opening is over: the walker starts moving on the next
-                # frame. Line the narration up with that moment (see
-                # start_cue_seconds) and record the delay beside the clip.
-                lead_in = frame_state["count"] / fps
-                cue = float(start_cue_seconds) if start_cue_seconds is not None else 0.0
-                if lead_in < cue and frame_state["last"] is not None:
-                    for _ in range(int(round((cue - lead_in) * fps))):
-                        await _write_frame(frame_state["last"])
-                write_audio_offset(output_path, max(0.0, lead_in - cue))
-                voice.begin(max(0.0, lead_in - cue))
-                logger.info(
-                    "Leg opening %.2fs, {start} cue %s -> narration delayed %.2fs.",
-                    lead_in, f"{cue:.2f}s" if start_cue_seconds is not None else "none",
-                    max(0.0, lead_in - cue),
-                )
-
+                await voice.begin_walk(output_path, start_cue_seconds)
                 await walker.run()
 
-                # Freeze-frame on arrival: holds the final (arrived) frame
-                # -- destination banner + marker already on screen -- for a
-                # few extra seconds instead of cutting away the instant the
-                # walker reaches the destination, so a viewer actually has
-                # time to register where this is.
-                #
-                # The walker's own halo+dot (drawn on TOP of every static
-                # layer each frame) lands exactly on the destination pin at
-                # this final frame and is bigger than it, so it completely
-                # hides the teardrop underneath -- clearing those two
-                # layers first lets the actual pin read clearly in the held
-                # frame instead of looking like an oversized blurry circle.
                 if not walk.crashed and walk.last_png is not None:
                     await play_arrival(clip, Arrival(
                         camera=(*walk.camera, follow_pitch), topdown_zoom=topdown_zoom,

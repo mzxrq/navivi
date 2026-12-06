@@ -53,3 +53,19 @@ class VoiceClock:
         write_audio_offset(self.proc_ref["real_path"], max(0.0, lead - cue))
         self.begin(max(0.0, lead - cue))
         logger.info("Piece opening %.2fs, {start} cue %.2fs -> narration delayed %.2fs.", lead, cue, max(0.0, lead - cue))
+
+    async def begin_walk(self, output_path: str, start_cue_seconds: Optional[float]) -> None:
+        """The leg's opening is over and the walker moves on the next frame: line the narration up with that
+        moment (see start_cue_seconds) and record the delay beside the clip."""
+        lead_in = self.frame_state["count"] / self.fps
+        cue = float(start_cue_seconds) if start_cue_seconds is not None else 0.0
+        if lead_in < cue and self.frame_state["last"] is not None:
+            for _ in range(int(round((cue - lead_in) * self.fps))):
+                await self.write_frame(self.frame_state["last"])
+        write_audio_offset(output_path, max(0.0, lead_in - cue))
+        self.begin(max(0.0, lead_in - cue))
+        logger.info(
+            "Leg opening %.2fs, {start} cue %s -> narration delayed %.2fs.",
+            lead_in, f"{cue:.2f}s" if start_cue_seconds is not None else "none",
+            max(0.0, lead_in - cue),
+        )
