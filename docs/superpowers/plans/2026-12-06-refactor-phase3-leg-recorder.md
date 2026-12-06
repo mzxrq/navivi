@@ -72,7 +72,11 @@ elevation, HUD card cache) and **the route** (smooth_df, distances, landmarks, f
   `_record_leg` is 145 lines (opening arithmetic in `leg_view.py`, the voice lead-in in `VoiceClock.begin_walk`),
   `pedestrian.py` about 970.
   `play_opening` (the carried card's beats) and `play_arrival` (arrived frame, destination photo) are split.
-  Next: `render_residential_leg_pydeck` and `_grow_to_fullscreen`.
+  `render_residential_leg_pydeck` and `_grow_to_fullscreen` are split too: **the goal is met**, no function in the
+  package is over 150 lines outside its docstring.
+  Still open from the list below: 3.5 (one browser session class) and 3.6 (real render comparison). 3.2 is only partly
+  done (the pace and voice-hold schedules have no new tests of their own); 3.3 was done as objects that own their
+  state (`LegClip`, `LegHud`, `Walker`, `Followers`) rather than the four planned dataclasses.
 - [ ] **3.2 Pure planning with tests:** photo-card timing and placement, the pace and voice-hold schedule, the
       pop-up schedule. No browser.
 - [ ] **3.3 `LegState`:** the four groups above as dataclasses; helpers take them instead of closing over locals.

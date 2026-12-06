@@ -174,11 +174,22 @@ async def _shrink_to_card(
     return True
 
 
-async def _grow_to_fullscreen(
-    clip, freeze_sec, img_url, full_box, card_box, anchor_x, anchor_y, leader_end_x, leader_end_y, image_path,
-    cut_after, quick, small_hold_s, pip_end, fade_in_s, grow_s,
-):
-    """The arrival photo: a card with its leader pops in, grows to full screen and holds (and fades, unless cut)."""
+async def _card_alpha(clip, alpha) -> None:
+    """The small card and its leader at this opacity."""
+    await clip.page.evaluate(
+        """(alpha) => {
+            const img = document.getElementById('leg-dest-preview');
+            if (img) img.style.opacity = alpha;
+            const line = document.getElementById('leg-dest-leader-line');
+            if (line) line.setAttribute('opacity', alpha);
+        }""",
+        alpha,
+    )
+
+
+async def _pop_in_card(
+    clip, img_url, card_box, anchor_x, anchor_y, leader_end_x, leader_end_y, fade_in_s,
+) -> None:
     # Pop in AT the small card size with the leader line already
     # drawn (mirrors _play_stopby_photo_pause's own card-then-
     # fullscreen treatment) -- then grows to fullscreen below,
@@ -226,42 +237,43 @@ async def _grow_to_fullscreen(
     fade_in_frames = max(1, int(fade_in_s * clip.fps))
     for i in range(fade_in_frames):
         alpha = (i + 1) / fade_in_frames
-        await clip.page.evaluate(
-            """(alpha) => {
-                const img = document.getElementById('leg-dest-preview');
-                if (img) img.style.opacity = alpha;
-                const line = document.getElementById('leg-dest-leader-line');
-                if (line) line.setAttribute('opacity', alpha);
-            }""",
-            alpha,
-        )
+        await _card_alpha(clip, alpha)
         await clip.write_frame(await clip.page.screenshot(**_FRAME_SHOT))
+
+
+async def _end_as_pip(
+    clip, hold_small_png, small_hold_s, image_path, card_box, anchor_x, anchor_y, leader_end_x, leader_end_y,
+) -> bool:
+    # image_display "pip": the photo stays a small card - it never
+    # grows. It holds (at least a beat, longer if the walker is
+    # waiting for the voice), then fades: the clip ends on the plain
+    # map, the frame the next leg opens on (`opening_view`).
+    for _ in range(max(1, int(max(0.5, small_hold_s) * clip.fps))):
+        await clip.write_frame(hold_small_png)
+    if clip.hold_end_card:
+        clip.end_card.update(image=image_path, box=list(card_box), anchor=[anchor_x, anchor_y],
+                        marker=[leader_end_x, leader_end_y])
+        return True
+    fade_frames = max(1, int(tuning.LEG_PHOTO_FADE_SECONDS * clip.fps))
+    for i in range(fade_frames):
+        await _card_alpha(clip, 1.0 - (i + 1) / fade_frames)
+        await clip.write_frame(await clip.page.screenshot(**_FRAME_SHOT))
+    return True
+
+
+async def _grow_to_fullscreen(
+    clip, freeze_sec, img_url, full_box, card_box, anchor_x, anchor_y, leader_end_x, leader_end_y, image_path,
+    cut_after, quick, small_hold_s, pip_end, fade_in_s, grow_s,
+):
+    """The arrival photo: a card with its leader pops in, grows to full screen and holds (and fades, unless cut)."""
+    await _pop_in_card(
+        clip, img_url, card_box, anchor_x, anchor_y, leader_end_x, leader_end_y, fade_in_s)
 
     hold_small_png = await clip.page.screenshot(**_FRAME_SHOT)
     if pip_end:
-        # image_display "pip": the photo stays a small card - it never
-        # grows. It holds (at least a beat, longer if the walker is
-        # waiting for the voice), then fades: the clip ends on the plain
-        # map, the frame the next leg opens on (`opening_view`).
-        for _ in range(max(1, int(max(0.5, small_hold_s) * clip.fps))):
-            await clip.write_frame(hold_small_png)
-        if clip.hold_end_card:
-            clip.end_card.update(image=image_path, box=list(card_box), anchor=[anchor_x, anchor_y],
-                            marker=[leader_end_x, leader_end_y])
-            return True
-        fade_frames = max(1, int(tuning.LEG_PHOTO_FADE_SECONDS * clip.fps))
-        for i in range(fade_frames):
-            await clip.page.evaluate(
-                """(alpha) => {
-                    const img = document.getElementById('leg-dest-preview');
-                    if (img) img.style.opacity = alpha;
-                    const line = document.getElementById('leg-dest-leader-line');
-                    if (line) line.setAttribute('opacity', alpha);
-                }""",
-                1.0 - (i + 1) / fade_frames,
-            )
-            await clip.write_frame(await clip.page.screenshot(**_FRAME_SHOT))
-        return True
+        return await _end_as_pip(
+            clip, hold_small_png, small_hold_s, image_path, card_box, anchor_x, anchor_y, leader_end_x,
+            leader_end_y)
     for _ in range(int(small_hold_s * clip.fps) if quick else max(1, int(small_hold_s * clip.fps))):
         await clip.write_frame(hold_small_png)
 

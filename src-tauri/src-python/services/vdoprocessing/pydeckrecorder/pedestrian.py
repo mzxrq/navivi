@@ -522,6 +522,34 @@ def _walk_timing(
     return smooth_df, total_frames, wait_spots
 
 
+def _leg_route(leg_latlon, leg_elevations) -> tuple:
+    """The leg's raw points (consecutive repeats dropped, with heights if usable) and the distance to each."""
+    heights = usable_heights(leg_elevations, len(leg_latlon))  # [NOTE] [Heatmap] same points as leg_latlon, before de-duplication
+    df_raw = pd.DataFrame([{"lat": lat, "lon": lon} for lat, lon in leg_latlon])
+    if heights is not None:
+        df_raw["ele"] = heights
+    df_raw = df_raw.drop_duplicates(subset=["lat", "lon"]).reset_index(drop=True)
+    if len(df_raw) < 2:
+        raise ValueError("leg_latlon collapsed to <2 distinct points after de-duplication")
+
+    leg_dist_km = cumulative_distance_km(df_raw["lon"].tolist(), df_raw["lat"].tolist())
+    return df_raw, leg_dist_km
+
+
+def _remaining_km(smooth_df) -> pd.Series:
+    """Per walking frame, how far is left along the smoothed path."""
+    step_km = [0.0] + [
+        haversine_km(
+            smooth_df.iloc[i]["lon"], smooth_df.iloc[i]["lat"],
+            smooth_df.iloc[i + 1]["lon"], smooth_df.iloc[i + 1]["lat"],
+        )
+        for i in range(len(smooth_df) - 1)
+    ]
+    cum_km = pd.Series(step_km).cumsum()
+    remaining_km = cum_km.iloc[-1] - cum_km
+    return remaining_km
+
+
 def render_residential_leg_pydeck(
     leg_latlon: List[Tuple[float, float]],
     dest_label: str,
@@ -739,15 +767,7 @@ def render_residential_leg_pydeck(
     if travel_speed_kmh is None:
         travel_speed_kmh = mode_hud["default_speed_kmh"]
 
-    heights = usable_heights(leg_elevations, len(leg_latlon))  # [NOTE] [Heatmap] same points as leg_latlon, before de-duplication
-    df_raw = pd.DataFrame([{"lat": lat, "lon": lon} for lat, lon in leg_latlon])
-    if heights is not None:
-        df_raw["ele"] = heights
-    df_raw = df_raw.drop_duplicates(subset=["lat", "lon"]).reset_index(drop=True)
-    if len(df_raw) < 2:
-        raise ValueError("leg_latlon collapsed to <2 distinct points after de-duplication")
-
-    leg_dist_km = cumulative_distance_km(df_raw["lon"].tolist(), df_raw["lat"].tolist())
+    df_raw, leg_dist_km = _leg_route(leg_latlon, leg_elevations)
     total_leg_km = leg_dist_km[-1]
 
     smooth_df, total_frames, wait_spots = _walk_timing(
@@ -755,15 +775,7 @@ def render_residential_leg_pydeck(
         target_duration_seconds, piece_start_cues, pace_cues, arrival_slow_seconds, total_leg_km,
     )
 
-    step_km = [0.0] + [
-        haversine_km(
-            smooth_df.iloc[i]["lon"], smooth_df.iloc[i]["lat"],
-            smooth_df.iloc[i + 1]["lon"], smooth_df.iloc[i + 1]["lat"],
-        )
-        for i in range(len(smooth_df) - 1)
-    ]
-    cum_km = pd.Series(step_km).cumsum()
-    remaining_km = cum_km.iloc[-1] - cum_km
+    remaining_km = _remaining_km(smooth_df)
 
     label_avoid, label_mpp, locked_lat, locked_lon, locked_zoom, route_preview_path, segment_colors = _leg_framing(
         themed, output_size, bottom_reserve_px, df_raw, landmarks, prior_trail, follow_pitch, opening_view,
