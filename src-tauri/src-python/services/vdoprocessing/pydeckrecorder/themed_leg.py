@@ -24,9 +24,11 @@ _COMPASS_STEP_DEG = 5
 _GAP_PX = 12  # artboard px kept between the rail and the remaining card
 _MIN_RAIL_SCALE = 0.4
 _PIN_ABOVE_PX, _NAME_BELOW_PX = 60.0, 40.0  # a map pin stands this far above its point, its name pill below
-_MAX_BAND = 0.3  # of the frame height: the most the cards at one edge keep the route out of
+_MAX_BAND = 0.36  # of the frame height: the most the cards at one edge keep the route out of
 # Artboard sizes the map's name pills keep clear of (the next-stop card grows with its name: allow for a long one).
-_ROOM = {"next": (480, 104), "leg_banner": (276, 80), "compass": (84, 114), "leg_rail": (668, 64),
+# [NOTE] next: 144 = a two-line name (the card clamps it there) over the "Previous" row; 104 left a long English
+# name's card covering its own pin.
+_ROOM = {"next": (480, 144), "leg_banner": (276, 80), "compass": (84, 114), "leg_rail": (668, 64),
          "remaining": (276, 76)}  # remaining: 372 wide with a photo
 _HIDE_CLASSIC = ("#hud-banner, #hud-chain, #hud-stopcount, #hud-card, #hud-card-img, #hud-compass-wrap "
                  "{ display: none !important; }")

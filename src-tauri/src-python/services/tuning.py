@@ -206,13 +206,13 @@ MIN_TEXT_PX = 36
 SPOTLIGHT_WIDTH_PX = 380  # 420 had no spot clear of both the route and the pins once the banners were up
 SPOTLIGHT_FONT_PX = 44
 CARD_NAME_FONT_PX = 36  # the name inside a card shown at its own size (storyboard stop_card_spotlight off)
-CARD_NAME_MIN_SHRINK = 0.85  # ...shrunk this far at most to stay on one line, else it wraps
+CARD_NAME_MIN_SHRINK = 0.8  # ...shrunk this far at most to stay on one line, else it wraps
 # Under that name: the photo blurred and darkened (alpha of 255), fading in above; px on a 1080p frame.
 CARD_NAME_BLUR_PX = 10
 CARD_NAME_SHADE = 165
 CARD_NAME_FADE_PX = 18
 CARD_NAME_BOTTOM_PAD_PX = 7
-CARD_NAME_MAX_CARD_PX = 380  # a long name widens its card this far (1080p) to stay on one line
+CARD_NAME_MAX_CARD_PX = 520  # (380 made "Nagara Museum of Postal Service" wrap and cover half the photo) a long name widens its card this far (1080p) to stay on one line
 SPOTLIGHT_SECONDS = 3.0
 SPOTLIGHT_EASE_SECONDS = 0.5
 # Course overview: spotlights never overlap, and a card is not drawn at all until its turn. Every card gets one: a

@@ -279,6 +279,9 @@ class WalkOverview:
                 x_margin = int(round(w - totals.box[2])) - inset_x
                 y0 = int(round(title.box[1] if title is not None else h - totals.box[3])) - inset_y
                 x0 = w - cw - x_margin
+                # a long route line widens the title over this card: sit below it instead of hiding under it
+                if title is not None and title.box[2] + margin > x0 + inset_x:
+                    y0 = int(round(title.box[3] + margin)) - inset_y
                 self.renderer._summary_place.update(margin=x_margin, margin_y=y0)
             reserved_boxes.append((float(x0), float(y0), float(x0 + cw), float(y0 + ch)))
         # a themed walk gives the foot to the cards: no progress rail, and no notice without a stop-by

@@ -231,7 +231,7 @@ def test_a_card_away_from_its_edge_does_not_squeeze_the_leg_away(moved):
 
     top, bottom = hud.margins((1920, 1080), 186.0, 100.0)
 
-    assert top + bottom <= 1080 * 0.6
+    assert top + bottom <= 1080 * 0.66  # the next card holds a two-line name, so its band is deeper than it was
 
 
 def _panels(hud, **changes):
