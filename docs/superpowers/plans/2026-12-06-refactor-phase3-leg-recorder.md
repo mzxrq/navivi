@@ -76,7 +76,9 @@ elevation, HUD card cache) and **the route** (smooth_df, distances, landmarks, f
   package is over 150 lines outside its docstring.
   Still open from the list below: 3.5 (one browser session class) and 3.6 (real render comparison). 3.2: card
   timing, triggers, pace and the voice clock (`tests/test_leg_voice.py`) have tests. 3.5 is done
-  (`pydeckrecorder/browser.py`, used by the recorder and both captures in `mapfetcher/pydeck_overview.py`). 3.3 was done as objects that own their
+  (`pydeckrecorder/browser.py`, used by the recorder and both captures in `mapfetcher/pydeck_overview.py`). 3.6 passed
+  (2026-12-06, all 14 legs of `tomoga`, two old renders against one new): 23 clips, same frame counts, same timing,
+  piece and end-view files; picture differences are the size of old-against-old (late map tiles and labels). 3.3 was done as objects that own their
   state (`LegClip`, `LegHud`, `Walker`, `Followers`) rather than the four planned dataclasses.
 - [ ] **3.2 Pure planning with tests:** photo-card timing and placement, the pace and voice-hold schedule, the
       pop-up schedule. No browser.
