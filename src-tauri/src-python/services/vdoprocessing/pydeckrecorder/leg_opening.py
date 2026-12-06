@@ -1,6 +1,7 @@
 """A walking leg's opening: the top-down establishing shot, the departure photos, and the pull in to the walk."""
 
 from dataclasses import dataclass
+from functools import partial
 import json
 import os
 import shutil
@@ -127,6 +128,78 @@ async def _departure_photo(
         )
 
 
+async def _show_carried(page, html_dir, port, carried) -> None:
+    """Puts the leg before's photo card and its leader back on the page, where that clip left them."""
+    shutil.copy2(carried["image"], os.path.join(html_dir, "leg_photo_card_carried" + (os.path.splitext(carried["image"])[1] or ".jpg")))
+    await page.evaluate(
+        """([url, [left, top, w, h], [x1, y1], [x2, y2]]) => new Promise((resolve) => {
+            const img = document.createElement('img');
+            img.id = 'leg-carried-card';
+            img.src = url;
+            Object.assign(img.style, {
+                position: 'fixed', zIndex: '999', left: left + 'px', top: top + 'px',  // under the HUD (1000): it slides past the banner
+                width: w + 'px', height: h + 'px', objectFit: 'cover', borderRadius: '15px',
+                boxShadow: '0 15px 35px rgba(0,0,0,0.4)',
+            });
+            document.body.appendChild(img);
+            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            svg.id = 'leg-carried-leader';
+            Object.assign(svg.style, { position: 'fixed', inset: '0', width: '100vw', height: '100vh', zIndex: '998', pointerEvents: 'none' });
+            const line = document.createElementNS(svg.namespaceURI, 'line');
+            line.id = 'leg-carried-line';
+            Object.entries({ x1, y1, x2, y2, stroke: 'white', 'stroke-width': '3' }).forEach(([k, v]) => line.setAttribute(k, v));
+            svg.appendChild(line);
+            document.body.appendChild(svg);
+            if (img.decode) { img.decode().then(resolve).catch(resolve); }
+            else { img.onload = resolve; img.onerror = resolve; }
+            setTimeout(resolve, 2000);
+        })""",
+        [f"http://127.0.0.1:{port}/leg_photo_card_carried" + (os.path.splitext(carried["image"])[1] or ".jpg"),
+         carried["box"], carried["anchor"], carried["marker"]],
+    )
+    await _wait_for_paint(page)
+
+
+async def _move_carried(page, carried, from_view, output_size, lon, lat, zoom, pitch) -> None:
+    # The card keeps its place beside its pin while the map slides under it.
+    x0, y0 = _project_lonlat_to_px(*carried["lonlat"], from_view["lon"], from_view["lat"], from_view["zoom"], output_size, pitch=from_view["pitch"])
+    x1, y1 = _project_lonlat_to_px(*carried["lonlat"], lon, lat, zoom, output_size, pitch=pitch)
+    await page.evaluate(
+        """([dx, dy, [left, top], [ax, ay], [mx, my]]) => {
+            const img = document.getElementById('leg-carried-card');
+            if (img) { img.style.left = (left + dx) + 'px'; img.style.top = (top + dy) + 'px'; }
+            const line = document.getElementById('leg-carried-line');
+            if (line) {
+                line.setAttribute('x1', ax + dx); line.setAttribute('y1', ay + dy);
+                line.setAttribute('x2', mx + dx); line.setAttribute('y2', my + dy);
+            }
+        }""",
+        [x1 - x0, y1 - y0, carried["box"][:2], carried["anchor"], carried["marker"]],
+    )
+
+
+async def _fade_carried(page, fps, _write_frame) -> None:
+    # Slid into place: a short beat, then the card fades and the walk starts.
+    hold_png = await page.screenshot(**_FRAME_SHOT)
+    for _ in range(int(tuning.LEG_CARRIED_CARD_HOLD_SECONDS * fps)):
+        await _write_frame(hold_png)
+    fade_frames = max(1, int(tuning.LEG_PHOTO_FADE_SECONDS * fps))
+    for i in range(fade_frames):
+        await page.evaluate(
+            """(alpha) => {
+                for (const id of ['leg-carried-card', 'leg-carried-leader']) {
+                    const el = document.getElementById(id);
+                    if (el) el.style.opacity = alpha;
+                }
+            }""",
+            1.0 - (i + 1) / fade_frames,
+        )
+        await _write_frame(await page.screenshot(**_FRAME_SHOT))
+    await page.evaluate(
+        "() => ['leg-carried-card', 'leg-carried-leader'].forEach((id) => document.getElementById(id)?.remove())"
+    )
+
+
 async def play_opening(clip: LegClip, opening: Opening) -> None:
     page, fps, output_size, html_dir, port = clip.page, clip.fps, clip.output_size, clip.html_dir, clip.port
     smooth_df, _write_frame = clip.smooth_df, clip.write_frame
@@ -228,52 +301,8 @@ async def play_opening(clip: LegClip, opening: Opening) -> None:
     if not (carried and os.path.exists(str(carried.get("image") or ""))):
         carried = None
     if carried:
-        shutil.copy2(carried["image"], os.path.join(html_dir, "leg_photo_card_carried" + (os.path.splitext(carried["image"])[1] or ".jpg")))
-        await page.evaluate(
-            """([url, [left, top, w, h], [x1, y1], [x2, y2]]) => new Promise((resolve) => {
-                const img = document.createElement('img');
-                img.id = 'leg-carried-card';
-                img.src = url;
-                Object.assign(img.style, {
-                    position: 'fixed', zIndex: '999', left: left + 'px', top: top + 'px',  // under the HUD (1000): it slides past the banner
-                    width: w + 'px', height: h + 'px', objectFit: 'cover', borderRadius: '15px',
-                    boxShadow: '0 15px 35px rgba(0,0,0,0.4)',
-                });
-                document.body.appendChild(img);
-                const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-                svg.id = 'leg-carried-leader';
-                Object.assign(svg.style, { position: 'fixed', inset: '0', width: '100vw', height: '100vh', zIndex: '998', pointerEvents: 'none' });
-                const line = document.createElementNS(svg.namespaceURI, 'line');
-                line.id = 'leg-carried-line';
-                Object.entries({ x1, y1, x2, y2, stroke: 'white', 'stroke-width': '3' }).forEach(([k, v]) => line.setAttribute(k, v));
-                svg.appendChild(line);
-                document.body.appendChild(svg);
-                if (img.decode) { img.decode().then(resolve).catch(resolve); }
-                else { img.onload = resolve; img.onerror = resolve; }
-                setTimeout(resolve, 2000);
-            })""",
-            [f"http://127.0.0.1:{port}/leg_photo_card_carried" + (os.path.splitext(carried["image"])[1] or ".jpg"),
-             carried["box"], carried["anchor"], carried["marker"]],
-        )
-        await _wait_for_paint(page)
+        await _show_carried(page, html_dir, port, carried)
         warm_png = await page.screenshot(**_FRAME_SHOT)
-
-    async def _move_carried(lon, lat, zoom, pitch) -> None:
-        # The card keeps its place beside its pin while the map slides under it.
-        x0, y0 = _project_lonlat_to_px(*carried["lonlat"], from_view["lon"], from_view["lat"], from_view["zoom"], output_size, pitch=from_view["pitch"])
-        x1, y1 = _project_lonlat_to_px(*carried["lonlat"], lon, lat, zoom, output_size, pitch=pitch)
-        await page.evaluate(
-            """([dx, dy, [left, top], [ax, ay], [mx, my]]) => {
-                const img = document.getElementById('leg-carried-card');
-                if (img) { img.style.left = (left + dx) + 'px'; img.style.top = (top + dy) + 'px'; }
-                const line = document.getElementById('leg-carried-line');
-                if (line) {
-                    line.setAttribute('x1', ax + dx); line.setAttribute('y1', ay + dy);
-                    line.setAttribute('x2', mx + dx); line.setAttribute('y2', my + dy);
-                }
-            }""",
-            [x1 - x0, y1 - y0, carried["box"][:2], carried["anchor"], carried["marker"]],
-        )
 
     opening_marker_px = _opening_marker_px(
         (smooth_df.iloc[0]["lon"], smooth_df.iloc[0]["lat"]), opening_view, output_size,
@@ -286,25 +315,7 @@ async def play_opening(clip: LegClip, opening: Opening) -> None:
     await _pull_in(
         hud_minutes, page, _write_frame, locked_lon, locked_lat, locked_zoom, follow_pitch, intro_frames, c_glow,
         c_trail, _set_hud_card, _needle_js, rem_m0, rem_min0, banner_text0, dist_text0, walker_json0, from_view,
-        _departure_name_opacity, carried, _move_carried,
+        _departure_name_opacity, carried, partial(_move_carried, page, carried, from_view, output_size),
     )
     if carried:
-        # Slid into place: a short beat, then the card fades and the walk starts.
-        hold_png = await page.screenshot(**_FRAME_SHOT)
-        for _ in range(int(tuning.LEG_CARRIED_CARD_HOLD_SECONDS * fps)):
-            await _write_frame(hold_png)
-        fade_frames = max(1, int(tuning.LEG_PHOTO_FADE_SECONDS * fps))
-        for i in range(fade_frames):
-            await page.evaluate(
-                """(alpha) => {
-                    for (const id of ['leg-carried-card', 'leg-carried-leader']) {
-                        const el = document.getElementById(id);
-                        if (el) el.style.opacity = alpha;
-                    }
-                }""",
-                1.0 - (i + 1) / fade_frames,
-            )
-            await _write_frame(await page.screenshot(**_FRAME_SHOT))
-        await page.evaluate(
-            "() => ['leg-carried-card', 'leg-carried-leader'].forEach((id) => document.getElementById(id)?.remove())"
-        )
+        await _fade_carried(page, fps, _write_frame)

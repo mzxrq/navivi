@@ -71,7 +71,8 @@ elevation, HUD card cache) and **the route** (smooth_df, distances, landmarks, f
   The walk itself is `Walker` (`leg_walk.py`: frame drawing, loop, stop-by hop); the camera lives on `WalkState`.
   `_record_leg` is 145 lines (opening arithmetic in `leg_view.py`, the voice lead-in in `VoiceClock.begin_walk`),
   `pedestrian.py` about 970.
-  Next: `play_opening`, `play_arrival`, `render_residential_leg_pydeck` and `_grow_to_fullscreen`.
+  `play_opening` (the carried card's beats) and `play_arrival` (arrived frame, destination photo) are split.
+  Next: `render_residential_leg_pydeck` and `_grow_to_fullscreen`.
 - [ ] **3.2 Pure planning with tests:** photo-card timing and placement, the pace and voice-hold schedule, the
       pop-up schedule. No browser.
 - [ ] **3.3 `LegState`:** the four groups above as dataclasses; helpers take them instead of closing over locals.
