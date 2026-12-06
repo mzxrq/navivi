@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 from typing import Any, List
 
-from services.vdoprocessing.pydeckrecorder import frame_sink
+from services.vdoprocessing.pydeckrecorder import frame_sink, pedestrian
 
 
 def _plain(value: Any) -> Any:
@@ -128,3 +128,10 @@ def install(monkeypatch, trace: Trace) -> None:
         return _Proc(), temp
 
     monkeypatch.setattr(frame_sink.FrameSink, "_spawn_ffmpeg", spawn)
+
+    def ripple(frame, rings, count, fps):  # the fake screenshots are not pictures: log the rings, paint none
+        if rings:
+            trace.add("rings", rings)
+        return frame
+
+    monkeypatch.setattr(pedestrian, "ripple_frame", ripple)

@@ -66,7 +66,9 @@ elevation, HUD card cache) and **the route** (smooth_df, distances, landmarks, f
   `play_opening` 181, `play_arrival` 157, `render_residential_leg_pydeck` 154 plus its docstring, `_grow_to_fullscreen` 152.
   Done since (commit 84f01945): `WalkState` (`leg_walk_state.py`) holds what the walk loop and `_draw_walker_frame`
   share (`banner_pass`, `ring_at`, `passed`, `crashed`, `last_png`); no `nonlocal` left in the walk.
-  Next: the follow-up cards after an arrival, then `_grow_to_fullscreen` and `play_arrival`.
+  The follow-up cards are `Followers` (`leg_followers.py`); the trace has an eighth scenario for them,
+  `cards_after_a_stopby`, recorded from the code before the move.
+  Next: `_draw_walker_frame` and the walk loop out of `_record_leg`, then `_grow_to_fullscreen` and `play_arrival`.
 - [ ] **3.2 Pure planning with tests:** photo-card timing and placement, the pace and voice-hold schedule, the
       pop-up schedule. No browser.
 - [ ] **3.3 `LegState`:** the four groups above as dataclasses; helpers take them instead of closing over locals.

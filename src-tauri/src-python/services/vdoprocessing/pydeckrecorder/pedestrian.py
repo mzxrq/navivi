@@ -31,6 +31,8 @@ from .common import MAPBOX_API_KEY, logger
 from .geomath import cumulative_distance_km, haversine_km
 from .httpserver import start_local_server
 from .leg_arrival import Arrival, play_arrival
+from .leg_followers import Followers, _banner_window, _quiet_card
+from .leg_view import _leg_bands, _off_screen
 from .leg_walk_hud import LegHud
 from .leg_triggers import plan_triggers
 from .leg_walk_state import WalkState
@@ -44,7 +46,7 @@ from .frame_sink import FrameSink
 from .elevation import leg_segment_colors, quantize, usable_heights
 from .routedata import interpolate_route_data, patch_pydeck_html
 from .leg_camera import (
-    _LEG_TOP_MARGIN_PX, _ease_in_out_cubic, _fit_view_for_path, _framed_points, _leg_bottom_margin_px, _view_keeping_pin,
+    _ease_in_out_cubic, _fit_view_for_path, _framed_points, _view_keeping_pin,
     _project_lonlat_to_px,
 )
 from .leg_hud import (
@@ -57,12 +59,6 @@ from .pin_icons import (
 from .ripple import Ring, ripple_frame
 from .stopby_pause import _FRAME_SHOT, _play_stopby_photo_pause
 from .themed_leg import ThemedLegHud
-
-
-def _leg_bands(themed: Optional[ThemedLegHud], output_size, bottom_reserve_px: float) -> Tuple[float, float]:
-    """(top, bottom) px a leg's camera keeps clear of the route: the HUD's cards, whichever design they are."""
-    bands = _LEG_TOP_MARGIN_PX, _leg_bottom_margin_px(bottom_reserve_px)
-    return themed.margins(output_size, *bands) if themed else bands
 
 
 def _segment_plan(df_raw, leg_dist_km, landmarks, total_seconds):
@@ -200,12 +196,6 @@ def _stops_passed(banner_pass: List[int], index: int) -> int:
     return bisect.bisect_left(banner_pass, index)
 
 
-def _banner_window(stop_items: List[int], last_item: int, passed: int) -> Tuple[int, int]:
-    """(first, last) banner item shown with `passed` stop-bys left behind; `stop_items`: the stop-bys' items."""
-    first = stop_items[passed - 1] if passed else 0
-    return first, stop_items[passed] if passed < len(stop_items) else last_item
-
-
 def _glide_seconds(from_zoom: float, to_zoom: float) -> float:
     """How long a leg that carries on from the one before takes to move into its own framing."""
     wanted = abs(to_zoom - from_zoom) * tuning.LEG_GLIDE_SECONDS_PER_ZOOM
@@ -278,14 +268,6 @@ def _at_points_plan(df_raw, leg_dist_km, plan, at_cues, start_cue_seconds=None, 
         out.append((end_idx, seconds - used, 0.0, piece))
         start_idx = end_idx
     return out
-
-
-def _quiet_card(lm: Dict) -> Dict:
-    """Extra arguments for a stop-by (or closed place) with nothing to tell: its photo pops up as a card and fades,
-    never fullscreen, the way a normal stop with no narration already behaves. Its leg is still cut."""
-    if not lm.get("quiet"):
-        return {}
-    return {"pip_only": True, "hold_seconds": float(lm.get("freeze_seconds") or tuning.POPUP_MIN_DISPLAY_SECONDS)}
 
 
 def _insert_stands(smooth_df, stands, fps):
@@ -1017,86 +999,13 @@ async def _record_leg(
                 # not just the plain static dot every other landmark gets.
                 # Triggered on whichever walking-loop frame's own position
                 # lands closest to that stop-by's coordinates.
-                # Off-route stop-bys shown without walking, in order, right after the stop they pop up at
-                # ("pops_after": "" = the departure stop, else that connected stop-by's waypoint id).
-                followers = [
-                    lm for lm in (landmarks or [])
-                    if lm.get("connect_to_route") and lm.get("popup_image") and lm.get("pops_after") is not None
-                ]
-
-                async def _ease_view(frm, to, seconds: float) -> None:
-                    """Flies the camera from view `frm` to `to` ((lon, lat, zoom)), pulling out a little on the way."""
-                    n = max(1, int(seconds * fps))
-                    dip = min(1.0, abs(to[2] - frm[2]) + 0.5)
-                    for i in range(n):
-                        t = _ease_in_out_cubic((i + 1) / n)
-                        lon, lat, zoom = (a + (b - a) * t for a, b in zip(frm, to))
-                        zoom -= dip * math.sin(math.pi * t)
-                        await page.evaluate(
-                            f"window.deckgl && window.deckgl.setProps({{viewState: {{longitude: {lon}, latitude: {lat}, "
-                            f"zoom: {zoom}, pitch: {follow_pitch}, bearing: 0, transitionDuration: 0}}}})"
-                        )
-                        await page.wait_for_timeout(30)
-                        await _write_frame(await page.screenshot(**_FRAME_SHOT))
-
-                def _off_screen_at(lon, lat) -> bool:
-                    x, y = _project_lonlat_to_px(lon, lat, locked_lon, locked_lat, locked_zoom, output_size, pitch=follow_pitch)
-                    w, h = output_size
-                    top, bottom = _leg_bands(themed, output_size, bottom_reserve_px)
-                    return not (0.08 * w <= x <= 0.92 * w and top <= y <= h - bottom)
-
-                def _off_screen(lm) -> bool:
-                    return _off_screen_at(lm["lon"], lm["lat"])
-
-                async def _banner_to(label) -> None:
-                    """The next-stop card turns to the stop-by popping up without a walk to it (a place the card does
-                    not list, a closed one, changes nothing)."""
-                    k = next((n for n, i in enumerate(banner_stop_items) if banner_items[i][0] == label), None)
-                    if k is None:
-                        return
-                    first, last = _banner_window(banner_stop_items, len(banner_items) - 1, k)
-                    walk.passed = k
-                    hud.themed_now.update(window=(first, last))
-                    await page.evaluate(f"() => {{ if (window.__chainWindow) window.__chainWindow({first}, {last}); }}")
-                    if themed:
-                        await hud.show_themed(float(remaining_km.iloc[hud.themed_now["index"]]) * 1000.0, False)
-
-                async def _play_followers(after: str, tag) -> None:
-                    group = [lm for lm in followers if lm.get("pops_after") == after]
-                    view = (locked_lon, locked_lat, locked_zoom)
-                    # A stop-by off the locked frame: fly over to show it and its stop, then back to the route.
-                    if any(lm.get("lat") is not None and _off_screen(lm) for lm in group):
-                        anchor = next((a for a in followers + list(landmarks or []) if after and a.get("waypoint_id") == after), None)
-                        here = (anchor["lon"], anchor["lat"]) if anchor else (smooth_df["lon"].iloc[0], smooth_df["lat"].iloc[0])
-                        pts = [here] + [(lm["lon"], lm["lat"]) for lm in group if lm.get("lat") is not None]
-                        view = _fit_view_for_path(
-                            [p[0] for p in pts], [p[1] for p in pts], output_size, padding_frac=0.2, pitch=follow_pitch,
-                            top_margin_px=_leg_bands(themed, output_size, bottom_reserve_px)[0],
-                            bottom_margin_px=_leg_bands(themed, output_size, bottom_reserve_px)[1],
-                        )
-                        view = (view[0], view[1], min(view[2], locked_zoom + 1.0))
-                        await _ease_view((locked_lon, locked_lat, locked_zoom), view, tuning.STOPBY_CAMERA_MOVE_SECONDS)
-                    for k, lm in enumerate(group):
-                        wait_s = float(lm.get("wait_seconds") or 0.0)
-                        cuts_before = frame_state["cuts"]
-                        await _banner_to(lm.get("label"))
-                        if lm.get("quiet") and lm.get("lat") is not None:
-                            _ring(lm["lon"], lm["lat"], bool(lm.get("inaccessible")), view)
-                        await _play_stopby_photo_pause(
-                            page, _write_frame, _cut_to_new_clip, fps, html_dir, port,
-                            lm, *view, output_size, f"{tag}_{k}",
-                            pitch=follow_pitch,
-                            **_quiet_card(lm),
-                            small_hold_seconds=voice.card_hold(wait_s if wait_s > 0 else None, lm.get("narration_audio_seconds")),
-                        )
-                        if frame_state["cuts"] > cuts_before:
-                            await voice.open_piece()
-                    if view != (locked_lon, locked_lat, locked_zoom):
-                        await _ease_view(view, (locked_lon, locked_lat, locked_zoom), tuning.STOPBY_CAMERA_MOVE_SECONDS)
-
                 stopby_triggers, pip_triggers, wait_triggers, timed_views = plan_triggers(
                     landmarks, smooth_df, wait_spots, fps)
                 voice = VoiceClock(fps, frame_state, proc_ref, piece_start_cues, _write_frame)
+                walk = WalkState(banner_pass=[])
+                followers = Followers(
+                    clip, landmarks, follow_pitch, themed, bottom_reserve_px, banner_items, banner_stop_items,
+                    walk, hud, remaining_km, voice, frame_state, _cut_to_new_clip, _ring)
 
                 # Every trigger index on this leg, connected or not, in
                 # order. A pip popup now keeps the walker moving through
@@ -1133,15 +1042,13 @@ async def _record_leg(
 
                 # The frame where the walker is nearest each stop-by (never before the one ahead of it): the banner
                 # moves on to the next stretch from there. [] = no switching.
-                banner_pass: List[int] = []
                 if banner_stop_items and _stopby_frames_ok:
                     for s in stopby_chain:
                         near = int(((smooth_df["lat"] - s[2]) ** 2 + (smooth_df["lon"] - s[3]) ** 2).to_numpy().argmin())
-                        banner_pass.append(max(near, banner_pass[-1] if banner_pass else 0))
-                walk = WalkState(banner_pass=banner_pass)
+                        walk.banner_pass.append(max(near, walk.banner_pass[-1] if walk.banner_pass else 0))
 
                 # {frame: places with nothing to tell the walker is nearest there}; one popping up without a walk
-                # to it rings as its card does (_play_followers).
+                # to it rings as its card does (leg_followers.py).
                 for lm in landmarks or []:
                     if lm.get("quiet") and lm.get("pops_after") is None and lm.get("lat") is not None:
                         near = ((smooth_df["lat"] - lm["lat"]) ** 2 + (smooth_df["lon"] - lm["lon"]) ** 2)
@@ -1284,7 +1191,7 @@ async def _record_leg(
                     row = smooth_df.iloc[index]
 
                     if index == 0:
-                        await _play_followers("", "start")
+                        await followers.play("", "start", (locked_lon, locked_lat, locked_zoom))
 
                     stopby_lm = stopby_triggers.get(index)
                     if stopby_lm is not None:
@@ -1303,10 +1210,11 @@ async def _record_leg(
                                 wait_s if wait_s > 0 else None, stopby_lm.get("narration_audio_seconds"),
                             ),
                         )
-                        if any(lm.get("pops_after") == stopby_lm.get("waypoint_id") for lm in followers):
+                        if followers.any_after(stopby_lm.get("waypoint_id")):
                             if frame_state["cuts"] > cuts_before:
                                 await voice.open_piece()
-                            await _play_followers(stopby_lm.get("waypoint_id"), index)
+                            await followers.play(
+                                stopby_lm.get("waypoint_id"), index, (locked_lon, locked_lat, locked_zoom))
 
                         # Glide to the NEXT segment's framing for the new clip.
                         # (the piece's opening - photo beat and hop - is measured
@@ -1327,7 +1235,12 @@ async def _record_leg(
                             
                             next_fit_lons, next_fit_lats = _framed_points(df_raw, curr_df_idx, next_df_idx + 2, landmarks)
                             # Only move when the next stretch doesn't already fit the current frame.
-                            if next_fit_lons and any(_off_screen_at(lo, la) for lo, la in zip(next_fit_lons, next_fit_lats)):
+                            if next_fit_lons and any(
+                                _off_screen(
+                                    lo, la, (locked_lon, locked_lat, locked_zoom), follow_pitch, output_size,
+                                    _leg_bands(themed, output_size, bottom_reserve_px))
+                                for lo, la in zip(next_fit_lons, next_fit_lats)
+                            ):
                                 new_lon, new_lat, new_zoom = _fit_view_for_path(
                                     next_fit_lons, next_fit_lats, output_size,
                                     padding_frac=tuning.LEG_FRAME_PADDING, pitch=follow_pitch,

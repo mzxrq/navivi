@@ -1,10 +1,10 @@
 """Camera and fade arithmetic of a leg's opening."""
 
 from __future__ import annotations
-from typing import Dict, Optional
+from typing import Dict, Optional, Tuple
 from services import tuning
 from .leg_camera import (
-    _project_lonlat_to_px,
+    _LEG_TOP_MARGIN_PX, _leg_bottom_margin_px, _project_lonlat_to_px,
 )
 
 
@@ -51,3 +51,17 @@ def _opening_marker_px(start_lonlat, opening_view: Optional[Dict], output_size):
         *start_lonlat, opening_view["lon"], opening_view["lat"], opening_view["zoom"], output_size,
         pitch=opening_view["pitch"],
     )
+
+
+def _leg_bands(themed, output_size, bottom_reserve_px: float) -> Tuple[float, float]:
+    """(top, bottom) px a leg's camera keeps clear of the route: the HUD's cards, whichever design they are."""
+    bands = _LEG_TOP_MARGIN_PX, _leg_bottom_margin_px(bottom_reserve_px)
+    return themed.margins(output_size, *bands) if themed else bands
+
+
+def _off_screen(lon, lat, camera, pitch, output_size, bands) -> bool:
+    """Whether the place is outside the part of the frame left to the map under `camera` (lon, lat, zoom)."""
+    x, y = _project_lonlat_to_px(lon, lat, *camera, output_size, pitch=pitch)
+    w, h = output_size
+    top, bottom = bands
+    return not (0.08 * w <= x <= 0.92 * w and top <= y <= h - bottom)

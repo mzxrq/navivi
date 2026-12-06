@@ -3,6 +3,7 @@
 A change here is a change to the videos. Rewrite the golden file only on purpose: NAVIVI_UPDATE_GOLDENS=1.
 """
 
+import itertools
 import json
 import os
 from pathlib import Path
@@ -13,6 +14,7 @@ import numpy as np
 import pytest
 
 from services.vdoprocessing.pydeckrecorder.pedestrian import render_residential_leg_pydeck
+from services.vdoprocessing.pydeckrecorder import stopby_pause
 from tests import leg_trace
 
 GOLDEN = Path(__file__).parent / "golden" / "leg_recorder_trace.json"
@@ -88,6 +90,18 @@ def _scenarios(tmp_path):
             themed=_ThemedHud(), dest_popup_image=dest, route_chain=["Temple", "Shrine"],
             stopby_chain=[["Tea house", 1, 34.4440, 135.7303]], leg_elevations=[100.0 + i * 3 for i in range(40)],
             landmarks=[{"lat": 34.4440, "lon": 135.7303, "label": "Tea house", "popup_image": spot, "connect_to_route": True}]),
+        # cards that pop up after a stop-by without a walk: one off the frame, one quiet and closed
+        "cards_after_a_stopby": dict(
+            themed=_ThemedHud(), dest_popup_image=dest, route_chain=["Temple", "Shrine"],
+            stopby_chain=[["Tea house", 1, 34.4440, 135.7303], ["Far spring", 2, 34.4600, 135.7600]],
+            landmarks=[
+                {"lat": 34.4440, "lon": 135.7303, "label": "Tea house", "popup_image": spot, "connect_to_route": True,
+                 "waypoint_id": "tea"},
+                {"lat": 34.4600, "lon": 135.7600, "label": "Far spring", "popup_image": spot, "connect_to_route": True,
+                 "pops_after": "tea", "wait_seconds": 2.0, "waypoint_id": "far"},
+                {"lat": 34.4445, "lon": 135.7305, "label": "Shut gate", "popup_image": spot, "connect_to_route": True,
+                 "pops_after": "tea", "quiet": True, "inaccessible": True, "waypoint_id": "gate"},
+            ]),
         "short_and_slow_arrival": dict(target_duration_seconds=6.0, arrival_slow_seconds=1.5, arrival_hold_seconds=1.0,
                                        progress=None),
     }
@@ -96,6 +110,8 @@ def _scenarios(tmp_path):
 def _record(tmp_path, monkeypatch, name, extra):
     trace = leg_trace.Trace()
     leg_trace.install(monkeypatch, trace)
+    if name == "cards_after_a_stopby":  # card file names count up across the process: keep this trace order-free
+        monkeypatch.setattr(stopby_pause, "_card_numbers", itertools.count())
     out = tmp_path / name / "02_waypoint_01_Shrine.mp4"
     out.parent.mkdir()
     extra.pop("progress", None)
@@ -108,7 +124,7 @@ def _record(tmp_path, monkeypatch, name, extra):
     return trace
 
 
-@pytest.mark.parametrize("name", ["plain", "first_leg_with_photos", "pip_stopby_and_cues", "handoff_to_next_leg", "after_a_return_stop", "themed_cards", "short_and_slow_arrival"])
+@pytest.mark.parametrize("name", ["plain", "first_leg_with_photos", "pip_stopby_and_cues", "handoff_to_next_leg", "after_a_return_stop", "themed_cards", "cards_after_a_stopby", "short_and_slow_arrival"])
 def test_the_recorder_does_what_it_did(tmp_path, monkeypatch, name):
     trace = _record(tmp_path, monkeypatch, name, _scenarios(tmp_path)[name])
     got = trace.summary()
