@@ -269,7 +269,15 @@ Done when: a new card theme is a folder you drop in, and nothing in the app code
       Unknown engine ids still fall back to Irodori. Not checked: that the packaged app ships `addons/builtin/`.
       Original text: Voices: wrap the three TTS clients as built-in add-ons; `make_tts_client` looks up the registry.
       Keep `settings.tts.engine` values.
-- [ ] 2.3 Photo clips: split `img2vdo.py` by effect (parallax, still, jump cut, LTX, Wan) **first**, as a pure
+- [x] 2.3 (2026-12-08, uncommitted) Done as: `services/vdoprocessing/clips/` with `still`, `parallax`, `jump_cut`,
+      `ltx`, `shots`, `wan` (each `handles(request)` / `render(request)`; `jump_cut` and `ltx` also `key_bytes(preset)`),
+      `EFFECTS` tried in the old order, and `img2vdo._clip_key` composing the pieces in the old order. Verified before
+      and after by `tests/test_clip_characterization.py` and its four goldens (`clip_keys.json`: 135 keys;
+      `clip_dispatch_{ltxv,dolly,jumpcut}.json`): byte-identical, no golden changed. `img2vdo.py` is 1,319 lines (was
+      1,477): the dispatch moved out, the rest of that file (fitting, checkpoints) did not. The CPU-or-AI question stays
+      lazy (`Request.wants_cpu`), as the "None" preset never asked it. Three existing tests that patched
+      `AttractionVideoGenerator._parallax_clip` now patch `clips.parallax.make`. Not covered by a frame comparison: the
+      effects' GPU output itself (cache keys and dispatch only, as planned). Original text: Photo clips: split `img2vdo.py` by effect (parallax, still, jump cut, LTX, Wan) **first**, as a pure
       refactor with its own frame comparison, then register each.
 - [ ] 2.4 Settings UI reads engine and effect choices from `addons_list`; delete the hard-coded unions.
 - [ ] 2.5 Write the example add-ons: "silent voice" and "slow zoom". They are the SDK's tests.
