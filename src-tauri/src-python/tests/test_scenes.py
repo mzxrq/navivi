@@ -65,3 +65,26 @@ def test_the_overview_and_the_legs_share_one_route_render(tmp_path, monkeypatch)
     assert [c.path for c in overview] == ["a/01_overview.mp4"] and [c.kind for c in overview] == ["overview"]
     assert [c.path for c in legs] == ["a/02_waypoint_01_X.mp4", "a/02_waypoint_01_X_cont2.mp4"]
     assert calls == [{"force": True}]  # rendered once
+
+
+def test_the_attraction_scene_runs_only_when_attraction_videos_are_on_and_passes_the_narration(tmp_path, monkeypatch):
+    seen = {}
+    monkeypatch.setattr("services.vdoprocessing.videopipeline.attraction_step.render_attraction_videos",
+                        lambda config, **kw: seen.update(kw) or ["04_attraction_01_X.mp4"])
+    monkeypatch.setattr("services.vdoprocessing.videopipeline.timeline_step._duration", lambda path: 5.0)
+    assert scenes.run(scenes.AttractionsScene(), _ctx(tmp_path, enable_attraction_videos=False)) == []
+    assert scenes.run(scenes.AttractionsScene(), _ctx(tmp_path, skip_rich_media=True)) == []
+    assert seen == {}
+    ctx = _ctx(tmp_path)
+    ctx.shared["attractions"] = {"audio_durations": [1.0], "audio_paths": ["a.wav"]}
+    [clip] = scenes.run(scenes.AttractionsScene(), ctx)
+    assert (clip.kind, clip.duration) == ("attraction", 5.0)
+    assert seen == {"force": False, "audio_durations": [1.0], "audio_paths": ["a.wav"]}
+
+
+def test_the_sub_course_scene_leaves_its_timeline_on_the_note_board(tmp_path, monkeypatch):
+    monkeypatch.setattr("services.vdoprocessing.videopipeline.sub_course_step.render_sub_course",
+                        lambda config, force, attractions, fast: f"{Path(config).name}|{force}|{attractions}|{fast}")
+    ctx = _ctx(tmp_path, skip_rich_media=True)
+    assert scenes.run(scenes.SubCourseScene(), ctx) == []
+    assert ctx.shared["sub_timeline"] == "job_config.json|False|False|True"

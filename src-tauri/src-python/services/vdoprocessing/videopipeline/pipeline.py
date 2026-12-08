@@ -19,7 +19,6 @@ from services.vdoprocessing.stopby_visits import set_visit_all_stopbys
 from services.vdoprocessing.storyboard import of as storyboard_of
 from services.vdoprocessing.vdoexporter import VideoExporter, sweep_stale_temp_files
 
-from .attraction_step import render_attraction_videos
 from .audio_step import apply_cued_scripts, generate_audio, require_some_voice, set_route_only_legs, stop_tts_server
 from .gps_step import process_gps
 from .helpers import (
@@ -33,7 +32,8 @@ from .helpers import (
 from services.addon_sdk import SceneContext
 from .intro_step import intro_text_items, place_overview_voice
 from .scene_list import FINALE, INTRO, OUTRO, SUB_COURSE, scenes_of, used
-from .scenes import FinaleScene, IntroScene, LegsScene, OutroScene, OverviewScene, first_path
+from .scenes import (
+    AttractionsScene, FinaleScene, IntroScene, LegsScene, OutroScene, OverviewScene, SubCourseScene, first_path)
 from .scenes import run as run_scene
 from .leg_pieces import compute_leg_narration_splits
 from .narration_step import add_default_cues, add_overview_cues, record_cue_times
@@ -44,7 +44,7 @@ from .subtitle_step import (
     build_overview_subtitle,
     build_subtitles,
 )
-from .sub_course_step import append_sub_course, render_sub_course
+from .sub_course_step import append_sub_course
 from .timeline_step import build_timeline
 from .upscale_step import upscale_waypoint_images
 
@@ -219,12 +219,10 @@ def _generate_attraction_clips(run: _Run, audio_data: dict) -> list:
 
     tracker.stage("Generating attraction videos...")
     tuning.ensure_free_ram("attraction videos", run.min_free_ram, relief=stop_tts_server)
-    attraction_videos = render_attraction_videos(
-        str(run.config_file_path),
+    attraction_videos = [c.path for c in run_scene(AttractionsScene(), _scene_context(run, attractions=dict(
         audio_durations=audio_data.get("attraction_audio_durations"),
         audio_paths=audio_data.get("attraction_audio_paths"),
-        force=run.force,
-    )
+    )))]
 
     # Same VRAM-contention reasoning as the TTS server above — the
     # attraction step's ComfyUI/Wan pipeline would otherwise stay loaded
@@ -287,9 +285,9 @@ def _render_route_stage(
         video_paths, audio_data.get("audio_paths"), subtitle_paths, waypoints, str(run.project_dir)
     )
     # The sub course (job_config sub_course) runs inside this stage, so the stage count stays the same.
-    sub_timeline = (
-        render_sub_course(config_path, run.force, run.attractions_on, run.fast_render) if SUB_COURSE in run.scenes else None
-    )
+    if SUB_COURSE in run.scenes:
+        run_scene(SubCourseScene(), ctx)
+    sub_timeline = ctx.shared.get("sub_timeline")
     return voice, video_paths, leg_narration_splits, sub_timeline
 
 

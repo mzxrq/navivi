@@ -98,6 +98,39 @@ class LegsScene:
         return _clips([p for p in _route_paths(ctx) if Path(p).name != _OVERVIEW_FILENAME], "route")
 
 
+class AttractionsScene:
+    """A video per stop photo (ComfyUI/Wan2.2 or the CPU move), made before the route is rendered because the intro and
+    the legs read them. They are placed beside the legs that arrive at them, so this scene is not an entry of the
+    project's scene list. `ctx.shared["attractions"]`: the narration lengths and paths of the attraction clips."""
+
+    def plan(self, ctx: SceneContext) -> ScenePlan:
+        from .helpers import attraction_videos_enabled
+
+        return ScenePlan(enabled=attraction_videos_enabled(ctx.settings))
+
+    def render(self, ctx: SceneContext, plan: ScenePlan) -> list:
+        from .attraction_step import render_attraction_videos
+
+        return _clips(render_attraction_videos(str(ctx.config_path), force=ctx.force, **ctx.shared.get("attractions", {})), "attraction")
+
+
+class SubCourseScene:
+    """The sub course: its own voice, clips and timeline, added after the main course. It returns no clips: its
+    `timeline.json` path goes on the note board as "sub_timeline" and `append_sub_course` merges it.
+    shortcut: until the runner places clips itself, the merge stays on the finished timeline file."""
+
+    def plan(self, ctx: SceneContext) -> ScenePlan:
+        return ScenePlan()
+
+    def render(self, ctx: SceneContext, plan: ScenePlan) -> list:
+        from .helpers import attraction_videos_enabled, skip_rich_media
+        from .sub_course_step import render_sub_course
+
+        ctx.shared["sub_timeline"] = render_sub_course(
+            str(ctx.config_path), ctx.force, attraction_videos_enabled(ctx.settings), skip_rich_media(ctx.settings))
+        return []
+
+
 def run(scene, ctx: SceneContext) -> list:
     """A scene's clips, or none when it is not part of this video."""
     plan = scene.plan(ctx)

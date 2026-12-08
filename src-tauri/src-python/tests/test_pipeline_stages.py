@@ -44,7 +44,6 @@ def stubbed_pipeline(monkeypatch):
     upscale_calls = []
     monkeypatch.setattr(pipeline, "upscale_waypoint_images", lambda *a, **k: upscale_calls.append(a))
     stages.upscale_calls = upscale_calls
-    monkeypatch.setattr(pipeline, "render_attraction_videos", lambda *a, **k: [])
     monkeypatch.setattr(
         pipeline, "compute_leg_narration_splits", lambda videos, *a, **k: (videos, {})
     )
