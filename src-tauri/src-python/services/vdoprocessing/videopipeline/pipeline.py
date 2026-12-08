@@ -32,6 +32,7 @@ from .helpers import (
 )
 from services.addon_sdk import SceneContext
 from .intro_step import intro_text_items, place_overview_voice
+from .scene_list import FINALE, INTRO, OUTRO, SUB_COURSE, scenes_of, used
 from .scenes import FinaleScene, IntroScene, OutroScene, first_path
 from .scenes import run as run_scene
 from .leg_pieces import compute_leg_narration_splits
@@ -75,6 +76,7 @@ class _Run:
     attractions_on: bool
     min_free_ram: Optional[float]
     use_cues: bool
+    scenes: frozenset  # the `use` ids of the project's scene list (scene_list.py)
 
 
 class _Subtitles(NamedTuple):
@@ -256,7 +258,7 @@ def _render_route_stage(
     voice = place_overview_voice(
         run.settings, audio_data, run.use_cues,
         lambda seconds, cues: first_path(run_scene(IntroScene(), _scene_context(
-            run, seconds=seconds, cue_times=cues, attraction_videos=attraction_videos))),
+            run, seconds=seconds, cue_times=cues, attraction_videos=attraction_videos))) if INTRO in run.scenes else None,
     )
 
     tuning.ensure_free_ram("video rendering", run.min_free_ram, relief=_stop_gpu_servers)
@@ -285,7 +287,9 @@ def _render_route_stage(
         video_paths, audio_data.get("audio_paths"), subtitle_paths, waypoints, str(run.project_dir)
     )
     # The sub course (job_config sub_course) runs inside this stage, so the stage count stays the same.
-    sub_timeline = render_sub_course(config_path, run.force, run.attractions_on, run.fast_render)
+    sub_timeline = (
+        render_sub_course(config_path, run.force, run.attractions_on, run.fast_render) if SUB_COURSE in run.scenes else None
+    )
     return voice, video_paths, leg_narration_splits, sub_timeline
 
 
@@ -308,9 +312,9 @@ def _finish_timeline(
     # falls back to the clip's own filename once the index runs past
     # attraction_videos, so it needs no such adjustment.
     tracker.stage("Building intro/outro clips...")
-    outro_path = first_path(run_scene(OutroScene(), _scene_context(run)))
+    outro_path = first_path(run_scene(OutroScene(), _scene_context(run))) if OUTRO in run.scenes else None
     # The last stop's photo shrinks onto its pin and the camera pulls back to the whole route, then the outro.
-    finale_path = first_path(run_scene(FinaleScene(), _scene_context(run))) if outro_path else None
+    finale_path = first_path(run_scene(FinaleScene(), _scene_context(run))) if outro_path and FINALE in run.scenes else None
     final_videos = list(video_paths + attraction_videos)  # subtitles are burned once, onto the whole video, at export
     if intro_path:
         video_paths = [intro_path] + video_paths
@@ -372,6 +376,11 @@ def run_full_pipeline(
     route_video_dir = str(Path(output_video_dir) / "route")
     sweep_stale_temp_files(output_video_dir, recursive=True)
 
+    # A bad scene list stops the run here, before any work is done.
+    from services.config.sub_course import sub_config
+
+    scenes = scenes_of(job_config.to_dict(), sub_config(job_config.to_dict(), project_dir) is not None)
+
     waypoints = job_config.get("waypoints", [])
     min_free_ram = job_config.get("settings", {}).get("min_free_ram_gb")
 
@@ -390,6 +399,7 @@ def run_full_pipeline(
         force=force_regenerate, settings=settings, fast_render=skip_rich_media(settings),
         attractions_on=attraction_videos_enabled(settings), min_free_ram=min_free_ram,
         use_cues=bool(settings.get("use_narration_cues", True)),
+        scenes=frozenset(used(scenes)),
     )
 
     audio_data = _generate_voice(run, cleaned_route, waypoints)
