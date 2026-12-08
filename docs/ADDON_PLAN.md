@@ -188,9 +188,10 @@ today (GPU memory is the reason).
 
 1. A project, `.nvv` archive or downloaded theme **never** causes Python to be imported.
 2. Code add-ons load only from the app folder and `Documents/Navivi/Addons`, and only if listed in the app's own
-   enabled list (app database, not `job_config.json`). **Unspecified:** the database is on the Rust side, so Rust must
-   hand Python the list some other way (argument or file outside any project). Until that exists, the registry
-   imports no Python from the user folder.
+   enabled list, never `job_config.json`. **Decided 2026-12-08:** the list is `enabled.json` inside the add-ons folder
+   (`{"enabled": ["robot"]}`), written by the app's settings screen and read by `services/addons/loader.py` from there
+   only. The registry itself still imports nothing; only `loader.load` does, and only for an enabled id (add-ons that
+   ship inside the app need no listing).
 3. Unzipping `.nvaddon`: reject absolute paths, `..`, links; cap total size. Windows adds: drive letters (`C:`),
    backslash separators, `:` in names (NTFS alternate data streams), reserved names (`CON`, `NUL`...), and entries that
    differ only by case.
@@ -253,6 +254,10 @@ Done when: a new card theme is a folder you drop in, and nothing in the app code
       `VoiceEngine` is the shape the three built-in clients already have (`generate_speech`, `stop_server`,
       `bypass_cache`), not the draft in 4.4, and a test shows they satisfy it unchanged. `ClipEffect.render` takes
       `(photo, seconds, out, ctx)`; the option dict of the draft became `ctx.settings`.
+- [x] 2.1b The loader (needed before 2.2; 2026-12-08, uncommitted): `services/addons/loader.py`, 12 tests. A disabled
+      add-on's code never runs (the test's module writes a file on import), a project cannot enable one, a failing
+      add-on raises `ManifestError("<id>: ...")`. Single-file modules only (marked `shortcut:`). The app still has to
+      write `enabled.json` (Phase 5 settings screen); until then a user edits it by hand.
 - [ ] 2.2 Voices: wrap the three TTS clients as built-in add-ons; `make_tts_client` looks up the registry.
       Keep `settings.tts.engine` values.
 - [ ] 2.3 Photo clips: split `img2vdo.py` by effect (parallax, still, jump cut, LTX, Wan) **first**, as a pure
