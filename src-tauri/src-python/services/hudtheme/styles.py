@@ -1,5 +1,6 @@
-"""Card styles as files: `<card>/<style>.html|.svg`, built in under designs/ and the user's own in
-Documents/Navivi/Styles (see docs/themed-card-styles.md). A user file wins over a built-in one of the same name.
+"""Card styles as files: `<card>/<style>.html|.svg`, built in under designs/, the user's own in
+Documents/Navivi/Styles (see docs/themed-card-styles.md) and in "card-style" add-ons (docs/ADDON_PLAN.md). A file
+wins over a later one of the same name, in that order: add-ons, Styles, built-in.
 
 Filled with Jinja2, sandboxed: a style file someone else wrote must not be able to run Python.
 """
@@ -15,6 +16,7 @@ from jinja2 import FileSystemLoader, StrictUndefined
 from jinja2.sandbox import SandboxedEnvironment
 from markupsafe import Markup, escape
 
+from services import addons
 from services.localization.japanese_words import phrases
 from services.logger.logger import setup_logger
 
@@ -37,11 +39,16 @@ def user_dir() -> Path:
     return Path(override) if override else Path.home() / "Documents" / "Navivi" / "Styles"
 
 
+def _folders() -> List[Path]:
+    """Where styles are looked for, first wins: "card-style" add-ons, the user's Styles folder, the built-in ones."""
+    return [*addons.data_folders("card-style").values(), user_dir(), BUILTIN_DIR]
+
+
 def find(card: str, style: str) -> Optional[Path]:
     """The file drawing `card` in `style`, or None."""
     if not (_NAME.fullmatch(card) and _NAME.fullmatch(style)):
         return None
-    for folder in (user_dir(), BUILTIN_DIR):
+    for folder in _folders():
         for extension in _EXTENSIONS:
             path = folder / card / f"{style}{extension}"
             if path.is_file():
@@ -53,7 +60,7 @@ def available(card: str) -> List[str]:
     """Every style name `card` can be drawn in."""
     return sorted({
         path.stem
-        for folder in (user_dir(), BUILTIN_DIR)
+        for folder in _folders()
         for path in (folder / card).glob("*")
         if path.suffix in _EXTENSIONS and _NAME.fullmatch(path.stem)
     })
@@ -106,7 +113,7 @@ def render(card: str, style: str, data: Dict) -> str:
     builtin = BUILTIN_DIR / card / f"{DEFAULT}.html"
     if path != builtin:
         try:
-            return _fill(_environment((user_dir(), BUILTIN_DIR)), card, path, data)
+            return _fill(_environment(_folders()), card, path, data)
         except Exception as error:  # any fault in a user's file
             logger.warning("Style file %s failed (%s); using the built-in one.", path, error)
     return _fill(_environment((BUILTIN_DIR,)), card, builtin, data)

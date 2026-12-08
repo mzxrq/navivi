@@ -11,6 +11,7 @@ import math
 from pathlib import Path
 from typing import Dict, NamedTuple, Optional, Tuple
 
+from services import addons
 from services.hudtheme import model, styles
 from services.logger.logger import setup_logger
 
@@ -141,7 +142,8 @@ def fingerprint(project_dir) -> Optional[str]:
     files = [Path(project_dir) / FILE_NAME]
     if str(found.get("scene", "")).lower().endswith(model.PHOTO_SUFFIXES):
         files.append(Path(found["scene"]))  # swapping the photo's contents changes the look too
-    for folder in (styles.BUILTIN_DIR, styles.user_dir(), model.THEMES_DIR):
+    add_ons = (*addons.data_folders("card-style").values(), *addons.data_folders("theme").values())  # incl. addon.json
+    for folder in (styles.BUILTIN_DIR, styles.user_dir(), model.THEMES_DIR, *add_ons):
         files += sorted(p for p in folder.rglob("*") if p.suffix in (".html", ".svg", ".css", ".json")
                         and p.parent.name != "outro")  # the outro is remade every render; its look is not a leg's
     for path in files:

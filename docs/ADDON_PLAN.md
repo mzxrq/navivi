@@ -230,7 +230,7 @@ Done when: one command says "videos unchanged" or names the first differing fram
 - [x] 1.2 (2026-12-08, uncommitted; no singleton, `found()` rescans each call, so no `conftest.py` reset) `services/addons/registry.py`: scan built-in and user folders; user wins on equal id only for data add-ons.
       If the registry is a process-wide singleton, reset it in `conftest.py` like `JobConfigManager`. It imports no
       Python from the user folder (section 5 rule 2).
-- [ ] 1.3 Card designs and themes: `styles.find` and the theme loader ask the registry. The old `Styles` folder keeps
+- [x] 1.3 (2026-12-08; `found()` caches by one stat per add-on folder, so a lookup per card is cheap) Card designs and themes: `styles.find` and the theme loader ask the registry. The old `Styles` folder keeps
       working. Today `styles.find` checks `user_dir()` (`Documents/Navivi/Styles` or `NAVIVI_STYLES_DIR`) before
       `BUILTIN_DIR`, `.html` before `.svg`. **Decided 2026-12-08:** order is `Addons/` > `Styles` > built-in (the new
       door wins, the old folder keeps working). Registry lookups must not

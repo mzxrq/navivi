@@ -13,6 +13,39 @@ def user_dir() -> Path:
     return Path(override) if override else Path.home() / "Documents" / "Navivi" / "Addons"
 
 
+_scans: dict[tuple[Path, Path], tuple[tuple, Found]] = {}  # (builtin, user) -> (signature, last scan)
+
+
+def _signature(roots: tuple[Path, ...]) -> tuple:
+    """One stat per add-on folder: enough to see an add-on added, removed or its addon.json edited."""
+    signature = []
+    for root in roots:
+        try:
+            folders = sorted(p for p in root.iterdir() if p.is_dir())
+        except OSError:
+            signature.append((str(root), None))
+            continue
+        for folder in folders:
+            try:
+                stat = (folder / "addon.json").stat()
+                signature.append((str(folder), stat.st_mtime_ns, stat.st_size))
+            except OSError:
+                signature.append((str(folder), None))
+    return tuple(signature)
+
+
 def found() -> Found:
-    """Scanned on every call: nothing is cached, so there is no state for tests to reset."""
-    return scan(BUILTIN_DIR, [user_dir()])
+    """Rescans only when the signature of the add-on folders changed, so a lookup per card costs a few stats.
+    shortcut: files other than addon.json are not watched (they are never read here); an add-on's own files are
+    read fresh by whoever uses them."""
+    roots = (BUILTIN_DIR, user_dir())
+    signature = _signature(roots)
+    cached = _scans.get(roots)
+    if cached is None or cached[0] != signature:
+        cached = _scans[roots] = (signature, scan(roots[0], [roots[1]]))
+    return cached[1]
+
+
+def data_folders(kind: str) -> dict[str, Path]:
+    """id -> folder of every found add-on of this data kind ("theme", "card-style")."""
+    return {m.id: m.folder for m in found().addons.values() if m.kind == kind}

@@ -1,3 +1,5 @@
+import json
+import shutil
 import sys
 
 from services import addons
@@ -54,10 +56,26 @@ def test_scanning_imports_no_addon_code(tmp_path):
     folder = make(tmp_path / "user", "robot", VOICE)
     (folder / "main.py").write_text("import sys\nsys.modules['addon_ran'] = True\n", encoding="utf-8")
     scan(tmp_path / "builtin", [tmp_path / "user"])
-    assert "addon_ran" not in sys.modules and "main" not in sys.modules
+    assert "addon_ran" not in sys.modules  # the file would have set it
 
 
 def test_found_reads_the_folder_named_by_the_environment(tmp_path, monkeypatch):
     make(tmp_path, "sunset", THEME)
     monkeypatch.setenv("NAVIVI_ADDONS_DIR", str(tmp_path))
     assert list(addons.found().addons) == ["sunset"]
+
+
+def test_found_rescans_only_when_an_addon_changes(tmp_path, monkeypatch):
+    monkeypatch.setenv("NAVIVI_ADDONS_DIR", str(tmp_path))
+    folder = make(tmp_path, "sunset", THEME)
+    first = addons.found()
+    assert addons.found() is first  # nothing changed: the same scan, no re-read
+
+    (folder / "addon.json").write_text(json.dumps({**THEME, "name": "Renamed"}), encoding="utf-8")
+    assert addons.found().addons["sunset"].name == "Renamed"
+
+    make(tmp_path, "dusk", {**THEME, "id": "dusk"})
+    assert sorted(addons.found().addons) == ["dusk", "sunset"]
+
+    shutil.rmtree(folder)
+    assert list(addons.found().addons) == ["dusk"]

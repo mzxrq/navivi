@@ -11,7 +11,7 @@ from typing import Dict, List, NamedTuple, Optional, Sequence, Tuple
 
 from PIL import Image, ImageOps
 
-from services import tuning
+from services import addons, tuning
 from services.hudtheme import styles
 from services.logger.logger import setup_logger
 
@@ -41,8 +41,15 @@ def normalize_mode(mode: str) -> str:
     return {"car": "driving"}.get(mode, mode)
 
 
+def _theme_folders() -> Dict[str, Path]:
+    """id -> folder: the built-in themes, then "theme" add-ons (an add-on of the same id replaces the built-in one)."""
+    folders = {p.parent.name: p.parent for p in THEMES_DIR.glob("*/theme.json")}
+    folders.update({i: f for i, f in addons.data_folders("theme").items() if (f / "theme.json").is_file()})
+    return folders
+
+
 def theme_ids() -> List[str]:
-    return sorted(p.parent.name for p in THEMES_DIR.glob("*/theme.json"))
+    return sorted(_theme_folders())
 
 
 def _hex(bgr: Sequence[int]) -> str:
@@ -106,7 +113,7 @@ def _scene_art(kind: str, scene: Optional[str]) -> Optional[str]:
 def load_theme(theme_id: str, dark: bool = False, scene: Optional[str] = None) -> Dict:
     """A theme's colors and artwork; `dark` lays its "dark" colors over them (the project's light/dark setting).
     `scene` names a picture to show instead of the theme's own, with its pattern and outro backdrop if it has them."""
-    folder = THEMES_DIR / theme_id
+    folder = _theme_folders().get(theme_id, THEMES_DIR / theme_id)
     data = json.loads((folder / "theme.json").read_text(encoding="utf-8"))
     layout = data.get("layout") or {}
     if dark:
