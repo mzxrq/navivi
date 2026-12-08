@@ -6,6 +6,8 @@ export interface Segment {
   id: string;
   label: string;
   kind: SegmentKind;
+  // The scene (add-on id) that made the clip, from timeline.json; absent in older timelines (kind then comes from the name).
+  scene?: string;
   video: string;
   videoDuration: number;
   trimIn: number;
@@ -234,6 +236,13 @@ export function segmentAt(placed: PlacedSegment[], t: number): PlacedSegment | n
   if (!placed.length) return null;
   for (const p of placed) if (t < p.start + p.length) return p;
   return placed[placed.length - 1];
+}
+
+const SCENE_KINDS: Record<string, SegmentKind> = { "navivi.intro": "intro", "navivi.overview": "overview", "navivi.outro": "outro" };
+
+// The legs / finale / sub-course scenes hold several kinds (route, attraction), so those still go by the name.
+export function kindFromScene(scene: string | undefined, name: string): SegmentKind {
+  return (scene && SCENE_KINDS[scene]) || kindFromName(name);
 }
 
 export function kindFromName(name: string): SegmentKind {
@@ -472,6 +481,7 @@ export function toManifest(projectName: string, timeline: TimelineData, captionS
     video_tracks: timeline.segments.map((s, i) => ({
       order: i,
       clip_name: s.label,
+      ...(s.scene ? { scene: s.scene } : {}),
       file_path: s.video,
       // A free narration goes in unlinked_audio instead, at its own time.
       audio_path: isUnlinked(s) ? null : (s.audio ?? null),
@@ -633,7 +643,8 @@ export async function timelineFromPipeline(
     segments.push({
       id: newId(),
       label,
-      kind: kindFromName(label),
+      kind: kindFromScene(typeof t.scene === "string" ? t.scene : undefined, label),
+      ...(typeof t.scene === "string" ? { scene: t.scene } : {}),
       video: t.file_path,
       videoDuration,
       trimIn: Number(t.trim_in) || 0,

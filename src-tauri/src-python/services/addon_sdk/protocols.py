@@ -71,6 +71,7 @@ class Clip:
     extra_audio_volume: Optional[float] = None
     audio_start: Optional[float] = None  # timeline seconds a narration that is not tied to its clip starts at
     fade_into_next_seconds: float = 0.0  # a dissolve into the next clip; 0 is a cut
+    scene: Optional[str] = None  # id of the scene that made the clip; written to timeline.json when set
 
 
 @dataclass

@@ -551,6 +551,8 @@ def _track(order: int, clip: Clip) -> dict:
     }
     if clip.fade_into_next_seconds:
         track["fade_into_next_seconds"] = clip.fade_into_next_seconds
+    if clip.scene:  # last, so a timeline without it is unchanged
+        track["scene"] = clip.scene
     return track
 
 
@@ -611,6 +613,7 @@ def build_timeline(
     overview_audio_offset: float = 0.0,
     waypoints: Optional[list] = None,
     scene_order: Optional[list] = None,
+    scene_tag: bool = False,
 ) -> str:
     """The pipeline's own way in: works out the play order and each clip's narration, captions and texts from the
     rendered files and their names, then hands the `Clip`s to `build_timeline_from_clips` (docs/ADDON_PLAN.md 3.1; a
@@ -677,4 +680,7 @@ def build_timeline(
     )
     clips = [builder.clip(kind, source, burned, bool(i)) for i, (kind, source, burned) in enumerate(ordered)]
     _apply_fades(clips, ordered, attraction_fade_seconds)
+    if scene_tag:  # opt-in: the golden timeline (and old callers) stay byte-identical
+        for clip in clips:
+            clip.scene = _scene_of(clip.kind, clip.path)
     return build_timeline_from_clips(clips, project_dir, timeline_path)

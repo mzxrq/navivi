@@ -65,6 +65,10 @@ def test_the_sub_course_clips_go_before_the_outro_with_its_title():
     assert out["texts"][0]["title"]["text"] == "Falls way" and out["texts"][0]["start"] == 20
     assert out["video_tracks"][2]["texts"][0]["animation"] == "none"
     assert out["total_duration_seconds"] == 38.0
+    assert "scene" not in out["video_tracks"][2]  # untagged stays untagged
+    sub["video_tracks"][0]["scene"] = "navivi.legs"
+    out, _ = merge_tracks(main, sub, "")
+    assert out["video_tracks"][2]["scene"] == "navivi.sub-course"
 
 
 def test_the_sub_course_summary_counts_from_the_main_start():

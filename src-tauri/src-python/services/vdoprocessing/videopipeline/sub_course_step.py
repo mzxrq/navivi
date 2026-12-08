@@ -19,6 +19,7 @@ from .gps_step import process_gps
 from .helpers import logger, project_subtitle_dir
 from .leg_pieces import compute_leg_narration_splits
 from .narration_step import add_default_cues, record_cue_times
+from . import scene_list
 from .render_step import render_route_video
 from .subtitle_step import build_attraction_subtitles, build_subtitles
 from .timeline_step import build_timeline
@@ -107,6 +108,7 @@ def render_sub_course(main_config_path: str, force: bool, attractions_on: bool, 
             attraction_fade_seconds=float(settings.get("attraction_fade_seconds", 0.8)),
             place_label_look=settings.get("place_label_look"),
             waypoints=waypoints,
+            scene_tag=True,
         )
     finally:
         JobConfigManager(main_config_path)
@@ -155,6 +157,9 @@ def merge_tracks(main: dict, sub: dict, name: str) -> tuple[dict, float]:
             "animation": "none", "position": "middle", "title": {"text": name},
         }]
         sub["video_tracks"][0] = {**sub["video_tracks"][0], "texts": title + (sub["video_tracks"][0].get("texts") or [])}
+    for t in sub["video_tracks"]:
+        if "scene" in t:  # the sub course is one scene, whatever its own clips were
+            t["scene"] = scene_list.SUB_COURSE
     out = dict(main)
     out["video_tracks"] = [
         {**t, "order": i} for i, t in enumerate(tracks[:outro] + sub["video_tracks"] + tracks[outro:])
