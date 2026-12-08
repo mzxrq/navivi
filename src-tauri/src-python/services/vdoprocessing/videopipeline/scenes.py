@@ -6,18 +6,19 @@ raise: a scene that could not be made returns no clips and the video goes on wit
 
 from __future__ import annotations
 
-from typing import Callable, Optional
+from pathlib import Path
+from typing import Optional
 
 from services import tuning
 from services.addon_sdk import Clip, SceneContext, ScenePlan
 
 
-def _clips(path: Optional[str], kind: str) -> list:
-    if not path:
-        return []
+def _clips(path, kind: str) -> list:
+    """Clips for one path or a list of paths (none for None)."""
     from .timeline_step import _duration
 
-    return [Clip(path=path, kind=kind, duration=_duration(path))]
+    paths = [path] if isinstance(path, str) else list(path or [])
+    return [Clip(path=p, kind=kind, duration=_duration(p)) for p in paths if p]
 
 
 def first_path(clips: list) -> Optional[str]:
@@ -60,6 +61,41 @@ class FinaleScene:
         from .finale_step import render_finale_clip
 
         return _clips(render_finale_clip(str(ctx.config_path), force=ctx.force), "route")
+
+
+def _route_paths(ctx: SceneContext) -> list:
+    """The overview and every leg come out of ONE render (`render_route_video`: the route geometry, the map tile and the
+    checkpoint are shared), made by whichever of the two scenes runs first and kept on the note board for the other.
+    `ctx.shared["route"]` holds that render's arguments."""
+    if "route_paths" not in ctx.shared:
+        from .render_step import render_route_video
+
+        ctx.shared["route_paths"] = render_route_video(**ctx.shared["route"])
+    return ctx.shared["route_paths"]
+
+
+class OverviewScene:
+    """The overview clip. shortcut: its Clip lengths are as rendered; the legs' narration padding (leg_pieces) comes after."""
+
+    def plan(self, ctx: SceneContext) -> ScenePlan:
+        return ScenePlan()
+
+    def render(self, ctx: SceneContext, plan: ScenePlan) -> list:
+        from .timeline_step import _OVERVIEW_FILENAME
+
+        return _clips([p for p in _route_paths(ctx) if Path(p).name == _OVERVIEW_FILENAME], "overview")
+
+
+class LegsScene:
+    """Every leg piece, in travel order (the attraction clips are placed beside them by the timeline)."""
+
+    def plan(self, ctx: SceneContext) -> ScenePlan:
+        return ScenePlan()
+
+    def render(self, ctx: SceneContext, plan: ScenePlan) -> list:
+        from .timeline_step import _OVERVIEW_FILENAME
+
+        return _clips([p for p in _route_paths(ctx) if Path(p).name != _OVERVIEW_FILENAME], "route")
 
 
 def run(scene, ctx: SceneContext) -> list:

@@ -33,12 +33,11 @@ from .helpers import (
 from services.addon_sdk import SceneContext
 from .intro_step import intro_text_items, place_overview_voice
 from .scene_list import FINALE, INTRO, OUTRO, SUB_COURSE, scenes_of, used
-from .scenes import FinaleScene, IntroScene, OutroScene, first_path
+from .scenes import FinaleScene, IntroScene, LegsScene, OutroScene, OverviewScene, first_path
 from .scenes import run as run_scene
 from .leg_pieces import compute_leg_narration_splits
 from .narration_step import add_default_cues, add_overview_cues, record_cue_times
 from .outro_step import outro_text_item
-from .render_step import render_route_video
 from .subtitle_step import (
     build_attraction_subtitles,
     build_finale_subtitle,
@@ -262,7 +261,7 @@ def _render_route_stage(
     )
 
     tuning.ensure_free_ram("video rendering", run.min_free_ram, relief=_stop_gpu_servers)
-    video_paths = render_route_video(
+    ctx = _scene_context(run, route=dict(
         cleaned_route=cleaned_route,
         project_config_path=config_path,
         output_video_dir=route_video_dir,
@@ -271,7 +270,8 @@ def _render_route_stage(
         overview_audio_duration=voice["overview_audio"],
         overview_cue_times=voice["overview_cues"],
         force=run.force,
-    )
+    ))
+    video_paths = [c.path for c in run_scene(OverviewScene(), ctx) + run_scene(LegsScene(), ctx)]
 
     # A connectToRoute stop-by's fullscreen photo-pause (see pydeckrecorder/
     # pedestrian.py's `landmarks` docstring) can cut one leg's silent video

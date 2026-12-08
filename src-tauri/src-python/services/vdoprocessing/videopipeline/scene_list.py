@@ -5,9 +5,10 @@ the settings so that it is exactly today's video: intro, overview, legs (each wi
 outro, then the sub course. The settings still switch a scene off (`enable_outro: false` makes no outro, whatever the
 list says); the list says what is part of the video at all.
 
-shortcut: only the built-in scenes can be listed, and the overview and the legs, which are still stages of the
-pipeline and not Scenes (3.4), must stay in their place. Removing the intro, the finale, the outro or the sub course
-works now. Lift the order rule when 3.4 makes them scenes."""
+shortcut: only the built-in scenes can be listed and they must stay in the order above, because the timeline still
+places the clips by their file names (`timeline_step.build_timeline`), not in the order the scenes ran. Removing the
+intro, the finale, the outro or the sub course works. Lift the order rule when the runner hands `Clip`s to
+`build_timeline_from_clips`."""
 
 from __future__ import annotations
 
