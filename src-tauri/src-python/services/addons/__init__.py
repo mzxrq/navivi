@@ -1,6 +1,7 @@
 """Add-ons found on this computer. See docs/ADDON_PLAN.md."""
 
 import os
+import time
 from pathlib import Path
 
 from services.addons.registry import Found, scan
@@ -13,7 +14,8 @@ def user_dir() -> Path:
     return Path(override) if override else Path.home() / "Documents" / "Navivi" / "Addons"
 
 
-_scans: dict[tuple[Path, Path], tuple[tuple, Found]] = {}  # (builtin, user) -> (signature, last scan)
+RECHECK_SECONDS = 0.5  # how long a scan is trusted without even a stat; tests set it to 0
+_scans: dict[tuple[Path, Path], tuple[tuple, Found, float]] = {}  # (builtin, user) -> (signature, scan, checked at)
 
 
 def _signature(roots: tuple[Path, ...]) -> tuple:
@@ -39,10 +41,14 @@ def found() -> Found:
     shortcut: files other than addon.json are not watched (they are never read here); an add-on's own files are
     read fresh by whoever uses them."""
     roots = (BUILTIN_DIR, user_dir())
-    signature = _signature(roots)
+    now = time.monotonic()
     cached = _scans.get(roots)
+    if cached is not None and now - cached[2] < RECHECK_SECONDS:  # storyboards are asked for per card and frame
+        return cached[1]
+    signature = _signature(roots)
     if cached is None or cached[0] != signature:
-        cached = _scans[roots] = (signature, scan(roots[0], [roots[1]]))
+        cached = (signature, scan(roots[0], [roots[1]]), now)
+    _scans[roots] = (cached[0], cached[1], now)
     return cached[1]
 
 

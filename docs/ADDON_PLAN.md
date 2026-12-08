@@ -236,7 +236,8 @@ Done when: one command says "videos unchanged" or names the first differing fram
       door wins, the old folder keeps working). Registry lookups must not
       change cache keys: the only path-based key is `img2vdo._video_key` (path as passed, `img2vdo.py:197-199`);
       `hudtheme/layout.py` fingerprint (`:144-149`) uses names and bytes, no full path.
-- [ ] 1.4 Storyboards: replace `STYLE_NAMES` by the registry; the three built-ins keep their names.
+- [x] 1.4 (2026-12-08; an add-on can replace walk/map/course or list a new id, but a new id cannot be chosen as a
+      project's overview style until Phase 4: `overview_style()` and the renderers still switch on the three names) Storyboards: replace `STYLE_NAMES` by the registry; the three built-ins keep their names.
 - [ ] 1.5 `main.py addons_list` returns id, name, kind, settings schema, problems.
 - [ ] 1.6 Install and remove a `.nvaddon` (zip), with the path checks of section 5.
 

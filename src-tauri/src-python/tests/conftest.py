@@ -43,7 +43,10 @@ def _isolated_job_config_singleton():
 @pytest.fixture(autouse=True)
 def _no_user_addons(tmp_path, monkeypatch):
     """Tests never see the add-ons installed on this computer; they point NAVIVI_ADDONS_DIR at their own."""
+    from services import addons
+
     monkeypatch.setenv("NAVIVI_ADDONS_DIR", str(tmp_path / "no-addons"))
+    monkeypatch.setattr(addons, "RECHECK_SECONDS", 0)  # a test edits an add-on and reads it back at once
 
 
 @pytest.fixture(autouse=True)

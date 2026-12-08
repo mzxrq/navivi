@@ -65,6 +65,17 @@ def test_found_reads_the_folder_named_by_the_environment(tmp_path, monkeypatch):
     assert list(addons.found().addons) == ["sunset"]
 
 
+def test_found_does_not_even_stat_within_the_recheck_window(tmp_path, monkeypatch):
+    monkeypatch.setenv("NAVIVI_ADDONS_DIR", str(tmp_path))
+    monkeypatch.setattr(addons, "RECHECK_SECONDS", 60)
+    make(tmp_path, "sunset", THEME)
+    first = addons.found()
+    make(tmp_path, "dusk", {**THEME, "id": "dusk"})
+    assert addons.found() is first  # a stat per lookup was 200 us; storyboards are asked for per card and frame
+    monkeypatch.setattr(addons, "RECHECK_SECONDS", 0)
+    assert sorted(addons.found().addons) == ["dusk", "sunset"]
+
+
 def test_found_rescans_only_when_an_addon_changes(tmp_path, monkeypatch):
     monkeypatch.setenv("NAVIVI_ADDONS_DIR", str(tmp_path))
     folder = make(tmp_path, "sunset", THEME)
