@@ -2,6 +2,8 @@
 import json
 from pathlib import Path
 
+import pytest
+
 
 from services import tuning
 from services.vdoprocessing.videopipeline import outro_step
@@ -80,6 +82,7 @@ def _outro(tmp_path: Path, settings: dict, monkeypatch):
     return outro_step.render_outro_clip(str(cfg)), calls
 
 
+@pytest.mark.slow
 def test_outro_on_by_default_and_style_forwarded(tmp_path, monkeypatch):
     path, calls = _outro(tmp_path, {"outro_route_info": False}, monkeypatch)
     assert path and calls[0]["style"] == tuning.DEFAULT_OUTRO_STYLE

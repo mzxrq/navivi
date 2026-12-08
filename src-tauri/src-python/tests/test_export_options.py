@@ -65,6 +65,7 @@ def test_export_applies_height_fps_and_writes_the_srt(clips, tmp_path):
 
 
 @needs_ffmpeg
+@pytest.mark.slow
 def test_default_export_is_unchanged_and_writes_no_srt(clips, tmp_path):
     out = tmp_path / "plain.mp4"
     VideoExporter.concat_from_timeline(_timeline(clips), str(out))
