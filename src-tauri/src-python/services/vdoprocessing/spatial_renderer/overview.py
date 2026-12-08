@@ -615,13 +615,9 @@ class WalkOverview:
             audio_cues, walk_start_frames, num_frames, mode_breakpoints, smooth_path, cum_smooth_dist,
             total_smooth_dist,
         )
-        style = style_for(self.renderer.config)
-        if style is not None:
-            result = style.render(self, job, active_popups, route_avoid_points, route_obstacle_arr, recap_obstacle_arr)
-        else:
-            result = self._ov_render_walk_video(
-                job, active_popups, route_avoid_points, route_obstacle_arr, recap_obstacle_arr
-            )
+        result = style_for(self.renderer.config).render(
+            self, job, active_popups, route_avoid_points, route_obstacle_arr, recap_obstacle_arr
+        )
         if not preview_recap_only:
             # Saved by the caller once the file is final (after its end hold).
             self.renderer.pending_overview_checkpoint = save_fingerprint

@@ -73,17 +73,30 @@ class CourseStyle(_Builtin):
         )
 
 
-REGISTRY: Dict[str, OverviewStyle] = {s.id: s for s in (CourseStyle(),)}
+class WalkStyle(_Builtin):
+    id, name = "walk", "Walk"
+    _cues = (_START, _ARRIVE, _END, _N, _GO, _DISTANCE, _CLOSED)
+
+    def render(self, walk, job, active_popups, route_avoid_points, route_obstacle_arr, recap_obstacle_arr):
+        return walk._ov_render_walk_video(job, active_popups, route_avoid_points, route_obstacle_arr, recap_obstacle_arr)
+
+
+class MapStyle(WalkStyle):
+    """The walk renderer; what makes it the map overview is its storyboard (leg cards)."""
+    id, name = "map", "Map"
+
+
+REGISTRY: Dict[str, OverviewStyle] = {s.id: s for s in (CourseStyle(), WalkStyle(), MapStyle())}
 
 
 def get(style_id: Optional[str]) -> Optional[OverviewStyle]:
     return REGISTRY.get(style_id or "")
 
 
-def style_for(config: Dict[str, Any]) -> Optional[OverviewStyle]:
-    """The style that renders a run's overview, or None while a renderer is not ported (the caller then walks)."""
+def style_for(config: Dict[str, Any]) -> OverviewStyle:
+    """The style that renders a run's overview."""
     traced = storyboard_for(config).traced_route
     style = get(config.get("overview_style"))
     if style is not None and style.traced_route == traced:
         return style
-    return get("course" if traced else "walk")
+    return REGISTRY["course" if traced else "walk"]
