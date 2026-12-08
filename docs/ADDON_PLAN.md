@@ -220,8 +220,8 @@ no change in existing videos.
       small made-up projects and hashes every frame, old tree against new. The `course._SPOT_SCHEDULES` cache leak is
       already fixed (`course.py:95-97`, `tests/test_course_spot_cache.py`). **First run it twice on the same tree and
       confirm identical hashes**: overviews use the GPU GL map capture (Mapbox token + GPU), so hashes may differ run to run.
-- [ ] 0.3 Add fixtures for a leg clip and a themed course overview (not covered yet).
-- [ ] 0.4 Write the public contracts down: `timeline.json` schema, `main.py` modes, Tauri events.
+- [x] 0.3 (2026-12-09) Already covered by 0.2: `leg_plain`, `leg_stopby_and_cues`, `leg_short_and_slow_arrival` and `overview_course_themed`; each ran twice with identical hashes.
+- [x] 0.4 (2026-12-09, uncommitted) Public contracts written down in `docs/CONTRACTS.md`: `timeline.json` schema, `main.py` modes, Tauri commands and events.
 
 Done when: one command says "videos unchanged" or names the first differing frame.
 
