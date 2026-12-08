@@ -344,6 +344,7 @@ def _finish_timeline(
         overview_audio_offset=voice["overview_lead"],
         waypoints=waypoints,  # as the run started: job_config.json may be edited meanwhile
         scene_order=list(run.scenes),
+        scene_tag=True,
     )
     append_sub_course(timeline_path, sub_timeline, config_path)
     return final_videos, timeline_path

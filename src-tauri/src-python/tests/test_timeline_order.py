@@ -182,3 +182,17 @@ def test_the_project_scene_list_decides_the_order_of_whole_scenes(tmp_path):
     assert names(["navivi.overview", "navivi.legs", "navivi.finale", "navivi.outro"]) == default
     assert names(["navivi.legs", "navivi.overview", "navivi.outro", "navivi.finale"]) == [
         "02_waypoint_01_b.mp4", "04_attraction_01_x.mp4", "01_overview.mp4", "99_outro.mp4", "98_finale.mp4"]
+
+
+def test_scene_tag_is_opt_in_and_names_each_clips_scene(tmp_path):
+    (tmp_path / "job_config.json").write_text(json.dumps({"waypoints": [{"id": "a"}]}), encoding="utf-8")
+    route = tmp_path / "assets/video/route"
+    overview = _touch(route / "01_overview.mp4")
+    attraction = _touch(tmp_path / "assets/video/attraction/04_attraction_00_x.mp4")
+    kw = dict(video_paths=[overview], attraction_videos=[attraction], final_videos=[overview, attraction],
+              project_dir=str(tmp_path))
+    plain = json.loads(Path(build_timeline(**kw)).read_text(encoding="utf-8"))["video_tracks"]
+    assert all("scene" not in t for t in plain)
+    tagged = json.loads(Path(build_timeline(**kw, scene_tag=True)).read_text(encoding="utf-8"))["video_tracks"]
+    assert [t["scene"] for t in tagged] == ["navivi.overview", "navivi.legs"]
+    assert list(tagged[0])[-1] == "scene"
