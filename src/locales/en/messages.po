@@ -755,8 +755,8 @@ msgstr "AI features"
 msgid "AI models"
 msgstr "AI models"
 
-#: src/components/view/ProjectSettingsModal.tsx:273
-#: src/components/view/ProjectSettingsModal.tsx:280
+#: src/components/view/ProjectSettingsModal.tsx:274
+#: src/components/view/ProjectSettingsModal.tsx:281
 msgid "AI photo clips"
 msgstr "AI photo clips"
 
@@ -835,8 +835,8 @@ msgstr "Anchor {0} · corner · double-click to smooth"
 msgid "Anchor {0} · smooth · double-click for a corner"
 msgstr "Anchor {0} · smooth · double-click for a corner"
 
-#: src/components/view/ProjectSettingsModal.tsx:263
-#: src/components/view/ProjectSettingsModal.tsx:269
+#: src/components/view/ProjectSettingsModal.tsx:264
+#: src/components/view/ProjectSettingsModal.tsx:270
 msgid "Animate photos at stops"
 msgstr "Animate photos at stops"
 
@@ -845,7 +845,7 @@ msgstr "Animate photos at stops"
 msgid "Animation"
 msgstr "Animation"
 
-#: src/components/view/ProjectSettingsModal.tsx:302
+#: src/components/view/ProjectSettingsModal.tsx:303
 msgid "Anything you leave alone renders the way it always has."
 msgstr "Anything you leave alone renders the way it always has."
 
@@ -1210,7 +1210,7 @@ msgstr "Cancel"
 #: src/components/view/LanguageVersionDialog.tsx:91
 #: src/components/view/ProjectManager.tsx:643
 #: src/components/view/ProjectManager.tsx:706
-#: src/components/view/ProjectSettingsModal.tsx:130
+#: src/components/view/ProjectSettingsModal.tsx:131
 #: src/features/editor/ExportDialog.tsx:110
 #: src/features/editor/VoicePiecesDialog.tsx:119
 #: src/features/map/components/GenerateDialog.tsx:130
@@ -1243,7 +1243,7 @@ msgstr "Cancelling..."
 msgid "Cannot close window. Check Tauri capabilities"
 msgstr "Cannot close window. Check Tauri capabilities"
 
-#: src/components/view/ProjectSettingsModal.tsx:67
+#: src/components/view/ProjectSettingsModal.tsx:68
 msgid "Cannot edit settings directly in .nvv archive. Please open project first."
 msgstr "Cannot edit settings directly in .nvv archive. Please open project first."
 
@@ -1320,7 +1320,7 @@ msgid "Choose a recording…"
 msgstr "Choose a recording…"
 
 #: src/components/ui/settings/AppearanceTab.tsx:193
-#: src/components/view/ProjectSettingsModal.tsx:243
+#: src/components/view/ProjectSettingsModal.tsx:244
 msgid "Choose file…"
 msgstr "Choose file…"
 
@@ -1702,7 +1702,7 @@ msgstr "Could not open file location"
 msgid "Could not read {input}."
 msgstr "Could not read {input}."
 
-#: src/components/view/ProjectSettingsModal.tsx:78
+#: src/components/view/ProjectSettingsModal.tsx:79
 msgid "Could not read project config."
 msgstr "Could not read project config."
 
@@ -1844,7 +1844,7 @@ msgid "Cut to next clip"
 msgstr "Cut to next clip"
 
 #: src/components/ui/VideoLookSettings.tsx:89
-#: src/components/view/ProjectSettingsModal.tsx:180
+#: src/components/view/ProjectSettingsModal.tsx:181
 msgid "Dark"
 msgstr "Dark"
 
@@ -1856,12 +1856,12 @@ msgstr "Day trip"
 msgid "Decrease"
 msgstr "Decrease"
 
-#: src/components/view/ProjectSettingsModal.tsx:186
+#: src/components/view/ProjectSettingsModal.tsx:187
 msgid "Default"
 msgstr "Default"
 
 #: src/components/ui/settings/AppearanceTab.tsx:132
-#: src/components/view/ProjectSettingsModal.tsx:215
+#: src/components/view/ProjectSettingsModal.tsx:216
 msgid "Default marker for all waypoints. Can be overridden per-stop."
 msgstr "Default marker for all waypoints. Can be overridden per-stop."
 
@@ -2529,7 +2529,7 @@ msgstr "Failed to rename project"
 msgid "Failed to save project."
 msgstr "Failed to save project."
 
-#: src/components/view/ProjectSettingsModal.tsx:114
+#: src/components/view/ProjectSettingsModal.tsx:115
 msgid "Failed to save settings"
 msgstr "Failed to save settings"
 
@@ -2584,6 +2584,10 @@ msgstr "Fetching..."
 #: src/components/view/ProjectManager.tsx:550
 msgid "File Path"
 msgstr "File Path"
+
+#: src/components/view/SceneListEditor.tsx:17
+msgid "Finale"
+msgstr "Finale"
 
 #: src/hooks/useRenderSession.ts:286
 msgid "Finalizing Project Timeline..."
@@ -2648,8 +2652,8 @@ msgstr "Follow my GPS track"
 msgid "Follow the first waypoint again"
 msgstr "Follow the first waypoint again"
 
-#: src/components/view/ProjectSettingsModal.tsx:284
-#: src/components/view/ProjectSettingsModal.tsx:290
+#: src/components/view/ProjectSettingsModal.tsx:285
+#: src/components/view/ProjectSettingsModal.tsx:291
 msgid "Follow timing cues in scripts"
 msgstr "Follow timing cues in scripts"
 
@@ -3150,6 +3154,7 @@ msgstr "Installing…"
 msgid "Interface"
 msgstr "Interface"
 
+#: src/components/view/SceneListEditor.tsx:14
 #: src/features/editor/EditorView.tsx:59
 #: src/features/map/components/OverviewPanel.tsx:112
 msgid "Intro"
@@ -3274,7 +3279,7 @@ msgstr "Language of the new version"
 msgid "Language of the text in the video"
 msgstr "Language of the text in the video"
 
-#: src/components/view/ProjectSettingsModal.tsx:353
+#: src/components/view/ProjectSettingsModal.tsx:354
 msgid "Larger map tiles for a crisper picture. They take longer to download."
 msgstr "Larger map tiles for a crisper picture. They take longer to download."
 
@@ -3323,6 +3328,10 @@ msgstr "Left"
 msgid "Leg {n}: {fromName} → {toName}"
 msgstr "Leg {n}: {fromName} → {toName}"
 
+#: src/components/view/SceneListEditor.tsx:16
+msgid "Legs"
+msgstr "Legs"
+
 #: src/features/assistant/AssistantChat.tsx:20
 #: src/features/editor/ExportDialog.tsx:84
 msgid "Length"
@@ -3337,7 +3346,7 @@ msgid "Letter spacing"
 msgstr "Letter spacing"
 
 #: src/components/ui/VideoLookSettings.tsx:88
-#: src/components/view/ProjectSettingsModal.tsx:181
+#: src/components/view/ProjectSettingsModal.tsx:182
 msgid "Light"
 msgstr "Light"
 
@@ -3480,7 +3489,7 @@ msgstr "Longest leg"
 msgid "Longest leg in the overview"
 msgstr "Longest leg in the overview"
 
-#: src/components/view/ProjectSettingsModal.tsx:299
+#: src/components/view/ProjectSettingsModal.tsx:300
 msgid "Look of the video"
 msgstr "Look of the video"
 
@@ -3651,12 +3660,12 @@ msgstr "Map label size"
 msgid "Map panel opacity"
 msgstr "Map panel opacity"
 
-#: src/components/view/ProjectSettingsModal.tsx:320
-#: src/components/view/ProjectSettingsModal.tsx:331
+#: src/components/view/ProjectSettingsModal.tsx:321
+#: src/components/view/ProjectSettingsModal.tsx:332
 msgid "Map style"
 msgstr "Map style"
 
-#: src/components/view/ProjectSettingsModal.tsx:317
+#: src/components/view/ProjectSettingsModal.tsx:318
 msgid "Map style in the video"
 msgstr "Map style in the video"
 
@@ -3767,6 +3776,16 @@ msgstr "More than 3 GB with a graphics card. The most natural, and it clones a v
 #: src/components/view/ProjectSettingsModal.tsx:381
 #~ msgid "More video options…"
 #~ msgstr "More video options…"
+
+#. placeholder {0}: sceneName(use)
+#: src/components/view/SceneListEditor.tsx:94
+msgid "Move {0} down"
+msgstr "Move {0} down"
+
+#. placeholder {0}: sceneName(use)
+#: src/components/view/SceneListEditor.tsx:91
+msgid "Move {0} up"
+msgstr "Move {0} up"
 
 #: src/features/editor/RegenQueueCard.tsx:42
 #: src/features/editor/RegenQueueCard.tsx:42
@@ -4165,7 +4184,7 @@ msgstr "Ollama or online AI"
 msgid "On route"
 msgstr "On route"
 
-#: src/components/view/ProjectSettingsModal.tsx:274
+#: src/components/view/ProjectSettingsModal.tsx:275
 msgid "On: moves are made with AI on the graphics card (ComfyUI). Off: a 3D photo move on the processor only, no ComfyUI. Changing it makes the photo clips again."
 msgstr "On: moves are made with AI on the graphics card (ComfyUI). Off: a 3D photo move on the processor only, no ComfyUI. Changing it makes the photo clips again."
 
@@ -4222,7 +4241,7 @@ msgstr "Open API keys"
 msgid "Open Details to see what went wrong."
 msgstr "Open Details to see what went wrong."
 
-#: src/components/view/ProjectSettingsModal.tsx:376
+#: src/components/view/ProjectSettingsModal.tsx:379
 msgid "Open dictionary…"
 msgstr "Open dictionary…"
 
@@ -4326,7 +4345,7 @@ msgstr "Original sound volume"
 msgid "Other subtitles have their own style. Replace it with this one?"
 msgstr "Other subtitles have their own style. Replace it with this one?"
 
-#: src/components/view/ProjectSettingsModal.tsx:177
+#: src/components/view/ProjectSettingsModal.tsx:178
 msgid "Outdoors"
 msgstr "Outdoors"
 
@@ -4347,6 +4366,7 @@ msgid "Output"
 msgstr "Output"
 
 #: src/components/ui/VideoLookSettings.tsx:219
+#: src/components/view/SceneListEditor.tsx:18
 #: src/features/editor/EditorView.tsx:59
 msgid "Outro"
 msgstr "Outro"
@@ -4368,6 +4388,10 @@ msgstr "Overlay theme"
 #: src/features/editor/EditorView.tsx:59
 msgid "Overview"
 msgstr "Overview"
+
+#: src/components/view/SceneListEditor.tsx:15
+msgid "Overview map"
+msgstr "Overview map"
 
 #: src/features/map/components/OverviewNarration.tsx:298
 msgid "Overview map framing"
@@ -4692,11 +4716,11 @@ msgstr "Project saved to {fileName}"
 msgid "Project settings"
 msgstr "Project settings"
 
-#: src/components/view/ProjectSettingsModal.tsx:123
+#: src/components/view/ProjectSettingsModal.tsx:124
 msgid "Project Settings"
 msgstr "Project Settings"
 
-#: src/components/view/ProjectSettingsModal.tsx:110
+#: src/components/view/ProjectSettingsModal.tsx:111
 msgid "Project settings saved"
 msgstr "Project settings saved"
 
@@ -4716,7 +4740,7 @@ msgstr "Kyoto Sightseeing"
 msgid "Pronunciation"
 msgstr "Pronunciation"
 
-#: src/components/view/ProjectSettingsModal.tsx:366
+#: src/components/view/ProjectSettingsModal.tsx:369
 msgid "Pronunciation dictionary"
 msgstr "Pronunciation dictionary"
 
@@ -4911,6 +4935,11 @@ msgstr "Reload Application"
 msgid "Remove"
 msgstr "Remove"
 
+#. placeholder {0}: sceneName(use)
+#: src/components/view/SceneListEditor.tsx:97
+msgid "Remove {0}"
+msgstr "Remove {0}"
+
 #. placeholder {0}: waypoints.length
 #: src/features/map/components/Sidebar.tsx:257
 msgid "Remove all {0} stops?"
@@ -4989,7 +5018,7 @@ msgstr "Rendering error"
 msgid "renderFinishSuccessMessage"
 msgstr "Asset generation finished successfully"
 
-#: src/components/view/ProjectSettingsModal.tsx:260
+#: src/components/view/ProjectSettingsModal.tsx:261
 msgid "Rendering"
 msgstr "Rendering"
 
@@ -5040,7 +5069,7 @@ msgstr "Required for map rendering and 3D terrain"
 #: src/components/ui/VideoLookSettings.tsx:39
 #: src/components/ui/VoiceSettings.tsx:524
 #: src/components/ui/VoiceSettings.tsx:540
-#: src/components/view/ProjectSettingsModal.tsx:251
+#: src/components/view/ProjectSettingsModal.tsx:252
 #: src/features/map/components/stopEditor/StopSidebar.tsx:185
 msgid "Reset"
 msgstr "Reset"
@@ -5053,13 +5082,13 @@ msgstr "Reset speaking style"
 msgid "Reset style"
 msgstr "Reset style"
 
-#: src/components/view/ProjectSettingsModal.tsx:310
+#: src/components/view/ProjectSettingsModal.tsx:311
 msgid "Reset the look"
 msgstr "Reset the look"
 
-#: src/features/editor/Inspector.tsx:177
-#~ msgid "Reset to default"
-#~ msgstr "Reset to default"
+#: src/components/view/SceneListEditor.tsx:84
+msgid "Reset to default"
+msgstr "Reset to default"
 
 #: src/features/editor/EditorView.tsx:420
 #: src/features/editor/Inspector.tsx:527
@@ -5172,7 +5201,7 @@ msgid "Route map"
 msgstr "Route map"
 
 #: src/components/ui/settings/AppearanceTab.tsx:131
-#: src/components/view/ProjectSettingsModal.tsx:212
+#: src/components/view/ProjectSettingsModal.tsx:213
 msgid "Route marker"
 msgstr "Route marker"
 
@@ -5232,11 +5261,11 @@ msgstr "Runs open models such as Gemma 4 on this PC. Download a model in Setting
 msgid "S"
 msgstr "S"
 
-#: src/components/view/ProjectSettingsModal.tsx:189
+#: src/components/view/ProjectSettingsModal.tsx:190
 msgid "Same as the editor"
 msgstr "Same as the editor"
 
-#: src/components/view/ProjectSettingsModal.tsx:179
+#: src/components/view/ProjectSettingsModal.tsx:180
 msgid "Satellite Streets"
 msgstr "Satellite Streets"
 
@@ -5284,7 +5313,7 @@ msgstr "Save Project"
 msgid "Save Project As"
 msgstr "Save Project As"
 
-#: src/components/view/ProjectSettingsModal.tsx:133
+#: src/components/view/ProjectSettingsModal.tsx:134
 msgid "Save Settings"
 msgstr "Save Settings"
 
@@ -5530,8 +5559,8 @@ msgstr "Shadow color"
 msgid "Sharpen photos"
 msgstr "Sharpen photos"
 
-#: src/components/view/ProjectSettingsModal.tsx:352
-#: src/components/view/ProjectSettingsModal.tsx:358
+#: src/components/view/ProjectSettingsModal.tsx:353
+#: src/components/view/ProjectSettingsModal.tsx:359
 msgid "Sharper map tiles"
 msgstr "Sharper map tiles"
 
@@ -5939,7 +5968,7 @@ msgstr "Street view"
 msgid "Street view {0}"
 msgstr "Street view {0}"
 
-#: src/components/view/ProjectSettingsModal.tsx:178
+#: src/components/view/ProjectSettingsModal.tsx:179
 msgid "Streets"
 msgstr "Streets"
 
@@ -5950,6 +5979,7 @@ msgstr "Streets"
 msgid "Style"
 msgstr "Style"
 
+#: src/components/view/SceneListEditor.tsx:19
 #: src/features/map/components/SubCourseSection.tsx:45
 #: src/features/map/hooks/useStopMenus.ts:215
 msgid "Sub course"
@@ -6001,7 +6031,7 @@ msgstr "Subtitles"
 msgid "Summary card"
 msgstr "Summary card"
 
-#: src/components/view/ProjectSettingsModal.tsx:347
+#: src/components/view/ProjectSettingsModal.tsx:348
 msgid "Sync with the editor's map"
 msgstr "Sync with the editor's map"
 
@@ -6108,11 +6138,11 @@ msgstr "The document could not be processed: {0}"
 msgid "The document could not be processed."
 msgstr "The document could not be processed."
 
-#: src/components/view/ProjectSettingsModal.tsx:323
+#: src/components/view/ProjectSettingsModal.tsx:324
 msgid "The editor shows {editorLabel}, which is not a Mapbox style, so the video cannot use it."
 msgstr "The editor shows {editorLabel}, which is not a Mapbox style, so the video cannot use it."
 
-#: src/components/view/ProjectSettingsModal.tsx:340
+#: src/components/view/ProjectSettingsModal.tsx:341
 msgid "The editor's map is {editorLabel}."
 msgstr "The editor's map is {editorLabel}."
 
@@ -6172,6 +6202,10 @@ msgstr "The new version is ready. {untranslated} texts could not be translated a
 msgid "The new version is ready. Read the translation, then generate it."
 msgstr "The new version is ready. Read the translation, then generate it."
 
+#: src/components/view/SceneListEditor.tsx:75
+msgid "The order of the video. A part you switch off elsewhere (intro, finale, outro) stays out even when listed."
+msgstr "The order of the video. A part you switch off elsewhere (intro, finale, outro) stays out even when listed."
+
 #: src/components/ui/ReviewStep.tsx:250
 #~ msgid "The overview script is edited in the Intro panel on the map. You can still fix pronunciations here."
 #~ msgstr "The overview script is edited in the Intro panel on the map. You can still fix pronunciations here."
@@ -6225,7 +6259,7 @@ msgstr "The subtitles are ready."
 msgid "The video starts directly on the route. Turn the intro on to add a title card."
 msgstr "The video starts directly on the route. Turn the intro on to add a title card."
 
-#: src/components/view/ProjectSettingsModal.tsx:325
+#: src/components/view/ProjectSettingsModal.tsx:326
 msgid "The video's map follows the map in the editor ({editorLabel}) until you pick a style here."
 msgstr "The video's map follows the map in the editor ({editorLabel}) until you pick a style here."
 
@@ -6415,7 +6449,7 @@ msgstr "Timing"
 msgid "Timing cues"
 msgstr "Timing cues"
 
-#: src/components/view/ProjectSettingsModal.tsx:285
+#: src/components/view/ProjectSettingsModal.tsx:286
 msgid "Timing cues written in a narration decide when the walker reaches the stop."
 msgstr "Timing cues written in a narration decide when the walker reaches the stop."
 
@@ -6528,7 +6562,7 @@ msgstr "Turn smoothing"
 msgid "Turn the itinerary I attach into a 3 minute video with Japanese narration"
 msgstr "Turn the itinerary I attach into a 3 minute video with Japanese narration"
 
-#: src/components/view/ProjectSettingsModal.tsx:264
+#: src/components/view/ProjectSettingsModal.tsx:265
 msgid "Turn the photos of a stop into a moving clip. Off skips them, which renders faster."
 msgstr "Turn the photos of a stop into a moving clip. Off skips them, which renders faster."
 
@@ -6749,6 +6783,10 @@ msgstr "Video exported"
 msgid "Video Exported Successfully!"
 msgstr "Video Exported Successfully!"
 
+#: src/components/view/SceneListEditor.tsx:73
+msgid "Video parts"
+msgstr "Video parts"
+
 #: src/components/ui/settings/VideoTab.tsx:22
 msgid "Video style"
 msgstr "Video style"
@@ -6922,7 +6960,7 @@ msgstr "Waypoint {idx}"
 msgid "What else do you want to set up?"
 msgstr "What else do you want to set up?"
 
-#: src/components/view/ProjectSettingsModal.tsx:326
+#: src/components/view/ProjectSettingsModal.tsx:327
 msgid "What the video's map looks like. Default keeps the look the video always had."
 msgstr "What the video's map looks like. Default keeps the look the video always had."
 
@@ -7013,7 +7051,7 @@ msgstr "Word (e.g. 加太)"
 msgid "Word / Kanji"
 msgstr "Word / Kanji"
 
-#: src/components/view/ProjectSettingsModal.tsx:369
+#: src/components/view/ProjectSettingsModal.tsx:372
 msgid "Words every project shares live in App Settings, which you can open from here without opening a project."
 msgstr "Words every project shares live in App Settings, which you can open from here without opening a project."
 
@@ -7084,7 +7122,7 @@ msgid "You're watching the last version. The new one opens for review when it fi
 msgstr "You're watching the last version. The new one opens for review when it finishes."
 
 #: src/components/ui/settings/AppearanceTab.tsx:132
-#: src/components/view/ProjectSettingsModal.tsx:216
+#: src/components/view/ProjectSettingsModal.tsx:217
 msgid "Your own image is also drawn as the pin in the video; the built-in icons show on the map only."
 msgstr "Your own image is also drawn as the pin in the video; the built-in icons show on the map only."
 

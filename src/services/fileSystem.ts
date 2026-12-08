@@ -322,6 +322,7 @@ export const saveProjectData = async (
     start_point: startWp ? { lat: startWp.lat, lng: startWp.lng, label: startWp.label } : null,
     end_point: endWp ? { lat: endWp.lat, lng: endWp.lng, label: endWp.label } : null,
     waypoints: stops,
+    ...(settings?.scenes ? { scenes: settings.scenes } : {}),
     ...(streetViews.length ? { street_views: streetViews } : {}),
     // from_index counts in `stops` (what Python reads as waypoints), so a street view before it doesn't shift it.
     sub_course: subSaved.length > 1 ? {

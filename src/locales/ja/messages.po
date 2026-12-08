@@ -755,8 +755,8 @@ msgstr "AI 機能"
 msgid "AI models"
 msgstr "AI モデル"
 
-#: src/components/view/ProjectSettingsModal.tsx:273
-#: src/components/view/ProjectSettingsModal.tsx:280
+#: src/components/view/ProjectSettingsModal.tsx:274
+#: src/components/view/ProjectSettingsModal.tsx:281
 msgid "AI photo clips"
 msgstr "AIで写真を動かす"
 
@@ -835,8 +835,8 @@ msgstr "アンカー {0} · 角 · ダブルクリックでなめらかに"
 msgid "Anchor {0} · smooth · double-click for a corner"
 msgstr "アンカー {0} · なめらか · ダブルクリックで角に"
 
-#: src/components/view/ProjectSettingsModal.tsx:263
-#: src/components/view/ProjectSettingsModal.tsx:269
+#: src/components/view/ProjectSettingsModal.tsx:264
+#: src/components/view/ProjectSettingsModal.tsx:270
 msgid "Animate photos at stops"
 msgstr "地点の写真をアニメーション化"
 
@@ -845,7 +845,7 @@ msgstr "地点の写真をアニメーション化"
 msgid "Animation"
 msgstr "アニメーション"
 
-#: src/components/view/ProjectSettingsModal.tsx:302
+#: src/components/view/ProjectSettingsModal.tsx:303
 msgid "Anything you leave alone renders the way it always has."
 msgstr "そのままにした項目は、これまでどおりにレンダリングされます。"
 
@@ -1210,7 +1210,7 @@ msgstr "キャンセル"
 #: src/components/view/LanguageVersionDialog.tsx:91
 #: src/components/view/ProjectManager.tsx:643
 #: src/components/view/ProjectManager.tsx:706
-#: src/components/view/ProjectSettingsModal.tsx:130
+#: src/components/view/ProjectSettingsModal.tsx:131
 #: src/features/editor/ExportDialog.tsx:110
 #: src/features/editor/VoicePiecesDialog.tsx:119
 #: src/features/map/components/GenerateDialog.tsx:130
@@ -1243,7 +1243,7 @@ msgstr "キャンセル中..."
 msgid "Cannot close window. Check Tauri capabilities"
 msgstr "[アドミン] ウィンドウを閉じることができません。Tauriの権限を確認してください。"
 
-#: src/components/view/ProjectSettingsModal.tsx:67
+#: src/components/view/ProjectSettingsModal.tsx:68
 msgid "Cannot edit settings directly in .nvv archive. Please open project first."
 msgstr ".nvvアーカイブの設定は直接編集できません。先にプロジェクトを開いてください"
 
@@ -1320,7 +1320,7 @@ msgid "Choose a recording…"
 msgstr "録音ファイルを選択…"
 
 #: src/components/ui/settings/AppearanceTab.tsx:193
-#: src/components/view/ProjectSettingsModal.tsx:243
+#: src/components/view/ProjectSettingsModal.tsx:244
 msgid "Choose file…"
 msgstr "ファイルを選択…"
 
@@ -1702,7 +1702,7 @@ msgstr "ファイルの場所を開けませんでした"
 msgid "Could not read {input}."
 msgstr "{input} を読み込めませんでした。"
 
-#: src/components/view/ProjectSettingsModal.tsx:78
+#: src/components/view/ProjectSettingsModal.tsx:79
 msgid "Could not read project config."
 msgstr "プロジェクトの設定を読み込めませんでした"
 
@@ -1844,7 +1844,7 @@ msgid "Cut to next clip"
 msgstr "次のクリップへカット"
 
 #: src/components/ui/VideoLookSettings.tsx:89
-#: src/components/view/ProjectSettingsModal.tsx:180
+#: src/components/view/ProjectSettingsModal.tsx:181
 msgid "Dark"
 msgstr "ダーク"
 
@@ -1856,12 +1856,12 @@ msgstr "日帰り旅"
 msgid "Decrease"
 msgstr "減らす"
 
-#: src/components/view/ProjectSettingsModal.tsx:186
+#: src/components/view/ProjectSettingsModal.tsx:187
 msgid "Default"
 msgstr "標準"
 
 #: src/components/ui/settings/AppearanceTab.tsx:132
-#: src/components/view/ProjectSettingsModal.tsx:215
+#: src/components/view/ProjectSettingsModal.tsx:216
 msgid "Default marker for all waypoints. Can be overridden per-stop."
 msgstr "すべてのポイントのデフォルトマーカーです。ポイントごとに上書きできます"
 
@@ -2529,7 +2529,7 @@ msgstr "プロジェクト名の変更に失敗しました"
 msgid "Failed to save project."
 msgstr "プロジェクトの保存に失敗しました"
 
-#: src/components/view/ProjectSettingsModal.tsx:114
+#: src/components/view/ProjectSettingsModal.tsx:115
 msgid "Failed to save settings"
 msgstr "設定の保存に失敗しました"
 
@@ -2584,6 +2584,10 @@ msgstr "取得しています..."
 #: src/components/view/ProjectManager.tsx:550
 msgid "File Path"
 msgstr "ファイルパス"
+
+#: src/components/view/SceneListEditor.tsx:17
+msgid "Finale"
+msgstr "フィナーレ"
 
 #: src/hooks/useRenderSession.ts:286
 msgid "Finalizing Project Timeline..."
@@ -2648,8 +2652,8 @@ msgstr "GPSトラックに沿って"
 msgid "Follow the first waypoint again"
 msgstr "最初の地点に合わせ直す"
 
-#: src/components/view/ProjectSettingsModal.tsx:284
-#: src/components/view/ProjectSettingsModal.tsx:290
+#: src/components/view/ProjectSettingsModal.tsx:285
+#: src/components/view/ProjectSettingsModal.tsx:291
 msgid "Follow timing cues in scripts"
 msgstr "台本のタイミング指定に従う"
 
@@ -3150,6 +3154,7 @@ msgstr "インストール中…"
 msgid "Interface"
 msgstr "インターフェース"
 
+#: src/components/view/SceneListEditor.tsx:14
 #: src/features/editor/EditorView.tsx:59
 #: src/features/map/components/OverviewPanel.tsx:112
 msgid "Intro"
@@ -3274,7 +3279,7 @@ msgstr "新しいバージョンの言語"
 msgid "Language of the text in the video"
 msgstr "動画内の文字の言語"
 
-#: src/components/view/ProjectSettingsModal.tsx:353
+#: src/components/view/ProjectSettingsModal.tsx:354
 msgid "Larger map tiles for a crisper picture. They take longer to download."
 msgstr "より大きな地図タイルで、画像が鮮明になります。ダウンロードに時間がかかります。"
 
@@ -3323,6 +3328,10 @@ msgstr "左"
 msgid "Leg {n}: {fromName} → {toName}"
 msgstr "区間{n}: {fromName} → {toName}"
 
+#: src/components/view/SceneListEditor.tsx:16
+msgid "Legs"
+msgstr "区間"
+
 #: src/features/assistant/AssistantChat.tsx:20
 #: src/features/editor/ExportDialog.tsx:84
 msgid "Length"
@@ -3337,7 +3346,7 @@ msgid "Letter spacing"
 msgstr "文字間隔"
 
 #: src/components/ui/VideoLookSettings.tsx:88
-#: src/components/view/ProjectSettingsModal.tsx:181
+#: src/components/view/ProjectSettingsModal.tsx:182
 msgid "Light"
 msgstr "ライト"
 
@@ -3476,7 +3485,7 @@ msgstr "最長の区間"
 msgid "Longest leg in the overview"
 msgstr "全体表示での最長の区間"
 
-#: src/components/view/ProjectSettingsModal.tsx:299
+#: src/components/view/ProjectSettingsModal.tsx:300
 msgid "Look of the video"
 msgstr "動画の見た目"
 
@@ -3647,12 +3656,12 @@ msgstr "地図ラベルのサイズ"
 msgid "Map panel opacity"
 msgstr "地図パネルの不透明度"
 
-#: src/components/view/ProjectSettingsModal.tsx:320
-#: src/components/view/ProjectSettingsModal.tsx:331
+#: src/components/view/ProjectSettingsModal.tsx:321
+#: src/components/view/ProjectSettingsModal.tsx:332
 msgid "Map style"
 msgstr "地図スタイル"
 
-#: src/components/view/ProjectSettingsModal.tsx:317
+#: src/components/view/ProjectSettingsModal.tsx:318
 msgid "Map style in the video"
 msgstr "動画内の地図スタイル"
 
@@ -3763,6 +3772,16 @@ msgstr "グラフィックスカードがある場合は3 GB以上。最も自�
 #: src/components/view/ProjectSettingsModal.tsx:381
 #~ msgid "More video options…"
 #~ msgstr "その他の動画オプション…"
+
+#. placeholder {0}: sceneName(use)
+#: src/components/view/SceneListEditor.tsx:94
+msgid "Move {0} down"
+msgstr "{0} を下へ"
+
+#. placeholder {0}: sceneName(use)
+#: src/components/view/SceneListEditor.tsx:91
+msgid "Move {0} up"
+msgstr "{0} を上へ"
 
 #: src/features/editor/RegenQueueCard.tsx:42
 #: src/features/editor/RegenQueueCard.tsx:42
@@ -4161,7 +4180,7 @@ msgstr "Ollama またはオンラインAI"
 msgid "On route"
 msgstr "ルート上"
 
-#: src/components/view/ProjectSettingsModal.tsx:274
+#: src/components/view/ProjectSettingsModal.tsx:275
 msgid "On: moves are made with AI on the graphics card (ComfyUI). Off: a 3D photo move on the processor only, no ComfyUI. Changing it makes the photo clips again."
 msgstr "オン: グラフィックボード上のAI（ComfyUI）で動きを作ります。オフ: CPUだけで写真を立体的に動かし、ComfyUIは使いません。切り替えると写真の動画を作り直します。"
 
@@ -4218,7 +4237,7 @@ msgstr "API キーの設定を開く"
 msgid "Open Details to see what went wrong."
 msgstr "「詳細」で原因を確認できます。"
 
-#: src/components/view/ProjectSettingsModal.tsx:376
+#: src/components/view/ProjectSettingsModal.tsx:379
 msgid "Open dictionary…"
 msgstr "辞書を開く…"
 
@@ -4322,7 +4341,7 @@ msgstr "元の音の音量"
 msgid "Other subtitles have their own style. Replace it with this one?"
 msgstr "個別のスタイルを持つ字幕があります。このスタイルで置き換えますか？"
 
-#: src/components/view/ProjectSettingsModal.tsx:177
+#: src/components/view/ProjectSettingsModal.tsx:178
 msgid "Outdoors"
 msgstr "アウトドア"
 
@@ -4343,6 +4362,7 @@ msgid "Output"
 msgstr "出力"
 
 #: src/components/ui/VideoLookSettings.tsx:219
+#: src/components/view/SceneListEditor.tsx:18
 #: src/features/editor/EditorView.tsx:59
 msgid "Outro"
 msgstr "アウトロ"
@@ -4364,6 +4384,10 @@ msgstr "オーバーレイのテーマ"
 #: src/features/editor/EditorView.tsx:59
 msgid "Overview"
 msgstr "全体"
+
+#: src/components/view/SceneListEditor.tsx:15
+msgid "Overview map"
+msgstr "全体マップ"
 
 #: src/features/map/components/OverviewNarration.tsx:298
 msgid "Overview map framing"
@@ -4688,11 +4712,11 @@ msgstr "プロジェクトを{fileName}に保存しました"
 msgid "Project settings"
 msgstr "プロジェクト設定"
 
-#: src/components/view/ProjectSettingsModal.tsx:123
+#: src/components/view/ProjectSettingsModal.tsx:124
 msgid "Project Settings"
 msgstr "プロジェクト設定"
 
-#: src/components/view/ProjectSettingsModal.tsx:110
+#: src/components/view/ProjectSettingsModal.tsx:111
 msgid "Project settings saved"
 msgstr "プロジェクト設定を保存しました"
 
@@ -4712,7 +4736,7 @@ msgstr "京都観光"
 msgid "Pronunciation"
 msgstr "発音辞書"
 
-#: src/components/view/ProjectSettingsModal.tsx:366
+#: src/components/view/ProjectSettingsModal.tsx:369
 msgid "Pronunciation dictionary"
 msgstr "発音辞書"
 
@@ -4907,6 +4931,11 @@ msgstr "アプリを再読み込み"
 msgid "Remove"
 msgstr "削除"
 
+#. placeholder {0}: sceneName(use)
+#: src/components/view/SceneListEditor.tsx:97
+msgid "Remove {0}"
+msgstr "{0} を削除"
+
 #. placeholder {0}: waypoints.length
 #: src/features/map/components/Sidebar.tsx:257
 msgid "Remove all {0} stops?"
@@ -4985,7 +5014,7 @@ msgstr "レンダリング中にエラーが発生しました"
 msgid "renderFinishSuccessMessage"
 msgstr "アセットの生成が正常に完了しました"
 
-#: src/components/view/ProjectSettingsModal.tsx:260
+#: src/components/view/ProjectSettingsModal.tsx:261
 msgid "Rendering"
 msgstr "レンダリング"
 
@@ -5036,7 +5065,7 @@ msgstr "マップのレンダリングや3D地形で必要です"
 #: src/components/ui/VideoLookSettings.tsx:39
 #: src/components/ui/VoiceSettings.tsx:524
 #: src/components/ui/VoiceSettings.tsx:540
-#: src/components/view/ProjectSettingsModal.tsx:251
+#: src/components/view/ProjectSettingsModal.tsx:252
 #: src/features/map/components/stopEditor/StopSidebar.tsx:185
 msgid "Reset"
 msgstr "リセット"
@@ -5049,13 +5078,13 @@ msgstr "話し方をリセット"
 msgid "Reset style"
 msgstr "スタイルをリセット"
 
-#: src/components/view/ProjectSettingsModal.tsx:310
+#: src/components/view/ProjectSettingsModal.tsx:311
 msgid "Reset the look"
 msgstr "見た目をリセット"
 
-#: src/features/editor/Inspector.tsx:177
-#~ msgid "Reset to default"
-#~ msgstr "初期設定に戻す"
+#: src/components/view/SceneListEditor.tsx:84
+msgid "Reset to default"
+msgstr "初期設定に戻す"
 
 #: src/features/editor/EditorView.tsx:420
 #: src/features/editor/Inspector.tsx:527
@@ -5168,7 +5197,7 @@ msgid "Route map"
 msgstr "ルート地図"
 
 #: src/components/ui/settings/AppearanceTab.tsx:131
-#: src/components/view/ProjectSettingsModal.tsx:212
+#: src/components/view/ProjectSettingsModal.tsx:213
 msgid "Route marker"
 msgstr "ルートマーカー"
 
@@ -5228,11 +5257,11 @@ msgstr "Gemma 4などのオープンモデルをこのPCで実行します。モ
 msgid "S"
 msgstr "始"
 
-#: src/components/view/ProjectSettingsModal.tsx:189
+#: src/components/view/ProjectSettingsModal.tsx:190
 msgid "Same as the editor"
 msgstr "エディタと同じ"
 
-#: src/components/view/ProjectSettingsModal.tsx:179
+#: src/components/view/ProjectSettingsModal.tsx:180
 msgid "Satellite Streets"
 msgstr "衛星写真+道路"
 
@@ -5280,7 +5309,7 @@ msgstr "プロジェクトを保存"
 msgid "Save Project As"
 msgstr "プロジェクトを名前を付けて保存"
 
-#: src/components/view/ProjectSettingsModal.tsx:133
+#: src/components/view/ProjectSettingsModal.tsx:134
 msgid "Save Settings"
 msgstr "設定を保存"
 
@@ -5526,8 +5555,8 @@ msgstr "影の色"
 msgid "Sharpen photos"
 msgstr "写真をシャープにする"
 
-#: src/components/view/ProjectSettingsModal.tsx:352
-#: src/components/view/ProjectSettingsModal.tsx:358
+#: src/components/view/ProjectSettingsModal.tsx:353
+#: src/components/view/ProjectSettingsModal.tsx:359
 msgid "Sharper map tiles"
 msgstr "より鮮明な地図タイル"
 
@@ -5935,7 +5964,7 @@ msgstr "ストリートビュー"
 msgid "Street view {0}"
 msgstr "ストリートビュー {0}"
 
-#: src/components/view/ProjectSettingsModal.tsx:178
+#: src/components/view/ProjectSettingsModal.tsx:179
 msgid "Streets"
 msgstr "ストリート"
 
@@ -5946,6 +5975,7 @@ msgstr "ストリート"
 msgid "Style"
 msgstr "スタイル"
 
+#: src/components/view/SceneListEditor.tsx:19
 #: src/features/map/components/SubCourseSection.tsx:45
 #: src/features/map/hooks/useStopMenus.ts:215
 msgid "Sub course"
@@ -5997,7 +6027,7 @@ msgstr "字幕"
 msgid "Summary card"
 msgstr "サマリーカード"
 
-#: src/components/view/ProjectSettingsModal.tsx:347
+#: src/components/view/ProjectSettingsModal.tsx:348
 msgid "Sync with the editor's map"
 msgstr "エディターの地図に合わせる"
 
@@ -6104,11 +6134,11 @@ msgstr "ドキュメントを処理できませんでした: {0}"
 msgid "The document could not be processed."
 msgstr "ドキュメントを処理できませんでした。"
 
-#: src/components/view/ProjectSettingsModal.tsx:323
+#: src/components/view/ProjectSettingsModal.tsx:324
 msgid "The editor shows {editorLabel}, which is not a Mapbox style, so the video cannot use it."
 msgstr "エディタでは {editorLabel} を表示していますが、Mapbox のスタイルではないため動画には使えません。"
 
-#: src/components/view/ProjectSettingsModal.tsx:340
+#: src/components/view/ProjectSettingsModal.tsx:341
 msgid "The editor's map is {editorLabel}."
 msgstr "エディターの地図は {editorLabel} です。"
 
@@ -6168,6 +6198,10 @@ msgstr "新しいバージョンができました。{untranslated} 件のテキ
 msgid "The new version is ready. Read the translation, then generate it."
 msgstr "新しいバージョンができました。翻訳を確認してから生成してください。"
 
+#: src/components/view/SceneListEditor.tsx:75
+msgid "The order of the video. A part you switch off elsewhere (intro, finale, outro) stays out even when listed."
+msgstr "動画の順番です。ほかの設定でオフにしたパート(イントロ、フィナーレ、アウトロ)は、一覧にあっても含まれません。"
+
 #: src/components/ui/ReviewStep.tsx:250
 #~ msgid "The overview script is edited in the Intro panel on the map. You can still fix pronunciations here."
 #~ msgstr "全体の台本はマップ上のイントロパネルで編集します。ここでは発音の修正のみ行えます。"
@@ -6221,7 +6255,7 @@ msgstr "字幕ができました。"
 msgid "The video starts directly on the route. Turn the intro on to add a title card."
 msgstr "動画はルートから直接始まります。タイトルカードを追加するにはイントロをオンにしてください。"
 
-#: src/components/view/ProjectSettingsModal.tsx:325
+#: src/components/view/ProjectSettingsModal.tsx:326
 msgid "The video's map follows the map in the editor ({editorLabel}) until you pick a style here."
 msgstr "ここでスタイルを選ぶまで、動画の地図はエディターの地図({editorLabel})に合わせます。"
 
@@ -6407,7 +6441,7 @@ msgstr "タイミング"
 msgid "Timing cues"
 msgstr "タイミングのキュー"
 
-#: src/components/view/ProjectSettingsModal.tsx:285
+#: src/components/view/ProjectSettingsModal.tsx:286
 msgid "Timing cues written in a narration decide when the walker reaches the stop."
 msgstr "ナレーションに書いたタイミング指定で、地点に到着する瞬間が決まります。"
 
@@ -6520,7 +6554,7 @@ msgstr "方向転換のなめらかさ"
 msgid "Turn the itinerary I attach into a 3 minute video with Japanese narration"
 msgstr "添付する旅程表を、日本語ナレーションの約 3 分の動画にしてください"
 
-#: src/components/view/ProjectSettingsModal.tsx:264
+#: src/components/view/ProjectSettingsModal.tsx:265
 msgid "Turn the photos of a stop into a moving clip. Off skips them, which renders faster."
 msgstr "地点の写真を動くクリップにします。オフにすると省略され、レンダリングが速くなります。"
 
@@ -6737,6 +6771,10 @@ msgstr "動画を書き出しました"
 msgid "Video Exported Successfully!"
 msgstr "動画のエクスポートに成功しました"
 
+#: src/components/view/SceneListEditor.tsx:73
+msgid "Video parts"
+msgstr "動画のパート"
+
 #: src/components/ui/settings/VideoTab.tsx:22
 msgid "Video style"
 msgstr "動画のスタイル"
@@ -6910,7 +6948,7 @@ msgstr "ポイント {idx}"
 msgid "What else do you want to set up?"
 msgstr "ほかに何をセットアップしますか？"
 
-#: src/components/view/ProjectSettingsModal.tsx:326
+#: src/components/view/ProjectSettingsModal.tsx:327
 msgid "What the video's map looks like. Default keeps the look the video always had."
 msgstr "動画の地図の見た目です。「標準」では、これまでの動画と同じ見た目になります。"
 
@@ -7001,7 +7039,7 @@ msgstr "単語 (例: 加太)"
 msgid "Word / Kanji"
 msgstr "単語 / 漢字"
 
-#: src/components/view/ProjectSettingsModal.tsx:369
+#: src/components/view/ProjectSettingsModal.tsx:372
 msgid "Words every project shares live in App Settings, which you can open from here without opening a project."
 msgstr "すべてのプロジェクトで共有する単語はアプリ設定にあります。プロジェクトを開かずにここから開けます。"
 
@@ -7072,7 +7110,7 @@ msgid "You're watching the last version. The new one opens for review when it fi
 msgstr "前回の版を表示しています。完了すると新しい版の確認画面が開きます。"
 
 #: src/components/ui/settings/AppearanceTab.tsx:132
-#: src/components/view/ProjectSettingsModal.tsx:216
+#: src/components/view/ProjectSettingsModal.tsx:217
 msgid "Your own image is also drawn as the pin in the video; the built-in icons show on the map only."
 msgstr "ご自身の画像は動画内のピンとしても描画されます。内蔵のアイコンは地図上にのみ表示されます。"
 

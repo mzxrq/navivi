@@ -99,6 +99,7 @@ export type LookMode = "walking" | "driving" | "car" | "ferry" | "airplane";
 export type VideoTextLanguage = "auto" | "en" | "ja";
 
 export interface ProjectSettings {
+  scenes?: { use: string }[]; // the video's parts in order (job_config `scenes`); unset = the default list
   sub_course_name?: string; // the sub course's title (utils/courses.ts)
   fps: number;
   line_color: [number, number, number];
