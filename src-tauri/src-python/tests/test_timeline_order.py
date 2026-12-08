@@ -158,3 +158,27 @@ def test_legs_joined_at_a_stop_with_no_narration_cut_without_a_dissolve(tmp_path
     assert fades()["02_waypoint_01_b.mp4"] == 0.8  # a return stop: dissolve
     _touch(route / "02_waypoint_01_nofade")  # b has no narration
     assert fades()["02_waypoint_01_b.mp4"] is None
+
+
+def test_the_project_scene_list_decides_the_order_of_whole_scenes(tmp_path):
+    route = tmp_path / "assets/video/route"
+    overview = _touch(route / "01_overview.mp4")
+    leg = _touch(route / "02_waypoint_01_b.mp4")
+    outro = _touch(route / "99_outro.mp4")
+    finale = _touch(route / "98_finale.mp4")
+    attraction = _touch(tmp_path / "assets/video/attraction" / "04_attraction_01_x.mp4")
+    (route / "02_waypoint_01_pieces.json").write_text(
+        json.dumps({"pieces": [{"file": "02_waypoint_01_b.mp4", "target_waypoint_id": "b"}]}), encoding="utf-8")
+    (tmp_path / "job_config.json").write_text(json.dumps({"waypoints": [{"id": "a"}, {"id": "b"}]}), encoding="utf-8")
+    videos = [overview, leg]
+    both = dict(video_paths=videos, attraction_videos=[attraction], final_videos=videos + [attraction, finale, outro],
+                project_dir=str(tmp_path))
+
+    def names(order):
+        return [n for n, _ in _order(build_timeline(**both, scene_order=order))]
+
+    default = names(None)
+    assert default == ["01_overview.mp4", "02_waypoint_01_b.mp4", "04_attraction_01_x.mp4", "98_finale.mp4", "99_outro.mp4"]
+    assert names(["navivi.overview", "navivi.legs", "navivi.finale", "navivi.outro"]) == default
+    assert names(["navivi.legs", "navivi.overview", "navivi.outro", "navivi.finale"]) == [
+        "02_waypoint_01_b.mp4", "04_attraction_01_x.mp4", "01_overview.mp4", "99_outro.mp4", "98_finale.mp4"]

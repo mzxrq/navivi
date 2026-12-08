@@ -31,7 +31,7 @@ from .helpers import (
 )
 from services.addon_sdk import SceneContext
 from .intro_step import intro_text_items, place_overview_voice
-from .scene_list import FINALE, INTRO, OUTRO, SUB_COURSE, scenes_of, used
+from .scene_list import FINALE, INTRO, OUTRO, SUB_COURSE, scenes_of
 from .scenes import (
     AttractionsScene, FinaleScene, IntroScene, LegsScene, OutroScene, OverviewScene, SubCourseScene, first_path)
 from .scenes import run as run_scene
@@ -75,7 +75,7 @@ class _Run:
     attractions_on: bool
     min_free_ram: Optional[float]
     use_cues: bool
-    scenes: frozenset  # the `use` ids of the project's scene list (scene_list.py)
+    scenes: tuple  # the `use` ids of the project's scene list, in its order (scene_list.py)
 
 
 class _Subtitles(NamedTuple):
@@ -343,6 +343,7 @@ def _finish_timeline(
         intro_subtitle_path=subtitles.intro if intro_path else None,
         overview_audio_offset=voice["overview_lead"],
         waypoints=waypoints,  # as the run started: job_config.json may be edited meanwhile
+        scene_order=list(run.scenes),
     )
     append_sub_course(timeline_path, sub_timeline, config_path)
     return final_videos, timeline_path
@@ -397,7 +398,7 @@ def run_full_pipeline(
         force=force_regenerate, settings=settings, fast_render=skip_rich_media(settings),
         attractions_on=attraction_videos_enabled(settings), min_free_ram=min_free_ram,
         use_cues=bool(settings.get("use_narration_cues", True)),
-        scenes=frozenset(used(scenes)),
+        scenes=tuple(entry["use"] for entry in scenes),
     )
 
     audio_data = _generate_voice(run, cleaned_route, waypoints)

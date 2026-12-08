@@ -38,9 +38,15 @@ def test_a_project_can_leave_out_the_intro_the_outro_the_finale_and_the_sub_cour
     ([{"use": "navivi.overview"}, {"use": "navivi.legs"}, {"use": "someone.else"}], r"scenes\[3\].*someone.else"),
     ([{"use": "navivi.legs"}, {"use": "navivi.legs"}], "listed twice"),
     ([{"use": "navivi.overview"}], "navivi.legs cannot be left out"),
-    ([{"use": "navivi.outro"}, {"use": "navivi.overview"}, {"use": "navivi.legs"}], "for now the order"),
+    ([{"use": "navivi.intro"}, {"use": "navivi.legs"}, {"use": "navivi.overview"}], "right before navivi.overview"),
+    ([{"use": "navivi.sub-course"}, {"use": "navivi.overview"}, {"use": "navivi.legs"}], "has to be last"),
     ([{}, {"use": "navivi.legs"}], r"scenes\[1\]"),
 ])
 def test_a_list_that_cannot_run_is_refused_with_the_entry_named(scenes, message):
     with pytest.raises(SceneListError, match=message):
         scenes_of({"scenes": scenes})
+
+
+def test_the_other_scenes_may_be_put_in_any_order():
+    listed = [{"use": "navivi.outro"}, {"use": "navivi.legs"}, {"use": "navivi.overview"}, {"use": "navivi.finale"}]
+    assert scenes_of({"scenes": listed}) == listed

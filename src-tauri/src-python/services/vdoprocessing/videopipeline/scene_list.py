@@ -5,10 +5,11 @@ the settings so that it is exactly today's video: intro, overview, legs (each wi
 outro, then the sub course. The settings still switch a scene off (`enable_outro: false` makes no outro, whatever the
 list says); the list says what is part of the video at all.
 
-shortcut: only the built-in scenes can be listed and they must stay in the order above, because the timeline still
-places the clips by their file names (`timeline_step.build_timeline`), not in the order the scenes ran. Removing the
-intro, the finale, the outro or the sub course works. Lift the order rule when the runner hands `Clip`s to
-`build_timeline_from_clips`."""
+The order of the list is the order of the video: the timeline places each scene's clips in it (`timeline_step`). Two
+rules stay until narration may start in an earlier scene (`ScenePlan.narration_starts_in_previous`): the intro, if
+listed, comes right before the overview (the overview's voice starts on it), and the sub course, if listed, is last
+(it is merged in before the outro).
+shortcut: only the built-in scenes can be listed. Scene add-ons join in Phase 4."""
 
 from __future__ import annotations
 
@@ -55,8 +56,10 @@ def scenes_of(job_config: dict, has_sub_course: bool = False) -> list:
     for need in REQUIRED:
         if need not in uses:
             raise SceneListError(f"scenes: {need} cannot be left out yet")
-    if uses != [u for u in ORDER if u in uses]:
-        raise SceneListError(f"scenes: for now the order is {', '.join(ORDER)}")
+    if INTRO in uses and uses.index(INTRO) + 1 != uses.index(OVERVIEW):
+        raise SceneListError(f"scenes: {INTRO} has to come right before {OVERVIEW} (its voice starts on the intro)")
+    if SUB_COURSE in uses and uses[-1] != SUB_COURSE:
+        raise SceneListError(f"scenes: {SUB_COURSE} has to be last")
     return [dict(entry) for entry in listed]
 
 

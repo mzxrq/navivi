@@ -8,6 +8,7 @@ from typing import Optional, Union
 from services.addon_sdk import Clip
 from services.vdoprocessing.cliptiming import read_audio_offset
 
+from . import scene_list
 from .helpers import logger, project_subtitle_dir
 from services import tuning
 from services.projectfiles import write_json_atomic
@@ -229,6 +230,27 @@ def _order_clips(
         # The full path, so the finale's timing sidecar (voice start) is found beside it.
         ordered.append(("route", path, path))
     return ordered
+
+
+def _scene_of(kind: str, burned: str) -> str:
+    """The scene (scene_list ids) a clip of the play order belongs to; the legs scene holds the attraction clips."""
+    name = Path(burned).name
+    if kind == "overview":
+        return scene_list.OVERVIEW
+    return {
+        tuning.INTRO_OUTPUT_FILENAME: scene_list.INTRO,
+        tuning.FINALE_OUTPUT_FILENAME: scene_list.FINALE,
+        tuning.OUTRO_OUTPUT_FILENAME: scene_list.OUTRO,
+    }.get(name, scene_list.LEGS)
+
+
+def _in_scene_order(ordered: list, scene_order: Optional[list]) -> list:
+    """`ordered` with whole scenes moved to the order the project lists them (each scene keeps its own clips' order).
+    None keeps the order as built. A scene not listed goes last."""
+    if not scene_order:
+        return ordered
+    rank = {use: i for i, use in enumerate(scene_order)}
+    return sorted(ordered, key=lambda clip: rank.get(_scene_of(clip[0], clip[2]), len(rank)))
 
 
 class _ClipAudio:
@@ -505,9 +527,10 @@ def _apply_fades(clips: list, ordered: list, attraction_fade_seconds: float) -> 
             clips[k].fade_into_next_seconds = tuning.OVERVIEW_FADE_IN_SECONDS
     # The goodbye dissolves into the outro card instead of cutting to it.
     # (The finale, already a pull-back to the whole route, cuts to it.)
-    if (len(ordered) > 1 and Path(ordered[-1][2]).name == tuning.OUTRO_OUTPUT_FILENAME
-            and Path(ordered[-2][2]).name != tuning.FINALE_OUTPUT_FILENAME):
-        clips[-2].fade_into_next_seconds = tuning.ENDING_FADE_SECONDS
+    for k in range(len(ordered) - 1):
+        if (Path(ordered[k + 1][2]).name == tuning.OUTRO_OUTPUT_FILENAME
+                and Path(ordered[k][2]).name != tuning.FINALE_OUTPUT_FILENAME):
+            clips[k].fade_into_next_seconds = tuning.ENDING_FADE_SECONDS
 
 
 def _track(order: int, clip: Clip) -> dict:
@@ -587,6 +610,7 @@ def build_timeline(
     intro_subtitle_path: Optional[str] = None,
     overview_audio_offset: float = 0.0,
     waypoints: Optional[list] = None,
+    scene_order: Optional[list] = None,
 ) -> str:
     """The pipeline's own way in: works out the play order and each clip's narration, captions and texts from the
     rendered files and their names, then hands the `Clip`s to `build_timeline_from_clips` (docs/ADDON_PLAN.md 3.1; a
@@ -643,6 +667,8 @@ def build_timeline(
         intro_pair, overview_pair, leg_order, legs_by_number, attractions_by_idx, trailing_pairs,
         _waypoint_ids(project_dir, run_waypoints),
     )
+    # The project's scene list decides which scene comes first; the default is the order built above.
+    ordered = _in_scene_order(ordered, scene_order)
 
     builder = _TrackBuilder(
         project_dir, subtitles_dir, audio, run_waypoints, intro_pair, overview_pair, overview_audio_path,
