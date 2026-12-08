@@ -211,9 +211,9 @@ fn run_in_slot(
 const UTILITY_MODES: &[&str] = &[
     "extract_words", "extract_place_words", "get_furigana",
     // What the Voice tab, the setup checklist and the settings ask on every mount; on the shared slot they cancelled each other.
-    "tts_voices_list", "tts_engines", "tts_cache_info", "system_info", "list_fonts", "overview_length",
+    "tts_voices_list", "tts_engines", "tts_cache_info", "system_info", "list_fonts", "overview_length", "overview_cues",
     // A voice sample (dictionary Listen, Voice tab preview): on the shared slot it killed a running "Make again" job.
-    "tts_voice_preview", "scene_list", "scene_list_check",
+    "tts_voice_preview", "scene_list", "scene_list_check", "addons_list",
 ];
 
 #[tauri::command]

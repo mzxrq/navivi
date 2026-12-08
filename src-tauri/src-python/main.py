@@ -170,6 +170,12 @@ if __name__ == "__main__":
             args = json.loads(sys.argv[2]) if len(sys.argv) > 2 else {}
             print(json.dumps(overview_length(args["config"], args.get("text", "")), ensure_ascii=False))
             sys.exit(0)
+        # The cue words an overview style understands. argv[2] is JSON: {"style": id}. Read-only.
+        if command_arg == "overview_cues":
+            from services.vdoprocessing.overview_style import cues_reply
+            args = json.loads(sys.argv[2]) if len(sys.argv) > 2 else {}
+            print(json.dumps(cues_reply(args.get("style")), ensure_ascii=False))
+            sys.exit(0)
         # Google Fonts for one picker language (argv[2]: "ja"/"en"), and installing one (argv[2]: family).
         if command_arg in ("google_fonts_catalog", "install_google_font"):
             from services.localization import google_fonts
