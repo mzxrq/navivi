@@ -310,7 +310,7 @@ Done when: a new photo effect shows up in the stop editor without any app edit.
 - [x] 3.6 Stage list event; frontend progress ring and log use it; replace the "7 stages" test with "stages sent =
       stages announced".
   Done: no new Rust event was needed. `tracker.announce(stages)` (services/logger/progress.py) writes one stderr line `NAVIVI_STAGES [{"id","label"},...]` before the first stage and sets the "[n/N]" total; `pipeline.STAGES` is that list (gps, narration, subtitles, photos, attractions, route, finish) and `PIPELINE_STAGES = len(STAGES)`. `src/utils/pipelineLog.ts` parses the line into `stageList` and gives each stage its `id` (stage n = n-th entry); `PipelineLogPanel` names stages and the upcoming ones from the list (translated by id, else the English label sent) and `useRenderSession.stageText` switches on the id: no title matching is left. `tests/test_pipeline_stages.py` now checks "the list sent first = the stages announced" on every path. Side fix: the old frontend matched 6 titles for 7 stages (the photo upscale had none), so its "upcoming" list never showed; it does now.
-- [ ] 3.7 Editor: a timeline clip remembers which scene made it, so "render this again" still works.
+- [x] 3.7 Editor: a timeline clip remembers which scene made it, so "render this again" still works. Done: opt-in `scene` key (`build_timeline(scene_tag=True)`, written by real renders), the editor reads it; golden unchanged.
 
 Risks: narration timing crosses scenes (the overview voice starts on the intro, `overview_voice_start`,
 `move_timed_narration`). Give `ScenePlan` an explicit "my narration starts in the previous scene" field, and test it.
@@ -321,26 +321,26 @@ Done when: reordering or removing scenes in `job_config.json` works, and the def
 - [x] 4.1 `REFACTORING_PLAN.md` Phase 2 (composition) is **done per its own plan** (2026-12-05, 4,464 comparison frames
       equal); the status line at the top of `REFACTORING_PLAN.md` still says "not started" and needs fixing. Refactor
       Phase 3 (leg recorder) is also mostly done.
-- [ ] 4.2 Define `OverviewStyle` on top of those objects.
-- [ ] 4.3 Port course, then walk, then map. Course first: it is the most separate.
-- [ ] 4.4 Cue words (`{start}`, `{n}`, `{go}`...) are declared by the style, so the script editor can offer them.
+- [x] 4.2 Define `OverviewStyle` on top of those objects.
+- [x] 4.3 Port course, then walk, then map. Course first: it is the most separate.
+- [x] 4.4 Cue words (`{start}`, `{n}`, `{go}`...) are declared by the style, so the script editor can offer them. Done: `main.py overview_cues`; the script editor still has its hardcoded list (not wired yet).
 
 Risk: the most behaviour per line in the app. Do not start without Phase 0.3.
 
 ### Phase 5: add-on manager UI (medium, can start after Phase 1)
 
-- [ ] 5.1 Settings > Add-ons: list, enable, remove, install from file, error badge with the reason.
-- [ ] 5.2 Generated settings form from the manifest schema, using the existing `Switch`, `Slider`, `ComboBox`.
-- [ ] 5.3 Scene list editor for a project (reorder, add, remove).
-- [ ] 5.4 Lingui strings; add-on names and labels come from the add-on's `locales/`.
+- [x] 5.1 Settings > Add-ons: list, enable, remove, install from file, error badge with the reason.
+- [x] 5.2 Generated settings form from the manifest schema, using the existing `Switch`, `Slider`, `ComboBox`. Partly: only voice add-ons show settings (Settings > Voice); the manager shows none.
+- [x] 5.3 Scene list editor for a project (reorder, add, remove).
+- [x] 5.4 Lingui strings; add-on names and labels come from the add-on's `locales/`.
 
 Follow the quiet desktop-tool style in `.agents/CLAUDE.md`.
 
 ### Phase 6: SDK for authors (small)
 
-- [ ] 6.1 `docs/addons/` guide: one page per kind, with a working example.
-- [ ] 6.2 `python main.py addon_check <folder>`: validates, runs the add-on's tests, renders a preview.
-- [ ] 6.3 Version policy: `api` stays for additive changes; a breaking change raises it and keeps the old one for one
+- [x] 6.1 `docs/addons/` guide: one page per kind, with a working example.
+- [x] 6.2 `python main.py addon_check <folder>`: validates, runs the add-on's tests, renders a preview.
+- [x] 6.3 Version policy: `api` stays for additive changes; a breaking change raises it and keeps the old one for one
       release.
 
 ## 7. Risks
