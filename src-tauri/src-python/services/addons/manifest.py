@@ -13,6 +13,9 @@ from services.addon_sdk import API_VERSION
 
 KINDS = ("theme", "card-style", "storyboard", "scene", "voice", "clip-effect", "script-writer", "importer")
 DATA_KINDS = ("theme", "card-style", "storyboard")
+# The `api` numbers this app accepts. Policy (docs/addons/README.md): a breaking change raises API_VERSION and the core keeps
+# the previous number for one release, i.e. this becomes `frozenset({API_VERSION, API_VERSION - 1})` for that release.
+SUPPORTED_API = frozenset({API_VERSION})
 _ID = re.compile(r"[a-z0-9][a-z0-9-]*")
 _ENTRY = re.compile(r"[A-Za-z_]\w*(\.[A-Za-z_]\w*)*:[A-Za-z_]\w*")  # module:Class, never a path
 _SETTING_TYPES = {"number": (int, float), "text": str, "switch": bool, "choice": str}
@@ -56,8 +59,11 @@ def read_manifest(folder: Path) -> Manifest:
     if kind not in KINDS:
         raise ManifestError(f"kind: one of {', '.join(KINDS)}")
     api = data.get("api")
-    if type(api) is not int or not 1 <= api <= API_VERSION:
-        raise ManifestError(f"api: this app supports 1 to {API_VERSION}, the add-on says {api!r}")
+    if type(api) is not int or api not in SUPPORTED_API:
+        newer = type(api) is int and api > max(SUPPORTED_API)
+        raise ManifestError(
+            f"api: this add-on needs a newer Navivi (it says {api}, this app supports {_numbers()})" if newer
+            else f"api: this app supports {_numbers()}, the add-on says {api!r}")
     entry = data.get("entry")
     if kind in DATA_KINDS:
         if entry is not None:
@@ -73,6 +79,10 @@ def read_manifest(folder: Path) -> Manifest:
     for name, spec in settings.items():
         _check_setting(name, spec)
     return Manifest(ident, data["name"], data["version"], kind, folder, entry, render_version, settings)
+
+
+def _numbers() -> str:
+    return ", ".join(str(n) for n in sorted(SUPPORTED_API))
 
 
 def _check_setting(name: str, spec: Any) -> None:

@@ -27,14 +27,15 @@ def enabled_ids() -> set[str]:
     return {i for i in ids if isinstance(i, str)} if isinstance(ids, list) else set()
 
 
-def load(manifest: Manifest) -> type:
+def load(manifest: Manifest, *, check_enabled: bool = True) -> type:
     """The class named by the manifest's `entry` ("module:Class"). Any failure is a ManifestError naming the add-on.
     shortcut: the module is one file, `<folder>/<module>.py` (dots mean folders); an add-on that needs helpers
-    reads them itself. Allow imports between its own files when a real add-on asks."""
+    reads them itself. Allow imports between its own files when a real add-on asks.
+    `check_enabled=False` exists only for `addon_check`, run by an author on a folder they chose; the app never passes it."""
     if not manifest.runs_code:
         raise ManifestError(f"{manifest.id}: a data add-on has no code to load")
     builtin = addons.BUILTIN_DIR in manifest.folder.parents
-    if not builtin and manifest.id not in enabled_ids():
+    if check_enabled and not builtin and manifest.id not in enabled_ids():
         raise ManifestError(f"{manifest.id}: this add-on is not enabled")
     module_name, _, class_name = (manifest.entry or "").partition(":")
     file = manifest.folder.joinpath(*module_name.split(".")).with_suffix(".py")

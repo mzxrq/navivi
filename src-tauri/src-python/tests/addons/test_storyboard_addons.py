@@ -74,3 +74,12 @@ def test_editing_the_file_is_read_again(addons_dir):
 def test_an_addon_without_a_storyboard_file_leaves_the_builtin(addons_dir):
     make(addons_dir, "course", {"id": "course", "name": "c", "version": "1", "api": 1, "kind": "storyboard"})
     assert storyboard.of("course") == storyboard._builtin("course")
+
+
+def test_the_documented_example_storyboard_works(addons_dir):
+    from pathlib import Path
+    import shutil
+
+    example = Path(__file__).resolve().parents[4] / "docs" / "addons" / "examples" / "quiet-course"
+    shutil.copytree(example, addons_dir / "quiet-course")
+    assert storyboard.of("quiet-course").cards_stay is False and "quiet-course" in storyboard.names()
