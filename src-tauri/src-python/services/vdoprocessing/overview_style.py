@@ -100,3 +100,11 @@ def style_for(config: Dict[str, Any]) -> OverviewStyle:
     if style is not None and style.traced_route == traced:
         return style
     return REGISTRY["course" if traced else "walk"]
+
+
+def cues_reply(style_id: Optional[str]) -> Dict[str, Any]:
+    """The `overview_cues` mode's answer; an unknown id is an error, not walk (the caller asked for that style)."""
+    style = get(style_id)
+    if style is None:
+        return {"success": False, "error": f"unknown overview style: {style_id!r}"}
+    return {"success": True, "cues": [{"word": w, "description": d} for w, d in style.cues()]}
