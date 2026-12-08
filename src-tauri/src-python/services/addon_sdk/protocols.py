@@ -71,3 +71,34 @@ class Clip:
     extra_audio_volume: Optional[float] = None
     audio_start: Optional[float] = None  # timeline seconds a narration that is not tied to its clip starts at
     fade_into_next_seconds: float = 0.0  # a dissolve into the next clip; 0 is a cut
+
+
+@dataclass
+class ScenePlan:
+    """What a scene says before it renders: cheap to make, so the run can list its scenes and skip the unused ones."""
+
+    enabled: bool = True
+    # True when this scene's narration begins in the clip before it (the overview voice starts on the intro).
+    narration_starts_in_previous: bool = False
+
+
+@dataclass
+class SceneContext:
+    """What a scene is given to read; nothing else of the app. `shared` is a small note board the run fills for the
+    scenes that need an earlier scene's result (the intro's length and cue times come from the overview voice)."""
+
+    project_dir: Path
+    config_path: Path
+    settings: dict[str, Any]
+    force: bool = False
+    shared: dict[str, Any] = field(default_factory=dict)
+
+
+class Scene(Protocol):
+    """One part of the video, in the order the project lists. The class named by `entry` is called with no arguments."""
+
+    def plan(self, ctx: SceneContext) -> ScenePlan:
+        """Whether this scene is part of this video, without rendering anything."""
+
+    def render(self, ctx: SceneContext, plan: ScenePlan) -> list[Clip]:
+        """The scene's clips in play order; none when the scene could not be made (a scene is never a hard failure)."""

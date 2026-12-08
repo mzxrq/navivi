@@ -30,11 +30,13 @@ from .helpers import (
     project_video_dir,
     skip_rich_media,
 )
-from .intro_step import intro_text_items, place_overview_voice, render_intro_clip
+from services.addon_sdk import SceneContext
+from .intro_step import intro_text_items, place_overview_voice
+from .scenes import FinaleScene, IntroScene, OutroScene, first_path
+from .scenes import run as run_scene
 from .leg_pieces import compute_leg_narration_splits
 from .narration_step import add_default_cues, add_overview_cues, record_cue_times
-from .finale_step import render_finale_clip
-from .outro_step import outro_text_item, render_outro_clip
+from .outro_step import outro_text_item
 from .render_step import render_route_video
 from .subtitle_step import (
     build_attraction_subtitles,
@@ -82,6 +84,13 @@ class _Subtitles(NamedTuple):
     overview: Optional[str]
     intro: Optional[str]
     attractions: list
+
+
+def _scene_context(run: _Run, **shared) -> SceneContext:
+    """What a scene reads; the settings are read again, as an earlier stage may have changed them on disk."""
+    return SceneContext(
+        project_dir=run.project_dir, config_path=run.config_file_path,
+        settings=JobConfigManager(run.config_file_path).get("settings", {}) or {}, force=run.force, shared=shared)
 
 
 def _silent_audio_data() -> dict:
@@ -246,9 +255,8 @@ def _render_route_stage(
     tracker.show("Building intro clip...")
     voice = place_overview_voice(
         run.settings, audio_data, run.use_cues,
-        lambda seconds, cues: render_intro_clip(
-            config_path, duration_sec=seconds, attraction_videos=attraction_videos, cue_times=cues,
-        ),
+        lambda seconds, cues: first_path(run_scene(IntroScene(), _scene_context(
+            run, seconds=seconds, cue_times=cues, attraction_videos=attraction_videos))),
     )
 
     tuning.ensure_free_ram("video rendering", run.min_free_ram, relief=_stop_gpu_servers)
@@ -300,9 +308,9 @@ def _finish_timeline(
     # falls back to the clip's own filename once the index runs past
     # attraction_videos, so it needs no such adjustment.
     tracker.stage("Building intro/outro clips...")
-    outro_path = render_outro_clip(config_path)
+    outro_path = first_path(run_scene(OutroScene(), _scene_context(run)))
     # The last stop's photo shrinks onto its pin and the camera pulls back to the whole route, then the outro.
-    finale_path = render_finale_clip(config_path, force=run.force) if outro_path else None
+    finale_path = first_path(run_scene(FinaleScene(), _scene_context(run))) if outro_path else None
     final_videos = list(video_paths + attraction_videos)  # subtitles are burned once, onto the whole video, at export
     if intro_path:
         video_paths = [intro_path] + video_paths
