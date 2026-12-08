@@ -8,7 +8,7 @@ import { useUI } from "../../hooks/useUI";
 import { useWorkspace } from "../../hooks/useWorkspace";
 import { db } from "../../services/db";
 import { GLOBAL_DICTIONARY_KEY } from "../../config/constants";
-import { Download, Film, Info, Key, Mic, NaviviType, Palette, Settings, SlidersHorizontal, Sparkles, Volume2, X } from "./icons";
+import { Download, Film, Info, Key, Mic, NaviviType, Palette, Puzzle, Settings, SlidersHorizontal, Sparkles, Volume2, X } from "./icons";
 import { VoiceTab } from "./VoiceSettings";
 import { ComponentsChecklist } from "./ComponentsChecklist";
 import { AboutPanel } from "./AboutPanel";
@@ -18,6 +18,7 @@ import { ApiKeysTab } from "./settings/ApiKeysTab";
 import { AppearanceTab } from "./settings/AppearanceTab";
 import { GeneralTab } from "./settings/GeneralTab";
 import { type DictionaryEntry, PronunciationTab } from "./settings/PronunciationTab";
+import { AddonsTab } from "./settings/AddonsTab";
 import { VideoTab } from "./settings/VideoTab";
 
 type SettingsTab =
@@ -29,6 +30,7 @@ type SettingsTab =
   | "ai"
   | "voice"
   | "setup"
+  | "addons"
   | "about"
   | "tts_dictionary";
 
@@ -129,6 +131,7 @@ export function AppSettings() {
         ? [{ id: "ai" as const, icon: Sparkles, label: t`AI models` }]
         : []),
       { id: "setup", icon: Download, label: t`Setup` },
+      { id: "addons", icon: Puzzle, label: t`Add-ons` },
       { id: "about", icon: Info, label: t`About` },
     ],
   ].filter((group) => group.length > 0) as TabInfo[][];
@@ -220,6 +223,8 @@ export function AppSettings() {
             {activeTab === "voice" && <VoiceTab />}
 
             {activeTab === "setup" && <ComponentsChecklist />}
+
+            {activeTab === "addons" && <AddonsTab />}
 
             {activeTab === "about" && <AboutPanel />}
 

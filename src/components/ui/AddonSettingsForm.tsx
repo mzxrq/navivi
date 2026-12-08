@@ -26,13 +26,13 @@ export function AddonSettingsForm({ schema, values, onChange }: Props) {
         const set = (next: unknown) => onChange({ ...values, [name]: next });
         return (
           <div key={name} className="flex items-center justify-between gap-3">
-            <span className="text-[13px] text-zinc-700 dark:text-zinc-200">{name}</span>
+            <span className="text-[13px] text-zinc-700 dark:text-zinc-200">{spec.label ?? name}</span>
             {spec.type === "switch" ? (
-              <Switch checked={value === true} onChange={set} label={name} />
+              <Switch checked={value === true} onChange={set} label={spec.label ?? name} />
             ) : spec.type === "number" ? (
               <Slider
                 className="w-40"
-                label={name}
+                label={spec.label ?? name}
                 value={typeof value === "number" ? value : spec.min ?? 0}
                 min={spec.min ?? 0}
                 max={spec.max ?? 100}
