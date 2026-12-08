@@ -20,6 +20,14 @@ class Slow:
         return out
 
 
+class Messy:
+    def render(self, photo, seconds, out, ctx):
+        (ctx.work_dir / "frames").mkdir()
+        (ctx.work_dir / "frames" / "0.png").write_bytes(b"x")
+        out.write_bytes(b"clip")
+        return out
+
+
 class Broken:
     def render(self, photo, seconds, out, ctx):
         raise RuntimeError("boom")
@@ -60,6 +68,13 @@ def test_an_enabled_effect_makes_the_clip_and_clears_its_work_folder(home, tmp_p
     request = _request(tmp_path)
     assert clips.render(request) == request.out
     assert (tmp_path / "out.mp4").read_bytes() == b"clip:PHOTO:4"
+    assert not (tmp_path / ".slow-zoom-work").exists()
+
+
+def test_an_effect_that_leaves_a_subfolder_still_gives_its_clip(home, tmp_path):
+    _slow(home, entry="main:Messy")
+    request = _request(tmp_path)
+    assert clips.render(request) == request.out
     assert not (tmp_path / ".slow-zoom-work").exists()
 
 

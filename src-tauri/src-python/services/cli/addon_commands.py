@@ -55,9 +55,17 @@ def addons_list(payload: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+def _switch_off(ident: str) -> None:
+    """Drops an id from enabled.json: new or removed code under an old id must be switched on again by the user."""
+    ids = enabled_ids()
+    if ident in ids:
+        write_json_atomic(addons.user_dir() / ENABLED_FILE, {"enabled": sorted(ids - {ident})})
+
+
 def addon_install(payload: Dict[str, Any]) -> Dict[str, Any]:
     """{"path": a .nvaddon, "confirmCode": true once the user has agreed that a code add-on may run on this PC}."""
     manifest = install(Path(str(payload.get("path") or "")), addons.user_dir(), allow_code=payload.get("confirmCode") is True)
+    _switch_off(manifest.id)
     return {"success": True, "id": manifest.id, "name": manifest.name, "kind": manifest.kind,
             "runsCode": manifest.runs_code}
 
@@ -65,6 +73,7 @@ def addon_install(payload: Dict[str, Any]) -> Dict[str, Any]:
 def addon_remove(payload: Dict[str, Any]) -> Dict[str, Any]:
     """{"id": ...}: deletes an installed add-on, never a built-in one."""
     remove(str(payload.get("id") or ""), addons.user_dir(), addons.found())
+    _switch_off(str(payload.get("id") or ""))
     return {"success": True}
 
 

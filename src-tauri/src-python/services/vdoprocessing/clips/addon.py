@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import shutil
 from pathlib import Path
 from typing import Optional
 
@@ -58,12 +59,7 @@ def render(request) -> Optional[str]:
         logger.error("Photo effect %s failed: %s: %s", manifest.id, type(error).__name__, error)
         return None
     finally:
-        for left in work.glob("*"):
-            left.unlink(missing_ok=True)
-        try:
-            work.rmdir()
-        except OSError:
-            pass
+        shutil.rmtree(work, ignore_errors=True)  # an effect may leave a subfolder
     return str(made) if made and Path(made).is_file() else None
 
 

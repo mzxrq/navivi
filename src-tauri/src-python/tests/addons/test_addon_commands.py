@@ -81,3 +81,12 @@ def test_a_translation_gives_the_name_and_setting_labels(tmp_path, monkeypatch):
     en = addon_commands.run_addon_action("addons_list", {"lang": "en"})["addons"][0]
     assert en["name"] == "Sunset" and "label" not in en["settings"]["seconds"]
     assert addon_commands.run_addon_action("addons_list", {"lang": "../x"})["addons"][0]["name"] == "Sunset"
+
+
+def test_removing_an_addon_switches_its_id_off_so_a_new_one_under_that_id_starts_disabled(tmp_path, monkeypatch):
+    monkeypatch.setenv("NAVIVI_ADDONS_DIR", str(tmp_path))
+    make(tmp_path, "robot", VOICE)
+    (tmp_path / "enabled.json").write_text('{"enabled": ["other", "robot"]}', encoding="utf-8")
+
+    assert addon_commands.run_addon_action("addon_remove", {"id": "robot"})["success"]
+    assert json.loads((tmp_path / "enabled.json").read_text(encoding="utf-8"))["enabled"] == ["other"]
