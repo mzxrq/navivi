@@ -90,7 +90,8 @@ if __name__ == "__main__":
             "       python main.py <command> <payload>, one of: get_furigana, extract_words, read_document,\n"
             "           import_gps_track (JSON), list_fonts, google_fonts_catalog, install_google_font, system_info,\n"
             "           convert_images (JSON), tts_voices_list, tts_voice_add, tts_voice_delete, tts_voice_preview,\n"
-            "           tts_engines, tts_install_kokoro, tts_install_qwen3, tts_install_irodori, comfyui_install",
+            "           tts_engines, tts_install_kokoro, tts_install_qwen3, tts_install_irodori, comfyui_install,\n"
+            "           addons_list",
             file=sys.stderr,
         )
         sys.exit(1)
@@ -200,6 +201,13 @@ if __name__ == "__main__":
         if command_arg in VOICE_ACTIONS:
             payload = json.loads(sys.argv[2]) if len(sys.argv) > 2 and sys.argv[2].strip() else {}
             print(json.dumps(run_voice_action(command_arg, payload), ensure_ascii=False))
+            sys.exit(0)
+
+        # Add-ons found on this computer (argv[2] unused): one JSON object. See services/cli/addon_commands.py.
+        from services.cli.addon_commands import ADDON_ACTIONS, run_addon_action
+        if command_arg in ADDON_ACTIONS:
+            payload = json.loads(sys.argv[2]) if len(sys.argv) > 2 and sys.argv[2].strip() else {}
+            print(json.dumps(run_addon_action(command_arg, payload), ensure_ascii=False))
             sys.exit(0)
 
         # Total/free memory and core count, for the "this model is too big for this PC" hint in Settings.

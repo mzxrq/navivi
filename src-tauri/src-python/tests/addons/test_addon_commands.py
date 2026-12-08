@@ -1,0 +1,46 @@
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+from services.cli import addon_commands
+from tests.addons.test_manifest import THEME, VOICE, make
+
+SRC = Path(__file__).resolve().parents[2]
+
+
+def test_the_list_has_each_addon_its_settings_and_each_problem(tmp_path, monkeypatch):
+    monkeypatch.setenv("NAVIVI_ADDONS_DIR", str(tmp_path))
+    settings = {"seconds": {"type": "number", "default": 6, "min": 3, "max": 15}}
+    make(tmp_path, "sunset", {**THEME, "settings": settings})
+    make(tmp_path, "robot", VOICE)
+    make(tmp_path, "broken", {**THEME, "id": "Bad Id"})
+
+    reply = addon_commands.run_addon_action("addons_list", {})
+
+    assert reply["success"] and reply["userDir"] == str(tmp_path)
+    assert [(a["id"], a["kind"], a["runsCode"], a["builtin"]) for a in reply["addons"]] == [
+        ("sunset", "theme", False, False), ("robot", "voice", True, False)]
+    assert reply["addons"][0]["settings"] == settings and reply["addons"][0]["renderVersion"] == 1
+    assert len(reply["problems"]) == 1 and reply["problems"][0]["error"].startswith("id:")
+
+
+def test_nothing_installed_is_an_empty_list_not_an_error(tmp_path, monkeypatch):
+    monkeypatch.setenv("NAVIVI_ADDONS_DIR", str(tmp_path / "none"))
+    reply = addon_commands.run_addon_action("addons_list", {})
+    assert reply["success"] and reply["addons"] == [] and reply["problems"] == []
+
+
+def test_a_failure_is_a_json_error_not_an_exception(monkeypatch):
+    monkeypatch.setitem(addon_commands._HANDLERS, "addons_list", lambda _p: 1 / 0)
+    reply = addon_commands.run_addon_action("addons_list", {})
+    assert reply["success"] is False and "division" in reply["error"]
+
+
+def test_main_py_prints_one_json_object(tmp_path):
+    make(tmp_path, "sunset", THEME)
+    done = subprocess.run([sys.executable, "main.py", "addons_list"], cwd=SRC, capture_output=True, text=True,
+                          encoding="utf-8", env={**os.environ, "NAVIVI_ADDONS_DIR": str(tmp_path)})
+    assert done.returncode == 0, done.stderr
+    assert [a["id"] for a in json.loads(done.stdout)["addons"]] == ["sunset"]

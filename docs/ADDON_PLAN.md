@@ -238,7 +238,7 @@ Done when: one command says "videos unchanged" or names the first differing fram
       `hudtheme/layout.py` fingerprint (`:144-149`) uses names and bytes, no full path.
 - [x] 1.4 (2026-12-08; an add-on can replace walk/map/course or list a new id, but a new id cannot be chosen as a
       project's overview style until Phase 4: `overview_style()` and the renderers still switch on the three names) Storyboards: replace `STYLE_NAMES` by the registry; the three built-ins keep their names.
-- [ ] 1.5 `main.py addons_list` returns id, name, kind, settings schema, problems.
+- [x] 1.5 (2026-12-08; `services/cli/addon_commands.py`, dispatched in `main.py` like the voice actions; also returns `userDir`, `runsCode`, `builtin`) `main.py addons_list` returns id, name, kind, settings schema, problems.
 - [ ] 1.6 Install and remove a `.nvaddon` (zip), with the path checks of section 5.
 
 Tests: manifest errors, zip traversal rejected, user theme appears, built-in output unchanged.
