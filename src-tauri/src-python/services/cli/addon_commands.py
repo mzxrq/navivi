@@ -1,28 +1,50 @@
-"""Add-on actions for the frontend (main.py addons_list, addon_install, addon_remove). Nothing here imports an
+"""Add-on actions for the frontend (main.py addons_list, addon_install, addon_remove, addon_enable). Nothing here imports an
 add-on's code."""
 
+import json
 from pathlib import Path
 from typing import Any, Callable, Dict
 
 from services import addons
 from services.addons.install import install, remove
-from services.addons.loader import enabled_ids
+from services.addons.loader import ENABLED_FILE, enabled_ids
+from services.projectfiles import write_json_atomic
 
-ADDON_ACTIONS = ("addons_list", "addon_install", "addon_remove")
+ADDON_ACTIONS = ("addons_list", "addon_install", "addon_remove", "addon_enable")
 
 
-def addons_list(_payload: Dict[str, Any]) -> Dict[str, Any]:
+def _translation(folder: Path, lang: str) -> Dict[str, Any]:
+    """`<add-on>/locales/<lang>.json`: {"name": ..., "settings": {field: label}}; nothing when absent or unreadable."""
+    if not lang.isalpha():  # the lang becomes a file name
+        return {}
+    try:
+        data = json.loads((folder / "locales" / f"{lang}.json").read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _labelled(settings: Dict[str, Any], labels: Any) -> Dict[str, Any]:
+    if not isinstance(labels, dict):
+        return settings
+    return {k: {**v, "label": labels[k]} if isinstance(labels.get(k), str) else v for k, v in settings.items()}
+
+
+def addons_list(payload: Dict[str, Any]) -> Dict[str, Any]:
     """Every add-on found, with its settings schema (for a generated form), and every folder that could not be read
-    with the reason. `builtin` add-ons ship with the app; the rest were installed by the user."""
+    with the reason. `builtin` add-ons ship with the app; the rest were installed by the user. With {"lang": "ja"} an
+    add-on's own locales/ja.json gives its `name` and, per setting, a `label`."""
+    lang = str(payload.get("lang") or "")
     found = addons.found()
     on = enabled_ids()
+    tr = {m.id: _translation(m.folder, lang) if lang else {} for m in found.addons.values()}
     return {
         "success": True,
         "userDir": str(addons.user_dir()),
         "addons": [
             {
-                "id": m.id, "name": m.name, "version": m.version, "kind": m.kind, "runsCode": m.runs_code,
-                "renderVersion": m.render_version, "settings": m.settings, "folder": str(m.folder),
+                "id": m.id, "name": tr[m.id].get("name") if isinstance(tr[m.id].get("name"), str) else m.name, "version": m.version, "kind": m.kind, "runsCode": m.runs_code,
+                "renderVersion": m.render_version, "settings": _labelled(m.settings, tr[m.id].get("settings")), "folder": str(m.folder),
                 "builtin": addons.BUILTIN_DIR in m.folder.parents,
                 # What the app may offer: data add-ons need no switch, a code add-on runs only once the user enabled it.
                 "enabled": not m.runs_code or addons.BUILTIN_DIR in m.folder.parents or m.id in on,
@@ -46,8 +68,20 @@ def addon_remove(payload: Dict[str, Any]) -> Dict[str, Any]:
     return {"success": True}
 
 
+def addon_enable(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """{"id", "enabled": bool}: switches a code add-on on or off in enabled.json, keeping the other ids."""
+    ident, on = str(payload.get("id") or ""), payload.get("enabled") is True
+    manifest = addons.found().addons.get(ident)
+    if manifest is None or not manifest.runs_code:
+        raise ValueError(f"{ident}: no installed add-on of this id that runs code")
+    ids = enabled_ids() - {ident} | ({ident} if on else set())
+    write_json_atomic(addons.user_dir() / ENABLED_FILE, {"enabled": sorted(ids)})
+    return {"success": True, "enabled": on}
+
+
 _HANDLERS: Dict[str, Callable[[Dict[str, Any]], Dict[str, Any]]] = {
-    "addons_list": addons_list, "addon_install": addon_install, "addon_remove": addon_remove}
+    "addons_list": addons_list, "addon_install": addon_install, "addon_remove": addon_remove,
+    "addon_enable": addon_enable}
 
 
 def run_addon_action(action: str, payload: Dict[str, Any]) -> Dict[str, Any]:

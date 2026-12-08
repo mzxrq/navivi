@@ -91,7 +91,7 @@ if __name__ == "__main__":
             "           import_gps_track (JSON), list_fonts, google_fonts_catalog, install_google_font, system_info,\n"
             "           convert_images (JSON), tts_voices_list, tts_voice_add, tts_voice_delete, tts_voice_preview,\n"
             "           tts_engines, tts_install_kokoro, tts_install_qwen3, tts_install_irodori, comfyui_install,\n"
-            "           addons_list, addon_install (JSON), addon_remove (JSON)",
+            "           addons_list, addon_install (JSON), addon_remove (JSON), addon_enable (JSON)",
             file=sys.stderr,
         )
         sys.exit(1)
