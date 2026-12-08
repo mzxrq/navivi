@@ -43,4 +43,4 @@ def test_main_py_prints_one_json_object(tmp_path):
     done = subprocess.run([sys.executable, "main.py", "addons_list"], cwd=SRC, capture_output=True, text=True,
                           encoding="utf-8", env={**os.environ, "NAVIVI_ADDONS_DIR": str(tmp_path)})
     assert done.returncode == 0, done.stderr
-    assert [a["id"] for a in json.loads(done.stdout)["addons"]] == ["sunset"]
+    assert [a["id"] for a in json.loads(done.stdout)["addons"] if not a["builtin"]] == ["sunset"]

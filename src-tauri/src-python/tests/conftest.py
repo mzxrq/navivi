@@ -46,6 +46,7 @@ def _no_user_addons(tmp_path, monkeypatch):
     from services import addons
 
     monkeypatch.setenv("NAVIVI_ADDONS_DIR", str(tmp_path / "no-addons"))
+    monkeypatch.setattr(addons, "BUILTIN_DIR", tmp_path / "no-builtin-addons")  # test_builtin_voices.py brings them back
     monkeypatch.setattr(addons, "RECHECK_SECONDS", 0)  # a test edits an add-on and reads it back at once
 
 

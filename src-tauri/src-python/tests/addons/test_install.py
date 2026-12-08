@@ -139,9 +139,9 @@ def test_main_py_installs_lists_and_removes(tmp_path):
     folder = tmp_path / "Addons"
     code, reply = _run("addon_install", {"path": str(good(tmp_path))}, folder)
     assert (code, reply["success"], reply["id"], reply["runsCode"]) == (0, True, "sunset", False)
-    assert [a["id"] for a in _run("addons_list", {}, folder)[1]["addons"]] == ["sunset"]
+    assert [a["id"] for a in _run("addons_list", {}, folder)[1]["addons"] if not a["builtin"]] == ["sunset"]
     assert _run("addon_remove", {"id": "sunset"}, folder) == (0, {"success": True})
-    assert _run("addons_list", {}, folder)[1]["addons"] == []
+    assert [a for a in _run("addons_list", {}, folder)[1]["addons"] if not a["builtin"]] == []
 
 
 def test_main_py_says_why_a_bad_archive_failed_and_exits_1(tmp_path):

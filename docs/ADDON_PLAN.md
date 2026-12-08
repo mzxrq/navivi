@@ -258,7 +258,16 @@ Done when: a new card theme is a folder you drop in, and nothing in the app code
       add-on's code never runs (the test's module writes a file on import), a project cannot enable one, a failing
       add-on raises `ManifestError("<id>: ...")`. Single-file modules only (marked `shortcut:`). The app still has to
       write `enabled.json` (Phase 5 settings screen); until then a user edits it by hand.
-- [ ] 2.2 Voices: wrap the three TTS clients as built-in add-ons; `make_tts_client` looks up the registry.
+- [x] 2.2 (2026-12-08, uncommitted; 8 tests in `tests/addons/test_voice_addons.py`) Done as: `services/addons/builtin/{irodori,qwen3,kokoro}/`
+      (manifest + a `main.py` that re-exports the client; a test pins their ids to `tuning.TTS_ENGINES`) so
+      `addons_list` shows them with `builtin: true`. `make_tts_client` still builds the three directly (their
+      constructors differ and Kokoro checks its voice first); an engine id that names a *voice add-on* goes through
+      `_addon_client`: `loader.load` (so not enabled = an error before the run, never a silent other voice), settings
+      from `settings.tts.addon` checked by the manifest, `isinstance(VoiceEngine)`, and the add-on's id, `renderVersion`
+      and settings folded into the voice fingerprint so changing any of them remakes cached narration.
+      `tts_config` accepts an add-on id (found, even if not enabled; the error comes when the client is made).
+      Unknown engine ids still fall back to Irodori. Not checked: that the packaged app ships `addons/builtin/`.
+      Original text: Voices: wrap the three TTS clients as built-in add-ons; `make_tts_client` looks up the registry.
       Keep `settings.tts.engine` values.
 - [ ] 2.3 Photo clips: split `img2vdo.py` by effect (parallax, still, jump cut, LTX, Wan) **first**, as a pure
       refactor with its own frame comparison, then register each.

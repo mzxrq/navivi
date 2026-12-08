@@ -26,7 +26,7 @@ from services.tts.errors import TTSNotReady
 from services.tts.ffmpeg_tools import FFmpegManager, apply_speed
 from services.tts.server_client import DEFAULT_SERVER_PORT, _LocalServerClient
 from services.tts.text_split import chunk_limits, split_text_for_tts
-from services.tts.tts_config import TTSConfig, tts_config_from_settings
+from services.tts.tts_config import TTSConfig, addon_voice, tts_config_from_settings
 
 logger = setup_logger("TTSEngine")
 
@@ -651,9 +651,36 @@ class Qwen3TTSClient(_VenvEngineClient):
         return audio
 
 
+def _addon_client(manifest: Any, config: Any, settings: Optional[Dict[str, Any]], output_dir: Path) -> Any:
+    """A voice add-on's engine, ready for the pipeline. It raises (before the run, like a missing Kokoro voice) when the
+    add-on is not enabled or is not a voice engine: a silent fallback to another voice would be the wrong narration.
+    The pipeline remakes narration when a clip's voice fingerprint changes, so the add-on's version and settings are
+    folded into the fingerprint's engine name; `config` is what the preview and the fingerprint read."""
+    import json
+
+    from services.addon_sdk import VoiceEngine
+    from services.addons.loader import load
+    from services.addons.manifest import ManifestError, settings_for
+    from services.tts.voices import voice_fingerprint
+
+    values = settings_for(manifest, ((settings or {}).get("tts") or {}).get("addon"))
+    client = load(manifest)(output_dir=output_dir, settings=values)
+    if not isinstance(client, VoiceEngine):
+        raise ManifestError(f"{manifest.id}: not a voice engine (it needs generate_speech, stop_server and bypass_cache)")
+    if not hasattr(client, "config"):
+        client.config = config
+    digest = hashlib.sha1(json.dumps(values, sort_keys=True).encode("utf-8")).hexdigest()[:8]
+    client._voice_fingerprint = voice_fingerprint(
+        config.voice, config.speed, None, f"{manifest.id}@{manifest.render_version}-{digest}")
+    return client
+
+
 def make_tts_client(settings: Optional[Dict[str, Any]], output_dir: Path) -> IrodoriTTSClient:
     """The client for the project's engine (settings.tts.engine)."""
     config = tts_config_from_settings(settings)
+    manifest = addon_voice(config.engine)
+    if manifest is not None:
+        return _addon_client(manifest, config, settings, output_dir)
     client_class = {"kokoro": KokoroTTSClient, "qwen3": Qwen3TTSClient}.get(config.engine, IrodoriTTSClient)
     if client_class is KokoroTTSClient:
         KokoroTTSClient.require_voice(config.voice)  # stop before the run, not as silent narration halfway through
