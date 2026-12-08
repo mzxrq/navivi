@@ -282,7 +282,9 @@ Done when: a new card theme is a folder you drop in, and nothing in the app code
 - [x] 2.4 Settings UI reads engine and effect choices from `addons_list`; delete the hard-coded unions.
   Done: `addons_list` has `enabled`; `src/hooks/useAddons.ts` (`useAddons(kind)`, enabled add-ons only); the voice picker adds enabled non-built-in voice add-ons with a form generated from the manifest (`AddonSettingsForm`, values in `settings.tts.addon`); `settings.tts.engine` is a string. Photo effects: preset `addon:<id>` (`camera_pan.normalize_camera_pan` keeps it as is), `clips/addon.py` (first after "still"; a missing/disabled/failing add-on gives no clip, never another move), clip key part `id@renderVersion`, no ComfyUI start (`needs_wan`), no "AI clip" tick; `useCameraMotions` lists enabled `clip-effect` add-ons. The three built-in voices keep their install screens.
   Shortcuts: effect settings are the manifest defaults (no per-project values yet); the three built-ins are still named in `VoiceSettings` for their setup flows. `npm test` (vitest) fails in every file on this PC, also on a clean tree.
-- [ ] 2.5 Write the example add-ons: "silent voice" and "slow zoom". They are the SDK's tests.
+- [x] 2.5 Write the example add-ons: "silent voice" and "slow zoom". They are the SDK's tests.
+  Done: `docs/addons/examples/{silent-voice,slow-zoom}` (addon.json + main.py each); `tests/addons/test_example_addons.py` copies them into a temp add-ons folder, enables them and runs them through `make_tts_client` and `clips.render`.
+  Gap found: an effect that needs ffmpeg has to find it on PATH, as the SDK gives an add-on no ffmpeg path (the app's own copy is in `bin/`). Decide in Phase 6 whether `Context` gets one.
 
 Risk: clip cache keys. Keep the built-ins' keys byte-identical or every project re-renders on the GPU.
 Done when: a new photo effect shows up in the stop editor without any app edit.
