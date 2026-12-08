@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Protocol, runtime_checkable
+from typing import Any, Optional, Protocol, runtime_checkable
 
 API_VERSION = 1  # raised only by a breaking change; the core keeps the old one for one release (plan, Phase 6.3)
 
@@ -48,3 +49,25 @@ class ClipEffect(Protocol):
 
     def render(self, photo: Path, seconds: float, out: Path, ctx: Context) -> Path:
         """Writes an MP4 of about `seconds` to `out` and returns it."""
+
+
+@dataclass
+class Clip:
+    """One piece of the finished video, as the timeline needs it and nothing more (docs/ADDON_PLAN.md section 4.4).
+
+    Everything about the clip is already worked out by whoever made it: its length, its narration and where that starts,
+    its captions and its on-screen texts. Captions (`subtitles`) and `texts` are seconds from the clip's own start; the
+    timeline shifts them to where the clip lands. `kind` says what it is ("route", "overview", "attraction" today)."""
+
+    path: str  # the file the video plays
+    kind: str
+    duration: float  # seconds
+    audio_path: Optional[str] = None  # the narration
+    audio_offset: float = 0.0  # seconds into the clip the narration starts
+    subtitle_path: Optional[str] = None
+    subtitles: list = field(default_factory=list)  # [{"start", "end", "text"}]
+    texts: list = field(default_factory=list)  # on-screen text items
+    extra_audio_path: Optional[str] = None  # a second sound beside the narration (the user's footage sound)
+    extra_audio_volume: Optional[float] = None
+    audio_start: Optional[float] = None  # timeline seconds a narration that is not tied to its clip starts at
+    fade_into_next_seconds: float = 0.0  # a dissolve into the next clip; 0 is a cut

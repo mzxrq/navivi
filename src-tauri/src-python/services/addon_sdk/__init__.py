@@ -6,6 +6,6 @@ core changes, and `tests/addons/test_sdk.py` fails if that is ever broken.
 photo effects); scenes, script writers and importers join when their phase ports a built-in to them.
 """
 
-from services.addon_sdk.protocols import API_VERSION, ClipEffect, Context, Progress, VoiceEngine
+from services.addon_sdk.protocols import API_VERSION, Clip, ClipEffect, Context, Progress, VoiceEngine
 
-__all__ = ["API_VERSION", "ClipEffect", "Context", "Progress", "VoiceEngine"]
+__all__ = ["API_VERSION", "Clip", "ClipEffect", "Context", "Progress", "VoiceEngine"]

@@ -5,6 +5,7 @@ import re
 from pathlib import Path
 from typing import Optional, Union
 
+from services.addon_sdk import Clip
 from services.vdoprocessing.cliptiming import read_audio_offset
 
 from .helpers import logger, project_subtitle_dir
@@ -445,10 +446,8 @@ class _TrackBuilder:
             clip_texts.extend(self._attraction_text_items(source_or_name, source_name, length, audio_path))
         return clip_texts
 
-    def track(
-        self, order: int, kind: str, source_or_name: str, burned: str, has_previous: bool
-    ) -> tuple[dict, list, list, float]:
-        """(the track, its cues and text items relative to the clip, the clip's length in seconds)."""
+    def clip(self, kind: str, source_or_name: str, burned: str, has_previous: bool) -> Clip:
+        """The clip with everything worked out from its file name and the files beside it (cues and texts relative to it)."""
         source_name = Path(source_or_name).name
         is_intro = source_name == tuning.INTRO_OUTPUT_FILENAME
         audio_path, subtitle_path = self._audio_for(kind, source_name, source_or_name)
@@ -476,30 +475,21 @@ class _TrackBuilder:
         clip_cues = _cues_within_clip(source_cues, audio_offset, length)
         clip_texts = self._text_items(kind, source_or_name, source_name, length, audio_path, is_intro, has_previous)
 
-        track = {
-            "order": order,
-            "extra_audio_path": extra_audio,
-            "extra_audio_volume": extra_volume if extra_audio else None,
-            "clip_name": Path(burned).stem,
-            "file_path": _resolve(burned),
-            "duration": round(length, 3),
-            "audio_path": _resolve(audio_path),
-            "audio_offset": audio_offset,
-            "subtitle_path": _resolve(subtitle_path),
-            "subtitles": clip_cues,
-            **({"texts": clip_texts} if clip_texts else {}),
+        return Clip(
+            path=burned, kind=kind, duration=length, audio_path=audio_path, audio_offset=audio_offset,
+            subtitle_path=subtitle_path, subtitles=clip_cues, texts=clip_texts, extra_audio_path=extra_audio,
+            extra_audio_volume=extra_volume if extra_audio else None,
             # Timeline seconds the narration starts at, wherever the clip is
             # (render_from_timeline mixes it in as unlinked_audio).
-            **({"audio_start": round(self.overview_voice_start, 3)} if free_voice else {}),
-        }
-        return track, clip_cues, clip_texts, length
+            audio_start=round(self.overview_voice_start, 3) if free_voice else None,
+        )
 
 
-def _apply_fades(tracks: list, ordered: list, attraction_fade_seconds: float) -> None:
+def _apply_fades(clips: list, ordered: list, attraction_fade_seconds: float) -> None:
     """Sets `fade_into_next_seconds` where a clip dissolves into the next one."""
     # Never between a leg and an attraction clip: the leg ends on the clip's own first frame (route2vdo.py).
     if attraction_fade_seconds > 0:
-        for k in range(len(tracks) - 1):
+        for k in range(len(clips) - 1):
             kind, source, _ = ordered[k]
             # Two legs joined at a return stop share their camera there (pedestrian.py `end_view_path`):
             # the dissolve only swaps the route lines and cards over the same map.
@@ -509,34 +499,69 @@ def _apply_fades(tracks: list, ordered: list, attraction_fade_seconds: float) ->
                 and (Path(source).parent / f"{leg.group(0)}endview.json").exists()
                 and not (Path(source).parent / f"{leg.group(0)}nofade").exists()
             ):
-                tracks[k]["fade_into_next_seconds"] = attraction_fade_seconds
+                clips[k].fade_into_next_seconds = attraction_fade_seconds
     for k in range(len(ordered) - 1):
         if Path(ordered[k][2]).name == tuning.INTRO_OUTPUT_FILENAME and ordered[k + 1][0] == "overview":
-            tracks[k]["fade_into_next_seconds"] = tuning.OVERVIEW_FADE_IN_SECONDS
+            clips[k].fade_into_next_seconds = tuning.OVERVIEW_FADE_IN_SECONDS
     # The goodbye dissolves into the outro card instead of cutting to it.
     # (The finale, already a pull-back to the whole route, cuts to it.)
     if (len(ordered) > 1 and Path(ordered[-1][2]).name == tuning.OUTRO_OUTPUT_FILENAME
             and Path(ordered[-2][2]).name != tuning.FINALE_OUTPUT_FILENAME):
-        tracks[-2]["fade_into_next_seconds"] = tuning.ENDING_FADE_SECONDS
+        clips[-2].fade_into_next_seconds = tuning.ENDING_FADE_SECONDS
 
 
-def _lay_out_tracks(builder: "_TrackBuilder", ordered: list) -> tuple:
-    """(tracks, whole-video cues, whole-video texts, total seconds): each clip's cues and texts shifted to its start."""
+def _track(order: int, clip: Clip) -> dict:
+    """One clip as its timeline.json entry; a dissolve is recorded only where there is one."""
+    track = {
+        "order": order,
+        "extra_audio_path": clip.extra_audio_path,
+        "extra_audio_volume": clip.extra_audio_volume,
+        "clip_name": Path(clip.path).stem,
+        "file_path": _resolve(clip.path),
+        "duration": round(clip.duration, 3),
+        "audio_path": _resolve(clip.audio_path),
+        "audio_offset": clip.audio_offset,
+        "subtitle_path": _resolve(clip.subtitle_path),
+        "subtitles": clip.subtitles,
+        **({"texts": clip.texts} if clip.texts else {}),
+        **({"audio_start": clip.audio_start} if clip.audio_start is not None else {}),
+    }
+    if clip.fade_into_next_seconds:
+        track["fade_into_next_seconds"] = clip.fade_into_next_seconds
+    return track
+
+
+def build_timeline_from_clips(clips: list, project_dir: str = ".", timeline_path: Optional[str] = None) -> str:
+    """Writes timeline.json for clips in play order: each clip's captions and texts are shifted to where it starts."""
     tracks, all_cues, all_texts = [], [], []
     clip_start = 0.0
-    for order, (kind, source_or_name, burned) in enumerate(ordered):
-        track, clip_cues, clip_texts, length = builder.track(order, kind, source_or_name, burned, bool(tracks))
+    for order, clip in enumerate(clips):
+        tracks.append(_track(order, clip))
         all_cues.extend(
             {"start": round(clip_start + c["start"], 3), "end": round(clip_start + c["end"], 3), "text": c["text"]}
-            for c in clip_cues
+            for c in clip.subtitles
         )
         all_texts.extend(
             {**x, "start": round(clip_start + x["start"], 3), "end": round(clip_start + x["end"], 3)}
-            for x in clip_texts
+            for x in clip.texts
         )
-        clip_start += length
-        tracks.append(track)
-    return tracks, all_cues, all_texts, clip_start
+        clip_start += clip.duration
+
+    # Whole-video cues for the editor/exporter, burned at export (render_timeline).
+    timeline_data = {
+        "total_duration_seconds": round(clip_start, 3),
+        "video_tracks": tracks,
+        "subtitles": all_cues,
+        "texts": all_texts,
+        "burn_subtitles": True,
+    }
+
+    output_path = Path(timeline_path) if timeline_path else Path(project_dir) / "timeline.json"
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    write_json_atomic(output_path, timeline_data)
+
+    logger.info("Step 6 complete: timeline written to %s (%d clip(s)).", output_path, len(tracks))
+    return str(output_path)
 
 
 def build_timeline(
@@ -563,7 +588,11 @@ def build_timeline(
     overview_audio_offset: float = 0.0,
     waypoints: Optional[list] = None,
 ) -> str:
-    """Builds timeline.json with clips ordered intro -> overview -> for each
+    """The pipeline's own way in: works out the play order and each clip's narration, captions and texts from the
+    rendered files and their names, then hands the `Clip`s to `build_timeline_from_clips` (docs/ADDON_PLAN.md 3.1; a
+    scene runner will make the clips itself and skip this).
+
+    Builds timeline.json with clips ordered intro -> overview -> for each
     leg in travel order, that leg's departure waypoint's own attraction
     video (if it has one) immediately followed by the leg itself -> outro.
 
@@ -620,23 +649,6 @@ def build_timeline(
         overview_subtitle_path, intro_audio_path, intro_subtitle_path, overview_audio_offset,
         overview_voice_start, intro_text, outro_text, place_label_look, photo_credit_look,
     )
-    tracks, all_cues, all_texts, clip_start = _lay_out_tracks(builder, ordered)
-    _apply_fades(tracks, ordered, attraction_fade_seconds)
-
-    # Whole-video cues for the editor/exporter, burned at export (render_timeline).
-    timeline_data = {
-        "total_duration_seconds": round(clip_start, 3),
-        "video_tracks": tracks,
-        "subtitles": all_cues,
-        "texts": all_texts,
-        "burn_subtitles": True,
-    }
-
-    output_path = Path(timeline_path) if timeline_path else Path(project_dir) / "timeline.json"
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    write_json_atomic(output_path, timeline_data)
-
-    logger.info("Step 6 complete: timeline written to %s (%d clip(s)).", output_path, len(tracks))
-    return str(output_path)
-
-
+    clips = [builder.clip(kind, source, burned, bool(i)) for i, (kind, source, burned) in enumerate(ordered)]
+    _apply_fades(clips, ordered, attraction_fade_seconds)
+    return build_timeline_from_clips(clips, project_dir, timeline_path)

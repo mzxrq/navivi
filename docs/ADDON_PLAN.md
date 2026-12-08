@@ -291,8 +291,9 @@ Done when: a new photo effect shows up in the stop editor without any app edit.
 
 ### Phase 3: scenes (large, the core change)
 
-- [ ] 3.1 Introduce `Clip` inside the current code: `build_timeline` takes `list[Clip]`; same `timeline.json` out
+- [x] 3.1 Introduce `Clip` inside the current code: `build_timeline` takes `list[Clip]`; same `timeline.json` out
       (pin it with the existing golden `timeline.json` plus two more projects).
+  Done: `Clip` is in the SDK (`addon_sdk.Clip`: path, kind, duration, narration + offset, captions, texts, extra audio, `audio_start`, `fade_into_next_seconds`; the plan's `transition_in` became the fade the timeline already records, and `waypoint_id` waits for 3.7). `timeline_step.build_timeline_from_clips(clips, project_dir, timeline_path)` is the new core: lays clips end to end, shifts cues/texts, writes `timeline.json`. The old 22-parameter `build_timeline` stays as the pipeline's adapter that works out each `Clip` from file names and sidecars, so the 10 test files and `pipeline.py` / `sub_course_step.py` did not change; 3.3's runner will build clips itself. Output unchanged: the existing timeline tests and the golden still pass; `tests/test_timeline_clips.py` covers the new entry.
 - [ ] 3.2 Make intro, outro and finale `Scene`s (they are the most self-contained).
 - [ ] 3.3 The scene runner: default scene list, phases of 4.5; `pipeline.py` shrinks to the runner.
 - [ ] 3.4 Overview and legs become scenes that call the existing renderers unchanged.
