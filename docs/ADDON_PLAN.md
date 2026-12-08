@@ -227,7 +227,7 @@ Done when: one command says "videos unchanged" or names the first differing fram
 ### Phase 1: registry and data add-ons (medium)
 
 - [x] 1.1 (2026-12-08, uncommitted; 24 tests) `services/addons/manifest.py`: read and validate `addon.json`; one error message per bad field.
-- [ ] 1.2 `services/addons/registry.py`: scan built-in and user folders; user wins on equal id only for data add-ons.
+- [x] 1.2 (2026-12-08, uncommitted; no singleton, `found()` rescans each call, so no `conftest.py` reset) `services/addons/registry.py`: scan built-in and user folders; user wins on equal id only for data add-ons.
       If the registry is a process-wide singleton, reset it in `conftest.py` like `JobConfigManager`. It imports no
       Python from the user folder (section 5 rule 2).
 - [ ] 1.3 Card designs and themes: `styles.find` and the theme loader ask the registry. The old `Styles` folder keeps
