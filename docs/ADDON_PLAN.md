@@ -279,7 +279,9 @@ Done when: a new card theme is a folder you drop in, and nothing in the app code
       `AttractionVideoGenerator._parallax_clip` now patch `clips.parallax.make`. Not covered by a frame comparison: the
       effects' GPU output itself (cache keys and dispatch only, as planned). Original text: Photo clips: split `img2vdo.py` by effect (parallax, still, jump cut, LTX, Wan) **first**, as a pure
       refactor with its own frame comparison, then register each.
-- [ ] 2.4 Settings UI reads engine and effect choices from `addons_list`; delete the hard-coded unions.
+- [x] 2.4 Settings UI reads engine and effect choices from `addons_list`; delete the hard-coded unions.
+  Done: `addons_list` has `enabled`; `src/hooks/useAddons.ts` (`useAddons(kind)`, enabled add-ons only); the voice picker adds enabled non-built-in voice add-ons with a form generated from the manifest (`AddonSettingsForm`, values in `settings.tts.addon`); `settings.tts.engine` is a string. Photo effects: preset `addon:<id>` (`camera_pan.normalize_camera_pan` keeps it as is), `clips/addon.py` (first after "still"; a missing/disabled/failing add-on gives no clip, never another move), clip key part `id@renderVersion`, no ComfyUI start (`needs_wan`), no "AI clip" tick; `useCameraMotions` lists enabled `clip-effect` add-ons. The three built-in voices keep their install screens.
+  Shortcuts: effect settings are the manifest defaults (no per-project values yet); the three built-ins are still named in `VoiceSettings` for their setup flows. `npm test` (vitest) fails in every file on this PC, also on a clean tree.
 - [ ] 2.5 Write the example add-ons: "silent voice" and "slow zoom". They are the SDK's tests.
 
 Risk: clip cache keys. Keep the built-ins' keys byte-identical or every project re-renders on the GPU.

@@ -442,11 +442,12 @@ class AttractionVideoGenerator:
         without losing the whole clip). Narration audio is intentionally
         NOT muxed in here — see process_attraction_video's docstring for
         why."""
-        from services.vdoprocessing.camera_pan import STILL_PRESET, normalize_camera_pan
+        from services.vdoprocessing.camera_pan import STILL_PRESET, is_addon, normalize_camera_pan
 
         # A still photo ("none") is simply held to the narration length - the
         # raw-clip cap is for generated motion, and made a still stop at ~8s.
-        if normalize_camera_pan(camera_pan) in (STILL_PRESET, *tuning.ATTRACTION_JUMP_CUT_PRESETS):
+        pan = normalize_camera_pan(camera_pan)
+        if pan in (STILL_PRESET, *tuning.ATTRACTION_JUMP_CUT_PRESETS) or is_addon(pan):
             generation_cap = False
         trim_to, hold_to = self._resolve_duration_fit(
             video_path, target_audio_duration, overshoot_tolerance, generation_cap
@@ -876,7 +877,7 @@ class AttractionVideoGenerator:
         else:
             prompt_list = [""]
 
-        from services.vdoprocessing.camera_pan import STILL_PRESET, normalize_camera_pan
+        from services.vdoprocessing.camera_pan import STILL_PRESET, is_addon, normalize_camera_pan
 
         pans = [
             normalize_camera_pan(prompt_list[min(i, len(prompt_list) - 1)] if prompt_list else "")
@@ -889,7 +890,7 @@ class AttractionVideoGenerator:
         # that photo's move again, and only that one.
         cpu_of = [self._cpu_only(plan.ai_for(i)) for i in range(len(image_list))]
         keys = [
-            self._clip_key(img, pan) + ("c3" if cpu_of[i] and pan != STILL_PRESET else "")
+            self._clip_key(img, pan) + ("c3" if cpu_of[i] and pan != STILL_PRESET and not is_addon(pan) else "")
             for i, (img, pan) in enumerate(zip(image_list, pans))
         ]
         # Footage is one more clip of the same stop: the same share split, one fit and one label for the whole

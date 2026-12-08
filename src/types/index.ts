@@ -231,7 +231,8 @@ export interface ProjectSettings {
   ai_features_enabled?: boolean;
   // auto: added by the MeCab scan; pitch: one H/L per mora of the reading, e.g. "LHHH" (from 葛城(かつらぎ:LHHH))
   pronunciation_dictionary?: Array<{ word: string; reading: string; auto?: boolean; pitch?: string }>;
-  tts?: { engine?: "irodori" | "qwen3" | "kokoro"; voice?: string; kokoro_voice?: string; speed?: number; quality?: "fast" | "balanced" | "best"; caption?: string };
+  // engine: irodori | qwen3 | kokoro, or the id of a voice add-on (its own settings in `addon`)
+  tts?: { engine?: string; addon?: Record<string, unknown>; voice?: string; kokoro_voice?: string; speed?: number; quality?: "fast" | "balanced" | "best"; caption?: string };
   auto_overview_cues?: boolean;
   // One switch per cue auto_overview_cues places (on when unset).
   auto_cue_n?: boolean;

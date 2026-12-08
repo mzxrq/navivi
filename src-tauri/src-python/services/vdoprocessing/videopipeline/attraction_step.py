@@ -46,7 +46,7 @@ def needs_wan(waypoints: list) -> bool:
     """Whether any of these waypoints' attraction clips will run on ComfyUI
     (a photo with a moving preset); stills and the user's own videos don't."""
     from services import tuning
-    from services.vdoprocessing.camera_pan import STILL_PRESET, normalize_camera_pan
+    from services.vdoprocessing.camera_pan import STILL_PRESET, is_addon, normalize_camera_pan
 
     if tuning.ATTRACTION_GENERATOR == "parallax":
         return False
@@ -58,7 +58,8 @@ def needs_wan(waypoints: list) -> bool:
         # The stop's own footage replaces its first photos, which are then never animated.
         drop = len(wp.get("videos") or [])
         for i, p in enumerate(_resolve_attraction_prompt(wp)[drop:], start=drop):
-            if normalize_camera_pan(p) in (STILL_PRESET, *tuning.ATTRACTION_JUMP_CUT_PRESETS):
+            pan = normalize_camera_pan(p)
+            if pan in (STILL_PRESET, *tuning.ATTRACTION_JUMP_CUT_PRESETS) or is_addon(pan):
                 continue
             if ai is None or (i < len(ai) and ai[i]):
                 return True

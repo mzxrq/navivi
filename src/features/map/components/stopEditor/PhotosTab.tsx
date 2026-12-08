@@ -68,7 +68,7 @@ export function PhotosTab({ wp, photos }: { wp: Waypoint; photos: ReturnType<typ
                                         })),
                                       ],
                                     },
-                                    pickAiPerPhoto && currentPan !== "none" && {
+                                    pickAiPerPhoto && currentPan !== "none" && !currentPan.startsWith("addon:") && {
                                       label: t`AI clip for this photo`,
                                       icon: Sparkles,
                                       checked: !!imageAi[idx],

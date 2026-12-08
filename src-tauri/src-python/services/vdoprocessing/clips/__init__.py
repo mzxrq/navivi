@@ -35,9 +35,9 @@ class Request:
 
 def effects() -> list:
     """The effects in the order they are tried. Imported here so importing the package costs nothing."""
-    from services.vdoprocessing.clips import jump_cut, ltx, parallax, shots, still, wan
+    from services.vdoprocessing.clips import addon, jump_cut, ltx, parallax, shots, still, wan
 
-    return [still, parallax, jump_cut, ltx, shots, wan]
+    return [still, addon, parallax, jump_cut, ltx, shots, wan]
 
 
 def render(request: Request) -> Optional[str]:
@@ -49,9 +49,9 @@ def render(request: Request) -> Optional[str]:
 
 def key_bytes(preset: str) -> bytes:
     """What the clip key takes from the effect that makes `preset`, then from the generator setting."""
-    from services.vdoprocessing.clips import jump_cut, ltx
+    from services.vdoprocessing.clips import addon, jump_cut, ltx
 
-    for effect in (jump_cut, ltx):
+    for effect in (addon, jump_cut, ltx):
         part = effect.key_bytes(preset)
         if part is not None:
             return part
