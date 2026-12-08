@@ -34,27 +34,18 @@ const formatDuration = (seconds: number) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 };
 
-const STAGE_MATCHERS: RegExp[] = [
-  /parsing gps/i,
-  /tts narration/i,
-  /^(generating|skipping) subtitles\b/i,
-  /attraction videos/i,
-  /rendering overview/i,
-  /intro\/outro/i,
-];
-
-function useStageLabels(): string[] {
-  return [
-    t`GPS track`,
-    t`Narration audio`,
-    t`Subtitles`,
-    t`Attraction videos`,
-    t`Route video`,
-    t`Intro & outro`,
-  ];
+// The app's own (translated) names for the stage ids the pipeline sends; an id not listed shows the label it sent.
+function useStageLabels(): Record<string, string> {
+  return {
+    gps: t`GPS track`,
+    narration: t`Narration audio`,
+    subtitles: t`Subtitles`,
+    photos: t`Photo upscale`,
+    attractions: t`Attraction videos`,
+    route: t`Route video`,
+    finish: t`Intro & outro`,
+  };
 }
-
-const stageLabelIndex = (title: string) => STAGE_MATCHERS.findIndex((re) => re.test(title));
 
 interface PipelineLogPanelProps {
   log: PipelineLogState;
@@ -177,7 +168,8 @@ export function PipelineLogPanel({ log, isRunning, isOpen, onToggleOpen }: Pipel
 
 function SimpleView({ log, isRunning }: { log: PipelineLogState; isRunning: boolean }) {
   const labels = useStageLabels();
-  const { stages, stageTotal } = log;
+  const { stages, stageTotal, stageList } = log;
+  const nameOf = (id: string | undefined, fallback: string) => (id && labels[id]) || fallback;
   const pipelineExplained = stages.some((s) => s.notes.some((n) => n.kind === "error"));
   const appErrors = pipelineExplained
     ? []
@@ -194,8 +186,8 @@ function SimpleView({ log, isRunning }: { log: PipelineLogState; isRunning: bool
 
   const last = stages[stages.length - 1];
   const upcoming =
-    stageTotal === STAGE_MATCHERS.length
-      ? labels.slice(last.index).map((label, i) => ({ index: last.index + 1 + i, label }))
+    stageList.length > 0
+      ? stageList.slice(last.index).map((entry, i) => ({ index: last.index + 1 + i, label: nameOf(entry.id, entry.label) }))
       : [];
   const unnamedRemaining =
     upcoming.length === 0 && stageTotal > last.index ? stageTotal - last.index : 0;
@@ -210,7 +202,7 @@ function SimpleView({ log, isRunning }: { log: PipelineLogState; isRunning: bool
           <StageRow
             key={stage.index}
             stage={stage}
-            label={labels[stageLabelIndex(stage.title)] ?? stage.title.replace(/\.{3}$/, "")}
+            label={nameOf(stage.id, stage.title.replace(/\.{3}$/, ""))}
             state={hasError ? "failed" : isCurrent ? "current" : "done"}
             duration={(next?.startedAt ?? stage.lastSeenAt) - stage.startedAt}
           />

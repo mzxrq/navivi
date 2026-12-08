@@ -215,11 +215,11 @@ msgstr "{2} 件中 {0}–{1}"
 msgid "{backgroundLabel} ready to check"
 msgstr "{backgroundLabel}を確認できます"
 
-#: src/hooks/useRenderSession.ts:590
+#: src/hooks/useRenderSession.ts:588
 msgid "{clips} clips"
 msgstr "{clips}クリップ"
 
-#: src/hooks/useRenderSession.ts:538
+#: src/hooks/useRenderSession.ts:536
 msgid "{count} clips are ready to be redone. Change their photo, script or route, then choose Resume Generation."
 msgstr "{count}件のクリップを作り直す準備ができました。写真、台本、ルートを変更してから「生成を再開」を選んでください。"
 
@@ -305,7 +305,7 @@ msgstr "{tag}：{n} 番目の地点はありません"
 msgid "{totalClips} clips"
 msgstr "{totalClips} クリップ"
 
-#: src/components/ui/PipelineLogPanel.tsx:228
+#: src/components/ui/PipelineLogPanel.tsx:220
 msgid "{unnamedRemaining} more steps"
 msgstr "残り{unnamedRemaining}ステップ"
 
@@ -313,7 +313,7 @@ msgstr "残り{unnamedRemaining}ステップ"
 msgid "{viaCount} via"
 msgstr "経由点 {viaCount}"
 
-#: src/hooks/useRenderSession.ts:590
+#: src/hooks/useRenderSession.ts:588
 msgid "{voices} voices"
 msgstr "{voices}件の音声"
 
@@ -330,7 +330,7 @@ msgstr "💡 <0>クイックエクスポートに関する注意:</0> 個別の�
 msgid "0 = no limit"
 msgstr "0 = 制限なし"
 
-#: src/hooks/useRenderSession.ts:590
+#: src/hooks/useRenderSession.ts:588
 msgid "1 clip"
 msgstr "1クリップ"
 
@@ -366,7 +366,7 @@ msgstr "1か所"
 msgid "1 stop has no narration and will be silent"
 msgstr "1か所にナレーションがなく、無音になります"
 
-#: src/hooks/useRenderSession.ts:590
+#: src/hooks/useRenderSession.ts:588
 msgid "1 voice"
 msgstr "1件の音声"
 
@@ -927,7 +927,7 @@ msgstr "アセットが承認され、最終的な動画として結合されま
 msgid "Assistant"
 msgstr "アシスタント"
 
-#: src/hooks/useRenderSession.ts:373
+#: src/hooks/useRenderSession.ts:371
 msgid "At {stopName}"
 msgstr "{stopName}"
 
@@ -951,7 +951,7 @@ msgstr "ファイルを添付"
 msgid "Attraction Script"
 msgstr "見どころスクリプト"
 
-#: src/components/ui/PipelineLogPanel.tsx:51
+#: src/components/ui/PipelineLogPanel.tsx:44
 msgid "Attraction videos"
 msgstr "観光地動画"
 
@@ -1622,8 +1622,8 @@ msgstr "詳細をコピー"
 msgid "Copy error"
 msgstr "エラーをコピー"
 
-#: src/components/ui/PipelineLogPanel.tsx:144
-#: src/components/ui/PipelineLogPanel.tsx:145
+#: src/components/ui/PipelineLogPanel.tsx:135
+#: src/components/ui/PipelineLogPanel.tsx:136
 msgid "Copy log"
 msgstr "ログをコピー"
 
@@ -1674,7 +1674,7 @@ msgid "Could not delete this version"
 msgstr "このバージョンを削除できませんでした。"
 
 #. placeholder {0}: row.title
-#: src/hooks/useRenderSession.ts:400
+#: src/hooks/useRenderSession.ts:398
 msgid "Could not load audio for {0}"
 msgstr "{0} の音声委を読み込めませんでした"
 
@@ -1716,7 +1716,7 @@ msgid "Could not read the file: {0}"
 msgstr "ファイルを読み込めませんでした: {0}"
 
 #. placeholder {0}: err?.message ?? err
-#: src/hooks/useRenderSession.ts:622
+#: src/hooks/useRenderSession.ts:620
 msgid "Could not redo that: {0}"
 msgstr "やり直せませんでした: {0}"
 
@@ -1981,7 +1981,7 @@ msgstr "目的地"
 
 #: src/components/ui/AboutPanel.tsx:76
 #: src/components/ui/AboutPanel.tsx:92
-#: src/components/ui/PipelineLogPanel.tsx:119
+#: src/components/ui/PipelineLogPanel.tsx:110
 #: src/components/ui/render/BackgroundPill.tsx:100
 msgid "Details"
 msgstr "詳細"
@@ -2273,7 +2273,7 @@ msgstr "3D地形を有効にする"
 
 #: src/features/map/components/MapToolbar.tsx:91
 #: src/hooks/useFileActions.ts:288
-#: src/hooks/useRenderSession.ts:355
+#: src/hooks/useRenderSession.ts:353
 msgid "End"
 msgstr "終了"
 
@@ -2290,7 +2290,7 @@ msgstr "メインの目的地で終わる"
 msgid "End pin"
 msgstr "終点のピン"
 
-#: src/hooks/useRenderSession.ts:381
+#: src/hooks/useRenderSession.ts:379
 msgid "Ending card"
 msgstr "エンディングカード"
 
@@ -2403,7 +2403,7 @@ msgid "Export CSV..."
 msgstr "CSVを書き出す..."
 
 #. placeholder {0}: err?.message || err
-#: src/hooks/useRenderSession.ts:681
+#: src/hooks/useRenderSession.ts:679
 msgid "Export failed: {0}"
 msgstr "エクスポートに失敗しました: {0}"
 
@@ -2424,7 +2424,7 @@ msgstr "動画を書き出す"
 msgid "Export…"
 msgstr "書き出し…"
 
-#: src/hooks/useRenderSession.ts:677
+#: src/hooks/useRenderSession.ts:675
 msgid "exportSuccessToastMsg"
 msgstr "エクスポート処理が正常に完了しました！"
 
@@ -2585,7 +2585,7 @@ msgstr "取得しています..."
 msgid "File Path"
 msgstr "ファイルパス"
 
-#: src/hooks/useRenderSession.ts:288
+#: src/hooks/useRenderSession.ts:286
 msgid "Finalizing Project Timeline..."
 msgstr "プロジェクトのタイムラインを確定しています..."
 
@@ -2763,7 +2763,7 @@ msgstr "アセットを生成中..."
 msgid "Generating in the background"
 msgstr "バックグラウンドで生成中"
 
-#: src/hooks/useRenderSession.ts:282
+#: src/hooks/useRenderSession.ts:280
 msgid "Generating Subtitles{prog}..."
 msgstr "字幕を生成中{prog}..."
 
@@ -2834,7 +2834,7 @@ msgid "GPS files, rendering and the voices need it. Windows asks for permission 
 msgstr "GPSファイルの読み込み、レンダリング、音声に必要です。インストール前にWindowsが許可を求めます。"
 
 #: src/components/ui/NewProject.tsx:198
-#: src/components/ui/PipelineLogPanel.tsx:48
+#: src/components/ui/PipelineLogPanel.tsx:40
 msgid "GPS track"
 msgstr "GPSトラック"
 
@@ -2899,7 +2899,7 @@ msgstr "詳細を隠す"
 msgid "Hide elevation profile"
 msgstr "標高グラフを隠す"
 
-#: src/components/ui/PipelineLogPanel.tsx:156
+#: src/components/ui/PipelineLogPanel.tsx:147
 msgid "Hide log"
 msgstr "ログを隠す"
 
@@ -3035,7 +3035,7 @@ msgstr "含む"
 msgid "Increase"
 msgstr "増やす"
 
-#: src/hooks/useRenderSession.ts:269
+#: src/hooks/useRenderSession.ts:267
 msgid "Initializing pipeline..."
 msgstr "パイプラインを初期化しています..."
 
@@ -3155,7 +3155,7 @@ msgstr "インターフェース"
 msgid "Intro"
 msgstr "イントロ"
 
-#: src/components/ui/PipelineLogPanel.tsx:53
+#: src/components/ui/PipelineLogPanel.tsx:46
 msgid "Intro & outro"
 msgstr "イントロとアウトロ"
 
@@ -3319,7 +3319,7 @@ msgstr "このスポットを除外"
 msgid "Left"
 msgstr "左"
 
-#: src/hooks/useRenderSession.ts:360
+#: src/hooks/useRenderSession.ts:358
 msgid "Leg {n}: {fromName} → {toName}"
 msgstr "区間{n}: {fromName} → {toName}"
 
@@ -3458,7 +3458,7 @@ msgstr ""
 msgid "Lock this take"
 msgstr "この読みをロック"
 
-#: src/components/ui/PipelineLogPanel.tsx:113
+#: src/components/ui/PipelineLogPanel.tsx:104
 msgid "Log view"
 msgstr "ログ表示"
 
@@ -3513,7 +3513,7 @@ msgstr "小さくすると、カメラの向きがよりゆるやかに変わり
 msgid "Lower under voice"
 msgstr "声が入る間は下げる"
 
-#: src/hooks/useRenderSession.ts:535
+#: src/hooks/useRenderSession.ts:533
 msgid "lowSpecGenSessionMessage"
 msgstr "ロースペックモードで実行中です。再生成する前に、マップ上でポイントエディタを開き、画像、スクリプト、またはルートモードを調整してください"
 
@@ -3590,7 +3590,7 @@ msgstr "作り直しています"
 msgid "Making the new voice for this stop. The first one can take a while."
 msgstr "この地点の新しい音声を作成しています。最初の1件は時間がかかることがあります。"
 
-#: src/hooks/useRenderSession.ts:609
+#: src/hooks/useRenderSession.ts:607
 msgid "Making the new voice. The first one can take a while."
 msgstr "新しい音声を作成しています。最初の1件は時間がかかることがあります。"
 
@@ -3837,7 +3837,7 @@ msgstr "ナレーション"
 msgid "Narration and video"
 msgstr "ナレーションと動画"
 
-#: src/components/ui/PipelineLogPanel.tsx:49
+#: src/components/ui/PipelineLogPanel.tsx:41
 msgid "Narration audio"
 msgstr "ナレーション音声"
 
@@ -4278,7 +4278,7 @@ msgstr "オープニング"
 msgid "Opening line"
 msgstr "書き出しの一文"
 
-#: src/hooks/useRenderSession.ts:515
+#: src/hooks/useRenderSession.ts:513
 msgid "Opening the timeline editor so you can change the clip by hand."
 msgstr "タイムラインエディタを開きます。クリップを手動で変更できます。"
 
@@ -4398,7 +4398,7 @@ msgstr "右へパン"
 msgid "Pan Up"
 msgstr "上へパン"
 
-#: src/hooks/useRenderSession.ts:278
+#: src/hooks/useRenderSession.ts:276
 msgid "Parsing Maps & GPS Data{prog}..."
 msgstr "マップとGPSデータを解析中{prog}..."
 
@@ -4480,6 +4480,10 @@ msgstr "写真のクレジット（Wikimedia Commons）。動画を公開する�
 msgid "Photo credits typed in the stop editor appear here after Generate"
 msgstr "地点エディターで入力した写真のクレジットは、生成後にここに表示されます"
 
+#: src/components/ui/PipelineLogPanel.tsx:43
+msgid "Photo upscale"
+msgstr "写真のアップスケール"
+
 #: src/features/map/components/WaypointEditor.tsx:106
 msgid "Photos"
 msgstr "写真"
@@ -4537,7 +4541,7 @@ msgstr "ピンク"
 msgid "Pins and lines"
 msgstr "ピンと線"
 
-#: src/components/ui/PipelineLogPanel.tsx:105
+#: src/components/ui/PipelineLogPanel.tsx:96
 msgid "Pipeline Log"
 msgstr "パイプラインログ"
 
@@ -4746,11 +4750,11 @@ msgstr "クイックレンダリングが完了しました: "
 msgid "Quick Render started for "
 msgstr "クイックレンダリングが開始されました: "
 
-#: src/hooks/useRenderSession.ts:636
+#: src/hooks/useRenderSession.ts:634
 msgid "quickExportToastMsg1"
 msgstr "クイックエクスポート: 動画を自動的に結合してエクスポートしています..."
 
-#: src/hooks/useRenderSession.ts:636
+#: src/hooks/useRenderSession.ts:634
 msgid "quickExportToastMsg2"
 msgstr "動画を結合してエクスポートしています..."
 
@@ -4879,7 +4883,7 @@ msgstr "このPCでは、動画クリップをやり直すとタイムライン�
 msgid "Redoing in the background"
 msgstr "バックグラウンドでやり直し中"
 
-#: src/hooks/useRenderSession.ts:595
+#: src/hooks/useRenderSession.ts:593
 msgid "Redoing in the background. You can keep working in the timeline editor."
 msgstr "バックグラウンドでやり直しています。タイムラインエディタで作業を続けられます。"
 
@@ -4989,11 +4993,11 @@ msgstr "レンダリング"
 msgid "Rendering & Synthesis"
 msgstr "レンダリングと音声合成"
 
-#: src/hooks/useRenderSession.ts:284
+#: src/hooks/useRenderSession.ts:282
 msgid "Rendering Media & Animations{prog}..."
 msgstr "メディアとアニメーションをレンダリング中..."
 
-#: src/hooks/useRenderSession.ts:286
+#: src/hooks/useRenderSession.ts:284
 msgid "Rendering Route Video{prog}..."
 msgstr "ルート動画をレンダリング中{prog}..."
 
@@ -5172,7 +5176,7 @@ msgstr "ルートマーカー"
 msgid "Route only. Skips voiceover and photo clips."
 msgstr "ルートのみ。ナレーションと写真クリップを省略します。"
 
-#: src/hooks/useRenderSession.ts:348
+#: src/hooks/useRenderSession.ts:346
 msgid "Route overview"
 msgstr "ルート全体"
 
@@ -5181,7 +5185,7 @@ msgstr "ルート全体"
 msgid "Route to next stop"
 msgstr "次の地点までの移動"
 
-#: src/components/ui/PipelineLogPanel.tsx:52
+#: src/components/ui/PipelineLogPanel.tsx:45
 msgid "Route video"
 msgstr "ルート動画"
 
@@ -5427,7 +5431,7 @@ msgstr "送信"
 msgid "Send photos"
 msgstr "写真を送信"
 
-#: src/hooks/useRenderSession.ts:748
+#: src/hooks/useRenderSession.ts:746
 msgid "Sending cancellation signal to backend..."
 msgstr "バックエンドにキャンセル信号を送信しています..."
 
@@ -5566,7 +5570,7 @@ msgstr "ファイルを表示"
 msgid "Show folder"
 msgstr "フォルダーを表示"
 
-#: src/components/ui/PipelineLogPanel.tsx:156
+#: src/components/ui/PipelineLogPanel.tsx:147
 msgid "Show log"
 msgstr "ログを表示"
 
@@ -5614,7 +5618,7 @@ msgstr "サインインすると、1 つの OpenRouter アカウントで Claude
 msgid "Sign in with OpenRouter"
 msgstr "OpenRouter でサインイン"
 
-#: src/components/ui/PipelineLogPanel.tsx:118
+#: src/components/ui/PipelineLogPanel.tsx:109
 msgid "Simple"
 msgstr "シンプル"
 
@@ -5649,7 +5653,7 @@ msgstr "あとで設定する"
 msgid "Skip in Video Export"
 msgstr "動画のエクスポート時にスキップ"
 
-#: src/components/ui/PipelineLogPanel.tsx:277
+#: src/components/ui/PipelineLogPanel.tsx:269
 #: src/features/map/components/GenerateDialog.tsx:92
 #: src/features/map/components/GenerateDialog.tsx:99
 msgid "Skipped"
@@ -5776,7 +5780,7 @@ msgstr "選んだ言葉を話している間は立ち止まり、そのあと歩
 #: src/features/map/components/stopEditor/StopHeader.tsx:130
 #: src/features/map/hooks/useStopMenus.ts:250
 #: src/hooks/useFileActions.ts:288
-#: src/hooks/useRenderSession.ts:354
+#: src/hooks/useRenderSession.ts:352
 msgid "Start"
 msgstr "出発地"
 
@@ -5847,7 +5851,7 @@ msgstr "動画を結合し、エクスポートを確定しています．．．
 #: src/features/map/components/MapToolbar.tsx:88
 #: src/features/map/components/stopEditor/StopHeader.tsx:135
 #: src/features/map/hooks/useStopMenus.ts:251
-#: src/hooks/useRenderSession.ts:368
+#: src/hooks/useRenderSession.ts:366
 msgid "Stop"
 msgstr "地点"
 
@@ -5967,7 +5971,7 @@ msgid "Subtitle lines in the timeline"
 msgstr "タイムライン内の字幕行"
 
 #: src/components/ui/ExportCsvDialog.tsx:78
-#: src/components/ui/PipelineLogPanel.tsx:50
+#: src/components/ui/PipelineLogPanel.tsx:42
 #: src/components/ui/settings/VideoTab.tsx:109
 #: src/features/editor/EditorView.tsx:58
 #: src/features/editor/EditorView.tsx:190
@@ -5997,7 +6001,7 @@ msgstr "サマリーカード"
 msgid "Sync with the editor's map"
 msgstr "エディターの地図に合わせる"
 
-#: src/hooks/useRenderSession.ts:280
+#: src/hooks/useRenderSession.ts:278
 msgid "Synthesizing AI Voiceovers{prog}..."
 msgstr "AI音声を合成しています{prog}..."
 
@@ -6193,11 +6197,11 @@ msgstr "読みは{0}音です。1音ごとにHかLを入れてください。"
 msgid "The redo failed"
 msgstr "やり直しに失敗しました"
 
-#: src/hooks/useRenderSession.ts:580
+#: src/hooks/useRenderSession.ts:578
 msgid "The redone clips are ready to check."
 msgstr "やり直したクリップを確認できます。"
 
-#: src/hooks/useRenderSession.ts:580
+#: src/hooks/useRenderSession.ts:578
 msgid "The redone clips are ready. Your timeline edits were kept."
 msgstr "やり直したクリップの準備ができました。タイムラインの編集内容はそのまま残っています。"
 
@@ -6229,7 +6233,7 @@ msgstr "音声ができました。"
 msgid "The voice is ready. If its length changed, redo the photo clip so it fits."
 msgstr "音声ができました。長さが変わった場合は、写真クリップをやり直して合わせてください。"
 
-#: src/hooks/useRenderSession.ts:611
+#: src/hooks/useRenderSession.ts:609
 msgid "The voice is ready. Listen to check it."
 msgstr "音声ができました。聞いて確認してください。"
 
@@ -6422,8 +6426,8 @@ msgstr "タイトルカードとエンディングカード"
 
 #: src/components/ui/NewProject.tsx:362
 #: src/features/map/components/GenerateDialog.tsx:105
+#: src/hooks/useRenderSession.ts:377
 #: src/hooks/useRenderSession.ts:379
-#: src/hooks/useRenderSession.ts:381
 msgid "Title card"
 msgstr "タイトルカード"
 
@@ -6464,7 +6468,7 @@ msgstr "マップ上のポイントの合計"
 msgid "Total video duration"
 msgstr "動画の合計再生時間"
 
-#: src/components/ui/PipelineLogPanel.tsx:353
+#: src/components/ui/PipelineLogPanel.tsx:345
 msgid "Traceback"
 msgstr "トレースバック"
 
@@ -6627,7 +6631,7 @@ msgid "Untitled Project"
 msgstr "無題のプロジェクト"
 
 #. placeholder {0}: line.updates
-#: src/components/ui/PipelineLogPanel.tsx:339
+#: src/components/ui/PipelineLogPanel.tsx:331
 msgid "Updated in place {0} times"
 msgstr "{0}回更新"
 
@@ -6826,8 +6830,8 @@ msgstr "読み直し中…"
 msgid "Volume"
 msgstr "音量"
 
-#: src/components/ui/PipelineLogPanel.tsx:190
-#: src/components/ui/PipelineLogPanel.tsx:323
+#: src/components/ui/PipelineLogPanel.tsx:182
+#: src/components/ui/PipelineLogPanel.tsx:315
 msgid "Waiting for pipeline..."
 msgstr "パイプラインを待機中..."
 

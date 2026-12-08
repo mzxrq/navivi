@@ -49,8 +49,19 @@ from .timeline_step import build_timeline
 from .upscale_step import upscale_waypoint_images
 
 
-# GPS, TTS, subtitles, photo upscale, attraction videos, route render, intro/outro.
-PIPELINE_STAGES = 7
+# The stages in the order run_full_pipeline announces them; sent to the app first (tracker.announce) so it names stage n
+# from this list, not from the stage's title. A skipped stage still announces itself. The labels are English, for an
+# app that has no translation of an id.
+STAGES = (
+    {"id": "gps", "label": "GPS track"},
+    {"id": "narration", "label": "Narration audio"},
+    {"id": "subtitles", "label": "Subtitles"},
+    {"id": "photos", "label": "Photo upscale"},
+    {"id": "attractions", "label": "Attraction videos"},
+    {"id": "route", "label": "Route video"},
+    {"id": "finish", "label": "Intro & outro"},
+)
+PIPELINE_STAGES = len(STAGES)
 
 
 def _stop_gpu_servers() -> None:
@@ -389,7 +400,8 @@ def run_full_pipeline(
     # list never see "[9/8]". Sub-work inside a stage uses tracker.show().
     recorder = StageRecorder(job_config.to_dict())
     tracker.on_stage = recorder.on_stage
-    tracker.stage("Parsing GPS track...", total=PIPELINE_STAGES)
+    tracker.announce(list(STAGES))
+    tracker.stage("Parsing GPS track...")
     cleaned_route = process_gps(raw_source_path)
 
     settings = job_config.get("settings", {})

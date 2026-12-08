@@ -1,8 +1,8 @@
-"""run_full_pipeline announces exactly PIPELINE_STAGES stages on every path.
+"""run_full_pipeline announces exactly the stages it sent the app, on every path.
 
-The frontend's progress bar and stage list read the "[n/N]" counter, so a
-path that calls tracker.stage() more (or fewer) times than it declares
-shows up as "[9/8]" or a bar that never reaches the end.
+The frontend's progress bar and stage list read the stage list sent first (NAVIVI_STAGES) and the "[n/N]" counter, so a
+path that calls tracker.stage() more (or fewer) times than the list shows up as "[9/8]" or a bar that never reaches
+the end.
 """
 
 import json
@@ -20,6 +20,8 @@ def stubbed_pipeline(monkeypatch):
         pass
 
     stages = Stages()
+    stages.announced = []
+    monkeypatch.setattr(pipeline.tracker, "announce", lambda listed: stages.announced.append(listed))
 
     def record_stage(name, total=None):
         stages.append((name, total))
@@ -74,8 +76,10 @@ def test_every_path_announces_exactly_the_declared_stages(tmp_path, stubbed_pipe
 
     pipeline.run_full_pipeline(str(tmp_path / "raw_track.gpx"))
 
-    assert len(stubbed_pipeline) == pipeline.PIPELINE_STAGES
-    assert stubbed_pipeline[0][1] == pipeline.PIPELINE_STAGES
+    # The list sent to the app first is exactly the stages then announced, one tracker.stage() call each.
+    [sent] = stubbed_pipeline.announced
+    assert len(stubbed_pipeline) == len(sent) == pipeline.PIPELINE_STAGES
+    assert len({entry["id"] for entry in sent}) == len(sent) and all(entry["label"] for entry in sent)
 
 
 @pytest.mark.parametrize(
@@ -95,3 +99,14 @@ def test_photo_upscale_stage_respects_settings(tmp_path, stubbed_pipeline, setti
     assert bool(stubbed_pipeline.upscale_calls) is runs
     names = [name for name, _ in stubbed_pipeline]
     assert names[3] == ("Upscaling waypoint photos..." if runs else "Skipping photo upscale...")
+
+
+def test_the_tracker_sends_the_stage_list_as_one_line_and_sets_the_total(capsys):
+    from services.logger.progress import StepTracker
+
+    tracker = StepTracker()
+    tracker.announce([{"id": "a", "label": "Alpha"}, {"id": "b", "label": "Béta"}])
+    line = capsys.readouterr().err.strip()
+    assert line == 'NAVIVI_STAGES [{"id": "a", "label": "Alpha"}, {"id": "b", "label": "Béta"}]'
+    tracker.stage("First...")
+    assert "[1/2] First..." in capsys.readouterr().err

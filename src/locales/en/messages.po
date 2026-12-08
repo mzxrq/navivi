@@ -215,11 +215,11 @@ msgstr "{0}–{1} of {2}"
 msgid "{backgroundLabel} ready to check"
 msgstr "{backgroundLabel} ready to check"
 
-#: src/hooks/useRenderSession.ts:590
+#: src/hooks/useRenderSession.ts:588
 msgid "{clips} clips"
 msgstr "{clips} clips"
 
-#: src/hooks/useRenderSession.ts:538
+#: src/hooks/useRenderSession.ts:536
 msgid "{count} clips are ready to be redone. Change their photo, script or route, then choose Resume Generation."
 msgstr "{count} clips are ready to be redone. Change their photo, script or route, then choose Resume Generation."
 
@@ -305,7 +305,7 @@ msgstr "{tag}: there is no stop {n}"
 msgid "{totalClips} clips"
 msgstr "{totalClips} clips"
 
-#: src/components/ui/PipelineLogPanel.tsx:228
+#: src/components/ui/PipelineLogPanel.tsx:220
 msgid "{unnamedRemaining} more steps"
 msgstr "{unnamedRemaining} more steps"
 
@@ -313,7 +313,7 @@ msgstr "{unnamedRemaining} more steps"
 msgid "{viaCount} via"
 msgstr "{viaCount} via"
 
-#: src/hooks/useRenderSession.ts:590
+#: src/hooks/useRenderSession.ts:588
 msgid "{voices} voices"
 msgstr "{voices} voices"
 
@@ -330,7 +330,7 @@ msgstr "💡 <0>Quick Export Notice:</0> To customize individual video clips or 
 msgid "0 = no limit"
 msgstr "0 = no limit"
 
-#: src/hooks/useRenderSession.ts:590
+#: src/hooks/useRenderSession.ts:588
 msgid "1 clip"
 msgstr "1 clip"
 
@@ -366,7 +366,7 @@ msgstr "1 stop"
 msgid "1 stop has no narration and will be silent"
 msgstr "1 stop has no narration and will be silent"
 
-#: src/hooks/useRenderSession.ts:590
+#: src/hooks/useRenderSession.ts:588
 msgid "1 voice"
 msgstr "1 voice"
 
@@ -927,7 +927,7 @@ msgstr "Assets accepted and stitched into your final deliverable video"
 msgid "Assistant"
 msgstr "Assistant"
 
-#: src/hooks/useRenderSession.ts:373
+#: src/hooks/useRenderSession.ts:371
 msgid "At {stopName}"
 msgstr "At {stopName}"
 
@@ -951,7 +951,7 @@ msgstr "Attach files"
 msgid "Attraction Script"
 msgstr "Attraction Script"
 
-#: src/components/ui/PipelineLogPanel.tsx:51
+#: src/components/ui/PipelineLogPanel.tsx:44
 msgid "Attraction videos"
 msgstr "Attraction videos"
 
@@ -1622,8 +1622,8 @@ msgstr "Copy details"
 msgid "Copy error"
 msgstr "Copy error"
 
-#: src/components/ui/PipelineLogPanel.tsx:144
-#: src/components/ui/PipelineLogPanel.tsx:145
+#: src/components/ui/PipelineLogPanel.tsx:135
+#: src/components/ui/PipelineLogPanel.tsx:136
 msgid "Copy log"
 msgstr "Copy log"
 
@@ -1674,7 +1674,7 @@ msgid "Could not delete this version"
 msgstr "Could not delete this version"
 
 #. placeholder {0}: row.title
-#: src/hooks/useRenderSession.ts:400
+#: src/hooks/useRenderSession.ts:398
 msgid "Could not load audio for {0}"
 msgstr "Could not load audio for {0}"
 
@@ -1716,7 +1716,7 @@ msgid "Could not read the file: {0}"
 msgstr "Could not read the file: {0}"
 
 #. placeholder {0}: err?.message ?? err
-#: src/hooks/useRenderSession.ts:622
+#: src/hooks/useRenderSession.ts:620
 msgid "Could not redo that: {0}"
 msgstr "Could not redo that: {0}"
 
@@ -1981,7 +1981,7 @@ msgstr "Destination"
 
 #: src/components/ui/AboutPanel.tsx:76
 #: src/components/ui/AboutPanel.tsx:92
-#: src/components/ui/PipelineLogPanel.tsx:119
+#: src/components/ui/PipelineLogPanel.tsx:110
 #: src/components/ui/render/BackgroundPill.tsx:100
 msgid "Details"
 msgstr "Details"
@@ -2273,7 +2273,7 @@ msgstr "Enable 3D Terrain"
 
 #: src/features/map/components/MapToolbar.tsx:91
 #: src/hooks/useFileActions.ts:288
-#: src/hooks/useRenderSession.ts:355
+#: src/hooks/useRenderSession.ts:353
 msgid "End"
 msgstr "End"
 
@@ -2290,7 +2290,7 @@ msgstr "End at the main destination"
 msgid "End pin"
 msgstr "End pin"
 
-#: src/hooks/useRenderSession.ts:381
+#: src/hooks/useRenderSession.ts:379
 msgid "Ending card"
 msgstr "Ending card"
 
@@ -2403,7 +2403,7 @@ msgid "Export CSV..."
 msgstr "Export CSV..."
 
 #. placeholder {0}: err?.message || err
-#: src/hooks/useRenderSession.ts:681
+#: src/hooks/useRenderSession.ts:679
 msgid "Export failed: {0}"
 msgstr "Export failed: {0}"
 
@@ -2424,7 +2424,7 @@ msgstr "Export video"
 msgid "Export…"
 msgstr "Export…"
 
-#: src/hooks/useRenderSession.ts:677
+#: src/hooks/useRenderSession.ts:675
 msgid "exportSuccessToastMsg"
 msgstr "Export process completed successfully!"
 
@@ -2585,7 +2585,7 @@ msgstr "Fetching..."
 msgid "File Path"
 msgstr "File Path"
 
-#: src/hooks/useRenderSession.ts:288
+#: src/hooks/useRenderSession.ts:286
 msgid "Finalizing Project Timeline..."
 msgstr "Finalizing Project Timeline..."
 
@@ -2763,7 +2763,7 @@ msgstr "Generating Assets..."
 msgid "Generating in the background"
 msgstr "Generating in the background"
 
-#: src/hooks/useRenderSession.ts:282
+#: src/hooks/useRenderSession.ts:280
 msgid "Generating Subtitles{prog}..."
 msgstr "Generating Subtitles{prog}..."
 
@@ -2834,7 +2834,7 @@ msgid "GPS files, rendering and the voices need it. Windows asks for permission 
 msgstr "GPS files, rendering and the voices need it. Windows asks for permission before it installs."
 
 #: src/components/ui/NewProject.tsx:198
-#: src/components/ui/PipelineLogPanel.tsx:48
+#: src/components/ui/PipelineLogPanel.tsx:40
 msgid "GPS track"
 msgstr "GPS track"
 
@@ -2899,7 +2899,7 @@ msgstr "Hide details"
 msgid "Hide elevation profile"
 msgstr "Hide elevation profile"
 
-#: src/components/ui/PipelineLogPanel.tsx:156
+#: src/components/ui/PipelineLogPanel.tsx:147
 msgid "Hide log"
 msgstr "Hide log"
 
@@ -3035,7 +3035,7 @@ msgstr "Included"
 msgid "Increase"
 msgstr "Increase"
 
-#: src/hooks/useRenderSession.ts:269
+#: src/hooks/useRenderSession.ts:267
 msgid "Initializing pipeline..."
 msgstr "Initializing pipeline..."
 
@@ -3155,7 +3155,7 @@ msgstr "Interface"
 msgid "Intro"
 msgstr "Intro"
 
-#: src/components/ui/PipelineLogPanel.tsx:53
+#: src/components/ui/PipelineLogPanel.tsx:46
 msgid "Intro & outro"
 msgstr "Intro & outro"
 
@@ -3319,7 +3319,7 @@ msgstr "Leave this stop out"
 msgid "Left"
 msgstr "Left"
 
-#: src/hooks/useRenderSession.ts:360
+#: src/hooks/useRenderSession.ts:358
 msgid "Leg {n}: {fromName} → {toName}"
 msgstr "Leg {n}: {fromName} → {toName}"
 
@@ -3462,7 +3462,7 @@ msgstr "Lock Narration Audio"
 msgid "Lock this take"
 msgstr "Lock this take"
 
-#: src/components/ui/PipelineLogPanel.tsx:113
+#: src/components/ui/PipelineLogPanel.tsx:104
 msgid "Log view"
 msgstr "Log view"
 
@@ -3517,7 +3517,7 @@ msgstr "Lower turns the camera more gently."
 msgid "Lower under voice"
 msgstr "Lower under voice"
 
-#: src/hooks/useRenderSession.ts:535
+#: src/hooks/useRenderSession.ts:533
 msgid "lowSpecGenSessionMessage"
 msgstr "System in low-spec mode. Opened Waypoint Editor on map to adjust images, script, or route mode before re-running generation"
 
@@ -3594,7 +3594,7 @@ msgstr "Making it again"
 msgid "Making the new voice for this stop. The first one can take a while."
 msgstr "Making the new voice for this stop. The first one can take a while."
 
-#: src/hooks/useRenderSession.ts:609
+#: src/hooks/useRenderSession.ts:607
 msgid "Making the new voice. The first one can take a while."
 msgstr "Making the new voice. The first one can take a while."
 
@@ -3841,7 +3841,7 @@ msgstr "Narration"
 msgid "Narration and video"
 msgstr "Narration and video"
 
-#: src/components/ui/PipelineLogPanel.tsx:49
+#: src/components/ui/PipelineLogPanel.tsx:41
 msgid "Narration audio"
 msgstr "Narration audio"
 
@@ -4282,7 +4282,7 @@ msgstr "Opening"
 msgid "Opening line"
 msgstr "Opening line"
 
-#: src/hooks/useRenderSession.ts:515
+#: src/hooks/useRenderSession.ts:513
 msgid "Opening the timeline editor so you can change the clip by hand."
 msgstr "Opening the timeline editor so you can change the clip by hand."
 
@@ -4402,7 +4402,7 @@ msgstr "Pan Right"
 msgid "Pan Up"
 msgstr "Pan Up"
 
-#: src/hooks/useRenderSession.ts:278
+#: src/hooks/useRenderSession.ts:276
 msgid "Parsing Maps & GPS Data{prog}..."
 msgstr "Parsing Maps & GPS Data{prog}..."
 
@@ -4484,6 +4484,10 @@ msgstr "Photo credits (Wikimedia Commons), to include where you publish the vide
 msgid "Photo credits typed in the stop editor appear here after Generate"
 msgstr "Photo credits typed in the stop editor appear here after Generate"
 
+#: src/components/ui/PipelineLogPanel.tsx:43
+msgid "Photo upscale"
+msgstr "Photo upscale"
+
 #: src/features/map/components/WaypointEditor.tsx:106
 msgid "Photos"
 msgstr "Photos"
@@ -4541,7 +4545,7 @@ msgstr "Pink"
 msgid "Pins and lines"
 msgstr "Pins and lines"
 
-#: src/components/ui/PipelineLogPanel.tsx:105
+#: src/components/ui/PipelineLogPanel.tsx:96
 msgid "Pipeline Log"
 msgstr "Pipeline Log"
 
@@ -4750,11 +4754,11 @@ msgstr "Quick Render complete for "
 msgid "Quick Render started for "
 msgstr "Quick Render started for "
 
-#: src/hooks/useRenderSession.ts:636
+#: src/hooks/useRenderSession.ts:634
 msgid "quickExportToastMsg1"
 msgstr "Quick Export: Stitching and exporting video automatically..."
 
-#: src/hooks/useRenderSession.ts:636
+#: src/hooks/useRenderSession.ts:634
 msgid "quickExportToastMsg2"
 msgstr "Stitching videos together and exporting..."
 
@@ -4883,7 +4887,7 @@ msgstr "Redoing a video clip opens the timeline editor on this computer."
 msgid "Redoing in the background"
 msgstr "Redoing in the background"
 
-#: src/hooks/useRenderSession.ts:595
+#: src/hooks/useRenderSession.ts:593
 msgid "Redoing in the background. You can keep working in the timeline editor."
 msgstr "Redoing in the background. You can keep working in the timeline editor."
 
@@ -4993,11 +4997,11 @@ msgstr "Rendering"
 msgid "Rendering & Synthesis"
 msgstr "Rendering & Synthesis"
 
-#: src/hooks/useRenderSession.ts:284
+#: src/hooks/useRenderSession.ts:282
 msgid "Rendering Media & Animations{prog}..."
 msgstr "Rendering Media & Animations{prog}..."
 
-#: src/hooks/useRenderSession.ts:286
+#: src/hooks/useRenderSession.ts:284
 msgid "Rendering Route Video{prog}..."
 msgstr "Rendering Route Video{prog}..."
 
@@ -5176,7 +5180,7 @@ msgstr "Route marker"
 msgid "Route only. Skips voiceover and photo clips."
 msgstr "Route only. Skips voiceover and photo clips."
 
-#: src/hooks/useRenderSession.ts:348
+#: src/hooks/useRenderSession.ts:346
 msgid "Route overview"
 msgstr "Route overview"
 
@@ -5185,7 +5189,7 @@ msgstr "Route overview"
 msgid "Route to next stop"
 msgstr "Route to next stop"
 
-#: src/components/ui/PipelineLogPanel.tsx:52
+#: src/components/ui/PipelineLogPanel.tsx:45
 msgid "Route video"
 msgstr "Route video"
 
@@ -5431,7 +5435,7 @@ msgstr "Send"
 msgid "Send photos"
 msgstr "Send photos"
 
-#: src/hooks/useRenderSession.ts:748
+#: src/hooks/useRenderSession.ts:746
 msgid "Sending cancellation signal to backend..."
 msgstr "Sending cancellation signal to backend..."
 
@@ -5570,7 +5574,7 @@ msgstr "Show file"
 msgid "Show folder"
 msgstr "Show folder"
 
-#: src/components/ui/PipelineLogPanel.tsx:156
+#: src/components/ui/PipelineLogPanel.tsx:147
 msgid "Show log"
 msgstr "Show log"
 
@@ -5618,7 +5622,7 @@ msgstr "Sign in to use Claude, GPT, Gemini and more through one OpenRouter accou
 msgid "Sign in with OpenRouter"
 msgstr "Sign in with OpenRouter"
 
-#: src/components/ui/PipelineLogPanel.tsx:118
+#: src/components/ui/PipelineLogPanel.tsx:109
 msgid "Simple"
 msgstr "Simple"
 
@@ -5653,7 +5657,7 @@ msgstr "Skip for now"
 msgid "Skip in Video Export"
 msgstr "Skip in Video Export"
 
-#: src/components/ui/PipelineLogPanel.tsx:277
+#: src/components/ui/PipelineLogPanel.tsx:269
 #: src/features/map/components/GenerateDialog.tsx:92
 #: src/features/map/components/GenerateDialog.tsx:99
 msgid "Skipped"
@@ -5780,7 +5784,7 @@ msgstr "Stand still while the voice says the selected words, then walk on"
 #: src/features/map/components/stopEditor/StopHeader.tsx:130
 #: src/features/map/hooks/useStopMenus.ts:250
 #: src/hooks/useFileActions.ts:288
-#: src/hooks/useRenderSession.ts:354
+#: src/hooks/useRenderSession.ts:352
 msgid "Start"
 msgstr "Start"
 
@@ -5851,7 +5855,7 @@ msgstr "Stitching Videos & Finalizing Export..."
 #: src/features/map/components/MapToolbar.tsx:88
 #: src/features/map/components/stopEditor/StopHeader.tsx:135
 #: src/features/map/hooks/useStopMenus.ts:251
-#: src/hooks/useRenderSession.ts:368
+#: src/hooks/useRenderSession.ts:366
 msgid "Stop"
 msgstr "Stop"
 
@@ -5971,7 +5975,7 @@ msgid "Subtitle lines in the timeline"
 msgstr "Subtitle lines in the timeline"
 
 #: src/components/ui/ExportCsvDialog.tsx:78
-#: src/components/ui/PipelineLogPanel.tsx:50
+#: src/components/ui/PipelineLogPanel.tsx:42
 #: src/components/ui/settings/VideoTab.tsx:109
 #: src/features/editor/EditorView.tsx:58
 #: src/features/editor/EditorView.tsx:190
@@ -6001,7 +6005,7 @@ msgstr "Summary card"
 msgid "Sync with the editor's map"
 msgstr "Sync with the editor's map"
 
-#: src/hooks/useRenderSession.ts:280
+#: src/hooks/useRenderSession.ts:278
 msgid "Synthesizing AI Voiceovers{prog}..."
 msgstr "Synthesizing AI Voiceovers{prog}..."
 
@@ -6197,11 +6201,11 @@ msgstr "The reading has {0} sounds; give one H or L for each."
 msgid "The redo failed"
 msgstr "The redo failed"
 
-#: src/hooks/useRenderSession.ts:580
+#: src/hooks/useRenderSession.ts:578
 msgid "The redone clips are ready to check."
 msgstr "The redone clips are ready to check."
 
-#: src/hooks/useRenderSession.ts:580
+#: src/hooks/useRenderSession.ts:578
 msgid "The redone clips are ready. Your timeline edits were kept."
 msgstr "The redone clips are ready. Your timeline edits were kept."
 
@@ -6233,7 +6237,7 @@ msgstr "The voice is ready."
 msgid "The voice is ready. If its length changed, redo the photo clip so it fits."
 msgstr "The voice is ready. If its length changed, redo the photo clip so it fits."
 
-#: src/hooks/useRenderSession.ts:611
+#: src/hooks/useRenderSession.ts:609
 msgid "The voice is ready. Listen to check it."
 msgstr "The voice is ready. Listen to check it."
 
@@ -6430,8 +6434,8 @@ msgstr "Title and ending cards"
 
 #: src/components/ui/NewProject.tsx:362
 #: src/features/map/components/GenerateDialog.tsx:105
+#: src/hooks/useRenderSession.ts:377
 #: src/hooks/useRenderSession.ts:379
-#: src/hooks/useRenderSession.ts:381
 msgid "Title card"
 msgstr "Title card"
 
@@ -6472,7 +6476,7 @@ msgstr "Total stops on the map"
 msgid "Total video duration"
 msgstr "Total video duration"
 
-#: src/components/ui/PipelineLogPanel.tsx:353
+#: src/components/ui/PipelineLogPanel.tsx:345
 msgid "Traceback"
 msgstr "Traceback"
 
@@ -6639,7 +6643,7 @@ msgid "Untitled Project"
 msgstr "Untitled Project"
 
 #. placeholder {0}: line.updates
-#: src/components/ui/PipelineLogPanel.tsx:339
+#: src/components/ui/PipelineLogPanel.tsx:331
 msgid "Updated in place {0} times"
 msgstr "Updated in place {0} times"
 
@@ -6838,8 +6842,8 @@ msgstr "Voicing again…"
 msgid "Volume"
 msgstr "Volume"
 
-#: src/components/ui/PipelineLogPanel.tsx:190
-#: src/components/ui/PipelineLogPanel.tsx:323
+#: src/components/ui/PipelineLogPanel.tsx:182
+#: src/components/ui/PipelineLogPanel.tsx:315
 msgid "Waiting for pipeline..."
 msgstr "Waiting for pipeline..."
 

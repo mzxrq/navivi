@@ -262,9 +262,7 @@ export function useRenderSession() {
     // Named after the current "[n/N]" stage, with the
     // live item counter (e.g. "3/5") from the tracker's
     // latest line — never from ffmpeg or warnings.
-    const stageTitle =
-      pipelineLog.stages[pipelineLog.stages.length - 1]
-        ?.title ?? "";
+    const stageId = pipelineLog.stages[pipelineLog.stages.length - 1]?.id;
     const current = pipelineLog.current;
     if (!current) return t`Initializing pipeline...`;
 
@@ -274,17 +272,17 @@ export function useRenderSession() {
       ? ` ${fractionMatch[1]}`
       : "";
 
-    if (/parsing gps/i.test(stageTitle))
+    if (stageId === "gps")
       return t`Parsing Maps & GPS Data${prog}...`;
-    if (/tts narration/i.test(stageTitle))
+    if (stageId === "narration")
       return t`Synthesizing AI Voiceovers${prog}...`;
-    if (/^generating subtitles/i.test(stageTitle))
+    if (stageId === "subtitles")
       return t`Generating Subtitles${prog}...`;
-    if (/^generating attraction videos/i.test(stageTitle))
+    if (stageId === "attractions")
       return t`Rendering Media & Animations${prog}...`;
-    if (/rendering overview/i.test(stageTitle))
+    if (stageId === "route")
       return t`Rendering Route Video${prog}...`;
-    if (/intro\/outro/i.test(stageTitle))
+    if (stageId === "finish")
       return t`Finalizing Project Timeline...`;
 
     return current;
