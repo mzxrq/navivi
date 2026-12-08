@@ -1,6 +1,6 @@
 # Navivi add-on plan: a video maker you extend with add-ons
 
-Date: 2026-12-05. Status: **proposal, nothing built**. Companion to `docs/REFACTORING_PLAN.md`.
+Date: 2026-12-05, reviewed 2026-12-08 (see section 11). Status: **proposal, nothing built**. Companion to `docs/REFACTORING_PLAN.md`.
 Task-level plan with code for the first three phases: `docs/superpowers/plans/2026-12-05-addon-phases-0-2.md`.
 
 ## 1. Summary
@@ -47,7 +47,7 @@ What already behaves like an add-on, and what blocks it. Paths are under `src-ta
 | Card designs | `services/hudtheme/designs/<card>/<style>.html\|svg`, user files in `Documents/Navivi/Styles` win, Jinja2 sandbox (`styles.py`) | **Ready.** This is the model to copy |
 | Themes | `services/hudtheme/themes/<id>/` (`theme.json`, `scene.svg`) and `<project>/hud.json` | Close: themes load only from the app folder (`model.THEMES_DIR`); a user may override a scene picture, not add a theme |
 | Storyboards | `services/vdoprocessing/storyboards/*.json`, loaded by `storyboard.py` | Names are fixed (`STYLE_NAMES = ("walk","map","course")`), files only from the app folder |
-| Voices | `services/tts/clients.py::make_tts_client` maps `irodori` / `kokoro` / `qwen3`; engines listed in `tuning.TTS_ENGINES` | **Good seam.** A dict of classes with one factory |
+| Voices | `services/tts/clients.py::make_tts_client` maps `irodori` / `kokoro` / `qwen3`; engines listed in `tuning.TTS_ENGINES` | **Good seam**, but not a plain map: `kokoro` and `qwen3` are explicit and anything else (also `irodori`) falls back to Irodori (`clients.py:654-657`). Keep that fallback |
 | Photo clips | `services/vdoprocessing/img2vdo.py` (about 1,500 lines) branches on preset sets in `tuning` | Needs a seam: one function per effect |
 | Camera moves | `move_picker.py` scores candidates | Candidates are a fixed list |
 | Pipeline | `videopipeline/pipeline.py::run_full_pipeline`, 7 fixed stages, each a `*_step.py` | **Main blocker.** Scenes are hard-coded calls |
@@ -55,7 +55,7 @@ What already behaves like an add-on, and what blocks it. Paths are under `src-ta
 | Overview styles | `SpatialRenderer` = 9 mixins sharing `self`; style chosen by `settings.overview_style` | Needs refactor Phase 2 first |
 | CLI | `main.py` has one `elif` per mode | Add-ons need one generic `run-addon` mode |
 | Settings | `src/types/index.ts` lists each setting; unions like `"walk" \| "course" \| "map"` | UI must read choices from the backend |
-| Progress UI | `tracker.stage()` exactly 7 times; `src/utils/pipelineLog.ts` matches stage titles | Must become a stage list sent by the backend |
+| Progress UI | `PIPELINE_STAGES` = 7; `tracker.stage()` has 10 call sites (`pipeline.py`) but each run path announces exactly 7; `src/utils/pipelineLog.ts` matches stage titles | Must become a stage list sent by the backend |
 
 Already finished toward this: overview card data has a typed view (`services/vdoprocessing/overview_model.py`).
 
@@ -112,7 +112,7 @@ Documents/Navivi/Addons/seaside-intro/
 }
 ```
 
-- `id`: lower case, digits and `-` only (same check as `styles._NAME`), unique. It becomes folder and cache names.
+- `id`: unique; becomes folder and cache names. **Decided 2026-12-08: lower case** — `[a-z0-9][a-z0-9-]*`, as in the task plan. It is stricter than `styles._NAME` (`[A-Za-z0-9_-]+`), so existing user style names stay valid through the old `Styles` folder only.
 - `api`: the SDK version it was written for. Core refuses a higher number with a plain message.
 - `renderVersion`: part of every cache key. Raise it when the output changes; this replaces editing constants such as
   `LEG_RENDER_VERSION` for add-on work.
@@ -166,6 +166,11 @@ Today the order is written inside `pipeline.py`. Target, stored in `job_config.j
 
 A project without `scenes` gets exactly this default list, so old projects do not change.
 
+**This list is a sketch and incomplete.** The real run (`pipeline.py`) also has attraction clips (skipped when off) and a
+sub course (only with a sub path), and `intro`, `outro`, `finale` are each conditional (`enable_intro`, outro present,
+finale setting). The overview style comes from `settings.overview_style`, not a literal `walk`. The default list must be
+built from the project's settings with those conditions, and a golden test must show it equals today's run. Fix before Phase 3.
+
 The run then has fixed **phases**, not fixed scenes: prepare route → plan all scenes → narration for everything the
 plans asked for → render each scene → build timeline. Narration stays in one phase so the voice model loads once, as
 today (GPU memory is the reason).
@@ -183,9 +188,17 @@ today (GPU memory is the reason).
 
 1. A project, `.nvv` archive or downloaded theme **never** causes Python to be imported.
 2. Code add-ons load only from the app folder and `Documents/Navivi/Addons`, and only if listed in the app's own
-   enabled list (app database, not `job_config.json`).
-3. Unzipping `.nvaddon`: reject absolute paths, `..`, links; cap total size.
-4. HTML add-on files keep the Jinja2 `SandboxedEnvironment`; pages keep scripts off, as `hudtheme/render.py` does.
+   enabled list (app database, not `job_config.json`). **Unspecified:** the database is on the Rust side, so Rust must
+   hand Python the list some other way (argument or file outside any project). Until that exists, the registry
+   imports no Python from the user folder.
+3. Unzipping `.nvaddon`: reject absolute paths, `..`, links; cap total size. Windows adds: drive letters (`C:`),
+   backslash separators, `:` in names (NTFS alternate data streams), reserved names (`CON`, `NUL`...), and entries that
+   differ only by case.
+4. HTML add-on files keep the Jinja2 `SandboxedEnvironment`; pages keep scripts off and network blocked, as
+   `hudtheme/render.py` does today (`java_script_enabled=False`, `page.route("**/*", abort)`, only the bundled font
+   host served, lines 82-84).
+7. A test must prove that a card page cannot load `http://` or `file:///` resources (the route rule covers it, but it is
+   not verified at runtime). Needed before outsiders may write data add-ons (Q1).
 5. Settings values from a project are validated against the manifest schema before an add-on sees them.
 6. The confirmation for a code add-on says plainly: "This add-on can read and change files on this computer."
 
@@ -196,11 +209,16 @@ no change in existing videos.
 
 ### Phase 0: groundwork (small)
 
-- [ ] 0.1 Merge the Phase 1 typed-card work (still uncommitted on `chore/refactor-phase0`).
-- [ ] 0.2 Turn the frame comparison into a tool: a script already exists, `.agents/scratch/framediff.py` (git-ignored);
-      move it to `tests/framediff.py`. It renders small made-up projects and hashes every frame, old tree against new.
-      Render one scenario per process, or fix `course._SPOT_SCHEDULES` first (a cache keyed by `id(scene)` that can
-      leak between renders; see `REFACTORING_PLAN.md` Phase 1).
+- [x] 0.1 Typed-card work: **already on `main`** (`b7b096e0`, `overview_model.py` tracked). `chore/refactor-phase0` holds
+      a duplicate commit plus 3 unmerged docs/test commits; decide separately whether to merge them.
+- [x] 0.2 Built 2026-12-08, uncommitted: `tests/framediff.py`, `tests/framediff_compare.py`, `tests/test_framediff_compare.py`.
+      7 scenarios (walk, map, course, themed course overview; 3 leg recorder traces). Two runs on the same tree gave
+      identical hashes. Not yet in it: finale, outro, attraction clips, a golden-update guard. Original note:
+      Build the frame comparison tool. **`.agents/scratch/framediff.py` does not exist** (not in the repo, any
+      branch or history), so this is writing it new, not moving a script (the task plan numbers it 0.3). It renders
+      small made-up projects and hashes every frame, old tree against new. The `course._SPOT_SCHEDULES` cache leak is
+      already fixed (`course.py:95-97`, `tests/test_course_spot_cache.py`). **First run it twice on the same tree and
+      confirm identical hashes**: overviews use the GPU GL map capture (Mapbox token + GPU), so hashes may differ run to run.
 - [ ] 0.3 Add fixtures for a leg clip and a themed course overview (not covered yet).
 - [ ] 0.4 Write the public contracts down: `timeline.json` schema, `main.py` modes, Tauri events.
 
@@ -210,8 +228,14 @@ Done when: one command says "videos unchanged" or names the first differing fram
 
 - [ ] 1.1 `services/addons/manifest.py`: read and validate `addon.json`; one error message per bad field.
 - [ ] 1.2 `services/addons/registry.py`: scan built-in and user folders; user wins on equal id only for data add-ons.
+      If the registry is a process-wide singleton, reset it in `conftest.py` like `JobConfigManager`. It imports no
+      Python from the user folder (section 5 rule 2).
 - [ ] 1.3 Card designs and themes: `styles.find` and the theme loader ask the registry. The old `Styles` folder keeps
-      working.
+      working. Today `styles.find` checks `user_dir()` (`Documents/Navivi/Styles` or `NAVIVI_STYLES_DIR`) before
+      `BUILTIN_DIR`, `.html` before `.svg`. **Decided 2026-12-08:** order is `Addons/` > `Styles` > built-in (the new
+      door wins, the old folder keeps working). Registry lookups must not
+      change cache keys: the only path-based key is `img2vdo._video_key` (path as passed, `img2vdo.py:197-199`);
+      `hudtheme/layout.py` fingerprint (`:144-149`) uses names and bytes, no full path.
 - [ ] 1.4 Storyboards: replace `STYLE_NAMES` by the registry; the three built-ins keep their names.
 - [ ] 1.5 `main.py addons_list` returns id, name, kind, settings schema, problems.
 - [ ] 1.6 Install and remove a `.nvaddon` (zip), with the path checks of section 5.
@@ -250,7 +274,9 @@ Done when: reordering or removing scenes in `job_config.json` works, and the def
 
 ### Phase 4: overview styles as add-ons (large, needs refactor Phase 2)
 
-- [ ] 4.1 Finish `REFACTORING_PLAN.md` Phase 2 (composition: `CardLayout`, `CardPainter`, `PinPainter`, `HudPainter`).
+- [x] 4.1 `REFACTORING_PLAN.md` Phase 2 (composition) is **done per its own plan** (2026-12-05, 4,464 comparison frames
+      equal); the status line at the top of `REFACTORING_PLAN.md` still says "not started" and needs fixing. Refactor
+      Phase 3 (leg recorder) is also mostly done.
 - [ ] 4.2 Define `OverviewStyle` on top of those objects.
 - [ ] 4.3 Port course, then walk, then map. Course first: it is the most separate.
 - [ ] 4.4 Cue words (`{start}`, `{n}`, `{go}`...) are declared by the style, so the script editor can offer them.
@@ -305,3 +331,37 @@ Follow the quiet desktop-tool style in `.agents/CLAUDE.md`.
 - Frontend internals beyond the settings types, `pipelineLog.ts` and the feature folders: Phase 5 needs its own
   reading pass.
 - The branch structure of `img2vdo.py` beyond the preset checks; Phase 2.3 starts by reading it.
+- Runtime behaviour of `file://` blocking in card pages (section 5 rule 7); which golden files exist (Phase 3.1 pins
+  `timeline.json`; any golden change means stop and ask).
+
+## 11. Review notes, 2026-12-08
+
+Reviewed by an advisor pass and a read-only check of the code. The edits above come from it. The four open points were
+**answered 2026-12-08**:
+
+1. `framediff.py`: write it new (owner left it to us).
+2. Add-on id: lower case, `[a-z0-9][a-z0-9-]*`.
+3. Precedence: `Addons/` > `Styles` > built-in (owner left it to us).
+4. `chore/refactor-phase0`: owner says it is finished; leave it. Phase 0 starts from `main`.
+
+Smaller corrections from the check: `make_tts_client` keeps its Irodori fallback; `tuning.TTS_ENGINES` order
+(`irodori, qwen3, kokoro`) differs from the factory's, and `tests/test_tts_engines.py:213` pins it; the task plan
+(`docs/superpowers/plans/2026-12-05-addon-phases-0-2.md`) numbers Phase 0 differently (its 0.2 is the course spotlight
+fix, already done; the framediff tool is its 0.3).
+
+### Direction under discussion: a blank app that imports templates
+
+The owner's idea is a core with no built-in look, where a video is made by importing a **template**. Recommendation
+(not yet accepted):
+
+- Same architecture as this plan. The installer still bundles a default template (today's Navivi look) so a first run is
+  not empty; "blank" means the core knows nothing about it, not that nothing ships. Dropping the built-ins would break
+  every existing project.
+- **Template** is the user-facing word: a scene list plus theme, card designs, storyboard and default settings, with no
+  code. **Add-on** stays the plumbing word. A template never carries Python (section 5 rule 1); one that needs a code
+  add-on says so.
+- Until Phase 3 (scenes) a template can only change card designs, themes and storyboards. Reordering or replacing the
+  overview, legs and finale needs Phases 3 and 4.
+- Order: Phase 0 safety net, Phase 1 data add-ons, a template manifest on top (scene list + settings), then Phase 3.
+- Open: may a template change the order and kind of scenes or only their look? First-run "pick a template" screen or
+  open the bundled default straight away? How do per-project overrides and old `.nvv` projects migrate?
