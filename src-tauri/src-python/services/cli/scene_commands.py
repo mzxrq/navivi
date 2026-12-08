@@ -12,8 +12,11 @@ _LABELS = {sl.INTRO: "Intro", sl.OVERVIEW: "Overview map", sl.LEGS: "Legs", sl.F
 
 
 def scene_list(payload: Dict[str, Any]) -> Dict[str, Any]:
-    """{"job_config": path}: the project's scenes (its own list, else the default), and the ones left out."""
+    """{"job_config": path, "settings"?: the editor's unsaved settings}: the project's scenes (its own list, else the
+    default), and the ones left out."""
     config = json.loads(Path(str(payload.get("job_config") or "")).read_text(encoding="utf-8"))
+    if isinstance(payload.get("settings"), dict):
+        config["settings"] = {**(config.get("settings") or {}), **payload["settings"]}
     has_sub = bool(config.get("sub_course"))
     scenes = sl.scenes_of(config, has_sub)
     uses = sl.used(scenes)

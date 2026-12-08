@@ -483,7 +483,7 @@ stage list depend on that count (`tests/test_pipeline_stages.py`).
 | 6 | Rendering overview and leg videos | `render_step.py`, `leg_pieces.py` | `assets/video/route/*.mp4` |
 | 7 | Building intro and outro clips (then the timeline) | `intro_step.py`, `outro_step.py`, `timeline_step.py` | `assets/video/00_intro.mp4`, ..., `timeline.json` |
 
-If you add or rename a stage, update `STAGE_MATCHERS` in `src/utils/pipelineLog.ts` and the status-pill mapping in `RenderOverlay.tsx`.
+If you add or rename a stage, update `STAGES` in `pipeline.py` (sent to the app as `NAVIVI_STAGES`), `useStageLabels` in `PipelineLogPanel.tsx` and the status-pill mapping in `RenderOverlay.tsx`.
 
 ### 8.3 The packages
 

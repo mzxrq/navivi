@@ -58,6 +58,7 @@ export function runStage(configPath: string, mode: string): Promise<string> {
 const READ_ONLY_MODES = new Set([
   "extract_words", "extract_place_words", "get_furigana",
   "tts_voices_list", "tts_engines", "tts_cache_info", "system_info", "list_fonts", "overview_length", "overview_cues", "tts_voice_preview", "scene_list", "scene_list_check", "addons_list",
+  "addon_install", "addon_remove", "addon_enable",
 ]);
 
 // A utility mode with its input (a string is passed as is, anything else as JSON); never throws.

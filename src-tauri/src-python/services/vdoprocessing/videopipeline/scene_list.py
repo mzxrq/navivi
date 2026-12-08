@@ -58,6 +58,7 @@ def scenes_of(job_config: dict, has_sub_course: bool = False) -> list:
             raise SceneListError(f"scenes: {need} cannot be left out yet")
     if INTRO in uses and uses.index(INTRO) + 1 != uses.index(OVERVIEW):
         raise SceneListError(f"scenes: {INTRO} has to come right before {OVERVIEW} (its voice starts on the intro)")
+    # Finale after Outro is allowed on purpose (test_the_other_scenes_may_be_put_in_any_order): the user's order is the video's.
     if SUB_COURSE in uses and uses[-1] != SUB_COURSE:
         raise SceneListError(f"scenes: {SUB_COURSE} has to be last")
     return [dict(entry) for entry in listed]

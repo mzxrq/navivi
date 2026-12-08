@@ -26,9 +26,13 @@ export interface AddonProblem {
 export let problems: AddonProblem[] = [];
 
 let cached: Promise<Addon[]> | undefined;
+let cachedLocale = "";
+const listeners = new Set<() => void>();
 
-// The add-ons found on this PC, asked once per session (the app restarts the sidecar's view on install/remove: call `reloadAddons`).
+// The add-ons found on this PC, asked once per session and language (after an install, remove or switch call `reloadAddons`).
 export function loadAddons(): Promise<Addon[]> {
+  if (cachedLocale !== i18n.locale) cached = undefined; // names and setting labels come translated
+  cachedLocale = i18n.locale;
   cached ??= callSidecarShared<{ addons: Addon[]; problems: AddonProblem[] }>("addons_list", { lang: i18n.locale }).then((reply) => {
     if (reply.success) {
       problems = reply.problems ?? [];
@@ -40,19 +44,27 @@ export function loadAddons(): Promise<Addon[]> {
   return cached;
 }
 
+// Forgets the list and tells every mounted `useAddons` to ask again.
 export const reloadAddons = () => {
   cached = undefined;
+  listeners.forEach((refresh) => refresh());
 };
 
 // The enabled add-ons of one kind ("voice", "clip-effect", ...); empty until the list arrives.
 export function useAddons(kind: string): Addon[] {
   const [list, setList] = useState<Addon[]>([]);
+  const [version, setVersion] = useState(0);
+  useEffect(() => {
+    const refresh = () => setVersion((v) => v + 1);
+    listeners.add(refresh);
+    return () => void listeners.delete(refresh);
+  }, []);
   useEffect(() => {
     let live = true;
     void loadAddons().then((all) => live && setList(all.filter((a) => a.kind === kind && a.enabled)));
     return () => {
       live = false;
     };
-  }, [kind]);
+  }, [kind, version, i18n.locale]);
   return list;
 }

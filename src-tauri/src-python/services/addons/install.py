@@ -20,9 +20,10 @@ _RESERVED = re.compile(r"(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?", re.IGNOREC
 _BAD_CHARS = re.compile(r'[\x00-\x1f<>:"|?*]')  # ":" also opens an NTFS alternate data stream
 
 
-def install(archive: Path, addons_dir: Path, allow_code: bool = False) -> Manifest:
+def install(archive: Path, addons_dir: Path, allow_code: bool = False, taken: frozenset = frozenset()) -> Manifest:
     """Installs `archive`; an add-on of the same id is replaced only after the new one has been checked.
-    One that runs code (a voice, a scene...) is refused unless `allow_code`: the app asks the user first."""
+    One that runs code (a voice, a scene...) is refused unless `allow_code`: the app asks the user first, and refused
+    when its id is in `taken` (a built-in or other code add-on the registry would reject it for, so it never loads)."""
     addons_dir.mkdir(parents=True, exist_ok=True)
     try:
         bundle = zipfile.ZipFile(archive)
@@ -38,6 +39,8 @@ def install(archive: Path, addons_dir: Path, allow_code: bool = False) -> Manife
         manifest = read_manifest(unpacked)
         if manifest.runs_code and not allow_code:
             raise ManifestError(f"{manifest.id}: this add-on runs code on this computer and needs the user's confirmation")
+        if manifest.runs_code and manifest.id in taken:
+            raise ManifestError(f"{manifest.id}: this id is already used by another add-on")
         target = addons_dir / manifest.id
         old = Path(staging) / "old"
         if target.exists():

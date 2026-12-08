@@ -64,7 +64,10 @@ def _switch_off(ident: str) -> None:
 
 def addon_install(payload: Dict[str, Any]) -> Dict[str, Any]:
     """{"path": a .nvaddon, "confirmCode": true once the user has agreed that a code add-on may run on this PC}."""
-    manifest = install(Path(str(payload.get("path") or "")), addons.user_dir(), allow_code=payload.get("confirmCode") is True)
+    folder = addons.user_dir().resolve()
+    taken = frozenset(i for i, m in addons.found().addons.items() if m.runs_code and m.folder.parent.resolve() != folder)
+    manifest = install(Path(str(payload.get("path") or "")), addons.user_dir(), allow_code=payload.get("confirmCode") is True,
+                       taken=taken)
     _switch_off(manifest.id)
     return {"success": True, "id": manifest.id, "name": manifest.name, "kind": manifest.kind,
             "runsCode": manifest.runs_code}

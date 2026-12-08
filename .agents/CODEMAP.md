@@ -82,7 +82,7 @@ prefers lean source files). Update it when you move or rewrite something listed 
 ## Render log
 
 - `utils/pipelineLog.ts`: folds piped pipeline output back into terminal behaviour — tracker lines that only advance a counter replace the previous row (`statusKey` = text with counters stripped), ffmpeg `-stats` lines attach to the current row (`tool`), `[n/N]` opens a stage, main.py's final JSON result becomes one error row with the traceback as `details`. `lastPipelineError` prefers the pipeline's own error over the app's generic one.
-- `components/ui/PipelineLogPanel.tsx`: `STAGE_MATCHERS` = the 7 stages of `run_full_pipeline` (keep in sync with pipeline.py); sticks to bottom only while the reader is at the bottom; app errors only shown when the pipeline gave none.
+- `components/ui/PipelineLogPanel.tsx`: stages come from the list Python sends first (`NAVIVI_STAGES`, `pipeline.STAGES`; stage n is the n-th entry, never matched by title); `useStageLabels` holds the translated names by id (an unknown id shows the label it sent); sticks to bottom only while the reader is at the bottom; app errors only shown when the pipeline gave none.
 
 ## Render time estimate (Python)
 
@@ -501,3 +501,10 @@ Every leg after the first opens on the leg before's last camera (`<prefix>endvie
   A signature sits after the footer, so `payload.rs` `Payload::find` reads the PE security directory (`security_entry`) and looks for the footer just before it (up to 7 padding bytes); `write_uninstaller` clears that entry in its copy, which is then a plain unsigned exe (so `uninstall.exe` is not signed). Tested with a self-signed certificate: signed setup installs and uninstalls silently.
 
 - Photo sharpening for ComfyUI (`vdoprocessing/photo_sharpen.py`): with "Sharpen photos" on (`settings.upscale_popup_images`), `process_attraction_video` swaps each photo for a cached sharpened PNG (`assets/image/sharpened/`, shrunk to `PHOTO_SHARPEN_MAX_SIDE`, then unsharp mask) before ComfyUI/LTX see it. Photos the upscale step already enlarged are skipped. The raw-clip key hashes the swapped file, so turning it on or off remakes those clips.
+
+## Add-ons (docs/ADDON_PLAN.md, docs/addons/, docs/CONTRACTS.md)
+
+- Python: `services/addons/` (`manifest.py` validates `addon.json`, `registry.py` scans built-in and user folders, `loader.py` imports a code add-on only if `enabled.json` lists it, `install.py` unpacks a `.nvaddon` with path and size checks; `taken` ids stop a code add-on that would collide with a built-in), `services/addon_sdk/` (the protocols an add-on implements: `VoiceEngine`, `ClipEffect`, `Clip`, scene types; imports nothing from the app), `services/cli/addon_commands.py` (`addons_list`, `addon_install`, `addon_remove`, `addon_enable`; removing or reinstalling switches the id off), `vdoprocessing/clips/` (photo effects: each file has `handles` / `render`, `addon.py` runs an add-on's effect and clears its work folder), `videopipeline/scenes.py` + `scene_list.py` (intro, outro, finale, legs... as scenes; `scene_list` / `scene_list_check` are the only rules for the list).
+- A scene list may put Finale after Outro on purpose; only Intro (right before Overview) and Sub course (last) are fixed. `scene_list` takes the editor's unsaved `settings` so the default shown matches the switches on screen.
+- `hooks/useAddons.ts`: one cached `addons_list` per language; `reloadAddons()` clears it and every mounted `useAddons` asks again. `addon_install` / `addon_remove` / `addon_enable` run on the utility slot (`READ_ONLY_MODES` here, `UTILITY_MODES` in `commands/python.rs`), so they never cancel a running job.
+- `components/ui/settings/AddonsTab.tsx` (install, remove, switch on, settings), `components/ui/AddonSettingsForm.tsx` (a form from an add-on's settings schema), `components/view/SceneListEditor.tsx` (Project settings > Video parts; a scene added back goes to its usual place).

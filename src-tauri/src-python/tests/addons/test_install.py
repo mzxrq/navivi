@@ -150,3 +150,11 @@ def test_main_py_says_why_a_bad_archive_failed_and_exits_1(tmp_path):
     assert code == 1 and reply["success"] is False and "unsafe path" in reply["error"]
     code, reply = _run("addon_remove", {"id": "sunset"}, tmp_path / "Addons")
     assert code == 1 and "no installed add-on" in reply["error"]
+
+
+def test_a_code_addon_with_a_taken_id_is_refused_and_a_theme_is_not(tmp_path):
+    voice = bundle(tmp_path / "v.nvaddon", {"addon.json": json.dumps({**VOICE, "id": "kokoro"}), "main.py": "class A: pass"})
+    with pytest.raises(ManifestError, match="already used"):
+        install(voice, tmp_path / "Addons", allow_code=True, taken=frozenset({"kokoro"}))
+    assert not (tmp_path / "Addons" / "kokoro").exists()
+    assert install(good(tmp_path), tmp_path / "Addons", taken=frozenset({"sunset"})).id == "sunset"

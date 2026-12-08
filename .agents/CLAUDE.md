@@ -265,8 +265,8 @@ tidied the first time they are opened (Rust `tidy_project_folder`), and Python r
 - Render log in the app: Rust streams stdout → `render-log`, stderr → `render-error`; both go through
   `src/utils/pipelineLog.ts`, which recreates the terminal's in-place behaviour (counter-only tracker updates fold
   into one row, ffmpeg `-stats` attaches to the current row, main.py's final JSON becomes one error row).
-  `PipelineLogPanel.tsx` renders it (Simple / Details). If you add a stage or change a stage title, update
-  `STAGE_MATCHERS` there and the status-pill mapping in RenderOverlay. `.agents/scratch/pipeline-log/run.mts`
+  `PipelineLogPanel.tsx` renders it (Simple / Details). The stage list is sent by Python first (`NAVIVI_STAGES`, `pipeline.STAGES`);
+  if you add a stage or change an id, update `useStageLabels` there and the status-pill mapping in RenderOverlay. `.agents/scratch/pipeline-log/run.mts`
   (`node run.mts`) replays a real log through the parser.
 - Comment style: tagged notes like `# [NOTE] [TTS] …`, `# [HACK] [Animation] …`, and long "why" docstrings. Match it.
 

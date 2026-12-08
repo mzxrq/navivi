@@ -130,4 +130,4 @@ Rust only lets a command run if it is on its list: `UTILITY_MODES` and `INSTALL_
 | `setup-step` | `{index, total, title}` | first-run runtime setup | 1-based |
 
 The window turns `render-log` / `render-error` into rows in `src/utils/pipelineLog.ts`; a changed stage title or a new
-stage means updating its `STAGE_MATCHERS` (see CLAUDE.md).
+stage means updating `pipeline.STAGES`, which Python sends first as one stderr line `NAVIVI_STAGES [{"id", "label"}, ...]`, and `useStageLabels` in `PipelineLogPanel.tsx`.

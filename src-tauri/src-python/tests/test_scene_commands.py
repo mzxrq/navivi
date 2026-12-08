@@ -20,3 +20,11 @@ def test_scene_list_check():
     bad = run_scene_action("scene_list_check", {"scenes": ok[:1]})
     assert not bad["success"] and "navivi.legs" in bad["error"]
     assert not run_scene_action("scene_list_check", {})["success"]
+
+
+def test_scene_list_uses_the_editors_unsaved_settings(tmp_path):
+    p = tmp_path / "job_config.json"
+    p.write_text(json.dumps({"settings": {"enable_intro": True}}), encoding="utf-8")
+    assert run_scene_action("scene_list", {"job_config": str(p)})["scenes"][0]["use"] == "navivi.intro"
+    r = run_scene_action("scene_list", {"job_config": str(p), "settings": {"enable_intro": False}})
+    assert "navivi.intro" in r["available"]

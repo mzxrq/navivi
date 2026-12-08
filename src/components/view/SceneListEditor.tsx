@@ -21,6 +21,12 @@ const sceneName = (use: string) => {
   }
 };
 
+// A scene added back goes where it belongs in the usual order: before the first listed scene that normally follows it.
+const withScene = (list: string[], use: string) => {
+  const at = list.findIndex((u) => SCENE_IDS.indexOf(u) > SCENE_IDS.indexOf(use));
+  return at < 0 ? [...list, use] : [...list.slice(0, at), use, ...list.slice(at)];
+};
+
 const iconButton =
   "size-7 flex items-center justify-center rounded-lg text-zinc-500 hover:text-zinc-800 hover:bg-zinc-100 dark:hover:text-zinc-200 dark:hover:bg-white/5 disabled:opacity-30 disabled:pointer-events-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-navi";
 
@@ -32,15 +38,17 @@ export function SceneListEditor() {
   const [draft, setDraft] = useState<string[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const dir = metadata.directory_path;
+  // The default depends on these (intro / outro / finale switches), which may be edited and not saved yet.
+  const switches = JSON.stringify([metadata.enable_intro, settings.enable_outro, settings.enable_finale]);
 
   useEffect(() => {
     if (own || !dir) return;
     let live = true;
     join(dir, "job_config.json")
-      .then((job_config) => callSidecar<{ scenes: { use: string }[] }>("scene_list", { job_config }))
+      .then((job_config) => callSidecar<{ scenes: { use: string }[] }>("scene_list", { job_config, settings: { enable_intro: metadata.enable_intro, enable_outro: settings.enable_outro, enable_finale: settings.enable_finale } }))
       .then((r) => { if (live && r.success) setFallback(r.scenes.map((s) => s.use)); });
     return () => { live = false; };
-  }, [own === null, dir]);
+  }, [own === null, dir, switches]);
 
   const list = draft ?? own ?? fallback;
   const available = SCENE_IDS.filter((u) => !list.includes(u));
@@ -106,7 +114,7 @@ export function SceneListEditor() {
             <button
               key={use}
               type="button"
-              onClick={() => change([...list, use])}
+              onClick={() => change(withScene(list, use))}
               className="h-7 px-2.5 flex items-center gap-1 rounded-lg border border-dashed border-zinc-300 dark:border-white/15 text-[12px] text-zinc-600 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-white/5 transition-colors"
             >
               <Plus size={13} /> {sceneName(use)}
