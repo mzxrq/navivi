@@ -212,6 +212,14 @@ if __name__ == "__main__":
             print(json.dumps(reply, ensure_ascii=False))
             sys.exit(0 if reply.get("success") else 1)
 
+        # Scene list for the project settings: argv[2] is a JSON payload; see services/cli/scene_commands.py.
+        from services.cli.scene_commands import SCENE_ACTIONS, run_scene_action
+        if command_arg in SCENE_ACTIONS:
+            payload = json.loads(sys.argv[2]) if len(sys.argv) > 2 and sys.argv[2].strip() else {}
+            reply = run_scene_action(command_arg, payload)
+            print(json.dumps(reply, ensure_ascii=False))
+            sys.exit(0 if reply.get("success") else 1)
+
         # Total/free memory and core count, for the "this model is too big for this PC" hint in Settings.
         if command_arg == "system_info":
             from services.cli.system_commands import system_info

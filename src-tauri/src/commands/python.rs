@@ -213,7 +213,7 @@ const UTILITY_MODES: &[&str] = &[
     // What the Voice tab, the setup checklist and the settings ask on every mount; on the shared slot they cancelled each other.
     "tts_voices_list", "tts_engines", "tts_cache_info", "system_info", "list_fonts", "overview_length",
     // A voice sample (dictionary Listen, Voice tab preview): on the shared slot it killed a running "Make again" job.
-    "tts_voice_preview",
+    "tts_voice_preview", "scene_list", "scene_list_check",
 ];
 
 #[tauri::command]
