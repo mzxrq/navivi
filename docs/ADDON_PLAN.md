@@ -239,7 +239,8 @@ Done when: one command says "videos unchanged" or names the first differing fram
 - [x] 1.4 (2026-12-08; an add-on can replace walk/map/course or list a new id, but a new id cannot be chosen as a
       project's overview style until Phase 4: `overview_style()` and the renderers still switch on the three names) Storyboards: replace `STYLE_NAMES` by the registry; the three built-ins keep their names.
 - [x] 1.5 (2026-12-08; `services/cli/addon_commands.py`, dispatched in `main.py` like the voice actions; also returns `userDir`, `runsCode`, `builtin`) `main.py addons_list` returns id, name, kind, settings schema, problems.
-- [ ] 1.6 Install and remove a `.nvaddon` (zip), with the path checks of section 5.
+- [x] 1.6 (2026-12-08; `services/addons/install.py`, `main.py addon_install` / `addon_remove`; a code add-on is refused
+      unless the payload says `confirmCode: true`; the app's own confirmation dialog is Phase 5) Install and remove a `.nvaddon` (zip), with the path checks of section 5.
 
 Tests: manifest errors, zip traversal rejected, user theme appears, built-in output unchanged.
 Done when: a new card theme is a folder you drop in, and nothing in the app code changes.

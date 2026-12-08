@@ -25,7 +25,7 @@ def scan(builtin: Path, user: Iterable[Path] = ()) -> Found:
     for root, is_user in [(builtin, False), *((path, True) for path in user)]:
         if not root.is_dir():
             continue
-        for folder in sorted(p for p in root.iterdir() if p.is_dir()):
+        for folder in sorted(p for p in root.iterdir() if p.is_dir() and not p.name.startswith(".")):  # ".staging-…"
             try:
                 manifest = read_manifest(folder)
                 existing = addons.get(manifest.id)

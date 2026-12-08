@@ -1,10 +1,13 @@
-"""Add-on actions for the frontend (main.py addons_list). Reading only: nothing here imports an add-on's code."""
+"""Add-on actions for the frontend (main.py addons_list, addon_install, addon_remove). Nothing here imports an
+add-on's code."""
 
+from pathlib import Path
 from typing import Any, Callable, Dict
 
 from services import addons
+from services.addons.install import install, remove
 
-ADDON_ACTIONS = ("addons_list",)
+ADDON_ACTIONS = ("addons_list", "addon_install", "addon_remove")
 
 
 def addons_list(_payload: Dict[str, Any]) -> Dict[str, Any]:
@@ -26,7 +29,21 @@ def addons_list(_payload: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
-_HANDLERS: Dict[str, Callable[[Dict[str, Any]], Dict[str, Any]]] = {"addons_list": addons_list}
+def addon_install(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """{"path": a .nvaddon, "confirmCode": true once the user has agreed that a code add-on may run on this PC}."""
+    manifest = install(Path(str(payload.get("path") or "")), addons.user_dir(), allow_code=payload.get("confirmCode") is True)
+    return {"success": True, "id": manifest.id, "name": manifest.name, "kind": manifest.kind,
+            "runsCode": manifest.runs_code}
+
+
+def addon_remove(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """{"id": ...}: deletes an installed add-on, never a built-in one."""
+    remove(str(payload.get("id") or ""), addons.user_dir(), addons.found())
+    return {"success": True}
+
+
+_HANDLERS: Dict[str, Callable[[Dict[str, Any]], Dict[str, Any]]] = {
+    "addons_list": addons_list, "addon_install": addon_install, "addon_remove": addon_remove}
 
 
 def run_addon_action(action: str, payload: Dict[str, Any]) -> Dict[str, Any]:

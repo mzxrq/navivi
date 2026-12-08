@@ -91,7 +91,7 @@ if __name__ == "__main__":
             "           import_gps_track (JSON), list_fonts, google_fonts_catalog, install_google_font, system_info,\n"
             "           convert_images (JSON), tts_voices_list, tts_voice_add, tts_voice_delete, tts_voice_preview,\n"
             "           tts_engines, tts_install_kokoro, tts_install_qwen3, tts_install_irodori, comfyui_install,\n"
-            "           addons_list",
+            "           addons_list, addon_install (JSON), addon_remove (JSON)",
             file=sys.stderr,
         )
         sys.exit(1)
@@ -203,12 +203,14 @@ if __name__ == "__main__":
             print(json.dumps(run_voice_action(command_arg, payload), ensure_ascii=False))
             sys.exit(0)
 
-        # Add-ons found on this computer (argv[2] unused): one JSON object. See services/cli/addon_commands.py.
+        # Add-ons: list, install a .nvaddon, remove one. argv[2] is a JSON payload, stdout one JSON object; a failure
+        # is {"success": false, "error"} with exit 1. See services/cli/addon_commands.py.
         from services.cli.addon_commands import ADDON_ACTIONS, run_addon_action
         if command_arg in ADDON_ACTIONS:
             payload = json.loads(sys.argv[2]) if len(sys.argv) > 2 and sys.argv[2].strip() else {}
-            print(json.dumps(run_addon_action(command_arg, payload), ensure_ascii=False))
-            sys.exit(0)
+            reply = run_addon_action(command_arg, payload)
+            print(json.dumps(reply, ensure_ascii=False))
+            sys.exit(0 if reply.get("success") else 1)
 
         # Total/free memory and core count, for the "this model is too big for this PC" hint in Settings.
         if command_arg == "system_info":
