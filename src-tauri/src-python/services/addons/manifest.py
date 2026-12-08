@@ -9,7 +9,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-API_VERSION = 1
+from services.addon_sdk import API_VERSION
+
 KINDS = ("theme", "card-style", "storyboard", "scene", "voice", "clip-effect", "script-writer", "importer")
 DATA_KINDS = ("theme", "card-style", "storyboard")
 _ID = re.compile(r"[a-z0-9][a-z0-9-]*")

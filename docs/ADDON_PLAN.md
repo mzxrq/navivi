@@ -247,7 +247,12 @@ Done when: a new card theme is a folder you drop in, and nothing in the app code
 
 ### Phase 2: voices and photo clips (medium)
 
-- [ ] 2.1 `services/addon_sdk/`: Protocols, `Narration`, `Clip`, `Progress`. Nothing imports core internals from it.
+- [x] 2.1 `services/addon_sdk/` (2026-12-08, uncommitted): `VoiceEngine`, `ClipEffect`, `Context`, `Progress`, `API_VERSION`;
+      a test fails if it imports anything from the app. Only what Phase 2 uses: `Scene`, `Clip`, `Narration`,
+      `ScriptWriter` and `Importer` wait for the phase that ports a built-in to them (section 7, first risk).
+      `VoiceEngine` is the shape the three built-in clients already have (`generate_speech`, `stop_server`,
+      `bypass_cache`), not the draft in 4.4, and a test shows they satisfy it unchanged. `ClipEffect.render` takes
+      `(photo, seconds, out, ctx)`; the option dict of the draft became `ctx.settings`.
 - [ ] 2.2 Voices: wrap the three TTS clients as built-in add-ons; `make_tts_client` looks up the registry.
       Keep `settings.tts.engine` values.
 - [ ] 2.3 Photo clips: split `img2vdo.py` by effect (parallax, still, jump cut, LTX, Wan) **first**, as a pure
