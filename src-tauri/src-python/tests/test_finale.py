@@ -63,7 +63,9 @@ def test_the_finale_plays_its_narration_from_its_timing_sidecar(tmp_path: Path, 
     srt.parent.mkdir(parents=True, exist_ok=True)
     srt.write_text("1\n00:00:00,000 --> 00:00:02,000\nThat was the whole route.\n", encoding="utf-8")
 
-    path = timeline_step.build_timeline(
+    from tests.timeline_helpers import timeline_of
+
+    path = timeline_of(
         video_paths=[], attraction_videos=[], final_videos=[str(finale), str(outro)], project_dir=str(tmp_path),
     )
     data = json.loads(Path(path).read_text(encoding="utf-8"))

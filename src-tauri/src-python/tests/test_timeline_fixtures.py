@@ -1,4 +1,4 @@
-"""Five made-up projects through today's `build_timeline`, the whole timeline.json kept in tests/golden/.
+"""Made-up projects through the scenes and the runner (`timeline_helpers.timeline_of`), the whole timeline.json kept in tests/golden/.
 
 This is the guard for the clip runner (docs/superpowers/plans/2026-12-09-clip-runner.md, slice 0): the runner must give
 the same file, key order included. Media are one-byte stand-ins; clip lengths come from `LENGTHS` (default 10 s) and the
@@ -12,9 +12,10 @@ import pytest
 
 from services import tuning
 from services.vdoprocessing import cliptiming
-from services.vdoprocessing.videopipeline import runner, scene_list, timeline_step
-from services.vdoprocessing.videopipeline.timeline_step import build_timeline, legs_clips, scene_clips
+from services.vdoprocessing.videopipeline import scene_list, timeline_step
+from services.vdoprocessing.videopipeline.timeline_step import legs_clips, scene_clips
 from tests.golden import check_text
+from tests.timeline_helpers import timeline_of
 from tests.test_golden_planners import _dump, _portable
 
 LENGTHS = {"98_finale.mp4": 8.0, "99_outro.mp4": 12.0, "00_intro.mp4": 6.0, "01_overview.mp4": 20.0}
@@ -51,7 +52,7 @@ def project(tmp_path, monkeypatch):
 
         def build(self, name, video_paths, attractions=(), extra_final=(), **kwargs):
             final = [*video_paths, *attractions, *extra_final]
-            path = build_timeline(video_paths=list(video_paths), attraction_videos=list(attractions), final_videos=final,
+            path = timeline_of(video_paths=list(video_paths), attraction_videos=list(attractions), final_videos=final,
                                   project_dir=str(tmp_path), **kwargs)
             data = json.loads(Path(path).read_text(encoding="utf-8"))
             text = _dump(_portable(data, tmp_path.as_posix()))
@@ -71,7 +72,7 @@ def project(tmp_path, monkeypatch):
                 "overview_subtitle_path", "overview_audio_offset", "overview_voice_start", "intro_audio_path",
                 "intro_subtitle_path", "intro_text", "outro_text")}
             narration.update(attraction_videos=list(attractions), dissolve_seconds=kwargs.get("attraction_fade_seconds", 0.0))
-            made, clips = {}, {}
+            made = {}
             for path in [*video_paths, *extra_final]:
                 if Path(path).name == tuning.INTRO_OUTPUT_FILENAME:
                     narration["intro_path"] = path
@@ -79,17 +80,10 @@ def project(tmp_path, monkeypatch):
                 if Path(path).name in single:
                     [clip] = scene_clips(single[Path(path).name], str(tmp_path), path, narration)
                     made[Path(path).name] = [timeline_step._track(0, clip)]
-                    clips[single[Path(path).name]] = [clip]
                     assert clip.scene == single[Path(path).name]
             legs = legs_clips(str(tmp_path), [p for p in video_paths if Path(p).name not in single], narration)
             assert all(c.scene == scene_list.LEGS for c in legs)
             made["legs"] = [timeline_step._track(0, c) for c in legs]
-            clips[scene_list.LEGS] = legs
-            order = tuple(kwargs.get("scene_order") or (scene_list.INTRO, scene_list.OVERVIEW, scene_list.LEGS, scene_list.FINALE, scene_list.OUTRO))
-            assembled = json.loads(Path(runner.build(clips, order, str(tmp_path), str(tmp_path / "assembled.json"))).read_text(encoding="utf-8"))
-            # The runner's timeline is the old one: same tracks, dissolves and captions (the scene tags aside, the old call did not always set them).
-            strip = lambda d: {**d, "video_tracks": [{k: v for k, v in t.items() if k != "scene"} for t in d["video_tracks"]]}  # noqa: E731
-            assert strip(assembled) == strip(data)
 
             first = data["video_tracks"][0]["clip_name"]
 

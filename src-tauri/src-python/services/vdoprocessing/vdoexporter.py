@@ -902,7 +902,7 @@ class VideoExporter:
         end_hold: float = 0.0, fade_out: float = 0.0, content_shift: float = 0.0,
     ) -> Path:
         """Combines one timeline track's silent video with its own separate
-        audio track (see timeline_step.build_timeline — video and audio are
+        audio track (see timeline_step.legs_clips — video and audio are
         kept as two independent tracks all the way through the pipeline so
         a frontend NLE can edit them separately) into a single per-segment
         file the final concat step below can stream-copy.
@@ -1198,7 +1198,7 @@ class VideoExporter:
         """NLE Engine: Stitches atomic clips using strict absolute paths and pre-flight file checks.
 
         Every clip the pipeline produces stays silent, with its narration
-        kept as a separate track in timeline_data (see build_timeline) so a
+        kept as a separate track in timeline_data (see runner.py) so a
         frontend editor can edit video and audio independently — this is
         the ONE place they're finally combined, muxing each track's own
         audio onto its video (see _mux_track_for_concat) right before

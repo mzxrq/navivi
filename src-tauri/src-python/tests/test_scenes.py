@@ -91,9 +91,9 @@ def test_the_sub_course_scene_leaves_its_timeline_on_the_note_board(tmp_path, mo
 
 
 def test_every_scene_tags_its_clips_the_way_the_timeline_reads_them_from_the_file_name(tmp_path, monkeypatch):
-    """The runner will use `Clip.scene` instead of `timeline_step._scene_of(name)`: the two must agree until then."""
+    """Each clip carries the scene it was made for (the runner sorts and dissolves by this tag)."""
     from services import tuning
-    from services.vdoprocessing.videopipeline import timeline_step
+    from services.vdoprocessing.videopipeline import timeline_step, scene_list
 
     steps = "services.vdoprocessing.videopipeline."
     made = {
@@ -112,9 +112,8 @@ def test_every_scene_tags_its_clips_the_way_the_timeline_reads_them_from_the_fil
     ctx.shared["route"] = {}
     clips += scenes.run(scenes.OverviewScene(), ctx) + scenes.run(scenes.LegsScene(), ctx)
 
-    assert len(clips) == 6
-    for clip in clips:
-        assert clip.scene == timeline_step._scene_of(clip.kind, clip.path), clip.path
+    assert [clip.scene for clip in clips] == [
+        scene_list.INTRO, scene_list.OUTRO, scene_list.FINALE, scene_list.LEGS, scene_list.OVERVIEW, scene_list.LEGS]
 
 
 def test_the_legs_scene_hands_over_complete_clips_when_it_has_the_narration(tmp_path, monkeypatch):

@@ -9,7 +9,7 @@ from services.vdoprocessing import introclip
 from services.vdoprocessing.vdoexporter import write_caption_ass
 from services.vdoprocessing.videopipeline import timeline_step
 from services.vdoprocessing.videopipeline.intro_step import intro_text_item
-from services.vdoprocessing.videopipeline.timeline_step import build_timeline
+from tests.timeline_helpers import timeline_of
 from services import tuning
 
 ITEM = {"title": {"text": "Bangkok", "style": {"color": "#ffd166"}}, "subtitle": {"text": "A walking tour"}}
@@ -38,7 +38,7 @@ def test_intro_text_spans_the_intro_clip(tmp_path, monkeypatch):
     intro = _touch(route / tuning.INTRO_OUTPUT_FILENAME)
     overview = _touch(route / "01_overview.mp4")
 
-    path = build_timeline(
+    path = timeline_of(
         video_paths=[intro, overview], attraction_videos=[], final_videos=[intro, overview],
         project_dir=str(tmp_path), intro_text=ITEM,
     )
@@ -51,7 +51,7 @@ def test_intro_text_spans_the_intro_clip(tmp_path, monkeypatch):
 def test_no_intro_text_without_an_intro(tmp_path):
     (tmp_path / "job_config.json").write_text(json.dumps({"waypoints": []}), encoding="utf-8")
     overview = _touch(tmp_path / "assets/video/route/01_overview.mp4")
-    path = build_timeline(
+    path = timeline_of(
         video_paths=[overview], attraction_videos=[], final_videos=[overview],
         project_dir=str(tmp_path), intro_text=ITEM,
     )
@@ -191,7 +191,7 @@ def test_only_unburned_attraction_clips_get_a_place_item(tmp_path, monkeypatch):
     old = _touch(attr / "04_attraction_01_old.mp4")
     record_place_label(new, "加太駅", burned=False)
 
-    path = build_timeline(video_paths=[], attraction_videos=[new, old], final_videos=[new, old], project_dir=str(tmp_path))
+    path = timeline_of(video_paths=[], attraction_videos=[new, old], final_videos=[new, old], project_dir=str(tmp_path))
     data = json.loads(Path(path).read_text(encoding="utf-8"))
     by_name = {Path(t["file_path"]).name: t for t in data["video_tracks"]}
     assert by_name["04_attraction_00_new.mp4"]["texts"][0]["title"]["text"] == "加太駅"
@@ -269,7 +269,7 @@ def test_outro_text_spans_the_outro_until_its_logo_card(tmp_path, monkeypatch):
     item = {"kind": "outro", "title": {"text": "Trip"}, "subtitle": {"text": ""}, "trim_end": 4.0,
             "box": {"color": "#131C2E", "opacity": 1.0, "height": 324}}
 
-    path = build_timeline(
+    path = timeline_of(
         video_paths=[overview], attraction_videos=[], final_videos=[overview, outro],
         project_dir=str(tmp_path), outro_text=item,
     )

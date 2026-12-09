@@ -136,3 +136,12 @@ names to tags later without a surprise.
 - Shortcuts: the intro, outro and finale clips are made with `scene_clips` in the finish step, not through their scenes, because
   their texts are only known there. `video_paths` in the pipeline result is now in play order.
 
+## Slice 5, as built (narrowed)
+
+- `build_timeline` and its 22-parameter wrapper are deleted. The sub course's timeline is `legs_clips` + `build_timeline_from_clips`.
+- The nine test files call `tests/timeline_helpers.timeline_of`, which takes the old arguments, classifies the files by name and
+  calls the scene functions and the runner. The golden timelines are unchanged.
+- Deleted with the old path: `_order_clips`, `_in_scene_order`, `_apply_fades`, `_scene_of`.
+- Still name-based (the remaining shortcut): `legs_clips` finds legs and attractions by file name (`_group_route_clips`,
+  `_legs_sequence`, `_attractions_by_waypoint`). Removing that needs the legs scene to get its order without names: a later slice.
+

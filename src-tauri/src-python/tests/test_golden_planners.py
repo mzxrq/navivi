@@ -44,7 +44,9 @@ def test_the_timeline_is_unchanged(tmp_path, monkeypatch):
     srt = make("subtitles/leg.srt", "1\n00:00:00,500 --> 00:00:02,000\n神社へ向かいます。\n")
     videos = [intro, overview, *legs]
 
-    path = timeline_step.build_timeline(
+    from tests.timeline_helpers import timeline_of
+
+    path = timeline_of(
         video_paths=videos, attraction_videos=attractions, final_videos=[*videos, *attractions, outro],
         audio_paths=[voice], subtitle_paths=[srt], project_dir=str(tmp_path), attraction_fade_seconds=0.5,
     )

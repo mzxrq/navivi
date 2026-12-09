@@ -27,7 +27,7 @@ written narration never played anywhere at all.
 Computed ONCE, right after Step 4 (render_route_video) produces the silent
 per-leg video files, and reused by both Step 5 (subtitle_step.burn_subtitles,
 which needs the right subtitle to burn onto each piece's pixels) and Step 6
-(timeline_step.build_timeline, which needs the right audio to mux at final
+(timeline_step.legs_clips, which needs the right audio to mux at final
 export) — burning happens before the timeline is built, so a split computed
 only at Step 6 would be too late to affect what's actually burned onto the
 video. Also returns an updated `video_paths` list (pieces needing a pad are

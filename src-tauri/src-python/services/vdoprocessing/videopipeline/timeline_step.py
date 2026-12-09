@@ -3,7 +3,7 @@
 import json
 import re
 from pathlib import Path
-from typing import Optional, Union
+from typing import Optional
 
 from services.addon_sdk import Clip
 from services.vdoprocessing.cliptiming import read_audio_offset
@@ -173,36 +173,9 @@ def _attractions_by_waypoint(attraction_pairs: list, unvisited: set) -> dict:
     return attractions_by_idx
 
 
-def _order_clips(
-    intro_pair, overview_pair, leg_order: list, legs_by_number: dict, attractions_by_idx: dict,
-    trailing_pairs: list, waypoint_ids,
-) -> list:
-    """The final ordered (kind, source, burned) sequence: intro, overview, then per leg (in
-    travel order) that leg's own attraction clip followed by the leg itself, then any
-    attraction clips that never matched a leg, then the outro.
-
-    Every leg piece is followed by the attraction video of the waypoint it
-    walks TOWARD (its target, from the leg's _pieces.json), so the arrival
-    photo the leg ends on runs straight into that place's own video. A
-    waypoint no leg arrives at (the trip's first one) gets its video before
-    the leg that leaves it; a stop-by merged into a leg, with no piece of
-    its own, gets its video just before that leg.
-    """
-    ordered: list[tuple[str, str, str]] = []
-    if intro_pair:
-        ordered.append(("route", *intro_pair))
-    if overview_pair:
-        ordered.append(("overview", *overview_pair))
-    ordered.extend(_legs_sequence(leg_order, legs_by_number, attractions_by_idx, waypoint_ids))
-    for _name, path in trailing_pairs:
-        # The full path, so the finale's timing sidecar (voice start) is found beside it.
-        ordered.append(("route", path, path))
-    return ordered
-
-
 def _legs_sequence(leg_order: list, legs_by_number: dict, attractions_by_idx: dict, waypoint_ids) -> list:
     """The legs scene's clips in play order: per leg (in travel order) its pieces, each followed by the attraction clip
-    of the waypoint it walks toward, as `_order_clips` describes."""
+    of the waypoint it walks toward."""
     ordered: list[tuple[str, str, str]] = []
     placed: set[int] = set()
     arrived: set[int] = set()
@@ -236,27 +209,6 @@ def _legs_sequence(leg_order: list, legs_by_number: dict, attractions_by_idx: di
     for wp_idx in attractions_by_idx:
         add_attraction(wp_idx)
     return ordered
-
-
-def _scene_of(kind: str, burned: str) -> str:
-    """The scene (scene_list ids) a clip of the play order belongs to; the legs scene holds the attraction clips."""
-    name = Path(burned).name
-    if kind == "overview":
-        return scene_list.OVERVIEW
-    return {
-        tuning.INTRO_OUTPUT_FILENAME: scene_list.INTRO,
-        tuning.FINALE_OUTPUT_FILENAME: scene_list.FINALE,
-        tuning.OUTRO_OUTPUT_FILENAME: scene_list.OUTRO,
-    }.get(name, scene_list.LEGS)
-
-
-def _in_scene_order(ordered: list, scene_order: Optional[list]) -> list:
-    """`ordered` with whole scenes moved to the order the project lists them (each scene keeps its own clips' order).
-    None keeps the order as built. A scene not listed goes last."""
-    if not scene_order:
-        return ordered
-    rank = {use: i for i, use in enumerate(scene_order)}
-    return sorted(ordered, key=lambda clip: rank.get(_scene_of(clip[0], clip[2]), len(rank)))
 
 
 class _ClipAudio:
@@ -559,7 +511,7 @@ def scene_clips(scene: str, project_dir: str, path: Optional[str], narration: di
     `narration`, so each takes the captions that fall in its own clip. What the clip dissolves into belongs to the
     runner (the next scene). An outro that ends up first in the video has no clip before it to dissolve from: the
     runner clears the `fade_in` of its title box then (`has_previous` is assumed here).
-    shortcut: the kind and the name-based sidecars are read as `build_timeline` does."""
+    shortcut: the kind and the name-based sidecars are read from the file names."""
     if not path:
         return []
     builder, _ = _scene_builder(project_dir, narration)
@@ -579,7 +531,7 @@ def legs_clips(project_dir: str, leg_paths: list, narration: dict) -> list:
     `dissolve_seconds`, `place_label_look`, `photo_credit_look`, and for `scene_clips` also `intro_path`, `intro_audio_path`,
     `intro_subtitle_path`, `intro_text`, `outro_text`, `overview_audio_path`, `overview_subtitle_path`,
     `overview_audio_offset`, `overview_voice_start`; all optional.
-    shortcut: the clips are still found by file name exactly as `build_timeline` does (`_group_route_clips`,
+    shortcut: the clips are still found by file name (`_group_route_clips`,
     `_legs_sequence`); a leg that hands its own order and narration to the scene comes later
     (docs/superpowers/plans/2026-12-09-clip-runner.md)."""
     builder, waypoints = _scene_builder(project_dir, narration)
@@ -591,20 +543,6 @@ def legs_clips(project_dir: str, leg_paths: list, narration: dict) -> list:
     for clip in clips:
         clip.scene = scene_list.LEGS
     return clips
-
-
-def _apply_fades(clips: list, ordered: list, attraction_fade_seconds: float) -> None:
-    """Sets `fade_into_next_seconds` where a clip dissolves into the next one."""
-    _leg_dissolves(clips, ordered, attraction_fade_seconds)
-    for k in range(len(ordered) - 1):
-        if Path(ordered[k][2]).name == tuning.INTRO_OUTPUT_FILENAME and ordered[k + 1][0] == "overview":
-            clips[k].fade_into_next_seconds = tuning.OVERVIEW_FADE_IN_SECONDS
-    # The goodbye dissolves into the outro card instead of cutting to it.
-    # (The finale, already a pull-back to the whole route, cuts to it.)
-    for k in range(len(ordered) - 1):
-        if (Path(ordered[k + 1][2]).name == tuning.OUTRO_OUTPUT_FILENAME
-                and Path(ordered[k][2]).name != tuning.FINALE_OUTPUT_FILENAME):
-            clips[k].fade_into_next_seconds = tuning.ENDING_FADE_SECONDS
 
 
 def _track(order: int, clip: Clip) -> dict:
@@ -661,100 +599,3 @@ def build_timeline_from_clips(clips: list, project_dir: str = ".", timeline_path
 
     logger.info("Step 6 complete: timeline written to %s (%d clip(s)).", output_path, len(tracks))
     return str(output_path)
-
-
-def build_timeline(
-    video_paths: list[str],
-    attraction_videos: list[str],
-    final_videos: list[str],
-    audio_paths: Optional[list[str]] = None,
-    subtitle_paths: Optional[list[str]] = None,
-    project_dir: str = ".",
-    timeline_path: Optional[str] = None,
-    overview_audio_path: Optional[str] = None,
-    overview_subtitle_path: Optional[str] = None,
-    attraction_audio_paths: Optional[list[str]] = None,
-    attraction_subtitle_paths: Optional[list[str]] = None,
-    leg_narration_splits: Optional[dict[str, tuple[Optional[str], Optional[str]]]] = None,
-    attraction_fade_seconds: float = 0.0,
-    intro_text: Optional[Union[dict, list]] = None,
-    outro_text: Optional[dict] = None,
-    place_label_look: Optional[dict] = None,
-    photo_credit_look: Optional[dict] = None,
-    overview_voice_start: Optional[float] = None,
-    intro_audio_path: Optional[str] = None,
-    intro_subtitle_path: Optional[str] = None,
-    overview_audio_offset: float = 0.0,
-    waypoints: Optional[list] = None,
-    scene_order: Optional[list] = None,
-    scene_tag: bool = False,
-) -> str:
-    """The pipeline's own way in: works out the play order and each clip's narration, captions and texts from the
-    rendered files and their names, then hands the `Clip`s to `build_timeline_from_clips` (docs/ADDON_PLAN.md 3.1; a
-    scene runner will make the clips itself and skip this).
-
-    Builds timeline.json with clips ordered intro -> overview -> for each
-    leg in travel order, that leg's departure waypoint's own attraction
-    video (if it has one) immediately followed by the leg itself -> outro.
-
-    `video_paths`/`attraction_videos` are the pre-subtitle-burn source
-    paths pipeline.py rendered (in the same order/positions it built
-    `final_videos` from: video_paths's clips first, then
-    attraction_videos's, with intro/outro then attached before/after) —
-    used here only to recover each `final_videos` entry's ORIGINAL
-    filename (source_name), since that filename is what carries the
-    waypoint/leg index this function reorders and audio/subtitle-matches
-    by. `final_videos` itself supplies the actual (burned/muxed) paths
-    that end up in the output timeline.
-
-    Previously every residential leg played before any attraction video
-    (route clips, then all attraction clips, in two separate blocks).
-    Interleaved instead: a viewer sees "look around here" (the attraction
-    video) before "now we travel to the next stop" (the leg), matching
-    the actual visit order, rather than a "sightseeing reel" back-to-back
-    with a separate "travel reel".
-    """
-    subtitles_dir = project_subtitle_dir(project_dir)
-    audio = _ClipAudio(
-        audio_paths or [], subtitle_paths or [], attraction_audio_paths or [],
-        attraction_subtitle_paths or [], leg_narration_splits or {}, subtitles_dir,
-    )
-
-    num_route_videos = len(video_paths)
-    num_attraction_videos = len(attraction_videos)
-    route_pairs = list(zip(video_paths, final_videos[:num_route_videos]))
-    attraction_pairs = list(
-        zip(
-            attraction_videos,
-            final_videos[num_route_videos:num_route_videos + num_attraction_videos],
-        )
-    )
-    # Whatever's left after the route/attraction blocks — just the outro,
-    # when pipeline.py appended one (see build_timeline's caller).
-    trailing_pairs = [
-        (Path(p).name, p) for p in final_videos[num_route_videos + num_attraction_videos:]
-    ]
-
-    intro_pair, overview_pair, legs_by_number, leg_order = _group_route_clips(route_pairs)
-
-    # The waypoints the run started with (fix.md #4): job_config.json may have been edited during the render.
-    run_waypoints = _read_waypoints(project_dir) if waypoints is None else waypoints
-    attractions_by_idx = _attractions_by_waypoint(attraction_pairs, _unvisited_stopbys(run_waypoints))
-    ordered = _order_clips(
-        intro_pair, overview_pair, leg_order, legs_by_number, attractions_by_idx, trailing_pairs,
-        _waypoint_ids(project_dir, run_waypoints),
-    )
-    # The project's scene list decides which scene comes first; the default is the order built above.
-    ordered = _in_scene_order(ordered, scene_order)
-
-    builder = _TrackBuilder(
-        project_dir, subtitles_dir, audio, run_waypoints, intro_pair, bool(overview_pair), overview_audio_path,
-        overview_subtitle_path, intro_audio_path, intro_subtitle_path, overview_audio_offset,
-        overview_voice_start, intro_text, outro_text, place_label_look, photo_credit_look,
-    )
-    clips = [builder.clip(kind, source, burned, bool(i)) for i, (kind, source, burned) in enumerate(ordered)]
-    _apply_fades(clips, ordered, attraction_fade_seconds)
-    if scene_tag:  # opt-in: the golden timeline (and old callers) stay byte-identical
-        for clip in clips:
-            clip.scene = _scene_of(clip.kind, clip.path)
-    return build_timeline_from_clips(clips, project_dir, timeline_path)

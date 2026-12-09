@@ -1,7 +1,7 @@
 """An attraction clip's place-name label, recorded beside the clip as <clip>.label.json.
 
 When the label rides on the editor's text track (tuning.ATTRACTION_LABEL_ON_TEXT_TRACK)
-the clip is finalized without it and the sidecar says so; build_timeline then
+the clip is finalized without it and the sidecar says so; the timeline then
 adds a text item for it. Clips finalized before that have no sidecar and keep
 their burned-in label, so they never get a second one.
 """
