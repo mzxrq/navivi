@@ -27,7 +27,7 @@ describe("VideoLookSettings", () => {
     expect(screen.getByRole("switch", { name: "Compass on stop maps" }).getAttribute("aria-checked")).toBe("true");
     expect(screen.getByRole("switch", { name: "Wide view before each leg" }).getAttribute("aria-checked")).toBe("false");
     expect(screen.getByRole("button", { name: "Columns" }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByRole("button", { name: "Dark" }).getAttribute("aria-pressed")).toBe("true");
+    expect((screen.getAllByLabelText("Banner theme")[0] as HTMLInputElement).value).toBe("Dark");
   });
 
   it("writes only the key that changed", () => {

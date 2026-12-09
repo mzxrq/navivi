@@ -82,7 +82,7 @@ class ThemedPanels:
         stops: Sequence[model.Stop], cum: Sequence[float], modes: Sequence[str], loop: bool,
         has_stopbys: bool, has_closed: bool,
     ):
-        theme = model.load_theme(theme_id, bool(hud.get("dark")), hud.get("scene"))
+        theme = model.load_theme(theme_id, bool(hud.get("dark")), hud.get("scene"), hud.get("palette"))
         # Pop-up cards, notices and map labels in the cards' own font (the usual one stays as the fallback).
         graphics.FONT_CANDIDATES_REGULAR = [render.font_path("Bold"), *graphics.FONT_CANDIDATES_REGULAR]
         graphics.FONT_CANDIDATES_BOLD = [render.font_path("Black"), *graphics.FONT_CANDIDATES_BOLD]

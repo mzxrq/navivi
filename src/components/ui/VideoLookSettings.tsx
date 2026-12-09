@@ -2,6 +2,7 @@ import { t } from "@lingui/core/macro";
 import { videoLookDefaults as d } from "../../config/constants";
 import type { LookMode, ProjectSettings, SummaryCardStyle } from "../../types";
 import { arrivedDefault, modeLineDefault } from "../../utils/videoLook";
+import { HudThemePicker } from "./HudThemePicker";
 import { ColorSwatches, type RGB } from "./ColorSwatches";
 import { Segmented } from "./Segmented";
 import { Section, Row, inputClass } from "./SettingsParts";
@@ -79,17 +80,7 @@ export function VideoLookSettings({ options, onChange }: Props) {
             ]}
           />
         </Row>
-        <Row title={t`Overlay theme`} description={t`The map overlays and cards in the video, not the app.`}>
-          <Segmented<"light" | "dark">
-            compact
-            value={options.theme ?? d.theme}
-            onChange={set("theme")}
-            options={[
-              { id: "light", label: t`Light` },
-              { id: "dark", label: t`Dark` },
-            ]}
-          />
-        </Row>
+        <HudThemePicker hud={options.hud} theme={options.theme ?? d.theme} onChange={onChange} />
         <Row title={t`Card border color`}>
           <ColorChoice color={options.card_border_color} fallback={d.card_border_color} onChange={set("card_border_color")} />
         </Row>

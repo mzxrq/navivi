@@ -205,7 +205,8 @@ def read(project_dir) -> Optional[Dict]:
         scene = str(found) if found else scene
     return {"theme": data["theme"], "layout": data.get("layout") or {},
             **({"scene": scene} if isinstance(scene, str) else {}),
-            **({"names": names} if isinstance(names, dict) else {})}
+            **({"names": names} if isinstance(names, dict) else {}),
+            **({"palette": data["palette"]} if isinstance(data.get("palette"), dict) else {})}
 
 
 def fingerprint(project_dir) -> Optional[str]:

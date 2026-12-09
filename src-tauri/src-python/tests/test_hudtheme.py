@@ -473,3 +473,12 @@ def test_what_is_left_pictures_the_place_ahead_or_nothing(tmp_path):
     bare = cards.totals_card(theme, 8.0, 600, JA, remaining=True)
     assert shown.width == 372 and "data:image/jpeg" in shown.html
     assert bare.width == 276 and str(theme["scene"]) not in bare.html
+
+
+def test_light_and_dark_are_plain_and_a_custom_palette_lays_over_them():
+    light, dark = model.load_theme("light"), model.load_theme("dark")
+    assert (light["panel"], dark["panel"]) == ("#FFFFFF", "#111111") and not light["scene"].strip()
+    custom = model.load_theme("light", palette={"colors": {"accent": "#123456", "ink": "javascript:x"},
+                                                "mode_colors": {"walking": "#ABCDEF"}})
+    assert custom["accent"] == "#123456" and custom["ink"] == light["ink"]  # a non-hex entry is dropped
+    assert custom["mode_colors"]["walking"] == "#ABCDEF" and custom["mode_colors"]["ferry"] == light["mode_colors"]["ferry"]

@@ -317,6 +317,10 @@ msgstr "経由点 {viaCount}"
 msgid "{voices} voices"
 msgstr "{voices}件の音声"
 
+#: src/components/ui/HudThemePicker.tsx:71
+msgid "+ New theme"
+msgstr ""
+
 #. placeholder {0}: formatDuration(estimate.total_seconds)
 #: src/components/ui/StatusBar.tsx:231
 msgid "~{0} to render"
@@ -515,6 +519,10 @@ msgstr "約4 GB · 声のクローン対応"
 #~ msgid "About 4 GB. Clones a voice from a recording in about a third of the natural voice's time. By {0}, {1}."
 #~ msgstr "約4GB。録音から声を複製します。自然な声の約3分の1の時間で作れます。作者: {0}、{1}。"
 
+#: src/components/ui/HudThemePicker.tsx:22
+msgid "Accent"
+msgstr ""
+
 #: src/components/ui/settings/AppearanceTab.tsx:75
 msgid "Accent color"
 msgstr "アクセントカラー"
@@ -562,8 +570,8 @@ msgstr "動画を追加して開始"
 msgid "Add a voice"
 msgstr "ボイスを追加"
 
-#: src/components/ui/VideoLookSettings.tsx:220
-#: src/components/ui/VideoLookSettings.tsx:221
+#: src/components/ui/VideoLookSettings.tsx:211
+#: src/components/ui/VideoLookSettings.tsx:212
 msgid "Add an outro"
 msgstr "アウトロを追加"
 
@@ -773,7 +781,7 @@ msgstr "AIで写真を動かす"
 msgid "AI voiceover"
 msgstr "AIナレーション"
 
-#: src/components/ui/VideoLookSettings.tsx:147
+#: src/components/ui/VideoLookSettings.tsx:138
 msgid "Aimed-for seconds per leg in the street-level view."
 msgstr "ストリートレベル表示での、1区間あたりの目標秒数です。"
 
@@ -1089,6 +1097,7 @@ msgstr "標準"
 #~ msgid "Balanced voice setup"
 #~ msgstr "標準の声のセットアップ"
 
+#: src/components/ui/HudThemePicker.tsx:22
 #: src/features/page/PageLayoutEditor.tsx:136
 #: src/features/page/PageLayoutEditor.tsx:147
 msgid "Banner"
@@ -1105,6 +1114,11 @@ msgstr "バナーの部品"
 #: src/features/page/BannerItemsEditor.tsx:80
 msgid "Banner items"
 msgstr "バナーの中身"
+
+#: src/components/ui/HudThemePicker.tsx:77
+#: src/components/ui/HudThemePicker.tsx:78
+msgid "Banner theme"
+msgstr ""
 
 #: src/features/page/PageLayoutEditor.tsx:152
 #~ msgid "Banners need a themed look (a hud.json in the project folder)."
@@ -1126,13 +1140,17 @@ msgstr "このPCでの過去のレンダリングに基づく目安です。変�
 msgid "Best"
 msgstr "最高"
 
-#: src/components/ui/VideoLookSettings.tsx:160
+#: src/components/ui/VideoLookSettings.tsx:151
 msgid "Between walking legs"
 msgstr "徒歩区間のつなぎ"
 
 #: src/components/ui/ColorSwatches.tsx:17
 msgid "Black"
 msgstr "黒"
+
+#: src/components/ui/HudThemePicker.tsx:72
+msgid "Black base"
+msgstr ""
 
 #: src/components/ui/NewProject.tsx:194
 msgid "Blank map"
@@ -1150,8 +1168,8 @@ msgstr "太字"
 msgid "Border"
 msgstr "枠線"
 
-#: src/components/ui/VideoLookSettings.tsx:105
-#: src/components/ui/VideoLookSettings.tsx:106
+#: src/components/ui/VideoLookSettings.tsx:96
+#: src/components/ui/VideoLookSettings.tsx:97
 msgid "Border around stop maps"
 msgstr "地点マップの枠線"
 
@@ -1233,13 +1251,13 @@ msgstr "穏やか"
 msgid "Camera Angle"
 msgstr "カメラアングル"
 
-#: src/components/ui/VideoLookSettings.tsx:153
-#: src/components/ui/VideoLookSettings.tsx:154
+#: src/components/ui/VideoLookSettings.tsx:144
+#: src/components/ui/VideoLookSettings.tsx:145
 msgid "Camera distance"
 msgstr "カメラの距離"
 
-#: src/components/ui/VideoLookSettings.tsx:156
-#: src/components/ui/VideoLookSettings.tsx:157
+#: src/components/ui/VideoLookSettings.tsx:147
+#: src/components/ui/VideoLookSettings.tsx:148
 msgid "Camera tilt"
 msgstr "カメラの傾き"
 
@@ -1310,12 +1328,12 @@ msgstr ".nvvアーカイブの設定は直接編集できません。先にプ�
 msgid "Cannot generate: Please add at least one waypoint."
 msgstr "生成できません: 少なくとも1つの地点を追加してください"
 
-#: src/components/ui/VideoLookSettings.tsx:93
+#: src/components/ui/VideoLookSettings.tsx:84
 msgid "Card border color"
 msgstr "カードの枠線の色"
 
-#: src/components/ui/VideoLookSettings.tsx:96
-#: src/components/ui/VideoLookSettings.tsx:97
+#: src/components/ui/VideoLookSettings.tsx:87
+#: src/components/ui/VideoLookSettings.tsx:88
 msgid "Card border width"
 msgstr "カードの枠線の太さ"
 
@@ -1323,12 +1341,12 @@ msgstr "カードの枠線の太さ"
 msgid "Card styles"
 msgstr "カードスタイル"
 
-#: src/components/ui/VideoLookSettings.tsx:68
+#: src/components/ui/VideoLookSettings.tsx:69
 msgid "Cards and overlays"
 msgstr "カードとオーバーレイ"
 
-#: src/components/ui/VideoLookSettings.tsx:211
-#: src/components/ui/VideoLookSettings.tsx:212
+#: src/components/ui/VideoLookSettings.tsx:202
+#: src/components/ui/VideoLookSettings.tsx:203
 msgid "Cards stay up"
 msgstr "カードを残す"
 
@@ -1420,8 +1438,8 @@ msgstr "選択…"
 msgid "Cinematic"
 msgstr "シネマティック"
 
-#: src/components/ui/VideoLookSettings.tsx:205
-#: src/components/ui/VideoLookSettings.tsx:206
+#: src/components/ui/VideoLookSettings.tsx:196
+#: src/components/ui/VideoLookSettings.tsx:197
 msgid "Clean map before the card"
 msgstr "カードの前にきれいな地図を表示"
 
@@ -1605,7 +1623,7 @@ msgstr "色と光彩のサイズ(ピクセル単位、0 = なし)"
 msgid "Colour, and width in pixels (0 = none)"
 msgstr "色と、幅（ピクセル、0 = なし）"
 
-#: src/components/ui/VideoLookSettings.tsx:78
+#: src/components/ui/VideoLookSettings.tsx:79
 msgid "Columns"
 msgstr "列数"
 
@@ -1618,8 +1636,8 @@ msgstr "すべてのルートセグメント、ナレーション音声、トラ
 msgid "Compass"
 msgstr "コンパス"
 
-#: src/components/ui/VideoLookSettings.tsx:102
-#: src/components/ui/VideoLookSettings.tsx:103
+#: src/components/ui/VideoLookSettings.tsx:93
+#: src/components/ui/VideoLookSettings.tsx:94
 msgid "Compass on stop maps"
 msgstr "地点マップのコンパス"
 
@@ -1912,6 +1930,10 @@ msgstr "建物のデータを照合しています..."
 msgid "CSV exported"
 msgstr "CSVを書き出しました"
 
+#: src/components/ui/HudThemePicker.tsx:56
+#~ msgid "Custom {n}"
+#~ msgstr ""
+
 #: src/components/ui/ColorSwatches.tsx:56
 msgid "Custom Color"
 msgstr "カスタムカラー"
@@ -1935,7 +1957,8 @@ msgstr "切り取り"
 msgid "Cut to next clip"
 msgstr "次のクリップへカット"
 
-#: src/components/ui/VideoLookSettings.tsx:89
+#: src/components/ui/HudThemePicker.tsx:64
+#: src/components/ui/HudThemePicker.tsx:70
 #: src/components/view/ProjectSettingsModal.tsx:182
 msgid "Dark"
 msgstr "ダーク"
@@ -2151,7 +2174,7 @@ msgstr "隣り合う地点どうしの距離、登り、歩行時間、経由点
 #~ msgid "Distance, mode and via points between neighbouring stops"
 #~ msgstr "隣り合う地点どうしの距離、移動手段、経由点"
 
-#: src/components/ui/VideoLookSettings.tsx:245
+#: src/components/ui/VideoLookSettings.tsx:236
 msgid "Distance, time and mode on each card."
 msgstr "各カードに距離、時間、移動手段を表示します。"
 
@@ -2268,7 +2291,7 @@ msgstr "経路を描く"
 msgid "drawn"
 msgstr "描画済み"
 
-#: src/components/ui/VideoLookSettings.tsx:123
+#: src/components/ui/VideoLookSettings.tsx:114
 msgid "Drawn route pin"
 msgstr "描いたルートのピン"
 
@@ -2277,7 +2300,8 @@ msgstr "描いたルートのピン"
 msgid "Drive"
 msgstr "車"
 
-#: src/components/ui/VideoLookSettings.tsx:61
+#: src/components/ui/HudThemePicker.tsx:23
+#: src/components/ui/VideoLookSettings.tsx:62
 msgid "Driving"
 msgstr "車"
 
@@ -2321,7 +2345,7 @@ msgstr "ここにサブタイトルを入れます..."
 msgid "E.g. Wakayama, Wakayama City"
 msgstr "例：和歌山・和歌山市"
 
-#: src/components/ui/VideoLookSettings.tsx:211
+#: src/components/ui/VideoLookSettings.tsx:202
 msgid "Each stop's card stays on the map once it pops up. Off: cards close as the video moves on, and return to the same spots on the last map."
 msgstr "各地点のカードは一度出たら地図に残ります。オフにすると、動画が進むとカードは閉じ、最後の地図で同じ位置に戻ります。"
 
@@ -2411,7 +2435,7 @@ msgstr "終了"
 msgid "End at the main destination"
 msgstr "メインの目的地で終わる"
 
-#: src/components/ui/VideoLookSettings.tsx:117
+#: src/components/ui/VideoLookSettings.tsx:108
 msgid "End pin"
 msgstr "終点のピン"
 
@@ -2702,8 +2726,9 @@ msgstr "高速レンダリングモード"
 #~ msgid "Fast voice has a few built-in Japanese voices and takes a few seconds per line. It sounds a little flatter and cannot clone a voice."
 #~ msgstr "高速な声は内蔵の日本語の声がいくつかあり、1行あたり数秒で作れます。やや平坦な響きになり、声の複製はできません。"
 
+#: src/components/ui/HudThemePicker.tsx:23
 #: src/components/ui/NewProject.tsx:183
-#: src/components/ui/VideoLookSettings.tsx:62
+#: src/components/ui/VideoLookSettings.tsx:63
 #: src/features/map/hooks/useStopMenus.ts:45
 msgid "Ferry"
 msgstr "フェリー"
@@ -2779,7 +2804,8 @@ msgstr "平地換算 {0}"
 msgid "Fly"
 msgstr "飛行"
 
-#: src/components/ui/VideoLookSettings.tsx:63
+#: src/components/ui/HudThemePicker.tsx:23
+#: src/components/ui/VideoLookSettings.tsx:64
 msgid "Flying"
 msgstr "飛行"
 
@@ -2863,8 +2889,8 @@ msgstr "全面表示"
 msgid "Full width, at the edge the text sits on. Heights are pixels on a 1080p frame. The soft edge fades what scrolls under the box."
 msgstr "文字がある端に、横幅いっぱいで表示します。高さは1080pのピクセル数です。ぼかしは、ボックスの下に流れる内容を薄くします。"
 
-#: src/components/ui/VideoLookSettings.tsx:179
-#: src/components/ui/VideoLookSettings.tsx:180
+#: src/components/ui/VideoLookSettings.tsx:170
+#: src/components/ui/VideoLookSettings.tsx:171
 msgid "Full-screen photos"
 msgstr "全画面の写真"
 
@@ -2960,7 +2986,7 @@ msgstr "座標から名前をと取得"
 msgid "Get Ollama"
 msgstr "Ollama を入手"
 
-#: src/components/ui/VideoLookSettings.tsx:75
+#: src/components/ui/VideoLookSettings.tsx:76
 msgid "Glass"
 msgstr "ガラス"
 
@@ -2999,7 +3025,7 @@ msgstr "グラデーションヒートマップ"
 msgid "Green"
 msgstr "緑"
 
-#: src/components/ui/VideoLookSettings.tsx:235
+#: src/components/ui/VideoLookSettings.tsx:226
 msgid "Grid"
 msgstr "グリッド"
 
@@ -3054,8 +3080,8 @@ msgstr "標高グラフを隠す"
 msgid "Hide log"
 msgstr "ログを隠す"
 
-#: src/components/ui/VideoLookSettings.tsx:182
-#: src/components/ui/VideoLookSettings.tsx:183
+#: src/components/ui/VideoLookSettings.tsx:173
+#: src/components/ui/VideoLookSettings.tsx:174
 msgid "Hide the route behind photos"
 msgstr "写真の背後でルートを隠す"
 
@@ -3083,11 +3109,11 @@ msgstr "履歴"
 #~ msgid "How each stop appears on the end-of-video recap map. Pill badge: a slim capsule (number, name, photo) — every stop always gets a spot, even on a route with many waypoints. Pop-up card: the older wide photo card, which can run out of room on a large route."
 #~ msgstr ""
 
-#: src/components/ui/VideoLookSettings.tsx:153
+#: src/components/ui/VideoLookSettings.tsx:144
 msgid "How far behind the traveler the street-level camera sits."
 msgstr "ストリートレベルのカメラを、旅行者の後方どのくらいの距離に置くかを指定します。"
 
-#: src/components/ui/VideoLookSettings.tsx:141
+#: src/components/ui/VideoLookSettings.tsx:132
 msgid "How much faster the overview plays than the paced route."
 msgstr "全体表示を、通常のペースのルートより何倍速く再生するかを指定します。"
 
@@ -3099,7 +3125,7 @@ msgstr "全体表示を、通常のペースのルートより何倍速く再生
 msgid "How solid the elevation profile and the uphill/downhill key on the map are."
 msgstr "地図上の標高プロファイルと上り/下りの凡例の濃さです。"
 
-#: src/components/ui/VideoLookSettings.tsx:69
+#: src/components/ui/VideoLookSettings.tsx:70
 msgid "How the card after each leg and the overview is laid out."
 msgstr "各区間のあとと全体表示のカードのレイアウトです。"
 
@@ -3320,8 +3346,8 @@ msgstr "イントロ"
 msgid "Intro & outro"
 msgstr "イントロとアウトロ"
 
-#: src/components/ui/VideoLookSettings.tsx:202
-#: src/components/ui/VideoLookSettings.tsx:203
+#: src/components/ui/VideoLookSettings.tsx:193
+#: src/components/ui/VideoLookSettings.tsx:194
 msgid "Intro card size"
 msgstr "イントロカードのサイズ"
 
@@ -3534,10 +3560,19 @@ msgstr "スクリプトを書くときに、モデルが地点の写真（最大
 msgid "Letter spacing"
 msgstr "文字間隔"
 
-#: src/components/ui/VideoLookSettings.tsx:88
+#: src/components/ui/HudThemePicker.tsx:64
+#: src/components/ui/HudThemePicker.tsx:70
 #: src/components/view/ProjectSettingsModal.tsx:183
 msgid "Light"
 msgstr "ライト"
+
+#: src/components/ui/HudThemePicker.tsx:62
+#~ msgid "Light has a white base, Dark a black one. Custom 1-6 are yours, kept for every project."
+#~ msgstr ""
+
+#: src/components/ui/HudThemePicker.tsx:77
+msgid "Light has a white base, Dark a black one. Custom themes are yours and kept for every project; add more from the list."
+msgstr ""
 
 #: src/features/map/components/LegColorButton.tsx:49
 #: src/features/map/components/LegColorButton.tsx:50
@@ -3546,7 +3581,7 @@ msgstr "ライト"
 msgid "Line color"
 msgstr "線の色"
 
-#: src/components/ui/VideoLookSettings.tsx:130
+#: src/components/ui/VideoLookSettings.tsx:121
 msgid "Line color: {label}"
 msgstr "線の色: {label}"
 
@@ -3664,13 +3699,13 @@ msgstr "ログ表示"
 #~ msgid "Long subtitles"
 #~ msgstr "長い字幕"
 
-#: src/components/ui/VideoLookSettings.tsx:150
-#: src/components/ui/VideoLookSettings.tsx:151
+#: src/components/ui/VideoLookSettings.tsx:141
+#: src/components/ui/VideoLookSettings.tsx:142
 msgid "Longest leg"
 msgstr "最長の区間"
 
-#: src/components/ui/VideoLookSettings.tsx:144
-#: src/components/ui/VideoLookSettings.tsx:145
+#: src/components/ui/VideoLookSettings.tsx:135
+#: src/components/ui/VideoLookSettings.tsx:136
 msgid "Longest leg in the overview"
 msgstr "全体表示での最長の区間"
 
@@ -3702,7 +3737,7 @@ msgstr "ロースペックモード"
 msgid "Low-spec system detected: {gpuRenderer} (Integrated graphics / no discrete GPU, {logicalCores} CPU threads)"
 msgstr "ロースペックシステムが検出されました: {gpuRenderer} (統合グラフィックス / ディスクリートGPUなし、CPUスレッド数: {logicalCores})"
 
-#: src/components/ui/VideoLookSettings.tsx:173
+#: src/components/ui/VideoLookSettings.tsx:164
 msgid "Lower turns the camera more gently."
 msgstr "小さくすると、カメラの向きがよりゆるやかに変わります。"
 
@@ -3718,6 +3753,10 @@ msgstr "ロースペックモードで実行中です。再生成する前に、
 #: src/features/map/components/GenerateDialog.tsx:239
 msgid "Made again"
 msgstr "作り直し済み"
+
+#: src/components/ui/HudThemePicker.tsx:22
+msgid "Main line"
+msgstr ""
 
 #: src/components/view/LanguageVersionDialog.tsx:84
 msgid "Make a language version"
@@ -3835,8 +3874,8 @@ msgstr "マップの外観"
 msgid "Map data"
 msgstr "地図データ"
 
-#: src/components/ui/VideoLookSettings.tsx:99
-#: src/components/ui/VideoLookSettings.tsx:100
+#: src/components/ui/VideoLookSettings.tsx:90
+#: src/components/ui/VideoLookSettings.tsx:91
 msgid "Map label size"
 msgstr "地図ラベルのサイズ"
 
@@ -3986,7 +4025,7 @@ msgstr "写真に動きをつける（ゆっくりズーム・パン）"
 msgid "Move up"
 msgstr "上へ"
 
-#: src/components/ui/VideoLookSettings.tsx:241
+#: src/components/ui/VideoLookSettings.tsx:232
 msgid "Moves the photos up or down below the title: 0% just under it, 100% at the bottom."
 msgstr "タイトルの下で写真を上下に動かします。0%でタイトルのすぐ下、100%で一番下です。"
 
@@ -4514,7 +4553,7 @@ msgstr "タイムラインエディタを開きます。クリップを手動で
 msgid "OpenRouteService"
 msgstr "OpenRouteService"
 
-#: src/components/ui/VideoLookSettings.tsx:108
+#: src/components/ui/VideoLookSettings.tsx:99
 msgid "Opens a leg zoomed out before the camera moves in."
 msgstr "各区間を引いた状態から始め、そのあとカメラが寄っていきます。"
 
@@ -4570,7 +4609,7 @@ msgstr "縁取りの色"
 msgid "Output"
 msgstr "出力"
 
-#: src/components/ui/VideoLookSettings.tsx:219
+#: src/components/ui/VideoLookSettings.tsx:210
 #: src/components/view/SceneListEditor.tsx:18
 #: src/features/editor/EditorView.tsx:59
 msgid "Outro"
@@ -4581,15 +4620,15 @@ msgstr "アウトロ"
 msgid "Outro description"
 msgstr "アウトロの説明文"
 
-#: src/components/ui/VideoLookSettings.tsx:228
+#: src/components/ui/VideoLookSettings.tsx:219
 msgid "Outro style"
 msgstr "アウトロのスタイル"
 
 #: src/components/ui/VideoLookSettings.tsx:82
-msgid "Overlay theme"
-msgstr "オーバーレイのテーマ"
+#~ msgid "Overlay theme"
+#~ msgstr "オーバーレイのテーマ"
 
-#: src/components/ui/VideoLookSettings.tsx:193
+#: src/components/ui/VideoLookSettings.tsx:184
 #: src/features/editor/EditorView.tsx:59
 #: src/features/page/PageLayoutEditor.tsx:25
 msgid "Overview"
@@ -4607,12 +4646,12 @@ msgstr "全体マップの表示範囲"
 msgid "Overview narration"
 msgstr "全体ナレーション"
 
-#: src/components/ui/VideoLookSettings.tsx:141
-#: src/components/ui/VideoLookSettings.tsx:142
+#: src/components/ui/VideoLookSettings.tsx:132
+#: src/components/ui/VideoLookSettings.tsx:133
 msgid "Overview speed"
 msgstr "全体表示の速度"
 
-#: src/components/ui/VideoLookSettings.tsx:140
+#: src/components/ui/VideoLookSettings.tsx:131
 msgid "Pace and camera"
 msgstr "ペースとカメラ"
 
@@ -4664,8 +4703,8 @@ msgstr "一時停止"
 msgid "Pause at Location"
 msgstr "この場所で一時停止"
 
-#: src/components/ui/VideoLookSettings.tsx:188
-#: src/components/ui/VideoLookSettings.tsx:189
+#: src/components/ui/VideoLookSettings.tsx:179
+#: src/components/ui/VideoLookSettings.tsx:180
 msgid "Pause on the stop map"
 msgstr "地点マップで一時停止"
 
@@ -4732,16 +4771,16 @@ msgstr "写真"
 msgid "Photos & Images"
 msgstr "写真と画像"
 
-#: src/components/ui/VideoLookSettings.tsx:178
+#: src/components/ui/VideoLookSettings.tsx:169
 msgid "Photos at stops"
 msgstr "地点の写真"
 
-#: src/components/ui/VideoLookSettings.tsx:179
+#: src/components/ui/VideoLookSettings.tsx:170
 msgid "Photos grow to fill the frame when the traveler arrives."
 msgstr "旅行者が到着すると、写真が拡大して画面いっぱいになります。"
 
-#: src/components/ui/VideoLookSettings.tsx:241
-#: src/components/ui/VideoLookSettings.tsx:242
+#: src/components/ui/VideoLookSettings.tsx:232
+#: src/components/ui/VideoLookSettings.tsx:233
 msgid "Photos position"
 msgstr "写真の位置"
 
@@ -4794,7 +4833,7 @@ msgstr "巡礼ガイド"
 msgid "Pink"
 msgstr "ピンク"
 
-#: src/components/ui/VideoLookSettings.tsx:113
+#: src/components/ui/VideoLookSettings.tsx:104
 msgid "Pins and lines"
 msgstr "ピンと線"
 
@@ -5038,6 +5077,10 @@ msgstr "クイックエクスポート: 動画を自動的に結合してエク�
 #: src/hooks/useRenderSession.ts:634
 msgid "quickExportToastMsg2"
 msgstr "動画を結合してエクスポートしています..."
+
+#: src/components/ui/HudThemePicker.tsx:22
+msgid "Quiet text"
+msgstr ""
 
 #: src/components/ui/VoiceSettings.tsx:319
 msgid "Qwen3-TTS also clones a voice from a recording, in less than half the time. It sounds a little less natural and can occasionally change the intonation of a short line. It uses about 3 GB of memory while it runs."
@@ -5329,7 +5372,7 @@ msgstr "マップのレンダリングや3D地形で必要です"
 #~ msgid "Requires Ollama"
 #~ msgstr "Ollamaが必要"
 
-#: src/components/ui/VideoLookSettings.tsx:39
+#: src/components/ui/VideoLookSettings.tsx:40
 #: src/components/ui/VoiceSettings.tsx:524
 #: src/components/ui/VoiceSettings.tsx:540
 #: src/components/view/ProjectSettingsModal.tsx:253
@@ -5441,8 +5484,8 @@ msgstr "ルートの色"
 #~ msgid "Route colour"
 #~ msgstr "ルートの色"
 
-#: src/components/ui/VideoLookSettings.tsx:245
-#: src/components/ui/VideoLookSettings.tsx:246
+#: src/components/ui/VideoLookSettings.tsx:236
+#: src/components/ui/VideoLookSettings.tsx:237
 msgid "Route facts"
 msgstr "ルートの情報"
 
@@ -5635,7 +5678,7 @@ msgstr "台本から地名を探して読みを追加します（autoの印）�
 msgid "Scenes"
 msgstr "シーン"
 
-#: src/components/ui/VideoLookSettings.tsx:236
+#: src/components/ui/VideoLookSettings.tsx:227
 msgid "Scrapbook"
 msgstr "スクラップブック"
 
@@ -5651,7 +5694,7 @@ msgstr "スクリプト"
 msgid "Script writers"
 msgstr "台本ライター"
 
-#: src/components/ui/VideoLookSettings.tsx:234
+#: src/components/ui/VideoLookSettings.tsx:225
 msgid "Scrolling"
 msgstr "スクロール"
 
@@ -5697,11 +5740,11 @@ msgstr "秒"
 msgid "Seconds after the title item starts. It leaves the same time before the end."
 msgstr "タイトル項目の開始からの秒数です。終了の同じ秒数前に消えます。"
 
-#: src/components/ui/VideoLookSettings.tsx:208
+#: src/components/ui/VideoLookSettings.tsx:199
 msgid "Seconds the overview holds after the totals card comes in on the voice."
 msgstr "音声に合わせて合計カードが表示された後、概要を表示し続ける秒数です。"
 
-#: src/components/ui/VideoLookSettings.tsx:205
+#: src/components/ui/VideoLookSettings.tsx:196
 msgid "Seconds the overview shows the bare map first."
 msgstr "全体表示で最初に地図だけを見せる秒数です。"
 
@@ -5837,8 +5880,8 @@ msgstr "影"
 msgid "Shadow color"
 msgstr "影の色"
 
-#: src/components/ui/VideoLookSettings.tsx:185
-#: src/components/ui/VideoLookSettings.tsx:186
+#: src/components/ui/VideoLookSettings.tsx:176
+#: src/components/ui/VideoLookSettings.tsx:177
 #: src/features/map/components/GenerateDialog.tsx:268
 msgid "Sharpen photos"
 msgstr "写真をシャープにする"
@@ -6002,7 +6045,7 @@ msgstr "アセットの確認をスキップし、完成した動画を自動的
 msgid "Skips this location during video generation"
 msgstr "動画生成時にこの場所をスキップします"
 
-#: src/components/ui/VideoLookSettings.tsx:168
+#: src/components/ui/VideoLookSettings.tsx:159
 #: src/features/page/PageLayoutEditor.tsx:168
 msgid "Slide"
 msgstr "スライド"
@@ -6011,7 +6054,7 @@ msgstr "スライド"
 #~ msgid "Slide: the camera slides on into the next leg with the stop's photo still up. Zoom: the next leg opens zoomed out and zooms in."
 #~ msgstr "スライド: 地点の写真を出したまま、カメラが次の区間へスライドします。ズーム: 次の区間は引いた画面から始まり、ズームインします。"
 
-#: src/components/ui/VideoLookSettings.tsx:161
+#: src/components/ui/VideoLookSettings.tsx:152
 msgid "Slide: the camera slides on into the next leg. Zoom: the next leg opens zoomed out and zooms in."
 msgstr "スライド: カメラが次の区間へそのままスライドします。ズーム: 次の区間は引いた画面から始まり、ズームインします。"
 
@@ -6042,6 +6085,10 @@ msgstr "なめらかなポイント:クリックで角に"
 #: src/features/editor/Inspector.tsx:376
 msgid "Soft edge"
 msgstr "ぼかしの幅"
+
+#: src/components/ui/HudThemePicker.tsx:22
+msgid "Soft fill"
+msgstr ""
 
 #: src/features/map/components/MapLayers/HeatmapLegend.tsx:47
 msgid "Some legs are still waiting for terrain data. Move the map over them."
@@ -6104,7 +6151,7 @@ msgstr "アウトロの前に、この最後の地点からルート全体へカ
 msgid "Spoken while the route travels to this stop."
 msgstr "この地点へ向かう間に読み上げます。"
 
-#: src/components/ui/VideoLookSettings.tsx:77
+#: src/components/ui/VideoLookSettings.tsx:78
 msgid "Stacked"
 msgstr "縦並び"
 
@@ -6129,6 +6176,8 @@ msgstr "開始"
 msgid "Start a sub course here"
 msgstr "ここからサブコースを始める"
 
+#: src/components/ui/HudThemePicker.tsx:87
+#: src/components/ui/HudThemePicker.tsx:88
 #: src/components/ui/NewProject.tsx:253
 msgid "Start from"
 msgstr "作成方法"
@@ -6137,7 +6186,7 @@ msgstr "作成方法"
 msgid "Start over"
 msgstr "最初からやり直す"
 
-#: src/components/ui/VideoLookSettings.tsx:114
+#: src/components/ui/VideoLookSettings.tsx:105
 msgid "Start pin"
 msgstr "始点のピン"
 
@@ -6233,7 +6282,7 @@ msgstr "地点の種類"
 msgid "Stop-by"
 msgstr "経由地"
 
-#: src/components/ui/VideoLookSettings.tsx:120
+#: src/components/ui/VideoLookSettings.tsx:111
 msgid "Stop-by pin"
 msgstr "立ち寄りのピン"
 
@@ -6349,7 +6398,7 @@ msgstr "字幕"
 #~ msgid "Successfully processed the document. Here is the proposed route and script:"
 #~ msgstr "ドキュメントの処理に成功しました。以下が提案されたルートとスクリプトです:"
 
-#: src/components/ui/VideoLookSettings.tsx:69
+#: src/components/ui/VideoLookSettings.tsx:70
 msgid "Summary card"
 msgstr "サマリーカード"
 
@@ -6378,7 +6427,7 @@ msgstr "テーブル表示"
 msgid "Target FPS"
 msgstr "ターゲットフレームレート"
 
-#: src/components/ui/VideoLookSettings.tsx:76
+#: src/components/ui/VideoLookSettings.tsx:77
 msgid "Taskbar"
 msgstr "タスクバー"
 
@@ -6402,6 +6451,7 @@ msgstr "テスト"
 msgid "Test connection"
 msgstr "接続をテスト"
 
+#: src/components/ui/HudThemePicker.tsx:22
 #: src/features/editor/Inspector.tsx:299
 #: src/features/page/BannerItemsEditor.tsx:18
 #: src/features/page/BannerItemsEditor.tsx:133
@@ -6449,7 +6499,7 @@ msgstr "クリップができました。"
 msgid "The clips are drawn at 1080p, so a larger size enlarges them: the file is bigger, not sharper."
 msgstr "クリップは1080pで描画されるため、サイズを大きくすると拡大されます。ファイルは大きくなりますが、鮮明にはなりません。"
 
-#: src/components/ui/VideoLookSettings.tsx:214
+#: src/components/ui/VideoLookSettings.tsx:205
 msgid "The closing close-up of the first stop."
 msgstr "最初の地点の最後のクローズアップです。"
 
@@ -6486,7 +6536,7 @@ msgstr "朝の光が港に差し込み、街がゆっくりと目を覚ましま
 msgid "The language the AI writes stop scripts in (Auto-Write, imported documents, the assistant). Auto follows the language of the project's own text. English narration is read by an English voice: Kokoro, with its English voices added below."
 msgstr "AIがスポットの台本を書く言語です(自動作成、読み込んだドキュメント、アシスタント)。「自動」はプロジェクト自身のテキストの言語に合わせます。英語のナレーションは英語の音声(Kokoro と、下で追加する英語ボイス)で読み上げます。"
 
-#: src/components/ui/VideoLookSettings.tsx:225
+#: src/components/ui/VideoLookSettings.tsx:216
 msgid "The last stop's photo shrinks onto its pin and the camera pulls back to show the whole route, then the outro starts."
 msgstr "最後の地点の写真がピンへ縮み、カメラが引いてルート全体を見せてからアウトロが始まります。"
 
@@ -6495,8 +6545,8 @@ msgid "The map needs a Mapbox token"
 msgstr "地図には Mapbox のトークンが必要です"
 
 #: src/components/ui/VideoLookSettings.tsx:82
-msgid "The map overlays and cards in the video, not the app."
-msgstr "アプリではなく、動画内の地図オーバーレイとカードに適用されます。"
+#~ msgid "The map overlays and cards in the video, not the app."
+#~ msgstr "アプリではなく、動画内の地図オーバーレイとカードに適用されます。"
 
 #: src/components/ui/settings/AiModelsTab.tsx:182
 msgid "The model that writes narration scripts and answers in the assistant chat. Only downloaded models are shown."
@@ -6546,7 +6596,7 @@ msgstr "音声が各地点を説明している間、全体表示はその地点
 msgid "The photo clip is ready."
 msgstr "写真クリップができました。"
 
-#: src/components/ui/VideoLookSettings.tsx:220
+#: src/components/ui/VideoLookSettings.tsx:211
 msgid "The places-visited clip at the end of the video."
 msgstr "動画の最後に表示される、訪れた場所のクリップです。"
 
@@ -6618,6 +6668,11 @@ msgstr "歩くクリップができました。"
 #: src/components/ui/settings/AppearanceTab.tsx:32
 msgid "Theme"
 msgstr "テーマ"
+
+#: src/components/ui/HudThemePicker.tsx:83
+#: src/components/ui/HudThemePicker.tsx:84
+msgid "Theme name"
+msgstr ""
 
 #: src/components/ui/settings/AddonsTab.tsx:16
 msgid "Themes"
@@ -6771,8 +6826,8 @@ msgstr "この区間は標高を取得できないため、時間に登りは含
 msgid "Time left"
 msgstr "残り時間"
 
-#: src/components/ui/VideoLookSettings.tsx:208
-#: src/components/ui/VideoLookSettings.tsx:209
+#: src/components/ui/VideoLookSettings.tsx:199
+#: src/components/ui/VideoLookSettings.tsx:200
 msgid "Time on the totals"
 msgstr "合計の表示時間"
 
@@ -6821,7 +6876,7 @@ msgstr "タイトルカード"
 msgid "Title card at the start of the video"
 msgstr "動画の冒頭に表示するタイトルカード"
 
-#: src/components/ui/VideoLookSettings.tsx:194
+#: src/components/ui/VideoLookSettings.tsx:185
 msgid "Title on the overview"
 msgstr "全体表示のタイトル"
 
@@ -6901,8 +6956,8 @@ msgstr "3D地形をオンにする"
 msgid "Turn on the pin button above and click the map to add the sub course's stops."
 msgstr "上のピンボタンをオンにして地図をクリックすると、サブコースの地点を追加できます。"
 
-#: src/components/ui/VideoLookSettings.tsx:173
-#: src/components/ui/VideoLookSettings.tsx:174
+#: src/components/ui/VideoLookSettings.tsx:164
+#: src/components/ui/VideoLookSettings.tsx:165
 msgid "Turn smoothing"
 msgstr "方向転換のなめらかさ"
 
@@ -6949,8 +7004,8 @@ msgstr "ここに文字を入力"
 msgid "Typed text"
 msgstr "入力したテキスト"
 
-#: src/components/ui/VideoLookSettings.tsx:147
-#: src/components/ui/VideoLookSettings.tsx:148
+#: src/components/ui/VideoLookSettings.tsx:138
+#: src/components/ui/VideoLookSettings.tsx:139
 msgid "Typical leg length"
 msgstr "標準的な区間の長さ"
 
@@ -7004,11 +7059,11 @@ msgstr "未保存の変更"
 msgid "Unsaved Changes - Press Ctrl+S to save"
 msgstr "未保存の変更 - 保存するにはCtrl+Sを押してください"
 
-#: src/components/ui/VideoLookSettings.tsx:126
+#: src/components/ui/VideoLookSettings.tsx:117
 msgid "Unset, it is the marker color, darker."
 msgstr "未設定の場合は、マーカーの色を暗くした色になります。"
 
-#: src/components/ui/VideoLookSettings.tsx:194
+#: src/components/ui/VideoLookSettings.tsx:185
 msgid "Unset, the project name."
 msgstr "未設定の場合は、プロジェクト名になります。"
 
@@ -7039,7 +7094,7 @@ msgstr "上り"
 msgid "Upload 5–20 seconds of clear speech from one person, with no music or background noise."
 msgstr "1人の話し声を5〜20秒、音楽や雑音なしでアップロードしてください。"
 
-#: src/components/ui/VideoLookSettings.tsx:185
+#: src/components/ui/VideoLookSettings.tsx:176
 #: src/features/map/components/GenerateDialog.tsx:269
 msgid "Upscales photos before they are shown. Needs a GPU and takes longer."
 msgstr "表示する前に写真を高解像度化します。GPU が必要で、時間がかかります。"
@@ -7150,7 +7205,7 @@ msgstr "動画"
 msgid "View in Timeline"
 msgstr "タイムラインで表示"
 
-#: src/components/ui/VideoLookSettings.tsx:126
+#: src/components/ui/VideoLookSettings.tsx:117
 msgid "Visited pin"
 msgstr "訪問済みのピン"
 
@@ -7273,7 +7328,8 @@ msgstr "ルートを歩く：地図上を歩きながら、各地点で止まっ
 #~ msgid "Walk the route: each stop's card stays on the map once it pops up, instead of fading as the walker moves on."
 #~ msgstr "ルートを歩く: 地点のカードは一度出たら地図に残り、歩き進んでも消えません。"
 
-#: src/components/ui/VideoLookSettings.tsx:60
+#: src/components/ui/HudThemePicker.tsx:23
+#: src/components/ui/VideoLookSettings.tsx:61
 msgid "Walking"
 msgstr "徒歩"
 
@@ -7355,8 +7411,12 @@ msgstr "動画ではどの場所を巡りますか？"
 msgid "White"
 msgstr "白"
 
-#: src/components/ui/VideoLookSettings.tsx:225
-#: src/components/ui/VideoLookSettings.tsx:226
+#: src/components/ui/HudThemePicker.tsx:72
+msgid "White base"
+msgstr ""
+
+#: src/components/ui/VideoLookSettings.tsx:216
+#: src/components/ui/VideoLookSettings.tsx:217
 msgid "Whole route before the outro"
 msgstr "アウトロの前にルート全体"
 
@@ -7372,8 +7432,8 @@ msgstr "訪問できない理由"
 msgid "Why this place can't be visited. Read in the overview after the stop-bys, and in its photo clip before the leg that passes it."
 msgstr "この場所を訪れられない理由です。概要動画の立ち寄りスポットの後と、この場所の近くを通る区間の前に流れる写真クリップで読み上げられます。"
 
-#: src/components/ui/VideoLookSettings.tsx:108
-#: src/components/ui/VideoLookSettings.tsx:109
+#: src/components/ui/VideoLookSettings.tsx:99
+#: src/components/ui/VideoLookSettings.tsx:100
 msgid "Wide view before each leg"
 msgstr "各区間の前に広い視点を表示"
 
@@ -7503,7 +7563,7 @@ msgstr "拡大"
 msgid "Zoom out"
 msgstr "縮小"
 
-#: src/components/ui/VideoLookSettings.tsx:169
+#: src/components/ui/VideoLookSettings.tsx:160
 msgid "Zoom out and in"
 msgstr "ズームアウトとイン"
 
@@ -7512,7 +7572,7 @@ msgstr "ズームアウトとイン"
 msgid "Zoom to path"
 msgstr "経路に合わせて拡大"
 
-#: src/components/ui/VideoLookSettings.tsx:214
-#: src/components/ui/VideoLookSettings.tsx:215
+#: src/components/ui/VideoLookSettings.tsx:205
+#: src/components/ui/VideoLookSettings.tsx:206
 msgid "Zoom to the start at the end"
 msgstr "最後に始点へズームする"

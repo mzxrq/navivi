@@ -6,6 +6,7 @@ import base64
 import io
 import json
 import os
+import re
 from pathlib import Path
 from typing import Dict, List, NamedTuple, Optional, Sequence, Tuple
 
@@ -110,15 +111,25 @@ def _scene_art(kind: str, scene: Optional[str]) -> Optional[str]:
         return None
 
 
-def load_theme(theme_id: str, dark: bool = False, scene: Optional[str] = None) -> Dict:
+def _hexes(found) -> Dict[str, str]:
+    """Only the "#rrggbb" entries: a palette comes from the project file, and a color lands in card CSS."""
+    return {k: v for k, v in (found or {}).items()
+            if isinstance(k, str) and isinstance(v, str) and re.fullmatch(r"#[0-9A-Fa-f]{6}", v)}
+
+
+def load_theme(theme_id: str, dark: bool = False, scene: Optional[str] = None, palette: Optional[Dict] = None) -> Dict:
     """A theme's colors and artwork; `dark` lays its "dark" colors over them (the project's light/dark setting).
-    `scene` names a picture to show instead of the theme's own, with its pattern and outro backdrop if it has them."""
+    `scene` names a picture to show instead of the theme's own, with its pattern and outro backdrop if it has them.
+    `palette` ({"colors", "mode_colors"}: a custom theme, saved with the project) is laid over whatever results."""
     folder = _theme_folders().get(theme_id, THEMES_DIR / theme_id)
     data = json.loads((folder / "theme.json").read_text(encoding="utf-8"))
     layout = data.get("layout") or {}
     if dark:
         night = data["dark"]
         data = {"colors": {**data["colors"], **night["colors"]}, "mode_colors": night["mode_colors"]}
+    if isinstance(palette, dict):
+        data = {"colors": {**data["colors"], **_hexes(palette.get("colors"))},
+                "mode_colors": {**data["mode_colors"], **_hexes(palette.get("mode_colors"))}}
     # The map's own pins, whatever the theme; only a closed place's red is picked per theme, off its banner.
     pins = {"stop": _hex(tuning.DEFAULT_MARKER_COLOR), "stopby": _hex(tuning.STOPBY_PIN_COLOR),
             "start": _hex(tuning.START_PIN_COLOR), "end": _hex(tuning.END_PIN_COLOR),
