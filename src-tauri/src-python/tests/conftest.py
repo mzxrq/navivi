@@ -40,13 +40,36 @@ def _isolated_job_config_singleton():
     JobConfigManager._instance = None
 
 
+DATA_KINDS = ("theme", "card-style", "storyboard")  # the built-in add-ons that are only files: the looks every video needs
+
+
+@pytest.fixture(scope="session")
+def _built_in_looks(tmp_path_factory):
+    """A folder holding only the built-in data add-ons (themes, card designs, storyboards): the app needs them to draw
+    anything, so every test sees them. The code add-ons (voices, scenes) stay hidden; the tests that want them bring them back."""
+    import json
+    import shutil
+
+    from services import addons
+
+    folder = tmp_path_factory.mktemp("built-in-looks")
+    for source in sorted(addons.BUILTIN_DIR.iterdir()):
+        try:
+            kind = json.loads((source / "addon.json").read_text(encoding="utf-8")).get("kind")
+        except (OSError, ValueError):
+            continue
+        if kind in DATA_KINDS:
+            shutil.copytree(source, folder / source.name)
+    return folder
+
+
 @pytest.fixture(autouse=True)
-def _no_user_addons(tmp_path, monkeypatch):
+def _no_user_addons(tmp_path, monkeypatch, _built_in_looks):
     """Tests never see the add-ons installed on this computer; they point NAVIVI_ADDONS_DIR at their own."""
     from services import addons
 
     monkeypatch.setenv("NAVIVI_ADDONS_DIR", str(tmp_path / "no-addons"))
-    monkeypatch.setattr(addons, "BUILTIN_DIR", tmp_path / "no-builtin-addons")  # test_builtin_voices.py brings them back
+    monkeypatch.setattr(addons, "BUILTIN_DIR", _built_in_looks)  # the code add-ons are hidden; test_builtin_voices.py brings them back
     monkeypatch.setattr(addons, "RECHECK_SECONDS", 0)  # a test edits an add-on and reads it back at once
 
 
@@ -89,3 +112,10 @@ def _clips_in_process(monkeypatch):
     from services import tuning
 
     monkeypatch.setattr(tuning, "ATTRACTION_CLIP_IN_CHILD", False)
+
+@pytest.fixture
+def no_built_ins(tmp_path, monkeypatch):
+    """For the tests that count add-ons: nothing built in, so only what the test installs shows."""
+    from services import addons
+
+    monkeypatch.setattr(addons, "BUILTIN_DIR", tmp_path / "no-builtin-addons")

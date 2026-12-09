@@ -16,7 +16,7 @@ my-theme/
   scene_dark.svg
 ```
 
-`theme.json` (see `services/hudtheme/themes/sea/theme.json`, the model reads it in `services/hudtheme/model.py`):
+`theme.json` (see `services/addons/builtin/sea/theme.json`, the model reads it in `services/hudtheme/model.py`):
 
 - `colors`: `ink accent gold pattern_dark pale pattern_pale muted soft primary start end hill water sky sunset paper clock panel closed edge label line walker icon road` (hex strings).
 - `mode_colors`: `walking ferry driving airplane`.
@@ -24,7 +24,7 @@ my-theme/
 - `layout` (optional): the theme's own default card positions (see `docs/themed-card-styles.md`).
 
 A folder without `theme.json` is not a theme. A theme add-on with a built-in id (`sea`, `mine`) replaces it. A project picks it with `"theme": "<id>"` in its `hud.json`.
-The simplest way to start is to copy `services/hudtheme/themes/sea/` and change the colors; `tests/addons/test_hud_addons.py` does exactly that.
+The simplest way to start is to copy `services/addons/builtin/sea/` and change the colors; `tests/addons/test_hud_addons.py` does exactly that.
 
 ## card-style
 

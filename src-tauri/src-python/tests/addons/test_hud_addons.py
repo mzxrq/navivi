@@ -2,10 +2,11 @@
 
 import json
 import shutil
+from pathlib import Path
 
 import pytest
 
-from services import video_text
+from services import addons, video_text
 from services.hudtheme import cards, layout, model, styles
 from tests.addons.test_manifest import make
 
@@ -23,8 +24,9 @@ def addons_dir(tmp_path, monkeypatch):
 
 def _theme_addon(root, ident="harbor"):
     folder = make(root, ident, {"id": ident, "name": "Harbor", "version": "1.0.0", "api": 1, "kind": "theme"})
-    for part in (model.THEMES_DIR / "sea").iterdir():
-        shutil.copy(part, folder / part.name)
+    for part in (Path(addons.__file__).parent / "builtin" / "sea").iterdir():
+        if part.name != "addon.json":
+            shutil.copy(part, folder / part.name)
     return folder
 
 

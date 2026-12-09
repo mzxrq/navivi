@@ -21,7 +21,7 @@ The app rewrites `job_config.json` on every save, so these settings live in thei
 }
 ```
 
-`theme`: a folder name in `services/hudtheme/themes/` (`sea`, `mine`), `auto`, or `classic`. Dark colors follow
+`theme`: a folder name in `services/addons/builtin/` (`sea`, `mine`), `auto`, or `classic`. Dark colors follow
 the project's own light/dark setting. Only `theme` is required.
 
 ### Cards
@@ -144,5 +144,5 @@ in its circle:
 
 ## A new theme
 
-Copy a folder in `services/hudtheme/themes/`: `theme.json` (colors, optional `layout`), `scene.svg`,
+Copy a folder in `services/addons/builtin/`: `theme.json` (colors, optional `layout`), `scene.svg`,
 `scene_dark.svg`, `pattern.svg`.

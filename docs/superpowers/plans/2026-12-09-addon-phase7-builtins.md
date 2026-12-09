@@ -74,6 +74,10 @@ Frontend cue lists (ADDON_PLAN 4.4) are wired **one category at a time as its ki
 
 **Open question for the owner:** the `mine` theme ships in git. Is it a real built-in or a personal one? If personal, 7.1 should not turn it into a built-in add-on.
 
+## 7.1a result (themes, 2026-12-09)
+
+`dark light mine sea` moved to `services/addons/builtin/<id>/` with an `addon.json`. `model.builtin_theme_folders()` lists them; `layout.fingerprint` still hashes them as before (`tests/test_hud_fingerprint.py` pins the four values, recorded before the move). conftest now keeps the data built-ins (theme, card-style, storyboard) visible to every test; tests that count add-ons use the `no_built_ins` fixture. Full pytest 2275 green; framediff matches `main-a.json` (7 scenarios). `stage-installer.mjs` now fails if any built-in add-on file is missing from staging (40 files staged). Not yet done: real install-over-older-build test.
+
 ## Review notes (2026-12-09)
 An outside review made 14 points. Taken: GPU output may not repeat across runs (the 7.0 stability check proved only CPU scenarios); packaging checks in every phase that moves files; alias table merged with the first ported preset; the saved-id contract (rule 8) and the negative `_clip_key` test; sibling modules in the audit; cue lists wired per kind; one up-front id audit; 7.4 split in three; override-trust and precedence tests; 7.5 and 7.6 numbering kept. Checked and changed: the review guessed jump cut might be pure CPU, but it is hybrid (CPU crop, GPU outpainting by default), so it goes with the GPU group. Checked and softened: packaging is a wholesale copy of `src-python`, so moved files should ship, but the staging filters and the update file list were not read, hence the Pre-7.1 checklist.
 

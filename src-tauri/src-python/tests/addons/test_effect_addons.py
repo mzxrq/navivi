@@ -5,6 +5,8 @@ import sys
 
 import pytest
 
+pytestmark = pytest.mark.usefixtures("no_built_ins")
+
 from services.addons import loader
 from services.cli.addon_commands import addons_list
 from services.vdoprocessing import clips
