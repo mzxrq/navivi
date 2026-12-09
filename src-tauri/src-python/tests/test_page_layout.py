@@ -62,3 +62,30 @@ def test_pages_are_validated():
         validate_layout({"pages": {"overview": {"sections": []}}})
     with pytest.raises(ValueError):
         validate_layout({"pages": {"leg": {"sections": [{"id": "a", "kind": "nope", "x": 0, "y": 0, "w": 1, "h": 1}]}}})
+
+
+def test_a_leg_in_a_half_renders_at_the_halfs_own_shape():
+    from services.page_layout import leg_frame, side_by_side
+
+    assert leg_frame({"layout": side_by_side()}) == (960, 1080)  # a tall half: the route is centered in it
+    assert leg_frame({}) is None and leg_frame({"layout": {"sections": [{"id": "l", "kind": "leg_video", "x": 0, "y": 0, "w": 1, "h": 1}]}}) is None
+
+
+def test_the_hud_comes_from_the_project_settings_before_an_old_hud_json(tmp_path):
+    import json
+
+    from services.hudtheme import layout
+
+    assert layout.read(tmp_path) is None and layout.fingerprint(tmp_path) is None
+    (tmp_path / "hud.json").write_text(json.dumps({"theme": "sea"}), encoding="utf-8")
+    assert layout.read(tmp_path)["theme"] == "sea"  # an older project
+
+    (tmp_path / "job_config.json").write_text(json.dumps({"settings": {"hud": {"theme": "auto", "layout": {"custom1": {"items": []}}}}}), encoding="utf-8")
+    found = layout.read(tmp_path)
+    assert found["theme"] == "auto" and "custom1" in found["layout"]
+    first = layout.fingerprint(tmp_path)
+    (tmp_path / "job_config.json").write_text(json.dumps({"settings": {"hud": {"theme": "sea"}}}), encoding="utf-8")
+    assert layout.fingerprint(tmp_path) != first  # a changed setting re-renders
+
+    (tmp_path / "job_config.json").write_text(json.dumps({"settings": {"hud": {"theme": "classic"}}}), encoding="utf-8")
+    assert layout.read(tmp_path) is None  # "classic" turns it off, whatever an old file says

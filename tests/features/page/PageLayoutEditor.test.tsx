@@ -4,8 +4,7 @@ import { I18nProvider } from "@lingui/react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const workspace = vi.hoisted(() => ({ updateSettings: vi.fn(), settings: {} as any, metadata: { directory_path: "C:/p" } }));
-const hudFile = vi.hoisted(() => ({ readHud: vi.fn(), writeHud: vi.fn() }));
+const workspace = vi.hoisted(() => ({ updateSettings: vi.fn(), settings: {} as any }));
 const sidecar = vi.hoisted(() => ({
   callSidecar: vi.fn(async (mode: string) =>
     mode === "components_list"
@@ -14,7 +13,6 @@ const sidecar = vi.hoisted(() => ({
 }));
 vi.mock("../../../src/services/sidecar", () => sidecar);
 vi.mock("../../../src/hooks/useWorkspace", () => ({ useWorkspace: () => workspace }));
-vi.mock("../../../src/services/projectfs/hudJson", () => hudFile);
 
 import { PageLayoutEditor } from "../../../src/features/page/PageLayoutEditor";
 
@@ -32,9 +30,7 @@ const frame = () => screen.getByTestId("page-frame");
 
 describe("PageLayoutEditor", () => {
   it("adds the side-by-side sections, then saves them to the project's settings", async () => {
-    hudFile.readHud.mockResolvedValue(null);
     open();
-    await waitFor(() => expect(hudFile.readHud).toHaveBeenCalled());
 
     fireEvent.click(screen.getByText("Pictures beside leg video"));
     expect(frame().textContent).toContain("Pictures");
@@ -45,13 +41,12 @@ describe("PageLayoutEditor", () => {
     const { layout } = workspace.updateSettings.mock.calls[0][0];
     expect(layout.pages.leg.sections.map((s: any) => s.kind)).toEqual(["pic", "leg_video"]);
     expect(layout.pages.stop).toBeUndefined();
-    expect(hudFile.writeHud).not.toHaveBeenCalled(); // no hud.json: nothing to write
+    expect(workspace.updateSettings.mock.calls[0][0]).not.toHaveProperty("hud"); // a classic project: no look to write
   });
 
   it("keeps a layout per page, and the overview takes banners only", async () => {
-    hudFile.readHud.mockResolvedValue({ theme: "sea" });
+    workspace.settings = { ...workspace.settings, hud: { theme: "sea" } };
     open();
-    await waitFor(() => expect(hudFile.readHud).toHaveBeenCalled());
     fireEvent.click(screen.getByText("Pictures section")); // on the Leg tab
     fireEvent.click(screen.getByRole("button", { name: "Stop" }));
     expect(frame().textContent).not.toContain("Pictures"); // the stop page has its own
@@ -64,23 +59,19 @@ describe("PageLayoutEditor", () => {
     fireEvent.click(screen.getByText("Save"));
     await waitFor(() => expect(workspace.updateSettings).toHaveBeenCalled());
     expect(Object.keys(workspace.updateSettings.mock.calls[0][0].layout.pages)).toEqual(["leg"]);
-    expect(hudFile.writeHud.mock.calls[0][1].layout.custom1.on).toBe("overview");
+    expect(workspace.updateSettings.mock.calls[0][0].hud.layout.custom1.on).toBe("overview");
   });
 
   it("serves an older flat layout to the leg and the stop page", async () => {
     workspace.settings = { layout: { sections: [{ id: "pic", kind: "pic", x: 0, y: 0, w: 1, h: 1, z: 0 }] } };
-    hudFile.readHud.mockResolvedValue(null);
     open();
-    await waitFor(() => expect(hudFile.readHud).toHaveBeenCalled());
     expect(frame().textContent).toContain("Pictures");
     fireEvent.click(screen.getByRole("button", { name: "Stop" }));
     expect(frame().textContent).toContain("Pictures");
   });
 
   it("undoes an edit", async () => {
-    hudFile.readHud.mockResolvedValue(null);
     open();
-    await waitFor(() => expect(hudFile.readHud).toHaveBeenCalled());
     fireEvent.click(screen.getByText("Pictures section"));
     expect(frame().textContent).toContain("Pictures");
 
@@ -89,8 +80,8 @@ describe("PageLayoutEditor", () => {
     expect(frame().textContent).not.toContain("Pictures");
   });
 
-  it("needs a themed look for banners, and writes them into hud.json when there is one", async () => {
-    hudFile.readHud.mockResolvedValue({ theme: "sea", layout: { title: { x: 40 } } });
+  it("needs a themed look for banners, and saves them into the settings' hud when there is one", async () => {
+    workspace.settings = { ...workspace.settings, hud: { theme: "sea", layout: { title: { x: 40 } } } };
     open();
     const add = await screen.findByText("Banner", { selector: "button" });
     await waitFor(() => expect((add as HTMLButtonElement).disabled).toBe(false));
@@ -98,16 +89,15 @@ describe("PageLayoutEditor", () => {
     fireEvent.click(add);
     fireEvent.click(screen.getByText("Save"));
 
-    await waitFor(() => expect(hudFile.writeHud).toHaveBeenCalled());
-    const [dir, hud] = hudFile.writeHud.mock.calls[0];
-    expect(dir).toBe("C:/p");
+    await waitFor(() => expect(workspace.updateSettings).toHaveBeenCalled());
+    const { hud } = workspace.updateSettings.mock.calls[0][0];
     expect(hud.theme).toBe("sea");
     expect(hud.layout.title).toEqual({ x: 40 });
     expect(hud.layout.custom1).toMatchObject({ anchor: "top-left", scale: 1 });
   });
 
-  it("edits a banner's items and writes them into hud.json", async () => {
-    hudFile.readHud.mockResolvedValue({ theme: "sea" });
+  it("edits a banner's items and saves them into the settings' hud", async () => {
+    workspace.settings = { ...workspace.settings, hud: { theme: "sea" } };
     open();
     const add = await screen.findByText("Banner", { selector: "button" });
     await waitFor(() => expect((add as HTMLButtonElement).disabled).toBe(false));
@@ -122,14 +112,14 @@ describe("PageLayoutEditor", () => {
     expect(screen.getByTestId("page-frame").textContent).toContain("Banner (2)");
 
     fireEvent.click(screen.getByText("Save"));
-    await waitFor(() => expect(hudFile.writeHud).toHaveBeenCalled());
-    const items = hudFile.writeHud.mock.calls[0][1].layout.custom1.items;
+    await waitFor(() => expect(workspace.updateSettings).toHaveBeenCalled());
+    const items = workspace.updateSettings.mock.calls[0][0].hud.layout.custom1.items;
     expect(items.map((i: any) => i.type)).toEqual(["counter", "text"]);
     expect(items[0].source).toBe("distance_left");
   });
 
   it("adds an add-on component to a banner with its settings", async () => {
-    hudFile.readHud.mockResolvedValue({ theme: "sea" });
+    workspace.settings = { ...workspace.settings, hud: { theme: "sea" } };
     open();
     const add = await screen.findByText("Banner", { selector: "button" });
     await waitFor(() => expect((add as HTMLButtonElement).disabled).toBe(false));
@@ -141,13 +131,13 @@ describe("PageLayoutEditor", () => {
     fireEvent.click(screen.getByText("Done"));
     fireEvent.click(screen.getByText("Save"));
 
-    await waitFor(() => expect(hudFile.writeHud).toHaveBeenCalled());
-    expect(hudFile.writeHud.mock.calls[0][1].layout.custom1.items).toEqual([
+    await waitFor(() => expect(workspace.updateSettings).toHaveBeenCalled());
+    expect(workspace.updateSettings.mock.calls[0][0].hud.layout.custom1.items).toEqual([
       expect.objectContaining({ type: "component:gauge", w: 0.4, h: 0.6, settings: { color: "#f00" } })]);
   });
 
   it("cancelling the items dialog keeps the banner as it was", async () => {
-    hudFile.readHud.mockResolvedValue({ theme: "sea" });
+    workspace.settings = { ...workspace.settings, hud: { theme: "sea" } };
     open();
     const add = await screen.findByText("Banner", { selector: "button" });
     await waitFor(() => expect((add as HTMLButtonElement).disabled).toBe(false));
@@ -160,10 +150,8 @@ describe("PageLayoutEditor", () => {
     expect(screen.getByTestId("page-frame").textContent).not.toContain("Banner (1)");
   });
 
-  it("disables Banner without a hud.json", async () => {
-    hudFile.readHud.mockResolvedValue(null);
+  it("disables Banner for a classic project", async () => {
     open();
-    await waitFor(() => expect(hudFile.readHud).toHaveBeenCalled());
     expect((screen.getByText("Banner", { selector: "button" }) as HTMLButtonElement).disabled).toBe(true);
   });
 });

@@ -1,6 +1,5 @@
 """Where each themed card goes, and in which style: built-in defaults, then the theme's "layout", then the
-project's hud.json (see docs/themed-card-styles.md). hud.json is its own file because the app rewrites
-job_config.json from its database on every save.
+project's HUD data: settings.hud in job_config.json (older projects: a hud.json beside it; see docs/themed-card-styles.md).
 """
 
 from __future__ import annotations
@@ -165,16 +164,31 @@ def place(entry: Entry, size: Tuple[float, float], frame: Tuple[float, float], u
     return max(0.0, min(x, width - w)), max(0.0, min(y, height - h))
 
 
-def read(project_dir) -> Optional[Dict]:
-    """The project's hud.json as {"theme", "layout"}, plus "scene" (a picture) and "names" (the strip's labels) when
-    set; None (the classic look) when it is absent, unreadable or names no theme."""
+def _stored(project_dir) -> Tuple[Optional[Dict], Optional[Path]]:
+    """The project's HUD data and the old hud.json it came from (None when it came from the project's settings).
+    job_config.json `settings.hud` wins; a project that has only a hud.json (made by an older version) still reads it."""
+    try:
+        settings = json.loads((Path(project_dir) / "job_config.json").read_text(encoding="utf-8-sig")).get("settings")
+    except (OSError, ValueError, AttributeError):
+        settings = None
+    if isinstance(settings, dict) and isinstance(settings.get("hud"), dict):
+        return settings["hud"], None
     path = Path(project_dir) / FILE_NAME
     if not path.is_file():
-        return None
+        return None, None
     try:
-        data = json.loads(path.read_text(encoding="utf-8-sig"))
+        return json.loads(path.read_text(encoding="utf-8-sig")), path
     except (OSError, ValueError) as error:
         logger.warning("%s cannot be read (%s); using the classic look.", path, error)
+        return None, None
+
+
+def read(project_dir) -> Optional[Dict]:
+    """The project's HUD data (settings.hud, else an old hud.json) as {"theme", "layout"}, plus "scene" (a picture) and
+    "names" (the strip's labels) when set; None (the classic look) when there is none, or it names no theme."""
+    data, path = _stored(project_dir)
+    path = path or "settings.hud"
+    if data is None:
         return None
     if not isinstance(data, dict) or not isinstance(data.get("theme"), str) or data["theme"] == "classic":
         if not isinstance(data, dict) or data.get("theme") != "classic":
@@ -201,7 +215,10 @@ def fingerprint(project_dir) -> Optional[str]:
     if found is None:
         return None
     digest = hashlib.sha256(str(RENDER_VERSION).encode())
-    files = [Path(project_dir) / FILE_NAME]
+    data, old_file = _stored(project_dir)
+    files = [old_file] if old_file else []  # an old hud.json hashes as it always did
+    if not old_file:
+        digest.update(json.dumps(data, sort_keys=True, ensure_ascii=False).encode("utf-8"))
     if str(found.get("scene", "")).lower().endswith(model.PHOTO_SUFFIXES):
         files.append(Path(found["scene"]))  # swapping the photo's contents changes the look too
     add_ons = (*addons.data_folders("card-style").values(), *addons.data_folders("theme").values(),

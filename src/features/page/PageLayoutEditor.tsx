@@ -10,7 +10,6 @@ import { Select } from "../../components/ui/Select";
 import { callSidecar } from "../../services/sidecar";
 import { useHistory } from "../../hooks/useHistory";
 import { useWorkspace } from "../../hooks/useWorkspace";
-import { readHud, writeHud } from "../../services/projectfs/hudJson";
 import { BannerItemsEditor } from "./BannerItemsEditor";
 import { Banner, BannerAnim, BannerOn, Box, Fit, ON_OF_PAGE, PAGES, Page, PageId, Section, SectionKind, SectionPage, SIDE_BY_SIDE, bannersFromHud, clampBox, hudWithBanners, isShared, layoutFromPages, newId, onPage, pageSections, snapBox } from "./pageModel";
 
@@ -26,11 +25,10 @@ const pageName = (p: PageId) => ({ overview: t`Overview`, leg: t`Leg`, stop: t`S
 
 /** Moves and resizes the page's sections (the background) and banners (the HUD) over a 16:9 frame; saved sections go to the project's settings, banners to hud.json. */
 export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
-  const { settings, updateSettings, metadata } = useWorkspace();
-  const dir = metadata.directory_path;
+  const { settings, updateSettings } = useWorkspace();
   const page = useHistory<Page>({ sections: pageSections(settings.layout), banners: [] });
   const [tab, setTab] = useState<PageId>("leg");
-  const [hud, setHud] = useState<Record<string, unknown> | null>(null);
+  const hud = settings.hud ?? null; // the project's themed look; banners are part of it
   const [selected, setSelected] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null); // the banner whose items are open
@@ -46,16 +44,9 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
   }, []);
 
   useEffect(() => {
-    if (!dir) return;
-    let live = true;
-    readHud(dir).then((found) => {
-      if (!live) return;
-      setHud(found);
-      reset({ sections: pageSections(settings.layout), banners: found ? bannersFromHud(found) : [] });
-    });
-    return () => { live = false; };
+    reset({ sections: pageSections(settings.layout), banners: hud ? bannersFromHud(hud) : [] });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dir]);
+  }, []);
 
   // Each tab is one page: its own sections (legs and stops only) and the banners that show on it.
   const sectionsHere: Section[] = tab === "leg" || tab === "stop" ? state.sections[tab] : [];
@@ -93,8 +84,7 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
 
   const save = async () => {
     try {
-      updateSettings({ layout: layoutFromPages(state.sections) });
-      if (hud && dir) await writeHud(dir, hudWithBanners(hud, state.banners));
+      updateSettings({ layout: layoutFromPages(state.sections), ...(hud ? { hud: hudWithBanners(hud, state.banners) } : {}) });
       onClose();
     } catch (e) {
       setError(String(e));
@@ -149,7 +139,7 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
           <button type="button" className={addButton} disabled={!canSection || sectionsHere.length > 0} onClick={() => { set((p) => setHere(p, SIDE_BY_SIDE)); setSelected(null); }}><Plus className="size-4" /><Trans>Pictures beside leg video</Trans></button>
           <button type="button" className={addButton} disabled={!canSection} onClick={() => addSection("pic")}><Plus className="size-4" /><Trans>Pictures section</Trans></button>
           <button type="button" className={addButton} disabled={!canSection} onClick={() => addSection("leg_video")}><Plus className="size-4" /><Trans>Leg video section</Trans></button>
-          <button type="button" className={addButton} disabled={!hud} title={hud ? undefined : t`Banners need a themed look (a hud.json in the project folder).`} onClick={addBanner}><Plus className="size-4" /><Trans>Banner</Trans></button>
+          <button type="button" className={addButton} disabled={!hud} title={hud ? undefined : t`This project uses the classic look, so it has no banners.`} onClick={addBanner}><Plus className="size-4" /><Trans>Banner</Trans></button>
         </div>
         {section && (
           <div className="flex flex-col gap-2">

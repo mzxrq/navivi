@@ -74,6 +74,18 @@ def layout_from_config(config):
     return default_layout() if layout is None else validate_layout(layout)
 
 
+def leg_frame(config, height=1080):
+    """(width, height) px to render a leg at so the map fills its section's own shape (a half of the frame is tall), the
+    route centered in it; None when the leg stays 16:9 (no layout, no leg_video section or several of them)."""
+    legs = [s for s in sections_for(config, "leg") if s["kind"] == "leg_video"]
+    if len(legs) != 1:
+        return None
+    ratio = (legs[0]["w"] * 16) / (legs[0]["h"] * 9)
+    if abs(ratio - 16 / 9) < 0.02:
+        return None
+    return round(min(2560, max(360, height * ratio)) / 2) * 2, height
+
+
 def sections_for(config, page):
     """The sections of one page ("leg" or "stop"). `pages` wins; the older flat `sections` applies to both pages."""
     layout = layout_from_config(config)

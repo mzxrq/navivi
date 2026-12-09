@@ -303,7 +303,7 @@ class ThemedLegHud:
         cards) and lists them in the sidecar with where they go; `page_compose` lays them over the composed frame, the
         picture changing with `trace` (the walked share at each moment, written by write_trace)."""
         unit, found = 1080 / layout.LEG_HEIGHT, []
-        frame = (1080 * self.frame[0] / self.frame[1], 1080)
+        frame = (1080 * 16 / 9, 1080)  # the banners go over the whole page, not over the leg's own (maybe narrower) frame
         for name in self.custom:
             entry = self.entries[name]
             if not entry.show:

@@ -1,8 +1,6 @@
-// <project>/hud.json: the themed look and its card layout (docs/themed-card-styles.md). It is its own file because the app
-// rewrites job_config.json from its database; this reads and writes it whole, so every key the app does not know survives.
+// An older project's <project>/hud.json: the themed look now lives in settings.hud, and this is only read once to move it there.
 import { join } from "@tauri-apps/api/path";
 import { exists, readTextFile } from "@tauri-apps/plugin-fs";
-import { writeFileSafely } from "./paths";
 
 export async function readHud(projectDir: string): Promise<Record<string, unknown> | null> {
   const path = await join(projectDir, "hud.json");
@@ -13,8 +11,4 @@ export async function readHud(projectDir: string): Promise<Record<string, unknow
   } catch {
     return null;
   }
-}
-
-export async function writeHud(projectDir: string, hud: Record<string, unknown>): Promise<void> {
-  await writeFileSafely(await join(projectDir, "hud.json"), JSON.stringify(hud, null, 2));
 }

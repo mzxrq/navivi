@@ -22,7 +22,7 @@ from services.logger.logger import setup_logger
 from services.logger.progress import tracker
 from services import runtime_paths, tuning, video_text
 from services.mapbox_token import resolve_mapbox_token
-from services.page_layout import sections_for
+from services.page_layout import leg_frame, sections_for
 from services.mapfetcher.maplanguage import resolve_map_style
 from services.mapfetcher.street_photos import attach_cue_spans, clear_of, resolve_mapillary_token, street_view_landmarks, turn_photos
 from services.projectfiles import meta_dir, write_json_atomic
@@ -929,6 +929,8 @@ class RouteAnimator:
         if photos.dest_quiet:
             leg_kwargs["ripple_dest"] = True  # only when set, so the other legs keep their fingerprint
         self._add_optional_leg_kwargs(leg_kwargs, res_data)
+        if leg_frame(self.config):  # only when set: a full-frame leg keeps its fingerprint
+            leg_kwargs["output_size"] = leg_frame(self.config)
         self._add_leg_joins(leg_kwargs, ctx, i, res_data, res_sequence, photos, prev_end_view, leg_glob_prefix)
         return _LegPlan(
             kwargs=leg_kwargs, num=leg_file_num, prefix=leg_glob_prefix,

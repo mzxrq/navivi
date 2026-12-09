@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ written: {} as Record<string, string>, settingsPut: vi.fn() }));
+const mocks = vi.hoisted(() => ({ renamed: [] as string[][], hud: { theme: "sea" } as any }));
 
 vi.mock("@tauri-apps/api/path", () => ({
   documentDir: () => Promise.resolve("C:/Docs"),
@@ -9,11 +9,11 @@ vi.mock("@tauri-apps/api/path", () => ({
   dirname: (p: string) => Promise.resolve(p.split("/").slice(0, -1).join("/")),
 }));
 vi.mock("@tauri-apps/plugin-fs", () => ({
-  writeTextFile: (path: string, text: string) => Promise.resolve(void (mocks.written[path] = text)),
+  writeTextFile: vi.fn(() => Promise.resolve()),
   writeFile: vi.fn(),
   mkdir: vi.fn(),
-  exists: (p: string) => Promise.resolve(!p.endsWith("hud.json") && !/Workspaces\/(kyoto|new_trip)/.test(p)),
-  rename: (from: string, to: string) => Promise.resolve(void ((mocks.written[to] = mocks.written[from]), delete mocks.written[from])),
+  exists: () => Promise.resolve(true),
+  rename: (from: string, to: string) => Promise.resolve(void mocks.renamed.push([from, to])),
   readTextFile: vi.fn(),
   readDir: vi.fn(),
   open: vi.fn(),
@@ -28,7 +28,7 @@ vi.mock("../../src/services/db", () => ({
       get: vi.fn(() => Promise.resolve(null)),
       upsert: vi.fn((input: any) => Promise.resolve({ ...input, userId: null, createdAt: "t", updatedAt: 1, videoTitle: "", videoSubtitle: "", enableIntro: true })),
     },
-    settings: { put: mocks.settingsPut },
+    settings: { put: vi.fn((_id: string, settings: unknown) => Promise.resolve(settings)) },
     appSettings: { get: vi.fn(() => Promise.resolve(null)) },
     routeCache: { replace: vi.fn() },
   },
@@ -37,20 +37,20 @@ vi.mock("../../src/services/db", () => ({
 import { saveProjectData } from "../../src/services/fileSystem";
 
 beforeEach(() => {
-  mocks.written = {};
+  mocks.renamed = [];
 });
 
-const save = (meta: Record<string, unknown>) => saveProjectData([], [], meta as any, {}, {});
+const save = (settings: Record<string, unknown>) =>
+  saveProjectData([], [], { project_id: "kyoto", project_name: "Kyoto", directory_path: "C:/p" } as any, settings, {});
 
-describe("a themed look for new projects", () => {
-  it("writes hud.json when a project's folder is first made", async () => {
-    await save({ project_name: "New trip" });
-    const [path] = Object.keys(mocks.written).filter((p) => p.endsWith("hud.json"));
-    expect(JSON.parse(mocks.written[path])).toEqual({ theme: "auto" });
+describe("an older project's hud.json", () => {
+  it("is set aside once the look is saved in the settings", async () => {
+    await save({ hud: mocks.hud });
+    expect(mocks.renamed.filter(([from]) => from.endsWith("hud.json"))).toEqual([["C:/p/hud.json", "C:/p/hud.json.bak"]]);
   });
 
-  it("leaves an existing project without one as it was", async () => {
-    await save({ project_id: "kyoto", project_name: "Kyoto", directory_path: "C:/p" });
-    expect(Object.keys(mocks.written).some((p) => p.endsWith("hud.json"))).toBe(false);
+  it("stays where it is while the project has no hud setting", async () => {
+    await save({});
+    expect(mocks.renamed.filter(([from]) => from.endsWith("hud.json"))).toEqual([]);
   });
 });
