@@ -998,6 +998,9 @@ class RouteAnimator:
         if existing_leg_files and not pieces_complete(existing_leg_files):
             logger.info("Residential leg %d is missing a piece — rendering it again.", leg_file_num)
             existing_leg_files = []
+        if existing_leg_files and plan.themed and plan.themed.sidecar and not plan.themed.sidecar.is_file():
+            logger.info("Residential leg %d has no banners file beside it — rendering it again.", leg_file_num)
+            existing_leg_files = []  # the page layout's banners and compass are made with the leg
         leg_parts = _leg_fingerprint_parts(
             leg_latlon, dest_label, leg_kwargs, route_inputs=res_data.get("route_inputs"),
         )
@@ -1073,6 +1076,8 @@ class RouteAnimator:
         if leg_paths:
             keep = {Path(p).resolve() for p in leg_paths}
             keep |= {Path(p).with_suffix(".timing.json").resolve() for p in leg_paths}
+            if plan.themed is not None and plan.themed.sidecar:
+                keep.add(plan.themed.sidecar.resolve())  # just written by this render: not stale
             if leg_kwargs.get("end_view_path"):
                 keep.add(Path(leg_kwargs["end_view_path"]).resolve())  # just written for the next leg: not stale
             for old in stale_leg_files:
