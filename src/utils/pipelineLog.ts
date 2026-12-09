@@ -21,8 +21,15 @@ export interface PipelineLine {
   fromApp?: boolean;
 }
 
+// One entry of the list the pipeline sends first (`NAVIVI_STAGES`, tracker.announce): stage n is the n-th entry.
+export interface PipelineStageInfo {
+  id: string;
+  label: string; // English, for an id the app has no translation of
+}
+
 export interface PipelineStage {
   index: number;
+  id?: string;
   title: string;
   startedAt: number;
   lastSeenAt: number;
@@ -34,6 +41,7 @@ export interface PipelineLogState {
   lines: PipelineLine[];
   stages: PipelineStage[];
   stageTotal: number;
+  stageList: PipelineStageInfo[];
   current: string;
   progress: number;
   inTraceback: boolean;
@@ -46,12 +54,14 @@ export const emptyPipelineLog = (): PipelineLogState => ({
   lines: [],
   stages: [],
   stageTotal: 0,
+  stageList: [],
   current: "",
   progress: 0,
   inTraceback: false,
   resultBuffer: null,
 });
 
+const STAGES_PREFIX = "NAVIVI_STAGES ";
 const TRACKER_RE = /^\[(\d{2,}):(\d{2})\](?:\s*\[(\d+)\/(\d+)\])?\s*(.*)$/;
 const FFMPEG_STATS_RE = /^\s*(?:frame|size)=\s*\S/;
 const FFMPEG_BANNER_RE =
@@ -142,6 +152,17 @@ function appendSegment(state: PipelineLogState, raw: string): PipelineLogState {
     return replaceLast(state, { ...last, tool });
   }
 
+  if (text.startsWith(STAGES_PREFIX)) {
+    try {
+      const list = JSON.parse(text.slice(STAGES_PREFIX.length));
+      if (Array.isArray(list) && list.every((e) => e && typeof e.id === "string" && typeof e.label === "string")) {
+        return { ...state, stageList: list, stageTotal: list.length };
+      }
+    } catch {
+      // not a stage list: fall through and show it like any other line
+    }
+  }
+
   const tracker = text.match(TRACKER_RE);
   if (tracker) {
     const [, mm, ss, n, total, body] = tracker;
@@ -158,7 +179,7 @@ function appendSegment(state: PipelineLogState, raw: string): PipelineLogState {
         ...next,
         stages: [
           ...next.stages,
-          { index: stageNum, title: body, startedAt: seconds, lastSeenAt: seconds, detail: "", notes: [] },
+          { index: stageNum, id: next.stageList[stageNum - 1]?.id, title: body, startedAt: seconds, lastSeenAt: seconds, detail: "", notes: [] },
         ],
       };
     } else if (lastStage) {

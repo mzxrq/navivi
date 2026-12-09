@@ -1,0 +1,188 @@
+// The page (docs/superpowers/plans/2026-12-09-page-layout.md): sections on the 16:9 frame (job_config `layout`) and the
+// user-made banners (hud.json `custom…` cards). Everything here is in fractions of the frame; Python's rules are
+// services/page_layout.py (sections) and services/hudtheme/layout.py (banners).
+
+export type SectionKind = "pic" | "leg_video";
+export type Fit = "cover" | "contain";
+export type BannerAnim = "none" | "fade" | "slide";
+
+export interface Box { x: number; y: number; w: number; h: number }
+export interface Section extends Box { id: string; kind: SectionKind; z: number; fit?: Fit }
+export type ItemType = "text" | "stop_number" | "mode_icon" | "counter" | "picture";
+// A text item can show a stop's own words instead of typed ones.
+export type TextSource = "place_name" | "route_script" | "attraction_script" | "description" | "photo_credit";
+export type CounterSource = "distance_walked" | "distance_left" | "time_left" | "elevation" | "stop_count" | "leg_distance" | "leg_time" | "next_stop" | "prev_stop" | "time_elapsed" | "progress" | "heading" | "heading_degrees" | "elevation_points";
+// An item's box is in fractions of its banner.
+export type ComponentType = `component:${string}`;
+export interface Item extends Box { type: ItemType | ComponentType; text?: string; source?: CounterSource | TextSource; which?: "next" | "prev"; settings?: Record<string, unknown> }
+// A "component" add-on's entry (services/hudtheme/components.py): its default size is in fractions of the banner.
+export interface ComponentInfo { id: string; name: string; label: string; width: number; height: number; settings: Record<string, import("../../hooks/useAddons").AddonSetting> }
+
+export const newComponentItem = (c: ComponentInfo): Item => ({ type: `component:${c.id}`, x: 0.05, y: 0.1, w: c.width, h: c.height });
+export type BannerOn = "legs" | "stops" | "both" | "overview" | "ending" | "all"; // which clips show it ("both" = legs and stops)
+export interface Banner extends Box { id: string; anim: BannerAnim; items: Item[]; style?: string; on?: BannerOn }
+export interface PageLayout { sections: Section[] }
+// The pages of the video that have their own layout: sections only where the clip is composed (legs, stops); banners on all four.
+export type PageId = "overview" | "leg" | "stop" | "ending";
+export type SectionPage = "leg" | "stop";
+export const PAGES: PageId[] = ["overview", "leg", "stop", "ending"];
+export const SECTION_PAGES: SectionPage[] = ["leg", "stop"];
+export interface Page { sections: Record<SectionPage, Section[]>; banners: Banner[]; compass: Box | null }
+
+const SHOWS_ON: Record<PageId, BannerOn[]> = { overview: ["overview", "all"], leg: ["legs", "both", "all"], stop: ["stops", "both", "all"], ending: ["ending", "all"] };
+export const ON_OF_PAGE: Record<PageId, BannerOn> = { overview: "overview", leg: "legs", stop: "stops", ending: "ending" };
+/** Whether a banner shows on a page (one with no `on` is a leg banner). */
+export const onPage = (b: Banner, page: PageId) => SHOWS_ON[page].includes(b.on ?? "legs");
+/** "both" and "all" banners have one place in hud.json, so moving one moves it on every page it shows on. */
+export const isShared = (b: Banner) => b.on === "both" || b.on === "all";
+
+/** The page's sections from the project's `layout`: `pages` first, else the older flat `sections` served both pages. */
+export function pageSections(layout: { pages?: Partial<Record<SectionPage, { sections: Section[] }>>; sections?: Section[] } | undefined): Record<SectionPage, Section[]> {
+  if (layout?.pages) return { leg: layout.pages.leg?.sections ?? [], stop: layout.pages.stop?.sections ?? [] };
+  return { leg: layout?.sections ?? [], stop: layout?.sections ?? [] };
+}
+/** The `layout` to save: only pages that have sections; undefined when none do. */
+export function layoutFromPages(sections: Record<SectionPage, Section[]>) {
+  const pages = Object.fromEntries(SECTION_PAGES.filter((p) => sections[p].length).map((p) => [p, { sections: sections[p] }]));
+  return Object.keys(pages).length ? { pages } : undefined;
+}
+
+export const MIN_SIZE = 0.02;
+// A card's x / y / w / h in hud.json are px of the walking legs' artboard: 600 high, 16:9 wide. The overview and the ending
+// draw on one 568 high (hudtheme/layout.py OVERVIEW_HEIGHT), so a banner that shows only there is read on that one.
+export const ARTBOARD = { w: (600 * 16) / 9, h: 600 };
+const boardOf = (on: unknown) => { const h = on === "overview" || on === "ending" ? 568 : 600; return { w: (h * 16) / 9, h }; };
+export const CUSTOM_PREFIX = "custom";
+const SNAP = 0.012;
+const DEFAULT_BANNER = { w: 276, h: 80 };
+
+export const SIDE_BY_SIDE: Section[] = [
+  { id: "pic", kind: "pic", x: 0, y: 0, w: 0.5, h: 1, z: 0, fit: "cover" },
+  { id: "leg", kind: "leg_video", x: 0.5, y: 0, w: 0.5, h: 1, z: 0, fit: "cover" },
+];
+
+export const ITEM_TYPES: ItemType[] = ["text", "counter", "stop_number", "mode_icon", "picture"];
+export const TEXT_SOURCES: TextSource[] = ["place_name", "route_script", "attraction_script", "description", "photo_credit"];
+export const COUNTER_SOURCES: CounterSource[] = ["distance_left", "distance_walked", "time_left", "stop_count", "elevation", "leg_distance", "leg_time", "next_stop", "prev_stop", "time_elapsed", "progress", "heading", "heading_degrees", "elevation_points"];
+
+/** A new item for a banner `ratio` px wide per px high (the stop number and the icon are squares). */
+export function newItem(type: ItemType, ratio: number): Item {
+  const square = Math.min(0.9, 0.8 / Math.max(ratio, 0.1));
+  switch (type) {
+    case "text": return { type, text: "Text", x: 0.05, y: 0.15, w: 0.5, h: 0.7 };
+    case "counter": return { type, source: "distance_left", x: 0.05, y: 0.15, w: 0.4, h: 0.7 };
+    case "picture": return { type, x: 0.05, y: 0.1, w: Math.min(0.9, 0.8 * 1.45 / Math.max(ratio, 0.1)), h: 0.8 };
+    default: return { type, x: 0.05, y: 0.1, w: square, h: 0.8 };
+  }
+}
+
+const round = (n: number) => Math.round(n * 1e4) / 1e4;
+
+/** The box kept inside the frame and at least MIN_SIZE big. */
+export function clampBox(b: Box): Box {
+  const w = Math.min(1, Math.max(MIN_SIZE, b.w));
+  const h = Math.min(1, Math.max(MIN_SIZE, b.h));
+  return { x: round(Math.min(1 - w, Math.max(0, b.x))), y: round(Math.min(1 - h, Math.max(0, b.y))), w: round(w), h: round(h) };
+}
+
+/** Edges within SNAP of the frame's edges or of another box's edges move onto them. `moved`: "move" keeps the size; "resize" moves only the far edges. */
+export function snapBox(b: Box, others: Box[], how: "move" | "resize" = "move"): Box {
+  const xs = [0, 1, ...others.flatMap((o) => [o.x, o.x + o.w])];
+  const ys = [0, 1, ...others.flatMap((o) => [o.y, o.y + o.h])];
+  const near = (v: number, targets: number[]) => targets.find((t) => Math.abs(t - v) <= SNAP);
+  let { x, y, w, h } = b;
+  const right = near(x + w, xs);
+  const bottom = near(y + h, ys);
+  if (how === "resize") {
+    if (right !== undefined) w = right - x;
+    if (bottom !== undefined) h = bottom - y;
+    return clampBox({ x, y, w, h });
+  }
+  const left = near(x, xs);
+  const top = near(y, ys);
+  if (left !== undefined) x = left;
+  else if (right !== undefined) x = right - w;
+  if (top !== undefined) y = top;
+  else if (bottom !== undefined) y = bottom - h;
+  return clampBox({ x, y, w, h });
+}
+
+export function newId(prefix: string, taken: string[]): string {
+  for (let n = 1; ; n++) if (!taken.includes(`${prefix}${n}`)) return `${prefix}${n}`;
+}
+
+// --- hud.json <-> banners ---------------------------------------------------------------------------------------
+
+type Entry = Record<string, unknown>;
+const num = (v: unknown, fallback: number) => (typeof v === "number" && Number.isFinite(v) ? v : fallback);
+
+/** The `custom…` cards of a parsed hud.json as banners (top-left of their anchor, whatever the anchor was). */
+export function bannersFromHud(hud: unknown): Banner[] {
+  const layout = (hud as { layout?: Record<string, Entry> } | null)?.layout ?? {};
+  return Object.entries(layout)
+    .filter(([id, e]) => id.startsWith(CUSTOM_PREFIX) && e && typeof e === "object")
+    .map(([id, e]) => {
+      const scale = num(e.scale, 1);
+      const w = num(e.w, DEFAULT_BANNER.w) * scale;
+      const h = num(e.h, DEFAULT_BANNER.h) * scale;
+      const board = boardOf(e.on);
+      const [vertical, horizontal] = String(e.anchor ?? "top-left").split("-");
+      const dx = num(e.x, 16);
+      const dy = num(e.y, 14);
+      const x = horizontal === "right" ? board.w - w - dx : horizontal === "center" ? (board.w - w) / 2 + dx : dx;
+      const y = vertical === "bottom" ? board.h - h - dy : vertical === "middle" ? (board.h - h) / 2 + dy : dy;
+      const anim = e.anim === "fade" || e.anim === "slide" ? e.anim : "none";
+      return { id, anim, items: Array.isArray(e.items) ? (e.items as Item[]) : [],
+        ...(typeof e.style === "string" && e.style !== "default" ? { style: e.style } : {}),
+        ...(e.on && e.on !== "legs" ? { on: e.on as BannerOn } : {}), ...clampBox({ x: x / board.w, y: y / board.h, w: w / board.w, h: h / board.h }) };
+    });
+}
+
+// The compass is its own element of the leg page (not a banner): hud.layout.compass, a card of 84 x 114 artboard px at scale 1,
+// anchored top-right by default. With the page layout on it is drawn beside the leg video and turns with the walker.
+const COMPASS_SIZE = { w: 84, h: 114 };
+/** The compass's box on the leg page, or null when the layout hides it. */
+export function compassFromHud(hud: unknown): Box | null {
+  const e = ((hud as { layout?: Record<string, Entry> } | null)?.layout?.compass ?? {}) as Entry;
+  if (e.show === false) return null;
+  const scale = num(e.scale, 1);
+  const w = COMPASS_SIZE.w * scale, h = COMPASS_SIZE.h * scale;
+  const board = boardOf("legs");
+  const [vertical, horizontal] = String(e.anchor ?? "top-right").split("-");
+  const dx = num(e.x, 16), dy = num(e.y, 122);
+  const x = horizontal === "right" ? board.w - w - dx : horizontal === "center" ? (board.w - w) / 2 + dx : dx;
+  const y = vertical === "bottom" ? board.h - h - dy : vertical === "middle" ? (board.h - h) / 2 + dy : dy;
+  return clampBox({ x: x / board.w, y: y / board.h, w: w / board.w, h: h / board.h });
+}
+export function hudWithCompass(hud: Record<string, unknown>, box: Box | null): Record<string, unknown> {
+  const board = boardOf("legs");
+  const { show: _show, anchor: _anchor, x: _x, y: _y, ...rest } = ((hud.layout as Record<string, Entry> | undefined)?.compass ?? {}) as Entry;
+  const compass = box ? { ...rest, anchor: "top-left", x: Math.round(box.x * board.w), y: Math.round(box.y * board.h) } : { ...rest, show: false };
+  return { ...hud, layout: { ...((hud.layout as Record<string, Entry>) ?? {}), compass } };
+}
+
+// The leg video's own cards (hudtheme/themed_leg.py CARDS): hidden when the person lays out the leg with banners alone.
+export const LEG_CARDS = ["next", "leg_banner", "compass", "leg_rail", "remaining"];
+export const builtinShown = (hud: Record<string, unknown> | null) => !LEG_CARDS.every((n) => ((hud?.layout as Record<string, { show?: boolean }> | undefined)?.[n])?.show === false);
+export function hudWithBuiltin(hud: Record<string, unknown>, shown: boolean): Record<string, unknown> {
+  const layout = { ...((hud.layout as Record<string, Record<string, unknown>>) ?? {}) };
+  for (const n of LEG_CARDS) {
+    const { show: _was, ...rest } = layout[n] ?? {};
+    if (shown) { if (Object.keys(rest).length) layout[n] = rest; else delete layout[n]; } else layout[n] = { ...rest, show: false };
+  }
+  return { ...hud, layout };
+}
+
+/** `hud` with its `custom…` cards replaced by `banners`; every other key and card is kept as it was. */
+export function hudWithBanners(hud: Record<string, unknown>, banners: Banner[]): Record<string, unknown> {
+  const layout = Object.fromEntries(Object.entries((hud.layout as Record<string, Entry>) ?? {}).filter(([id]) => !id.startsWith(CUSTOM_PREFIX)));
+  for (const b of banners) {
+    const board = boardOf(b.on);
+    layout[b.id] = {
+      anchor: "top-left", x: Math.round(b.x * board.w), y: Math.round(b.y * board.h),
+      w: Math.round(b.w * board.w), h: Math.round(b.h * board.h), scale: 1,
+      ...(b.anim !== "none" ? { anim: b.anim } : {}), ...(b.style && b.style !== "default" ? { style: b.style } : {}), ...(b.on && b.on !== "legs" ? { on: b.on } : {}), items: b.items,
+    };
+  }
+  return { ...hud, layout };
+}

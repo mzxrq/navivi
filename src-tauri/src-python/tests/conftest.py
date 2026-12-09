@@ -41,6 +41,16 @@ def _isolated_job_config_singleton():
 
 
 @pytest.fixture(autouse=True)
+def _no_user_addons(tmp_path, monkeypatch):
+    """Tests never see the add-ons installed on this computer; they point NAVIVI_ADDONS_DIR at their own."""
+    from services import addons
+
+    monkeypatch.setenv("NAVIVI_ADDONS_DIR", str(tmp_path / "no-addons"))
+    monkeypatch.setattr(addons, "BUILTIN_DIR", tmp_path / "no-builtin-addons")  # test_builtin_voices.py brings them back
+    monkeypatch.setattr(addons, "RECHECK_SECONDS", 0)  # a test edits an add-on and reads it back at once
+
+
+@pytest.fixture(autouse=True)
 def _no_voice_listening(monkeypatch):
     """Tests never load the speech recogniser to measure cue times; test_cue_alignment feeds its own segments."""
     from services import tuning

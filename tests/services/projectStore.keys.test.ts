@@ -71,3 +71,17 @@ describe("opening a project saved before the keys became app-wide", () => {
     expect(mocks.put).not.toHaveBeenCalled();
   });
 });
+
+describe("an older project's hud.json", () => {
+  it("reaches the settings even though the database row has none yet", async () => {
+    mocks.dbSettings = { fps: 30 };
+    const out = await syncProjectOnOpen(jobConfig({ fps: 30, hud: { theme: "sea" } }), "C:/p");
+    expect(out.data.settings).toEqual({ fps: 30, hud: { theme: "sea" } });
+  });
+
+  it("never overrides a look the database already has", async () => {
+    mocks.dbSettings = { fps: 30, hud: { theme: "mine" } };
+    const out = await syncProjectOnOpen(jobConfig({ fps: 30, hud: { theme: "sea" } }), "C:/p");
+    expect(out.data.settings).toEqual({ fps: 30, hud: { theme: "mine" } });
+  });
+});

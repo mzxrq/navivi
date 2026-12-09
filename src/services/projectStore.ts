@@ -96,7 +96,8 @@ export async function syncProjectOnOpen(
       await db.settings.put(row.id, stripApiKeys(stored));
     }
   }
-  const settings = stored ? stripApiKeys(stored) : fileSettings;
+  // The database wins, but an older project's hud.json (read into the file's settings on load) is not in it yet.
+  const settings = stored ? { ...stripApiKeys(stored), ...(stored.hud || !fileSettings?.hud ? {} : { hud: fileSettings.hud }) } : fileSettings;
   const routingCache = await db.routeCache.getAll(row.id);
 
   return {

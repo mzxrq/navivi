@@ -94,6 +94,7 @@ def _zoomed_runs(levels):
     return runs
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("style", ["walk", "map"])
 def test_a_walk_overview_zooms_over_a_cluster_of_three_and_of_two_and_ends_whole(style, tmp_path, monkeypatch):
     renderer, steps = _render(style, [60, 330, 355, 380, 900, 930, 1220], tmp_path, monkeypatch)

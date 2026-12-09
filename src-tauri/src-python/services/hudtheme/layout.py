@@ -1,6 +1,5 @@
 """Where each themed card goes, and in which style: built-in defaults, then the theme's "layout", then the
-project's hud.json (see docs/themed-card-styles.md). hud.json is its own file because the app rewrites
-job_config.json from its database on every save.
+project's HUD data: settings.hud in job_config.json (older projects: a hud.json beside it; see docs/themed-card-styles.md).
 """
 
 from __future__ import annotations
@@ -11,7 +10,8 @@ import math
 from pathlib import Path
 from typing import Dict, NamedTuple, Optional, Tuple
 
-from services.hudtheme import model, styles
+from services import addons
+from services.hudtheme import components, model, styles
 from services.logger.logger import setup_logger
 
 logger = setup_logger(__name__)
@@ -31,6 +31,11 @@ class Entry(NamedTuple):
     show: bool = True
     scale: float = 1.0
     style: str = styles.DEFAULT
+    w: Optional[float] = None  # a card's own size in artboard px; None = what the card draws at (user-made banners)
+    h: Optional[float] = None
+    anim: str = "none"  # how it comes in
+    items: tuple = ()  # what a user-made banner holds (see _items)
+    on: str = "legs"  # where a user-made banner shows: "legs" (the walking legs), "stops" (the attraction clips) or "both"
 
 
 # Frame heights of the artboards the x / y numbers are in.
@@ -53,7 +58,43 @@ DEFAULTS: Dict[str, Entry] = {
     # the attraction clips (on the walking legs' artboard)
     "place": Entry("top-left", 16, 14, scale=1.35),
 }
+CUSTOM_PREFIX = "custom"  # a user-made banner is any layout key starting with this
+CUSTOM_BASE = Entry("top-left", 16, 14)
+ANIMS = ("none", "fade", "slide")
+BANNER_ON = ("legs", "stops", "both", "overview", "ending", "all")
+ITEM_TYPES = ("text", "stop_number", "mode_icon", "counter", "picture")
+# A counter is a number that rolls over the clip: `source` is what it shows.
+COUNTER_SOURCES = ("distance_walked", "distance_left", "time_left", "elevation", "stop_count",
+                   "leg_distance", "leg_time", "next_stop", "prev_stop", "time_elapsed", "progress", "heading", "heading_degrees",
+                   "elevation_points")
+# A text item may show a stop's own words instead of typed ones: `source` is which (cards.waypoint_texts).
+TEXT_SOURCES = ("place_name", "route_script", "attraction_script", "description", "photo_credit")
 _FIXED = {"notices": ("scale", "style")}  # the app draws its banners itself
+
+
+def _items(name: str, value) -> Optional[tuple]:
+    """A banner's items, each {type, x, y, w, h} (fractions of the banner; counters also need a source), or None when
+    `value` is not a list. A bad item is dropped with a warning, the rest stay."""
+    if not isinstance(value, list):
+        return None
+    kept = []
+    for item in value:
+        ok = isinstance(item, dict) and (item.get("type") in ITEM_TYPES or components.is_component(item.get("type"))) and all(
+            isinstance(item.get(k), (int, float)) and not isinstance(item.get(k), bool) and math.isfinite(item[k])
+            for k in ("x", "y", "w", "h")) and item["w"] > 0 and item["h"] > 0
+        if ok and item["type"] == "counter" and item.get("source") not in COUNTER_SOURCES:
+            ok = False
+        if ok and item["type"] == "text" and item.get("source") not in (None, *TEXT_SOURCES):
+            ok = False
+        if ok and item["type"] == "stop_number" and item.get("which") not in (None, "next", "prev"):
+            ok = False
+        if ok and not isinstance(item.get("settings", {}), dict):
+            ok = False
+        if ok:
+            kept.append(dict(item))
+        else:
+            logger.warning("%s: '%s' has a bad item %r; dropped.", FILE_NAME, name, item)
+    return tuple(kept)
 
 
 def _field(name: str, key: str, value):
@@ -67,6 +108,17 @@ def _field(name: str, key: str, value):
         return value
     if key == "style" and isinstance(value, str):
         return value
+    if key == "anim" and value in ANIMS:
+        return value
+    if key == "on" and value in BANNER_ON:
+        return value
+    if key == "items":
+        found = _items(name, value)
+        if found is not None:
+            return found
+    if key in ("w", "h") and isinstance(value, (int, float)) and not isinstance(value, bool) \
+            and math.isfinite(value) and value > 0:
+        return float(value)
     if key in ("x", "y", "scale") and isinstance(value, (int, float)) and not isinstance(value, bool) \
             and math.isfinite(value):
         return min(MAX_SCALE, max(MIN_SCALE, float(value))) if key == "scale" else float(value)
@@ -84,12 +136,22 @@ def merge(*layouts) -> Dict[str, Entry]:
             logger.warning("%s: \"layout\" must be an object; ignored.", FILE_NAME)
             continue
         for name, fields in layout.items():
+            if name.startswith(CUSTOM_PREFIX) and name not in out and isinstance(fields, dict):
+                out[name] = CUSTOM_BASE  # a user-made banner starts from the base and takes the fields below
             if name not in out or not isinstance(fields, dict):
                 logger.warning("%s: unknown card or bad value '%s'; ignored.", FILE_NAME, name)
                 continue
             checked = {key: _field(name, key, value) for key, value in fields.items()}
             out[name] = out[name]._replace(**{k: v for k, v in checked.items() if v is not None})
     return out
+
+
+def custom_for(entries: Dict[str, Entry], where: str) -> Tuple[str, ...]:
+    """The user-made banners shown on "legs", "stops", "overview" or "ending", in layout order. "both" is legs and
+    stops; "all" is every one."""
+    both = where in ("legs", "stops")
+    return tuple(n for n, e in entries.items() if n.startswith(CUSTOM_PREFIX)
+                 and (e.on in (where, "all") or e.on == "both" and both))
 
 
 def place(entry: Entry, size: Tuple[float, float], frame: Tuple[float, float], unit: float) -> Tuple[float, float]:
@@ -102,16 +164,31 @@ def place(entry: Entry, size: Tuple[float, float], frame: Tuple[float, float], u
     return max(0.0, min(x, width - w)), max(0.0, min(y, height - h))
 
 
-def read(project_dir) -> Optional[Dict]:
-    """The project's hud.json as {"theme", "layout"}, plus "scene" (a picture) and "names" (the strip's labels) when
-    set; None (the classic look) when it is absent, unreadable or names no theme."""
+def _stored(project_dir) -> Tuple[Optional[Dict], Optional[Path]]:
+    """The project's HUD data and the old hud.json it came from (None when it came from the project's settings).
+    job_config.json `settings.hud` wins; a project that has only a hud.json (made by an older version) still reads it."""
+    try:
+        settings = json.loads((Path(project_dir) / "job_config.json").read_text(encoding="utf-8-sig")).get("settings")
+    except (OSError, ValueError, AttributeError):
+        settings = None
+    if isinstance(settings, dict) and isinstance(settings.get("hud"), dict):
+        return settings["hud"], None
     path = Path(project_dir) / FILE_NAME
     if not path.is_file():
-        return None
+        return None, None
     try:
-        data = json.loads(path.read_text(encoding="utf-8-sig"))
+        return json.loads(path.read_text(encoding="utf-8-sig")), path
     except (OSError, ValueError) as error:
         logger.warning("%s cannot be read (%s); using the classic look.", path, error)
+        return None, None
+
+
+def read(project_dir) -> Optional[Dict]:
+    """The project's HUD data (settings.hud, else an old hud.json) as {"theme", "layout"}, plus "scene" (a picture) and
+    "names" (the strip's labels) when set; None (the classic look) when there is none, or it names no theme."""
+    data, path = _stored(project_dir)
+    path = path or "settings.hud"
+    if data is None:
         return None
     if not isinstance(data, dict) or not isinstance(data.get("theme"), str) or data["theme"] == "classic":
         if not isinstance(data, dict) or data.get("theme") != "classic":
@@ -138,10 +215,15 @@ def fingerprint(project_dir) -> Optional[str]:
     if found is None:
         return None
     digest = hashlib.sha256(str(RENDER_VERSION).encode())
-    files = [Path(project_dir) / FILE_NAME]
+    data, old_file = _stored(project_dir)
+    files = [old_file] if old_file else []  # an old hud.json hashes as it always did
+    if not old_file:
+        digest.update(json.dumps(data, sort_keys=True, ensure_ascii=False).encode("utf-8"))
     if str(found.get("scene", "")).lower().endswith(model.PHOTO_SUFFIXES):
         files.append(Path(found["scene"]))  # swapping the photo's contents changes the look too
-    for folder in (styles.BUILTIN_DIR, styles.user_dir(), model.THEMES_DIR):
+    add_ons = (*addons.data_folders("card-style").values(), *addons.data_folders("theme").values(),
+                *addons.data_folders("component").values())  # incl. addon.json
+    for folder in (styles.BUILTIN_DIR, styles.user_dir(), model.THEMES_DIR, *add_ons):
         files += sorted(p for p in folder.rglob("*") if p.suffix in (".html", ".svg", ".css", ".json")
                         and p.parent.name != "outro")  # the outro is remade every render; its look is not a leg's
     for path in files:

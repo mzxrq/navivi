@@ -21,7 +21,9 @@ from services.vdoprocessing.vdoexporter import VideoExporter
 
 from . import spotlight
 from .base import logger
+from services.hudtheme.layout import CUSTOM_PREFIX
 from .course_themed import themed_panels
+from services.vdoprocessing.overview_style import style_for
 from .card_spots import densify
 from .cluster_zoom import WalkCamera, cluster_views, pin_width
 from services.vdoprocessing.overview_model import (
@@ -182,7 +184,7 @@ class WalkOverview:
             return None
         modes = themed.cards.get("modes")  # the walk / ferry figures: the closing summary card
         self.renderer._walk_modes_art = None if modes is None else modes.picture
-        themed.cards = {name: card for name, card in themed.cards.items() if name in ("title", "totals")}
+        themed.cards = {name: card for name, card in themed.cards.items() if name in ("title", "totals") or name.startswith(CUSTOM_PREFIX)}
         # the notices stay at the foot, in the design's colors
         self.renderer.graphics.hud.equal_stopby_notices, self.renderer.graphics.hud.stopby_notice_colors = True, themed.notice_colors
         return themed
@@ -614,16 +616,9 @@ class WalkOverview:
             audio_cues, walk_start_frames, num_frames, mode_breakpoints, smooth_path, cum_smooth_dist,
             total_smooth_dist,
         )
-        if storyboard_for(self.renderer.config).traced_route:
-            result = self.renderer.course._render_course_overview(
-                current_bg, w, h, fps, points, smooth_path, mode_breakpoints, cum_smooth_dist,
-                total_smooth_dist, active_popups, route_obstacle_arr, summary, overview_path,
-                bounding_box=bounding_box, preview_only=preview_recap_only,
-            )
-        else:
-            result = self._ov_render_walk_video(
-                job, active_popups, route_avoid_points, route_obstacle_arr, recap_obstacle_arr
-            )
+        result = style_for(self.renderer.config).render(
+            self, job, active_popups, route_avoid_points, route_obstacle_arr, recap_obstacle_arr
+        )
         if not preview_recap_only:
             # Saved by the caller once the file is final (after its end hold).
             self.renderer.pending_overview_checkpoint = save_fingerprint

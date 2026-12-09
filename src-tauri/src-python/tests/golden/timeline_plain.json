@@ -1,0 +1,108 @@
+{
+ "burn_subtitles": true,
+ "subtitles": [
+  {
+   "end": 2.5,
+   "start": 1.0,
+   "text": "ようこそ。"
+  },
+  {
+   "end": 5.0,
+   "start": 3.5,
+   "text": "出発します。"
+  },
+  {
+   "end": 23.5,
+   "start": 22.0,
+   "text": "神社へ向かいます。"
+  },
+  {
+   "end": 26.0,
+   "start": 24.5,
+   "text": "もうすぐです。"
+  },
+  {
+   "end": 34.0,
+   "start": 32.5,
+   "text": "終点です。"
+  },
+  {
+   "end": 36.5,
+   "start": 35.0,
+   "text": "お疲れさまでした。"
+  }
+ ],
+ "texts": [],
+ "total_duration_seconds": 42.5,
+ "video_tracks": [
+  {
+   "audio_offset": 0.5,
+   "audio_path": "<project>/assets/audio/00_overview_narration.wav",
+   "clip_name": "01_overview",
+   "duration": 20.0,
+   "extra_audio_path": null,
+   "extra_audio_volume": null,
+   "file_path": "<project>/assets/video/route/01_overview.mp4",
+   "order": 0,
+   "subtitle_path": "<project>/assets/subtitles/00_overview_narration.srt",
+   "subtitles": [
+    {
+     "end": 2.5,
+     "start": 1.0,
+     "text": "ようこそ。"
+    },
+    {
+     "end": 5.0,
+     "start": 3.5,
+     "text": "出発します。"
+    }
+   ]
+  },
+  {
+   "audio_offset": 1.5,
+   "audio_path": "<project>/assets/audio/leg1.wav",
+   "clip_name": "02_waypoint_01_b",
+   "duration": 12.0,
+   "extra_audio_path": null,
+   "extra_audio_volume": null,
+   "file_path": "<project>/assets/video/route/02_waypoint_01_b.mp4",
+   "order": 1,
+   "subtitle_path": "<project>/assets/subtitles/leg1.srt",
+   "subtitles": [
+    {
+     "end": 3.5,
+     "start": 2.0,
+     "text": "神社へ向かいます。"
+    },
+    {
+     "end": 6.0,
+     "start": 4.5,
+     "text": "もうすぐです。"
+    }
+   ]
+  },
+  {
+   "audio_offset": 0.0,
+   "audio_path": "<project>/assets/audio/leg2.wav",
+   "clip_name": "02_waypoint_02_c",
+   "duration": 10.5,
+   "extra_audio_path": null,
+   "extra_audio_volume": null,
+   "file_path": "<project>/assets/video/route/02_waypoint_02_c.mp4",
+   "order": 2,
+   "subtitle_path": "<project>/assets/subtitles/leg2.srt",
+   "subtitles": [
+    {
+     "end": 2.0,
+     "start": 0.5,
+     "text": "終点です。"
+    },
+    {
+     "end": 4.5,
+     "start": 3.0,
+     "text": "お疲れさまでした。"
+    }
+   ]
+  }
+ ]
+}

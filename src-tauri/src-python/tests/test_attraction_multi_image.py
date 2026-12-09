@@ -139,6 +139,7 @@ def test_changed_preset_regenerates_only_that_photo(generator, tmp_path, calls):
     assert len(after) == 2 and len(set(before) & set(after)) == 1  # old photo-1 clip removed
 
 
+@pytest.mark.slow
 def test_removed_photo_regenerates_a_clip_made_for_a_shorter_share(generator, tmp_path, calls, monkeypatch):
     from services import tuning
 

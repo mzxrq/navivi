@@ -14,6 +14,9 @@ import time
 from typing import Callable, Optional
 
 
+STAGES_PREFIX = "NAVIVI_STAGES"
+
+
 class StepTracker:
     """Shows what the pipeline is doing right now as a single in-place
     terminal line — no persistent step log, just "what's happening at this
@@ -42,6 +45,17 @@ class StepTracker:
     def elapsed(self) -> str:
         secs = int(time.monotonic() - self._start)
         return f"{secs // 60:02d}:{secs % 60:02d}"
+
+    def announce(self, stages: list) -> None:
+        """Tells the app the whole stage list before the first stage: one line `NAVIVI_STAGES [{"id", "label"}, ...]`
+        on stderr (the app reads it in utils/pipelineLog.ts and names stage n after the n-th entry, so it never
+        matches titles). It also sets the "[n/N]" total. Every later stage() call is the next entry."""
+        import json
+
+        self._stage_total = len(stages)
+        self.clear()
+        sys.stderr.write(f"{STAGES_PREFIX} {json.dumps(stages, ensure_ascii=False)}\n")
+        sys.stderr.flush()
 
     def stage(self, name: str, total: Optional[int] = None) -> None:
         """Marks the start of a new top-level pipeline stage. `total` (the

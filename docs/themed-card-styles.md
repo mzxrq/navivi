@@ -3,7 +3,9 @@
 Themed cards are used by the "whole route first" (course) overview and the walking legs. A project without
 `hud.json` renders in the classic look.
 
-## Turn it on: `<project>/hud.json`
+## Turn it on: `settings.hud` (older projects: `<project>/hud.json`)
+
+The same keys now live in the project settings (job_config.json `settings.hud`); a project that still has only a `hud.json` is read from it, and the app moves it into the settings when the project is opened and saved.
 
 The app rewrites `job_config.json` on every save, so these settings live in their own file.
 

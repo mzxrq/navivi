@@ -8,12 +8,15 @@ only hidden, so the code that writes to it keeps working.
 from __future__ import annotations
 
 import base64
+import hashlib
 import io
 import re
+from pathlib import Path
 from typing import Dict, List, NamedTuple, Optional, Sequence, Set, Tuple
 
-from services import video_text
+from services import tuning, video_text
 from services.hudtheme import cards, layout, model, render
+from services.mapfetcher.graphicengine.summary_format import _fmt_distance
 
 CARDS = ("next", "leg_banner", "compass", "leg_rail", "remaining")
 _RAIL_LAYERS = ("walked", "walker")  # pictures of their own, moved over the bar every frame
@@ -34,7 +37,7 @@ _HIDE_CLASSIC = ("#hud-banner, #hud-chain, #hud-stopcount, #hud-card, #hud-card-
                  "{ display: none !important; }")
 
 _SHOW_JS = """async (items) => {
-    await Promise.all(items.map(async ([name, src, left, top, width, height, pad, cut]) => {
+    await Promise.all(items.map(async ([name, src, left, top, width, height, pad, cut, alpha]) => {
         const id = 'hud-t-' + name;  // "hud-": photo cards keep off it (stopby_pause.screen_props)
         let box = document.getElementById(id);
         if (!box) {
@@ -45,10 +48,11 @@ _SHOW_JS = """async (items) => {
         }
         // The traveller is moved by transform: left and top would land it on whole pixels, in visible steps.
         const moved = name === 'leg_rail_walker';
+        box.style.opacity = alpha == null ? '' : alpha;
         Object.assign(box.style, { position: 'fixed', zIndex: 1000, left: moved ? '0px' : left + 'px',
                                    top: moved ? '0px' : top + 'px', width: width + 'px', height: height + 'px' });
         if (moved) Object.assign(box.style, { willChange: 'transform', transform: `translate(${left}px, ${top}px)` });
-        if (cut !== undefined) box.style.clipPath = `inset(0px ${cut}px 0px 0px)`;
+        if (cut != null) box.style.clipPath = `inset(0px ${cut}px 0px 0px)`;
         const img = box.firstChild;
         Object.assign(img.style, { position: 'absolute', left: -pad + 'px', top: -pad + 'px',
                                    width: (width + 2 * pad) + 'px', height: (height + 2 * pad) + 'px' });
@@ -80,26 +84,49 @@ class _Picture(NamedTuple):
 class ThemedLegHud:
     def __init__(
         self, hud: Dict, theme_id: str, mode: str, leg: Tuple[float, float], after: Tuple[float, float],
-        stopby_glyphs: Sequence[str] = (), photo: Optional[str] = None,
+        stopby_glyphs: Sequence[str] = (), photo: Optional[str] = None, sidecar: Optional[Path] = None,
+        texts: Optional[Dict[str, str]] = None,
     ):
         """`leg` and `after`: (km, seconds) of this leg and of every later one. `stopby_glyphs`: what the map pin
-        of each of the banner's stop-bys shows ("+n"), in banner order. `photo`: the destination's picture file."""
+        of each of the banner's stop-bys shows ("+n"), in banner order. `photo`: the destination's picture file.
+        `texts`: the destination's name and scripts for text items (cards.waypoint_texts).
+        `sidecar`: with the page layout on (sections), where the user-made banners are written instead of drawn in the
+        leg's picture: a section would squeeze or crop them, and they may cross its edge (write_banners)."""
         self.theme = model.load_theme(theme_id, bool(hud.get("dark")), hud.get("scene"))
         self.entries = layout.merge(self.theme["layout"], hud.get("layout"))
+        if sidecar:  # the page layout is on: the leg video is the map and its route alone; the HUD is the banners, laid over the page
+            self.entries = {**self.entries, **{n: self.entries[n]._replace(show=False) for n in CARDS if n != "compass"}}
+        # User-made banners (hud.json keys "custom…"): drawn like the cards above, with the figures the leg starts at.
+        self.custom = layout.custom_for(self.entries, "legs")
+        self.sidecar = sidecar
+        self.trace: Dict[float, float] = {}  # seconds into the leg -> share walked, while the leg renders (sidecar only)
+        self.heading_trace: Dict[float, int] = {}  # ...and the compass step (degrees) it points to
+        self._heading_steps: List[int] = [0]
+        self._banners: List[Dict] = []
+        # With the page layout on the compass is its own picture beside the leg (write_banners), turning with the walker.
+        self.names = tuple(n for n in CARDS if n != "compass") if sidecar else CARDS + self.custom
         self.mode, self.leg, self.after, self.stopby_glyphs = mode, leg, after, list(stopby_glyphs)
+        self.texts = texts or {}
         figures = ",".join(f"{km:.2f}/{round(seconds / 60)}" for km, seconds in (leg, after))
-        self.fingerprint = f"{hud.get('fingerprint')}-{','.join(self.stopby_glyphs)}-{figures}"
+        self.fingerprint = f"{hud.get('fingerprint')}-{','.join(self.stopby_glyphs)}-{figures}{'-page' if sidecar else ''}{'-compass' if sidecar and self.entries['compass'].show else ''}{self._texts_print()}"
         self.photo = model.photo_scene(photo) if photo else None
+        self.heights: Optional[List[float]] = None
         self.labels: Dict = {}
         self.places: List[Place] = []
         self.vias: List[Tuple[float, str]] = []
         self.unit = 1.0
         self.frame = (1920, 1080)
         self.compass = True
+        self.start_heading = 0
         self._pictures: Dict[str, _Picture] = {}  # by card html
         self._shown: Dict[str, Tuple] = {}
         self._rail: Optional[Tuple[float, ...]] = None  # a layered rail's line; None: drawn step by step
         self._layers: Dict[str, cards.Card] = {}
+
+    def _texts_print(self) -> str:
+        """Part of the fingerprint when a banner shows the stop's words, so a changed script re-renders the leg."""
+        used = sorted({i["source"] for n in self.custom for i in self.entries[n].items if i.get("source") in layout.TEXT_SOURCES})
+        return "-" + hashlib.sha1(repr([self.texts.get(k) for k in used]).encode("utf-8")).hexdigest()[:8] if used else ""
 
     # --- what each card says -------------------------------------------------
 
@@ -131,6 +158,10 @@ class ThemedLegHud:
         style = self.entries[name].style
         if not self.entries[name].show or (name == "compass" and not self.compass):
             return None
+        if name.startswith(layout.CUSTOM_PREFIX):
+            return cards.custom_card(self.theme, self.entries[name], {
+                "glyph": self.places[-1].glyph if self.places else "", "prev_glyph": self._prev_glyph(window), "mode": self.mode, "photo": self.photo,
+                "counters": self._counters(_step(share, _REMAINING_STEPS), window), "texts": self.texts}, style=style)
         if name == "next":
             return self._next(window)
         if name == "leg_banner":
@@ -145,6 +176,44 @@ class ThemedLegHud:
                                  left * self.leg[1] + self.after[1], self.labels, remaining=True, style=style,
                                  most=(self.leg[0] + self.after[0], self.leg[1] + self.after[1]), photo=self.photo)
 
+    def _prev_glyph(self, window: Optional[Tuple[int, int]]) -> str:
+        """The pin glyph of the stop before the one coming, as the "next" card shows it ("" when it shows none)."""
+        if not self.places or not window:
+            return ""
+        first, last = (max(0, min(i, len(self.places) - 1)) for i in window)
+        return self.places[first].glyph if first != last else ""
+
+    def _counters(self, share: float, window: Optional[Tuple[int, int]] = None) -> Dict[str, str]:
+        """What each counter source reads with `share` of this leg walked (layout.COUNTER_SOURCES).
+        `window`: the banner's (before, coming) stop indexes, as the "next" card reads them."""
+        km, seconds = self.leg
+        found = {"distance_walked": _fmt_distance(share * km), "distance_left": _fmt_distance((1 - share) * km),
+                 "time_left": video_text.format_duration(self.labels, (1 - share) * seconds),
+                 "stop_count": str(sum(1 for at, _ in self.vias if at <= share)),
+                 "leg_distance": _fmt_distance(km), "leg_time": video_text.format_duration(self.labels, seconds),
+                 "time_elapsed": video_text.format_duration(self.labels, share * seconds), "progress": str(round(share * 100)),
+                 # shortcut: the heading the leg starts on; a banner that turned with the walker would need a picture per 5 degrees
+                 "heading_degrees": str(self.start_heading), "heading": self._compass_name(self.start_heading)}
+        if self.places:
+            first, last = (max(0, min(i, len(self.places) - 1)) for i in (window or (0, len(self.places) - 1)))
+            found["next_stop"] = self.places[last].name
+            if first != last:
+                found["prev_stop"] = self.places[first].name
+        if self.heights and len(self.heights) > 1:  # the whole profile as "x,y" pairs in 0..1 (y up), for a chart add-on
+            low, high = min(self.heights), max(self.heights)
+            pick = [self.heights[round(k * (len(self.heights) - 1) / 39)] for k in range(40)]
+            found["elevation_points"] = " ".join(f"{k / 39:.3f},{(v - low) / ((high - low) or 1):.3f}" for k, v in enumerate(pick))
+        if self.heights:  # shortcut: by point index, not distance; fine while the track is sampled evenly
+            at = share * (len(self.heights) - 1)
+            low = int(at)
+            high = min(low + 1, len(self.heights) - 1)
+            found["elevation"] = f"{self.heights[low] + (self.heights[high] - self.heights[low]) * (at - low):.0f} m"
+        return found
+
+    def _compass_name(self, degrees: float) -> str:
+        points = self.labels.get("compass_points") or cards._COMPASS_POINTS
+        return points[int((round(degrees) % 360 + 22.5) // 45) % 8]
+
     def _rail_card(self, layer: str, share: float = 0.0) -> cards.Card:
         first = self.places[0].glyph if len(self.places) > 1 else ""
         return cards.leg_rail_card(self.theme, first or "S", self.places[-1].glyph or "E", share, self.vias,
@@ -157,7 +226,7 @@ class ThemedLegHud:
         from under the wide cards. The compass, narrow and at the side, does not count, nor does a card hud.json puts
         in the middle; one put far from its edge takes at most _MAX_BAND of the frame."""
         most = frame[1] * _MAX_BAND
-        for name in CARDS:
+        for name in self.names:
             edge = self.entries[name].anchor.split("-")[0]
             for _, y0, _, y1 in self.room(frame, [name]) if name != "compass" else []:
                 if edge == "top":
@@ -166,14 +235,15 @@ class ThemedLegHud:
                     bottom = max(bottom, min(frame[1] - y0 + _NAME_BELOW_PX, most))
         return top, bottom
 
-    def room(self, frame: Tuple[int, int], names: Sequence[str] = CARDS) -> List[Tuple[float, float, float, float]]:
+    def room(self, frame: Tuple[int, int], names: Optional[Sequence[str]] = None) -> List[Tuple[float, float, float, float]]:
         """The boxes (video px) the map's name pills keep clear of."""
         unit = frame[1] / layout.LEG_HEIGHT
         out = []
-        for name in names:
+        for name in names or self.names:
             entry = self.entries[name]
             if entry.show:
-                wide, high = (372, 76) if name == "remaining" and self.photo else _ROOM[name]
+                custom = name.startswith(layout.CUSTOM_PREFIX)
+                wide, high = (entry.w or 276, entry.h or 80) if custom else (372, 76) if name == "remaining" and self.photo else _ROOM[name]
                 size = (wide * unit * entry.scale, high * unit * entry.scale)
                 x, y = layout.place(entry, size, frame, unit)
                 out.append((x, y, x + size[0], y + size[1]))
@@ -182,13 +252,16 @@ class ThemedLegHud:
     def prepare(
         self, frame: Tuple[int, int], places: List[Place], vias: Sequence[Tuple[float, str]],
         shares: Sequence[float], headings: Sequence[float], windows: Sequence[Tuple[int, int]],
-        compass: bool = True,
+        compass: bool = True, heights: Optional[Sequence[float]] = None,
     ) -> None:
         """Draws every picture the walk can show, in one browser pass per size. Blocking: call it off the
         event loop."""
         self.labels = video_text.current_labels()
         self.frame, self.unit = frame, frame[1] / layout.LEG_HEIGHT
         self.places, self.vias, self.compass = places, list(vias), compass
+        self.start_heading = round((headings[0] if headings else 0.0) / _COMPASS_STEP_DEG) * _COMPASS_STEP_DEG % 360
+        self._heading_steps = sorted({round(h / _COMPASS_STEP_DEG) * _COMPASS_STEP_DEG % 360 for h in headings} or {0})
+        self.heights = list(heights) if heights else None  # per point of the leg's path, for the elevation counter
         self._shown = {}
         self._rail, self._layers = None, {}
         if self.entries["leg_rail"].show:
@@ -196,9 +269,11 @@ class ThemedLegHud:
             if line:
                 self._rail = tuple(float(v) for v in line.groups())
                 self._layers = {layer: self._rail_card(layer) for layer in _RAIL_LAYERS}
-        wanted: Dict[str, Dict[str, cards.Card]] = {name: {} for name in CARDS}
+        wanted: Dict[str, Dict[str, cards.Card]] = {name: {} for name in self.names}
 
         def add(name, *state) -> None:
+            if name not in wanted:
+                return
             card = self._card(name, *state)
             if card is not None:
                 wanted[name][card.html] = card
@@ -210,6 +285,10 @@ class ThemedLegHud:
         for heading in headings or [0.0]:
             add("compass", 0.0, heading, usual)
         add("leg_banner", 0.0, 0.0, usual)
+        for name in self.names[len(CARDS):]:
+            moving = any(i["type"] == "counter" or str(i["type"]).startswith("component:") for i in self.entries[name].items)  # one picture per step it counts
+            for share in (list(shares) + [0.0, 1.0]) if moving else [0.0]:
+                add(name, share, 0.0, usual)
         for window in windows:
             add("next", 0.0, 0.0, window)
         for card in self._layers.values():
@@ -224,12 +303,76 @@ class ThemedLegHud:
                 self._pictures[card.html] = _Picture(
                     "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode("ascii"),
                     picture.width - pad, picture.height - pad)
+        if self.sidecar:
+            self.write_banners(shares)
 
-    def items(self, share: float, heading: float, window: Tuple[int, int]) -> List[List]:
+    def write_banners(self, shares: Sequence[float] = ()) -> None:
+        """Draws each user-made banner as pictures beside the leg (one per figure it shows, as `prepare` does for the
+        cards) and lists them in the sidecar with where they go; `page_compose` lays them over the composed frame, the
+        picture changing with `trace` (the walked share at each moment, written by write_trace)."""
+        unit, found = 1080 / layout.LEG_HEIGHT, []
+        frame = (1080 * 16 / 9, 1080)  # the banners go over the whole page, not over the leg's own (maybe narrower) frame
+        for name in self.custom:
+            entry = self.entries[name]
+            if not entry.show:
+                continue
+            scale = unit * entry.scale
+            moving = any(i["type"] == "counter" or str(i["type"]).startswith("component:") for i in entry.items)
+            steps = sorted({round(_step(v, _REMAINING_STEPS) * _REMAINING_STEPS) for v in [*shares, 0.0, 1.0]}) if moving else [0]
+            drawn = {}  # card html -> its (step, card): equal cards share a picture
+            for k in steps:
+                card = self._card(name, k / _REMAINING_STEPS, 0.0, (0, 1))
+                drawn.setdefault(card.html, (k, card))
+            files = {}
+            pictures = render.render_cards([card for _, card in drawn.values()], scale)
+            for (html, (k, _)), picture in zip(drawn.items(), pictures):
+                file = self.sidecar.with_name(f"{self.sidecar.stem}_{name}_{k}.png")
+                picture.save(file)
+                files[html] = (file.name, picture.size)
+            states = {str(k): files[self._card(name, k / _REMAINING_STEPS, 0.0, (0, 1)).html][0] for k in steps}
+            width, height = next(iter(files.values()))[1]
+            pad = render.PAD * scale
+            x, y = layout.place(entry, (width - 2 * pad, height - 2 * pad), frame, unit)
+            found.append({"name": name, "states": states, "x": round(x - pad), "y": round(y - pad),
+                          "width": width, "height": height, "anim": entry.anim})
+        compass = self.entries["compass"]
+        if compass.show and self.compass:  # the compass: one picture per direction, picked by the heading at each moment
+            scale, drawn, files = unit * compass.scale, {}, {}
+            for degrees in self._heading_steps:
+                card = self._card("compass", 0.0, degrees, (0, 1))
+                drawn.setdefault(card.html, (degrees, card))
+            for (html, (degrees, _)), picture in zip(drawn.items(), render.render_cards([c for _, c in drawn.values()], scale)):
+                file = self.sidecar.with_name(f"{self.sidecar.stem}_compass_{degrees}.png")
+                picture.save(file)
+                files[html] = (file.name, picture.size)
+            states = {str(d): files[self._card("compass", 0.0, d, (0, 1)).html][0] for d in self._heading_steps}
+            width, height = next(iter(files.values()))[1]
+            pad = render.PAD * scale
+            x, y = layout.place(compass, (width - 2 * pad, height - 2 * pad), frame, unit)
+            found.append({"name": "compass", "by": "heading", "states": states, "x": round(x - pad), "y": round(y - pad),
+                          "width": width, "height": height, "anim": "none"})
+        self._banners = found
+        self._write_sidecar()
+
+    def _write_sidecar(self) -> None:
+        from services.projectfiles import write_json_atomic
+
+        times = sorted(self.trace)
+        write_json_atomic(self.sidecar, {"banners": self._banners, "trace": {
+            "seconds": times, "share": [self.trace[t] for t in times],
+            "heading": [self.heading_trace.get(t, 0) for t in times]}}, indent=None)
+
+    def write_trace(self) -> None:
+        """Adds the walked share at each moment of the leg (seconds from its first frame) to the sidecar."""
+        if self.sidecar and self._banners:
+            self._write_sidecar()
+
+    def items(self, share: float, heading: float, window: Tuple[int, int], seconds: float = 1e9) -> List[List]:
         """[name, src, left, top, width, height, pad] of every card whose picture or place changed; the rail's
-        walked layer adds how much of its right side is cut off."""
+        walked layer adds how much of its right side is cut off. `seconds`: how far into the clip, for a user-made
+        banner that comes in (hud.json "anim"): it adds the cut (None) and the opacity."""
         placed = {}
-        for name in CARDS:
+        for name in self.names:
             card = self._card(name, share, heading, window)
             if card is None:
                 continue
@@ -252,6 +395,11 @@ class ThemedLegHud:
             x, y = layout.place(entry, (width, height), self.frame, self.unit)
             placed[name] = [name, picture.src, round(x, 1), round(y, 1), round(width, 1), round(height, 1),
                             round(render.PAD * scale, 1)]
+            if entry.anim != "none" and name.startswith(layout.CUSTOM_PREFIX):
+                came = min(1.0, max(0.0, seconds / tuning.CARD_ANIM_SECONDS))
+                if entry.anim == "slide":  # from beyond its own edge of the frame
+                    placed[name][3] = round(y + (came - 1.0) * (height + y if entry.anchor.startswith("top") else -(height + self.frame[1] - y - height)), 1)
+                placed[name] += [None, round(came, 2)]
             if name == "leg_rail" and self._rail:
                 x0, x1, line_y = self._rail
                 at = (x0 + (x1 - x0) * min(1.0, max(0.0, share))) * scale
@@ -276,7 +424,10 @@ class ThemedLegHud:
         """Hides the classic HUD."""
         await page.add_style_tag(content=_HIDE_CLASSIC)
 
-    async def show(self, page, share: float, heading: float, window) -> None:
-        items = self.items(share, heading, window)
+    async def show(self, page, share: float, heading: float, window, seconds: float = 1e9) -> None:
+        if self.sidecar and seconds < 1e8:
+            self.trace[round(seconds, 4)] = share
+            self.heading_trace[round(seconds, 4)] = round(heading / _COMPASS_STEP_DEG) * _COMPASS_STEP_DEG % 360
+        items = self.items(share, heading, window, seconds)
         if items:
             await page.evaluate(_SHOW_JS, items)

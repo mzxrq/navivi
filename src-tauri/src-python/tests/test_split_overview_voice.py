@@ -9,7 +9,7 @@ from services import tuning
 from services.vdoprocessing.videopipeline import timeline_step
 from services.vdoprocessing.videopipeline.audio_step import overview_pieces
 from services.vdoprocessing.videopipeline.intro_step import intro_voice_seconds
-from services.vdoprocessing.videopipeline.timeline_step import build_timeline
+from tests.timeline_helpers import timeline_of
 
 SCRIPT = "神話の道へ。{scene}古い社を巡る。{start}これが全体のルートです。{1}最初の場所。"
 
@@ -51,7 +51,7 @@ def test_each_voice_plays_on_its_own_clip(tmp_path, monkeypatch):
     audio = tmp_path / "assets/audio"
     intro_wav, overview_wav = _touch(audio / "00_intro_narration.wav"), _touch(audio / "00_overview_narration.wav")
 
-    path = build_timeline(
+    path = timeline_of(
         video_paths=[intro, overview], attraction_videos=[], final_videos=[intro, overview],
         project_dir=str(tmp_path), overview_audio_path=overview_wav,
         intro_audio_path=intro_wav, overview_audio_offset=tuning.INTRO_MAP_LEAD_SECONDS,

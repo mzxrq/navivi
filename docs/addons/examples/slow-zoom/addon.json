@@ -1,0 +1,10 @@
+{
+  "id": "slow-zoom",
+  "name": "Slow zoom",
+  "version": "1.0.0",
+  "api": 1,
+  "kind": "clip-effect",
+  "entry": "main:SlowZoom",
+  "renderVersion": 1,
+  "settings": {}
+}

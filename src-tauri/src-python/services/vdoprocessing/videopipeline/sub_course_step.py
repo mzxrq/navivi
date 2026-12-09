@@ -19,9 +19,10 @@ from .gps_step import process_gps
 from .helpers import logger, project_subtitle_dir
 from .leg_pieces import compute_leg_narration_splits
 from .narration_step import add_default_cues, record_cue_times
+from . import scene_list
 from .render_step import render_route_video
 from .subtitle_step import build_attraction_subtitles, build_subtitles
-from .timeline_step import build_timeline
+from .timeline_step import build_timeline_from_clips, legs_clips
 from .upscale_step import upscale_waypoint_images
 
 
@@ -94,20 +95,15 @@ def render_sub_course(main_config_path: str, force: bool, attractions_on: bool, 
         video_paths, splits = compute_leg_narration_splits(
             video_paths, audio.get("audio_paths"), subtitles, waypoints, str(sub_dir)
         )
-        return build_timeline(
-            video_paths=video_paths,
-            attraction_videos=attraction_videos,
-            final_videos=video_paths + attraction_videos,
-            audio_paths=audio.get("audio_paths"),
-            subtitle_paths=subtitles,
-            project_dir=str(sub_dir),
-            attraction_audio_paths=audio.get("attraction_audio_paths"),
-            attraction_subtitle_paths=attraction_subtitles,
-            leg_narration_splits=splits,
-            attraction_fade_seconds=float(settings.get("attraction_fade_seconds", 0.8)),
-            place_label_look=settings.get("place_label_look"),
-            waypoints=waypoints,
-        )
+        # The sub course has legs and their attraction clips only (residential renders no overview): the legs scene's clips.
+        narration = {
+            "audio_paths": audio.get("audio_paths"), "subtitle_paths": subtitles,
+            "attraction_audio_paths": audio.get("attraction_audio_paths"), "attraction_subtitle_paths": attraction_subtitles,
+            "attraction_videos": attraction_videos, "leg_narration_splits": splits, "waypoints": waypoints,
+            "dissolve_seconds": float(settings.get("attraction_fade_seconds", 0.8)),
+            "place_label_look": settings.get("place_label_look"),
+        }
+        return build_timeline_from_clips(legs_clips(str(sub_dir), video_paths, narration), str(sub_dir))
     finally:
         JobConfigManager(main_config_path)
 
@@ -155,6 +151,9 @@ def merge_tracks(main: dict, sub: dict, name: str) -> tuple[dict, float]:
             "animation": "none", "position": "middle", "title": {"text": name},
         }]
         sub["video_tracks"][0] = {**sub["video_tracks"][0], "texts": title + (sub["video_tracks"][0].get("texts") or [])}
+    for t in sub["video_tracks"]:
+        if "scene" in t:  # the sub course is one scene, whatever its own clips were
+            t["scene"] = scene_list.SUB_COURSE
     out = dict(main)
     out["video_tracks"] = [
         {**t, "order": i} for i, t in enumerate(tracks[:outro] + sub["video_tracks"] + tracks[outro:])

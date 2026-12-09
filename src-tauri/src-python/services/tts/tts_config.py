@@ -59,6 +59,21 @@ class TTSConfig:
         return payload
 
 
+def addon_voice_ids() -> list:
+    """Ids of the voice add-ons found beside the built-in engines (tuning.TTS_ENGINES), found or not enabled."""
+    from services import addons
+
+    return sorted(m.id for m in addons.found().addons.values() if m.kind == "voice" and m.id not in tuning.TTS_ENGINES)
+
+
+def addon_voice(engine: str):
+    """The manifest of a voice add-on that `engine` names, else None. Built-in engines are never add-ons here."""
+    from services import addons
+
+    found = addons.found().addons.get(engine)
+    return found if found and found.kind == "voice" and engine not in tuning.TTS_ENGINES else None
+
+
 def _kokoro_config(tts: Dict[str, Any], speed: float) -> TTSConfig:
     """Kokoro's config: a fixed voice from its own list, no caption, no cloning."""
     voice = str(tts.get("kokoro_voice") or tuning.KOKORO_VOICE)
@@ -79,8 +94,9 @@ def tts_config_from_settings(settings: Optional[Dict[str, Any]]) -> TTSConfig:
     settings = settings or {}
     tts = settings.get("tts") or {}
     engine = str(tts.get("engine") or tuning.TTS_ENGINE_DEFAULT)
-    if engine not in tuning.TTS_ENGINES:
-        logger.warning("TTS engine '%s' is not one of %s; using '%s'.", engine, list(tuning.TTS_ENGINES), tuning.TTS_ENGINE_DEFAULT)
+    if engine not in tuning.TTS_ENGINES and not addon_voice(engine):
+        known = [*tuning.TTS_ENGINES, *addon_voice_ids()]
+        logger.warning("TTS engine '%s' is not one of %s; using '%s'.", engine, known, tuning.TTS_ENGINE_DEFAULT)
         engine = tuning.TTS_ENGINE_DEFAULT
     try:
         speed = float(tts.get("speed", tuning.TTS_SPEED))

@@ -18,6 +18,8 @@ import { Switch } from "../ui/Switch";
 import { editorStyleForVideo, editorStyleLabel, resolveVideoStyle, videoMapStyles } from "../../config/constants";
 import { db } from "../../services/db";
 import { writeFileSafely } from "../../services/fileSystem";
+import { SceneListEditor } from "./SceneListEditor";
+import { PageLayoutButton } from "../../features/page/PageLayoutButton";
 import { VideoLookSettings } from "../ui/VideoLookSettings";
 import { applyOption, lookPatch } from "../../utils/videoLook";
 import { emitAppEvent } from "../../utils/appEvents";
@@ -359,6 +361,10 @@ function ProjectSettingsForm({
           />
         </OptionRow>
       </div>
+
+      {inProject && <SceneListEditor />}
+
+      {inProject && <PageLayoutButton />}
 
       {!inProject && (
         <div className="pt-4 border-t border-zinc-100 dark:border-white/5">

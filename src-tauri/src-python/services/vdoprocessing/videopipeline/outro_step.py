@@ -139,7 +139,7 @@ def _themed_outro(config_path: Path, settings: dict, waypoints: list, style: str
 
 def outro_text_item(project_config_path: str) -> Optional[dict]:
     """The scroll outro's kicker + title + subtitle as a text-track item over its pinned box, ending where
-    the logo end card starts (`trim_end` seconds before the clip's end; build_timeline uses it). None when
+    the logo end card starts (`trim_end` seconds before the clip's end; the timeline uses it). None when
     the outro is off or not a scroll (the grid burns its text)."""
     from services.vdoprocessing.introclip import DEFAULT_KICKER_STYLE, DEFAULT_SUBTITLE_STYLE, DEFAULT_TITLE_STYLE
     from services.vdoprocessing.outrocard import end_card_seconds, header_height_1080

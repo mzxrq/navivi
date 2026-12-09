@@ -7,7 +7,7 @@ from services import tuning
 from services.vdoprocessing.introclip import fitted_layout
 from services.vdoprocessing.videopipeline.intro_step import plan_intro_seconds
 from services.vdoprocessing.videopipeline.pipeline import move_timed_narration
-from services.vdoprocessing.videopipeline.timeline_step import build_timeline
+from tests.timeline_helpers import timeline_of
 
 
 class TestPlanIntroSeconds:
@@ -62,7 +62,7 @@ def test_the_overview_voice_is_placed_on_the_timeline_from_the_intro(tmp_path, m
         "3\n00:00:20,000 --> 00:00:22,000\nroute\n",
         encoding="utf-8",
     )
-    path = build_timeline(
+    path = timeline_of(
         video_paths=[intro, overview], attraction_videos=[], final_videos=[intro, overview],
         project_dir=str(tmp_path), overview_audio_path=_touch(tmp_path / "overview.wav"),
         overview_subtitle_path=str(srt), overview_voice_start=0.5,
@@ -88,7 +88,7 @@ def test_without_a_voice_start_the_overview_is_unchanged(tmp_path, monkeypatch):
     (tmp_path / "job_config.json").write_text(json.dumps({"waypoints": []}), encoding="utf-8")
     route = tmp_path / "assets/video/route"
     intro, overview = _touch(route / "00_intro.mp4"), _touch(route / "01_overview.mp4")
-    path = build_timeline(
+    path = timeline_of(
         video_paths=[intro, overview], attraction_videos=[], final_videos=[intro, overview],
         project_dir=str(tmp_path), overview_audio_path=_touch(tmp_path / "overview.wav"),
     )

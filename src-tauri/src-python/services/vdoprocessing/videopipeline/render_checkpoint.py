@@ -144,6 +144,11 @@ def _checkpoint_parts(
     from services.vdoprocessing.route2vdo import LEG_RENDER_VERSION
 
     parts["route.leg_version"] = str(LEG_RENDER_VERSION)
+    # The page layout's leg section decides the leg's shape and whether its HUD is drawn in it or laid over the page.
+    from services.page_layout import leg_frame, sections_for
+
+    if sections_for(config_data, "leg"):
+        parts["route.leg_page"] = _short_hash(repr(leg_frame(config_data)))
     # An edited storyboard file (storyboards/*.json) changes the picture too.
     parts["route.storyboard"] = _short_hash(repr(storyboard_of((config_data.get("settings") or {}).get("overview_style"))))
     legs = leg_board()
@@ -205,7 +210,7 @@ def _checkpoint_parts(
 ROUTE_CHECKPOINT_PARTS = (
     "route.waypoints", "route.overview_flags", "route.photos", "route.markers", "route.map_style",
     "route.overview_voice", "route.map_language", "route.labels", "route.overview_version", "route.leg_version",
-    "route.leg_voice", "route.storyboard", "route.leg_storyboard", "route.hud", "route.speeds",
+    "route.leg_voice", "route.storyboard", "route.leg_storyboard", "route.hud", "route.speeds", "route.leg_page",
 )
 
 
@@ -292,7 +297,7 @@ def reuse_render_manifest(manifest_path, checkpoint_key, checkpoint_parts, proje
         # only replaces it once it is complete, so an interrupted run
         # never leaves the project without an overview.
         # Only the legs' version or voices: the overview is still what it was.
-        overview_stale = any(k not in ("route.leg_voice", "route.leg_version") for k in route_changed)
+        overview_stale = any(k not in ("route.leg_voice", "route.leg_version", "route.leg_page") for k in route_changed)
     elif cached_paths:
         missing = [p for p in cached_paths if not output_is_valid(p)]
         logger.info(

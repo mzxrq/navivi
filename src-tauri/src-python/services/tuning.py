@@ -169,6 +169,7 @@ COURSE_PERMIT_RIPPLE_STEP_SECONDS = 2.0  # from the permit warning on, a ring fr
 COURSE_GOAL_LEG_SECONDS = 2.5
 # Walking legs: rings from a place with no attraction narration as the walker reaches it (pydeckrecorder/ripple.py).
 LEG_RIPPLE_COUNT = 1
+CARD_ANIM_SECONDS = 0.5  # how long a user-made banner (hud.json "anim": fade / slide) takes to come in
 LEG_RIPPLE_GAP_SECONDS = 0.6
 LEG_RIPPLE_SECONDS = 0.9
 LEG_RIPPLE_RADIUS_PX = 64  # how far a ring gets, on a 1080p frame

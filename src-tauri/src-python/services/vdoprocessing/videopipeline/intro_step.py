@@ -229,7 +229,7 @@ def intro_heading(job_config: JobConfigManager) -> dict:
 def intro_text_item(project_config_path: str) -> Optional[dict]:
     """The intro's kicker + title + subtitle as a text-track item: each line's
     text and its style (settings.intro_*_style). Times are filled in by
-    build_timeline, which spans it over the intro clip."""
+    the timeline, which spans it over the intro clip."""
     config_path = Path(project_config_path)
     if not config_path.exists():
         return None

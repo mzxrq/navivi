@@ -1,0 +1,177 @@
+{
+ "burn_subtitles": true,
+ "subtitles": [
+  {
+   "end": 12.0,
+   "start": 10.5,
+   "text": "Bへ。"
+  },
+  {
+   "end": 14.5,
+   "start": 13.0,
+   "text": "着きました。"
+  },
+  {
+   "end": 22.5,
+   "start": 21.0,
+   "text": "ここは神社。"
+  },
+  {
+   "end": 25.0,
+   "start": 23.5,
+   "text": "見てください。"
+  },
+  {
+   "end": 33.75,
+   "start": 32.25,
+   "text": "Dへ。"
+  },
+  {
+   "end": 36.25,
+   "start": 34.75,
+   "text": "もう少し。"
+  },
+  {
+   "end": 47.0,
+   "start": 45.5,
+   "text": "Dへ。"
+  },
+  {
+   "end": 49.5,
+   "start": 48.0,
+   "text": "もう少し。"
+  }
+ ],
+ "texts": [],
+ "total_duration_seconds": 76.0,
+ "video_tracks": [
+  {
+   "audio_offset": 0.0,
+   "audio_path": null,
+   "clip_name": "04_attraction_02_x",
+   "duration": 10.0,
+   "extra_audio_path": null,
+   "extra_audio_volume": null,
+   "file_path": "<project>/assets/video/attraction/04_attraction_02_x.mp4",
+   "order": 0,
+   "subtitle_path": null,
+   "subtitles": []
+  },
+  {
+   "audio_offset": 0.0,
+   "audio_path": "<project>/assets/audio/piece_b.wav",
+   "clip_name": "02_waypoint_01_e",
+   "duration": 10.5,
+   "extra_audio_path": null,
+   "extra_audio_volume": null,
+   "file_path": "<project>/assets/video/route/02_waypoint_01_e.mp4",
+   "order": 1,
+   "subtitle_path": "<project>/assets/subtitles/piece_b.srt",
+   "subtitles": [
+    {
+     "end": 2.0,
+     "start": 0.5,
+     "text": "Bへ。"
+    },
+    {
+     "end": 4.5,
+     "start": 3.0,
+     "text": "着きました。"
+    }
+   ]
+  },
+  {
+   "audio_offset": 0.0,
+   "audio_path": "<project>/assets/audio/piece_b.wav",
+   "clip_name": "04_attraction_01_x",
+   "duration": 10.5,
+   "extra_audio_path": null,
+   "extra_audio_volume": null,
+   "file_path": "<project>/assets/video/attraction/04_attraction_01_x.mp4",
+   "order": 2,
+   "subtitle_path": "<project>/assets/subtitles/attr_b.srt",
+   "subtitles": [
+    {
+     "end": 2.0,
+     "start": 0.5,
+     "text": "ここは神社。"
+    },
+    {
+     "end": 4.5,
+     "start": 3.0,
+     "text": "見てください。"
+    }
+   ]
+  },
+  {
+   "audio_offset": 0.75,
+   "audio_path": "<project>/assets/audio/piece_d.wav",
+   "clip_name": "02_waypoint_01_e_cont2_padded",
+   "duration": 14.0,
+   "extra_audio_path": null,
+   "extra_audio_volume": null,
+   "file_path": "<project>/assets/video/route/02_waypoint_01_e_cont2_padded.mp4",
+   "order": 3,
+   "subtitle_path": "<project>/assets/subtitles/piece_d.srt",
+   "subtitles": [
+    {
+     "end": 2.75,
+     "start": 1.25,
+     "text": "Dへ。"
+    },
+    {
+     "end": 5.25,
+     "start": 3.75,
+     "text": "もう少し。"
+    }
+   ]
+  },
+  {
+   "audio_offset": 0.0,
+   "audio_path": "<project>/assets/audio/piece_d.wav",
+   "clip_name": "04_attraction_03_x",
+   "duration": 10.5,
+   "extra_audio_path": null,
+   "extra_audio_volume": null,
+   "file_path": "<project>/assets/video/attraction/04_attraction_03_x.mp4",
+   "order": 4,
+   "subtitle_path": "<project>/assets/subtitles/piece_d.srt",
+   "subtitles": [
+    {
+     "end": 2.0,
+     "start": 0.5,
+     "text": "Dへ。"
+    },
+    {
+     "end": 4.5,
+     "start": 3.0,
+     "text": "もう少し。"
+    }
+   ]
+  },
+  {
+   "audio_offset": 0.0,
+   "audio_path": "<project>/assets/audio/piece_e.wav",
+   "clip_name": "02_waypoint_01_e_cont3",
+   "duration": 10.5,
+   "extra_audio_path": null,
+   "extra_audio_volume": null,
+   "file_path": "<project>/assets/video/route/02_waypoint_01_e_cont3.mp4",
+   "order": 5,
+   "subtitle_path": null,
+   "subtitles": []
+  },
+  {
+   "audio_offset": 0.0,
+   "audio_path": null,
+   "clip_name": "04_attraction_04_x",
+   "duration": 10.0,
+   "extra_audio_path": null,
+   "extra_audio_volume": null,
+   "file_path": "<project>/assets/video/attraction/04_attraction_04_x.mp4",
+   "order": 6,
+   "subtitle_path": null,
+   "subtitles": []
+  }
+ ]
+}

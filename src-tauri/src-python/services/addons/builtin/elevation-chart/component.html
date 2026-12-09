@@ -1,0 +1,12 @@
+{# the leg's height profile (values.elevation_points, "x,y" pairs in 0..1, y up) and a dot at values.progress; nothing when the leg has no heights #}
+{% if values.elevation_points %}
+{% set pts = values.elevation_points.split(" ") %}
+{% set line = [] %}{% for q in pts %}{% set xy = q.split(",") %}{% set _ = line.append((xy[0]|float * 96 + 2)|g ~ "," ~ (96 - xy[1]|float * 90)|g) %}{% endfor %}
+<svg width="{{ width|g }}" height="{{ height|g }}" viewBox="0 0 100 100" preserveAspectRatio="none">
+<polygon points="2,98 {{ line|join(' ') }} 98,98" fill="{{ settings.color }}" fill-opacity="0.25"/>
+<polyline points="{{ line|join(' ') }}" fill="none" stroke="{{ settings.color }}" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+{% if settings.marker %}{% set k = ([[(values.progress|float / 100 * (pts|length - 1))|round|int, 0]|max, pts|length - 1]|min) %}{% set xy = line[k].split(",") %}
+<line x1="{{ xy[0] }}" y1="{{ xy[1] }}" x2="{{ xy[0] }}" y2="98" stroke="{{ settings.color }}" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+{% endif %}
+</svg>
+{% endif %}

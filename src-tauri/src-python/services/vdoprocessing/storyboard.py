@@ -21,10 +21,15 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 from types import MappingProxyType
-from typing import Any, Dict, Mapping, Optional
+from typing import Any, Dict, Mapping, Optional, Tuple
+
+from services import addons
+from services.logger.logger import setup_logger
+
+logger = setup_logger(__name__)
 
 _DIR = Path(__file__).parent / "storyboards"
-STYLE_NAMES = ("walk", "map", "course")
+STYLE_NAMES = ("walk", "map", "course")  # the built-in ones; a "storyboard" add-on adds or replaces by its id
 
 
 @dataclass(frozen=True)
@@ -52,15 +57,52 @@ class Storyboard:
     stop_card_spotlight: bool = True
 
 
-def _load(style: str) -> Storyboard:
-    data: Dict[str, Any] = json.loads((_DIR / f"{style}.json").read_text(encoding="utf-8"))
+def _read(path: Path) -> Storyboard:
+    data: Dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
     # Read-only: the loaded storyboard is cached and shared.
     return Storyboard(**{**data, "timings": MappingProxyType(data["timings"])})
 
 
 @lru_cache(maxsize=None)
+def _builtin(style: str) -> Storyboard:
+    return _read(_DIR / f"{style}.json")
+
+
+@lru_cache(maxsize=None)
+def _from_addon(path: Path, mtime_ns: int, size: int) -> Optional[Storyboard]:
+    """An add-on's storyboard.json, or None (with a warning) when it cannot be used: a missing or unknown key, or a
+    bad value, is a TypeError / KeyError / ValueError here. The stamp is in the key so an edit is read again.
+    shortcut: only the keys are checked, not their types; check them if add-on authors trip over it."""
+    try:
+        return _read(path)
+    except (OSError, ValueError, TypeError, KeyError, AttributeError) as error:
+        logger.warning("Storyboard %s cannot be used (%s); using the built-in one.", path, error)
+        return None
+
+
+def _addon_file(style: str) -> Optional[Path]:
+    folder = addons.data_folders("storyboard").get(style)
+    path = folder / "storyboard.json" if folder else None
+    return path if path and path.is_file() else None
+
+
+def names() -> Tuple[str, ...]:
+    """Every storyboard there is: the built-in styles, then the ids of "storyboard" add-ons."""
+    return (*STYLE_NAMES, *(i for i in addons.data_folders("storyboard") if i not in STYLE_NAMES))
+
+
 def of(style: Optional[str]) -> Storyboard:
-    return _load(style if style in STYLE_NAMES else "walk")
+    """A style's storyboard: its add-on's file if there is one that works, else the built-in; unknown is walk."""
+    if style in names():
+        path = _addon_file(style)
+        if path is not None:
+            stat = path.stat()
+            found = _from_addon(path, stat.st_mtime_ns, stat.st_size)
+            if found is not None:
+                return found
+        if style in STYLE_NAMES:
+            return _builtin(style)
+    return _builtin("walk")
 
 
 def for_config(config: Dict[str, Any]) -> Storyboard:

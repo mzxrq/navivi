@@ -338,6 +338,7 @@ def _overview_hud(settings: dict, config_path: Path, project_dir: Path, engine, 
         hud = _hud_config(JobConfigManager(config_path), project_dir, settings).get("hud")
         if not hud:
             return None
+        hud = {**hud, "banners_on": "ending"}
         if _walk_look(settings):  # as the walk overview's recap (WalkOverview._ov_walk_theme)
             hud = {**hud, "title_as_totals": True, "layout": {
                 "title": {"scale": 1.21}, "totals": {"anchor": "bottom-right", "scale": 1.21},

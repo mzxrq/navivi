@@ -7,7 +7,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from services import tuning
 
-from .elevation import profile_card
+from .elevation import profile_card, usable_heights
 from .leg_hud import _css_rgba, _heading_label, _walk_headings
 
 
@@ -148,7 +148,8 @@ class LegHud:
             await asyncio.to_thread(
                 self.themed.prepare, self.output_size, places,
                 [(shares[i], glyph) for i, glyph in zip(passed_at, via_glyphs)], shares, self.headings, self.windows,
-                bool(tuning.RESIDENTIAL_SHOW_COMPASS))
+                bool(tuning.RESIDENTIAL_SHOW_COMPASS),
+                usable_heights(self.df_raw["ele"].tolist(), len(self.df_raw)) if "ele" in self.df_raw.columns else None)
             await self.themed.start(self.page)
 
     async def show_themed(self, rem_m: float, arrived: bool) -> None:
@@ -158,7 +159,7 @@ class LegHud:
         if arrived:
             self.themed_now.update(index=len(self.headings) - 1, window=self.windows[-1])
         heading = self.headings[max(0, min(self.themed_now["index"], len(self.headings) - 1))] if self.headings else 0.0
-        await self.themed.show(self.page, share, heading, self.themed_now["window"])
+        await self.themed.show(self.page, share, heading, self.themed_now["window"], self.themed_now.get("seconds", 1e9))
         top = self.themed.rail_top()
         if self.elev is not None and top is not None:
             await self.page.evaluate(

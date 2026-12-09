@@ -9,11 +9,22 @@ from typing import Any
 STILL_PRESET = "none"
 
 
+# A photo-effect add-on's preset is "addon:<id>" (ids are lower case with hyphens, so it is kept as it is).
+ADDON_PREFIX = "addon:"
+
+
+def is_addon(preset: str) -> bool:
+    return preset.startswith(ADDON_PREFIX)
+
+
 def normalize_camera_pan(hint: Any) -> str:
-    """"pan-right" / "Pan Right" / "pan_right" / "panright" -> "panright".
+    """"pan-right" / "Pan Right" / "pan_right" / "panright" -> "panright"; "addon:slow-zoom" stays.
     A list (one entry per image) gives its first entry; nothing gives ""."""
     if isinstance(hint, list):
         hint = hint[0] if hint else None
     if not hint:
         return ""
-    return str(hint).strip().lower().replace("-", "").replace("_", "").replace(" ", "")
+    text = str(hint).strip().lower()
+    if is_addon(text):
+        return text
+    return text.replace("-", "").replace("_", "").replace(" ", "")

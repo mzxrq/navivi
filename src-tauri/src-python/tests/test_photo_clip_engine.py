@@ -1,3 +1,4 @@
+from services.vdoprocessing.clips import parallax as parallax_clip
 from services.vdoprocessing.img2vdo import AttractionVideoGenerator
 
 
@@ -18,7 +19,7 @@ def _generator(engine, tmp_path):
 
 def test_ai_photo_clips_off_makes_every_move_a_3d_photo_without_comfyui(tmp_path, monkeypatch):
     calls = []
-    monkeypatch.setattr(AttractionVideoGenerator, "_parallax_clip", staticmethod(lambda *a: calls.append(a[3]) or "clip.mp4"))
+    monkeypatch.setattr(parallax_clip, "make", lambda *a: calls.append(a[3]) or "clip.mp4")
     gen = _generator("cpu", tmp_path)
     assert gen._cpu_only()
     for preset in ("panright", "walkin", "zoomin"):

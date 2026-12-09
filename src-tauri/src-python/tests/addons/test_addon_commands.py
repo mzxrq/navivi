@@ -1,0 +1,92 @@
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+from services.cli import addon_commands
+from tests.addons.test_manifest import THEME, VOICE, make
+
+SRC = Path(__file__).resolve().parents[2]
+
+
+def test_the_list_has_each_addon_its_settings_and_each_problem(tmp_path, monkeypatch):
+    monkeypatch.setenv("NAVIVI_ADDONS_DIR", str(tmp_path))
+    settings = {"seconds": {"type": "number", "default": 6, "min": 3, "max": 15}}
+    make(tmp_path, "sunset", {**THEME, "settings": settings})
+    make(tmp_path, "robot", VOICE)
+    make(tmp_path, "broken", {**THEME, "id": "Bad Id"})
+
+    reply = addon_commands.run_addon_action("addons_list", {})
+
+    assert reply["success"] and reply["userDir"] == str(tmp_path)
+    assert [(a["id"], a["kind"], a["runsCode"], a["builtin"]) for a in reply["addons"]] == [
+        ("sunset", "theme", False, False), ("robot", "voice", True, False)]
+    assert reply["addons"][0]["settings"] == settings and reply["addons"][0]["renderVersion"] == 1
+    assert len(reply["problems"]) == 1 and reply["problems"][0]["error"].startswith("id:")
+
+
+def test_nothing_installed_is_an_empty_list_not_an_error(tmp_path, monkeypatch):
+    monkeypatch.setenv("NAVIVI_ADDONS_DIR", str(tmp_path / "none"))
+    reply = addon_commands.run_addon_action("addons_list", {})
+    assert reply["success"] and reply["addons"] == [] and reply["problems"] == []
+
+
+def test_a_failure_is_a_json_error_not_an_exception(monkeypatch):
+    monkeypatch.setitem(addon_commands._HANDLERS, "addons_list", lambda _p: 1 / 0)
+    reply = addon_commands.run_addon_action("addons_list", {})
+    assert reply["success"] is False and "division" in reply["error"]
+
+
+def test_main_py_prints_one_json_object(tmp_path):
+    make(tmp_path, "sunset", THEME)
+    done = subprocess.run([sys.executable, "main.py", "addons_list"], cwd=SRC, capture_output=True, text=True,
+                          encoding="utf-8", env={**os.environ, "NAVIVI_ADDONS_DIR": str(tmp_path)})
+    assert done.returncode == 0, done.stderr
+    assert [a["id"] for a in json.loads(done.stdout)["addons"] if not a["builtin"]] == ["sunset"]
+
+
+def test_enable_writes_enabled_json_keeps_others_and_is_read_fresh(tmp_path, monkeypatch):
+    monkeypatch.setenv("NAVIVI_ADDONS_DIR", str(tmp_path))
+    make(tmp_path, "robot", VOICE)
+    make(tmp_path, "sunset", THEME)
+    (tmp_path / "enabled.json").write_text('{"enabled": ["other"]}', encoding="utf-8")
+
+    assert addon_commands.run_addon_action("addon_enable", {"id": "robot", "enabled": True})["success"]
+    assert json.loads((tmp_path / "enabled.json").read_text(encoding="utf-8"))["enabled"] == ["other", "robot"]
+    robot = lambda: next(a for a in addon_commands.run_addon_action("addons_list", {})["addons"] if a["id"] == "robot")
+    assert robot()["enabled"] is True
+    addon_commands.run_addon_action("addon_enable", {"id": "robot", "enabled": False})
+    assert robot()["enabled"] is False
+    assert json.loads((tmp_path / "enabled.json").read_text(encoding="utf-8"))["enabled"] == ["other"]
+
+
+def test_enable_refuses_unknown_and_data_addons(tmp_path, monkeypatch):
+    monkeypatch.setenv("NAVIVI_ADDONS_DIR", str(tmp_path))
+    make(tmp_path, "sunset", THEME)
+    for ident in ("sunset", "nope"):
+        reply = addon_commands.run_addon_action("addon_enable", {"id": ident, "enabled": True})
+        assert reply["success"] is False
+    assert not (tmp_path / "enabled.json").exists()
+
+
+def test_a_translation_gives_the_name_and_setting_labels(tmp_path, monkeypatch):
+    monkeypatch.setenv("NAVIVI_ADDONS_DIR", str(tmp_path))
+    folder = make(tmp_path, "sunset", {**THEME, "settings": {"seconds": {"type": "number", "default": 6}}})
+    (folder / "locales").mkdir()
+    (folder / "locales" / "ja.json").write_text('{"name": "夕焼け", "settings": {"seconds": "秒数"}}', encoding="utf-8")
+
+    ja = addon_commands.run_addon_action("addons_list", {"lang": "ja"})["addons"][0]
+    assert ja["name"] == "夕焼け" and ja["settings"]["seconds"]["label"] == "秒数"
+    en = addon_commands.run_addon_action("addons_list", {"lang": "en"})["addons"][0]
+    assert en["name"] == "Sunset" and "label" not in en["settings"]["seconds"]
+    assert addon_commands.run_addon_action("addons_list", {"lang": "../x"})["addons"][0]["name"] == "Sunset"
+
+
+def test_removing_an_addon_switches_its_id_off_so_a_new_one_under_that_id_starts_disabled(tmp_path, monkeypatch):
+    monkeypatch.setenv("NAVIVI_ADDONS_DIR", str(tmp_path))
+    make(tmp_path, "robot", VOICE)
+    (tmp_path / "enabled.json").write_text('{"enabled": ["other", "robot"]}', encoding="utf-8")
+
+    assert addon_commands.run_addon_action("addon_remove", {"id": "robot"})["success"]
+    assert json.loads((tmp_path / "enabled.json").read_text(encoding="utf-8"))["enabled"] == ["other"]

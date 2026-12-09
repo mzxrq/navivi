@@ -12,7 +12,7 @@ from typing import Dict, NamedTuple, Optional, Sequence, Tuple
 from markupsafe import Markup
 
 from services import video_text
-from services.hudtheme import model, styles
+from services.hudtheme import components, model, styles
 from services.mapfetcher.graphicengine.summary_format import _fmt_distance
 from services.vdoprocessing.pydeckrecorder.leg_hud import _COMPASS_POINTS, _MODE_ICON_SVG
 
@@ -147,3 +147,47 @@ def leg_rail_card(theme: Dict, from_glyph: str, to_glyph: str, share: float,
                  share=min(1.0, max(0.0, share)), vias=[(s, str(g)) for s, g in vias],
                  color=_mode_color(theme, mode), layer=layer,
                  icon=Markup(icon.replace("<svg ", '<svg width="24" height="24" ', 1)))
+
+
+def waypoint_texts(wp: Dict) -> Dict[str, str]:
+    """A stop's words for text items (layout.TEXT_SOURCES): its name and its scripts, with the {cue} tags taken out."""
+    from services.localization.cues import strip_cues
+
+    from services.vdoprocessing.photo_credit import credit_text
+
+    credits = wp.get("imageCredits")
+    found = {"place_name": wp.get("name"), "route_script": wp.get("arrivingNarration"),
+             "attraction_script": wp.get("attractionNarration"), "description": wp.get("outroDescription"),
+             "photo_credit": " / ".join(dict.fromkeys(filter(None, map(credit_text, credits.values())))) if isinstance(credits, dict) else ""}
+    return {k: " ".join(strip_cues(v)[0].split()) for k, v in found.items() if isinstance(v, str) and v.strip()}
+
+
+def custom_card(theme: Dict, entry, values: Dict, style: str = styles.DEFAULT) -> Card:
+    """A user-made banner (layout.Entry with items). `values`: "glyph" (the stop number), "mode", "photo" (a
+    model.photo_scene), "counters" ({source: text}) and "texts" (waypoint_texts); an item whose value is missing is left out."""
+    shown, entry_h, width_px = [], (entry.h or 80) - 6, int(entry.w or 276)
+    for item in entry.items:
+        kind, text = item["type"], str(item.get("text", ""))
+        html = ""
+        if components.is_component(kind):
+            html = components.render(kind[len(components.PREFIX):], {"glyph": values.get("glyph") or "", "prev_glyph": values.get("prev_glyph") or "",
+                                                                      **values.get("counters", {})},
+                             item.get("settings"), (item["w"] * (width_px - 6), item["h"] * entry_h), theme)
+            if not html:
+                continue
+        elif kind == "counter":
+            text = str(values.get("counters", {}).get(item.get("source"), ""))
+        elif kind == "text" and item.get("source"):
+            text = values.get("texts", {}).get(item["source"], "")
+            if not text:
+                continue
+        elif kind == "stop_number":
+            text = str(values.get("prev_glyph" if item.get("which") == "prev" else "glyph") or "")
+        icon = mode_icons().get(model.normalize_mode(values.get("mode", "walking")))
+        if icon:  # as tall as its box
+            icon = Markup(icon.replace('width="16" height="16"', f'width="{item["h"] * entry_h:g}" height="{item["h"] * entry_h:g}"', 1))
+        if kind == "picture" and not values.get("photo") or kind == "stop_number" and not text:
+            continue
+        shown.append({**item, "source": item.get("source") or "", "text": text, "icon": icon, "html": html, "scene": Markup(values.get("photo") or "")})
+    return _card("custom", style, theme, int(entry.w or 276), int(entry.h or 80), items=shown,
+                 scene_w=model._SCENE_SIZE[0], scene_h=model._SCENE_SIZE[1])

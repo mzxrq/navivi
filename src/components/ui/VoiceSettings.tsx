@@ -8,6 +8,8 @@ import { useInstalls } from "../../hooks/useInstalls";
 import { startInstall } from "../../services/installs";
 import { callSidecar, callSidecarShared } from "../../services/sidecar";
 import { Loader2, Play, Plus, Trash2, Volume2 } from "./icons";
+import { useAddons } from "../../hooks/useAddons";
+import { AddonSettingsForm } from "./AddonSettingsForm";
 import { Segmented } from "./Segmented";
 import { Slider } from "./Slider";
 import { Switch } from "./Switch";
@@ -75,6 +77,9 @@ export function VoiceTab() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const engine = settings.tts?.engine ?? "irodori";
+  // Voice add-ons the user installed and enabled; the three built-in engines keep their own setup screens.
+  const addonVoices = useAddons("voice").filter((a) => !a.builtin);
+  const addonEngine = addonVoices.find((a) => a.id === engine);
   const kokoroVoice = settings.tts?.kokoro_voice ?? kokoro?.default_voice ?? "jf_tebukuro";
   const selected = settings.tts?.voice ?? DEFAULT_VOICE;
   const speed = settings.tts?.speed ?? DEFAULT_SPEED;
@@ -202,7 +207,8 @@ export function VoiceTab() {
   // With exactly one engine set up, that is the one to use, whatever the project's default says.
   useEffect(() => {
     const ready = (["irodori", "qwen3", "kokoro"] as const).filter((e) => (e === "kokoro" ? kokoro?.ready : e === "qwen3" ? qwen3Ready : irodoriReady));
-    if (ready.length === 1 && ready[0] !== engine) {
+    // An add-on voice the user picked stays (its list may not have arrived yet, so only the built-in names are replaced).
+    if (ready.length === 1 && ready[0] !== engine && engine in ENGINE_NAME) {
       updateSettings({ tts: { ...settings.tts, engine: ready[0] } });
       setIsDirty(true);
     }
@@ -291,10 +297,20 @@ export function VoiceTab() {
               { id: "irodori", label: ENGINE_NAME.irodori },
               { id: "qwen3", label: ENGINE_NAME.qwen3 },
               { id: "kokoro", label: ENGINE_NAME.kokoro },
+              ...addonVoices.map((a) => ({ id: a.id, label: a.name })),
             ]}
           />
+          {addonEngine && (
+            <AddonSettingsForm
+              schema={addonEngine.settings}
+              values={settings.tts?.addon}
+              onChange={(addon) => save({ addon })}
+            />
+          )}
           <p className="text-[12px] leading-relaxed text-zinc-500 dark:text-zinc-400">
-            {engine === "irodori" ? (
+            {addonEngine ? (
+              <Trans>This voice is an add-on. It speaks the narration with its own settings above; the voice library below does not apply to it.</Trans>
+            ) : engine === "irodori" ? (
               <Trans>
                 Irodori-TTS can clone a voice from a recording and sounds the most natural, but takes about half a minute per line on a PC
                 without a graphics card.
@@ -413,7 +429,7 @@ export function VoiceTab() {
         </section>
       )}
 
-      {engine !== "kokoro" && (
+      {engine !== "kokoro" && !addonEngine && (
       <section>
         <div className="flex items-center justify-between mb-2 px-0.5">
           <h4 className="text-[12px] font-semibold text-zinc-500 dark:text-zinc-400">
@@ -619,7 +635,7 @@ export function VoiceTab() {
         </div>
       </section>
 
-      {engine !== "kokoro" && (
+      {engine !== "kokoro" && !addonEngine && (
       <>
       {engine === "irodori" && (
       <section>

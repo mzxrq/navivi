@@ -60,6 +60,7 @@ const WorkspaceContext = createContext<WorkspaceState | undefined>(undefined);
 
 const GLOBAL_AI_KEY = "ai_settings";
 const DefaultSettings: ProjectSettings = {
+  hud: { theme: "auto" }, // a new project starts with the themed look, so banners can be added
   ...defaultProjectSettings,
   start_coords: mapDefaults.startCoords,
 };

@@ -27,7 +27,7 @@ written narration never played anywhere at all.
 Computed ONCE, right after Step 4 (render_route_video) produces the silent
 per-leg video files, and reused by both Step 5 (subtitle_step.burn_subtitles,
 which needs the right subtitle to burn onto each piece's pixels) and Step 6
-(timeline_step.build_timeline, which needs the right audio to mux at final
+(timeline_step.legs_clips, which needs the right audio to mux at final
 export) — burning happens before the timeline is built, so a split computed
 only at Step 6 would be too late to affect what's actually burned onto the
 video. Also returns an updated `video_paths` list (pieces needing a pad are
@@ -87,6 +87,40 @@ def _pad_video_tail(ffmpeg_cmd: str, video_path: str, pad_seconds: float) -> Opt
         logger.warning("Narration split: failed to pad '%s' — %s", src.name, proc.stderr)
         return None
     return str(padded)
+
+
+def piece_manifest(folder: Path) -> dict[str, tuple[int, Optional[str]]]:
+    """{piece file name: (leg number, target waypoint id)} from the `*_pieces.json` plans the renderer wrote in `folder`
+    (route2vdo `_write_piece_plan` records the leg number in each). A plan from an older render has no leg number and is
+    not listed: its legs are found by file name (`piece_leg`)."""
+    manifest: dict[str, tuple[int, Optional[str]]] = {}
+    for plan_path in folder.glob("*_pieces.json"):
+        try:
+            with open(plan_path, "r", encoding="utf-8") as f:
+                plan = json.load(f)
+        except (OSError, json.JSONDecodeError):
+            continue
+        leg = plan.get("leg") if isinstance(plan, dict) else None
+        if isinstance(leg, int):
+            for entry in plan.get("pieces", []):
+                manifest[entry.get("file")] = (leg, entry.get("target_waypoint_id"))
+    return manifest
+
+
+def piece_entry(source: str) -> Optional[tuple[int, Optional[str]]]:
+    """(leg number, target waypoint id) of a leg piece from the renderer's plan, or None for a piece of an older render.
+    `source` may be a "_padded" copy: the plan names the original."""
+    path = Path(source)
+    return piece_manifest(path.parent).get(f"{path.stem.replace('_padded', '')}{path.suffix}")
+
+
+def piece_leg(source: str) -> Optional[int]:
+    """The leg a piece belongs to: from the renderer's plan, else (older renders) from its `02_waypoint_NN_` file name."""
+    entry = piece_entry(source)
+    if entry:
+        return entry[0]
+    match = _RESIDENTIAL_LEG_RE.search(Path(source).name)
+    return int(match.group(1)) if match else None
 
 
 def _read_piece_targets(plan_path: Path) -> Optional[dict[str, Optional[str]]]:
@@ -162,10 +196,10 @@ def compute_leg_narration_splits(
 
     legs_by_number: dict[int, list[int]] = {}
     for i, video_path in enumerate(video_paths):
-        match = _RESIDENTIAL_LEG_RE.search(Path(video_path).name)
-        if not match:
+        leg = piece_leg(video_path)
+        if leg is None:
             continue
-        legs_by_number.setdefault(int(match.group(1)), []).append(i)
+        legs_by_number.setdefault(leg, []).append(i)
 
     if not legs_by_number:
         return updated_video_paths, splits
@@ -185,8 +219,8 @@ def compute_leg_narration_splits(
     # (duplicated) when the NEXT leg departs from that same waypoint.
     for leg_num, piece_indexes in legs_by_number.items():
         piece_paths = [video_paths[i] for i in piece_indexes]
-        plan_path = Path(piece_paths[0]).parent / f"02_waypoint_{leg_num:02d}_pieces.json"
-        target_id_by_file = _read_piece_targets(plan_path)
+        target_id_by_file = {Path(p).name: entry[1] for p in piece_paths if (entry := piece_entry(p))} or _read_piece_targets(
+            Path(piece_paths[0]).parent / f"02_waypoint_{leg_num:02d}_pieces.json")  # older render: the plan named by the leg's file name
         if target_id_by_file is None:
             continue
 

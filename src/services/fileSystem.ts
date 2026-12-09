@@ -1,6 +1,6 @@
 import { docsDir } from "../utils/docsDir";
 import { join, basename, dirname } from "@tauri-apps/api/path";
-import { writeFile, mkdir, exists, readTextFile, readDir, BaseDirectory, open as fsOpen } from "@tauri-apps/plugin-fs";
+import { writeFile, mkdir, exists, readTextFile, readDir, rename, BaseDirectory, open as fsOpen } from "@tauri-apps/plugin-fs";
 import { open as dialogOpen } from "@tauri-apps/plugin-dialog";
 import { appConfig, fileSystem, GLOBAL_DICTIONARY_KEY, resolveVideoStyle } from "../config/constants";
 import { buildAssetManifest } from "../utils/manifestBuilder";
@@ -18,6 +18,7 @@ import { db } from "./db";
 import { SUB_TRACK, trackGpx } from "./projectfs/gpx";
 import { isAbsolutePath, writeFileSafely } from "./projectfs/paths";
 import { call } from "./backend";
+import { readHud } from "./projectfs/hudJson";
 
 // Callers import these from here.
 export { SUB_TRACK, trackGpx };
@@ -296,6 +297,9 @@ export const saveProjectData = async (
   const videoStyle = resolveVideoStyle(settings ?? {});
   const withVideoStyle = { ...settings, follow_editor_map_style: videoStyle.follow, mapbox_style_id: videoStyle.id };
   const savedSettings = stripApiKeys(await db.settings.put(row.id, stripApiKeys(withVideoStyle)));
+  // An older project's hud.json now lives in settings.hud (loadProjectData read it): set the file aside so the two cannot disagree.
+  const oldHud = await join(projectDir, "hud.json");
+  if (savedSettings.hud && (await exists(oldHud))) await rename(oldHud, `${oldHud}.bak`).catch((e) => console.warn("Could not set hud.json aside:", e));
 
   const jobConfig = {
     project_id: row.id,
@@ -322,6 +326,8 @@ export const saveProjectData = async (
     start_point: startWp ? { lat: startWp.lat, lng: startWp.lng, label: startWp.label } : null,
     end_point: endWp ? { lat: endWp.lat, lng: endWp.lng, label: endWp.label } : null,
     waypoints: stops,
+    ...(settings?.scenes ? { scenes: settings.scenes } : {}),
+    ...(settings?.layout?.sections?.length || Object.values((settings?.layout?.pages ?? {}) as Record<string, { sections: unknown[] }>).some((p) => p?.sections.length) ? { layout: settings.layout } : {}),
     ...(streetViews.length ? { street_views: streetViews } : {}),
     // from_index counts in `stops` (what Python reads as waypoints), so a street view before it doesn't shift it.
     sub_course: subSaved.length > 1 ? {
@@ -474,6 +480,10 @@ export const loadProjectData = async (forcePath?: string, isFolder = false) => {
   const data = JSON.parse(fileContent);
   data.directory_path = projectDir;
   data.archive_path = null;
+  if (!data.settings?.hud) {
+    const oldHud = await readHud(projectDir); // an older project: its hud.json moves into the settings
+    if (oldHud) data.settings = { ...data.settings, hud: oldHud };
+  }
 
   if (data.thumbnail_path && !data.thumbnail_path.match(/^[a-zA-Z]:\\/) && !data.thumbnail_path.startsWith('/')) {
     data.thumbnail_path = await join(projectDir, data.thumbnail_path);

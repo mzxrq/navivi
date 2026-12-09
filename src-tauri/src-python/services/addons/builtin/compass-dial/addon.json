@@ -1,0 +1,14 @@
+{
+  "id": "compass-dial",
+  "name": "Compass dial",
+  "version": "1.0.0",
+  "api": 1,
+  "kind": "component",
+  "settings": {
+    "color": {
+      "type": "text",
+      "default": "#ffffff",
+      "label": "Color"
+    }
+  }
+}

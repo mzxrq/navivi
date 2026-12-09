@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Final, List, Optional, Tuple, Union
 
 from services import tuning
+from services.vdoprocessing import clips
 from services.vdoprocessing.vdoeditor import VideoEditor
 from services.vdoprocessing.vdoexporter import VideoExporter
 from services.config.job_config import JobConfigManager
@@ -229,37 +230,7 @@ class AttractionVideoGenerator:
             for chunk in iter(lambda: f.read(1 << 20), b""):
                 digest.update(chunk)
         digest.update(b"|" + pan.encode("utf-8"))
-        # Switching generator rebuilds the kept clips.
-        if pan in tuning.ATTRACTION_JUMP_CUT_PRESETS and tuning.ATTRACTION_ZOOM_STYLE == "dolly":
-            digest.update(
-                f"|dolly|{tuning.PARALLAX_ZOOM}|{tuning.PARALLAX_ARC}|{tuning.PARALLAX_FAR_WEIGHT}"
-                f"|{tuning.PARALLAX_LAYERS}".encode("utf-8")
-            )
-        elif pan in tuning.ATTRACTION_JUMP_CUT_PRESETS:
-            digest.update(
-                f"|jumpcut|{tuning.ATTRACTION_JUMP_CUT_TIGHT}|{tuning.ATTRACTION_JUMP_CUT_AT}"
-                f"|{tuning.ATTRACTION_AI_SURROUNDINGS}|{tuning.ATTRACTION_JUMP_CUT_AI_STRENGTH}".encode("utf-8")
-            )
-        elif pan in tuning.ATTRACTION_LTX_PRESETS:
-            digest.update(f"|ltxv13b-crops|{tuning.ATTRACTION_SECOND_SHOT}".encode("utf-8"))
-            digest.update(f"|{tuning.LTXV_PROMPTS.get(pan, '')}".encode("utf-8"))
-            if pan in tuning.LTXV_DEPTH_KEYFRAMES:
-                digest.update(
-                    f"|depthkf|{tuning.LTXV_DEPTH_TRUCK}|{tuning.LTXV_DEPTH_PAN}|{tuning.LTXV_DEPTH_DOLLY}"
-                    f"|{tuning.PARALLAX_FAR_WEIGHT}|{tuning.LTXV_DEPTH_MID_GUIDES}|{tuning.LTXV_MID_GUIDE_STRENGTH}".encode("utf-8")
-                )
-            digest.update(
-                f"|{tuning.ATTRACTION_SECOND_SHOT_STYLE}|{','.join(tuning.ATTRACTION_SECOND_SHOT_MOVES)}"
-                f"|{tuning.ATTRACTION_SECOND_SHOT_MIN_SOURCE_PX}|{tuning.LTXV_FREE_MOVE_FALLBACK}"
-                f"|{tuning.LTXV_SMALL_PHOTO_WALK_FALLBACK}|{tuning.ATTRACTION_AI_SURROUNDINGS}".encode("utf-8")
-            )
-            if pan == "walkin":
-                # Frozen at the 2026-10-07 walk-in settings: the free walk's QC thresholds,
-                # retries and unused walk variants must not throw away clips already made
-                # (every tweak rebuilt all 7 walks). Add only settings that change the render.
-                digest.update('|walkthrough,walkthroughleft,walkthroughright,walkin,walkai|parallax|0.6|1.8|0.008|0.006|0.5|True|1.6|0.5|0.5|0.03|2|0.2|20.0|walkqc3'.encode("utf-8"))
-        elif tuning.ATTRACTION_GENERATOR != "chain":
-            digest.update(b"|" + tuning.ATTRACTION_GENERATOR.encode("utf-8"))
+        digest.update(clips.key_bytes(pan))  # each effect's own part, so switching generator rebuilds the kept clips
         return digest.hexdigest()[:12]
 
     # [NOTE] [IO] Called at the start of a fresh generate for a waypoint (the
@@ -315,32 +286,6 @@ class AttractionVideoGenerator:
     # pan/zoom generator (local_pan_generator.py) so a waypoint never
     # hard-fails just because the local GPU service had a bad run. See
     # services/model/ for the exploration that led to the local fallback.
-    @staticmethod
-    def _still_clip(image_path: str, output_path: str, duration_sec: float) -> Optional[str]:
-        """The photo as a still clip, cropped to fill the attraction frame
-        (same size/fps as a Wan clip). None if ffmpeg fails."""
-        import subprocess
-
-        from services.tts.ttsengine import FFmpegManager
-
-        OUT_W, OUT_H = tuning.COMFYUI_WIDTH, tuning.COMFYUI_HEIGHT
-        cmd = [
-            FFmpegManager.resolve_ffmpeg_bin(), "-y", *tuning.ffmpeg_log_args(),
-            "-loop", "1", "-i", image_path, "-t", f"{max(1.0, duration_sec):.3f}",
-            "-vf", (
-                f"scale={OUT_W}:{OUT_H}:force_original_aspect_ratio=increase,"
-                f"crop={OUT_W}:{OUT_H},fps={tuning.COMFYUI_FPS},format=yuv420p"
-            ),
-            "-c:v", "libx264", *tuning.ffmpeg_thread_args(), "-crf", "18", "-preset", "fast",
-            output_path,
-        ]
-        result = subprocess.run(cmd, capture_output=True, encoding="utf-8", errors="replace")
-        if result.returncode != 0:
-            logger.error("Still clip failed for %s: %s", image_path, result.stderr.strip())
-            return None
-        logger.info("Still clip (camera preset 'none') for %s", image_path)
-        return output_path
-
     def _generate_single_clip(
         self,
         local_image_path: str,
@@ -385,103 +330,11 @@ class AttractionVideoGenerator:
         recognize and reuse it later — see the per-image loop in
         process_attraction_video."""
         save_path = Path(save_path) if save_path else self.output_dir / f"raw_{uuid.uuid4().hex[:6]}.mp4"
-
-        from services.vdoprocessing.camera_pan import STILL_PRESET, normalize_camera_pan
-
-        # The editor's "None" preset: the photo itself, held still (the
-        # duration fit then holds it until the narration ends) - no ComfyUI.
-        if normalize_camera_pan(prompt_text) == STILL_PRESET:
-            return self._still_clip(local_image_path, str(save_path), duration_sec)
-
-        # Project setting "AI photo clips" off: the 3D photo on the CPU, unless this photo was ticked for AI.
-        if self._cpu_only(ai):
-            return self._parallax_clip(local_image_path, str(save_path), duration_sec, prompt_text)
-
-        if normalize_camera_pan(prompt_text) in tuning.ATTRACTION_JUMP_CUT_PRESETS:
-            return self._jump_cut_clip(local_image_path, str(save_path), duration_sec, prompt_text)
-
-        if normalize_camera_pan(prompt_text) in tuning.ATTRACTION_LTX_PRESETS:
-            return self._ltx_clip(local_image_path, str(save_path), duration_sec, prompt_text, place)
-
-        if tuning.ATTRACTION_GENERATOR in ("shots", "parallax"):
-            return self._shots_clip(local_image_path, str(save_path), duration_sec, prompt_text)
-
-        return self._wan_clip(local_image_path, str(save_path), duration_sec, prompt_text)
-
-    def _jump_cut_clip(self, local_image_path: str, save_path: str, duration_sec: float, prompt_text: str) -> Optional[str]:
-        """Zoom In / Zoom Out as a jump cut (or, in the "dolly" style, a 3D photo move)."""
-        from services.vdoprocessing.camera_pan import normalize_camera_pan
-        from services.vdoprocessing.jump_cut import generate_jump_cut, upscaled_photo
-
-        photo = upscaled_photo(local_image_path, getattr(self.config, "config_path", None))
-        if tuning.ATTRACTION_ZOOM_STYLE == "dolly":
-            return self._parallax_clip(photo, save_path, duration_sec, prompt_text)
-        return generate_jump_cut(photo, save_path, duration_sec, normalize_camera_pan(prompt_text))
-
-    def _ltx_clip(
-        self, local_image_path: str, save_path: str, duration_sec: float, prompt_text: str, place: Optional[str],
-    ) -> Optional[str]:
-        """An LTXV camera move, tried again on a fresh server when it fails, then the 3D photo."""
-        from services.vdoprocessing.comfyui_i2v_client import ComfyUII2VClient
-        from services.vdoprocessing.ltx_keyframed import generate_ltx_move
-
-        for attempt in range(1, tuning.LTXV_CLIP_ATTEMPTS + 1):
-            try:
-                return generate_ltx_move(local_image_path, save_path, prompt_text, duration_sec, place)
-            except Exception as exc:
-                last = attempt == tuning.LTXV_CLIP_ATTEMPTS
-                logger.warning(
-                    "LTXV clip failed for %s (%s: %s) - %s.", local_image_path, type(exc).__name__, exc,
-                    "3D photo instead" if last else f"trying again on a fresh server ({attempt}/{tuning.LTXV_CLIP_ATTEMPTS})",
-                    exc_info=last,
-                )
-                if not last:
-                    ComfyUII2VClient.stop_server()
-        return self._parallax_clip(local_image_path, save_path, duration_sec, prompt_text)
-
-    def _shots_clip(self, local_image_path: str, save_path: str, duration_sec: float, prompt_text: str) -> Optional[str]:
-        """Wan shots from the photo (settings "shots"), or the 3D photo ("parallax" / when shot building fails)."""
-        if tuning.ATTRACTION_GENERATOR == "shots":
-            from services.vdoprocessing.shot_builder import build_shots
-
-            try:
-                return build_shots(local_image_path, save_path, duration_sec, prompt_text)
-            except Exception as exc:
-                logger.warning(
-                    "Shot building failed for %s (%s: %s) - parallax only.",
-                    local_image_path, type(exc).__name__, exc,
-                )
-        return self._parallax_clip(local_image_path, save_path, duration_sec, prompt_text)
-
-    def _wan_clip(self, local_image_path: str, save_path: str, duration_sec: float, prompt_text: str) -> Optional[str]:
-        """A Wan2.2 clip from ComfyUI, its colors matched back to the photo; the 3D photo when ComfyUI fails."""
-        from services.gpu_cooldown import wait_for_gpu_cooldown
-        from services.vdoprocessing.comfyui_i2v_client import ComfyUII2VClient
-
-        # Wan runs the GPU flat out; a hot GPU gets a short breather first.
-        wait_for_gpu_cooldown(f"Wan clip for {Path(local_image_path).name}")
-        try:
-            ComfyUII2VClient().generate_clip(
-                image_path=local_image_path,
-                output_path=save_path,
-                duration_sec=duration_sec,
-                camera_pan_hint=prompt_text,
-            )
-        except Exception as exc:
-            logger.warning(
-                "ComfyUI clip generation failed for %s (%s: %s) — falling back "
-                "to local pan/zoom generator.",
-                local_image_path, type(exc).__name__, exc,
-            )
-        else:
-            # Wan grades its output (contrast, saturation, brightness jumps
-            # between segments); put the photo's own colours back.
-            from services.vdoprocessing.color_match import match_clip_to_photo
-
-            match_clip_to_photo(save_path, local_image_path)
-            return save_path
-
-        return self._parallax_clip(local_image_path, save_path, duration_sec, prompt_text)
+        # Which effect makes it, in order: services/vdoprocessing/clips/. The project setting "AI photo clips" off is
+        # `wants_cpu`: the 3D photo on the CPU, unless this photo was ticked for AI.
+        return clips.render(clips.Request(
+            local_image_path, str(save_path), duration_sec, prompt_text, place, lambda: self._cpu_only(ai),
+            getattr(getattr(self, "config", None), "config_path", None)))
 
     def _cpu_only(self, ai: Optional[bool] = None) -> bool:
         """settings.photo_clip_engine "cpu": no ComfyUI, the 3D photo move for every preset.
@@ -491,17 +344,6 @@ class AttractionVideoGenerator:
             return not ai
         settings = self.config.get_settings() if hasattr(self.config, "get_settings") else {}
         return str((settings or {}).get("photo_clip_engine") or "ai").lower() == "cpu"
-
-    @staticmethod
-    def _parallax_clip(image_path: str, save_path: str, duration_sec: float, preset) -> Optional[str]:
-        """The depth-parallax move over the photo (CPU, nothing generated); None on failure."""
-        try:
-            from services.vdoprocessing.parallax_generator import generate_parallax_clip
-
-            return generate_parallax_clip(image_path, save_path, duration_sec, preset)
-        except Exception as exc:
-            logger.error("Parallax clip failed for %s (%s: %s)", image_path, type(exc).__name__, exc)
-            return None
 
     # [NOTE] [Editor] Decides whether a generated clip needs trimming (runs
     # too long past the narration) or holding (runs too short) to land
@@ -600,11 +442,12 @@ class AttractionVideoGenerator:
         without losing the whole clip). Narration audio is intentionally
         NOT muxed in here — see process_attraction_video's docstring for
         why."""
-        from services.vdoprocessing.camera_pan import STILL_PRESET, normalize_camera_pan
+        from services.vdoprocessing.camera_pan import STILL_PRESET, is_addon, normalize_camera_pan
 
         # A still photo ("none") is simply held to the narration length - the
         # raw-clip cap is for generated motion, and made a still stop at ~8s.
-        if normalize_camera_pan(camera_pan) in (STILL_PRESET, *tuning.ATTRACTION_JUMP_CUT_PRESETS):
+        pan = normalize_camera_pan(camera_pan)
+        if pan in (STILL_PRESET, *tuning.ATTRACTION_JUMP_CUT_PRESETS) or is_addon(pan):
             generation_cap = False
         trim_to, hold_to = self._resolve_duration_fit(
             video_path, target_audio_duration, overshoot_tolerance, generation_cap
@@ -1034,7 +877,7 @@ class AttractionVideoGenerator:
         else:
             prompt_list = [""]
 
-        from services.vdoprocessing.camera_pan import STILL_PRESET, normalize_camera_pan
+        from services.vdoprocessing.camera_pan import STILL_PRESET, is_addon, normalize_camera_pan
 
         pans = [
             normalize_camera_pan(prompt_list[min(i, len(prompt_list) - 1)] if prompt_list else "")
@@ -1047,7 +890,7 @@ class AttractionVideoGenerator:
         # that photo's move again, and only that one.
         cpu_of = [self._cpu_only(plan.ai_for(i)) for i in range(len(image_list))]
         keys = [
-            self._clip_key(img, pan) + ("c3" if cpu_of[i] and pan != STILL_PRESET else "")
+            self._clip_key(img, pan) + ("c3" if cpu_of[i] and pan != STILL_PRESET and not is_addon(pan) else "")
             for i, (img, pan) in enumerate(zip(image_list, pans))
         ]
         # Footage is one more clip of the same stop: the same share split, one fit and one label for the whole

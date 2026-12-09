@@ -1,0 +1,113 @@
+{
+ "burn_subtitles": true,
+ "subtitles": [],
+ "texts": [
+  {
+   "end": 56.0,
+   "start": 46.0,
+   "subtitle": {
+    "text": ""
+   },
+   "title": {
+    "text": "おわり"
+   },
+   "wipe_out": 1.0
+  }
+ ],
+ "total_duration_seconds": 66.0,
+ "video_tracks": [
+  {
+   "audio_offset": 0.0,
+   "audio_path": null,
+   "clip_name": "00_intro",
+   "duration": 6.0,
+   "extra_audio_path": null,
+   "extra_audio_volume": null,
+   "fade_into_next_seconds": 0.3,
+   "file_path": "<project>/assets/video/00_intro.mp4",
+   "order": 0,
+   "scene": "navivi.intro",
+   "subtitle_path": null,
+   "subtitles": []
+  },
+  {
+   "audio_offset": 0.0,
+   "audio_path": null,
+   "clip_name": "01_overview",
+   "duration": 20.0,
+   "extra_audio_path": null,
+   "extra_audio_volume": null,
+   "file_path": "<project>/assets/video/route/01_overview.mp4",
+   "order": 1,
+   "scene": "navivi.overview",
+   "subtitle_path": null,
+   "subtitles": []
+  },
+  {
+   "audio_offset": 0.0,
+   "audio_path": null,
+   "clip_name": "02_waypoint_01_b",
+   "duration": 10.0,
+   "extra_audio_path": null,
+   "extra_audio_volume": null,
+   "file_path": "<project>/assets/video/route/02_waypoint_01_b.mp4",
+   "order": 2,
+   "scene": "navivi.legs",
+   "subtitle_path": null,
+   "subtitles": []
+  },
+  {
+   "audio_offset": 0.0,
+   "audio_path": null,
+   "clip_name": "04_attraction_01_x",
+   "duration": 10.0,
+   "extra_audio_path": null,
+   "extra_audio_volume": null,
+   "fade_into_next_seconds": 1.0,
+   "file_path": "<project>/assets/video/attraction/04_attraction_01_x.mp4",
+   "order": 3,
+   "scene": "navivi.legs",
+   "subtitle_path": null,
+   "subtitles": []
+  },
+  {
+   "audio_offset": 0.0,
+   "audio_path": null,
+   "clip_name": "99_outro",
+   "duration": 12.0,
+   "extra_audio_path": null,
+   "extra_audio_volume": null,
+   "file_path": "<project>/assets/video/99_outro.mp4",
+   "order": 4,
+   "scene": "navivi.outro",
+   "subtitle_path": null,
+   "subtitles": [],
+   "texts": [
+    {
+     "end": 10.0,
+     "start": 0.0,
+     "subtitle": {
+      "text": ""
+     },
+     "title": {
+      "text": "おわり"
+     },
+     "wipe_out": 1.0
+    }
+   ]
+  },
+  {
+   "audio_offset": 0.0,
+   "audio_path": null,
+   "clip_name": "98_finale",
+   "duration": 8.0,
+   "extra_audio_path": null,
+   "extra_audio_volume": null,
+   "file_path": "<project>/assets/video/98_finale.mp4",
+   "order": 5,
+   "scene": "navivi.finale",
+   "subtitle_path": null,
+   "subtitles": []
+  }
+ ]
+}

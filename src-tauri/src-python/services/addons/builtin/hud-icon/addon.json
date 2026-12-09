@@ -1,0 +1,26 @@
+{
+  "id": "hud-icon",
+  "name": "Icon",
+  "version": "1.0.0",
+  "api": 1,
+  "kind": "component",
+  "settings": {
+    "color": {
+      "type": "text",
+      "default": "#ffffff",
+      "label": "Color"
+    },
+    "icon": {
+      "type": "choice",
+      "choices": [
+        "flag",
+        "clock",
+        "pin",
+        "mountain",
+        "walk"
+      ],
+      "default": "flag",
+      "label": "Icon"
+    }
+  }
+}

@@ -3,6 +3,8 @@ from their shared point without moving either pin."""
 
 from types import SimpleNamespace
 
+import pytest
+
 from services.vdoprocessing.spatial_renderer.pins import PinPainter
 from services.vdoprocessing.spatial_renderer.card_layout import CardLayout
 from services.vdoprocessing.spatial_renderer.card_stage import CardStage
@@ -453,6 +455,7 @@ def test_a_staying_card_sits_against_its_own_pin():
         assert reach < max(x1 - x0, y1 - y0)  # beside the pin, not across the frame
 
 
+@pytest.mark.slow
 def test_every_staying_card_is_the_same_size():
     """One size for the whole set, the largest that places all of them: a stop's photo bigger
     than its neighbour's, for no reason a viewer can see, reads as a mistake. They never land

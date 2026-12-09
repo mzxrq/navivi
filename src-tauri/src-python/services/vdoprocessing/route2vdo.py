@@ -22,6 +22,7 @@ from services.logger.logger import setup_logger
 from services.logger.progress import tracker
 from services import runtime_paths, tuning, video_text
 from services.mapbox_token import resolve_mapbox_token
+from services.page_layout import leg_frame, sections_for
 from services.mapfetcher.maplanguage import resolve_map_style
 from services.mapfetcher.street_photos import attach_cue_spans, clear_of, resolve_mapillary_token, street_view_landmarks, turn_photos
 from services.projectfiles import meta_dir, write_json_atomic
@@ -928,22 +929,26 @@ class RouteAnimator:
         if photos.dest_quiet:
             leg_kwargs["ripple_dest"] = True  # only when set, so the other legs keep their fingerprint
         self._add_optional_leg_kwargs(leg_kwargs, res_data)
+        if leg_frame(self.config):  # only when set: a full-frame leg keeps its fingerprint
+            leg_kwargs["output_size"] = leg_frame(self.config)
         self._add_leg_joins(leg_kwargs, ctx, i, res_data, res_sequence, photos, prev_end_view, leg_glob_prefix)
         return _LegPlan(
             kwargs=leg_kwargs, num=leg_file_num, prefix=leg_glob_prefix,
             output_path=str(self.out_dir / f"{leg_glob_prefix}{safe_suffix}.mp4"),
             connected_ids=connected_landmark_ids, dest_id=res_data.get("end_waypoint_id"),
-            themed=self._themed_leg_hud(ctx, i, leg_mode, res_sequence, leg_kwargs.get("dest_popup_image")),
+            themed=self._themed_leg_hud(ctx, i, leg_mode, res_sequence, leg_kwargs.get("dest_popup_image"),
+                                        self.out_dir / f"{leg_glob_prefix}banners.json"),
         )
 
     def _themed_leg_hud(
         self, ctx: "_ResContext", i: int, leg_mode: str, res_sequence: List[Dict], photo: Optional[str] = None,
+        banners: Optional[Path] = None,
     ):
         """The leg's themed HUD for a project with a `hud` config, else None (the classic HUD)."""
         hud = self.config.get("hud")
         if not hud:
             return None
-        from services.hudtheme import model
+        from services.hudtheme import cards, model
         from services.vdoprocessing.pydeckrecorder.themed_leg import ThemedLegHud
 
         # One theme for the whole route, as the overview picks it.
@@ -955,10 +960,14 @@ class RouteAnimator:
             hud, theme_id, leg_mode, ctx.leg_totals[i],
             after=(sum(km for km, _ in later), sum(s for _, s in later)),
             stopby_glyphs=_stopby_pin_numbers(res_sequence[i]), photo=photo,
+            # With sections, user-made banners are laid over the composed frame instead (page_layout, timeline_step).
+            sidecar=banners if sections_for(self.config, "leg") else None,
+            texts=cards.waypoint_texts(ctx.wp_by_id.get(res_sequence[i].get("end_waypoint_id")) or {}),
         )
 
     def _write_piece_plan(self, plan: "_LegPlan", piece_paths) -> None:
         pieces = {
+            "leg": plan.num,  # the timeline reads the leg from here; a plan without it is from an older render (file names)
             "pieces": [
                 {
                     "file": Path(p).name,
@@ -989,6 +998,9 @@ class RouteAnimator:
         if existing_leg_files and not pieces_complete(existing_leg_files):
             logger.info("Residential leg %d is missing a piece — rendering it again.", leg_file_num)
             existing_leg_files = []
+        if existing_leg_files and plan.themed and plan.themed.sidecar and not plan.themed.sidecar.is_file():
+            logger.info("Residential leg %d has no banners file beside it — rendering it again.", leg_file_num)
+            existing_leg_files = []  # the page layout's banners and compass are made with the leg
         leg_parts = _leg_fingerprint_parts(
             leg_latlon, dest_label, leg_kwargs, route_inputs=res_data.get("route_inputs"),
         )
@@ -1059,9 +1071,13 @@ class RouteAnimator:
             # Not in leg_kwargs: a token change must not re-render finished legs (see the fingerprint).
             mapbox_key=self._mapbox_token(), **leg_kwargs,
         )
+        if plan.themed is not None and plan.themed.sidecar:
+            plan.themed.write_trace()  # the walked share over time, for the banners' rolling figures (page_compose)
         if leg_paths:
             keep = {Path(p).resolve() for p in leg_paths}
             keep |= {Path(p).with_suffix(".timing.json").resolve() for p in leg_paths}
+            if plan.themed is not None and plan.themed.sidecar:
+                keep.add(plan.themed.sidecar.resolve())  # just written by this render: not stale
             if leg_kwargs.get("end_view_path"):
                 keep.add(Path(leg_kwargs["end_view_path"]).resolve())  # just written for the next leg: not stale
             for old in stale_leg_files:

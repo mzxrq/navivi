@@ -65,6 +65,7 @@ export {
   FolderPlus,
   Clock, // MapPin, Monitor, ChevronRight, //NewProject
   Plus,
+  Puzzle,
   FolderOpen,
   LayoutGrid,
   List, //Map, Clock //TitleScreen

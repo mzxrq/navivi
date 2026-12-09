@@ -1,0 +1,2432 @@
+{
+ "ai|ai=False|chain|": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "ai|ai=False|chain|Pan-Right": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "ai|ai=False|chain|none": [
+  "still",
+  [
+   "still"
+  ]
+ ],
+ "ai|ai=False|chain|pandown": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "ai|ai=False|chain|panleft": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "ai|ai=False|chain|panright": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "ai|ai=False|chain|panup": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "ai|ai=False|chain|somethingelse": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "ai|ai=False|chain|walkai": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "ai|ai=False|chain|walkback": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "ai|ai=False|chain|walkin": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "ai|ai=False|chain|walkthrough": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "ai|ai=False|chain|zoom_in": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "ai|ai=False|chain|zoomin": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "ai|ai=False|chain|zoomout": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "ai|ai=False|parallax|": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "ai|ai=False|parallax|Pan-Right": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "ai|ai=False|parallax|none": [
+  "still",
+  [
+   "still"
+  ]
+ ],
+ "ai|ai=False|parallax|pandown": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "ai|ai=False|parallax|panleft": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "ai|ai=False|parallax|panright": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "ai|ai=False|parallax|panup": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "ai|ai=False|parallax|somethingelse": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "ai|ai=False|parallax|walkai": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "ai|ai=False|parallax|walkback": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "ai|ai=False|parallax|walkin": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "ai|ai=False|parallax|walkthrough": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "ai|ai=False|parallax|zoom_in": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "ai|ai=False|parallax|zoomin": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "ai|ai=False|parallax|zoomout": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "ai|ai=False|shots|": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "ai|ai=False|shots|Pan-Right": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "ai|ai=False|shots|none": [
+  "still",
+  [
+   "still"
+  ]
+ ],
+ "ai|ai=False|shots|pandown": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "ai|ai=False|shots|panleft": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "ai|ai=False|shots|panright": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "ai|ai=False|shots|panup": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "ai|ai=False|shots|somethingelse": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "ai|ai=False|shots|walkai": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "ai|ai=False|shots|walkback": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "ai|ai=False|shots|walkin": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "ai|ai=False|shots|walkthrough": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "ai|ai=False|shots|zoom_in": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "ai|ai=False|shots|zoomin": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "ai|ai=False|shots|zoomout": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "ai|ai=None|chain|": [
+  "wan",
+  [
+   "wan"
+  ]
+ ],
+ "ai|ai=None|chain|Pan-Right": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=None|chain|none": [
+  "still",
+  [
+   "still"
+  ]
+ ],
+ "ai|ai=None|chain|pandown": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=None|chain|panleft": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=None|chain|panright": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=None|chain|panup": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=None|chain|somethingelse": [
+  "wan",
+  [
+   "wan"
+  ]
+ ],
+ "ai|ai=None|chain|walkai": [
+  "wan",
+  [
+   "wan"
+  ]
+ ],
+ "ai|ai=None|chain|walkback": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=None|chain|walkin": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=None|chain|walkthrough": [
+  "wan",
+  [
+   "wan"
+  ]
+ ],
+ "ai|ai=None|chain|zoom_in": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=None|chain|zoomin": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=None|chain|zoomout": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=None|parallax|": [
+  "shots",
+  [
+   "shots"
+  ]
+ ],
+ "ai|ai=None|parallax|Pan-Right": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=None|parallax|none": [
+  "still",
+  [
+   "still"
+  ]
+ ],
+ "ai|ai=None|parallax|pandown": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=None|parallax|panleft": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=None|parallax|panright": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=None|parallax|panup": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=None|parallax|somethingelse": [
+  "shots",
+  [
+   "shots"
+  ]
+ ],
+ "ai|ai=None|parallax|walkai": [
+  "shots",
+  [
+   "shots"
+  ]
+ ],
+ "ai|ai=None|parallax|walkback": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=None|parallax|walkin": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=None|parallax|walkthrough": [
+  "shots",
+  [
+   "shots"
+  ]
+ ],
+ "ai|ai=None|parallax|zoom_in": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=None|parallax|zoomin": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=None|parallax|zoomout": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=None|shots|": [
+  "shots",
+  [
+   "shots"
+  ]
+ ],
+ "ai|ai=None|shots|Pan-Right": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=None|shots|none": [
+  "still",
+  [
+   "still"
+  ]
+ ],
+ "ai|ai=None|shots|pandown": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=None|shots|panleft": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=None|shots|panright": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=None|shots|panup": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=None|shots|somethingelse": [
+  "shots",
+  [
+   "shots"
+  ]
+ ],
+ "ai|ai=None|shots|walkai": [
+  "shots",
+  [
+   "shots"
+  ]
+ ],
+ "ai|ai=None|shots|walkback": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=None|shots|walkin": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=None|shots|walkthrough": [
+  "shots",
+  [
+   "shots"
+  ]
+ ],
+ "ai|ai=None|shots|zoom_in": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=None|shots|zoomin": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=None|shots|zoomout": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=True|chain|": [
+  "wan",
+  [
+   "wan"
+  ]
+ ],
+ "ai|ai=True|chain|Pan-Right": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=True|chain|none": [
+  "still",
+  [
+   "still"
+  ]
+ ],
+ "ai|ai=True|chain|pandown": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=True|chain|panleft": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=True|chain|panright": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=True|chain|panup": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=True|chain|somethingelse": [
+  "wan",
+  [
+   "wan"
+  ]
+ ],
+ "ai|ai=True|chain|walkai": [
+  "wan",
+  [
+   "wan"
+  ]
+ ],
+ "ai|ai=True|chain|walkback": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=True|chain|walkin": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=True|chain|walkthrough": [
+  "wan",
+  [
+   "wan"
+  ]
+ ],
+ "ai|ai=True|chain|zoom_in": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=True|chain|zoomin": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=True|chain|zoomout": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=True|parallax|": [
+  "shots",
+  [
+   "shots"
+  ]
+ ],
+ "ai|ai=True|parallax|Pan-Right": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=True|parallax|none": [
+  "still",
+  [
+   "still"
+  ]
+ ],
+ "ai|ai=True|parallax|pandown": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=True|parallax|panleft": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=True|parallax|panright": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=True|parallax|panup": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=True|parallax|somethingelse": [
+  "shots",
+  [
+   "shots"
+  ]
+ ],
+ "ai|ai=True|parallax|walkai": [
+  "shots",
+  [
+   "shots"
+  ]
+ ],
+ "ai|ai=True|parallax|walkback": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=True|parallax|walkin": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=True|parallax|walkthrough": [
+  "shots",
+  [
+   "shots"
+  ]
+ ],
+ "ai|ai=True|parallax|zoom_in": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=True|parallax|zoomin": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=True|parallax|zoomout": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=True|shots|": [
+  "shots",
+  [
+   "shots"
+  ]
+ ],
+ "ai|ai=True|shots|Pan-Right": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=True|shots|none": [
+  "still",
+  [
+   "still"
+  ]
+ ],
+ "ai|ai=True|shots|pandown": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=True|shots|panleft": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=True|shots|panright": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=True|shots|panup": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=True|shots|somethingelse": [
+  "shots",
+  [
+   "shots"
+  ]
+ ],
+ "ai|ai=True|shots|walkai": [
+  "shots",
+  [
+   "shots"
+  ]
+ ],
+ "ai|ai=True|shots|walkback": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=True|shots|walkin": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=True|shots|walkthrough": [
+  "shots",
+  [
+   "shots"
+  ]
+ ],
+ "ai|ai=True|shots|zoom_in": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=True|shots|zoomin": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "ai|ai=True|shots|zoomout": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "cpu|ai=False|chain|": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=False|chain|Pan-Right": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=False|chain|none": [
+  "still",
+  [
+   "still"
+  ]
+ ],
+ "cpu|ai=False|chain|pandown": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=False|chain|panleft": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=False|chain|panright": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=False|chain|panup": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=False|chain|somethingelse": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=False|chain|walkai": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=False|chain|walkback": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=False|chain|walkin": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=False|chain|walkthrough": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=False|chain|zoom_in": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=False|chain|zoomin": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=False|chain|zoomout": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=False|parallax|": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=False|parallax|Pan-Right": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=False|parallax|none": [
+  "still",
+  [
+   "still"
+  ]
+ ],
+ "cpu|ai=False|parallax|pandown": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=False|parallax|panleft": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=False|parallax|panright": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=False|parallax|panup": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=False|parallax|somethingelse": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=False|parallax|walkai": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=False|parallax|walkback": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=False|parallax|walkin": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=False|parallax|walkthrough": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=False|parallax|zoom_in": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=False|parallax|zoomin": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=False|parallax|zoomout": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=False|shots|": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=False|shots|Pan-Right": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=False|shots|none": [
+  "still",
+  [
+   "still"
+  ]
+ ],
+ "cpu|ai=False|shots|pandown": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=False|shots|panleft": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=False|shots|panright": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=False|shots|panup": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=False|shots|somethingelse": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=False|shots|walkai": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=False|shots|walkback": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=False|shots|walkin": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=False|shots|walkthrough": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=False|shots|zoom_in": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=False|shots|zoomin": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=False|shots|zoomout": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=None|chain|": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=None|chain|Pan-Right": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=None|chain|none": [
+  "still",
+  [
+   "still"
+  ]
+ ],
+ "cpu|ai=None|chain|pandown": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=None|chain|panleft": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=None|chain|panright": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=None|chain|panup": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=None|chain|somethingelse": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=None|chain|walkai": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=None|chain|walkback": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=None|chain|walkin": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=None|chain|walkthrough": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=None|chain|zoom_in": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=None|chain|zoomin": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=None|chain|zoomout": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=None|parallax|": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=None|parallax|Pan-Right": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=None|parallax|none": [
+  "still",
+  [
+   "still"
+  ]
+ ],
+ "cpu|ai=None|parallax|pandown": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=None|parallax|panleft": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=None|parallax|panright": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=None|parallax|panup": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=None|parallax|somethingelse": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=None|parallax|walkai": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=None|parallax|walkback": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=None|parallax|walkin": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=None|parallax|walkthrough": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=None|parallax|zoom_in": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=None|parallax|zoomin": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=None|parallax|zoomout": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=None|shots|": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=None|shots|Pan-Right": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=None|shots|none": [
+  "still",
+  [
+   "still"
+  ]
+ ],
+ "cpu|ai=None|shots|pandown": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=None|shots|panleft": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=None|shots|panright": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=None|shots|panup": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=None|shots|somethingelse": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=None|shots|walkai": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=None|shots|walkback": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=None|shots|walkin": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=None|shots|walkthrough": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=None|shots|zoom_in": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=None|shots|zoomin": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=None|shots|zoomout": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "cpu|ai=True|chain|": [
+  "wan",
+  [
+   "wan"
+  ]
+ ],
+ "cpu|ai=True|chain|Pan-Right": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "cpu|ai=True|chain|none": [
+  "still",
+  [
+   "still"
+  ]
+ ],
+ "cpu|ai=True|chain|pandown": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "cpu|ai=True|chain|panleft": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "cpu|ai=True|chain|panright": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "cpu|ai=True|chain|panup": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "cpu|ai=True|chain|somethingelse": [
+  "wan",
+  [
+   "wan"
+  ]
+ ],
+ "cpu|ai=True|chain|walkai": [
+  "wan",
+  [
+   "wan"
+  ]
+ ],
+ "cpu|ai=True|chain|walkback": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "cpu|ai=True|chain|walkin": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "cpu|ai=True|chain|walkthrough": [
+  "wan",
+  [
+   "wan"
+  ]
+ ],
+ "cpu|ai=True|chain|zoom_in": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "cpu|ai=True|chain|zoomin": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "cpu|ai=True|chain|zoomout": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "cpu|ai=True|parallax|": [
+  "shots",
+  [
+   "shots"
+  ]
+ ],
+ "cpu|ai=True|parallax|Pan-Right": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "cpu|ai=True|parallax|none": [
+  "still",
+  [
+   "still"
+  ]
+ ],
+ "cpu|ai=True|parallax|pandown": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "cpu|ai=True|parallax|panleft": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "cpu|ai=True|parallax|panright": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "cpu|ai=True|parallax|panup": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "cpu|ai=True|parallax|somethingelse": [
+  "shots",
+  [
+   "shots"
+  ]
+ ],
+ "cpu|ai=True|parallax|walkai": [
+  "shots",
+  [
+   "shots"
+  ]
+ ],
+ "cpu|ai=True|parallax|walkback": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "cpu|ai=True|parallax|walkin": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "cpu|ai=True|parallax|walkthrough": [
+  "shots",
+  [
+   "shots"
+  ]
+ ],
+ "cpu|ai=True|parallax|zoom_in": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "cpu|ai=True|parallax|zoomin": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "cpu|ai=True|parallax|zoomout": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "cpu|ai=True|shots|": [
+  "shots",
+  [
+   "shots"
+  ]
+ ],
+ "cpu|ai=True|shots|Pan-Right": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "cpu|ai=True|shots|none": [
+  "still",
+  [
+   "still"
+  ]
+ ],
+ "cpu|ai=True|shots|pandown": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "cpu|ai=True|shots|panleft": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "cpu|ai=True|shots|panright": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "cpu|ai=True|shots|panup": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "cpu|ai=True|shots|somethingelse": [
+  "shots",
+  [
+   "shots"
+  ]
+ ],
+ "cpu|ai=True|shots|walkai": [
+  "shots",
+  [
+   "shots"
+  ]
+ ],
+ "cpu|ai=True|shots|walkback": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "cpu|ai=True|shots|walkin": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "cpu|ai=True|shots|walkthrough": [
+  "shots",
+  [
+   "shots"
+  ]
+ ],
+ "cpu|ai=True|shots|zoom_in": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "cpu|ai=True|shots|zoomin": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "cpu|ai=True|shots|zoomout": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=False|chain|": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "unset|ai=False|chain|Pan-Right": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "unset|ai=False|chain|none": [
+  "still",
+  [
+   "still"
+  ]
+ ],
+ "unset|ai=False|chain|pandown": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "unset|ai=False|chain|panleft": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "unset|ai=False|chain|panright": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "unset|ai=False|chain|panup": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "unset|ai=False|chain|somethingelse": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "unset|ai=False|chain|walkai": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "unset|ai=False|chain|walkback": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "unset|ai=False|chain|walkin": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "unset|ai=False|chain|walkthrough": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "unset|ai=False|chain|zoom_in": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "unset|ai=False|chain|zoomin": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "unset|ai=False|chain|zoomout": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "unset|ai=False|parallax|": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "unset|ai=False|parallax|Pan-Right": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "unset|ai=False|parallax|none": [
+  "still",
+  [
+   "still"
+  ]
+ ],
+ "unset|ai=False|parallax|pandown": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "unset|ai=False|parallax|panleft": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "unset|ai=False|parallax|panright": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "unset|ai=False|parallax|panup": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "unset|ai=False|parallax|somethingelse": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "unset|ai=False|parallax|walkai": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "unset|ai=False|parallax|walkback": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "unset|ai=False|parallax|walkin": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "unset|ai=False|parallax|walkthrough": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "unset|ai=False|parallax|zoom_in": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "unset|ai=False|parallax|zoomin": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "unset|ai=False|parallax|zoomout": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "unset|ai=False|shots|": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "unset|ai=False|shots|Pan-Right": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "unset|ai=False|shots|none": [
+  "still",
+  [
+   "still"
+  ]
+ ],
+ "unset|ai=False|shots|pandown": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "unset|ai=False|shots|panleft": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "unset|ai=False|shots|panright": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "unset|ai=False|shots|panup": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "unset|ai=False|shots|somethingelse": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "unset|ai=False|shots|walkai": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "unset|ai=False|shots|walkback": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "unset|ai=False|shots|walkin": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "unset|ai=False|shots|walkthrough": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "unset|ai=False|shots|zoom_in": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "unset|ai=False|shots|zoomin": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "unset|ai=False|shots|zoomout": [
+  "parallax",
+  [
+   "parallax"
+  ]
+ ],
+ "unset|ai=None|chain|": [
+  "wan",
+  [
+   "wan"
+  ]
+ ],
+ "unset|ai=None|chain|Pan-Right": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=None|chain|none": [
+  "still",
+  [
+   "still"
+  ]
+ ],
+ "unset|ai=None|chain|pandown": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=None|chain|panleft": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=None|chain|panright": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=None|chain|panup": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=None|chain|somethingelse": [
+  "wan",
+  [
+   "wan"
+  ]
+ ],
+ "unset|ai=None|chain|walkai": [
+  "wan",
+  [
+   "wan"
+  ]
+ ],
+ "unset|ai=None|chain|walkback": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=None|chain|walkin": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=None|chain|walkthrough": [
+  "wan",
+  [
+   "wan"
+  ]
+ ],
+ "unset|ai=None|chain|zoom_in": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=None|chain|zoomin": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=None|chain|zoomout": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=None|parallax|": [
+  "shots",
+  [
+   "shots"
+  ]
+ ],
+ "unset|ai=None|parallax|Pan-Right": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=None|parallax|none": [
+  "still",
+  [
+   "still"
+  ]
+ ],
+ "unset|ai=None|parallax|pandown": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=None|parallax|panleft": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=None|parallax|panright": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=None|parallax|panup": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=None|parallax|somethingelse": [
+  "shots",
+  [
+   "shots"
+  ]
+ ],
+ "unset|ai=None|parallax|walkai": [
+  "shots",
+  [
+   "shots"
+  ]
+ ],
+ "unset|ai=None|parallax|walkback": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=None|parallax|walkin": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=None|parallax|walkthrough": [
+  "shots",
+  [
+   "shots"
+  ]
+ ],
+ "unset|ai=None|parallax|zoom_in": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=None|parallax|zoomin": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=None|parallax|zoomout": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=None|shots|": [
+  "shots",
+  [
+   "shots"
+  ]
+ ],
+ "unset|ai=None|shots|Pan-Right": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=None|shots|none": [
+  "still",
+  [
+   "still"
+  ]
+ ],
+ "unset|ai=None|shots|pandown": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=None|shots|panleft": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=None|shots|panright": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=None|shots|panup": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=None|shots|somethingelse": [
+  "shots",
+  [
+   "shots"
+  ]
+ ],
+ "unset|ai=None|shots|walkai": [
+  "shots",
+  [
+   "shots"
+  ]
+ ],
+ "unset|ai=None|shots|walkback": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=None|shots|walkin": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=None|shots|walkthrough": [
+  "shots",
+  [
+   "shots"
+  ]
+ ],
+ "unset|ai=None|shots|zoom_in": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=None|shots|zoomin": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=None|shots|zoomout": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=True|chain|": [
+  "wan",
+  [
+   "wan"
+  ]
+ ],
+ "unset|ai=True|chain|Pan-Right": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=True|chain|none": [
+  "still",
+  [
+   "still"
+  ]
+ ],
+ "unset|ai=True|chain|pandown": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=True|chain|panleft": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=True|chain|panright": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=True|chain|panup": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=True|chain|somethingelse": [
+  "wan",
+  [
+   "wan"
+  ]
+ ],
+ "unset|ai=True|chain|walkai": [
+  "wan",
+  [
+   "wan"
+  ]
+ ],
+ "unset|ai=True|chain|walkback": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=True|chain|walkin": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=True|chain|walkthrough": [
+  "wan",
+  [
+   "wan"
+  ]
+ ],
+ "unset|ai=True|chain|zoom_in": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=True|chain|zoomin": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=True|chain|zoomout": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=True|parallax|": [
+  "shots",
+  [
+   "shots"
+  ]
+ ],
+ "unset|ai=True|parallax|Pan-Right": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=True|parallax|none": [
+  "still",
+  [
+   "still"
+  ]
+ ],
+ "unset|ai=True|parallax|pandown": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=True|parallax|panleft": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=True|parallax|panright": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=True|parallax|panup": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=True|parallax|somethingelse": [
+  "shots",
+  [
+   "shots"
+  ]
+ ],
+ "unset|ai=True|parallax|walkai": [
+  "shots",
+  [
+   "shots"
+  ]
+ ],
+ "unset|ai=True|parallax|walkback": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=True|parallax|walkin": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=True|parallax|walkthrough": [
+  "shots",
+  [
+   "shots"
+  ]
+ ],
+ "unset|ai=True|parallax|zoom_in": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=True|parallax|zoomin": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=True|parallax|zoomout": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=True|shots|": [
+  "shots",
+  [
+   "shots"
+  ]
+ ],
+ "unset|ai=True|shots|Pan-Right": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=True|shots|none": [
+  "still",
+  [
+   "still"
+  ]
+ ],
+ "unset|ai=True|shots|pandown": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=True|shots|panleft": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=True|shots|panright": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=True|shots|panup": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=True|shots|somethingelse": [
+  "shots",
+  [
+   "shots"
+  ]
+ ],
+ "unset|ai=True|shots|walkai": [
+  "shots",
+  [
+   "shots"
+  ]
+ ],
+ "unset|ai=True|shots|walkback": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=True|shots|walkin": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=True|shots|walkthrough": [
+  "shots",
+  [
+   "shots"
+  ]
+ ],
+ "unset|ai=True|shots|zoom_in": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=True|shots|zoomin": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ],
+ "unset|ai=True|shots|zoomout": [
+  "ltx",
+  [
+   "ltx"
+  ]
+ ]
+}

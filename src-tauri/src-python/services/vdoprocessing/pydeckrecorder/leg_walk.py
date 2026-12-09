@@ -147,6 +147,7 @@ class Walker:
             for lm in walk.ring_at.pop(at):
                 self.ring(lm["lon"], lm["lat"], bool(lm.get("inaccessible")))
         hud.themed_now["index"] = index
+        hud.themed_now["seconds"] = self.frame_state["count"] / self.clip.fps  # a banner's "anim"
         row = row_df.iloc[index]
         rem_km = float(self.remaining_km.iloc[index])
         # Trail must end exactly where the walker dot actually is

@@ -174,6 +174,7 @@ def test_the_recap_marks_every_place_with_its_pin_and_draws_cards_as_the_walk_di
     assert not any("leader_line_color" in c for c in cards)  # no recap restyling
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("count", [40, 80])
 def test_a_tight_cluster_still_gets_every_card(count):
     pins = [{"x": 900 + (i % 8) * 8, "y": 500 + (i // 8) * 8, "index": i, "data": {}} for i in range(count)]
@@ -245,6 +246,7 @@ _HARBOUR = [(1331, 693), (1377, 690), (1390, 660), (1547, 668), (1478, 656), (14
             (650, 360), (712, 382)]
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("pins", [_ISLAND, _ISLAND + _HARBOUR])
 def test_no_leader_passes_under_another_card(pins):
     popups = [{"x": x, "y": y, "index": i, "data": {}} for i, (x, y) in enumerate(pins)]
@@ -253,6 +255,7 @@ def test_no_leader_passes_under_another_card(pins):
     assert _under_another_card(cards) == []
 
 
+@pytest.mark.slow
 def test_clearing_the_leaders_never_shrinks_the_cards_to_stamps():
     pins = [(900 + 37 * (i % 5), 500 + 29 * (i // 5)) for i in range(15)]  # crossing-free only at 0.41
     popups = [{"x": x, "y": y, "index": i, "data": {}} for i, (x, y) in enumerate(pins)]

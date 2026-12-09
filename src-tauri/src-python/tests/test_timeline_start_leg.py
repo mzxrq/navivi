@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 from services.vdoprocessing.videopipeline import timeline_step
-from services.vdoprocessing.videopipeline.timeline_step import build_timeline
+from tests.timeline_helpers import timeline_of
 
 
 def _touch(p: Path) -> str:
@@ -28,7 +28,7 @@ def test_the_start_points_leg_comes_first_and_each_leg_is_followed_by_its_destin
     att_a = _touch(attraction / "04_attraction_00_A.mp4")
     att_b = _touch(attraction / "04_attraction_01_B.mp4")
 
-    path = build_timeline(
+    path = timeline_of(
         video_paths=[start_leg, leg_ab], attraction_videos=[att_a, att_b],
         final_videos=[start_leg, leg_ab, att_a, att_b], project_dir=str(tmp_path),
     )
@@ -51,7 +51,7 @@ def test_the_timeline_uses_the_waypoints_the_run_started_with(tmp_path, monkeypa
         (route / f"02_waypoint_{num}_pieces.json").write_text(
             json.dumps({"pieces": [{"file": name, "target_waypoint_id": target}]}), encoding="utf-8")
     atts = [_touch(attraction / "04_attraction_01_B.mp4"), _touch(attraction / "04_attraction_02_C.mp4")]
-    path = build_timeline(video_paths=legs, attraction_videos=atts, final_videos=legs + atts,
+    path = timeline_of(video_paths=legs, attraction_videos=atts, final_videos=legs + atts,
                           project_dir=str(tmp_path), waypoints=started if use_run_list else None)
     order = [Path(t["file_path"]).name for t in json.loads(Path(path).read_text(encoding="utf-8"))["video_tracks"]]
     assert order == ["02_waypoint_01_B.mp4", "04_attraction_01_B.mp4", "02_waypoint_02_C.mp4", "04_attraction_02_C.mp4"]

@@ -1,0 +1,19 @@
+{
+  "id": "elevation-chart",
+  "name": "Elevation chart",
+  "version": "1.0.0",
+  "api": 1,
+  "kind": "component",
+  "settings": {
+    "color": {
+      "type": "text",
+      "default": "#ffffff",
+      "label": "Color"
+    },
+    "marker": {
+      "type": "switch",
+      "default": true,
+      "label": "Show where the walker is"
+    }
+  }
+}

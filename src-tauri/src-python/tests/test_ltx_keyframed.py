@@ -11,6 +11,7 @@ from services import tuning
 from services.config.job_config import JobConfigManager
 from services.vdoprocessing import img2vdo, ltx_keyframed, parallax_generator
 from services.vdoprocessing.camera_pan import normalize_camera_pan
+from services.vdoprocessing.clips import parallax as parallax_clip
 from services.vdoprocessing.img2vdo import AttractionVideoGenerator
 
 
@@ -321,8 +322,7 @@ class TestRouting:
 
         monkeypatch.setattr(ltx_keyframed, "generate_ltx_move", boom)
         fallback = []
-        monkeypatch.setattr(AttractionVideoGenerator, "_parallax_clip",
-                            staticmethod(lambda i, s, d, p: fallback.append(p) or s))
+        monkeypatch.setattr(parallax_clip, "make", lambda i, s, d, p: fallback.append(p) or s)
         self._gen(tmp_path)._generate_single_clip("photo.png", "panright", 6.0, str(tmp_path / "o.mp4"))
         assert fallback == ["panright"]
 
@@ -330,8 +330,7 @@ class TestRouting:
         monkeypatch.setattr(ltx_keyframed, "generate_ltx_move", lambda *a: (_ for _ in ()).throw(AssertionError()))
         monkeypatch.setattr(tuning, "ATTRACTION_GENERATOR", "parallax")
         used = []
-        monkeypatch.setattr(AttractionVideoGenerator, "_parallax_clip",
-                            staticmethod(lambda i, s, d, p: used.append(p) or s))
+        monkeypatch.setattr(parallax_clip, "make", lambda i, s, d, p: used.append(p) or s)
         # No preset: the waypoint's label stands in as the prompt.
         self._gen(tmp_path)._generate_single_clip("photo.png", "西ノ庄駅", 6.0, str(tmp_path / "o.mp4"))
         assert used == ["西ノ庄駅"]

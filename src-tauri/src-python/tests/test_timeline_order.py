@@ -1,9 +1,9 @@
-"""build_timeline puts each leg's destination attraction video right after the leg."""
+"""The timeline puts each leg's destination attraction video right after the leg."""
 
 import json
 from pathlib import Path
 
-from services.vdoprocessing.videopipeline.timeline_step import build_timeline
+from tests.timeline_helpers import timeline_of
 
 
 def _touch(p: Path) -> str:
@@ -35,7 +35,7 @@ def test_attraction_follows_the_leg_that_arrives_at_it(tmp_path):
     attractions = [_touch(attr / f"04_attraction_{i:02d}_x.mp4") for i in range(4)]
 
     videos = [overview, leg1, leg2]
-    path = build_timeline(
+    path = timeline_of(
         video_paths=videos, attraction_videos=attractions, final_videos=videos + attractions,
         project_dir=str(tmp_path), attraction_fade_seconds=0.8,
     )
@@ -64,7 +64,7 @@ def test_a_leg_cut_by_a_connected_stopby_gets_an_attraction_after_each_piece(tmp
         json.dumps({"pieces": [{"file": f, "target_waypoint_id": t} for f, t in pieces]}), encoding="utf-8")
     attractions = [_touch(attr / f"04_attraction_{i:02d}_x.mp4") for i in range(1, 5)]
 
-    path = build_timeline(
+    path = timeline_of(
         video_paths=videos, attraction_videos=attractions, final_videos=videos + attractions,
         project_dir=str(tmp_path), attraction_fade_seconds=0.8,
     )
@@ -88,7 +88,7 @@ def _stopby_timeline(tmp_path, b_extra=None):
     (route / "02_waypoint_01_pieces.json").write_text(
         json.dumps({"pieces": [{"file": "02_waypoint_01_d.mp4", "target_waypoint_id": "d"}]}), encoding="utf-8")
     attractions = [_touch(attr / f"04_attraction_{i:02d}_x.mp4") for i in range(4)]
-    path = build_timeline(video_paths=[leg], attraction_videos=attractions, final_videos=[leg] + attractions,
+    path = timeline_of(video_paths=[leg], attraction_videos=attractions, final_videos=[leg] + attractions,
                           project_dir=str(tmp_path))
     return [n for n, _ in _order(path)]
 
@@ -127,7 +127,7 @@ def test_subtitles_are_written_into_the_timeline_to_burn_at_export(tmp_path, mon
     attr_srt = tmp_path / "attr.srt"
     attr_srt.write_text("1\n00:00:01,000 --> 00:00:02,000\nlook\n", encoding="utf-8")
 
-    path = build_timeline(
+    path = timeline_of(
         video_paths=[leg], attraction_videos=[attraction], final_videos=[leg, attraction],
         audio_paths=[_touch(tmp_path / "leg1.wav")], subtitle_paths=[str(srt)], project_dir=str(tmp_path),
         attraction_audio_paths=[None, _touch(tmp_path / "attr.wav")], attraction_subtitle_paths=[None, str(attr_srt)],
@@ -152,9 +152,47 @@ def test_legs_joined_at_a_stop_with_no_narration_cut_without_a_dissolve(tmp_path
             encoding="utf-8")
     _touch(route / "02_waypoint_01_endview.json")  # the two legs share their camera at b
 
-    fades = lambda: dict(_order(build_timeline(  # noqa: E731
+    fades = lambda: dict(_order(timeline_of(  # noqa: E731
         video_paths=legs, attraction_videos=[], final_videos=legs, project_dir=str(tmp_path),
         attraction_fade_seconds=0.8)))
     assert fades()["02_waypoint_01_b.mp4"] == 0.8  # a return stop: dissolve
     _touch(route / "02_waypoint_01_nofade")  # b has no narration
     assert fades()["02_waypoint_01_b.mp4"] is None
+
+
+def test_the_project_scene_list_decides_the_order_of_whole_scenes(tmp_path):
+    route = tmp_path / "assets/video/route"
+    overview = _touch(route / "01_overview.mp4")
+    leg = _touch(route / "02_waypoint_01_b.mp4")
+    outro = _touch(route / "99_outro.mp4")
+    finale = _touch(route / "98_finale.mp4")
+    attraction = _touch(tmp_path / "assets/video/attraction" / "04_attraction_01_x.mp4")
+    (route / "02_waypoint_01_pieces.json").write_text(
+        json.dumps({"pieces": [{"file": "02_waypoint_01_b.mp4", "target_waypoint_id": "b"}]}), encoding="utf-8")
+    (tmp_path / "job_config.json").write_text(json.dumps({"waypoints": [{"id": "a"}, {"id": "b"}]}), encoding="utf-8")
+    videos = [overview, leg]
+    both = dict(video_paths=videos, attraction_videos=[attraction], final_videos=videos + [attraction, finale, outro],
+                project_dir=str(tmp_path))
+
+    def names(order):
+        return [n for n, _ in _order(timeline_of(**both, scene_order=order))]
+
+    default = names(None)
+    assert default == ["01_overview.mp4", "02_waypoint_01_b.mp4", "04_attraction_01_x.mp4", "98_finale.mp4", "99_outro.mp4"]
+    assert names(["navivi.overview", "navivi.legs", "navivi.finale", "navivi.outro"]) == default
+    assert names(["navivi.legs", "navivi.overview", "navivi.outro", "navivi.finale"]) == [
+        "02_waypoint_01_b.mp4", "04_attraction_01_x.mp4", "01_overview.mp4", "99_outro.mp4", "98_finale.mp4"]
+
+
+def test_scene_tag_is_opt_in_and_names_each_clips_scene(tmp_path):
+    (tmp_path / "job_config.json").write_text(json.dumps({"waypoints": [{"id": "a"}]}), encoding="utf-8")
+    route = tmp_path / "assets/video/route"
+    overview = _touch(route / "01_overview.mp4")
+    attraction = _touch(tmp_path / "assets/video/attraction/04_attraction_00_x.mp4")
+    kw = dict(video_paths=[overview], attraction_videos=[attraction], final_videos=[overview, attraction],
+              project_dir=str(tmp_path))
+    plain = json.loads(Path(timeline_of(**kw)).read_text(encoding="utf-8"))["video_tracks"]
+    assert all("scene" not in t for t in plain)
+    tagged = json.loads(Path(timeline_of(**kw, scene_tag=True)).read_text(encoding="utf-8"))["video_tracks"]
+    assert [t["scene"] for t in tagged] == ["navivi.overview", "navivi.legs"]
+    assert list(tagged[0])[-1] == "scene"

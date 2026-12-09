@@ -1,0 +1,14 @@
+{# how much of the leg is walked, from values.progress (0 to 100) #}
+{% set p = ([[values.progress|float, 0]|max, 100]|min) / 100 %}
+{% if settings.shape == "ring" %}
+<svg width="{{ width|g }}" height="{{ height|g }}" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet">
+<circle cx="50" cy="50" r="40" fill="none" stroke="{{ settings.track }}" stroke-width="12"/>
+<circle cx="50" cy="50" r="40" fill="none" stroke="{{ settings.color }}" stroke-width="12" stroke-linecap="round" stroke-dasharray="{{ (p * 251.3)|g }} 251.3" transform="rotate(-90 50 50)"/>
+</svg>
+{% else %}
+{% set r = height / 2 %}
+<svg width="{{ width|g }}" height="{{ height|g }}">
+<rect width="{{ width|g }}" height="{{ height|g }}" rx="{{ r|g }}" fill="{{ settings.track }}"/>
+<rect width="{{ ([width * p, height]|max)|g }}" height="{{ height|g }}" rx="{{ r|g }}" fill="{{ settings.color }}"/>
+</svg>
+{% endif %}

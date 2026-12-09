@@ -19,7 +19,6 @@ from services.vdoprocessing.stopby_visits import set_visit_all_stopbys
 from services.vdoprocessing.storyboard import of as storyboard_of
 from services.vdoprocessing.vdoexporter import VideoExporter, sweep_stale_temp_files
 
-from .attraction_step import render_attraction_videos
 from .audio_step import apply_cued_scripts, generate_audio, require_some_voice, set_route_only_legs, stop_tts_server
 from .gps_step import process_gps
 from .helpers import (
@@ -30,25 +29,39 @@ from .helpers import (
     project_video_dir,
     skip_rich_media,
 )
-from .intro_step import intro_text_items, place_overview_voice, render_intro_clip
-from .leg_pieces import compute_leg_narration_splits
+from services.addon_sdk import SceneContext
+from .intro_step import intro_text_items, place_overview_voice
+from .scene_list import FINALE, INTRO, LEGS, OUTRO, OVERVIEW, SUB_COURSE, scenes_of
+from .scenes import (
+    AttractionsScene, FinaleScene, IntroScene, OutroScene, OverviewScene, SubCourseScene, builtin_scene, first_path)
+from .scenes import run as run_scene
 from .narration_step import add_default_cues, add_overview_cues, record_cue_times
-from .finale_step import render_finale_clip
-from .outro_step import outro_text_item, render_outro_clip
-from .render_step import render_route_video
+from .runner import build as build_runner_timeline, in_order
+from .outro_step import outro_text_item
 from .subtitle_step import (
     build_attraction_subtitles,
     build_finale_subtitle,
     build_overview_subtitle,
     build_subtitles,
 )
-from .sub_course_step import append_sub_course, render_sub_course
-from .timeline_step import build_timeline
+from .sub_course_step import append_sub_course
+from .timeline_step import scene_clips
 from .upscale_step import upscale_waypoint_images
 
 
-# GPS, TTS, subtitles, photo upscale, attraction videos, route render, intro/outro.
-PIPELINE_STAGES = 7
+# The stages in the order run_full_pipeline announces them; sent to the app first (tracker.announce) so it names stage n
+# from this list, not from the stage's title. A skipped stage still announces itself. The labels are English, for an
+# app that has no translation of an id.
+STAGES = (
+    {"id": "gps", "label": "GPS track"},
+    {"id": "narration", "label": "Narration audio"},
+    {"id": "subtitles", "label": "Subtitles"},
+    {"id": "photos", "label": "Photo upscale"},
+    {"id": "attractions", "label": "Attraction videos"},
+    {"id": "route", "label": "Route video"},
+    {"id": "finish", "label": "Intro & outro"},
+)
+PIPELINE_STAGES = len(STAGES)
 
 
 def _stop_gpu_servers() -> None:
@@ -73,6 +86,7 @@ class _Run:
     attractions_on: bool
     min_free_ram: Optional[float]
     use_cues: bool
+    scenes: tuple  # the `use` ids of the project's scene list, in its order (scene_list.py)
 
 
 class _Subtitles(NamedTuple):
@@ -82,6 +96,13 @@ class _Subtitles(NamedTuple):
     overview: Optional[str]
     intro: Optional[str]
     attractions: list
+
+
+def _scene_context(run: _Run, **shared) -> SceneContext:
+    """What a scene reads; the settings are read again, as an earlier stage may have changed them on disk."""
+    return SceneContext(
+        project_dir=run.project_dir, config_path=run.config_file_path,
+        settings=JobConfigManager(run.config_file_path).get("settings", {}) or {}, force=run.force, shared=shared)
 
 
 def _silent_audio_data() -> dict:
@@ -209,12 +230,10 @@ def _generate_attraction_clips(run: _Run, audio_data: dict) -> list:
 
     tracker.stage("Generating attraction videos...")
     tuning.ensure_free_ram("attraction videos", run.min_free_ram, relief=stop_tts_server)
-    attraction_videos = render_attraction_videos(
-        str(run.config_file_path),
+    attraction_videos = [c.path for c in run_scene(AttractionsScene(), _scene_context(run, attractions=dict(
         audio_durations=audio_data.get("attraction_audio_durations"),
         audio_paths=audio_data.get("attraction_audio_paths"),
-        force=run.force,
-    )
+    )))]
 
     # Same VRAM-contention reasoning as the TTS server above — the
     # attraction step's ComfyUI/Wan pipeline would otherwise stay loaded
@@ -232,13 +251,31 @@ def _generate_attraction_clips(run: _Run, audio_data: dict) -> list:
     return attraction_videos
 
 
+def _narration(run: _Run, audio_data: dict, subtitles: _Subtitles, voice: dict, waypoints: list, attraction_videos: list) -> dict:
+    """What the scenes make their finished clips from (`timeline_step.legs_clips`). Made once, after the voice is placed;
+    the legs scene adds the leg narration splits and the finish adds the intro and outro texts."""
+    return {
+        "audio_paths": audio_data.get("audio_paths"), "subtitle_paths": subtitles.legs,
+        "attraction_audio_paths": audio_data.get("attraction_audio_paths"), "attraction_subtitle_paths": subtitles.attractions,
+        "attraction_videos": attraction_videos, "waypoints": waypoints,
+        # settings.attraction_fade_seconds: the dissolve between two legs joined at a return stop (0 = hard cut).
+        "dissolve_seconds": float(run.settings.get("attraction_fade_seconds", 0.8)),
+        "place_label_look": run.settings.get("place_label_look"), "photo_credit_look": run.settings.get("photo_credit_look"),
+        "overview_audio_path": audio_data.get("overview_audio_path"), "overview_subtitle_path": subtitles.overview,
+        "overview_audio_offset": voice["overview_lead"], "overview_voice_start": voice["voice_start"],
+        "intro_path": voice["intro_path"], "intro_audio_path": (voice["intro_voice"] or {}).get("audio_path"),
+        "intro_subtitle_path": subtitles.intro if voice["intro_path"] else None,
+    }
+
+
 def _render_route_stage(
-    run: _Run, cleaned_route: dict, waypoints: list, audio_data: dict, subtitle_paths: list,
+    run: _Run, cleaned_route: dict, waypoints: list, audio_data: dict, subtitles: _Subtitles,
     attraction_videos: list, route_video_dir: str,
 ) -> tuple:
-    """Stage 4: the intro, every leg and the overview, then the legs' narration splits and the sub course.
+    """Stage 4: the intro, the overview and every leg, then the sub course.
 
-    Returns (overview voice placement, route video paths, leg narration splits, sub course timeline).
+    Returns (overview voice placement, the narration the clips were made from, {scene id: its finished clips}, sub course
+    timeline). The overview and the legs are made with that narration, so their clips are complete (runner.py).
     """
     config_path = str(run.config_file_path)
     tracker.stage("Rendering overview & residential video...")
@@ -246,13 +283,13 @@ def _render_route_stage(
     tracker.show("Building intro clip...")
     voice = place_overview_voice(
         run.settings, audio_data, run.use_cues,
-        lambda seconds, cues: render_intro_clip(
-            config_path, duration_sec=seconds, attraction_videos=attraction_videos, cue_times=cues,
-        ),
+        lambda seconds, cues: first_path(run_scene(IntroScene(), _scene_context(
+            run, seconds=seconds, cue_times=cues, attraction_videos=attraction_videos))) if INTRO in run.scenes else None,
     )
 
     tuning.ensure_free_ram("video rendering", run.min_free_ram, relief=_stop_gpu_servers)
-    video_paths = render_route_video(
+    narration = _narration(run, audio_data, subtitles, voice, waypoints, attraction_videos)
+    ctx = _scene_context(run, narration=narration, route=dict(
         cleaned_route=cleaned_route,
         project_config_path=config_path,
         output_video_dir=route_video_dir,
@@ -261,79 +298,35 @@ def _render_route_stage(
         overview_audio_duration=voice["overview_audio"],
         overview_cue_times=voice["overview_cues"],
         force=run.force,
-    )
-
-    # A connectToRoute stop-by's fullscreen photo-pause (see pydeckrecorder/
-    # pedestrian.py's `landmarks` docstring) can cut one leg's silent video
-    # into several "_contN" pieces, each one the walk TOWARD its own next
-    # stop. Resolved here (once, from Step 4's video_paths) into each piece's
-    # own target narration — padding that piece's video first if its
-    # target's narration runs longer than the piece's own natural length —
-    # and used by build_timeline (so the right audio and subtitles land on
-    # each piece at final export) — see
-    # leg_pieces.py. video_paths is replaced with the (possibly padded)
-    # result so every later step sees the final piece lengths.
-    video_paths, leg_narration_splits = compute_leg_narration_splits(
-        video_paths, audio_data.get("audio_paths"), subtitle_paths, waypoints, str(run.project_dir)
-    )
+    ))
+    clips = {OVERVIEW: run_scene(OverviewScene(), ctx), LEGS: run_scene(builtin_scene("legs"), ctx)}
     # The sub course (job_config sub_course) runs inside this stage, so the stage count stays the same.
-    sub_timeline = render_sub_course(config_path, run.force, run.attractions_on, run.fast_render)
-    return voice, video_paths, leg_narration_splits, sub_timeline
+    if SUB_COURSE in run.scenes:
+        run_scene(SubCourseScene(), ctx)
+    sub_timeline = ctx.shared.get("sub_timeline")
+    return voice, narration, clips, sub_timeline
 
 
-def _finish_timeline(
-    run: _Run, audio_data: dict, subtitles: _Subtitles, voice: dict, video_paths: list,
-    attraction_videos: list, leg_narration_splits: list, waypoints: list, sub_timeline,
-) -> tuple:
-    """Stage 5b: the outro and finale clips, then timeline.json (the final clip order). Returns (final videos, timeline path)."""
+def _finish_timeline(run: _Run, narration: dict, voice: dict, clips: dict, sub_timeline) -> tuple:
+    """Stage 5b: the intro, outro and finale clips, then timeline.json: the scenes' clips in the scene list's order
+    (runner.py). Returns (the clips' files in play order, timeline path)."""
     config_path = str(run.config_file_path)
-    job_config = JobConfigManager(run.config_file_path)
-    settings = job_config.get("settings", {})
     intro_path, intro_seconds, intro_cues = voice["intro_path"], voice["intro_seconds"], voice["intro_cues"]
 
-    # Intro (built in Step 4) and outro are attached here, directly to
-    # the final clip order. Prepending intro to BOTH video_paths and final_videos (rather
-    # than just final_videos) keeps build_timeline's own indexing correct,
-    # since it uses len(video_paths) as the boundary between "route" and
-    # "attraction" clips; outro is only ever appended to the very end of
-    # final_videos, where build_timeline's attraction-index lookup already
-    # falls back to the clip's own filename once the index runs past
-    # attraction_videos, so it needs no such adjustment.
     tracker.stage("Building intro/outro clips...")
-    outro_path = render_outro_clip(config_path)
-    # The last stop's photo shrinks onto its pin and the camera pulls back to the whole route, then the outro.
-    finale_path = render_finale_clip(config_path, force=run.force) if outro_path else None
-    final_videos = list(video_paths + attraction_videos)  # subtitles are burned once, onto the whole video, at export
     if intro_path:
-        video_paths = [intro_path] + video_paths
-        final_videos = [intro_path] + final_videos
+        narration["intro_text"] = intro_text_items(config_path, duration_sec=intro_seconds, cue_times=intro_cues)
+        clips[INTRO] = scene_clips(INTRO, str(run.project_dir), intro_path, narration)
+    outro_path = first_path(run_scene(OutroScene(), _scene_context(run))) if OUTRO in run.scenes else None
+    # The last stop's photo shrinks onto its pin and the camera pulls back to the whole route, then the outro.
+    finale_path = first_path(run_scene(FinaleScene(), _scene_context(run))) if outro_path and FINALE in run.scenes else None
     if outro_path:
-        final_videos = final_videos + ([finale_path] if finale_path else []) + [outro_path]
+        narration["outro_text"] = outro_text_item(config_path)
+        clips[OUTRO] = scene_clips(OUTRO, str(run.project_dir), outro_path, narration)
+        clips[FINALE] = scene_clips(FINALE, str(run.project_dir), finale_path, narration)
 
-    timeline_path = build_timeline(
-        video_paths=video_paths,
-        attraction_videos=attraction_videos,
-        final_videos=final_videos,
-        audio_paths=audio_data.get("audio_paths"),
-        subtitle_paths=subtitles.legs,
-        project_dir=str(run.project_dir),
-        overview_audio_path=audio_data.get("overview_audio_path"),
-        overview_subtitle_path=subtitles.overview,
-        attraction_audio_paths=audio_data.get("attraction_audio_paths"),
-        attraction_subtitle_paths=subtitles.attractions,
-        leg_narration_splits=leg_narration_splits,
-        # settings.attraction_fade_seconds: the dissolve between two legs joined at a return stop (0 = hard cut).
-        attraction_fade_seconds=float(settings.get("attraction_fade_seconds", 0.8)),
-        intro_text=intro_text_items(config_path, duration_sec=intro_seconds, cue_times=intro_cues) if intro_path else None,
-        outro_text=outro_text_item(config_path) if outro_path else None,
-        place_label_look=settings.get("place_label_look"),
-        photo_credit_look=settings.get("photo_credit_look"),
-        overview_voice_start=voice["voice_start"],
-        intro_audio_path=(voice["intro_voice"] or {}).get("audio_path"),
-        intro_subtitle_path=subtitles.intro if intro_path else None,
-        overview_audio_offset=voice["overview_lead"],
-        waypoints=waypoints,  # as the run started: job_config.json may be edited meanwhile
-    )
+    final_videos = [clip.path for clip in in_order(clips, run.scenes)]  # subtitles are burned once, onto the whole video, at export
+    timeline_path = build_runner_timeline(clips, run.scenes, str(run.project_dir))
     append_sub_course(timeline_path, sub_timeline, config_path)
     return final_videos, timeline_path
 
@@ -364,6 +357,11 @@ def run_full_pipeline(
     route_video_dir = str(Path(output_video_dir) / "route")
     sweep_stale_temp_files(output_video_dir, recursive=True)
 
+    # A bad scene list stops the run here, before any work is done.
+    from services.config.sub_course import sub_config
+
+    scenes = scenes_of(job_config.to_dict(), sub_config(job_config.to_dict(), project_dir) is not None)
+
     waypoints = job_config.get("waypoints", [])
     min_free_ram = job_config.get("settings", {}).get("min_free_ram_gb")
 
@@ -373,7 +371,8 @@ def run_full_pipeline(
     # list never see "[9/8]". Sub-work inside a stage uses tracker.show().
     recorder = StageRecorder(job_config.to_dict())
     tracker.on_stage = recorder.on_stage
-    tracker.stage("Parsing GPS track...", total=PIPELINE_STAGES)
+    tracker.announce(list(STAGES))
+    tracker.stage("Parsing GPS track...")
     cleaned_route = process_gps(raw_source_path)
 
     settings = job_config.get("settings", {})
@@ -382,6 +381,7 @@ def run_full_pipeline(
         force=force_regenerate, settings=settings, fast_render=skip_rich_media(settings),
         attractions_on=attraction_videos_enabled(settings), min_free_ram=min_free_ram,
         use_cues=bool(settings.get("use_narration_cues", True)),
+        scenes=tuple(entry["use"] for entry in scenes),
     )
 
     audio_data = _generate_voice(run, cleaned_route, waypoints)
@@ -389,12 +389,10 @@ def run_full_pipeline(
     subtitles = _generate_subtitles(run, waypoints, audio_data)
     _upscale_photos(run)
     attraction_videos = _generate_attraction_clips(run, audio_data)
-    voice, video_paths, leg_narration_splits, sub_timeline = _render_route_stage(
-        run, cleaned_route, waypoints, audio_data, subtitles.legs, attraction_videos, route_video_dir
+    voice, narration, clips, sub_timeline = _render_route_stage(
+        run, cleaned_route, waypoints, audio_data, subtitles, attraction_videos, route_video_dir
     )
-    final_videos, timeline_path = _finish_timeline(
-        run, audio_data, subtitles, voice, video_paths, attraction_videos, leg_narration_splits, waypoints, sub_timeline
-    )
+    final_videos, timeline_path = _finish_timeline(run, narration, voice, clips, sub_timeline)
     recorder.finish()
     tracker.on_stage = None
     tracker.clear()

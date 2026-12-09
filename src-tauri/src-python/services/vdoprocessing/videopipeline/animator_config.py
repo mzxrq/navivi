@@ -121,6 +121,8 @@ def build_animator_config(
         ),
         **_course_config(project_config, config_path),
         **_hud_config(project_config, config_path.parent, settings),
+        # The page layout (sections): a leg reads it to render at its section's shape and to write its banners aside.
+        **({"layout": project_config["layout"]} if project_config.get("layout") else {}),
         "res_route_path": project_config_path,
         "leg_durations": seg_durations or None,
         "duration": settings.get("duration", overview_duration),

@@ -1,0 +1,26 @@
+{# A user-made banner: its items at fractions of the card (layout.py `items`). #}
+{% set iw = width - 6 %}{% set ih = height - 6 %}{# inside the 3px edge #}
+<div class="card" style="width:{{ width|g }}px;height:{{ height|g }}px;border:3px solid {{ theme.edge }};border-radius:16px;background:{{ theme.panel }};color:#fff">
+{% for it in items %}
+{% set pos = "left:" ~ (it.x * iw)|g ~ "px;top:" ~ (it.y * ih)|g ~ "px;width:" ~ (it.w * iw)|g ~ "px;height:" ~ (it.h * ih)|g ~ "px" %}
+{% set high = it.h * ih %}
+{% if it.type == "text" and it.source in ("route_script", "attraction_script", "description", "photo_credit") %}
+{# a script: wrapped, the size that fills the box (about 1.7 em² a character, wrapping slack included) #}
+{% set fs = [[(it.w * iw * high / ([it.text|length, 1]|max * 1.7)) ** 0.5, 10]|max, high * 0.6]|min %}
+<div style="{{ pos }};overflow:hidden;font-size:{{ fs|g }}px;line-height:1.25;font-weight:700;white-space:normal;word-break:break-word">{{ it.text }}</div>
+{% elif it.type == "text" %}
+<div class="fit" style="{{ pos }};line-height:{{ high|g }}px;font-size:{{ (high * 0.6)|g }}px;font-weight:900">{{ it.text }}</div>
+{% elif it.type == "counter" %}
+<div class="num fit" style="{{ pos }};height:{{ high|g }}px;line-height:{{ high|g }}px;font-size:{{ (high * 0.6)|g }}px">{{ it.text|units(true) }}</div>
+{% elif it.type == "stop_number" %}
+{% set d = [it.w * iw, high]|min %}
+<div style="left:{{ (it.x * iw + (it.w * iw - d) / 2)|g }}px;top:{{ (it.y * ih + (high - d) / 2)|g }}px;width:{{ d|g }}px;height:{{ d|g }}px;box-sizing:border-box;border:3px solid #fff;border-radius:50%;background:{{ pin(it.text) }};font-size:{{ (d * 0.45)|g }}px;font-weight:900;line-height:{{ (d - 6)|g }}px;text-align:center">{{ it.text }}</div>
+{% elif it.type == "mode_icon" %}
+<div style="{{ pos }}">{{ it.icon }}</div>
+{% elif it.type.startswith("component:") %}
+<div style="{{ pos }};overflow:hidden">{{ it.html }}</div>
+{% elif it.type == "picture" %}
+<svg viewBox="0 0 {{ scene_w }} {{ scene_h }}" preserveAspectRatio="xMidYMid slice" style="{{ pos }};border-radius:8px">{{ it.scene }}</svg>
+{% endif %}
+{% endfor %}
+</div>

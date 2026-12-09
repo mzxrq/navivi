@@ -1,0 +1,246 @@
+{
+ "burn_subtitles": true,
+ "subtitles": [
+  {
+   "end": 22.0,
+   "start": 20.5,
+   "text": "立派な門です。"
+  },
+  {
+   "end": 24.5,
+   "start": 23.0,
+   "text": "奥へ進みます。"
+  }
+ ],
+ "texts": [
+  {
+   "align": "left",
+   "animation": "none",
+   "end": 30.5,
+   "kind": "place",
+   "margin_h": 22,
+   "margin_v": 10,
+   "position": "top",
+   "start": 20.0,
+   "subtitle": {
+    "text": ""
+   },
+   "title": {
+    "style": {
+     "bold": true,
+     "font_size": 98,
+     "outline_width": 3,
+     "shadow": 3.75
+    },
+    "text": "寺の門"
+   }
+  },
+  {
+   "align": "left",
+   "animation": "none",
+   "end": 24.0,
+   "kind": "credit",
+   "margin_h": 24,
+   "margin_v": 24,
+   "position": "bottom",
+   "start": 20.0,
+   "subtitle": {
+    "text": ""
+   },
+   "title": {
+    "style": {
+     "background": true,
+     "background_color": "#000000",
+     "background_opacity": 0.6,
+     "bold": false,
+     "color": "#FFFFFF",
+     "font_size": 36,
+     "outline_color": "#000000",
+     "outline_width": 8,
+     "shadow": 0
+    },
+    "text": "ⓘ Photo: A"
+   }
+  },
+  {
+   "align": "right",
+   "animation": "none",
+   "end": 30.5,
+   "kind": "credit",
+   "margin_h": 24,
+   "margin_v": 24,
+   "position": "bottom",
+   "start": 24.0,
+   "subtitle": {
+    "text": ""
+   },
+   "title": {
+    "style": {
+     "background": true,
+     "background_color": "#000000",
+     "background_opacity": 0.6,
+     "bold": false,
+     "color": "#FFFFFF",
+     "font_size": 36,
+     "outline_color": "#000000",
+     "outline_width": 8,
+     "shadow": 0
+    },
+    "text": "ⓘ Photo: B"
+   }
+  }
+ ],
+ "total_duration_seconds": 50.5,
+ "video_tracks": [
+  {
+   "audio_offset": 0.0,
+   "audio_path": null,
+   "clip_name": "02_waypoint_01_b",
+   "duration": 10.0,
+   "extra_audio_path": null,
+   "extra_audio_volume": null,
+   "fade_into_next_seconds": 0.8,
+   "file_path": "<project>/assets/video/route/02_waypoint_01_b.mp4",
+   "order": 0,
+   "subtitle_path": null,
+   "subtitles": []
+  },
+  {
+   "audio_offset": 0.0,
+   "audio_path": null,
+   "clip_name": "02_waypoint_02_d",
+   "duration": 10.0,
+   "extra_audio_path": null,
+   "extra_audio_volume": null,
+   "file_path": "<project>/assets/video/route/02_waypoint_02_d.mp4",
+   "order": 1,
+   "subtitle_path": null,
+   "subtitles": []
+  },
+  {
+   "audio_offset": 0.0,
+   "audio_path": "<project>/assets/audio/attr_d.wav",
+   "clip_name": "04_attraction_03_x",
+   "duration": 10.5,
+   "extra_audio_path": null,
+   "extra_audio_volume": null,
+   "file_path": "<project>/assets/video/attraction/04_attraction_03_x.mp4",
+   "order": 2,
+   "subtitle_path": "<project>/assets/subtitles/attr_d.srt",
+   "subtitles": [
+    {
+     "end": 2.0,
+     "start": 0.5,
+     "text": "立派な門です。"
+    },
+    {
+     "end": 4.5,
+     "start": 3.0,
+     "text": "奥へ進みます。"
+    }
+   ],
+   "texts": [
+    {
+     "align": "left",
+     "animation": "none",
+     "end": 10.5,
+     "kind": "place",
+     "margin_h": 22,
+     "margin_v": 10,
+     "position": "top",
+     "start": 0.0,
+     "subtitle": {
+      "text": ""
+     },
+     "title": {
+      "style": {
+       "bold": true,
+       "font_size": 98,
+       "outline_width": 3,
+       "shadow": 3.75
+      },
+      "text": "寺の門"
+     }
+    },
+    {
+     "align": "left",
+     "animation": "none",
+     "end": 4.0,
+     "kind": "credit",
+     "margin_h": 24,
+     "margin_v": 24,
+     "position": "bottom",
+     "start": 0.0,
+     "subtitle": {
+      "text": ""
+     },
+     "title": {
+      "style": {
+       "background": true,
+       "background_color": "#000000",
+       "background_opacity": 0.6,
+       "bold": false,
+       "color": "#FFFFFF",
+       "font_size": 36,
+       "outline_color": "#000000",
+       "outline_width": 8,
+       "shadow": 0
+      },
+      "text": "ⓘ Photo: A"
+     }
+    },
+    {
+     "align": "right",
+     "animation": "none",
+     "end": 10.5,
+     "kind": "credit",
+     "margin_h": 24,
+     "margin_v": 24,
+     "position": "bottom",
+     "start": 4.0,
+     "subtitle": {
+      "text": ""
+     },
+     "title": {
+      "style": {
+       "background": true,
+       "background_color": "#000000",
+       "background_opacity": 0.6,
+       "bold": false,
+       "color": "#FFFFFF",
+       "font_size": 36,
+       "outline_color": "#000000",
+       "outline_width": 8,
+       "shadow": 0
+      },
+      "text": "ⓘ Photo: B"
+     }
+    }
+   ]
+  },
+  {
+   "audio_offset": 0.0,
+   "audio_path": null,
+   "clip_name": "02_waypoint_03_e",
+   "duration": 10.0,
+   "extra_audio_path": null,
+   "extra_audio_volume": null,
+   "file_path": "<project>/assets/video/route/02_waypoint_03_e.mp4",
+   "order": 3,
+   "subtitle_path": null,
+   "subtitles": []
+  },
+  {
+   "audio_offset": 0.0,
+   "audio_path": null,
+   "clip_name": "04_attraction_04_x",
+   "duration": 10.0,
+   "extra_audio_path": "<project>/assets/video/attraction/04_attraction_04_x.orig.wav",
+   "extra_audio_volume": 0.5,
+   "file_path": "<project>/assets/video/attraction/04_attraction_04_x.mp4",
+   "order": 4,
+   "subtitle_path": null,
+   "subtitles": []
+  }
+ ]
+}
