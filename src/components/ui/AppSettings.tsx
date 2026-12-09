@@ -8,27 +8,23 @@ import { useUI } from "../../hooks/useUI";
 import { useWorkspace } from "../../hooks/useWorkspace";
 import { db } from "../../services/db";
 import { GLOBAL_DICTIONARY_KEY } from "../../config/constants";
-import { Download, Film, Info, Key, Mic, NaviviType, Palette, Puzzle, Settings, SlidersHorizontal, Sparkles, Volume2, X } from "./icons";
-import { VoiceTab } from "./VoiceSettings";
+import { Download, Info, Key, Mic, NaviviType, Palette, Puzzle, Settings, SlidersHorizontal, Sparkles, X } from "./icons";
 import { ComponentsChecklist } from "./ComponentsChecklist";
 import { AboutPanel } from "./AboutPanel";
-import { OpenProjectSettings } from "../view/ProjectSettingsModal";
+import { ProjectTab } from "./settings/ProjectTab";
 import { AiModelsTab } from "./settings/AiModelsTab";
 import { ApiKeysTab } from "./settings/ApiKeysTab";
 import { AppearanceTab } from "./settings/AppearanceTab";
 import { GeneralTab } from "./settings/GeneralTab";
 import { type DictionaryEntry, PronunciationTab } from "./settings/PronunciationTab";
 import { AddonsTab } from "./settings/AddonsTab";
-import { VideoTab } from "./settings/VideoTab";
 
 type SettingsTab =
   | "general"
   | "appearance"
   | "api"
   | "project"
-  | "video"
   | "ai"
-  | "voice"
   | "setup"
   | "addons"
   | "about"
@@ -73,7 +69,7 @@ export function AppSettings() {
   useEffect(() => {
     if (activeTab === "ai" && !settings.ai_features_enabled)
       setActiveTab("general");
-    if (!inEditor && (activeTab === "project" || activeTab === "video" || activeTab === "voice"))
+    if (!inEditor && activeTab === "project")
       setActiveTab("general");
   }, [activeTab, settings.ai_features_enabled, inEditor]);
 
@@ -116,12 +112,6 @@ export function AppSettings() {
   type TabInfo = { id: SettingsTab; icon: any; label: string };
   const tabGroups: TabInfo[][] = [
     inEditor ? [{ id: "project", icon: SlidersHorizontal, label: t`Project` }] : [],
-    inEditor
-      ? [
-          { id: "video", icon: Film, label: t`Video` },
-          { id: "voice", icon: Volume2, label: t`Voice` },
-        ]
-      : [],
     [{ id: "tts_dictionary", icon: Mic, label: t`Pronunciation` }],
     [
       { id: "general", icon: Settings, label: t`General` },
@@ -216,11 +206,7 @@ export function AppSettings() {
 
             {activeTab === "api" && <ApiKeysTab />}
 
-            {activeTab === "project" && <OpenProjectSettings />}
-
-            {activeTab === "video" && <VideoTab />}
-
-            {activeTab === "voice" && <VoiceTab />}
+            {activeTab === "project" && <ProjectTab />}
 
             {activeTab === "setup" && <ComponentsChecklist />}
 

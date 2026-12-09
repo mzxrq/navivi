@@ -21,6 +21,8 @@ import { writeFileSafely } from "../../services/fileSystem";
 import { SceneListEditor } from "./SceneListEditor";
 import { PageLayoutButton } from "../../features/page/PageLayoutButton";
 import { VideoLookSettings } from "../ui/VideoLookSettings";
+import { VideoTab } from "../ui/settings/VideoTab";
+import { VoiceTab } from "../ui/VoiceSettings";
 import { applyOption, lookPatch } from "../../utils/videoLook";
 import { emitAppEvent } from "../../utils/appEvents";
 
@@ -143,7 +145,9 @@ export function ProjectSettingsModal({
 }
 
 /** Editor: the open project's settings live in the workspace, so changes apply at once and save with the project (the Project tab of App Settings). */
-export function OpenProjectSettings() {
+export type ProjectGroup = "video" | "route" | "pace" | "photos" | "overview" | "voice" | "layout";
+
+export function OpenProjectSettings({ group }: { group?: ProjectGroup }) {
   const { settings, updateSettings, setIsDirty } = useWorkspace();
 
   const setOption = (patch: Record<string, unknown>) => {
@@ -151,7 +155,7 @@ export function OpenProjectSettings() {
     setIsDirty(true);
   };
 
-  return <ProjectSettingsForm options={settings as Record<string, any>} setOption={setOption} inProject />;
+  return <ProjectSettingsForm options={settings as Record<string, any>} setOption={setOption} inProject group={group} />;
 }
 
 function ProjectSettingsForm({
@@ -159,11 +163,14 @@ function ProjectSettingsForm({
   setOption,
   onLeave,
   inProject,
+  group,
 }: {
   options: Record<string, any>;
   setOption: (patch: Record<string, unknown>) => void;
   onLeave?: () => void;
   inProject?: boolean;
+  /** Draw one group of the Project tab instead of everything (the Project Manager dialog draws everything). */
+  group?: ProjectGroup;
 }) {
   const { setShowAppSettings } = useUI();
   const currentMarker: string = options.routeMarker || "";
@@ -204,6 +211,145 @@ function ProjectSettingsForm({
     setTimeout(() => emitAppEvent("open-app-settings-tab", tab), 0);
     onLeave?.();
   };
+
+  const photoRows = (
+    <>
+        <OptionRow
+          title={t`Animate photos at stops`}
+          description={t`Turn the photos of a stop into a moving clip. Off skips them, which renders faster.`}
+        >
+          <Switch
+            checked={options.enable_attraction_videos ?? true}
+            onChange={(v) => setOption({ enable_attraction_videos: v })}
+            label={t`Animate photos at stops`}
+          />
+        </OptionRow>
+        <OptionRow
+          title={t`AI photo clips`}
+          description={t`On: moves are made with AI on the graphics card (ComfyUI). Off: a 3D photo move on the processor only, no ComfyUI. Changing it makes the photo clips again.`}
+        >
+          <Switch
+            checked={options.photo_clip_engine !== "cpu"}
+            disabled={options.enable_attraction_videos === false}
+            onChange={(v) => setOption({ photo_clip_engine: v ? "ai" : "cpu" })}
+            label={t`AI photo clips`}
+          />
+        </OptionRow>
+    </>
+  );
+  const cueRow = (
+        <OptionRow
+          title={t`Follow timing cues in scripts`}
+          description={t`Timing cues written in a narration decide when the walker reaches the stop.`}
+        >
+          <Switch
+            checked={options.use_narration_cues ?? true}
+            onChange={(v) => setOption({ use_narration_cues: v })}
+            label={t`Follow timing cues in scripts`}
+          />
+        </OptionRow>
+  );
+  const mapStyleRows = (
+    <>
+        <OptionRow
+          title={t`Map style`}
+          description={
+            !editorStyle
+              ? t`The editor shows ${editorLabel}, which is not a Mapbox style, so the video cannot use it.`
+              : followsEditor
+                ? t`The video's map follows the map in the editor (${editorLabel}) until you pick a style here.`
+                : t`What the video's map looks like. Default keeps the look the video always had.`
+          }
+        >
+          <Select
+            className="w-44"
+            label={t`Map style`}
+            value={followsEditor ? "editor" : savedStyle}
+            onChange={chooseStyle}
+            options={styleOptions}
+          />
+        </OptionRow>
+        {editorStyle && !followsEditor && (
+          <div className="flex items-center justify-between gap-4">
+            <p className="text-[12px] text-zinc-500 dark:text-zinc-400">
+              <Trans>The editor's map is {editorLabel}.</Trans>
+            </p>
+            <button
+              type="button"
+              onClick={() => chooseStyle("editor")}
+              className="shrink-0 h-8 px-3 rounded-lg border border-zinc-200 dark:border-white/10 bg-white dark:bg-white/5 text-[12px] font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-white/10 transition-colors"
+            >
+              <Trans>Sync with the editor's map</Trans>
+            </button>
+          </div>
+        )}
+        <OptionRow
+          title={t`Sharper map tiles`}
+          description={t`Larger map tiles for a crisper picture. They take longer to download.`}
+        >
+          <Switch
+            checked={options.mapbox_retina ?? true}
+            onChange={(v) => setOption({ mapbox_retina: v ? undefined : false })}
+            label={t`Sharper map tiles`}
+          />
+        </OptionRow>
+    </>
+  );
+  const resetLook = (
+          <button
+            type="button"
+            onClick={() => setOption(Object.fromEntries(Object.keys(lookPatch({})).map((k) => [k, undefined])))}
+            className="shrink-0 h-8 px-3 rounded-lg text-[12px] font-medium text-zinc-500 hover:text-zinc-800 hover:bg-zinc-100 dark:hover:text-zinc-200 dark:hover:bg-white/5 transition-colors"
+          >
+            <Trans>Reset the look</Trans>
+          </button>
+  );
+
+  const heading = "text-[13px] font-medium text-zinc-900 dark:text-zinc-100";
+  if (group) {
+    return (
+      <div className="space-y-6">
+        {group === "video" && (
+          <>
+            <VideoTab show={["style", "output", "generation"]} />
+            {inProject && <SceneListEditor />}
+            <div className="flex items-center justify-between gap-4">
+              <p className="text-[12px] text-zinc-500 dark:text-zinc-400"><Trans>Puts every look setting, in every group, back to what the renderer always did.</Trans></p>
+              {resetLook}
+            </div>
+          </>
+        )}
+        {group === "route" && (
+          <>
+            <div className="space-y-3">
+              <p className={heading}><Trans>Map style in the video</Trans></p>
+              {mapStyleRows}
+            </div>
+            <VideoLookSettings options={options} onChange={setOption} show={["pins", "stopmaps"]} />
+          </>
+        )}
+        {group === "pace" && <VideoLookSettings options={options} onChange={setOption} show={["pace"]} />}
+        {group === "photos" && (
+          <>
+            <div className="space-y-3">
+              <p className={heading}><Trans>Photo clips</Trans></p>
+              {photoRows}
+            </div>
+            <VideoLookSettings options={options} onChange={setOption} show={["cards", "photos"]} />
+          </>
+        )}
+        {group === "overview" && <VideoLookSettings options={options} onChange={setOption} show={["overview", "outro"]} />}
+        {group === "voice" && (
+          <>
+            <div className="space-y-3">{cueRow}</div>
+            <VoiceTab />
+            <VideoTab show={["subtitles"]} />
+          </>
+        )}
+        {group === "layout" && <PageLayoutButton />}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-5">
@@ -261,37 +407,8 @@ function ProjectSettingsForm({
         <p className="text-[13px] font-medium text-zinc-900 dark:text-zinc-100">
           <Trans>Rendering</Trans>
         </p>
-        <OptionRow
-          title={t`Animate photos at stops`}
-          description={t`Turn the photos of a stop into a moving clip. Off skips them, which renders faster.`}
-        >
-          <Switch
-            checked={options.enable_attraction_videos ?? true}
-            onChange={(v) => setOption({ enable_attraction_videos: v })}
-            label={t`Animate photos at stops`}
-          />
-        </OptionRow>
-        <OptionRow
-          title={t`AI photo clips`}
-          description={t`On: moves are made with AI on the graphics card (ComfyUI). Off: a 3D photo move on the processor only, no ComfyUI. Changing it makes the photo clips again.`}
-        >
-          <Switch
-            checked={options.photo_clip_engine !== "cpu"}
-            disabled={options.enable_attraction_videos === false}
-            onChange={(v) => setOption({ photo_clip_engine: v ? "ai" : "cpu" })}
-            label={t`AI photo clips`}
-          />
-        </OptionRow>
-        <OptionRow
-          title={t`Follow timing cues in scripts`}
-          description={t`Timing cues written in a narration decide when the walker reaches the stop.`}
-        >
-          <Switch
-            checked={options.use_narration_cues ?? true}
-            onChange={(v) => setOption({ use_narration_cues: v })}
-            label={t`Follow timing cues in scripts`}
-          />
-        </OptionRow>
+        {photoRows}
+        {cueRow}
       </div>
 
       <div className="space-y-3 pt-4 border-t border-zinc-100 dark:border-white/5">
@@ -304,13 +421,7 @@ function ProjectSettingsForm({
               <Trans>Anything you leave alone renders the way it always has.</Trans>
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => setOption(Object.fromEntries(Object.keys(lookPatch({})).map((k) => [k, undefined])))}
-            className="shrink-0 h-8 px-3 rounded-lg text-[12px] font-medium text-zinc-500 hover:text-zinc-800 hover:bg-zinc-100 dark:hover:text-zinc-200 dark:hover:bg-white/5 transition-colors"
-          >
-            <Trans>Reset the look</Trans>
-          </button>
+          {resetLook}
         </div>
         <VideoLookSettings options={options} onChange={setOption} />
       </div>
@@ -318,48 +429,7 @@ function ProjectSettingsForm({
         <p className="text-[13px] font-medium text-zinc-900 dark:text-zinc-100">
           <Trans>Map style in the video</Trans>
         </p>
-        <OptionRow
-          title={t`Map style`}
-          description={
-            !editorStyle
-              ? t`The editor shows ${editorLabel}, which is not a Mapbox style, so the video cannot use it.`
-              : followsEditor
-                ? t`The video's map follows the map in the editor (${editorLabel}) until you pick a style here.`
-                : t`What the video's map looks like. Default keeps the look the video always had.`
-          }
-        >
-          <Select
-            className="w-44"
-            label={t`Map style`}
-            value={followsEditor ? "editor" : savedStyle}
-            onChange={chooseStyle}
-            options={styleOptions}
-          />
-        </OptionRow>
-        {editorStyle && !followsEditor && (
-          <div className="flex items-center justify-between gap-4">
-            <p className="text-[12px] text-zinc-500 dark:text-zinc-400">
-              <Trans>The editor's map is {editorLabel}.</Trans>
-            </p>
-            <button
-              type="button"
-              onClick={() => chooseStyle("editor")}
-              className="shrink-0 h-8 px-3 rounded-lg border border-zinc-200 dark:border-white/10 bg-white dark:bg-white/5 text-[12px] font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-white/10 transition-colors"
-            >
-              <Trans>Sync with the editor's map</Trans>
-            </button>
-          </div>
-        )}
-        <OptionRow
-          title={t`Sharper map tiles`}
-          description={t`Larger map tiles for a crisper picture. They take longer to download.`}
-        >
-          <Switch
-            checked={options.mapbox_retina ?? true}
-            onChange={(v) => setOption({ mapbox_retina: v ? undefined : false })}
-            label={t`Sharper map tiles`}
-          />
-        </OptionRow>
+        {mapStyleRows}
       </div>
 
       {inProject && <SceneListEditor />}

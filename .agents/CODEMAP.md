@@ -15,6 +15,7 @@ prefers lean source files). Update it when you move or rewrite something listed 
 | `components/ui/Tooltip.tsx` | Wrapper tooltip for longer text (unused so far). |
 | `components/ui/Switch.tsx` | On/off switch; stops click propagation so it works inside clickable rows/labels. |
 | `components/ui/Dialog.tsx` | Small modal shell (title, subtitle, body, footer). Inset below the TitleBar, Escape + backdrop close. `dialogButton.{secondary,primary,danger}`, `dialogInput`. Used by SaveAs, UnsavedChanges, ProjectManager dialogs, ProjectSettingsModal. |
+| Project settings (App Settings > Project) | One tab `components/ui/settings/ProjectTab.tsx` with seven groups (Video, Route and map, Pace and camera, Photos and cards, Overview and outro, Voice and subtitles, Page layout); the old Video and Voice tabs are gone. `ProjectSettingsForm` takes `group` (the Project Manager dialog passes none and still draws everything); `VideoLookSettings` takes `show` (its sections: cards, stopmaps, pins, pace, photos, overview, outro) and `VideoTab` takes `show` (style, output, generation, subtitles). "Turn smoothing" and "Camera distance" were removed: Python never read `bearing_smoothing` / `camera_follow_distance_m`. |
 
 ## Context menus
 
