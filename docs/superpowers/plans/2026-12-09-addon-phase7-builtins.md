@@ -109,6 +109,10 @@ Frontend cue lists (ADDON_PLAN 4.4) are wired **one category at a time as its ki
 
 **Found, not fixed: the `jumpcut` zoom style fails in ffmpeg** (`concat`: the wide and tight shots differ in sample aspect ratio) for every photo size tried at 1280x704 with the AI surroundings off. The default style is `ltxv`, so no render uses it. A `setsar=1` on both shots should fix it; do that, and add the case to `clips_cpu`, before 7.3c ports the effect.
 
+## 7.3b result, first slice (still photo, 2026-12-10)
+
+`addons/builtin/still/` (kind `clip-effect`) wraps `clips/still.py`, which `clips.render` still calls directly: the same shape as the voices and the legs scene, so dispatch, goldens and clip keys are untouched and **no alias table was needed** (saved id `none` is handled where it always was; the table was meant for dispatch through the registry, which would hide the effect in tests and let the path differ from the app's). The editor's camera list now leaves built-in effects out, or it would offer `addon:still` and save a new id. Full pytest 2283, Vitest 610, `clips_cpu` matches, staged. Not done: the CPU 3D move (parallax): `ClipEffect.render` has no argument for the camera move.
+
 ## Review notes (2026-12-09)
 An outside review made 14 points. Taken: GPU output may not repeat across runs (the 7.0 stability check proved only CPU scenarios); packaging checks in every phase that moves files; alias table merged with the first ported preset; the saved-id contract (rule 8) and the negative `_clip_key` test; sibling modules in the audit; cue lists wired per kind; one up-front id audit; 7.4 split in three; override-trust and precedence tests; 7.5 and 7.6 numbering kept. Checked and changed: the review guessed jump cut might be pure CPU, but it is hybrid (CPU crop, GPU outpainting by default), so it goes with the GPU group. Checked and softened: packaging is a wholesale copy of `src-python`, so moved files should ship, but the staging filters and the update file list were not read, hence the Pre-7.1 checklist.
 

@@ -3,8 +3,9 @@ import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Footprints, Sparkles, Undo2,
 import { useAddons } from "../../../../hooks/useAddons";
 
 // The editor's built-in moves, then every enabled photo-effect add-on as "addon:<id>" (the preset the Python side reads).
+// Built-in effects are the moves already listed, saved under their plain names, so they are left out.
 export function useCameraMotions() {
-  const effects = useAddons("clip-effect");
+  const effects = useAddons("clip-effect").filter((a) => !a.builtin);
   return [
     { value: "pan-left", label: t`Pan Left`, icon: ArrowLeft },
     { value: "pan-right", label: t`Pan Right`, icon: ArrowRight },
