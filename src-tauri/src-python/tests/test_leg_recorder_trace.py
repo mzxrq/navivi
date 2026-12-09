@@ -110,8 +110,7 @@ def _scenarios(tmp_path):
 def _record(tmp_path, monkeypatch, name, extra):
     trace = leg_trace.Trace()
     leg_trace.install(monkeypatch, trace)
-    if name == "cards_after_a_stopby":  # card file names count up across the process: keep this trace order-free
-        monkeypatch.setattr(stopby_pause, "_card_numbers", itertools.count())
+    monkeypatch.setattr(stopby_pause, "_card_numbers", itertools.count())  # card file names count up across the process: keep every trace order-free
     out = tmp_path / name / "02_waypoint_01_Shrine.mp4"
     out.parent.mkdir()
     extra.pop("progress", None)
