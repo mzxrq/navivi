@@ -12,7 +12,7 @@ import pytest
 
 from services import tuning
 from services.vdoprocessing import cliptiming
-from services.vdoprocessing.videopipeline import scene_list, timeline_step
+from services.vdoprocessing.videopipeline import runner, scene_list, timeline_step
 from services.vdoprocessing.videopipeline.timeline_step import build_timeline, legs_clips, scene_clips
 from tests.golden import check_text
 from tests.test_golden_planners import _dump, _portable
@@ -71,7 +71,7 @@ def project(tmp_path, monkeypatch):
                 "overview_subtitle_path", "overview_audio_offset", "overview_voice_start", "intro_audio_path",
                 "intro_subtitle_path", "intro_text", "outro_text")}
             narration.update(attraction_videos=list(attractions), dissolve_seconds=kwargs.get("attraction_fade_seconds", 0.0))
-            made = {}
+            made, clips = {}, {}
             for path in [*video_paths, *extra_final]:
                 if Path(path).name == tuning.INTRO_OUTPUT_FILENAME:
                     narration["intro_path"] = path
@@ -79,10 +79,17 @@ def project(tmp_path, monkeypatch):
                 if Path(path).name in single:
                     [clip] = scene_clips(single[Path(path).name], str(tmp_path), path, narration)
                     made[Path(path).name] = [timeline_step._track(0, clip)]
+                    clips[single[Path(path).name]] = [clip]
                     assert clip.scene == single[Path(path).name]
             legs = legs_clips(str(tmp_path), [p for p in video_paths if Path(p).name not in single], narration)
             assert all(c.scene == scene_list.LEGS for c in legs)
             made["legs"] = [timeline_step._track(0, c) for c in legs]
+            clips[scene_list.LEGS] = legs
+            order = tuple(kwargs.get("scene_order") or (scene_list.INTRO, scene_list.OVERVIEW, scene_list.LEGS, scene_list.FINALE, scene_list.OUTRO))
+            assembled = json.loads(Path(runner.build(clips, order, str(tmp_path), str(tmp_path / "assembled.json"))).read_text(encoding="utf-8"))
+            # The runner's timeline is the old one: same tracks, dissolves and captions (the scene tags aside, the old call did not always set them).
+            strip = lambda d: {**d, "video_tracks": [{k: v for k, v in t.items() if k != "scene"} for t in d["video_tracks"]]}  # noqa: E731
+            assert strip(assembled) == strip(data)
 
             first = data["video_tracks"][0]["clip_name"]
 

@@ -115,9 +115,16 @@ class LegsScene:
     def render(self, ctx: SceneContext, plan: ScenePlan) -> list:
         from .timeline_step import _OVERVIEW_FILENAME, legs_clips
 
+        from .leg_pieces import compute_leg_narration_splits
+
         paths = [p for p in _route_paths(ctx) if Path(p).name != _OVERVIEW_FILENAME]
         if "narration" in ctx.shared:
-            return legs_clips(str(ctx.project_dir), paths, ctx.shared["narration"])
+            # A leg cut into pieces by a stop-by gets each piece's own target narration (leg_pieces.py), padding the piece
+            # first where that narration runs longer; the clips are then made from the padded files.
+            narration = ctx.shared["narration"]
+            paths, narration["leg_narration_splits"] = compute_leg_narration_splits(
+                paths, narration.get("audio_paths"), narration.get("subtitle_paths"), narration.get("waypoints"), str(ctx.project_dir))
+            return legs_clips(str(ctx.project_dir), paths, narration)
         return _clips(paths, "route", scene_list.LEGS)
 
 

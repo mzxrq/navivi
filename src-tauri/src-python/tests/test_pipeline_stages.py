@@ -56,11 +56,8 @@ def stubbed_pipeline(monkeypatch):
     upscale_calls = []
     monkeypatch.setattr(pipeline, "upscale_waypoint_images", lambda *a, **k: upscale_calls.append(a))
     stages.upscale_calls = upscale_calls
-    monkeypatch.setattr(
-        pipeline, "compute_leg_narration_splits", lambda videos, *a, **k: (videos, {})
-    )
     monkeypatch.setattr(pipeline, "run_scene", lambda *a, **k: [])
-    monkeypatch.setattr(pipeline, "build_timeline", lambda *a, **k: "timeline.json")
+    monkeypatch.setattr(pipeline, "build_runner_timeline", lambda *a, **k: "timeline.json")
 
     from services.vdoprocessing import comfyui_i2v_client
 

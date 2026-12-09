@@ -123,3 +123,16 @@ names to tags later without a surprise.
 - Known tiny difference: the leg-to-leg dissolve is decided inside the legs scene, so a last leg followed by another scene's clip
   is never dissolved by it (the old loop could, if an `endview.json` sat beside the last leg, which the renderer does not write).
 
+## Slice 4, as built
+
+- `runner.py` assembles: `in_order` (the clips of the scenes in the scene list's order), `assemble` (the dissolves between scenes
+  from the `scene` tags, which overwrite the leg dissolves where a scene ends; an outro first gets its title box's `fade_in`
+  cleared), and `build` (calls `build_timeline_from_clips`). It renders nothing.
+- `pipeline._narration` makes one narration dict after the voice is placed. `LegsScene` computes the leg narration splits itself
+  before it makes the legs' clips. `_finish_timeline` adds the intro, outro and finale clips and writes timeline.json through the runner.
+- `build_timeline` is no longer called by the pipeline; it stays for the tests until slice 5.
+- Fixtures: the assembled timeline must equal `build_timeline`'s output for all six projects (scene tags aside). Mutation checks:
+  dropping the ending dissolve or the outro-first clear fails the fixtures.
+- Shortcuts: the intro, outro and finale clips are made with `scene_clips` in the finish step, not through their scenes, because
+  their texts are only known there. `video_paths` in the pipeline result is now in play order.
+
