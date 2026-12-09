@@ -12,7 +12,7 @@ import { callSidecar } from "../../services/sidecar";
 import { useHistory } from "../../hooks/useHistory";
 import { useWorkspace } from "../../hooks/useWorkspace";
 import { BannerItemsEditor } from "./BannerItemsEditor";
-import { Banner, BannerAnim, BannerOn, Box, Fit, builtinShown, compassFromHud, hudWithBuiltin, hudWithCompass, ON_OF_PAGE, PAGES, Page, PageId, Section, SectionKind, SectionPage, SIDE_BY_SIDE, bannersFromHud, clampBox, hudWithBanners, isShared, layoutFromPages, newId, onPage, pageSections, snapBox } from "./pageModel";
+import { kindChoice, kindOptions, kindsOf, StopKind, Banner, BannerAnim, BannerOn, Box, Fit, builtinShown, compassFromHud, hudWithBuiltin, hudWithCompass, ON_OF_PAGE, PAGES, Page, PageId, Section, SectionKind, SectionPage, SIDE_BY_SIDE, bannersFromHud, clampBox, hudWithBanners, isShared, layoutFromPages, newId, onPage, pageSections, snapBox } from "./pageModel";
 
 const W = 760;
 const H = (W * 9) / 16;
@@ -168,6 +168,8 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
             <Segmented<BannerAnim> compact value={banner.anim} onChange={(anim) => change(banner.id, { anim })} options={[{ id: "none", label: t`At once` }, { id: "fade", label: t`Fade` }, { id: "slide", label: t`Slide` }]} />
             <p className="text-[11px] text-zinc-500"><Trans>Shows on</Trans></p>
             <Select<BannerOn> label={t`Shows on`} value={banner.on ?? "legs"} onChange={(on) => change(banner.id, { on })} options={[{ value: "legs", label: t`Leg clips` }, { value: "stops", label: t`Stop clips` }, { value: "both", label: t`Leg and stop clips` }, { value: "overview", label: t`Course overview` }, { value: "ending", label: t`Ending` }, { value: "all", label: t`Every clip` }]} />
+            <p className="text-[11px] text-zinc-500"><Trans>Shows for</Trans></p>
+            <Select<StopKind | "all"> label={t`Shows for`} value={kindChoice(banner.kinds)} onChange={(k) => change(banner.id, { kinds: kindsOf(k) })} options={kindOptions()} />
             {styles.length > 1 && (
               <>
                 <p className="text-[11px] text-zinc-500"><Trans>Style</Trans></p>

@@ -57,6 +57,11 @@ def _hex(bgr: Sequence[int]) -> str:
     return "#%02X%02X%02X" % (bgr[2], bgr[1], bgr[0])
 
 
+def wp_kind(wp: Dict) -> str:
+    """A waypoint's kind for banners: "closed", "stopby" or "normal" (layout.STOP_KINDS)."""
+    return "closed" if wp.get("inaccessible") else "stopby" if wp.get("isStopBy") else "normal"
+
+
 def pin_color(theme: Dict, glyph) -> str:
     """The colour of the map pin showing this glyph: its number circle on a card wears the same."""
     glyph = str(glyph)

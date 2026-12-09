@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 // The page (docs/superpowers/plans/2026-12-09-page-layout.md): sections on the 16:9 frame (job_config `layout`) and the
 // user-made banners (hud.json `custom…` cards). Everything here is in fractions of the frame; Python's rules are
 // services/page_layout.py (sections) and services/hudtheme/layout.py (banners).
@@ -10,17 +11,25 @@ export interface Box { x: number; y: number; w: number; h: number }
 export interface Section extends Box { id: string; kind: SectionKind; z: number; fit?: Fit }
 export type ItemType = "text" | "stop_number" | "mode_icon" | "counter" | "picture";
 // A text item can show a stop's own words instead of typed ones.
-export type TextSource = "place_name" | "route_script" | "attraction_script" | "description" | "photo_credit";
+export type TextSource = "place_name" | "recent_place" | "route_script" | "attraction_script" | "description" | "photo_credit";
 export type CounterSource = "distance_walked" | "distance_left" | "time_left" | "elevation" | "stop_count" | "leg_distance" | "leg_time" | "next_stop" | "prev_stop" | "time_elapsed" | "progress" | "heading" | "heading_degrees" | "elevation_points";
 // An item's box is in fractions of its banner.
 export type ComponentType = `component:${string}`;
-export interface Item extends Box { type: ItemType | ComponentType; text?: string; source?: CounterSource | TextSource; which?: "next" | "prev"; settings?: Record<string, unknown> }
+export interface Item extends Box { type: ItemType | ComponentType; text?: string; source?: CounterSource | TextSource; which?: "next" | "prev"; kinds?: StopKind[]; settings?: Record<string, unknown> }
 // A "component" add-on's entry (services/hudtheme/components.py): its default size is in fractions of the banner.
 export interface ComponentInfo { id: string; name: string; label: string; width: number; height: number; settings: Record<string, import("../../hooks/useAddons").AddonSetting> }
 
 export const newComponentItem = (c: ComponentInfo): Item => ({ type: `component:${c.id}`, x: 0.05, y: 0.1, w: c.width, h: c.height });
+/** A stop's kind (hudtheme/model.wp_kind); a banner or item with `kinds` shows only for those. */
+export type StopKind = "normal" | "stopby" | "closed";
+/** The one-kind choice the editors offer: "all" = no `kinds`. */
+export const kindChoice = (kinds?: StopKind[]): StopKind | "all" => (kinds?.length === 1 ? kinds[0] : "all");
+export const kindsOf = (choice: StopKind | "all"): StopKind[] | undefined => (choice === "all" ? undefined : [choice]);
+export const kindOptions = (): { value: StopKind | "all"; label: string }[] => [
+  { value: "all", label: t`Every stop` }, { value: "normal", label: t`Normal stops` },
+  { value: "stopby", label: t`Stop-bys` }, { value: "closed", label: t`Closed places` }];
 export type BannerOn = "legs" | "stops" | "both" | "overview" | "ending" | "all"; // which clips show it ("both" = legs and stops)
-export interface Banner extends Box { id: string; anim: BannerAnim; items: Item[]; style?: string; on?: BannerOn }
+export interface Banner extends Box { id: string; anim: BannerAnim; items: Item[]; style?: string; on?: BannerOn; kinds?: StopKind[] }
 export interface PageLayout { sections: Section[] }
 // The pages of the video that have their own layout: sections only where the clip is composed (legs, stops); banners on all four.
 export type PageId = "overview" | "leg" | "stop" | "ending";
@@ -62,7 +71,7 @@ export const SIDE_BY_SIDE: Section[] = [
 ];
 
 export const ITEM_TYPES: ItemType[] = ["text", "counter", "stop_number", "mode_icon", "picture"];
-export const TEXT_SOURCES: TextSource[] = ["place_name", "route_script", "attraction_script", "description", "photo_credit"];
+export const TEXT_SOURCES: TextSource[] = ["place_name", "recent_place", "route_script", "attraction_script", "description", "photo_credit"];
 export const COUNTER_SOURCES: CounterSource[] = ["distance_left", "distance_walked", "time_left", "stop_count", "elevation", "leg_distance", "leg_time", "next_stop", "prev_stop", "time_elapsed", "progress", "heading", "heading_degrees", "elevation_points"];
 
 /** A new item for a banner `ratio` px wide per px high (the stop number and the icon are squares). */
@@ -134,7 +143,8 @@ export function bannersFromHud(hud: unknown): Banner[] {
       const anim = e.anim === "fade" || e.anim === "slide" ? e.anim : "none";
       return { id, anim, items: Array.isArray(e.items) ? (e.items as Item[]) : [],
         ...(typeof e.style === "string" && e.style !== "default" ? { style: e.style } : {}),
-        ...(e.on && e.on !== "legs" ? { on: e.on as BannerOn } : {}), ...clampBox({ x: x / board.w, y: y / board.h, w: w / board.w, h: h / board.h }) };
+        ...(e.on && e.on !== "legs" ? { on: e.on as BannerOn } : {}),
+        ...(Array.isArray(e.kinds) && e.kinds.length ? { kinds: e.kinds as StopKind[] } : {}), ...clampBox({ x: x / board.w, y: y / board.h, w: w / board.w, h: h / board.h }) };
     });
 }
 
@@ -181,7 +191,7 @@ export function hudWithBanners(hud: Record<string, unknown>, banners: Banner[]):
     layout[b.id] = {
       anchor: "top-left", x: Math.round(b.x * board.w), y: Math.round(b.y * board.h),
       w: Math.round(b.w * board.w), h: Math.round(b.h * board.h), scale: 1,
-      ...(b.anim !== "none" ? { anim: b.anim } : {}), ...(b.style && b.style !== "default" ? { style: b.style } : {}), ...(b.on && b.on !== "legs" ? { on: b.on } : {}), items: b.items,
+      ...(b.anim !== "none" ? { anim: b.anim } : {}), ...(b.style && b.style !== "default" ? { style: b.style } : {}), ...(b.on && b.on !== "legs" ? { on: b.on } : {}), ...(b.kinds?.length ? { kinds: b.kinds } : {}), items: b.items,
     };
   }
   return { ...hud, layout };

@@ -85,11 +85,11 @@ class ThemedLegHud:
     def __init__(
         self, hud: Dict, theme_id: str, mode: str, leg: Tuple[float, float], after: Tuple[float, float],
         stopby_glyphs: Sequence[str] = (), photo: Optional[str] = None, sidecar: Optional[Path] = None,
-        texts: Optional[Dict[str, str]] = None,
+        texts: Optional[Dict[str, str]] = None, kind: str = "normal",
     ):
         """`leg` and `after`: (km, seconds) of this leg and of every later one. `stopby_glyphs`: what the map pin
         of each of the banner's stop-bys shows ("+n"), in banner order. `photo`: the destination's picture file.
-        `texts`: the destination's name and scripts for text items (cards.waypoint_texts).
+        `texts`: the destination's name and scripts for text items (cards.waypoint_texts); `kind`: its kind (model.wp_kind), which picks the banners.
         `sidecar`: with the page layout on (sections), where the user-made banners are written instead of drawn in the
         leg's picture: a section would squeeze or crop them, and they may cross its edge (write_banners)."""
         self.theme = model.load_theme(theme_id, bool(hud.get("dark")), hud.get("scene"), hud.get("palette"))
@@ -97,7 +97,7 @@ class ThemedLegHud:
         if sidecar:  # the page layout is on: the leg video is the map and its route alone; the HUD is the banners, laid over the page
             self.entries = {**self.entries, **{n: self.entries[n]._replace(show=False) for n in CARDS if n != "compass"}}
         # User-made banners (hud.json keys "custom…"): drawn like the cards above, with the figures the leg starts at.
-        self.custom = layout.custom_for(self.entries, "legs")
+        self.custom = layout.custom_for(self.entries, "legs", kind)
         self.sidecar = sidecar
         self.trace: Dict[float, float] = {}  # seconds into the leg -> share walked, while the leg renders (sidecar only)
         self.heading_trace: Dict[float, int] = {}  # ...and the compass step (degrees) it points to
@@ -107,8 +107,9 @@ class ThemedLegHud:
         self.names = tuple(n for n in CARDS if n != "compass") if sidecar else CARDS + self.custom
         self.mode, self.leg, self.after, self.stopby_glyphs = mode, leg, after, list(stopby_glyphs)
         self.texts = texts or {}
+        self.kind = kind
         figures = ",".join(f"{km:.2f}/{round(seconds / 60)}" for km, seconds in (leg, after))
-        self.fingerprint = f"{hud.get('fingerprint')}-{','.join(self.stopby_glyphs)}-{figures}{'-page' if sidecar else ''}{'-compass' if sidecar and self.entries['compass'].show else ''}{self._texts_print()}"
+        self.fingerprint = f"{hud.get('fingerprint')}-{','.join(self.stopby_glyphs)}-{figures}{'-page' if sidecar else ''}-{kind}{'-compass' if sidecar and self.entries['compass'].show else ''}{self._texts_print()}"
         self.photo = model.photo_scene(photo) if photo else None
         self.heights: Optional[List[float]] = None
         self.labels: Dict = {}
@@ -161,7 +162,8 @@ class ThemedLegHud:
         if name.startswith(layout.CUSTOM_PREFIX):
             return cards.custom_card(self.theme, self.entries[name], {
                 "glyph": self.places[-1].glyph if self.places else "", "prev_glyph": self._prev_glyph(window), "mode": self.mode, "photo": self.photo,
-                "counters": self._counters(_step(share, _REMAINING_STEPS), window), "texts": self.texts}, style=style)
+                "counters": self._counters(_step(share, _REMAINING_STEPS), window), "texts": self.texts,
+                "kind": self.kind}, style=style)
         if name == "next":
             return self._next(window)
         if name == "leg_banner":

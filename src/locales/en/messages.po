@@ -968,7 +968,7 @@ msgstr "Attach an itinerary (PDF, Word, text), a GPX track or photos. Paste a we
 msgid "Attach files"
 msgstr "Attach files"
 
-#: src/features/page/BannerItemsEditor.tsx:49
+#: src/features/page/BannerItemsEditor.tsx:50
 msgid "Attraction script"
 msgstr "Attraction script"
 
@@ -1111,7 +1111,7 @@ msgstr "Banner comes in"
 msgid "Banner components"
 msgstr "Banner components"
 
-#: src/features/page/BannerItemsEditor.tsx:80
+#: src/features/page/BannerItemsEditor.tsx:81
 msgid "Banner items"
 msgstr "Banner items"
 
@@ -1292,8 +1292,8 @@ msgstr "Cancel"
 #: src/features/map/components/OverviewNarration.tsx:292
 #: src/features/map/components/Sidebar.tsx:264
 #: src/features/map/components/stopEditor/StopSidebar.tsx:206
-#: src/features/page/BannerItemsEditor.tsx:86
-#: src/features/page/PageLayoutEditor.tsx:189
+#: src/features/page/BannerItemsEditor.tsx:87
+#: src/features/page/PageLayoutEditor.tsx:191
 msgid "Cancel"
 msgstr "Cancel"
 
@@ -1582,6 +1582,10 @@ msgstr "Close"
 msgid "Closed"
 msgstr "Closed"
 
+#: src/features/page/pageModel.ts:30
+msgid "Closed places"
+msgstr "Closed places"
+
 #: src/features/map/components/OverviewPanel.tsx:44
 msgid "Closing line"
 msgstr "Closing line"
@@ -1848,7 +1852,7 @@ msgstr "Couldn't look up a place name for this location."
 msgid "Counter"
 msgstr "Counter"
 
-#: src/features/page/BannerItemsEditor.tsx:81
+#: src/features/page/BannerItemsEditor.tsx:82
 msgid "Counters roll over the leg; with the page layout on they show where the leg starts."
 msgstr "Counters roll over the leg; with the page layout on they show where the leg starts."
 
@@ -2003,8 +2007,8 @@ msgstr "Sets the default pathfinding engine when placing waypoints"
 #: src/features/editor/Inspector.tsx:687
 #: src/features/map/components/DrawBar.tsx:412
 #: src/features/map/components/stopEditor/StopSidebar.tsx:213
-#: src/features/page/BannerItemsEditor.tsx:162
-#: src/features/page/PageLayoutEditor.tsx:181
+#: src/features/page/BannerItemsEditor.tsx:167
+#: src/features/page/PageLayoutEditor.tsx:183
 msgid "Delete"
 msgstr "Delete"
 
@@ -2218,7 +2222,7 @@ msgstr "Don't Save"
 #: src/features/map/components/DrawBar.tsx:383
 #: src/features/map/components/MapArea.tsx:625
 #: src/features/map/components/Sidebar.tsx:293
-#: src/features/page/BannerItemsEditor.tsx:87
+#: src/features/page/BannerItemsEditor.tsx:88
 msgid "Done"
 msgstr "Done"
 
@@ -2354,7 +2358,7 @@ msgstr "Each stop's card stays on the map once it pops up. Off: cards close as t
 msgid "Edit"
 msgstr "Edit"
 
-#: src/features/page/PageLayoutEditor.tsx:177
+#: src/features/page/PageLayoutEditor.tsx:179
 msgid "Edit items"
 msgstr "Edit items"
 
@@ -2516,6 +2520,10 @@ msgstr "Every caption with its start and end time in the video"
 #: src/features/page/PageLayoutEditor.tsx:170
 msgid "Every clip"
 msgstr "Every clip"
+
+#: src/features/page/pageModel.ts:29
+msgid "Every stop"
+msgstr "Every stop"
 
 #: src/components/ui/settings/VideoTab.tsx:109
 msgid "Every subtitle starts from this look"
@@ -4192,7 +4200,7 @@ msgstr "Next stop name"
 msgid "Next stop, distance left, leg distance and compass. Off: only your banners show."
 msgstr "Next stop, distance left, leg distance and compass. Off: only your banners show."
 
-#: src/features/page/BannerItemsEditor.tsx:148
+#: src/features/page/BannerItemsEditor.tsx:149
 msgid "Next stop's number"
 msgstr "Next stop's number"
 
@@ -4338,6 +4346,10 @@ msgstr "None"
 #: src/hooks/useFileActions.ts:95
 msgid "None of these photos has a location. Photos saved from websites or chat apps usually don't."
 msgstr "None of these photos has a location. Photos saved from websites or chat apps usually don't."
+
+#: src/features/page/pageModel.ts:29
+msgid "Normal stops"
+msgstr "Normal stops"
 
 #: src/components/ui/ComponentsChecklist.tsx:117
 #~ msgid "Not available yet"
@@ -4747,7 +4759,7 @@ msgstr "Photo clips"
 
 #: src/features/map/components/stopEditor/PhotosTab.tsx:143
 #: src/features/map/components/stopEditor/PhotosTab.tsx:145
-#: src/features/page/BannerItemsEditor.tsx:51
+#: src/features/page/BannerItemsEditor.tsx:52
 msgid "Photo credit"
 msgstr "Photo credit"
 
@@ -4864,7 +4876,7 @@ msgstr "Place cues in each stop's narration"
 msgid "Place cues in the overview narration"
 msgstr "Place cues in the overview narration"
 
-#: src/features/page/BannerItemsEditor.tsx:50
+#: src/features/page/BannerItemsEditor.tsx:51
 msgid "Place description"
 msgstr "Place description"
 
@@ -4941,7 +4953,7 @@ msgstr "Previous page"
 msgid "Previous stop name"
 msgstr "Previous stop name"
 
-#: src/features/page/BannerItemsEditor.tsx:148
+#: src/features/page/BannerItemsEditor.tsx:149
 msgid "Previous stop's number"
 msgstr "Previous stop's number"
 
@@ -5165,6 +5177,10 @@ msgstr "Ready to build"
 msgid "Recent"
 msgstr "Recent"
 
+#: src/features/page/BannerItemsEditor.tsx:48
+msgid "Recent place name"
+msgstr "Recent place name"
+
 #: src/components/ui/settings/AiModelsTab.tsx:231
 msgid "Recommended models"
 msgstr "Recommended models"
@@ -5175,8 +5191,8 @@ msgstr "Red"
 
 #: src/components/ui/TitleBar.tsx:393
 #: src/components/ui/TitleBar.tsx:397
-#: src/features/page/PageLayoutEditor.tsx:187
-#: src/features/page/PageLayoutEditor.tsx:187
+#: src/features/page/PageLayoutEditor.tsx:189
+#: src/features/page/PageLayoutEditor.tsx:189
 msgid "Redo"
 msgstr "Redo"
 
@@ -5523,7 +5539,7 @@ msgstr "Route only. Skips voiceover and photo clips."
 msgid "Route overview"
 msgstr "Route overview"
 
-#: src/features/page/BannerItemsEditor.tsx:48
+#: src/features/page/BannerItemsEditor.tsx:49
 msgid "Route script (arriving narration)"
 msgstr "Route script (arriving narration)"
 
@@ -5596,7 +5612,7 @@ msgstr "Saturation and brightness"
 #: src/components/ui/ScriptInput.tsx:337
 #: src/components/ui/StatusBar.tsx:323
 #: src/components/ui/UnsavedChanges.tsx:38
-#: src/features/page/PageLayoutEditor.tsx:190
+#: src/features/page/PageLayoutEditor.tsx:192
 msgid "Save"
 msgstr "Save"
 
@@ -5974,14 +5990,21 @@ msgstr "Shown on several pages: moving it moves it everywhere."
 msgid "Shown under this place's photo in the themed outro. The box grows with the text, up to about 7 lines."
 msgstr "Shown under this place's photo in the themed outro. The box grows with the text, up to about 7 lines."
 
-#: src/features/page/BannerItemsEditor.tsx:128
 #: src/features/page/BannerItemsEditor.tsx:129
-#: src/features/page/BannerItemsEditor.tsx:141
+#: src/features/page/BannerItemsEditor.tsx:130
 #: src/features/page/BannerItemsEditor.tsx:142
-#: src/features/page/BannerItemsEditor.tsx:147
+#: src/features/page/BannerItemsEditor.tsx:143
 #: src/features/page/BannerItemsEditor.tsx:148
+#: src/features/page/BannerItemsEditor.tsx:149
 msgid "Shows"
 msgstr "Shows"
+
+#: src/features/page/BannerItemsEditor.tsx:162
+#: src/features/page/BannerItemsEditor.tsx:163
+#: src/features/page/PageLayoutEditor.tsx:171
+#: src/features/page/PageLayoutEditor.tsx:172
+msgid "Shows for"
+msgstr "Shows for"
 
 #: src/features/page/PageLayoutEditor.tsx:169
 #: src/features/page/PageLayoutEditor.tsx:170
@@ -6290,6 +6313,10 @@ msgstr "Stop-by"
 msgid "Stop-by pin"
 msgstr "Stop-by pin"
 
+#: src/features/page/pageModel.ts:30
+msgid "Stop-bys"
+msgstr "Stop-bys"
+
 #: src/hooks/useStopRegen.ts:124
 #: src/hooks/useStopRegen.ts:155
 #: src/hooks/useStopRegen.ts:178
@@ -6349,8 +6376,8 @@ msgstr "Streets"
 #: src/features/editor/Inspector.tsx:230
 #: src/features/editor/Inspector.tsx:263
 #: src/features/map/components/OverviewPanel.tsx:151
-#: src/features/page/PageLayoutEditor.tsx:173
-#: src/features/page/PageLayoutEditor.tsx:174
+#: src/features/page/PageLayoutEditor.tsx:175
+#: src/features/page/PageLayoutEditor.tsx:176
 msgid "Style"
 msgstr "Style"
 
@@ -6458,7 +6485,7 @@ msgstr "Test connection"
 #: src/components/ui/HudThemePicker.tsx:22
 #: src/features/editor/Inspector.tsx:299
 #: src/features/page/BannerItemsEditor.tsx:18
-#: src/features/page/BannerItemsEditor.tsx:133
+#: src/features/page/BannerItemsEditor.tsx:134
 msgid "Text"
 msgstr "Text"
 
@@ -7027,8 +7054,8 @@ msgstr "Underline"
 
 #: src/components/ui/TitleBar.tsx:383
 #: src/components/ui/TitleBar.tsx:387
-#: src/features/page/PageLayoutEditor.tsx:186
-#: src/features/page/PageLayoutEditor.tsx:186
+#: src/features/page/PageLayoutEditor.tsx:188
+#: src/features/page/PageLayoutEditor.tsx:188
 msgid "Undo"
 msgstr "Undo"
 
