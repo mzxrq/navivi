@@ -1,6 +1,7 @@
 import pytest
 
-from services.tts import japanese_names, kokoro_server
+from services.addons.builtin.kokoro import kokoro_server
+from services.tts import japanese_names
 
 
 @pytest.fixture(autouse=True)

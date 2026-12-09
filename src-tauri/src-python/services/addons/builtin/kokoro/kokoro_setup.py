@@ -11,16 +11,16 @@ import subprocess
 import tempfile
 import urllib.request
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict
 
-from services import install_progress, runtime_paths, system_runtime, tuning
+from services import install_progress, system_runtime, tuning
+from services.engine_setup import TORCH_INDEX, _run, find_uv
 from services.logger.logger import setup_logger
 from services.tts.ttsengine import KokoroTTSClient
 
 logger = setup_logger("KokoroSetup")
 
 PYTHON_VERSION = "3.10"
-TORCH_INDEX = "https://download.pytorch.org/whl/cpu"
 PACKAGES = [
     "kokoro", "transformers<5", "huggingface_hub<1", "numpy<2",
     "jaconv", "mojimoji", "fugashi", "unidic-lite", "pyopenjtalk-prebuilt", "soundfile",
@@ -31,18 +31,6 @@ MODEL_FILES = ["config.json", "kokoro-v1_0.pth"]
 # on Hugging Face is 3.7.1) and the file must keep its release name, which pip and uv read the version from.
 ENGLISH_DATA_URL = "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl"
 ENGLISH_DATA_SHA256 = "1932429db727d4bff3deed6b34cfc05df17794f4a52eeb26cf8928f7c1a0fb85"
-
-
-def find_uv() -> Optional[str]:
-    return runtime_paths.uv_exe()
-
-
-def _run(cmd: List[str], what: str) -> None:
-    logger.info("Kokoro setup: %s", what)
-    install_progress.step(what)
-    result = subprocess.run(cmd, capture_output=True, encoding="utf-8", errors="replace")
-    if result.returncode != 0:
-        raise RuntimeError(f"{what} failed:\n{(result.stderr or result.stdout)[-600:]}")
 
 
 def _imports_work(python: Path) -> bool:

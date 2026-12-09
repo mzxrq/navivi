@@ -1,6 +1,6 @@
 # Add-on Phase 7: move the built-ins into bundled add-ons
 
-Status: **7.0 done, 7.1 built (install-over-an-older-build check and cue-list wiring still open); 7.2 onwards not built.** Follows `docs/ADDON_PLAN.md` (phases 0 to 6 done). Facts below were read from the code on 2026-12-09. Revised the same day after an outside review; what the review said and what I checked is in "Review notes" at the end.
+Status: **7.0 done, 7.1 built (install-over-an-older-build check and cue-list wiring still open); 7.2 built (same install check open); 7.3a onwards not built.** Follows `docs/ADDON_PLAN.md` (phases 0 to 6 done). Facts below were read from the code on 2026-12-09. Revised the same day after an outside review; what the review said and what I checked is in "Review notes" at the end.
 
 ## Goal (decided 2026-12-09)
 **Cleaner code, everything still ships.** Each feature lives behind an add-on interface, but the installer carries every built-in and a first run looks exactly as it does today. Nothing becomes an optional download, so "needs add-on" states and an installer split are out of scope.
@@ -81,6 +81,10 @@ Frontend cue lists (ADDON_PLAN 4.4) are wired **one category at a time as its ki
 ## 7.1b result (card designs and storyboards, 2026-12-10)
 
 `hudtheme/designs/` moved whole to `services/addons/builtin/default-cards/` (kind `card-style`); it still ranks below the user's Styles folder. The `walk`, `map` and `course` storyboards moved to `addons/builtin/<id>/storyboard.json`. `finale.json`, `leg.json` and `outro.json` stay in `vdoprocessing/storyboards/`: they are not overview styles, and as `storyboard` add-ons they would be offered as styles. Full pytest 2279 green, theme fingerprints and storyboard keys unchanged, framediff matches a baseline taken at `0c51c0b3` (7 scenarios), moved files present in installer staging. Not done: install-over-older-build test; wiring the script editor's cue list (ADDON_PLAN 4.4) to `overview_cues`.
+
+## 7.2 result (voice engine files, 2026-12-10)
+
+`irodori_setup.py`, `kokoro_setup.py`, `kokoro_server.py`, `qwen3_setup.py` and `qwen3_server.py` moved from `services/tts/` to their add-on folders (names kept: the server's process marker matches the file name). What the installers share (`find_uv`, `_run`, `pick_backend`, `TORCH_INDEX`) went to `services/engine_setup.py`, so the video AI installer and the Voice tab do not import from voice add-ons. The server script path is built from the app's own folder (`_VenvEngineClient.server_script`), never from a user add-on (tested). Sidecar action names unchanged, so no Rust change. Full pytest green, ruff clean, files present in installer staging, one live Kokoro line generated from the new location. Not done: install-over-older-build test; a live Qwen3 line; running any of the three installers for real.
 
 ## Review notes (2026-12-09)
 An outside review made 14 points. Taken: GPU output may not repeat across runs (the 7.0 stability check proved only CPU scenarios); packaging checks in every phase that moves files; alias table merged with the first ported preset; the saved-id contract (rule 8) and the negative `_clip_key` test; sibling modules in the audit; cue lists wired per kind; one up-front id audit; 7.4 split in three; override-trust and precedence tests; 7.5 and 7.6 numbering kept. Checked and changed: the review guessed jump cut might be pure CPU, but it is hybrid (CPU crop, GPU outpainting by default), so it goes with the GPU group. Checked and softened: packaging is a wholesale copy of `src-python`, so moved files should ship, but the staging filters and the update file list were not read, hence the Pre-7.1 checklist.

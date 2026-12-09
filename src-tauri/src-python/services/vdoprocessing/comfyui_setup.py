@@ -21,9 +21,8 @@ from typing import Any, Callable, Dict, List, Optional
 import httpx
 
 from services import install_progress, system_runtime, tuning
+from services.engine_setup import _run, find_uv, pick_backend
 from services.logger.logger import setup_logger
-from services.tts.irodori_setup import pick_backend
-from services.tts.kokoro_setup import _run, find_uv
 from services.vdoprocessing.comfyui_i2v_client import ComfyUII2VClient
 
 logger = setup_logger("ComfyUISetup")

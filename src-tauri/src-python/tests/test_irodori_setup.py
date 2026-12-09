@@ -1,11 +1,12 @@
-"""Setting up the natural voice (services/tts/irodori_setup.py) without a network, uv or GPU."""
+"""Setting up the natural voice (addons/builtin/irodori/irodori_setup.py) without a network, uv or GPU."""
 
 import io
 import zipfile
 
 import pytest
 
-from services.tts import irodori_setup
+from services import engine_setup
+from services.addons.builtin.irodori import irodori_setup
 from services.tts.ttsengine import IrodoriTTSClient
 
 
@@ -22,16 +23,16 @@ SOURCE = {"pyproject.toml": "[project]\nname='x'", "src/irodori_openai_tts/__ini
 
 class TestBackend:
     def test_an_nvidia_gpu_gets_the_cuda_build(self, monkeypatch):
-        monkeypatch.setattr(irodori_setup.shutil, "which", lambda name: "nvidia-smi")
-        monkeypatch.setattr(irodori_setup.subprocess, "run", lambda *a, **k: type("R", (), {"returncode": 0})())
-        assert irodori_setup.pick_backend() == "cu128"
+        monkeypatch.setattr(engine_setup.shutil, "which", lambda name: "nvidia-smi")
+        monkeypatch.setattr(engine_setup.subprocess, "run", lambda *a, **k: type("R", (), {"returncode": 0})())
+        assert engine_setup.pick_backend() == "cu128"
 
     def test_no_gpu_tool_or_a_failing_one_means_cpu(self, monkeypatch):
-        monkeypatch.setattr(irodori_setup.shutil, "which", lambda name: None)
-        assert irodori_setup.pick_backend() == "cpu"
-        monkeypatch.setattr(irodori_setup.shutil, "which", lambda name: "nvidia-smi")
-        monkeypatch.setattr(irodori_setup.subprocess, "run", lambda *a, **k: type("R", (), {"returncode": 9})())
-        assert irodori_setup.pick_backend() == "cpu"
+        monkeypatch.setattr(engine_setup.shutil, "which", lambda name: None)
+        assert engine_setup.pick_backend() == "cpu"
+        monkeypatch.setattr(engine_setup.shutil, "which", lambda name: "nvidia-smi")
+        monkeypatch.setattr(engine_setup.subprocess, "run", lambda *a, **k: type("R", (), {"returncode": 9})())
+        assert engine_setup.pick_backend() == "cpu"
 
 
 class TestUnpackSource:

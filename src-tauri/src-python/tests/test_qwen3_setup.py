@@ -1,4 +1,4 @@
-from services.tts import qwen3_setup
+from services.addons.builtin.qwen3 import qwen3_setup
 
 
 def _setup(monkeypatch, tmp_path, backend, imports_work, cuda_torch):

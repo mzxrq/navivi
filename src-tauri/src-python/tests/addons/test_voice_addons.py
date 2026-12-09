@@ -72,6 +72,19 @@ def test_the_three_builtin_voices_are_listed_and_match_the_engine_list(monkeypat
     assert addon_voice_ids() == []  # built-ins are not "add-on voices"
 
 
+def test_a_user_folder_cannot_take_over_a_builtin_voice_or_its_server(home, monkeypatch):
+    monkeypatch.setattr(addons, "BUILTIN_DIR", REAL_BUILTIN)
+    folder = make(home, "kokoro", {"id": "kokoro", "name": "K", "version": "1.0.0", "api": 1, "kind": "voice",
+                                   "entry": "main:Robot"})
+    (folder / "kokoro_server.py").write_text("raise SystemExit", encoding="utf-8")
+
+    found = addons.found()
+    assert str(folder) in found.problems and found.addons["kokoro"].folder == REAL_BUILTIN / "kokoro"
+    for client in (clients.KokoroTTSClient, clients.Qwen3TTSClient):
+        assert client.server_script() == REAL_BUILTIN / client._ENGINE / client._SERVER_SCRIPT
+        assert client.server_script().is_file()
+
+
 def test_an_enabled_voice_addon_is_built_with_its_checked_settings(home, tmp_path):
     _robot(home)
     client = clients.make_tts_client({"tts": {"engine": "robot", "addon": {"loudness": 7, "extra": 1}}}, tmp_path)
