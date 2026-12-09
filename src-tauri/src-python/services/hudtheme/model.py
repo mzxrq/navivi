@@ -57,6 +57,11 @@ def _hex(bgr: Sequence[int]) -> str:
     return "#%02X%02X%02X" % (bgr[2], bgr[1], bgr[0])
 
 
+def wp_kind(wp: Dict) -> str:
+    """A waypoint's kind for banners: "closed", "stopby" or "normal" (layout.STOP_KINDS)."""
+    return "closed" if wp.get("inaccessible") else "stopby" if wp.get("isStopBy") else "normal"
+
+
 def pin_color(theme: Dict, glyph) -> str:
     """The colour of the map pin showing this glyph: its number circle on a card wears the same."""
     glyph = str(glyph)
@@ -111,6 +116,19 @@ def _scene_art(kind: str, scene: Optional[str]) -> Optional[str]:
         return None
 
 
+def _text_on(panel: str) -> str:
+    """White on a dark banner panel, near-black on a light one: cards draw their words in this."""
+    r, g, b = (int(panel[i:i + 2], 16) for i in (1, 3, 5))
+    return "#FFFFFF" if 0.299 * r + 0.587 * g + 0.114 * b < 150 else "#1A1A1A"
+
+
+def _on_panel(colors: Dict) -> Dict[str, str]:
+    """What is drawn on the banner panel follows the panel, so a light or custom panel stays readable:
+    edge is the words' color, line the icons' ink on their disc."""
+    text = _text_on(colors["panel"])
+    return {"edge": text, "line": colors["panel"]}
+
+
 def _hexes(found) -> Dict[str, str]:
     """Only the "#rrggbb" entries: a palette comes from the project file, and a color lands in card CSS."""
     return {k: v for k, v in (found or {}).items()
@@ -128,14 +146,17 @@ def load_theme(theme_id: str, dark: bool = False, scene: Optional[str] = None, p
         night = data["dark"]
         data = {"colors": {**data["colors"], **night["colors"]}, "mode_colors": night["mode_colors"]}
     if isinstance(palette, dict):
-        data = {"colors": {**data["colors"], **_hexes(palette.get("colors"))},
+        own = _hexes(palette.get("colors"))
+        if "panel" in own and "gold" not in own:  # the small labels on a custom panel follow it
+            own["gold"] = _text_on(own["panel"])
+        data = {"colors": {**data["colors"], **own},
                 "mode_colors": {**data["mode_colors"], **_hexes(palette.get("mode_colors"))}}
     # The map's own pins, whatever the theme; only a closed place's red is picked per theme, off its banner.
     pins = {"stop": _hex(tuning.DEFAULT_MARKER_COLOR), "stopby": _hex(tuning.STOPBY_PIN_COLOR),
             "start": _hex(tuning.START_PIN_COLOR), "end": _hex(tuning.END_PIN_COLOR),
             "closed": data["colors"]["closed"]}
     return {
-        "id": f"{theme_id}-dark" if dark else theme_id, "dark": dark, **data["colors"],
+        "id": f"{theme_id}-dark" if dark else theme_id, "dark": dark, **data["colors"], "text": _text_on(data["colors"]["panel"]), **_on_panel(data["colors"]),
         "mode_colors": data["mode_colors"], "pins": pins, "layout": layout,
         "scene": _named_scene(scene)
         or (folder / ("scene_dark.svg" if dark else "scene.svg")).read_text(encoding="utf-8"),

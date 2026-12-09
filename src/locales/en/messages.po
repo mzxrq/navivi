@@ -546,7 +546,7 @@ msgstr "Active model"
 
 #: src/components/ui/ReviewStep.tsx:102
 #: src/features/map/components/DrawBar.tsx:255
-#: src/features/page/PageLayoutEditor.tsx:163
+#: src/features/page/PageLayoutEditor.tsx:187
 msgid "Add"
 msgstr "Add"
 
@@ -952,7 +952,7 @@ msgstr "At {stopName}"
 #~ msgid "At a stop with no attraction script"
 #~ msgstr "At a stop with no attraction script"
 
-#: src/features/page/PageLayoutEditor.tsx:188
+#: src/features/page/PageLayoutEditor.tsx:214
 msgid "At once"
 msgstr "At once"
 
@@ -968,7 +968,7 @@ msgstr "Attach an itinerary (PDF, Word, text), a GPX track or photos. Paste a we
 msgid "Attach files"
 msgstr "Attach files"
 
-#: src/features/page/BannerItemsEditor.tsx:49
+#: src/features/page/BannerItemsEditor.tsx:50
 msgid "Attraction script"
 msgstr "Attraction script"
 
@@ -1098,12 +1098,12 @@ msgstr "Balanced"
 #~ msgstr "Balanced voice setup"
 
 #: src/components/ui/HudThemePicker.tsx:22
-#: src/features/page/PageLayoutEditor.tsx:156
-#: src/features/page/PageLayoutEditor.tsx:167
+#: src/features/page/PageLayoutEditor.tsx:180
+#: src/features/page/PageLayoutEditor.tsx:191
 msgid "Banner"
 msgstr "Banner"
 
-#: src/features/page/PageLayoutEditor.tsx:187
+#: src/features/page/PageLayoutEditor.tsx:213
 msgid "Banner comes in"
 msgstr "Banner comes in"
 
@@ -1111,7 +1111,7 @@ msgstr "Banner comes in"
 msgid "Banner components"
 msgstr "Banner components"
 
-#: src/features/page/BannerItemsEditor.tsx:80
+#: src/features/page/BannerItemsEditor.tsx:81
 msgid "Banner items"
 msgstr "Banner items"
 
@@ -1232,8 +1232,8 @@ msgstr "Built from the route facts alone, with no AI model"
 msgid "Built-in"
 msgstr "Built-in"
 
-#: src/features/page/PageLayoutEditor.tsx:172
-#: src/features/page/PageLayoutEditor.tsx:173
+#: src/features/page/PageLayoutEditor.tsx:198
+#: src/features/page/PageLayoutEditor.tsx:199
 msgid "Built-in leg cards"
 msgstr "Built-in leg cards"
 
@@ -1292,8 +1292,8 @@ msgstr "Cancel"
 #: src/features/map/components/OverviewNarration.tsx:292
 #: src/features/map/components/Sidebar.tsx:264
 #: src/features/map/components/stopEditor/StopSidebar.tsx:206
-#: src/features/page/BannerItemsEditor.tsx:86
-#: src/features/page/PageLayoutEditor.tsx:209
+#: src/features/page/BannerItemsEditor.tsx:87
+#: src/features/page/PageLayoutEditor.tsx:237
 msgid "Cancel"
 msgstr "Cancel"
 
@@ -1582,6 +1582,10 @@ msgstr "Close"
 msgid "Closed"
 msgstr "Closed"
 
+#: src/features/page/pageModel.ts:30
+msgid "Closed places"
+msgstr "Closed places"
+
 #: src/features/map/components/OverviewPanel.tsx:44
 msgid "Closing line"
 msgstr "Closing line"
@@ -1631,8 +1635,8 @@ msgstr "Columns"
 msgid "Combining all route segments, narration voiceovers, and transitions into your completed master navigation video."
 msgstr "Combining all route segments, narration voiceovers, and transitions into your completed master navigation video."
 
-#: src/features/page/PageLayoutEditor.tsx:155
-#: src/features/page/PageLayoutEditor.tsx:168
+#: src/features/page/PageLayoutEditor.tsx:179
+#: src/features/page/PageLayoutEditor.tsx:192
 msgid "Compass"
 msgstr "Compass"
 
@@ -1848,7 +1852,7 @@ msgstr "Couldn't look up a place name for this location."
 msgid "Counter"
 msgstr "Counter"
 
-#: src/features/page/BannerItemsEditor.tsx:81
+#: src/features/page/BannerItemsEditor.tsx:82
 msgid "Counters roll over the leg; with the page layout on they show where the leg starts."
 msgstr "Counters roll over the leg; with the page layout on they show where the leg starts."
 
@@ -1856,7 +1860,7 @@ msgstr "Counters roll over the leg; with the page layout on they show where the 
 msgid "Course introduction"
 msgstr "Course introduction"
 
-#: src/features/page/PageLayoutEditor.tsx:190
+#: src/features/page/PageLayoutEditor.tsx:216
 msgid "Course overview"
 msgstr "Course overview"
 
@@ -1918,7 +1922,7 @@ msgstr "Credit corner"
 msgid "Credit: {0}"
 msgstr "Credit: {0}"
 
-#: src/features/page/PageLayoutEditor.tsx:181
+#: src/features/page/PageLayoutEditor.tsx:207
 msgid "Crop"
 msgstr "Crop"
 
@@ -2003,8 +2007,8 @@ msgstr "Sets the default pathfinding engine when placing waypoints"
 #: src/features/editor/Inspector.tsx:687
 #: src/features/map/components/DrawBar.tsx:412
 #: src/features/map/components/stopEditor/StopSidebar.tsx:213
-#: src/features/page/BannerItemsEditor.tsx:162
-#: src/features/page/PageLayoutEditor.tsx:201
+#: src/features/page/BannerItemsEditor.tsx:167
+#: src/features/page/PageLayoutEditor.tsx:229
 msgid "Delete"
 msgstr "Delete"
 
@@ -2124,11 +2128,11 @@ msgid "Direct"
 msgstr "Direct"
 
 #: src/components/ui/render/OnHoldPill.tsx:58
-#: src/features/page/PageLayoutEditor.tsx:221
+#: src/features/page/PageLayoutEditor.tsx:249
 msgid "Discard"
 msgstr "Discard"
 
-#: src/features/page/PageLayoutEditor.tsx:216
+#: src/features/page/PageLayoutEditor.tsx:244
 msgid "Discard your changes?"
 msgstr "Discard your changes?"
 
@@ -2164,7 +2168,7 @@ msgid "Distance from top"
 msgstr "Distance from top"
 
 #: src/features/page/BannerItemsEditor.tsx:28
-#: src/features/page/PageLayoutEditor.tsx:151
+#: src/features/page/PageLayoutEditor.tsx:175
 msgid "Distance left"
 msgstr "Distance left"
 
@@ -2224,7 +2228,7 @@ msgstr "Don't Save"
 #: src/features/map/components/DrawBar.tsx:383
 #: src/features/map/components/MapArea.tsx:625
 #: src/features/map/components/Sidebar.tsx:293
-#: src/features/page/BannerItemsEditor.tsx:87
+#: src/features/page/BannerItemsEditor.tsx:88
 msgid "Done"
 msgstr "Done"
 
@@ -2360,7 +2364,7 @@ msgstr "Each stop's card stays on the map once it pops up. Off: cards close as t
 msgid "Edit"
 msgstr "Edit"
 
-#: src/features/page/PageLayoutEditor.tsx:197
+#: src/features/page/PageLayoutEditor.tsx:225
 msgid "Edit items"
 msgstr "Edit items"
 
@@ -2445,8 +2449,8 @@ msgstr "End at the main destination"
 msgid "End pin"
 msgstr "End pin"
 
-#: src/features/page/PageLayoutEditor.tsx:31
-#: src/features/page/PageLayoutEditor.tsx:190
+#: src/features/page/PageLayoutEditor.tsx:33
+#: src/features/page/PageLayoutEditor.tsx:216
 msgid "Ending"
 msgstr "Ending"
 
@@ -2519,9 +2523,13 @@ msgstr "Estimating…"
 msgid "Every caption with its start and end time in the video"
 msgstr "Every caption with its start and end time in the video"
 
-#: src/features/page/PageLayoutEditor.tsx:190
+#: src/features/page/PageLayoutEditor.tsx:216
 msgid "Every clip"
 msgstr "Every clip"
+
+#: src/features/page/pageModel.ts:29
+msgid "Every stop"
+msgstr "Every stop"
 
 #: src/components/ui/settings/VideoTab.tsx:120
 msgid "Every subtitle starts from this look"
@@ -2580,6 +2588,10 @@ msgstr "Export for sharing"
 msgid "Export for sharing..."
 msgstr "Export for sharing..."
 
+#: src/features/page/PageLayoutEditor.tsx:194
+msgid "Export layout file…"
+msgstr "Export layout file…"
+
 #: src/features/editor/ExportDialog.tsx:94
 msgid "Export video"
 msgstr "Export video"
@@ -2597,7 +2609,7 @@ msgid "Extracting waypoints from GPS data..."
 msgstr "Extracting waypoints from GPS data..."
 
 #: src/features/editor/Inspector.tsx:320
-#: src/features/page/PageLayoutEditor.tsx:188
+#: src/features/page/PageLayoutEditor.tsx:214
 msgid "Fade"
 msgstr "Fade"
 
@@ -2791,7 +2803,7 @@ msgstr "Finding the places in the document..."
 msgid "Finished"
 msgstr "Finished"
 
-#: src/features/page/PageLayoutEditor.tsx:181
+#: src/features/page/PageLayoutEditor.tsx:207
 msgid "Fit inside"
 msgstr "Fit inside"
 
@@ -3171,6 +3183,10 @@ msgstr "Import document..."
 msgid "Import GPX..."
 msgstr "Import GPX..."
 
+#: src/features/page/PageLayoutEditor.tsx:193
+msgid "Import layout file…"
+msgstr "Import layout file…"
+
 #: src/components/ui/TitleBar.tsx:347
 msgid "Import Photos..."
 msgstr "Import Photos..."
@@ -3401,7 +3417,7 @@ msgstr "Keep all"
 msgid "Keep as written"
 msgstr "Keep as written"
 
-#: src/features/page/PageLayoutEditor.tsx:220
+#: src/features/page/PageLayoutEditor.tsx:248
 msgid "Keep editing"
 msgstr "Keep editing"
 
@@ -3520,7 +3536,7 @@ msgstr "Leave this stop out"
 msgid "Left"
 msgstr "Left"
 
-#: src/features/page/PageLayoutEditor.tsx:31
+#: src/features/page/PageLayoutEditor.tsx:33
 msgid "Leg"
 msgstr "Leg"
 
@@ -3528,11 +3544,11 @@ msgstr "Leg"
 msgid "Leg {n}: {fromName} → {toName}"
 msgstr "Leg {n}: {fromName} → {toName}"
 
-#: src/features/page/PageLayoutEditor.tsx:190
+#: src/features/page/PageLayoutEditor.tsx:216
 msgid "Leg and stop clips"
 msgstr "Leg and stop clips"
 
-#: src/features/page/PageLayoutEditor.tsx:190
+#: src/features/page/PageLayoutEditor.tsx:216
 msgid "Leg clips"
 msgstr "Leg clips"
 
@@ -3544,12 +3560,12 @@ msgstr "Leg distance"
 msgid "Leg time"
 msgstr "Leg time"
 
-#: src/features/page/PageLayoutEditor.tsx:30
-#: src/features/page/PageLayoutEditor.tsx:179
+#: src/features/page/PageLayoutEditor.tsx:32
+#: src/features/page/PageLayoutEditor.tsx:205
 msgid "Leg video"
 msgstr "Leg video"
 
-#: src/features/page/PageLayoutEditor.tsx:166
+#: src/features/page/PageLayoutEditor.tsx:190
 msgid "Leg video section"
 msgstr "Leg video section"
 
@@ -4195,7 +4211,7 @@ msgstr "New subtitle"
 msgid "Next page"
 msgstr "Next page"
 
-#: src/features/page/PageLayoutEditor.tsx:151
+#: src/features/page/PageLayoutEditor.tsx:175
 msgid "Next stop"
 msgstr "Next stop"
 
@@ -4203,11 +4219,11 @@ msgstr "Next stop"
 msgid "Next stop name"
 msgstr "Next stop name"
 
-#: src/features/page/PageLayoutEditor.tsx:172
+#: src/features/page/PageLayoutEditor.tsx:198
 msgid "Next stop, distance left, leg distance and compass. Off: only your banners show."
 msgstr "Next stop, distance left, leg distance and compass. Off: only your banners show."
 
-#: src/features/page/BannerItemsEditor.tsx:148
+#: src/features/page/BannerItemsEditor.tsx:149
 msgid "Next stop's number"
 msgstr "Next stop's number"
 
@@ -4353,6 +4369,10 @@ msgstr "None"
 #: src/hooks/useFileActions.ts:95
 msgid "None of these photos has a location. Photos saved from websites or chat apps usually don't."
 msgstr "None of these photos has a location. Photos saved from websites or chat apps usually don't."
+
+#: src/features/page/pageModel.ts:29
+msgid "Normal stops"
+msgstr "Normal stops"
 
 #: src/components/ui/ComponentsChecklist.tsx:117
 #~ msgid "Not available yet"
@@ -4649,7 +4669,7 @@ msgstr "Outro style"
 
 #: src/components/ui/VideoLookSettings.tsx:198
 #: src/features/editor/EditorView.tsx:59
-#: src/features/page/PageLayoutEditor.tsx:31
+#: src/features/page/PageLayoutEditor.tsx:33
 msgid "Overview"
 msgstr "Overview"
 
@@ -4681,7 +4701,9 @@ msgstr "Pace and camera"
 
 #: src/components/ui/settings/ProjectTab.tsx:15
 #: src/features/page/PageLayoutButton.tsx:12
-#: src/features/page/PageLayoutEditor.tsx:160
+#: src/features/page/PageLayoutEditor.tsx:98
+#: src/features/page/PageLayoutEditor.tsx:111
+#: src/features/page/PageLayoutEditor.tsx:184
 msgid "Page layout"
 msgstr "Page layout"
 
@@ -4769,7 +4791,7 @@ msgstr "Photo clips"
 
 #: src/features/map/components/stopEditor/PhotosTab.tsx:143
 #: src/features/map/components/stopEditor/PhotosTab.tsx:145
-#: src/features/page/BannerItemsEditor.tsx:51
+#: src/features/page/BannerItemsEditor.tsx:52
 msgid "Photo credit"
 msgstr "Photo credit"
 
@@ -4838,16 +4860,16 @@ msgstr "pick the street view with that name instead of the next one passed."
 msgid "Picture"
 msgstr "Picture"
 
-#: src/features/page/PageLayoutEditor.tsx:30
-#: src/features/page/PageLayoutEditor.tsx:179
+#: src/features/page/PageLayoutEditor.tsx:32
+#: src/features/page/PageLayoutEditor.tsx:205
 msgid "Pictures"
 msgstr "Pictures"
 
-#: src/features/page/PageLayoutEditor.tsx:164
+#: src/features/page/PageLayoutEditor.tsx:188
 msgid "Pictures beside leg video"
 msgstr "Pictures beside leg video"
 
-#: src/features/page/PageLayoutEditor.tsx:165
+#: src/features/page/PageLayoutEditor.tsx:189
 msgid "Pictures section"
 msgstr "Pictures section"
 
@@ -4890,7 +4912,7 @@ msgstr "Place cues in each stop's narration"
 msgid "Place cues in the overview narration"
 msgstr "Place cues in the overview narration"
 
-#: src/features/page/BannerItemsEditor.tsx:50
+#: src/features/page/BannerItemsEditor.tsx:51
 msgid "Place description"
 msgstr "Place description"
 
@@ -4967,7 +4989,7 @@ msgstr "Previous page"
 msgid "Previous stop name"
 msgstr "Previous stop name"
 
-#: src/features/page/BannerItemsEditor.tsx:148
+#: src/features/page/BannerItemsEditor.tsx:149
 msgid "Previous stop's number"
 msgstr "Previous stop's number"
 
@@ -5199,6 +5221,10 @@ msgstr "Ready to build"
 msgid "Recent"
 msgstr "Recent"
 
+#: src/features/page/BannerItemsEditor.tsx:48
+msgid "Recent place name"
+msgstr "Recent place name"
+
 #: src/components/ui/settings/AiModelsTab.tsx:231
 msgid "Recommended models"
 msgstr "Recommended models"
@@ -5209,8 +5235,8 @@ msgstr "Red"
 
 #: src/components/ui/TitleBar.tsx:393
 #: src/components/ui/TitleBar.tsx:397
-#: src/features/page/PageLayoutEditor.tsx:207
-#: src/features/page/PageLayoutEditor.tsx:207
+#: src/features/page/PageLayoutEditor.tsx:235
+#: src/features/page/PageLayoutEditor.tsx:235
 msgid "Redo"
 msgstr "Redo"
 
@@ -5561,7 +5587,7 @@ msgstr "Route only. Skips voiceover and photo clips."
 msgid "Route overview"
 msgstr "Route overview"
 
-#: src/features/page/BannerItemsEditor.tsx:48
+#: src/features/page/BannerItemsEditor.tsx:49
 msgid "Route script (arriving narration)"
 msgstr "Route script (arriving narration)"
 
@@ -5634,7 +5660,7 @@ msgstr "Saturation and brightness"
 #: src/components/ui/ScriptInput.tsx:337
 #: src/components/ui/StatusBar.tsx:323
 #: src/components/ui/UnsavedChanges.tsx:38
-#: src/features/page/PageLayoutEditor.tsx:210
+#: src/features/page/PageLayoutEditor.tsx:238
 msgid "Save"
 msgstr "Save"
 
@@ -5790,7 +5816,7 @@ msgstr "Seconds the overview holds after the totals card comes in on the voice."
 msgid "Seconds the overview shows the bare map first."
 msgstr "Seconds the overview shows the bare map first."
 
-#: src/features/page/PageLayoutEditor.tsx:178
+#: src/features/page/PageLayoutEditor.tsx:204
 msgid "Section"
 msgstr "Section"
 
@@ -6004,7 +6030,7 @@ msgstr "Show Video"
 msgid "Shown in the video while this photo is on screen"
 msgstr "Shown in the video while this photo is on screen"
 
-#: src/features/page/PageLayoutEditor.tsx:186
+#: src/features/page/PageLayoutEditor.tsx:212
 msgid "Shown on several pages: moving it moves it everywhere."
 msgstr "Shown on several pages: moving it moves it everywhere."
 
@@ -6012,17 +6038,24 @@ msgstr "Shown on several pages: moving it moves it everywhere."
 msgid "Shown under this place's photo in the themed outro. The box grows with the text, up to about 7 lines."
 msgstr "Shown under this place's photo in the themed outro. The box grows with the text, up to about 7 lines."
 
-#: src/features/page/BannerItemsEditor.tsx:128
 #: src/features/page/BannerItemsEditor.tsx:129
-#: src/features/page/BannerItemsEditor.tsx:141
+#: src/features/page/BannerItemsEditor.tsx:130
 #: src/features/page/BannerItemsEditor.tsx:142
-#: src/features/page/BannerItemsEditor.tsx:147
+#: src/features/page/BannerItemsEditor.tsx:143
 #: src/features/page/BannerItemsEditor.tsx:148
+#: src/features/page/BannerItemsEditor.tsx:149
 msgid "Shows"
 msgstr "Shows"
 
-#: src/features/page/PageLayoutEditor.tsx:189
-#: src/features/page/PageLayoutEditor.tsx:190
+#: src/features/page/BannerItemsEditor.tsx:162
+#: src/features/page/BannerItemsEditor.tsx:163
+#: src/features/page/PageLayoutEditor.tsx:217
+#: src/features/page/PageLayoutEditor.tsx:218
+msgid "Shows for"
+msgstr "Shows for"
+
+#: src/features/page/PageLayoutEditor.tsx:215
+#: src/features/page/PageLayoutEditor.tsx:216
 msgid "Shows on"
 msgstr "Shows on"
 
@@ -6088,7 +6121,7 @@ msgid "Skips this location during video generation"
 msgstr "Skips this location during video generation"
 
 #: src/components/ui/VideoLookSettings.tsx:175
-#: src/features/page/PageLayoutEditor.tsx:188
+#: src/features/page/PageLayoutEditor.tsx:214
 msgid "Slide"
 msgstr "Slide"
 
@@ -6278,7 +6311,7 @@ msgstr "Stitching Videos & Finalizing Export..."
 #: src/features/map/components/MapToolbar.tsx:88
 #: src/features/map/components/stopEditor/StopHeader.tsx:135
 #: src/features/map/hooks/useStopMenus.ts:251
-#: src/features/page/PageLayoutEditor.tsx:31
+#: src/features/page/PageLayoutEditor.tsx:33
 #: src/hooks/useRenderSession.ts:366
 msgid "Stop"
 msgstr "Stop"
@@ -6297,7 +6330,7 @@ msgstr "Stop {0}"
 msgid "Stop By"
 msgstr "Stop By"
 
-#: src/features/page/PageLayoutEditor.tsx:190
+#: src/features/page/PageLayoutEditor.tsx:216
 msgid "Stop clips"
 msgstr "Stop clips"
 
@@ -6331,6 +6364,10 @@ msgstr "Stop-by"
 #: src/components/ui/VideoLookSettings.tsx:128
 msgid "Stop-by pin"
 msgstr "Stop-by pin"
+
+#: src/features/page/pageModel.ts:30
+msgid "Stop-bys"
+msgstr "Stop-bys"
 
 #: src/hooks/useStopRegen.ts:124
 #: src/hooks/useStopRegen.ts:155
@@ -6391,8 +6428,8 @@ msgstr "Streets"
 #: src/features/editor/Inspector.tsx:230
 #: src/features/editor/Inspector.tsx:263
 #: src/features/map/components/OverviewPanel.tsx:151
-#: src/features/page/PageLayoutEditor.tsx:193
-#: src/features/page/PageLayoutEditor.tsx:194
+#: src/features/page/PageLayoutEditor.tsx:221
+#: src/features/page/PageLayoutEditor.tsx:222
 msgid "Style"
 msgstr "Style"
 
@@ -6500,7 +6537,7 @@ msgstr "Test connection"
 #: src/components/ui/HudThemePicker.tsx:22
 #: src/features/editor/Inspector.tsx:299
 #: src/features/page/BannerItemsEditor.tsx:18
-#: src/features/page/BannerItemsEditor.tsx:133
+#: src/features/page/BannerItemsEditor.tsx:134
 msgid "Text"
 msgstr "Text"
 
@@ -6549,11 +6586,11 @@ msgstr "The clips are drawn at 1080p, so a larger size enlarges them: the file i
 msgid "The closing close-up of the first stop."
 msgstr "The closing close-up of the first stop."
 
-#: src/features/page/PageLayoutEditor.tsx:168
+#: src/features/page/PageLayoutEditor.tsx:192
 msgid "The compass belongs to the leg page."
 msgstr "The compass belongs to the leg page."
 
-#: src/features/page/PageLayoutEditor.tsx:168
+#: src/features/page/PageLayoutEditor.tsx:192
 msgid "The compass is already on this page."
 msgstr "The compass is already on this page."
 
@@ -6634,9 +6671,9 @@ msgstr "The new version is ready. Read the translation, then generate it."
 msgid "The order of the video. A part you switch off elsewhere (intro, finale, outro) stays out even when listed."
 msgstr "The order of the video. A part you switch off elsewhere (intro, finale, outro) stays out even when listed."
 
-#: src/features/page/PageLayoutEditor.tsx:164
-#: src/features/page/PageLayoutEditor.tsx:165
-#: src/features/page/PageLayoutEditor.tsx:166
+#: src/features/page/PageLayoutEditor.tsx:188
+#: src/features/page/PageLayoutEditor.tsx:189
+#: src/features/page/PageLayoutEditor.tsx:190
 msgid "The overview and ending take banners only."
 msgstr "The overview and ending take banners only."
 
@@ -6652,7 +6689,7 @@ msgstr "The overview script is edited in the Overview narration section at the t
 msgid "The overview stops at each stop while the voice describes it, then moves on."
 msgstr "The overview stops at each stop while the voice describes it, then moves on."
 
-#: src/features/page/PageLayoutEditor.tsx:217
+#: src/features/page/PageLayoutEditor.tsx:245
 msgid "The page layout has edits that are not saved yet."
 msgstr "The page layout has edits that are not saved yet."
 
@@ -6693,7 +6730,7 @@ msgstr "The start and destination are always included."
 msgid "The subtitles are ready."
 msgstr "The subtitles are ready."
 
-#: src/features/page/PageLayoutEditor.tsx:148
+#: src/features/page/PageLayoutEditor.tsx:172
 msgid "The video area. Boxes show where things go."
 msgstr "The video area. Boxes show where things go."
 
@@ -6786,7 +6823,7 @@ msgstr "This copy"
 #~ msgid "This downloads about 30 GB and can take an hour or more. Stay on this tab; a stopped download continues where it left off."
 #~ msgstr "This downloads about 30 GB and can take an hour or more. Stay on this tab; a stopped download continues where it left off."
 
-#: src/features/page/PageLayoutEditor.tsx:151
+#: src/features/page/PageLayoutEditor.tsx:175
 msgid "This leg"
 msgstr "This leg"
 
@@ -6800,7 +6837,7 @@ msgstr "This model cannot read photos. Scripts for stops with photos are written
 msgid "This model is about {0} GB and this PC has {1} GB of memory, so it loads slowly and writes only a word or two a second. A 3-4B model is much faster here."
 msgstr "This model is about {0} GB and this PC has {1} GB of memory, so it loads slowly and writes only a word or two a second. A 3-4B model is much faster here."
 
-#: src/features/page/PageLayoutEditor.tsx:164
+#: src/features/page/PageLayoutEditor.tsx:188
 msgid "This page already has sections. Delete them to start from this layout."
 msgstr "This page already has sections. Delete them to start from this layout."
 
@@ -6846,11 +6883,11 @@ msgstr "This project is still an archive file. Open it once, then export."
 msgid "This project is still an archive file. Open it once, then make a version of it."
 msgstr "This project is still an archive file. Open it once, then make a version of it."
 
-#: src/features/page/PageLayoutEditor.tsx:167
+#: src/features/page/PageLayoutEditor.tsx:191
 msgid "This project uses the classic look, so it has no banners."
 msgstr "This project uses the classic look, so it has no banners."
 
-#: src/features/page/PageLayoutEditor.tsx:168
+#: src/features/page/PageLayoutEditor.tsx:192
 msgid "This project uses the classic look, so it has no compass card."
 msgstr "This project uses the classic look, so it has no compass card."
 
@@ -7103,8 +7140,8 @@ msgstr "Underline"
 
 #: src/components/ui/TitleBar.tsx:383
 #: src/components/ui/TitleBar.tsx:387
-#: src/features/page/PageLayoutEditor.tsx:206
-#: src/features/page/PageLayoutEditor.tsx:206
+#: src/features/page/PageLayoutEditor.tsx:234
+#: src/features/page/PageLayoutEditor.tsx:234
 msgid "Undo"
 msgstr "Undo"
 
@@ -7466,7 +7503,7 @@ msgstr "What the video's map looks like. Default keeps the look the video always
 #~ msgid "When a sentence doesn't fit on one line. Applies the next time the video is generated."
 #~ msgstr "When a sentence doesn't fit on one line. Applies the next time the video is generated."
 
-#: src/features/page/PageLayoutEditor.tsx:180
+#: src/features/page/PageLayoutEditor.tsx:206
 msgid "When the shapes differ"
 msgstr "When the shapes differ"
 

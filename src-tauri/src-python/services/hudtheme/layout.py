@@ -36,6 +36,7 @@ class Entry(NamedTuple):
     anim: str = "none"  # how it comes in
     items: tuple = ()  # what a user-made banner holds (see _items)
     on: str = "legs"  # where a user-made banner shows: "legs" (the walking legs), "stops" (the attraction clips) or "both"
+    kinds: tuple = ()  # the kinds of stop it shows for (STOP_KINDS); empty = every kind
 
 
 # Frame heights of the artboards the x / y numbers are in.
@@ -61,6 +62,7 @@ DEFAULTS: Dict[str, Entry] = {
 CUSTOM_PREFIX = "custom"  # a user-made banner is any layout key starting with this
 CUSTOM_BASE = Entry("top-left", 16, 14)
 ANIMS = ("none", "fade", "slide")
+STOP_KINDS = ("normal", "stopby", "closed")  # model.wp_kind
 BANNER_ON = ("legs", "stops", "both", "overview", "ending", "all")
 ITEM_TYPES = ("text", "stop_number", "mode_icon", "counter", "picture")
 # A counter is a number that rolls over the clip: `source` is what it shows.
@@ -68,8 +70,17 @@ COUNTER_SOURCES = ("distance_walked", "distance_left", "time_left", "elevation",
                    "leg_distance", "leg_time", "next_stop", "prev_stop", "time_elapsed", "progress", "heading", "heading_degrees",
                    "elevation_points")
 # A text item may show a stop's own words instead of typed ones: `source` is which (cards.waypoint_texts).
-TEXT_SOURCES = ("place_name", "route_script", "attraction_script", "description", "photo_credit")
+TEXT_SOURCES = ("place_name", "recent_place", "route_script", "attraction_script", "description", "photo_credit")
 _FIXED = {"notices": ("scale", "style")}  # the app draws its banners itself
+
+
+def _kinds(value) -> Optional[tuple]:
+    """`value` as a tuple of stop kinds, or None when it is not a list of them."""
+    if value is None:
+        return ()
+    if isinstance(value, (list, tuple)) and all(k in STOP_KINDS for k in value):
+        return tuple(dict.fromkeys(value))
+    return None
 
 
 def _items(name: str, value) -> Optional[tuple]:
@@ -87,6 +98,8 @@ def _items(name: str, value) -> Optional[tuple]:
         if ok and item["type"] == "text" and item.get("source") not in (None, *TEXT_SOURCES):
             ok = False
         if ok and item["type"] == "stop_number" and item.get("which") not in (None, "next", "prev"):
+            ok = False
+        if ok and _kinds(item.get("kinds")) is None:
             ok = False
         if ok and not isinstance(item.get("settings", {}), dict):
             ok = False
@@ -112,6 +125,8 @@ def _field(name: str, key: str, value):
         return value
     if key == "on" and value in BANNER_ON:
         return value
+    if key == "kinds" and _kinds(value) is not None:
+        return _kinds(value)
     if key == "items":
         found = _items(name, value)
         if found is not None:
@@ -146,12 +161,13 @@ def merge(*layouts) -> Dict[str, Entry]:
     return out
 
 
-def custom_for(entries: Dict[str, Entry], where: str) -> Tuple[str, ...]:
+def custom_for(entries: Dict[str, Entry], where: str, kind: Optional[str] = None) -> Tuple[str, ...]:
     """The user-made banners shown on "legs", "stops", "overview" or "ending", in layout order. "both" is legs and
-    stops; "all" is every one."""
+    stops; "all" is every one. `kind` (a stop's kind, model.wp_kind) drops those set for other kinds; None keeps all."""
     both = where in ("legs", "stops")
     return tuple(n for n, e in entries.items() if n.startswith(CUSTOM_PREFIX)
-                 and (e.on in (where, "all") or e.on == "both" and both))
+                 and (e.on in (where, "all") or e.on == "both" and both)
+                 and (kind is None or not e.kinds or kind in e.kinds))
 
 
 def place(entry: Entry, size: Tuple[float, float], frame: Tuple[float, float], unit: float) -> Tuple[float, float]:

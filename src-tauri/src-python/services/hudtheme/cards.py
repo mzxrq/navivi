@@ -149,24 +149,27 @@ def leg_rail_card(theme: Dict, from_glyph: str, to_glyph: str, share: float,
                  icon=Markup(icon.replace("<svg ", '<svg width="24" height="24" ', 1)))
 
 
-def waypoint_texts(wp: Dict) -> Dict[str, str]:
-    """A stop's words for text items (layout.TEXT_SOURCES): its name and its scripts, with the {cue} tags taken out."""
+def waypoint_texts(wp: Dict, before: Optional[Dict] = None) -> Dict[str, str]:
+    """A stop's words for text items (layout.TEXT_SOURCES): its name and its scripts, with the {cue} tags taken out.
+    `before`: the stop the walker came from, whose name is "recent_place"."""
     from services.localization.cues import strip_cues
 
     from services.vdoprocessing.photo_credit import credit_text
 
     credits = wp.get("imageCredits")
-    found = {"place_name": wp.get("name"), "route_script": wp.get("arrivingNarration"),
+    found = {"place_name": wp.get("name"), "recent_place": (before or {}).get("name"), "route_script": wp.get("arrivingNarration"),
              "attraction_script": wp.get("attractionNarration"), "description": wp.get("outroDescription"),
              "photo_credit": " / ".join(dict.fromkeys(filter(None, map(credit_text, credits.values())))) if isinstance(credits, dict) else ""}
     return {k: " ".join(strip_cues(v)[0].split()) for k, v in found.items() if isinstance(v, str) and v.strip()}
 
 
 def custom_card(theme: Dict, entry, values: Dict, style: str = styles.DEFAULT) -> Card:
-    """A user-made banner (layout.Entry with items). `values`: "glyph" (the stop number), "mode", "photo" (a
+    """A user-made banner (layout.Entry with items). `values`: "glyph" (the stop number), "kind" (the stop's kind, model.wp_kind), "mode", "photo" (a
     model.photo_scene), "counters" ({source: text}) and "texts" (waypoint_texts); an item whose value is missing is left out."""
     shown, entry_h, width_px = [], (entry.h or 80) - 6, int(entry.w or 276)
     for item in entry.items:
+        if item.get("kinds") and values.get("kind") not in item["kinds"]:
+            continue
         kind, text = item["type"], str(item.get("text", ""))
         html = ""
         if components.is_component(kind):

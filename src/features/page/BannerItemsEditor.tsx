@@ -7,7 +7,7 @@ import { Dialog, dialogButton, dialogInput } from "../../components/ui/Dialog";
 import { Select } from "../../components/ui/Select";
 import { AddonSettingsForm } from "../../components/ui/AddonSettingsForm";
 import { callSidecar } from "../../services/sidecar";
-import { ARTBOARD, Banner, COUNTER_SOURCES, ComponentInfo, CounterSource, ITEM_TYPES, Item, ItemType, TEXT_SOURCES, TextSource, newComponentItem, newItem, snapBox } from "./pageModel";
+import { kindChoice, kindOptions, kindsOf, StopKind, ARTBOARD, Banner, COUNTER_SOURCES, ComponentInfo, CounterSource, ITEM_TYPES, Item, ItemType, TEXT_SOURCES, TextSource, newComponentItem, newItem, snapBox } from "./pageModel";
 
 const CANVAS_W = 560;
 const addButton =
@@ -45,6 +45,7 @@ const textSourceName = (s: TextSource | "typed") => {
   switch (s) {
     case "typed": return t`Typed text`;
     case "place_name": return t`Place name`;
+    case "recent_place": return t`Recent place name`;
     case "route_script": return t`Route script (arriving narration)`;
     case "attraction_script": return t`Attraction script`;
     case "description": return t`Place description`;
@@ -157,6 +158,10 @@ export function BannerItemsEditor({ banner, onDone, onClose }: { banner: Banner;
               />
             </div>
           )}
+          <div className="w-44 text-[11px] text-zinc-500">
+            <Trans>Shows for</Trans>
+            <Select<StopKind | "all"> label={t`Shows for`} value={kindChoice(item.kinds)} onChange={(k) => patch(selected, { kinds: kindsOf(k) })} options={kindOptions()} />
+          </div>
           <span className="flex-1" />
           <button type="button" className={addButton} onClick={() => { setItems((all) => all.filter((_, i) => i !== selected)); setSelected(null); }}>
             <Trash2 className="size-3.5" /><Trans>Delete</Trans>
