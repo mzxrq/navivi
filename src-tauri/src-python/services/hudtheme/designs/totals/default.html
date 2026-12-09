@@ -8,20 +8,20 @@
 <div class="num fit same" style="left:{{ left + dx }}px;top:25px;width:{{ wide }}px;height:40px;line-height:40px;font-size:{{ size }}px{{ "" if shown else ";visibility:hidden" }}">{{ text|units(counting) }}</div>
 {%- endmacro %}
 {% macro distance_icon(style="") -%}
-<svg width="32" height="32" viewBox="0 0 32 32" style="{{ style }}"><circle cx="16" cy="16" r="16" fill="#fff"/><path d="M9 22C17 25 11 14 17 15S19 19 23 10" fill="none" stroke="{{ theme.line }}" stroke-width="2" stroke-linecap="round" stroke-dasharray="2 3.5"/><circle cx="8" cy="22" r="3.5" fill="{{ theme.start }}"/><circle cx="23.5" cy="9.5" r="3.5" fill="{{ theme.accent }}"/></svg>
+<svg width="32" height="32" viewBox="0 0 32 32" style="{{ style }}"><circle cx="16" cy="16" r="16" fill="{{ theme.text }}"/><path d="M9 22C17 25 11 14 17 15S19 19 23 10" fill="none" stroke="{{ theme.line }}" stroke-width="2" stroke-linecap="round" stroke-dasharray="2 3.5"/><circle cx="8" cy="22" r="3.5" fill="{{ theme.start }}"/><circle cx="23.5" cy="9.5" r="3.5" fill="{{ theme.accent }}"/></svg>
 {%- endmacro %}
 {% macro flag_icon(style="") -%}
-<svg width="32" height="32" viewBox="0 0 32 32" style="{{ style }}"><circle cx="16" cy="16" r="16" fill="#fff"/><path d="M11 25V7" stroke="{{ theme.line }}" stroke-width="2.4" stroke-linecap="round"/><path d="M12.5 7.5H24L20.5 12L24 16.5H12.5Z" fill="{{ theme.accent }}"/></svg>
+<svg width="32" height="32" viewBox="0 0 32 32" style="{{ style }}"><circle cx="16" cy="16" r="16" fill="{{ theme.text }}"/><path d="M11 25V7" stroke="{{ theme.line }}" stroke-width="2.4" stroke-linecap="round"/><path d="M12.5 7.5H24L20.5 12L24 16.5H12.5Z" fill="{{ theme.accent }}"/></svg>
 {%- endmacro %}
 {% macro pin_icon(style="") -%}
-<svg width="32" height="32" viewBox="0 0 32 32" style="{{ style }}"><circle cx="16" cy="16" r="16" fill="#fff"/><path d="M16 26C13 22.5 8.5 18 8.5 13.5A7.5 7.5 0 0 1 23.5 13.5C23.5 18 19 22.5 16 26Z" fill="{{ theme.accent }}"/><circle cx="16" cy="13.5" r="3" fill="#fff"/></svg>
+<svg width="32" height="32" viewBox="0 0 32 32" style="{{ style }}"><circle cx="16" cy="16" r="16" fill="{{ theme.text }}"/><path d="M16 26C13 22.5 8.5 18 8.5 13.5A7.5 7.5 0 0 1 23.5 13.5C23.5 18 19 22.5 16 26Z" fill="{{ theme.accent }}"/><circle cx="16" cy="13.5" r="3" fill="{{ theme.text }}"/></svg>
 {%- endmacro %}
 {% macro time_icon(style="") -%}
-<svg width="32" height="32" viewBox="0 0 32 32" style="{{ style }}"><circle cx="16" cy="16" r="16" fill="#fff"/><path d="M16 16V3.5A12.5 12.5 0 {{ clock_large }} 1 {{ clock_end }}Z" fill="{{ theme.clock }}"/><path d="M16 2V5M30 16H27M16 30V27M2 16H5" stroke="{{ theme.line }}" stroke-width="1.6" stroke-linecap="round"/><path d="M16 16V7M16 16L{{ clock_end }}" stroke="{{ theme.line }}" stroke-width="1.8" stroke-linecap="round"/></svg>
+<svg width="32" height="32" viewBox="0 0 32 32" style="{{ style }}"><circle cx="16" cy="16" r="16" fill="{{ theme.text }}"/><path d="M16 16V3.5A12.5 12.5 0 {{ clock_large }} 1 {{ clock_end }}Z" fill="{{ theme.clock }}"/><path d="M16 2V5M30 16H27M16 30V27M2 16H5" stroke="{{ theme.line }}" stroke-width="1.6" stroke-linecap="round"/><path d="M16 16V7M16 16L{{ clock_end }}" stroke="{{ theme.line }}" stroke-width="1.8" stroke-linecap="round"/></svg>
 {%- endmacro %}
 {% if leg %}
 {# As big as its figures, the same room kept all round. #}
-<div class="card row" style="display:flex;align-items:center;gap:14px;width:max-content;padding:16px 18px;border:3px solid {{ theme.edge }};border-radius:16px;background:{{ theme.panel }};color:#fff">
+<div class="card row" style="display:flex;align-items:center;gap:14px;width:max-content;padding:16px 18px;border:3px solid {{ theme.edge }};border-radius:16px;background:{{ theme.panel }};color:{{ theme.text }}">
 {% for icon, name, value in [(pin_icon, distance_label, distance), (time_icon, time_label, time)] %}
 {% if not loop.first %}<div style="width:1px;align-self:stretch;background:{{ theme.pattern_dark }}"></div>{% endif %}
 <div style="display:flex;align-items:center;gap:6px">{{ icon("display:block") }}<div style="padding-bottom:5px"><div style="line-height:14px;{{ label }}">{{ name }}</div><div class="num" style="height:24px;line-height:24px;font-size:{{ size }}px">{{ value|units }}</div></div></div>

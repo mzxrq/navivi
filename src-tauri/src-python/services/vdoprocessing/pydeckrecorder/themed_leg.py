@@ -109,7 +109,7 @@ class ThemedLegHud:
         self.texts = texts or {}
         self.kind = kind
         figures = ",".join(f"{km:.2f}/{round(seconds / 60)}" for km, seconds in (leg, after))
-        self.fingerprint = f"{hud.get('fingerprint')}-{','.join(self.stopby_glyphs)}-{figures}{'-page' if sidecar else ''}-{kind}{'-compass' if sidecar and self.entries['compass'].show else ''}{self._texts_print()}"
+        self.fingerprint = f"{hud.get('fingerprint')}-{','.join(self.stopby_glyphs)}-{figures}{'-page' if sidecar else ''}{self._kind_print(kind)}{'-compass' if sidecar and self.entries['compass'].show else ''}{self._texts_print()}"
         self.photo = model.photo_scene(photo) if photo else None
         self.heights: Optional[List[float]] = None
         self.labels: Dict = {}
@@ -123,6 +123,11 @@ class ThemedLegHud:
         self._shown: Dict[str, Tuple] = {}
         self._rail: Optional[Tuple[float, ...]] = None  # a layered rail's line; None: drawn step by step
         self._layers: Dict[str, cards.Card] = {}
+
+    def _kind_print(self, kind: str) -> str:
+        """The stop kind, in the fingerprint only when some banner or item is set for kinds: others render as before."""
+        used = any(e.kinds or any(i.get("kinds") for i in e.items) for n, e in self.entries.items() if n.startswith(layout.CUSTOM_PREFIX))
+        return f"-{kind}" if used else ""
 
     def _texts_print(self) -> str:
         """Part of the fingerprint when a banner shows the stop's words, so a changed script re-renders the leg."""

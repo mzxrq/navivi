@@ -2,7 +2,7 @@
   "colors": {
     "ink": "#1A1A1A",
     "accent": "#555555",
-    "gold": "#EDEDED",
+    "gold": "#1A1A1A",
     "pattern_dark": "#BDBDBD",
     "pale": "#F5F5F5",
     "pattern_pale": "#E0E0E0",
@@ -20,7 +20,7 @@
     "panel": "#FFFFFF",
     "closed": "#B93C37",
     "edge": "#1A1A1A",
-    "label": "#FFFFFF",
+    "label": "#1A1A1A",
     "line": "#D0D0D0",
     "walker": "#1A1A1A",
     "icon": "#1A1A1A",

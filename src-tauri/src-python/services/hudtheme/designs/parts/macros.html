@@ -7,7 +7,7 @@
    `left`, at most `widest` px before they wrap) and a `strip` px band of pattern that text never enters.
    `plain`: the figures cards' box instead, a thick edge in place of the gold frame. #}
 {% macro grow(name, width, height, radius, strip, left, widest, top, bottom, badge, plain=false) -%}
-<div class="card grow" style="min-width:{{ width }}px;min-height:{{ height }}px;border-radius:{{ radius }}px;background:{{ theme.panel }};color:#fff{% if plain %};border:3px solid {{ theme.edge }}{% endif %}">
+<div class="card grow" style="min-width:{{ width }}px;min-height:{{ height }}px;border-radius:{{ radius }}px;background:{{ theme.panel }};color:{{ theme.text }}{% if plain %};border:3px solid {{ theme.edge }}{% endif %}">
 <svg data-wave="1" width="{{ strip }}" height="100%" style="left:auto;right:0;-webkit-mask-image:linear-gradient(to right,transparent,#000)">{{ pattern(name, false, [[0, strip]], "100%") }}</svg>
 {% if not plain %}
 <div style="left:4px;top:4px;right:4px;bottom:4px;border:1px solid {{ theme.gold }};border-radius:{{ radius - 3 }}px"></div>
