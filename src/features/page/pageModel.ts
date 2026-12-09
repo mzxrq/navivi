@@ -1,0 +1,123 @@
+// The page (docs/superpowers/plans/2026-12-09-page-layout.md): sections on the 16:9 frame (job_config `layout`) and the
+// user-made banners (hud.json `custom…` cards). Everything here is in fractions of the frame; Python's rules are
+// services/page_layout.py (sections) and services/hudtheme/layout.py (banners).
+
+export type SectionKind = "pic" | "leg_video";
+export type Fit = "cover" | "contain";
+export type BannerAnim = "none" | "fade" | "slide";
+
+export interface Box { x: number; y: number; w: number; h: number }
+export interface Section extends Box { id: string; kind: SectionKind; z: number; fit?: Fit }
+export type ItemType = "text" | "stop_number" | "mode_icon" | "counter" | "picture";
+export type CounterSource = "distance_walked" | "distance_left" | "time_left" | "elevation" | "stop_count";
+// An item's box is in fractions of its banner.
+export type ComponentType = `component:${string}`;
+export interface Item extends Box { type: ItemType | ComponentType; text?: string; source?: CounterSource; settings?: Record<string, unknown> }
+// A "component" add-on's entry (services/hudtheme/components.py): its default size is in fractions of the banner.
+export interface ComponentInfo { id: string; name: string; label: string; width: number; height: number; settings: Record<string, import("../../hooks/useAddons").AddonSetting> }
+
+export const newComponentItem = (c: ComponentInfo): Item => ({ type: `component:${c.id}`, x: 0.05, y: 0.1, w: c.width, h: c.height });
+export type BannerOn = "legs" | "stops" | "both" | "overview" | "ending" | "all"; // which clips show it ("both" = legs and stops)
+export interface Banner extends Box { id: string; anim: BannerAnim; items: Item[]; style?: string; on?: BannerOn }
+export interface PageLayout { sections: Section[] }
+export interface Page { sections: Section[]; banners: Banner[] }
+
+export const MIN_SIZE = 0.02;
+// A card's x / y / w / h in hud.json are px of the walking legs' artboard: 600 high, 16:9 wide.
+export const ARTBOARD = { w: (600 * 16) / 9, h: 600 };
+export const CUSTOM_PREFIX = "custom";
+const SNAP = 0.012;
+const DEFAULT_BANNER = { w: 276, h: 80 };
+
+export const SIDE_BY_SIDE: Section[] = [
+  { id: "pic", kind: "pic", x: 0, y: 0, w: 0.5, h: 1, z: 0, fit: "cover" },
+  { id: "leg", kind: "leg_video", x: 0.5, y: 0, w: 0.5, h: 1, z: 0, fit: "cover" },
+];
+
+export const ITEM_TYPES: ItemType[] = ["text", "counter", "stop_number", "mode_icon", "picture"];
+export const COUNTER_SOURCES: CounterSource[] = ["distance_left", "distance_walked", "time_left", "stop_count", "elevation"];
+
+/** A new item for a banner `ratio` px wide per px high (the stop number and the icon are squares). */
+export function newItem(type: ItemType, ratio: number): Item {
+  const square = Math.min(0.9, 0.8 / Math.max(ratio, 0.1));
+  switch (type) {
+    case "text": return { type, text: "Text", x: 0.05, y: 0.15, w: 0.5, h: 0.7 };
+    case "counter": return { type, source: "distance_left", x: 0.05, y: 0.15, w: 0.4, h: 0.7 };
+    case "picture": return { type, x: 0.05, y: 0.1, w: Math.min(0.9, 0.8 * 1.45 / Math.max(ratio, 0.1)), h: 0.8 };
+    default: return { type, x: 0.05, y: 0.1, w: square, h: 0.8 };
+  }
+}
+
+const round = (n: number) => Math.round(n * 1e4) / 1e4;
+
+/** The box kept inside the frame and at least MIN_SIZE big. */
+export function clampBox(b: Box): Box {
+  const w = Math.min(1, Math.max(MIN_SIZE, b.w));
+  const h = Math.min(1, Math.max(MIN_SIZE, b.h));
+  return { x: round(Math.min(1 - w, Math.max(0, b.x))), y: round(Math.min(1 - h, Math.max(0, b.y))), w: round(w), h: round(h) };
+}
+
+/** Edges within SNAP of the frame's edges or of another box's edges move onto them. `moved`: "move" keeps the size; "resize" moves only the far edges. */
+export function snapBox(b: Box, others: Box[], how: "move" | "resize" = "move"): Box {
+  const xs = [0, 1, ...others.flatMap((o) => [o.x, o.x + o.w])];
+  const ys = [0, 1, ...others.flatMap((o) => [o.y, o.y + o.h])];
+  const near = (v: number, targets: number[]) => targets.find((t) => Math.abs(t - v) <= SNAP);
+  let { x, y, w, h } = b;
+  const right = near(x + w, xs);
+  const bottom = near(y + h, ys);
+  if (how === "resize") {
+    if (right !== undefined) w = right - x;
+    if (bottom !== undefined) h = bottom - y;
+    return clampBox({ x, y, w, h });
+  }
+  const left = near(x, xs);
+  const top = near(y, ys);
+  if (left !== undefined) x = left;
+  else if (right !== undefined) x = right - w;
+  if (top !== undefined) y = top;
+  else if (bottom !== undefined) y = bottom - h;
+  return clampBox({ x, y, w, h });
+}
+
+export function newId(prefix: string, taken: string[]): string {
+  for (let n = 1; ; n++) if (!taken.includes(`${prefix}${n}`)) return `${prefix}${n}`;
+}
+
+// --- hud.json <-> banners ---------------------------------------------------------------------------------------
+
+type Entry = Record<string, unknown>;
+const num = (v: unknown, fallback: number) => (typeof v === "number" && Number.isFinite(v) ? v : fallback);
+
+/** The `custom…` cards of a parsed hud.json as banners (top-left of their anchor, whatever the anchor was). */
+export function bannersFromHud(hud: unknown): Banner[] {
+  const layout = (hud as { layout?: Record<string, Entry> } | null)?.layout ?? {};
+  return Object.entries(layout)
+    .filter(([id, e]) => id.startsWith(CUSTOM_PREFIX) && e && typeof e === "object")
+    .map(([id, e]) => {
+      const scale = num(e.scale, 1);
+      const w = num(e.w, DEFAULT_BANNER.w) * scale;
+      const h = num(e.h, DEFAULT_BANNER.h) * scale;
+      const [vertical, horizontal] = String(e.anchor ?? "top-left").split("-");
+      const dx = num(e.x, 16);
+      const dy = num(e.y, 14);
+      const x = horizontal === "right" ? ARTBOARD.w - w - dx : horizontal === "center" ? (ARTBOARD.w - w) / 2 + dx : dx;
+      const y = vertical === "bottom" ? ARTBOARD.h - h - dy : vertical === "middle" ? (ARTBOARD.h - h) / 2 + dy : dy;
+      const anim = e.anim === "fade" || e.anim === "slide" ? e.anim : "none";
+      return { id, anim, items: Array.isArray(e.items) ? (e.items as Item[]) : [],
+        ...(typeof e.style === "string" && e.style !== "default" ? { style: e.style } : {}),
+        ...(e.on && e.on !== "legs" ? { on: e.on as BannerOn } : {}), ...clampBox({ x: x / ARTBOARD.w, y: y / ARTBOARD.h, w: w / ARTBOARD.w, h: h / ARTBOARD.h }) };
+    });
+}
+
+/** `hud` with its `custom…` cards replaced by `banners`; every other key and card is kept as it was. */
+export function hudWithBanners(hud: Record<string, unknown>, banners: Banner[]): Record<string, unknown> {
+  const layout = Object.fromEntries(Object.entries((hud.layout as Record<string, Entry>) ?? {}).filter(([id]) => !id.startsWith(CUSTOM_PREFIX)));
+  for (const b of banners) {
+    layout[b.id] = {
+      anchor: "top-left", x: Math.round(b.x * ARTBOARD.w), y: Math.round(b.y * ARTBOARD.h),
+      w: Math.round(b.w * ARTBOARD.w), h: Math.round(b.h * ARTBOARD.h), scale: 1,
+      ...(b.anim !== "none" ? { anim: b.anim } : {}), ...(b.style && b.style !== "default" ? { style: b.style } : {}), ...(b.on && b.on !== "legs" ? { on: b.on } : {}), items: b.items,
+    };
+  }
+  return { ...hud, layout };
+}

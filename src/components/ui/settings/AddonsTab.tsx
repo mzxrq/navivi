@@ -16,6 +16,7 @@ const kindName = (kind: string) =>
     theme: t`Themes`,
     "card-style": t`Card styles`,
     storyboard: t`Storyboards`,
+    component: t`Banner components`,
     scene: t`Scenes`,
     voice: t`Voices`,
     "clip-effect": t`Clip effects`,
