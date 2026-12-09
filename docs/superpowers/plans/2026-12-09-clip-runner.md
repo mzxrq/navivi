@@ -1,0 +1,98 @@
+# Clip runner: scenes hand finished clips to the timeline
+
+> Scope only, 2026-12-09. Nothing here is built. It is step 1 of the "blank app" order in `docs/ADDON_PLAN.md` §11 and the
+> advisor notes of that day: runner first, then split the shared route render, then phases derived from scenes, then banners.
+
+## Goal
+
+A scene returns **complete `Clip`s** (video, narration, offset, captions, texts, fade). A runner puts them end to end in the
+storyboard's order and calls `build_timeline_from_clips`. No file-name parsing decides order or narration any more, so a scene
+that did not come from the built-in code can make its own clips.
+
+**Done when:** `timeline.json` from the runner is byte-identical to today's on every fixture below, and
+`build_timeline`'s name-based adapter is gone (or only a thin test wrapper).
+
+## Where it stands
+
+- `build_timeline_from_clips(clips, ...)` exists and works (Phase 3.1). Scenes return `Clip`s (3.2–3.5), but only `path`, `kind`
+  and a probed `duration` are filled in, and `pipeline.py` turns them back into bare paths.
+- `build_timeline(...)` (22 parameters) then re-derives everything from names and sidecars:
+
+| What | Where today | How it is found |
+|---|---|---|
+| Play order | `_group_route_clips`, `_attractions_by_waypoint`, `_order_clips`, `_in_scene_order` | `02_waypoint_NN`, `_contN`, `04_attraction_NN`, `_pieces.json` targets |
+| A leg's / attraction's narration and captions | `_ClipAudio.for_leg` / `for_attraction` | index from the file name, `leg_narration_splits` keyed by padded stem |
+| Offset, finale voice, footage sound, place label, credits | `_TrackBuilder` | sidecars beside the clip |
+| Dissolves | `_apply_fades` | file names (`intro`, `outro`, `finale`, `endview.json` beside a leg) |
+| Overview voice over the intro | `_voice_over_intro_cues`, `overview_voice_start` | two clips share one voice |
+
+## Design
+
+1. **Narration data goes on the note board**, not through 22 parameters: `ctx.shared["narration"]` holds what stages 2–3
+   already produce (audio paths, subtitle paths, attraction audio/subtitles, voice placement, `leg_narration_splits`).
+   The phases stay where they are (voice, photos, attractions, route render); only how clips are assembled changes.
+2. **Each scene builds its own clips**, moving existing code, not rewriting it:
+   - `LegsScene`: the legs *and their attraction clips* in travel order (the `_order_clips` logic), the leg narration padding
+     (`compute_leg_narration_splits`) and each leg clip's audio/captions/offset. It owns attractions because they sit beside legs.
+   - `OverviewScene` / `IntroScene`: their voice parts. The overview voice that starts on the intro uses
+     `ScenePlan.narration_starts_in_previous` (field already exists, nothing sets it); the cue split
+     (`_voice_over_intro_cues`) becomes a small step between the two clips.
+   - `OutroScene` / `FinaleScene`: texts (the outro title, `trim_end`), finale voice.
+3. **The runner** (`videopipeline/runner.py`): for each scene in `run.scenes`, `run_scene` → clips; concatenate; apply the two
+   cross-scene dissolves from `Clip.scene` tags instead of file names (intro→overview, anything→outro unless the finale is
+   right before it); the leg↔leg `endview.json` dissolve is decided inside `LegsScene`; call `build_timeline_from_clips`.
+4. **Sub course** keeps merging into the finished file (`append_sub_course`). Moving it into clips is not needed for add-on scenes.
+5. **Compatibility:** keep `build_timeline` working until the runner is proven equal on all fixtures, then migrate the 9 test
+   files that call it and delete the adapter.
+
+## Slices (each ends with the full suite green and the timeline comparison clean)
+
+| # | Slice | Size | Guard |
+|---|---|---|---|
+| 0 | **Timeline comparison fixtures** (below) | small–medium | the old path's output, saved |
+| 1 | Add `scene` / leg number / piece target to `Clip` where the runner needs them; no behaviour change | small | slice 0 |
+| 2 | `LegsScene` returns complete clips (order, narration, offset, captions, attraction placement); a test builds the same timeline both ways | **large** | slice 0 |
+| 3 | Intro, overview, outro, finale return complete clips, including the voice-over-intro split | medium | slice 0 |
+| 4 | Runner + cross-scene dissolves; `_finish_timeline` switches to it | medium | slice 0 + full suite |
+| 5 | Migrate tests off `build_timeline`, delete the adapter and `_ClipAudio` / `_TrackBuilder` name logic | medium | suite |
+
+Slices 2 and 3 can each be done leg-by-leg with the old and new paths run side by side and compared.
+
+## Slice 0: the guard
+
+The advisor asked for a timeline-level comparison before this starts. It is cheaper than the frame guard: the runner changes
+how `timeline.json` is built, not any pixels, so a JSON compare is exact. (The frame guard's gaps for finale, outro and
+attraction clips matter later, for the shared-render split, not here.)
+
+Build 5 made-up projects in a temp folder (empty `.mp4`/`.wav`/`.srt` stand-ins, `_duration` and `read_audio_offset` patched as
+`tests/test_timeline_order.py` already does), run today's `build_timeline`, and save `timeline.json`:
+
+1. plain: start, 2 stops, no extras
+2. a leg cut into `_contN` pieces by a connected stop-by, with a pad
+3. attractions (several photos), a skipped stop-by, a return stop with the `endview.json` dissolve
+4. intro + overview voice over the intro + finale + outro (title, `trim_end`, finale narration)
+5. a project whose `scenes` list reorders the video (finale after outro, sub course last)
+
+Store them next to the existing golden `timeline.json`. Any difference stops the work; per CLAUDE.md a golden is not updated
+without asking.
+
+## Risks
+
+- **Narration across scenes** (overview voice on the intro) is the one place two scenes share a voice. If it does not fit
+  `narration_starts_in_previous`, stop and ask rather than add a second mechanism.
+- **Hidden name logic** in fixes made over time (`_piece_target`, `_unvisited_stopbys`, the `_cont` padding stem). Slice 0
+  fixture 2 and 3 exist to flush these out; add a fixture for any case that turns up.
+- **The 22-parameter adapter has 9 test files** on it. Keep it until slice 5 or the diff gets unreadable.
+- Does not touch rendering, so frame hashes should not move at all. If one does, something was wrong.
+
+## Not in scope
+
+Splitting the shared overview/legs render, deriving phases from the scene list, a banner spec, templates, loading a scene from
+a user folder (the loader is single-file, and a scene's `use` id `navivi.legs` is not a valid add-on id `legs` yet).
+
+## Decisions I need
+
+1. Keep `build_timeline` as a thin wrapper after slice 5, or remove it and rewrite the 9 tests to call the runner?
+   (I would remove it: two ways to build a timeline is how this got hard.)
+2. `timeline.json` stays byte-identical, key order included. (Recommended; the editor and exporter read it.)
+3. Map scene ids (`navivi.legs`) to add-on ids (`legs`) now, or when user-folder scenes load?
