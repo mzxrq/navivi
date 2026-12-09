@@ -482,3 +482,33 @@ def test_light_and_dark_are_plain_and_a_custom_palette_lays_over_them():
                                                 "mode_colors": {"walking": "#ABCDEF"}})
     assert custom["accent"] == "#123456" and custom["ink"] == light["ink"]  # a non-hex entry is dropped
     assert custom["mode_colors"]["walking"] == "#ABCDEF" and custom["mode_colors"]["ferry"] == light["mode_colors"]["ferry"]
+
+
+def test_a_banner_shows_only_for_its_stop_kinds():
+    from services.hudtheme import layout
+
+    entries = layout.merge({}, {
+        "custom1": {"on": "both", "items": [{"type": "text", "x": 0, "y": 0, "w": 1, "h": 1}]},
+        "custom2": {"on": "both", "kinds": ["closed"], "items": [{"type": "text", "x": 0, "y": 0, "w": 1, "h": 1}]},
+        "custom3": {"on": "both", "kinds": ["nope"]}})
+    assert layout.custom_for(entries, "legs", "normal") == ("custom1", "custom3")  # a bad list is ignored: every kind
+    assert layout.custom_for(entries, "legs", "closed") == ("custom1", "custom2", "custom3")
+    assert layout.custom_for(entries, "stops") == ("custom1", "custom2", "custom3")  # no kind given: nothing dropped
+    assert model.wp_kind({"inaccessible": True, "isStopBy": True}) == "closed" and model.wp_kind({"isStopBy": True}) == "stopby"
+
+
+def test_an_item_with_kinds_is_left_out_of_other_kinds():
+    from services.hudtheme import cards, layout
+
+    item = {"type": "text", "text": "ONLY-CLOSED", "kinds": ["closed"], "x": 0, "y": 0, "w": 1, "h": 1}
+    entry = layout.merge({}, {"custom1": {"items": [item]}})["custom1"]
+    theme = model.load_theme("light")
+    assert "ONLY-CLOSED" in cards.custom_card(theme, entry, {"kind": "closed"}).html
+    assert "ONLY-CLOSED" not in cards.custom_card(theme, entry, {"kind": "normal"}).html
+
+
+def test_recent_place_is_the_stop_the_walker_came_from():
+    from services.hudtheme import cards
+
+    assert cards.waypoint_texts({"name": "B"}, {"name": "A"}) == {"place_name": "B", "recent_place": "A"}
+    assert "recent_place" not in cards.waypoint_texts({"name": "B"})

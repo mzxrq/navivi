@@ -9,11 +9,13 @@ import { Dialog, dialogButton } from "../../components/ui/Dialog";
 import { Segmented } from "../../components/ui/Segmented";
 import { Select } from "../../components/ui/Select";
 import { Switch } from "../../components/ui/Switch";
+import { open, save as saveDialog } from "@tauri-apps/plugin-dialog";
+import { readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import { callSidecar } from "../../services/sidecar";
 import { useHistory } from "../../hooks/useHistory";
 import { useWorkspace } from "../../hooks/useWorkspace";
 import { BannerItemsEditor } from "./BannerItemsEditor";
-import { Banner, BannerAnim, BannerOn, Box, Fit, builtinShown, compassFromHud, ghostCardsFromHud, hudWithBuiltin, hudWithCompass, ON_OF_PAGE, PAGES, Page, PageId, Section, SectionKind, SectionPage, SIDE_BY_SIDE, bannersFromHud, clampBox, hudWithBanners, isShared, layoutFromPages, newId, onPage, pageSections, snapBox } from "./pageModel";
+import { TEMPLATE_EXT, pageFromTemplate, templateText, kindChoice, kindOptions, kindsOf, StopKind, Banner, BannerAnim, BannerOn, Box, Fit, builtinShown, compassFromHud, ghostCardsFromHud, hudWithBuiltin, hudWithCompass, ON_OF_PAGE, PAGES, Page, PageId, Section, SectionKind, SectionPage, SIDE_BY_SIDE, bannersFromHud, clampBox, hudWithBanners, isShared, layoutFromPages, newId, onPage, pageSections, snapBox } from "./pageModel";
 
 const W = 760;
 const H = (W * 9) / 16;
@@ -91,6 +93,28 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
     setSelected(null);
   };
 
+  const importTemplate = async () => {
+    try {
+      const picked = await open({ filters: [{ name: t`Page layout`, extensions: ["json"] }] });
+      if (typeof picked !== "string") return;
+      const found = pageFromTemplate(await readTextFile(picked));
+      if (typeof found === "string") return setError(found);
+      set(() => (hud ? found : { ...found, banners: [], compass: null })); // a classic project has no banners
+      setSelected(null);
+      setError(null);
+    } catch (e) {
+      setError(String(e));
+    }
+  };
+  const exportTemplate = async () => {
+    try {
+      const dest = await saveDialog({ defaultPath: `layout.${TEMPLATE_EXT}`, filters: [{ name: t`Page layout`, extensions: ["json"] }] });
+      if (dest) await writeTextFile(dest, templateText(state));
+    } catch (e) {
+      setError(String(e));
+    }
+  };
+
   // Unsaved work: any edit on the board (history is cleared on load) or the built-in switch.
   const dirty = page.canUndo || showBuiltin !== builtinShown(hud);
   const requestClose = () => (dirty ? setConfirming(true) : onClose());
@@ -166,6 +190,8 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
           <AddRow why={canSection ? null : t`The overview and ending take banners only.`} onClick={() => addSection("leg_video")}><Plus className="size-4" /><Trans>Leg video section</Trans></AddRow>
           <AddRow why={hud ? null : t`This project uses the classic look, so it has no banners.`} onClick={addBanner}><Plus className="size-4" /><Trans>Banner</Trans></AddRow>
           <AddRow why={!hud ? t`This project uses the classic look, so it has no compass card.` : tab !== "leg" ? t`The compass belongs to the leg page.` : state.compass ? t`The compass is already on this page.` : null} onClick={() => { set((p) => ({ ...p, compass: compassFromHud(null) })); setSelected("compass"); }}><Plus className="size-4" /><Trans>Compass</Trans></AddRow>
+          <button type="button" className={addButton} onClick={importTemplate}><Trans>Import layout file…</Trans></button>
+          <button type="button" className={addButton} onClick={exportTemplate}><Trans>Export layout file…</Trans></button>
         </div>
         {tab === "leg" && hud && sectionsHere.length === 0 && ( // with sections the leg video carries no cards at all
           <div className="flex items-start justify-between gap-2">
@@ -188,6 +214,8 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
             <Segmented<BannerAnim> compact value={banner.anim} onChange={(anim) => change(banner.id, { anim })} options={[{ id: "none", label: t`At once` }, { id: "fade", label: t`Fade` }, { id: "slide", label: t`Slide` }]} />
             <p className="text-[11px] text-zinc-500"><Trans>Shows on</Trans></p>
             <Select<BannerOn> label={t`Shows on`} value={banner.on ?? "legs"} onChange={(on) => change(banner.id, { on })} options={[{ value: "legs", label: t`Leg clips` }, { value: "stops", label: t`Stop clips` }, { value: "both", label: t`Leg and stop clips` }, { value: "overview", label: t`Course overview` }, { value: "ending", label: t`Ending` }, { value: "all", label: t`Every clip` }]} />
+            <p className="text-[11px] text-zinc-500"><Trans>Shows for</Trans></p>
+            <Select<StopKind | "all"> label={t`Shows for`} value={kindChoice(banner.kinds)} onChange={(k) => change(banner.id, { kinds: kindsOf(k) })} options={kindOptions()} />
             {styles.length > 1 && (
               <>
                 <p className="text-[11px] text-zinc-500"><Trans>Style</Trans></p>
