@@ -26,7 +26,7 @@ Status: **plan only, nothing built.** Follows `docs/ADDON_PLAN.md` (phases 0 to 
 ## Phases, in the order to do them
 | # | Move | Kind exists | Effort | Risk to old projects | Verdict |
 |---|---|---|---|---|---|
-| 7.0 | Safety net: alias table for preset ids, framediff run on the current build | n/a | S | none | do first |
+| 7.0 | Safety net: framediff baseline of the current build (done); alias table deferred to 7.2 | n/a | S | none | **done** |
 | 7.1 | Themes, card styles, storyboards into built-in add-on folders (data, no code) | yes | M | low: ids kept, precedence `Addons/` > `Styles` > built-in unchanged | do |
 | 7.2 | Clip effects: CPU parallax, still, jump cut, LTX, Wan/ComfyUI as `clip-effect` add-ons | yes | L | **medium-high**: cache keys, GPU output, golden frames | do after 7.0 proves frames equal |
 | 7.3 | TTS: voices are already add-ons; move each engine's `*_setup.py` and `*_server.py` into its folder | yes | M | low-medium: `tuning.TTS_ENGINES` order is pinned by `tests/test_tts_engines.py:213` | do |
@@ -35,6 +35,11 @@ Status: **plan only, nothing built.** Follows `docs/ADDON_PLAN.md` (phases 0 to 
 | 7.6 | Overview styles and scenes loadable from third parties | yes | L | n/a | defer: needs a security design |
 
 Frontend lists still hardcoded and to wire during 7.1 to 7.4: the script editor's cue list (ADDON_PLAN 4.4) and settings forms for kinds other than voice (5.2).
+
+## 7.0 result (2026-12-09, on `main` at `9c106a0e`)
+- **Frame baseline taken and stable.** `tests/framediff.py` rendered 7 scenarios twice (overview walk / map / course / course themed, three leg runs, about 38,000 frame hashes) and `framediff_compare.py` reported "videos unchanged: 7 scenarios match". Baseline file: `.agents/scratch/framediff/main-a.json` (local, not in git). Before 7.1 or 7.2 run the tool on the changed tree and compare against it, from a checkout of the same commit.
+- **Gap: framediff has no clip-effect scenario.** Overviews and legs only. Attraction clips are pinned today by `tests/test_clip_characterization.py` (`golden/clip_keys.json` for cache keys, `golden/clip_dispatch_*.json` for which generator runs). 7.2 must add a clip scenario with real output first (CPU parallax and still are cheap; Wan/LTX need the GPU).
+- **Alias table: contract only, no code yet.** An alias must be applied where a preset is dispatched, never where the cache key is made (`_clip_key` hashes the preset; resolving `panright` to `addon:<id>` before keying would change every key). Add the table in 7.2, when the first preset actually moves, so it has a user.
 
 ## Not checked
 How much of `img2vdo.py` (4,685 lines across its siblings) is effect code versus shared code; the size of the installer; whether any hosted project template depends on a built-in id.
