@@ -13,7 +13,7 @@ import pytest
 from services import tuning
 from services.vdoprocessing import cliptiming
 from services.vdoprocessing.videopipeline import scene_list, timeline_step
-from services.vdoprocessing.videopipeline.timeline_step import build_timeline
+from services.vdoprocessing.videopipeline.timeline_step import build_timeline, legs_clips
 from tests.golden import check_text
 from tests.test_golden_planners import _dump, _portable
 
@@ -57,7 +57,29 @@ def project(tmp_path, monkeypatch):
             text = _dump(_portable(data, tmp_path.as_posix()))
             assert ":\\" not in text and "Temp" not in text
             check_text(f"timeline_{name}.json", text)
+            self.legs_scene_agrees(data, video_paths, attractions, kwargs)
             return data
+
+        def legs_scene_agrees(self, data, video_paths, attractions, kwargs):
+            """The legs scene's own clips are the timeline's legs-scene tracks (clip runner, slice 2)."""
+            other = {tuning.INTRO_OUTPUT_FILENAME, timeline_step._OVERVIEW_FILENAME,
+                     tuning.FINALE_OUTPUT_FILENAME, tuning.OUTRO_OUTPUT_FILENAME}
+            narration = {k: v for k, v in kwargs.items() if k in (
+                "audio_paths", "subtitle_paths", "attraction_audio_paths", "attraction_subtitle_paths",
+                "leg_narration_splits", "place_label_look", "photo_credit_look")}
+            narration.update(attraction_videos=list(attractions), dissolve_seconds=kwargs.get("attraction_fade_seconds", 0.0))
+            clips = legs_clips(str(tmp_path), [p for p in video_paths if Path(p).name not in other], narration)
+            made = [timeline_step._track(i, clip) for i, clip in enumerate(clips)]
+            expected = [t for t in data["video_tracks"] if Path(t["file_path"]).name not in other]
+
+            def plain(tracks):  # the order, the scene tag and what the last clip dissolves into are the runner's
+                out = [{k: v for k, v in t.items() if k not in ("order", "scene")} for t in tracks]
+                if out:
+                    out[-1].pop("fade_into_next_seconds", None)
+                return out
+
+            assert made and plain(made) == plain(expected)
+            assert all(c.scene == scene_list.LEGS for c in clips)
 
     return Project()
 

@@ -116,3 +116,27 @@ def test_every_scene_tags_its_clips_the_way_the_timeline_reads_them_from_the_fil
     for clip in clips:
         assert clip.scene == timeline_step._scene_of(clip.kind, clip.path), clip.path
 
+
+def test_the_legs_scene_hands_over_complete_clips_when_it_has_the_narration(tmp_path, monkeypatch):
+    monkeypatch.setattr("services.vdoprocessing.videopipeline.timeline_step._duration", lambda path: 10.0 if path else 0.0)
+    (tmp_path / "job_config.json").write_text('{"waypoints": [{"id": "a"}, {"id": "b"}]}', encoding="utf-8")
+    route = tmp_path / "assets/video/route"
+    route.mkdir(parents=True)
+    leg, voice = route / "02_waypoint_01_b.mp4", tmp_path / "leg1.wav"
+    leg.write_bytes(b"x")
+    voice.write_bytes(b"x")
+    (route / "02_waypoint_01_pieces.json").write_text(
+        '{"pieces": [{"file": "02_waypoint_01_b.mp4", "target_waypoint_id": "b"}]}', encoding="utf-8")
+    attraction = tmp_path / "assets/video/attraction/04_attraction_01_x.mp4"
+    attraction.parent.mkdir(parents=True)
+    attraction.write_bytes(b"x")
+    ctx = _ctx(tmp_path)
+    ctx.shared["route_paths"] = ["a/01_overview.mp4", str(leg)]  # already rendered
+    bare = scenes.run(scenes.LegsScene(), ctx)
+    assert [(c.audio_path, c.scene) for c in bare] == [(None, "navivi.legs")]
+
+    ctx.shared["legs"] = {"audio_paths": [str(voice)], "attraction_videos": [str(attraction)]}
+    done = scenes.run(scenes.LegsScene(), ctx)
+    assert [Path(c.path).name for c in done] == ["02_waypoint_01_b.mp4", "04_attraction_01_x.mp4"]  # the attraction beside its leg
+    assert done[0].audio_path == str(voice) and {c.scene for c in done} == {"navivi.legs"}
+

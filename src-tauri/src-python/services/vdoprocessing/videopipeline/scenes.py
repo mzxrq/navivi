@@ -89,15 +89,22 @@ class OverviewScene:
 
 
 class LegsScene:
-    """Every leg piece, in travel order (the attraction clips are placed beside them by the timeline)."""
+    """Every leg piece in travel order with the attraction clips beside the legs that arrive at them.
+
+    `ctx.shared["legs"]` (the narration the earlier stages made, see `timeline_step.legs_clips`) makes the clips complete:
+    their narration, captions, texts and the dissolves between legs. Without it they are bare, as the pipeline still
+    hands the timeline's name-based adapter only paths (the runner, docs/superpowers/plans/2026-12-09-clip-runner.md)."""
 
     def plan(self, ctx: SceneContext) -> ScenePlan:
         return ScenePlan()
 
     def render(self, ctx: SceneContext, plan: ScenePlan) -> list:
-        from .timeline_step import _OVERVIEW_FILENAME
+        from .timeline_step import _OVERVIEW_FILENAME, legs_clips
 
-        return _clips([p for p in _route_paths(ctx) if Path(p).name != _OVERVIEW_FILENAME], "route", scene_list.LEGS)
+        paths = [p for p in _route_paths(ctx) if Path(p).name != _OVERVIEW_FILENAME]
+        if "legs" in ctx.shared:
+            return legs_clips(str(ctx.project_dir), paths, ctx.shared["legs"])
+        return _clips(paths, "route", scene_list.LEGS)
 
 
 class AttractionsScene:

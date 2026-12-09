@@ -193,7 +193,17 @@ def _order_clips(
         ordered.append(("route", *intro_pair))
     if overview_pair:
         ordered.append(("overview", *overview_pair))
+    ordered.extend(_legs_sequence(leg_order, legs_by_number, attractions_by_idx, waypoint_ids))
+    for _name, path in trailing_pairs:
+        # The full path, so the finale's timing sidecar (voice start) is found beside it.
+        ordered.append(("route", path, path))
+    return ordered
 
+
+def _legs_sequence(leg_order: list, legs_by_number: dict, attractions_by_idx: dict, waypoint_ids) -> list:
+    """The legs scene's clips in play order: per leg (in travel order) its pieces, each followed by the attraction clip
+    of the waypoint it walks toward, as `_order_clips` describes."""
+    ordered: list[tuple[str, str, str]] = []
     placed: set[int] = set()
     arrived: set[int] = set()
 
@@ -225,10 +235,6 @@ def _order_clips(
 
     for wp_idx in attractions_by_idx:
         add_attraction(wp_idx)
-
-    for _name, path in trailing_pairs:
-        # The full path, so the finale's timing sidecar (voice start) is found beside it.
-        ordered.append(("route", path, path))
     return ordered
 
 
@@ -507,10 +513,10 @@ class _TrackBuilder:
         )
 
 
-def _apply_fades(clips: list, ordered: list, attraction_fade_seconds: float) -> None:
-    """Sets `fade_into_next_seconds` where a clip dissolves into the next one."""
+def _leg_dissolves(clips: list, ordered: list, seconds: float) -> None:
+    """Sets the dissolve between two legs joined at a return stop."""
     # Never between a leg and an attraction clip: the leg ends on the clip's own first frame (route2vdo.py).
-    if attraction_fade_seconds > 0:
+    if seconds > 0:
         for k in range(len(clips) - 1):
             kind, source, _ = ordered[k]
             # Two legs joined at a return stop share their camera there (pedestrian.py `end_view_path`):
@@ -521,7 +527,45 @@ def _apply_fades(clips: list, ordered: list, attraction_fade_seconds: float) -> 
                 and (Path(source).parent / f"{leg.group(0)}endview.json").exists()
                 and not (Path(source).parent / f"{leg.group(0)}nofade").exists()
             ):
-                clips[k].fade_into_next_seconds = attraction_fade_seconds
+                clips[k].fade_into_next_seconds = seconds
+
+
+def legs_clips(project_dir: str, leg_paths: list, narration: dict) -> list:
+    """The legs scene's finished `Clip`s: every leg piece with each attraction clip placed beside the leg that arrives at
+    it, their narration, captions and texts worked out, and the dissolves between legs. What the last clip dissolves
+    into (the outro) belongs to the next scene, so the runner sets it.
+
+    `narration` is what the earlier stages made: `attraction_videos`, `audio_paths`, `subtitle_paths`,
+    `attraction_audio_paths`, `attraction_subtitle_paths`, `leg_narration_splits`, `waypoints` (as the run started),
+    `dissolve_seconds`, `place_label_look`, `photo_credit_look`; all optional.
+    shortcut: the clips are still found by file name exactly as `build_timeline` does (`_group_route_clips`,
+    `_legs_sequence`); a leg that hands its own order and narration to the scene comes later
+    (docs/superpowers/plans/2026-12-09-clip-runner.md)."""
+    subtitles_dir = project_subtitle_dir(project_dir)
+    waypoints = narration.get("waypoints")
+    waypoints = _read_waypoints(project_dir) if waypoints is None else waypoints
+    audio = _ClipAudio(
+        narration.get("audio_paths") or [], narration.get("subtitle_paths") or [],
+        narration.get("attraction_audio_paths") or [], narration.get("attraction_subtitle_paths") or [],
+        narration.get("leg_narration_splits") or {}, subtitles_dir,
+    )
+    builder = _TrackBuilder(
+        project_dir, subtitles_dir, audio, waypoints, None, None, None, None, None, None, 0.0, None, None, None,
+        narration.get("place_label_look"), narration.get("photo_credit_look"),
+    )
+    _, _, legs_by_number, leg_order = _group_route_clips([(p, p) for p in leg_paths])
+    attractions = _attractions_by_waypoint([(p, p) for p in narration.get("attraction_videos") or []], _unvisited_stopbys(waypoints))
+    ordered = _legs_sequence(leg_order, legs_by_number, attractions, _waypoint_ids(project_dir, waypoints))
+    clips = [builder.clip(kind, source, burned, bool(i)) for i, (kind, source, burned) in enumerate(ordered)]
+    _leg_dissolves(clips, ordered, float(narration.get("dissolve_seconds") or 0.0))
+    for clip in clips:
+        clip.scene = scene_list.LEGS
+    return clips
+
+
+def _apply_fades(clips: list, ordered: list, attraction_fade_seconds: float) -> None:
+    """Sets `fade_into_next_seconds` where a clip dissolves into the next one."""
+    _leg_dissolves(clips, ordered, attraction_fade_seconds)
     for k in range(len(ordered) - 1):
         if Path(ordered[k][2]).name == tuning.INTRO_OUTPUT_FILENAME and ordered[k + 1][0] == "overview":
             clips[k].fade_into_next_seconds = tuning.OVERVIEW_FADE_IN_SECONDS
