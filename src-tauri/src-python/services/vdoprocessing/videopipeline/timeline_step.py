@@ -21,7 +21,7 @@ _ATTRACTION_RE = re.compile(r"04_attraction_(\d+)_")
 # instead of a blind per-clip counter, which stop-by leg-merging (a leg can
 # skip over a merged-away stop-by) would otherwise throw out of sync with
 # audio_paths/subtitle_paths.
-from .leg_pieces import _RESIDENTIAL_LEG_RE  # noqa: E402
+from .leg_pieces import _RESIDENTIAL_LEG_RE, piece_entry, piece_leg  # noqa: E402
 # Overview clip's fixed filename — hardcoded the same way in
 # route2vdo.py/overview.py (no shared tuning.py constant for it).
 _OVERVIEW_FILENAME = "01_overview.mp4"
@@ -54,6 +54,10 @@ def _waypoint_ids(project_dir: str, waypoints: Optional[list] = None) -> dict:
 def _piece_target(source: str, waypoint_ids: dict) -> Optional[int]:
     """0-based position of the waypoint a leg piece walks toward, from the
     leg's _pieces.json (written by route2vdo.py), or None if unknown."""
+    entry = piece_entry(source)
+    if entry:
+        return waypoint_ids.get(entry[1])
+    # An older render's plan has no leg number: it is found by the leg's file name.
     src = Path(source)
     match = _RESIDENTIAL_LEG_RE.search(src.name)
     if not match:
@@ -147,8 +151,8 @@ def _group_route_clips(route_pairs: list) -> tuple:
         elif name == _OVERVIEW_FILENAME:
             overview_pair = (source, burned)
         else:
-            leg_match = _RESIDENTIAL_LEG_RE.search(name)
-            leg_num = int(leg_match.group(1)) if leg_match else -1
+            leg = piece_leg(source)
+            leg_num = -1 if leg is None else leg
             if leg_num not in legs_by_number:
                 legs_by_number[leg_num] = []
                 leg_order.append(leg_num)

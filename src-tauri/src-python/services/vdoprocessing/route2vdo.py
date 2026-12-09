@@ -959,6 +959,7 @@ class RouteAnimator:
 
     def _write_piece_plan(self, plan: "_LegPlan", piece_paths) -> None:
         pieces = {
+            "leg": plan.num,  # the timeline reads the leg from here; a plan without it is from an older render (file names)
             "pieces": [
                 {
                     "file": Path(p).name,

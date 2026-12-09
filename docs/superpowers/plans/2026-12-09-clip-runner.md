@@ -145,3 +145,16 @@ names to tags later without a surprise.
 - Still name-based (the remaining shortcut): `legs_clips` finds legs and attractions by file name (`_group_route_clips`,
   `_legs_sequence`, `_attractions_by_waypoint`). Removing that needs the legs scene to get its order without names: a later slice.
 
+## Slice 6, as built (option A: no forced re-render)
+
+- **6a:** the legs plan is a list of `_Step` records (`timeline_step._legs_sequence`): kind, source, burned path, index (leg
+  number or waypoint) and whether the leg dissolves into the next. The track builder, the narration lookup, the place card, the
+  photo credits and the dissolves take the index from the plan, not from the file name. Output unchanged.
+- **6b:** `route2vdo._write_piece_plan` records the leg number in `_pieces.json`. `leg_pieces.piece_manifest` / `piece_entry` /
+  `piece_leg` read that data; the legs plan and `compute_leg_narration_splits` use it first. A plan without `leg` (an older
+  render) is read by file name as before. No `LEG_RENDER_VERSION` bump: a leg gets the new plan the next time it renders.
+- **Still name-based** (a later slice, or never): an attraction's waypoint index (`04_attraction_NN_`, `_ATTRACTION_RE`); the
+  `endview.json` / `nofade` sidecars of a leg (`_dissolves_into_next`); `01_overview.mp4` (`_OVERVIEW_FILENAME`) and the
+  intro / finale / outro file names; the fallback for older plans (`_RESIDENTIAL_LEG_RE`); and outside the legs path,
+  `finale_step` and `render_checkpoint`.
+
