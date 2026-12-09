@@ -323,7 +323,7 @@ export const saveProjectData = async (
     end_point: endWp ? { lat: endWp.lat, lng: endWp.lng, label: endWp.label } : null,
     waypoints: stops,
     ...(settings?.scenes ? { scenes: settings.scenes } : {}),
-    ...(settings?.layout?.sections?.length ? { layout: settings.layout } : {}),
+    ...(settings?.layout?.sections?.length || Object.values((settings?.layout?.pages ?? {}) as Record<string, { sections: unknown[] }>).some((p) => p?.sections.length) ? { layout: settings.layout } : {}),
     ...(streetViews.length ? { street_views: streetViews } : {}),
     // from_index counts in `stops` (what Python reads as waypoints), so a street view before it doesn't shift it.
     sub_course: subSaved.length > 1 ? {

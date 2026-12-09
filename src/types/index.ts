@@ -100,7 +100,7 @@ export type VideoTextLanguage = "auto" | "en" | "ja";
 
 export interface ProjectSettings {
   scenes?: { use: string }[]; // the video's parts in order (job_config `scenes`); unset = the default list
-  layout?: { sections: import("../features/page/pageModel").Section[] }; // the page's sections (job_config `layout`); unset = full-frame clips
+  layout?: { pages: Partial<Record<"leg" | "stop", { sections: import("../features/page/pageModel").Section[] }>>; sections?: import("../features/page/pageModel").Section[] }; // the page's sections (job_config `layout`); unset = full-frame clips
   sub_course_name?: string; // the sub course's title (utils/courses.ts)
   fps: number;
   line_color: [number, number, number];

@@ -96,6 +96,7 @@ Stored in `job_config.json` as `layout.sections`, fractions of the frame (0-1), 
 | 8 | "component" data add-ons: a banner item type from an add-on (added later) | `tests/addons/test_component_addons.py` |
 | 9 | Rolling counters with sections on: record the walked share per frame, draw the banner in `page_compose` (added later; done) | frame test at two times |
 | 10 | Banners on attraction (stop) clips, a per-banner `on` choice (added later; overview and ending still not) | `tests/test_stop_banners.py` |
+| 12 | A layout per page: tabs Overview / Leg / Stop / Ending; sections in `layout.pages.{leg,stop}` (flat `sections` still read as both); overview/ending take banners only (added later; done) | `test_page_layout`, `test_page_compose`, editor test |
 
 Each phase ends with the full suite green.
 

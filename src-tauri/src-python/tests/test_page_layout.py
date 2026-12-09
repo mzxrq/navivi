@@ -45,3 +45,20 @@ def test_card_styles_lists_the_custom_banner_styles(tmp_path, monkeypatch):
     reply = run_scene_action("card_styles", {"card": "custom"})
 
     assert reply["success"] and {"default", "mine"} <= set(reply["styles"])
+
+
+def test_pages_hold_their_own_sections_and_the_flat_shape_serves_both():
+    from services.page_layout import sections_for
+
+    flat = {"layout": side_by_side()}
+    assert sections_for(flat, "leg") == sections_for(flat, "stop") == side_by_side()["sections"]
+    paged = {"layout": {"pages": {"leg": {"sections": side_by_side()["sections"]}}}}
+    assert sections_for(paged, "leg") and sections_for(paged, "stop") == []
+    assert sections_for({}, "leg") == []
+
+
+def test_pages_are_validated():
+    with pytest.raises(ValueError):
+        validate_layout({"pages": {"overview": {"sections": []}}})
+    with pytest.raises(ValueError):
+        validate_layout({"pages": {"leg": {"sections": [{"id": "a", "kind": "nope", "x": 0, "y": 0, "w": 1, "h": 1}]}}})

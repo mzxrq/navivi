@@ -7,6 +7,7 @@ import copy
 
 SECTION_KINDS = ("pic", "leg_video")
 FITS = ("cover", "contain")
+SECTION_PAGES = ("leg", "stop")  # the pages that can hold sections; overview and ending take banners only
 MIN_SIZE = 0.02
 _EPS = 1e-9
 
@@ -26,11 +27,7 @@ def side_by_side():
     return copy.deepcopy(SIDE_BY_SIDE)
 
 
-def validate_layout(layout):
-    """Return the layout if valid, else raise ValueError naming the first problem."""
-    if not isinstance(layout, dict):
-        raise ValueError("layout must be an object")
-    sections = layout.get("sections", [])
+def _validate_sections(sections):
     if not isinstance(sections, list):
         raise ValueError("sections must be a list")
     ids = []
@@ -52,6 +49,22 @@ def validate_layout(layout):
             raise ValueError(f"{where}: w and h must be at least {MIN_SIZE}")
         if s["x"] < -_EPS or s["y"] < -_EPS or s["x"] + s["w"] > 1 + _EPS or s["y"] + s["h"] > 1 + _EPS:
             raise ValueError(f"{where}: must lie inside the frame (0-1)")
+
+
+def validate_layout(layout):
+    """Return the layout if valid, else raise ValueError naming the first problem."""
+    if not isinstance(layout, dict):
+        raise ValueError("layout must be an object")
+    _validate_sections(layout.get("sections", []))
+    pages = layout.get("pages", {})
+    if not isinstance(pages, dict):
+        raise ValueError("pages must be an object")
+    for name, page in pages.items():
+        if name not in SECTION_PAGES:
+            raise ValueError(f"pages: {name!r} is not one of {SECTION_PAGES}")
+        if not isinstance(page, dict):
+            raise ValueError(f"pages.{name} must be an object")
+        _validate_sections(page.get("sections", []))
     return layout
 
 
@@ -59,3 +72,11 @@ def layout_from_config(config):
     """The project's layout, or the default (no sections) when job_config.json has none."""
     layout = (config or {}).get("layout")
     return default_layout() if layout is None else validate_layout(layout)
+
+
+def sections_for(config, page):
+    """The sections of one page ("leg" or "stop"). `pages` wins; the older flat `sections` applies to both pages."""
+    layout = layout_from_config(config)
+    if "pages" in layout:
+        return layout["pages"].get(page, {}).get("sections", [])
+    return layout.get("sections", [])

@@ -22,13 +22,14 @@ from typing import Optional
 from services import runtime_paths
 from services.addon_sdk import Clip
 from services.logger.logger import setup_logger
-from services.page_layout import layout_from_config
+from services.page_layout import sections_for
 
 logger = setup_logger(__name__)
 _LEG_NUMBER = re.compile(r"02_waypoint_(\d+)_")
 
 KIND_OF_CLIP = {"route": "leg_video", "attraction": "pic"}
-COMPOSE_VERSION = 2  # bump when the composition changes, so composed clips are made again
+PAGE_OF_KIND = {"route": "leg", "attraction": "stop"}
+COMPOSE_VERSION = 2 # bump when the composition changes, so composed clips are made again
 
 
 def plan(clips: list, sections: list) -> list:
@@ -198,19 +199,23 @@ def compose(clips: list, project_dir: str, config: Optional[dict] = None) -> lis
             config = json.loads((Path(project_dir) / "job_config.json").read_text(encoding="utf-8-sig"))
         except (OSError, ValueError):
             return clips
-    sections = layout_from_config(config)["sections"]
-    if not sections:
+    # Each page has its own sections: legs use the leg page's, attraction clips the stop page's (route2vdo asks the same).
+    by_page = {page: sections_for(config, page) for page in PAGE_OF_KIND.values()}
+    if not any(by_page.values()):
         return clips
     folder = Path(project_dir) / "assets" / "video" / "page"
     folder.mkdir(parents=True, exist_ok=True)
     out = list(clips)
-    todo = {index: (own, holds) for index, own, holds in plan(clips, sections)}
+    todo = {}
+    for kind, page in PAGE_OF_KIND.items():
+        todo.update({index: (own, holds, by_page[page]) for index, own, holds in plan(clips, by_page[page])
+                     if clips[index].kind == kind})
     for index, clip in enumerate(clips):
-        if index not in todo and clip.kind == "route" and _leg_banners(clip.path):
-            todo[index] = (None, {})  # no leg section, but banners to put over it
+        if index not in todo and clip.kind == "route" and by_page["leg"] and _leg_banners(clip.path):
+            todo[index] = (None, {}, by_page["leg"])  # no leg section, but banners to put over it
     for index in sorted(todo):
-        own, holds = todo[index]
-        banners = _leg_banners(clips[index].path) if clips[index].kind == "route" else None
+        own, holds, sections = todo[index]
+        banners = _leg_banners(clips[index].path) if clips[index].kind == "route" and by_page["leg"] else None
         target = folder / f"{Path(clips[index].path).stem}_{_key(clips, sections, index, holds, banners)}.mp4"
         try:
             if not target.is_file():

@@ -20,11 +20,36 @@ export const newComponentItem = (c: ComponentInfo): Item => ({ type: `component:
 export type BannerOn = "legs" | "stops" | "both" | "overview" | "ending" | "all"; // which clips show it ("both" = legs and stops)
 export interface Banner extends Box { id: string; anim: BannerAnim; items: Item[]; style?: string; on?: BannerOn }
 export interface PageLayout { sections: Section[] }
-export interface Page { sections: Section[]; banners: Banner[] }
+// The pages of the video that have their own layout: sections only where the clip is composed (legs, stops); banners on all four.
+export type PageId = "overview" | "leg" | "stop" | "ending";
+export type SectionPage = "leg" | "stop";
+export const PAGES: PageId[] = ["overview", "leg", "stop", "ending"];
+export const SECTION_PAGES: SectionPage[] = ["leg", "stop"];
+export interface Page { sections: Record<SectionPage, Section[]>; banners: Banner[] }
+
+const SHOWS_ON: Record<PageId, BannerOn[]> = { overview: ["overview", "all"], leg: ["legs", "both", "all"], stop: ["stops", "both", "all"], ending: ["ending", "all"] };
+export const ON_OF_PAGE: Record<PageId, BannerOn> = { overview: "overview", leg: "legs", stop: "stops", ending: "ending" };
+/** Whether a banner shows on a page (one with no `on` is a leg banner). */
+export const onPage = (b: Banner, page: PageId) => SHOWS_ON[page].includes(b.on ?? "legs");
+/** "both" and "all" banners have one place in hud.json, so moving one moves it on every page it shows on. */
+export const isShared = (b: Banner) => b.on === "both" || b.on === "all";
+
+/** The page's sections from the project's `layout`: `pages` first, else the older flat `sections` served both pages. */
+export function pageSections(layout: { pages?: Partial<Record<SectionPage, { sections: Section[] }>>; sections?: Section[] } | undefined): Record<SectionPage, Section[]> {
+  if (layout?.pages) return { leg: layout.pages.leg?.sections ?? [], stop: layout.pages.stop?.sections ?? [] };
+  return { leg: layout?.sections ?? [], stop: layout?.sections ?? [] };
+}
+/** The `layout` to save: only pages that have sections; undefined when none do. */
+export function layoutFromPages(sections: Record<SectionPage, Section[]>) {
+  const pages = Object.fromEntries(SECTION_PAGES.filter((p) => sections[p].length).map((p) => [p, { sections: sections[p] }]));
+  return Object.keys(pages).length ? { pages } : undefined;
+}
 
 export const MIN_SIZE = 0.02;
-// A card's x / y / w / h in hud.json are px of the walking legs' artboard: 600 high, 16:9 wide.
+// A card's x / y / w / h in hud.json are px of the walking legs' artboard: 600 high, 16:9 wide. The overview and the ending
+// draw on one 568 high (hudtheme/layout.py OVERVIEW_HEIGHT), so a banner that shows only there is read on that one.
 export const ARTBOARD = { w: (600 * 16) / 9, h: 600 };
+const boardOf = (on: unknown) => { const h = on === "overview" || on === "ending" ? 568 : 600; return { w: (h * 16) / 9, h }; };
 export const CUSTOM_PREFIX = "custom";
 const SNAP = 0.012;
 const DEFAULT_BANNER = { w: 276, h: 80 };
@@ -97,15 +122,16 @@ export function bannersFromHud(hud: unknown): Banner[] {
       const scale = num(e.scale, 1);
       const w = num(e.w, DEFAULT_BANNER.w) * scale;
       const h = num(e.h, DEFAULT_BANNER.h) * scale;
+      const board = boardOf(e.on);
       const [vertical, horizontal] = String(e.anchor ?? "top-left").split("-");
       const dx = num(e.x, 16);
       const dy = num(e.y, 14);
-      const x = horizontal === "right" ? ARTBOARD.w - w - dx : horizontal === "center" ? (ARTBOARD.w - w) / 2 + dx : dx;
-      const y = vertical === "bottom" ? ARTBOARD.h - h - dy : vertical === "middle" ? (ARTBOARD.h - h) / 2 + dy : dy;
+      const x = horizontal === "right" ? board.w - w - dx : horizontal === "center" ? (board.w - w) / 2 + dx : dx;
+      const y = vertical === "bottom" ? board.h - h - dy : vertical === "middle" ? (board.h - h) / 2 + dy : dy;
       const anim = e.anim === "fade" || e.anim === "slide" ? e.anim : "none";
       return { id, anim, items: Array.isArray(e.items) ? (e.items as Item[]) : [],
         ...(typeof e.style === "string" && e.style !== "default" ? { style: e.style } : {}),
-        ...(e.on && e.on !== "legs" ? { on: e.on as BannerOn } : {}), ...clampBox({ x: x / ARTBOARD.w, y: y / ARTBOARD.h, w: w / ARTBOARD.w, h: h / ARTBOARD.h }) };
+        ...(e.on && e.on !== "legs" ? { on: e.on as BannerOn } : {}), ...clampBox({ x: x / board.w, y: y / board.h, w: w / board.w, h: h / board.h }) };
     });
 }
 
@@ -113,9 +139,10 @@ export function bannersFromHud(hud: unknown): Banner[] {
 export function hudWithBanners(hud: Record<string, unknown>, banners: Banner[]): Record<string, unknown> {
   const layout = Object.fromEntries(Object.entries((hud.layout as Record<string, Entry>) ?? {}).filter(([id]) => !id.startsWith(CUSTOM_PREFIX)));
   for (const b of banners) {
+    const board = boardOf(b.on);
     layout[b.id] = {
-      anchor: "top-left", x: Math.round(b.x * ARTBOARD.w), y: Math.round(b.y * ARTBOARD.h),
-      w: Math.round(b.w * ARTBOARD.w), h: Math.round(b.h * ARTBOARD.h), scale: 1,
+      anchor: "top-left", x: Math.round(b.x * board.w), y: Math.round(b.y * board.h),
+      w: Math.round(b.w * board.w), h: Math.round(b.h * board.h), scale: 1,
       ...(b.anim !== "none" ? { anim: b.anim } : {}), ...(b.style && b.style !== "default" ? { style: b.style } : {}), ...(b.on && b.on !== "legs" ? { on: b.on } : {}), items: b.items,
     };
   }

@@ -127,3 +127,23 @@ def test_a_banner_comes_in_and_a_leg_without_a_section_still_gets_it(tmp_path):
     early = _pixel(tmp_path, out[0].path, 0.0, (120, 60))
     late = _pixel(tmp_path, out[0].path, 0.8, (120, 60))
     assert early[0] < 120 and late[0] > 200  # fading in from nothing, then whole
+
+
+def test_each_page_composes_with_its_own_sections(tmp_path, monkeypatch):
+    seen = {}
+    monkeypatch.setattr(page_compose, "_key", lambda clips, sections, index, holds, banners=None: f"k{index}")
+    monkeypatch.setattr(page_compose, "_compose_one",
+                        lambda clips, sections, index, own, holds, out, banners=None: (seen.__setitem__(index, [s["id"] for s in sections]), out.write_bytes(b""))[1])
+    legs = [s for s in side_by_side()["sections"] if s["kind"] == "leg_video"]
+    pics = [dict(s, id="only_pic") for s in side_by_side()["sections"] if s["kind"] == "pic"]
+    clips = [Clip(path=str(tmp_path / f"{k}.mp4"), kind=k, duration=1.0) for k in ("attraction", "route")]
+    for clip in clips:
+        Path(clip.path).write_bytes(b"")
+
+    page_compose.compose(clips, str(tmp_path), {"layout": {"pages": {"leg": {"sections": legs}, "stop": {"sections": pics}}}})
+
+    assert seen == {0: ["only_pic"], 1: ["leg"]}
+    seen.clear()
+    shutil.rmtree(tmp_path / "assets")  # the fake key would reuse the first run's files
+    page_compose.compose(clips, str(tmp_path), {"layout": {"pages": {"stop": {"sections": pics}}}})
+    assert seen == {0: ["only_pic"]}  # no leg page sections: the leg stays full frame

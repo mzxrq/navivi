@@ -12,7 +12,7 @@ import { useHistory } from "../../hooks/useHistory";
 import { useWorkspace } from "../../hooks/useWorkspace";
 import { readHud, writeHud } from "../../services/projectfs/hudJson";
 import { BannerItemsEditor } from "./BannerItemsEditor";
-import { Banner, BannerAnim, BannerOn, Box, Fit, Page, Section, SectionKind, SIDE_BY_SIDE, bannersFromHud, clampBox, hudWithBanners, newId, snapBox } from "./pageModel";
+import { Banner, BannerAnim, BannerOn, Box, Fit, ON_OF_PAGE, PAGES, Page, PageId, Section, SectionKind, SectionPage, SIDE_BY_SIDE, bannersFromHud, clampBox, hudWithBanners, isShared, layoutFromPages, newId, onPage, pageSections, snapBox } from "./pageModel";
 
 const W = 760;
 const H = (W * 9) / 16;
@@ -22,12 +22,14 @@ const addButton =
   "h-8 w-full px-3 flex items-center gap-2 rounded-lg text-[13px] text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/5 disabled:opacity-40 disabled:pointer-events-none transition-colors";
 
 const kindName = (k: SectionKind) => (k === "pic" ? t`Pictures` : t`Leg video`);
+const pageName = (p: PageId) => ({ overview: t`Overview`, leg: t`Leg`, stop: t`Stop`, ending: t`Ending` })[p];
 
 /** Moves and resizes the page's sections (the background) and banners (the HUD) over a 16:9 frame; saved sections go to the project's settings, banners to hud.json. */
 export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
   const { settings, updateSettings, metadata } = useWorkspace();
   const dir = metadata.directory_path;
-  const page = useHistory<Page>({ sections: settings.layout?.sections ?? [], banners: [] });
+  const page = useHistory<Page>({ sections: pageSections(settings.layout), banners: [] });
+  const [tab, setTab] = useState<PageId>("leg");
   const [hud, setHud] = useState<Record<string, unknown> | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -49,45 +51,49 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
     readHud(dir).then((found) => {
       if (!live) return;
       setHud(found);
-      reset({ sections: settings.layout?.sections ?? [], banners: found ? bannersFromHud(found) : [] });
+      reset({ sections: pageSections(settings.layout), banners: found ? bannersFromHud(found) : [] });
     });
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dir]);
 
-  const everyId = [...state.sections.map((s) => s.id), ...state.banners.map((b) => b.id)];
-  const section = state.sections.find((s) => s.id === selected);
-  const banner = state.banners.find((b) => b.id === selected);
+  // Each tab is one page: its own sections (legs and stops only) and the banners that show on it.
+  const sectionsHere: Section[] = tab === "leg" || tab === "stop" ? state.sections[tab] : [];
+  const bannersHere = state.banners.filter((b) => onPage(b, tab));
+  const canSection = tab === "leg" || tab === "stop";
+  const everyId = [...state.sections.leg.map((s) => s.id), ...state.sections.stop.map((s) => s.id), ...state.banners.map((b) => b.id)];
+  const section = sectionsHere.find((s) => s.id === selected);
+  const banner = bannersHere.find((b) => b.id === selected);
 
+  const mapHere = (p: Page, f: (s: Section) => Section): Page => (canSection ? { ...p, sections: { ...p.sections, [tab]: p.sections[tab as SectionPage].map(f) } } : p);
   const change = (id: string, patch: Partial<Section> & Partial<Banner>) =>
-    set((p) => ({ sections: p.sections.map((s) => (s.id === id ? { ...s, ...patch } : s)), banners: p.banners.map((b) => (b.id === id ? { ...b, ...patch } : b)) }));
+    set((p) => ({ ...mapHere(p, (s) => (s.id === id ? { ...s, ...patch } : s)), banners: p.banners.map((b) => (b.id === id ? { ...b, ...patch } : b)) }));
   const place = (id: string, box: Box, how: "move" | "resize") =>
     set((p) => {
-      const others = [...p.sections, ...p.banners].filter((o) => o.id !== id);
-      return {
-        sections: p.sections.map((s) => (s.id === id ? { ...s, ...snapBox(box, others, how) } : s)),
-        banners: p.banners.map((b) => (b.id === id ? { ...b, ...snapBox(box, others, how) } : b)),
-      };
+      const others = [...sectionsHere, ...bannersHere].filter((o) => o.id !== id);
+      const moved = snapBox(box, others, how);
+      return { ...mapHere(p, (s) => (s.id === id ? { ...s, ...moved } : s)), banners: p.banners.map((b) => (b.id === id ? { ...b, ...moved } : b)) };
     });
+  const setHere = (p: Page, sections: Section[]): Page => ({ ...p, sections: { ...p.sections, [tab as SectionPage]: sections } });
   const addSection = (kind: SectionKind) => {
     const id = newId(kind === "pic" ? "pic" : "leg", everyId);
-    set((p) => ({ ...p, sections: [...p.sections, { id, kind, ...clampBox({ x: 0.25, y: 0.25, w: 0.5, h: 0.5 }), z: p.sections.length, fit: "cover" }] }));
+    set((p) => setHere(p, [...sectionsHere, { id, kind, ...clampBox({ x: 0.25, y: 0.25, w: 0.5, h: 0.5 }), z: sectionsHere.length, fit: "cover" }]));
     setSelected(id);
   };
   const addBanner = () => {
     const id = newId("custom", everyId);
-    set((p) => ({ ...p, banners: [...p.banners, { id, ...clampBox({ x: 0.03, y: 0.03, w: 0.36, h: 0.13 }), anim: "none", items: [] }] }));
+    set((p) => ({ ...p, banners: [...p.banners, { id, ...clampBox({ x: 0.03, y: 0.03, w: 0.36, h: 0.13 }), anim: "none", items: [], on: ON_OF_PAGE[tab] }] }));
     setSelected(id);
   };
   const remove = () => {
     if (!selected) return;
-    set((p) => ({ sections: p.sections.filter((s) => s.id !== selected), banners: p.banners.filter((b) => b.id !== selected) }));
+    set((p) => ({ ...(canSection ? setHere(p, sectionsHere.filter((s) => s.id !== selected)) : p), banners: p.banners.filter((b) => b.id !== selected) }));
     setSelected(null);
   };
 
   const save = async () => {
     try {
-      updateSettings({ layout: state.sections.length ? { sections: state.sections } : undefined });
+      updateSettings({ layout: layoutFromPages(state.sections) });
       if (hud && dir) await writeHud(dir, hudWithBanners(hud, state.banners));
       onClose();
     } catch (e) {
@@ -131,17 +137,18 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
     <div className="fixed inset-x-0 top-10 bottom-7 z-99999 flex bg-white dark:bg-zinc-900 animate-in fade-in duration-150">
       <div className="flex-1 flex items-center justify-center bg-zinc-100 dark:bg-zinc-950/60" onMouseDown={(e) => e.target === e.currentTarget && setSelected(null)}>
         <div className="relative bg-white dark:bg-zinc-800 shadow-lg overflow-hidden" style={{ width: W, height: H }} data-testid="page-frame">
-          {state.sections.map((s) => box(s, s.kind === "pic" ? "border-sky-400 bg-sky-400/15 text-sky-700 dark:text-sky-300" : "border-emerald-400 bg-emerald-400/15 text-emerald-700 dark:text-emerald-300", kindName(s.kind), s.z))}
-          {state.banners.map((b) => box(b, "border-navi bg-navi/20 text-navi", `${t`Banner`}${b.items.length ? ` (${b.items.length})` : ""}`, 1000, () => setEditing(b.id)))}
+          {sectionsHere.map((s) => box(s, s.kind === "pic" ? "border-sky-400 bg-sky-400/15 text-sky-700 dark:text-sky-300" : "border-emerald-400 bg-emerald-400/15 text-emerald-700 dark:text-emerald-300", kindName(s.kind), s.z))}
+          {bannersHere.map((b) => box(b, "border-navi bg-navi/20 text-navi", `${t`Banner`}${b.items.length ? ` (${b.items.length})` : ""}`, 1000, () => setEditing(b.id)))}
         </div>
       </div>
       <div className="w-64 shrink-0 border-l border-zinc-200 dark:border-white/10 p-3 flex flex-col gap-3 overflow-y-auto">
         <p className="text-[13px] font-semibold text-zinc-900 dark:text-zinc-100"><Trans>Page layout</Trans></p>
+        <Segmented<PageId> compact value={tab} onChange={(next) => { setTab(next); setSelected(null); }} options={PAGES.map((p) => ({ id: p, label: pageName(p) }))} />
         <div>
           <p className="text-[11px] text-zinc-500 mb-1"><Trans>Add</Trans></p>
-          <button type="button" className={addButton} disabled={state.sections.length > 0} onClick={() => { set((p) => ({ ...p, sections: SIDE_BY_SIDE })); setSelected(null); }}><Plus className="size-4" /><Trans>Pictures beside leg video</Trans></button>
-          <button type="button" className={addButton} onClick={() => addSection("pic")}><Plus className="size-4" /><Trans>Pictures section</Trans></button>
-          <button type="button" className={addButton} onClick={() => addSection("leg_video")}><Plus className="size-4" /><Trans>Leg video section</Trans></button>
+          <button type="button" className={addButton} disabled={!canSection || sectionsHere.length > 0} onClick={() => { set((p) => setHere(p, SIDE_BY_SIDE)); setSelected(null); }}><Plus className="size-4" /><Trans>Pictures beside leg video</Trans></button>
+          <button type="button" className={addButton} disabled={!canSection} onClick={() => addSection("pic")}><Plus className="size-4" /><Trans>Pictures section</Trans></button>
+          <button type="button" className={addButton} disabled={!canSection} onClick={() => addSection("leg_video")}><Plus className="size-4" /><Trans>Leg video section</Trans></button>
           <button type="button" className={addButton} disabled={!hud} title={hud ? undefined : t`Banners need a themed look (a hud.json in the project folder).`} onClick={addBanner}><Plus className="size-4" /><Trans>Banner</Trans></button>
         </div>
         {section && (
@@ -154,6 +161,7 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
         )}
         {banner && (
           <div className="flex flex-col gap-2">
+            {isShared(banner) && <p className="text-[11px] text-zinc-500"><Trans>Shown on several pages: moving it moves it everywhere.</Trans></p>}
             <p className="text-[11px] text-zinc-500"><Trans>Banner comes in</Trans></p>
             <Segmented<BannerAnim> compact value={banner.anim} onChange={(anim) => change(banner.id, { anim })} options={[{ id: "none", label: t`At once` }, { id: "fade", label: t`Fade` }, { id: "slide", label: t`Slide` }]} />
             <p className="text-[11px] text-zinc-500"><Trans>Shows on</Trans></p>

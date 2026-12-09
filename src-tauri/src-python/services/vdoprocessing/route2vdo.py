@@ -22,6 +22,7 @@ from services.logger.logger import setup_logger
 from services.logger.progress import tracker
 from services import runtime_paths, tuning, video_text
 from services.mapbox_token import resolve_mapbox_token
+from services.page_layout import sections_for
 from services.mapfetcher.maplanguage import resolve_map_style
 from services.mapfetcher.street_photos import attach_cue_spans, clear_of, resolve_mapillary_token, street_view_landmarks, turn_photos
 from services.projectfiles import meta_dir, write_json_atomic
@@ -958,7 +959,7 @@ class RouteAnimator:
             after=(sum(km for km, _ in later), sum(s for _, s in later)),
             stopby_glyphs=_stopby_pin_numbers(res_sequence[i]), photo=photo,
             # With sections, user-made banners are laid over the composed frame instead (page_layout, timeline_step).
-            sidecar=banners if (self.config.get("layout") or {}).get("sections") else None,
+            sidecar=banners if sections_for(self.config, "leg") else None,
         )
 
     def _write_piece_plan(self, plan: "_LegPlan", piece_paths) -> None:

@@ -43,8 +43,38 @@ describe("PageLayoutEditor", () => {
     fireEvent.click(screen.getByText("Save"));
     await waitFor(() => expect(workspace.updateSettings).toHaveBeenCalled());
     const { layout } = workspace.updateSettings.mock.calls[0][0];
-    expect(layout.sections.map((s: any) => s.kind)).toEqual(["pic", "leg_video"]);
+    expect(layout.pages.leg.sections.map((s: any) => s.kind)).toEqual(["pic", "leg_video"]);
+    expect(layout.pages.stop).toBeUndefined();
     expect(hudFile.writeHud).not.toHaveBeenCalled(); // no hud.json: nothing to write
+  });
+
+  it("keeps a layout per page, and the overview takes banners only", async () => {
+    hudFile.readHud.mockResolvedValue({ theme: "sea" });
+    open();
+    await waitFor(() => expect(hudFile.readHud).toHaveBeenCalled());
+    fireEvent.click(screen.getByText("Pictures section")); // on the Leg tab
+    fireEvent.click(screen.getByRole("button", { name: "Stop" }));
+    expect(frame().textContent).not.toContain("Pictures"); // the stop page has its own
+    fireEvent.click(screen.getByRole("button", { name: "Overview" }));
+    expect((screen.getByText("Pictures section", { selector: "button" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByText("Banner", { selector: "button" }));
+    fireEvent.click(screen.getByRole("button", { name: "Leg" }));
+    expect(frame().textContent).not.toContain("Banner"); // an overview banner
+
+    fireEvent.click(screen.getByText("Save"));
+    await waitFor(() => expect(workspace.updateSettings).toHaveBeenCalled());
+    expect(Object.keys(workspace.updateSettings.mock.calls[0][0].layout.pages)).toEqual(["leg"]);
+    expect(hudFile.writeHud.mock.calls[0][1].layout.custom1.on).toBe("overview");
+  });
+
+  it("serves an older flat layout to the leg and the stop page", async () => {
+    workspace.settings = { layout: { sections: [{ id: "pic", kind: "pic", x: 0, y: 0, w: 1, h: 1, z: 0 }] } };
+    hudFile.readHud.mockResolvedValue(null);
+    open();
+    await waitFor(() => expect(hudFile.readHud).toHaveBeenCalled());
+    expect(frame().textContent).toContain("Pictures");
+    fireEvent.click(screen.getByRole("button", { name: "Stop" }));
+    expect(frame().textContent).toContain("Pictures");
   });
 
   it("undoes an edit", async () => {
