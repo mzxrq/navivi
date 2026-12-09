@@ -124,9 +124,9 @@ def _text_on(panel: str) -> str:
 
 def _on_panel(colors: Dict) -> Dict[str, str]:
     """What is drawn on the banner panel follows the panel, so a light or custom panel stays readable:
-    edge / label are the words' color, line the icons' ink on their disc."""
+    edge is the words' color, line the icons' ink on their disc."""
     text = _text_on(colors["panel"])
-    return {"edge": text, "label": text, "line": colors["panel"]}
+    return {"edge": text, "line": colors["panel"]}
 
 
 def _hexes(found) -> Dict[str, str]:
