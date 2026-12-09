@@ -1,5 +1,6 @@
 """The walking leg's themed HUD: what each card says, which pictures are drawn and when they change."""
 
+from pathlib import Path
 import pytest
 
 from services import video_text
@@ -34,7 +35,7 @@ def test_a_legs_stop_by_numbers_come_from_the_map_not_from_counting():
     leg = {"labels": ["加太駅", "番所", None, "寄り道", "加太港"], "stopbys": [False, True, True, True, True],
            "stopby_labels": [None, "+4", "+8", None, "+9"], "mode": "walking"}
     animator = SimpleNamespace(config={"hud": {"theme": "sea", "layout": {}}})
-    ctx = SimpleNamespace(leg_totals=[(1.0, 60), (2.0, 120)])
+    ctx = SimpleNamespace(leg_totals=[(1.0, 60), (2.0, 120)], wp_by_id={})
 
     hud = RouteAnimator._themed_leg_hud(animator, ctx, 1, "walking", [{"mode": "walking"}, leg])
 
@@ -249,6 +250,16 @@ def test_counters_roll_with_the_share_walked():
     assert start["time_left"] != half["time_left"] != end["time_left"]
 
 
+def test_leg_figures_and_stop_names_are_counter_sources():
+    hud = _custom_hud()
+    from services.vdoprocessing.pydeckrecorder.themed_leg import Place
+    hud.places = [Place("A", "3"), Place("B", "E")]
+    whole, early = hud._counters(0.5, (0, 1)), hud._counters(0.5, (1, 1))
+    assert (whole["next_stop"], whole["prev_stop"]) == ("B", "A")
+    assert whole["leg_distance"] == hud._counters(0.0)["leg_distance"] and whole["leg_time"]
+    assert "prev_stop" not in early  # one stop in the window: nothing before it
+
+
 def test_no_heights_no_elevation_and_a_moving_banner_draws_a_picture_per_step():
     hud = _custom_hud()
     assert "elevation" not in hud._counters(0.5)
@@ -298,3 +309,37 @@ def test_the_walked_share_is_recorded_per_moment_and_written_beside_the_banners(
     data = json.loads(side.read_text())
     assert data["trace"] == {"seconds": [0.0, 0.1, 0.2], "share": [0.0, 0.25, 0.5]}
     assert len(data["banners"][0]["states"]) > 5 and set(data["banners"][0]["states"].values()) <= {p.name for p in tmp_path.glob("*.png")}
+
+
+def test_a_text_item_can_show_the_stops_name_and_scripts():
+    from services.hudtheme import cards, layout
+
+    texts = cards.waypoint_texts({"name": "Kada Port", "arrivingNarration": "We {1} reach  the port.", "attractionNarration": " ", "outroDescription": "A quiet harbor."})
+    assert texts == {"place_name": "Kada Port", "route_script": "We reach the port.", "description": "A quiet harbor."}
+    items = layout._items("custom1", [{"type": "text", "source": s, "x": 0, "y": 0, "w": 1, "h": 1} for s in (*layout.TEXT_SOURCES, "nope")])
+    assert [i["source"] for i in items] == list(layout.TEXT_SOURCES)  # a bad source is dropped
+
+
+def test_progress_heading_and_the_profile_are_counter_sources_and_the_builtin_components_draw_them(monkeypatch):
+    import services.addons as addons
+
+    monkeypatch.setattr(addons, "BUILTIN_DIR", Path(addons.__file__).parent / "builtin")  # conftest hides them
+    from services.hudtheme import cards, components, layout, model
+    from services.vdoprocessing.pydeckrecorder.themed_leg import Place
+
+    hud = _custom_hud()
+    hud.places = [Place("A", "3"), Place("B", "E")]
+    hud.heights = [0.0, 10.0, 5.0]
+    hud.start_heading = 90
+    half = hud._counters(0.5, (0, 1))
+    assert (half["progress"], half["heading_degrees"]) == ("50", "90") and half["time_elapsed"] and half["heading"]
+    assert half["elevation_points"].startswith("0.000,0.000") and len(half["elevation_points"].split()) == 40
+    assert hud._prev_glyph((0, 1)) == "3" and hud._prev_glyph((1, 1)) == ""
+
+    assert {c["id"] for c in components.available()} >= {"compass-dial", "progress-bar", "hud-icon", "elevation-chart"}
+    entry = layout.merge({"custom1": {"w": 300, "h": 60, "items": [
+        {"type": "component:progress-bar", "x": 0, "y": 0, "w": 1, "h": .3},
+        {"type": "component:elevation-chart", "x": 0, "y": .4, "w": 1, "h": .6},
+        {"type": "stop_number", "which": "prev", "x": 0, "y": 0, "w": .1, "h": .3}]}})["custom1"]
+    html = cards.custom_card(model.load_theme("sea"), entry, {"counters": half, "glyph": "E", "prev_glyph": "3"}).html
+    assert "<polyline" in html and "<rect" in html and ">3</div>" in html

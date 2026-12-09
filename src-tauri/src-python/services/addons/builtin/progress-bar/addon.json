@@ -1,0 +1,28 @@
+{
+  "id": "progress-bar",
+  "name": "Progress bar",
+  "version": "1.0.0",
+  "api": 1,
+  "kind": "component",
+  "settings": {
+    "color": {
+      "type": "text",
+      "default": "#ffffff",
+      "label": "Color"
+    },
+    "track": {
+      "type": "text",
+      "default": "#ffffff40",
+      "label": "Track color"
+    },
+    "shape": {
+      "type": "choice",
+      "choices": [
+        "bar",
+        "ring"
+      ],
+      "default": "bar",
+      "label": "Shape"
+    }
+  }
+}

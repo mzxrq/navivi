@@ -9,10 +9,12 @@ export type BannerAnim = "none" | "fade" | "slide";
 export interface Box { x: number; y: number; w: number; h: number }
 export interface Section extends Box { id: string; kind: SectionKind; z: number; fit?: Fit }
 export type ItemType = "text" | "stop_number" | "mode_icon" | "counter" | "picture";
-export type CounterSource = "distance_walked" | "distance_left" | "time_left" | "elevation" | "stop_count";
+// A text item can show a stop's own words instead of typed ones.
+export type TextSource = "place_name" | "route_script" | "attraction_script" | "description" | "photo_credit";
+export type CounterSource = "distance_walked" | "distance_left" | "time_left" | "elevation" | "stop_count" | "leg_distance" | "leg_time" | "next_stop" | "prev_stop" | "time_elapsed" | "progress" | "heading" | "heading_degrees" | "elevation_points";
 // An item's box is in fractions of its banner.
 export type ComponentType = `component:${string}`;
-export interface Item extends Box { type: ItemType | ComponentType; text?: string; source?: CounterSource; settings?: Record<string, unknown> }
+export interface Item extends Box { type: ItemType | ComponentType; text?: string; source?: CounterSource | TextSource; which?: "next" | "prev"; settings?: Record<string, unknown> }
 // A "component" add-on's entry (services/hudtheme/components.py): its default size is in fractions of the banner.
 export interface ComponentInfo { id: string; name: string; label: string; width: number; height: number; settings: Record<string, import("../../hooks/useAddons").AddonSetting> }
 
@@ -60,7 +62,8 @@ export const SIDE_BY_SIDE: Section[] = [
 ];
 
 export const ITEM_TYPES: ItemType[] = ["text", "counter", "stop_number", "mode_icon", "picture"];
-export const COUNTER_SOURCES: CounterSource[] = ["distance_left", "distance_walked", "time_left", "stop_count", "elevation"];
+export const TEXT_SOURCES: TextSource[] = ["place_name", "route_script", "attraction_script", "description", "photo_credit"];
+export const COUNTER_SOURCES: CounterSource[] = ["distance_left", "distance_walked", "time_left", "stop_count", "elevation", "leg_distance", "leg_time", "next_stop", "prev_stop", "time_elapsed", "progress", "heading", "heading_degrees", "elevation_points"];
 
 /** A new item for a banner `ratio` px wide per px high (the stop number and the icon are squares). */
 export function newItem(type: ItemType, ratio: number): Item {

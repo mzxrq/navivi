@@ -960,6 +960,10 @@ msgstr "Attach an itinerary (PDF, Word, text), a GPX track or photos. Paste a we
 msgid "Attach files"
 msgstr "Attach files"
 
+#: src/features/page/BannerItemsEditor.tsx:49
+msgid "Attraction script"
+msgstr "Attraction script"
+
 #: src/features/map/components/stopEditor/ScriptsTab.tsx:56
 msgid "Attraction Script"
 msgstr "Attraction Script"
@@ -1098,7 +1102,7 @@ msgstr "Banner comes in"
 msgid "Banner components"
 msgstr "Banner components"
 
-#: src/features/page/BannerItemsEditor.tsx:57
+#: src/features/page/BannerItemsEditor.tsx:80
 msgid "Banner items"
 msgstr "Banner items"
 
@@ -1265,7 +1269,7 @@ msgstr "Cancel"
 #: src/features/map/components/OverviewNarration.tsx:292
 #: src/features/map/components/Sidebar.tsx:264
 #: src/features/map/components/stopEditor/StopSidebar.tsx:206
-#: src/features/page/BannerItemsEditor.tsx:63
+#: src/features/page/BannerItemsEditor.tsx:86
 #: src/features/page/PageLayoutEditor.tsx:187
 msgid "Cancel"
 msgstr "Cancel"
@@ -1816,7 +1820,7 @@ msgstr "Couldn't look up a place name for this location."
 msgid "Counter"
 msgstr "Counter"
 
-#: src/features/page/BannerItemsEditor.tsx:58
+#: src/features/page/BannerItemsEditor.tsx:81
 msgid "Counters roll over the leg; with the page layout on they show where the leg starts."
 msgstr "Counters roll over the leg; with the page layout on they show where the leg starts."
 
@@ -1966,7 +1970,7 @@ msgstr "Sets the default pathfinding engine when placing waypoints"
 #: src/features/editor/Inspector.tsx:687
 #: src/features/map/components/DrawBar.tsx:412
 #: src/features/map/components/stopEditor/StopSidebar.tsx:213
-#: src/features/page/BannerItemsEditor.tsx:125
+#: src/features/page/BannerItemsEditor.tsx:162
 #: src/features/page/PageLayoutEditor.tsx:179
 msgid "Delete"
 msgstr "Delete"
@@ -2181,7 +2185,7 @@ msgstr "Don't Save"
 #: src/features/map/components/DrawBar.tsx:383
 #: src/features/map/components/MapArea.tsx:625
 #: src/features/map/components/Sidebar.tsx:293
-#: src/features/page/BannerItemsEditor.tsx:64
+#: src/features/page/BannerItemsEditor.tsx:87
 msgid "Done"
 msgstr "Done"
 
@@ -2367,6 +2371,10 @@ msgstr "Elevation heatmap"
 #: src/features/map/components/ElevationProfile.tsx:78
 msgid "Elevation profile"
 msgstr "Elevation profile"
+
+#: src/features/page/BannerItemsEditor.tsx:41
+msgid "Elevation profile (for charts)"
+msgstr "Elevation profile (for charts)"
 
 #. placeholder {0}: a.name
 #: src/components/ui/settings/AddonsTab.tsx:109
@@ -3002,6 +3010,14 @@ msgstr "Hardware mode"
 msgid "Has its own style"
 msgstr "Has its own style"
 
+#: src/features/page/BannerItemsEditor.tsx:40
+msgid "Heading (degrees)"
+msgstr "Heading (degrees)"
+
+#: src/features/page/BannerItemsEditor.tsx:39
+msgid "Heading (letter)"
+msgstr "Heading (letter)"
+
 #: src/features/map/components/OverviewNarration.tsx:255
 msgid "Hear it"
 msgstr "Hear it"
@@ -3473,6 +3489,14 @@ msgstr "Leg and stop clips"
 #: src/features/page/PageLayoutEditor.tsx:168
 msgid "Leg clips"
 msgstr "Leg clips"
+
+#: src/features/page/BannerItemsEditor.tsx:33
+msgid "Leg distance"
+msgstr "Leg distance"
+
+#: src/features/page/BannerItemsEditor.tsx:34
+msgid "Leg time"
+msgstr "Leg time"
 
 #: src/features/page/PageLayoutEditor.tsx:24
 #: src/features/page/PageLayoutEditor.tsx:157
@@ -4111,6 +4135,14 @@ msgstr "New subtitle"
 msgid "Next page"
 msgstr "Next page"
 
+#: src/features/page/BannerItemsEditor.tsx:35
+msgid "Next stop name"
+msgstr "Next stop name"
+
+#: src/features/page/BannerItemsEditor.tsx:148
+msgid "Next stop's number"
+msgstr "Next stop's number"
+
 #: src/components/ui/TitleBar.tsx:309
 msgid "No active project folder found"
 msgstr "No active project folder found"
@@ -4662,6 +4694,7 @@ msgstr "Photo clips"
 
 #: src/features/map/components/stopEditor/PhotosTab.tsx:143
 #: src/features/map/components/stopEditor/PhotosTab.tsx:145
+#: src/features/page/BannerItemsEditor.tsx:51
 msgid "Photo credit"
 msgstr "Photo credit"
 
@@ -4778,6 +4811,14 @@ msgstr "Place cues in each stop's narration"
 msgid "Place cues in the overview narration"
 msgstr "Place cues in the overview narration"
 
+#: src/features/page/BannerItemsEditor.tsx:50
+msgid "Place description"
+msgstr "Place description"
+
+#: src/features/page/BannerItemsEditor.tsx:47
+msgid "Place name"
+msgstr "Place name"
+
 #: src/features/editor/MusicPicker.tsx:150
 #: src/features/editor/Preview.tsx:488
 #: src/features/editor/Preview.tsx:493
@@ -4842,6 +4883,18 @@ msgstr "Preview framing"
 #: src/features/editor/VoicePiecesDialog.tsx:162
 msgid "Previous page"
 msgstr "Previous page"
+
+#: src/features/page/BannerItemsEditor.tsx:36
+msgid "Previous stop name"
+msgstr "Previous stop name"
+
+#: src/features/page/BannerItemsEditor.tsx:148
+msgid "Previous stop's number"
+msgstr "Previous stop's number"
+
+#: src/features/page/BannerItemsEditor.tsx:38
+msgid "Progress (%)"
+msgstr "Progress (%)"
 
 #: src/components/ui/AboutPanel.tsx:60
 #: src/components/ui/AppSettings.tsx:118
@@ -5413,6 +5466,10 @@ msgstr "Route only. Skips voiceover and photo clips."
 msgid "Route overview"
 msgstr "Route overview"
 
+#: src/features/page/BannerItemsEditor.tsx:48
+msgid "Route script (arriving narration)"
+msgstr "Route script (arriving narration)"
+
 #: src/features/map/hooks/useStopMenus.ts:216
 #: src/features/map/hooks/useStopMenus.ts:275
 msgid "Route to next stop"
@@ -5860,8 +5917,12 @@ msgstr "Shown on several pages: moving it moves it everywhere."
 msgid "Shown under this place's photo in the themed outro. The box grows with the text, up to about 7 lines."
 msgstr "Shown under this place's photo in the themed outro. The box grows with the text, up to about 7 lines."
 
-#: src/features/page/BannerItemsEditor.tsx:110
-#: src/features/page/BannerItemsEditor.tsx:111
+#: src/features/page/BannerItemsEditor.tsx:128
+#: src/features/page/BannerItemsEditor.tsx:129
+#: src/features/page/BannerItemsEditor.tsx:141
+#: src/features/page/BannerItemsEditor.tsx:142
+#: src/features/page/BannerItemsEditor.tsx:147
+#: src/features/page/BannerItemsEditor.tsx:148
 msgid "Shows"
 msgstr "Shows"
 
@@ -6333,7 +6394,7 @@ msgstr "Test connection"
 
 #: src/features/editor/Inspector.tsx:299
 #: src/features/page/BannerItemsEditor.tsx:18
-#: src/features/page/BannerItemsEditor.tsx:104
+#: src/features/page/BannerItemsEditor.tsx:133
 msgid "Text"
 msgstr "Text"
 
@@ -6684,6 +6745,10 @@ msgstr "Three scenes from the attraction videos (or photos): your two lines, the
 msgid "Throw away your script? The video will write its own when you make it."
 msgstr "Throw away your script? The video will write its own when you make it."
 
+#: src/features/page/BannerItemsEditor.tsx:37
+msgid "Time elapsed"
+msgstr "Time elapsed"
+
 #: src/features/map/components/LegStats.tsx:42
 msgid "Time ignores climb: no elevation available for this leg"
 msgstr "Time ignores climb: no elevation available for this leg"
@@ -6873,6 +6938,10 @@ msgstr "Type seconds, or a time like 1:15 or 1m15s"
 #: src/features/editor/Inspector.tsx:307
 msgid "Type the words here"
 msgstr "Type the words here"
+
+#: src/features/page/BannerItemsEditor.tsx:46
+msgid "Typed text"
+msgstr "Typed text"
 
 #: src/components/ui/VideoLookSettings.tsx:147
 #: src/components/ui/VideoLookSettings.tsx:148

@@ -960,6 +960,10 @@ msgstr "旅程表（PDF、Word、テキスト）、GPX の記録、写真を添�
 msgid "Attach files"
 msgstr "ファイルを添付"
 
+#: src/features/page/BannerItemsEditor.tsx:49
+msgid "Attraction script"
+msgstr "観光地のスクリプト"
+
 #: src/features/map/components/stopEditor/ScriptsTab.tsx:56
 msgid "Attraction Script"
 msgstr "見どころスクリプト"
@@ -1098,7 +1102,7 @@ msgstr "バナーの出方"
 msgid "Banner components"
 msgstr "バナーの部品"
 
-#: src/features/page/BannerItemsEditor.tsx:57
+#: src/features/page/BannerItemsEditor.tsx:80
 msgid "Banner items"
 msgstr "バナーの中身"
 
@@ -1265,7 +1269,7 @@ msgstr "キャンセル"
 #: src/features/map/components/OverviewNarration.tsx:292
 #: src/features/map/components/Sidebar.tsx:264
 #: src/features/map/components/stopEditor/StopSidebar.tsx:206
-#: src/features/page/BannerItemsEditor.tsx:63
+#: src/features/page/BannerItemsEditor.tsx:86
 #: src/features/page/PageLayoutEditor.tsx:187
 msgid "Cancel"
 msgstr "キャンセル"
@@ -1816,7 +1820,7 @@ msgstr "この場所の地名を取得できませんでした。"
 msgid "Counter"
 msgstr "カウンター"
 
-#: src/features/page/BannerItemsEditor.tsx:58
+#: src/features/page/BannerItemsEditor.tsx:81
 msgid "Counters roll over the leg; with the page layout on they show where the leg starts."
 msgstr "カウンターは区間の進みに合わせて変わります。ページのレイアウトを使うときは区間の始まりの値を表示します。"
 
@@ -1966,7 +1970,7 @@ msgstr "ポイントを配置する際のデフォルトの経路検索"
 #: src/features/editor/Inspector.tsx:687
 #: src/features/map/components/DrawBar.tsx:412
 #: src/features/map/components/stopEditor/StopSidebar.tsx:213
-#: src/features/page/BannerItemsEditor.tsx:125
+#: src/features/page/BannerItemsEditor.tsx:162
 #: src/features/page/PageLayoutEditor.tsx:179
 msgid "Delete"
 msgstr "削除"
@@ -2181,7 +2185,7 @@ msgstr "保存しない"
 #: src/features/map/components/DrawBar.tsx:383
 #: src/features/map/components/MapArea.tsx:625
 #: src/features/map/components/Sidebar.tsx:293
-#: src/features/page/BannerItemsEditor.tsx:64
+#: src/features/page/BannerItemsEditor.tsx:87
 msgid "Done"
 msgstr "完了"
 
@@ -2367,6 +2371,10 @@ msgstr "標高ヒートマップ"
 #: src/features/map/components/ElevationProfile.tsx:78
 msgid "Elevation profile"
 msgstr "標高プロファイル"
+
+#: src/features/page/BannerItemsEditor.tsx:41
+msgid "Elevation profile (for charts)"
+msgstr "標高プロファイル（グラフ用）"
 
 #. placeholder {0}: a.name
 #: src/components/ui/settings/AddonsTab.tsx:109
@@ -3002,6 +3010,14 @@ msgstr "ハードウェアモード"
 msgid "Has its own style"
 msgstr "個別のスタイルあり"
 
+#: src/features/page/BannerItemsEditor.tsx:40
+msgid "Heading (degrees)"
+msgstr "向き（度）"
+
+#: src/features/page/BannerItemsEditor.tsx:39
+msgid "Heading (letter)"
+msgstr "向き（文字）"
+
 #: src/features/map/components/OverviewNarration.tsx:255
 msgid "Hear it"
 msgstr "聞いてみる"
@@ -3473,6 +3489,14 @@ msgstr "区間とスポットのクリップ"
 #: src/features/page/PageLayoutEditor.tsx:168
 msgid "Leg clips"
 msgstr "区間の動画"
+
+#: src/features/page/BannerItemsEditor.tsx:33
+msgid "Leg distance"
+msgstr "区間距離"
+
+#: src/features/page/BannerItemsEditor.tsx:34
+msgid "Leg time"
+msgstr "所要時間"
 
 #: src/features/page/PageLayoutEditor.tsx:24
 #: src/features/page/PageLayoutEditor.tsx:157
@@ -4107,6 +4131,14 @@ msgstr "新しい字幕"
 msgid "Next page"
 msgstr "次のページ"
 
+#: src/features/page/BannerItemsEditor.tsx:35
+msgid "Next stop name"
+msgstr "次の地点の名前"
+
+#: src/features/page/BannerItemsEditor.tsx:148
+msgid "Next stop's number"
+msgstr "次の地点の番号"
+
 #: src/components/ui/TitleBar.tsx:309
 msgid "No active project folder found"
 msgstr "アクティブなプロジェクトフォルダが見つかりません"
@@ -4658,6 +4690,7 @@ msgstr "写真クリップ"
 
 #: src/features/map/components/stopEditor/PhotosTab.tsx:143
 #: src/features/map/components/stopEditor/PhotosTab.tsx:145
+#: src/features/page/BannerItemsEditor.tsx:51
 msgid "Photo credit"
 msgstr "写真のクレジット"
 
@@ -4774,6 +4807,14 @@ msgstr "各地点のナレーションにキューを入れる"
 msgid "Place cues in the overview narration"
 msgstr "全体ナレーションにキューを入れる"
 
+#: src/features/page/BannerItemsEditor.tsx:50
+msgid "Place description"
+msgstr "場所の説明"
+
+#: src/features/page/BannerItemsEditor.tsx:47
+msgid "Place name"
+msgstr "地点名"
+
 #: src/features/editor/MusicPicker.tsx:150
 #: src/features/editor/Preview.tsx:488
 #: src/features/editor/Preview.tsx:493
@@ -4838,6 +4879,18 @@ msgstr "プレビューの表示範囲"
 #: src/features/editor/VoicePiecesDialog.tsx:162
 msgid "Previous page"
 msgstr "前のページ"
+
+#: src/features/page/BannerItemsEditor.tsx:36
+msgid "Previous stop name"
+msgstr "前の地点の名前"
+
+#: src/features/page/BannerItemsEditor.tsx:148
+msgid "Previous stop's number"
+msgstr "前の地点の番号"
+
+#: src/features/page/BannerItemsEditor.tsx:38
+msgid "Progress (%)"
+msgstr "進捗（%）"
 
 #: src/components/ui/AboutPanel.tsx:60
 #: src/components/ui/AppSettings.tsx:118
@@ -5409,6 +5462,10 @@ msgstr "ルートのみ。ナレーションと写真クリップを省略しま
 msgid "Route overview"
 msgstr "ルート全体"
 
+#: src/features/page/BannerItemsEditor.tsx:48
+msgid "Route script (arriving narration)"
+msgstr "ルートのスクリプト（到着ナレーション）"
+
 #: src/features/map/hooks/useStopMenus.ts:216
 #: src/features/map/hooks/useStopMenus.ts:275
 msgid "Route to next stop"
@@ -5856,8 +5913,12 @@ msgstr "複数のページに表示されます。動かすとすべてのペー
 msgid "Shown under this place's photo in the themed outro. The box grows with the text, up to about 7 lines."
 msgstr "テーマ付きアウトロで、この場所の写真の下に表示されます。枠は文章に合わせて伸び、約7行まで入ります。"
 
-#: src/features/page/BannerItemsEditor.tsx:110
-#: src/features/page/BannerItemsEditor.tsx:111
+#: src/features/page/BannerItemsEditor.tsx:128
+#: src/features/page/BannerItemsEditor.tsx:129
+#: src/features/page/BannerItemsEditor.tsx:141
+#: src/features/page/BannerItemsEditor.tsx:142
+#: src/features/page/BannerItemsEditor.tsx:147
+#: src/features/page/BannerItemsEditor.tsx:148
 msgid "Shows"
 msgstr "表示する値"
 
@@ -6329,7 +6390,7 @@ msgstr "接続をテスト"
 
 #: src/features/editor/Inspector.tsx:299
 #: src/features/page/BannerItemsEditor.tsx:18
-#: src/features/page/BannerItemsEditor.tsx:104
+#: src/features/page/BannerItemsEditor.tsx:133
 msgid "Text"
 msgstr "テキスト"
 
@@ -6676,6 +6737,10 @@ msgstr "見どころ動画（または写真）の3シーン：あなたの2つ�
 msgid "Throw away your script? The video will write its own when you make it."
 msgstr "台本を破棄しますか？ 動画を作るときに、新しい台本が自動で作成されます。"
 
+#: src/features/page/BannerItemsEditor.tsx:37
+msgid "Time elapsed"
+msgstr "経過時間"
+
 #: src/features/map/components/LegStats.tsx:42
 msgid "Time ignores climb: no elevation available for this leg"
 msgstr "この区間は標高を取得できないため、時間に登りは含まれていません"
@@ -6861,6 +6926,10 @@ msgstr "秒数、または 1:15 や 1m15s のような時間を入力します"
 #: src/features/editor/Inspector.tsx:307
 msgid "Type the words here"
 msgstr "ここに文字を入力"
+
+#: src/features/page/BannerItemsEditor.tsx:46
+msgid "Typed text"
+msgstr "入力したテキスト"
 
 #: src/components/ui/VideoLookSettings.tsx:147
 #: src/components/ui/VideoLookSettings.tsx:148

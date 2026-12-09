@@ -7,7 +7,7 @@ import { Dialog, dialogButton, dialogInput } from "../../components/ui/Dialog";
 import { Select } from "../../components/ui/Select";
 import { AddonSettingsForm } from "../../components/ui/AddonSettingsForm";
 import { callSidecar } from "../../services/sidecar";
-import { ARTBOARD, Banner, COUNTER_SOURCES, ComponentInfo, CounterSource, ITEM_TYPES, Item, ItemType, newComponentItem, newItem, snapBox } from "./pageModel";
+import { ARTBOARD, Banner, COUNTER_SOURCES, ComponentInfo, CounterSource, ITEM_TYPES, Item, ItemType, TEXT_SOURCES, TextSource, newComponentItem, newItem, snapBox } from "./pageModel";
 
 const CANVAS_W = 560;
 const addButton =
@@ -30,10 +30,33 @@ const sourceName = (s: CounterSource) => {
     case "time_left": return t`Time left`;
     case "stop_count": return t`Stops passed`;
     case "elevation": return t`Elevation`;
+    case "leg_distance": return t`Leg distance`;
+    case "leg_time": return t`Leg time`;
+    case "next_stop": return t`Next stop name`;
+    case "prev_stop": return t`Previous stop name`;
+    case "time_elapsed": return t`Time elapsed`;
+    case "progress": return t`Progress (%)`;
+    case "heading": return t`Heading (letter)`;
+    case "heading_degrees": return t`Heading (degrees)`;
+    case "elevation_points": return t`Elevation profile (for charts)`;
   }
 };
-const sample: Record<CounterSource, string> = { distance_left: "2.0 km", distance_walked: "0 m", time_left: "30 min", stop_count: "0", elevation: "12 m" };
-const label = (i: Item, parts: ComponentInfo[]) => (i.type.startsWith("component:") ? parts.find((c) => `component:${c.id}` === i.type)?.label ?? i.type : i.type === "text" ? i.text || "…" : i.type === "counter" ? sample[i.source ?? "distance_left"] : typeName(i.type));
+const textSourceName = (s: TextSource | "typed") => {
+  switch (s) {
+    case "typed": return t`Typed text`;
+    case "place_name": return t`Place name`;
+    case "route_script": return t`Route script (arriving narration)`;
+    case "attraction_script": return t`Attraction script`;
+    case "description": return t`Place description`;
+    case "photo_credit": return t`Photo credit`;
+  }
+};
+const sample: Record<CounterSource, string> = {
+  distance_left: "2.0 km", distance_walked: "0 m", time_left: "30 min", stop_count: "0", elevation: "12 m",
+  leg_distance: "1.3 km", leg_time: "27 min", next_stop: "Next stop", prev_stop: "Previous stop",
+  time_elapsed: "12 min", progress: "45", heading: "E", heading_degrees: "90", elevation_points: "…",
+};
+const label = (i: Item, parts: ComponentInfo[]) => (i.type.startsWith("component:") ? parts.find((c) => `component:${c.id}` === i.type)?.label ?? i.type : i.type === "text" ? (i.source ? textSourceName(i.source as TextSource) : i.text || "…") : i.type === "counter" ? sample[(i.source as CounterSource | undefined) ?? "distance_left"] : typeName(i.type));
 
 /** The items inside one banner: text, counters (numbers that roll over the leg), the stop number, the mode icon, the stop's picture. */
 export function BannerItemsEditor({ banner, onDone, onClose }: { banner: Banner; onDone: (items: Item[]) => void; onClose: () => void }) {
@@ -100,15 +123,29 @@ export function BannerItemsEditor({ banner, onDone, onClose }: { banner: Banner;
       {item && selected !== null && (
         <div className="mt-3 flex items-end gap-2">
           {item.type === "text" && (
-            <label className="flex-1 text-[11px] text-zinc-500">
-              <Trans>Text</Trans>
-              <input className={dialogInput} value={item.text ?? ""} onChange={(e) => patch(selected, { text: e.target.value })} />
-            </label>
+            <>
+              <div className="w-56 text-[11px] text-zinc-500">
+                <Trans>Shows</Trans>
+                <Select<TextSource | "typed"> label={t`Shows`} value={(item.source as TextSource | undefined) ?? "typed"} onChange={(v) => patch(selected, { source: v === "typed" ? undefined : v })} options={(["typed", ...TEXT_SOURCES] as const).map((x) => ({ value: x, label: textSourceName(x) }))} />
+              </div>
+              {!item.source && (
+                <label className="flex-1 text-[11px] text-zinc-500">
+                  <Trans>Text</Trans>
+                  <input className={dialogInput} value={item.text ?? ""} onChange={(e) => patch(selected, { text: e.target.value })} />
+                </label>
+              )}
+            </>
           )}
           {item.type === "counter" && (
             <div className="flex-1 text-[11px] text-zinc-500">
               <Trans>Shows</Trans>
-              <Select<CounterSource> label={t`Shows`} value={item.source ?? "distance_left"} onChange={(source) => patch(selected, { source })} options={COUNTER_SOURCES.map((s) => ({ value: s, label: sourceName(s) }))} />
+              <Select<CounterSource> label={t`Shows`} value={(item.source as CounterSource | undefined) ?? "distance_left"} onChange={(source) => patch(selected, { source })} options={COUNTER_SOURCES.map((s) => ({ value: s, label: sourceName(s) }))} />
+            </div>
+          )}
+          {item.type === "stop_number" && (
+            <div className="w-56 text-[11px] text-zinc-500">
+              <Trans>Shows</Trans>
+              <Select<"next" | "prev"> label={t`Shows`} value={item.which ?? "next"} onChange={(which) => patch(selected, { which })} options={[{ value: "next", label: t`Next stop's number` }, { value: "prev", label: t`Previous stop's number` }]} />
             </div>
           )}
           {item.type.startsWith("component:") && (

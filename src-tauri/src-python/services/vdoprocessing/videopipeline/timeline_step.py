@@ -432,7 +432,7 @@ class _TrackBuilder:
     def _stop_banner_items(self, source_or_name: str, index: int, length: float) -> list:
         """The user-made banners meant for attraction clips, as picture text items over the whole clip (the exporter lays
         them over the frame, so they work with or without the page layout)."""
-        from services.hudtheme import clip_card
+        from services.hudtheme import cards, clip_card
         from services.vdoprocessing.vdoexporter import VideoExporter
 
         wp = self.run_waypoints[index] if 0 <= index < len(self.run_waypoints) else {}
@@ -441,7 +441,7 @@ class _TrackBuilder:
         items = []
         for b in clip_card.banner_pictures(
                 self.project_dir, clip_card.stop_glyph(self.run_waypoints, index), str(wp.get("routeMode") or "walking"), photo,
-                VideoExporter._video_size(Path(source_or_name)) or (1920, 1080)):
+                VideoExporter._video_size(Path(source_or_name)) or (1920, 1080), cards.waypoint_texts(wp)):
             text = f"banner:{b['name']}"  # the picture stands for these words (exporter.split_card_texts)
             items.append({"start": 0.0, "end": round(length, 3), "kind": "banner", "title": {"text": text},
                           "subtitle": {"text": ""},

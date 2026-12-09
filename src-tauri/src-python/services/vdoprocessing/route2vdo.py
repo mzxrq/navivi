@@ -946,7 +946,7 @@ class RouteAnimator:
         hud = self.config.get("hud")
         if not hud:
             return None
-        from services.hudtheme import model
+        from services.hudtheme import cards, model
         from services.vdoprocessing.pydeckrecorder.themed_leg import ThemedLegHud
 
         # One theme for the whole route, as the overview picks it.
@@ -960,6 +960,7 @@ class RouteAnimator:
             stopby_glyphs=_stopby_pin_numbers(res_sequence[i]), photo=photo,
             # With sections, user-made banners are laid over the composed frame instead (page_layout, timeline_step).
             sidecar=banners if sections_for(self.config, "leg") else None,
+            texts=cards.waypoint_texts(ctx.wp_by_id.get(res_sequence[i].get("end_waypoint_id")) or {}),
         )
 
     def _write_piece_plan(self, plan: "_LegPlan", piece_paths) -> None:

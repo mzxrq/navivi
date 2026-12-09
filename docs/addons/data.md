@@ -79,7 +79,9 @@ gauge/
 - `component.html` is a Jinja2 snippet in the same sandbox as a card style (scripts off, network blocked), not a whole card: no `class="card"` needed.
   It fills the item's box. Variables: `width` and `height` (the box, px on the leg artboard), `settings`, `theme` (the theme's colors),
   `pin(glyph)` (a stop number's map pin color) and `values`: `values.glyph` (the destination's number) and the banner's figures by source
-  (`distance_left`, `distance_walked`, `time_left`, `stop_count`, `elevation`, as text; `elevation` only when the leg has heights).
+  (`distance_left`, `distance_walked`, `time_left`, `stop_count`, `elevation`, `leg_distance`, `leg_time`, `next_stop`, `prev_stop`, `time_elapsed`, `progress` (0 to 100), `heading` (the letter), `heading_degrees`,
+  `elevation_points` ("x,y" pairs in 0..1, y up), as text; plus `values.prev_glyph`, the stop before the one coming; `elevation` only when the leg has heights).
+- Built in (`services/addons/builtin/`, copy one to start): `compass-dial`, `progress-bar`, `hud-icon`, `elevation-chart`. The heading is the one the leg starts on.
 - The item type is `component:<id>`. An add-on that is gone, or a file that fails, leaves the item out with a warning in the render log;
   the render goes on. Changing a file re-renders the legs (the folder is part of the HUD fingerprint).
 - With the page layout on, a banner is drawn once per leg, so `values` are the leg's starting figures (see the page layout plan).

@@ -77,7 +77,8 @@ def place_picture(project_dir, name: str, glyph: str, frame: Tuple[int, int]) ->
         return None
 
 
-def banner_pictures(project_dir, glyph: str, mode: str, photo: Optional[str], frame: Tuple[int, int]) -> List[Dict]:
+def banner_pictures(project_dir, glyph: str, mode: str, photo: Optional[str], frame: Tuple[int, int],
+                    texts: Optional[Dict[str, str]] = None) -> List[Dict]:
     """The user-made banners that show on attraction clips ("on": "stops" / "both"), each as the place card is:
     {"name", "anim", "path", "x", "y", "width", "height"}. The stop's number, travel mode and photo fill the items that
     ask for them; counters have nothing to count on a stop and are left out. [] for a classic project."""
@@ -97,7 +98,7 @@ def banner_pictures(project_dir, glyph: str, mode: str, photo: Optional[str], fr
             if not entry.show:
                 continue
             scale = unit * entry.scale
-            card = cards.custom_card(theme, entry, {"glyph": glyph, "mode": mode, "photo": scene}, style=entry.style)
+            card = cards.custom_card(theme, entry, {"glyph": glyph, "mode": mode, "photo": scene, "texts": texts or {}}, style=entry.style)
             key = hashlib.sha256(f"{layout.RENDER_VERSION}|{scale}|{card.html}".encode("utf-8")).hexdigest()[:16]
             path = meta_dir(project_dir) / "hud" / f"banner_{key}.png"
             if not path.is_file():

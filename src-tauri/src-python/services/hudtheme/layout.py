@@ -65,7 +65,11 @@ ANIMS = ("none", "fade", "slide")
 BANNER_ON = ("legs", "stops", "both", "overview", "ending", "all")
 ITEM_TYPES = ("text", "stop_number", "mode_icon", "counter", "picture")
 # A counter is a number that rolls over the clip: `source` is what it shows.
-COUNTER_SOURCES = ("distance_walked", "distance_left", "time_left", "elevation", "stop_count")
+COUNTER_SOURCES = ("distance_walked", "distance_left", "time_left", "elevation", "stop_count",
+                   "leg_distance", "leg_time", "next_stop", "prev_stop", "time_elapsed", "progress", "heading", "heading_degrees",
+                   "elevation_points")
+# A text item may show a stop's own words instead of typed ones: `source` is which (cards.waypoint_texts).
+TEXT_SOURCES = ("place_name", "route_script", "attraction_script", "description", "photo_credit")
 _FIXED = {"notices": ("scale", "style")}  # the app draws its banners itself
 
 
@@ -80,6 +84,10 @@ def _items(name: str, value) -> Optional[tuple]:
             isinstance(item.get(k), (int, float)) and not isinstance(item.get(k), bool) and math.isfinite(item[k])
             for k in ("x", "y", "w", "h")) and item["w"] > 0 and item["h"] > 0
         if ok and item["type"] == "counter" and item.get("source") not in COUNTER_SOURCES:
+            ok = False
+        if ok and item["type"] == "text" and item.get("source") not in (None, *TEXT_SOURCES):
+            ok = False
+        if ok and item["type"] == "stop_number" and item.get("which") not in (None, "next", "prev"):
             ok = False
         if ok and not isinstance(item.get("settings", {}), dict):
             ok = False

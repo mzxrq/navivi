@@ -8,6 +8,7 @@ only hidden, so the code that writes to it keeps working.
 from __future__ import annotations
 
 import base64
+import hashlib
 import io
 import re
 from pathlib import Path
@@ -84,9 +85,11 @@ class ThemedLegHud:
     def __init__(
         self, hud: Dict, theme_id: str, mode: str, leg: Tuple[float, float], after: Tuple[float, float],
         stopby_glyphs: Sequence[str] = (), photo: Optional[str] = None, sidecar: Optional[Path] = None,
+        texts: Optional[Dict[str, str]] = None,
     ):
         """`leg` and `after`: (km, seconds) of this leg and of every later one. `stopby_glyphs`: what the map pin
         of each of the banner's stop-bys shows ("+n"), in banner order. `photo`: the destination's picture file.
+        `texts`: the destination's name and scripts for text items (cards.waypoint_texts).
         `sidecar`: with the page layout on (sections), where the user-made banners are written instead of drawn in the
         leg's picture: a section would squeeze or crop them, and they may cross its edge (write_banners)."""
         self.theme = model.load_theme(theme_id, bool(hud.get("dark")), hud.get("scene"))
@@ -98,8 +101,9 @@ class ThemedLegHud:
         self._banners: List[Dict] = []
         self.names = CARDS + (() if sidecar else self.custom)
         self.mode, self.leg, self.after, self.stopby_glyphs = mode, leg, after, list(stopby_glyphs)
+        self.texts = texts or {}
         figures = ",".join(f"{km:.2f}/{round(seconds / 60)}" for km, seconds in (leg, after))
-        self.fingerprint = f"{hud.get('fingerprint')}-{','.join(self.stopby_glyphs)}-{figures}{'-page' if sidecar else ''}"
+        self.fingerprint = f"{hud.get('fingerprint')}-{','.join(self.stopby_glyphs)}-{figures}{'-page' if sidecar else ''}{self._texts_print()}"
         self.photo = model.photo_scene(photo) if photo else None
         self.heights: Optional[List[float]] = None
         self.labels: Dict = {}
@@ -108,10 +112,16 @@ class ThemedLegHud:
         self.unit = 1.0
         self.frame = (1920, 1080)
         self.compass = True
+        self.start_heading = 0
         self._pictures: Dict[str, _Picture] = {}  # by card html
         self._shown: Dict[str, Tuple] = {}
         self._rail: Optional[Tuple[float, ...]] = None  # a layered rail's line; None: drawn step by step
         self._layers: Dict[str, cards.Card] = {}
+
+    def _texts_print(self) -> str:
+        """Part of the fingerprint when a banner shows the stop's words, so a changed script re-renders the leg."""
+        used = sorted({i["source"] for n in self.custom for i in self.entries[n].items if i.get("source") in layout.TEXT_SOURCES})
+        return "-" + hashlib.sha1(repr([self.texts.get(k) for k in used]).encode("utf-8")).hexdigest()[:8] if used else ""
 
     # --- what each card says -------------------------------------------------
 
@@ -145,8 +155,8 @@ class ThemedLegHud:
             return None
         if name.startswith(layout.CUSTOM_PREFIX):
             return cards.custom_card(self.theme, self.entries[name], {
-                "glyph": self.places[-1].glyph if self.places else "", "mode": self.mode, "photo": self.photo,
-                "counters": self._counters(_step(share, _REMAINING_STEPS))}, style=style)
+                "glyph": self.places[-1].glyph if self.places else "", "prev_glyph": self._prev_glyph(window), "mode": self.mode, "photo": self.photo,
+                "counters": self._counters(_step(share, _REMAINING_STEPS), window), "texts": self.texts}, style=style)
         if name == "next":
             return self._next(window)
         if name == "leg_banner":
@@ -161,18 +171,43 @@ class ThemedLegHud:
                                  left * self.leg[1] + self.after[1], self.labels, remaining=True, style=style,
                                  most=(self.leg[0] + self.after[0], self.leg[1] + self.after[1]), photo=self.photo)
 
-    def _counters(self, share: float) -> Dict[str, str]:
-        """What each counter source reads with `share` of this leg walked (layout.COUNTER_SOURCES)."""
+    def _prev_glyph(self, window: Optional[Tuple[int, int]]) -> str:
+        """The pin glyph of the stop before the one coming, as the "next" card shows it ("" when it shows none)."""
+        if not self.places or not window:
+            return ""
+        first, last = (max(0, min(i, len(self.places) - 1)) for i in window)
+        return self.places[first].glyph if first != last else ""
+
+    def _counters(self, share: float, window: Optional[Tuple[int, int]] = None) -> Dict[str, str]:
+        """What each counter source reads with `share` of this leg walked (layout.COUNTER_SOURCES).
+        `window`: the banner's (before, coming) stop indexes, as the "next" card reads them."""
         km, seconds = self.leg
         found = {"distance_walked": _fmt_distance(share * km), "distance_left": _fmt_distance((1 - share) * km),
                  "time_left": video_text.format_duration(self.labels, (1 - share) * seconds),
-                 "stop_count": str(sum(1 for at, _ in self.vias if at <= share))}
+                 "stop_count": str(sum(1 for at, _ in self.vias if at <= share)),
+                 "leg_distance": _fmt_distance(km), "leg_time": video_text.format_duration(self.labels, seconds),
+                 "time_elapsed": video_text.format_duration(self.labels, share * seconds), "progress": str(round(share * 100)),
+                 # shortcut: the heading the leg starts on; a banner that turned with the walker would need a picture per 5 degrees
+                 "heading_degrees": str(self.start_heading), "heading": self._compass_name(self.start_heading)}
+        if self.places:
+            first, last = (max(0, min(i, len(self.places) - 1)) for i in (window or (0, len(self.places) - 1)))
+            found["next_stop"] = self.places[last].name
+            if first != last:
+                found["prev_stop"] = self.places[first].name
+        if self.heights and len(self.heights) > 1:  # the whole profile as "x,y" pairs in 0..1 (y up), for a chart add-on
+            low, high = min(self.heights), max(self.heights)
+            pick = [self.heights[round(k * (len(self.heights) - 1) / 39)] for k in range(40)]
+            found["elevation_points"] = " ".join(f"{k / 39:.3f},{(v - low) / ((high - low) or 1):.3f}" for k, v in enumerate(pick))
         if self.heights:  # shortcut: by point index, not distance; fine while the track is sampled evenly
             at = share * (len(self.heights) - 1)
             low = int(at)
             high = min(low + 1, len(self.heights) - 1)
             found["elevation"] = f"{self.heights[low] + (self.heights[high] - self.heights[low]) * (at - low):.0f} m"
         return found
+
+    def _compass_name(self, degrees: float) -> str:
+        points = self.labels.get("compass_points") or cards._COMPASS_POINTS
+        return points[int((round(degrees) % 360 + 22.5) // 45) % 8]
 
     def _rail_card(self, layer: str, share: float = 0.0) -> cards.Card:
         first = self.places[0].glyph if len(self.places) > 1 else ""
@@ -219,6 +254,7 @@ class ThemedLegHud:
         self.labels = video_text.current_labels()
         self.frame, self.unit = frame, frame[1] / layout.LEG_HEIGHT
         self.places, self.vias, self.compass = places, list(vias), compass
+        self.start_heading = round((headings[0] if headings else 0.0) / _COMPASS_STEP_DEG) * _COMPASS_STEP_DEG % 360
         self.heights = list(heights) if heights else None  # per point of the leg's path, for the elevation counter
         self._shown = {}
         self._rail, self._layers = None, {}
@@ -242,7 +278,7 @@ class ThemedLegHud:
             add("compass", 0.0, heading, usual)
         add("leg_banner", 0.0, 0.0, usual)
         for name in self.names[len(CARDS):]:
-            moving = any(i["type"] == "counter" for i in self.entries[name].items)  # one picture per step it counts
+            moving = any(i["type"] == "counter" or str(i["type"]).startswith("component:") for i in self.entries[name].items)  # one picture per step it counts
             for share in (list(shares) + [0.0, 1.0]) if moving else [0.0]:
                 add(name, share, 0.0, usual)
         for window in windows:
