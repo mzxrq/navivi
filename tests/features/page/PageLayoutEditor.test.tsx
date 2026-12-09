@@ -4,7 +4,7 @@ import { I18nProvider } from "@lingui/react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const workspace = vi.hoisted(() => ({ updateSettings: vi.fn(), settings: {} as any }));
+const workspace = vi.hoisted(() => ({ updateSettings: vi.fn(), settings: {} as any, metadata: {} as any }));
 const sidecar = vi.hoisted(() => ({
   callSidecar: vi.fn(async (mode: string) =>
     mode === "components_list"
@@ -25,7 +25,7 @@ afterEach(() => {
   workspace.settings = {};
 });
 
-const open = () => render(<I18nProvider i18n={i18n}><PageLayoutEditor onClose={() => {}} /></I18nProvider>);
+const open = (onClose = () => {}) => render(<I18nProvider i18n={i18n}><PageLayoutEditor onClose={onClose} /></I18nProvider>);
 const frame = () => screen.getByTestId("page-frame");
 
 describe("PageLayoutEditor", () => {
@@ -198,5 +198,40 @@ describe("the compass", () => {
     fireEvent.click(screen.getByText("Save"));
     await waitFor(() => expect(workspace.updateSettings).toHaveBeenCalled());
     expect(workspace.updateSettings.mock.calls[0][0].hud.layout.compass).toBeUndefined();
+  });
+});
+
+describe("leaving the editor", () => {
+  it("closes at once when nothing changed", () => {
+    const onClose = vi.fn();
+    open(onClose);
+    fireEvent.click(screen.getByText("Cancel"));
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("asks before dropping edits, and Keep editing stays", () => {
+    const onClose = vi.fn();
+    open(onClose);
+    fireEvent.click(screen.getByText("Pictures section"));
+    fireEvent.click(screen.getByText("Cancel"));
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText("Keep editing"));
+    expect(screen.queryByText("Discard your changes?")).toBeNull();
+    fireEvent.click(screen.getByText("Cancel"));
+    fireEvent.click(screen.getByText("Discard"));
+    expect(onClose).toHaveBeenCalled();
+  });
+});
+
+describe("hints", () => {
+  it("says why a disabled Add row is off, and draws the built-in cards as ghosts", () => {
+    workspace.settings = { hud: { theme: "sea" } };
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "Stop" }));
+    expect(screen.getByText("Compass", { selector: "button" }).closest("span")?.getAttribute("title")).toBe("The compass belongs to the leg page.");
+    fireEvent.click(screen.getByRole("button", { name: "Leg" }));
+    expect(frame().textContent).toContain("Next stop");
+    fireEvent.click(screen.getByText("Pictures section"));
+    expect(frame().textContent).not.toContain("Next stop"); // with sections the leg video carries no cards
   });
 });

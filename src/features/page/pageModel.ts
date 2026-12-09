@@ -171,6 +171,30 @@ export function hudWithCompass(hud: Record<string, unknown>, box: Box | null): R
   return { ...hud, layout: { ...((hud.layout as Record<string, Entry>) ?? {}), compass } };
 }
 
+// Where the leg video's own cards sit by default (hudtheme/layout.py DEFAULTS, sizes from hudtheme/cards.py), drawn as locked ghosts so a banner is not dropped on them.
+// shortcut: "remaining" is 276 wide (no picture); with a picture the card is 372, when that matters measure it from the card itself.
+const GHOST_CARDS = [
+  { id: "next", name: "next", anchor: "top-left", x: 16, y: 14, scale: 1.15, w: 366, h: 104 },
+  { id: "remaining", name: "remaining", anchor: "top-right", x: 16, y: 14, scale: 1.25, w: 276, h: 76 },
+  { id: "leg_banner", name: "leg_banner", anchor: "bottom-right", x: 16, y: 14, scale: 1.55, w: 276, h: 76 },
+];
+/** The leg video's own cards as boxes on the leg page (hud.layout overrides honored, a card turned off is left out). */
+export function ghostCardsFromHud(hud: unknown): (Box & { id: string })[] {
+  const layout = ((hud as { layout?: Record<string, Entry> } | null)?.layout ?? {}) as Record<string, Entry>;
+  const board = boardOf("legs");
+  return GHOST_CARDS.flatMap((c) => {
+    const e = layout[c.name] ?? {};
+    if (e.show === false) return [];
+    const scale = num(e.scale, c.scale);
+    const w = c.w * scale, h = c.h * scale;
+    const [vertical, horizontal] = String(e.anchor ?? c.anchor).split("-");
+    const dx = num(e.x, c.x), dy = num(e.y, c.y);
+    const x = horizontal === "right" ? board.w - w - dx : horizontal === "center" ? (board.w - w) / 2 + dx : dx;
+    const y = vertical === "bottom" ? board.h - h - dy : vertical === "middle" ? (board.h - h) / 2 + dy : dy;
+    return [{ id: c.id, ...clampBox({ x: x / board.w, y: y / board.h, w: w / board.w, h: h / board.h }) }];
+  });
+}
+
 // The leg video's own cards (hudtheme/themed_leg.py CARDS): hidden when the person lays out the leg with banners alone.
 export const LEG_CARDS = ["next", "leg_banner", "compass", "leg_rail", "remaining"];
 export const builtinShown = (hud: Record<string, unknown> | null) => !LEG_CARDS.every((n) => ((hud?.layout as Record<string, { show?: boolean }> | undefined)?.[n])?.show === false);
