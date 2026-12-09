@@ -4,7 +4,8 @@ import { Rnd } from "react-rnd";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { Plus, Redo2, Trash2, Undo2 } from "../../components/ui/icons";
-import { dialogButton } from "../../components/ui/Dialog";
+import { convertFileSrc } from "@tauri-apps/api/core";
+import { Dialog, dialogButton } from "../../components/ui/Dialog";
 import { Segmented } from "../../components/ui/Segmented";
 import { Select } from "../../components/ui/Select";
 import { Switch } from "../../components/ui/Switch";
@@ -12,7 +13,7 @@ import { callSidecar } from "../../services/sidecar";
 import { useHistory } from "../../hooks/useHistory";
 import { useWorkspace } from "../../hooks/useWorkspace";
 import { BannerItemsEditor } from "./BannerItemsEditor";
-import { Banner, BannerAnim, BannerOn, Box, Fit, builtinShown, compassFromHud, hudWithBuiltin, hudWithCompass, ON_OF_PAGE, PAGES, Page, PageId, Section, SectionKind, SectionPage, SIDE_BY_SIDE, bannersFromHud, clampBox, hudWithBanners, isShared, layoutFromPages, newId, onPage, pageSections, snapBox } from "./pageModel";
+import { Banner, BannerAnim, BannerOn, Box, Fit, builtinShown, compassFromHud, ghostCardsFromHud, hudWithBuiltin, hudWithCompass, ON_OF_PAGE, PAGES, Page, PageId, Section, SectionKind, SectionPage, SIDE_BY_SIDE, bannersFromHud, clampBox, hudWithBanners, isShared, layoutFromPages, newId, onPage, pageSections, snapBox } from "./pageModel";
 
 const W = 760;
 const H = (W * 9) / 16;
@@ -21,12 +22,17 @@ const iconButton =
 const addButton =
   "h-8 w-full px-3 flex items-center gap-2 rounded-lg text-[13px] text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/5 disabled:opacity-40 disabled:pointer-events-none transition-colors";
 
+/** An "Add" row; a disabled one says why on hover (the span takes the hover, a disabled button gets none). */
+function AddRow({ why, onClick, children }: { why?: string | null; onClick: () => void; children: React.ReactNode }) {
+  return <span className="block" title={why ?? undefined}><button type="button" className={addButton} disabled={!!why} onClick={onClick}>{children}</button></span>;
+}
+
 const kindName = (k: SectionKind) => (k === "pic" ? t`Pictures` : t`Leg video`);
 const pageName = (p: PageId) => ({ overview: t`Overview`, leg: t`Leg`, stop: t`Stop`, ending: t`Ending` })[p];
 
 /** Moves and resizes the page's sections (the background) and banners (the HUD) over a 16:9 frame; saved sections go to the project's settings, banners to hud.json. */
 export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
-  const { settings, updateSettings } = useWorkspace();
+  const { settings, updateSettings, metadata } = useWorkspace();
   const page = useHistory<Page>({ sections: pageSections(settings.layout), banners: [], compass: null });
   const [tab, setTab] = useState<PageId>("leg");
   const hud = settings.hud ?? null; // the project's themed look; banners are part of it
@@ -34,6 +40,7 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null); // the banner whose items are open
+  const [confirming, setConfirming] = useState(false); // "discard your changes?" is open
   const [styles, setStyles] = useState<string[]>(["default"]);
   const { state, set, reset } = page;
 
@@ -84,6 +91,12 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
     setSelected(null);
   };
 
+  // Unsaved work: any edit on the board (history is cleared on load) or the built-in switch.
+  const dirty = page.canUndo || showBuiltin !== builtinShown(hud);
+  const requestClose = () => (dirty ? setConfirming(true) : onClose());
+  const thumb = metadata.thumbnail_path && /^([a-zA-Z]:[\/]|\/)/.test(metadata.thumbnail_path) ? convertFileSrc(metadata.thumbnail_path) : null;
+  const ghosts = tab === "leg" && hud && showBuiltin && sectionsHere.length === 0 ? ghostCardsFromHud(hud) : []; // with sections the leg video carries no cards
+
   const compassChanged = JSON.stringify(state.compass) !== JSON.stringify(hud ? compassFromHud(hud) : null);
   const save = async () => {
     try {
@@ -95,11 +108,11 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
   };
 
   // One listener for the editor's life, reading the latest state through a ref (several window handlers share Escape).
-  const keys = useRef({ remove, undo: page.undo, redo: page.redo, onClose, editing });
-  keys.current = { remove, undo: page.undo, redo: page.redo, onClose, editing };
+  const keys = useRef({ remove, undo: page.undo, redo: page.redo, onClose: requestClose, editing, confirming });
+  keys.current = { remove, undo: page.undo, redo: page.redo, onClose: requestClose, editing, confirming };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (keys.current.editing) return; // the items dialog has the keys
+      if (keys.current.editing || keys.current.confirming) return; // a dialog has the keys
       if (e.key === "Escape") keys.current.onClose();
       else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); (e.shiftKey ? keys.current.redo : keys.current.undo)(); }
       else if (e.key === "Delete" && !(e.target instanceof HTMLInputElement)) keys.current.remove();
@@ -131,6 +144,13 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
     <div className="fixed inset-x-0 top-10 bottom-7 z-99999 flex bg-white dark:bg-zinc-900 animate-in fade-in duration-150">
       <div className="flex-1 flex items-center justify-center bg-zinc-100 dark:bg-zinc-950/60" onMouseDown={(e) => e.target === e.currentTarget && setSelected(null)}>
         <div className="relative bg-white dark:bg-zinc-800 shadow-lg overflow-hidden" style={{ width: W, height: H }} data-testid="page-frame">
+          {thumb && <img src={thumb} alt="" draggable={false} className="absolute inset-0 size-full object-cover opacity-40 pointer-events-none" onError={(e) => { e.currentTarget.style.display = "none"; }} />}
+          <span className="absolute left-3 bottom-2 px-1.5 py-0.5 rounded bg-white/80 dark:bg-zinc-900/70 text-[11px] text-zinc-500 pointer-events-none select-none"><Trans>The video area. Boxes show where things go.</Trans></span>
+          {ghosts.map((g) => (
+            <div key={g.id} className="absolute rounded-md border border-dashed border-zinc-400/70 bg-white/40 dark:bg-white/5 flex items-center justify-center text-[11px] text-zinc-500 pointer-events-none select-none" style={{ left: g.x * W, top: g.y * H, width: g.w * W, height: g.h * H }}>
+              {g.id === "next" ? t`Next stop` : g.id === "remaining" ? t`Distance left` : t`This leg`}
+            </div>
+          ))}
           {sectionsHere.map((s) => box(s, s.kind === "pic" ? "border-sky-400 bg-sky-400/15 text-sky-700 dark:text-sky-300" : "border-emerald-400 bg-emerald-400/15 text-emerald-700 dark:text-emerald-300", kindName(s.kind), s.z))}
           {tab === "leg" && state.compass && box({ ...state.compass, id: "compass" }, "border-amber-400 bg-amber-400/15 text-amber-700 dark:text-amber-300", t`Compass`, 1000, undefined, true)}
           {bannersHere.map((b) => box(b, "border-navi bg-navi/20 text-navi", `${t`Banner`}${b.items.length ? ` (${b.items.length})` : ""}`, 1000, () => setEditing(b.id)))}
@@ -141,11 +161,11 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
         <Segmented<PageId> compact value={tab} onChange={(next) => { setTab(next); setSelected(null); }} options={PAGES.map((p) => ({ id: p, label: pageName(p) }))} />
         <div>
           <p className="text-[11px] text-zinc-500 mb-1"><Trans>Add</Trans></p>
-          <button type="button" className={addButton} disabled={!canSection || sectionsHere.length > 0} onClick={() => { set((p) => setHere(p, SIDE_BY_SIDE)); setSelected(null); }}><Plus className="size-4" /><Trans>Pictures beside leg video</Trans></button>
-          <button type="button" className={addButton} disabled={!canSection} onClick={() => addSection("pic")}><Plus className="size-4" /><Trans>Pictures section</Trans></button>
-          <button type="button" className={addButton} disabled={!canSection} onClick={() => addSection("leg_video")}><Plus className="size-4" /><Trans>Leg video section</Trans></button>
-          <button type="button" className={addButton} disabled={!hud} title={hud ? undefined : t`This project uses the classic look, so it has no banners.`} onClick={addBanner}><Plus className="size-4" /><Trans>Banner</Trans></button>
-          <button type="button" className={addButton} disabled={!hud || tab !== "leg" || !!state.compass} onClick={() => { set((p) => ({ ...p, compass: compassFromHud(null) })); setSelected("compass"); }}><Plus className="size-4" /><Trans>Compass</Trans></button>
+          <AddRow why={!canSection ? t`The overview and ending take banners only.` : sectionsHere.length > 0 ? t`This page already has sections. Delete them to start from this layout.` : null} onClick={() => { set((p) => setHere(p, SIDE_BY_SIDE)); setSelected(null); }}><Plus className="size-4" /><Trans>Pictures beside leg video</Trans></AddRow>
+          <AddRow why={canSection ? null : t`The overview and ending take banners only.`} onClick={() => addSection("pic")}><Plus className="size-4" /><Trans>Pictures section</Trans></AddRow>
+          <AddRow why={canSection ? null : t`The overview and ending take banners only.`} onClick={() => addSection("leg_video")}><Plus className="size-4" /><Trans>Leg video section</Trans></AddRow>
+          <AddRow why={hud ? null : t`This project uses the classic look, so it has no banners.`} onClick={addBanner}><Plus className="size-4" /><Trans>Banner</Trans></AddRow>
+          <AddRow why={!hud ? t`This project uses the classic look, so it has no compass card.` : tab !== "leg" ? t`The compass belongs to the leg page.` : state.compass ? t`The compass is already on this page.` : null} onClick={() => { set((p) => ({ ...p, compass: compassFromHud(null) })); setSelected("compass"); }}><Plus className="size-4" /><Trans>Compass</Trans></AddRow>
         </div>
         {tab === "leg" && hud && sectionsHere.length === 0 && ( // with sections the leg video carries no cards at all
           <div className="flex items-start justify-between gap-2">
@@ -186,11 +206,22 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
             <button type="button" className={iconButton} title={t`Undo`} aria-label={t`Undo`} disabled={!page.canUndo} onClick={page.undo}><Undo2 className="size-4" /></button>
             <button type="button" className={iconButton} title={t`Redo`} aria-label={t`Redo`} disabled={!page.canRedo} onClick={page.redo}><Redo2 className="size-4" /></button>
             <span className="flex-1" />
-            <button type="button" className={dialogButton.secondary} onClick={onClose}><Trans>Cancel</Trans></button>
+            <button type="button" className={dialogButton.secondary} onClick={requestClose}><Trans>Cancel</Trans></button>
             <button type="button" className={dialogButton.primary} onClick={save}><Trans>Save</Trans></button>
           </div>
         </div>
       </div>
+      {confirming && (
+        <Dialog
+          title={t`Discard your changes?`}
+          subtitle={t`The page layout has edits that are not saved yet.`}
+          onClose={() => setConfirming(false)}
+          footer={<>
+            <button type="button" className={dialogButton.secondary} onClick={() => setConfirming(false)}><Trans>Keep editing</Trans></button>
+            <button type="button" className={dialogButton.danger} onClick={onClose}><Trans>Discard</Trans></button>
+          </>}
+        />
+      )}
       {editing && state.banners.find((b) => b.id === editing) && (
         <BannerItemsEditor
           banner={state.banners.find((b) => b.id === editing)!}
