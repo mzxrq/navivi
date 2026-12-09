@@ -117,7 +117,8 @@ def voice_preview(payload: Dict[str, Any]) -> Dict[str, Any]:
         if payload.get("quality"):
             tts["quality"] = payload["quality"]
     out_dir = voices.voices_dir() / ".preview"
-    client = make_tts_client({"tts": tts, "hardware_spec_override": payload.get("hardware")}, out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)  # a fresh install has no voices folder yet
+    client =make_tts_client({"tts": tts, "hardware_spec_override": payload.get("hardware")}, out_dir)
     client.bypass_cache = bool(payload.get("new_take"))
     config = client.config
     text = str(payload.get("text") or PREVIEW_TEXT).strip()
