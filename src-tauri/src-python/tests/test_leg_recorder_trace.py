@@ -45,13 +45,13 @@ class _ThemedHud:
         self.log.append(["places", [i[0] for i in items], dest, list(badges), sorted(passed)])
         return [SimpleNamespace(glyph=str(k)) for k in range(len(items))]
 
-    def prepare(self, output_size, places, passed, shares, headings, windows, compass):
+    def prepare(self, output_size, places, passed, shares, headings, windows, compass, heights=None):
         self.log.append(["prepare", list(output_size), passed, len(shares), len(headings), [list(w) for w in windows], compass])
 
     async def start(self, page):
         await page.evaluate("themed-start")
 
-    async def show(self, page, share, heading, window):
+    async def show(self, page, share, heading, window, seconds=1e9):
         await page.evaluate("themed-show", [share, heading, list(window)])
 
     def rail_top(self):
