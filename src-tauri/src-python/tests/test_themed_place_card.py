@@ -65,7 +65,7 @@ def _items(project, monkeypatch, drawn):
                         lambda *a: asked.append(a) or (drawn if drawn is None else dict(drawn)))
     builder = SimpleNamespace(project_dir=str(project), run_waypoints=WAYPOINTS, place_label_look=None,
                               photo_credit_look=None)
-    return _TrackBuilder._attraction_text_items(builder, str(clip), clip.name, 6.0, None), asked
+    return _TrackBuilder._attraction_text_items(builder, str(clip), 1, 6.0, None), asked  # 1: the waypoint of 04_attraction_01_
 
 
 def test_the_place_item_carries_the_card(tmp_path, monkeypatch):

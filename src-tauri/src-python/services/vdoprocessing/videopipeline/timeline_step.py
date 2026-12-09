@@ -3,7 +3,7 @@
 import json
 import re
 from pathlib import Path
-from typing import Optional
+from typing import NamedTuple, Optional
 
 from services.addon_sdk import Clip
 from services.vdoprocessing.cliptiming import read_audio_offset
@@ -173,10 +173,28 @@ def _attractions_by_waypoint(attraction_pairs: list, unvisited: set) -> dict:
     return attractions_by_idx
 
 
+class _Step(NamedTuple):
+    """One clip of the legs plan, in play order. `index` is the leg's number (route) or the attraction's 0-based waypoint
+    (attraction); -1 when the file name has none. `dissolves` is set for a leg whose end view hands over to the next leg
+    (see `_dissolves_into_next`)."""
+
+    kind: str
+    source: str
+    burned: str
+    index: int
+    dissolves: bool
+
+
+def _dissolves_into_next(source: str) -> bool:
+    """A leg with an `endview.json` beside it (and no `nofade`) dissolves into the next leg: they share their camera there."""
+    leg = _RESIDENTIAL_LEG_RE.search(Path(source).name)
+    return bool(leg) and (Path(source).parent / f"{leg.group(0)}endview.json").exists() and not (Path(source).parent / f"{leg.group(0)}nofade").exists()
+
+
 def _legs_sequence(leg_order: list, legs_by_number: dict, attractions_by_idx: dict, waypoint_ids) -> list:
     """The legs scene's clips in play order: per leg (in travel order) its pieces, each followed by the attraction clip
-    of the waypoint it walks toward."""
-    ordered: list[tuple[str, str, str]] = []
+    of the waypoint it walks toward. This is the one place the legs plan reads file names and sidecars."""
+    ordered: list[_Step] = []
     placed: set[int] = set()
     arrived: set[int] = set()
 
@@ -184,8 +202,8 @@ def _legs_sequence(leg_order: list, legs_by_number: dict, attractions_by_idx: di
         if wp_idx in placed:
             return
         placed.add(wp_idx)
-        for pair in attractions_by_idx.get(wp_idx, []):
-            ordered.append(("attraction", *pair))
+        for source, burned in attractions_by_idx.get(wp_idx, []):
+            ordered.append(_Step("attraction", source, burned, wp_idx, False))
 
     for leg_num in leg_order:
         start_pos = leg_num - 1
@@ -200,8 +218,8 @@ def _legs_sequence(leg_order: list, legs_by_number: dict, attractions_by_idx: di
             for skipped in range(start_pos + 1, targets[-1]):
                 if skipped not in targets:  # a piece's own target follows that piece
                     add_attraction(skipped)
-        for pair, target in zip(pieces, targets):
-            ordered.append(("route", *pair))
+        for (source, burned), target in zip(pieces, targets):
+            ordered.append(_Step("route", source, burned, leg_num, _dissolves_into_next(source)))
             if target is not None:
                 arrived.add(target)
                 add_attraction(target)
@@ -225,19 +243,18 @@ class _ClipAudio:
         self.leg_narration_splits = leg_narration_splits
         self.subtitles_dir = subtitles_dir
 
-    def for_leg(self, source_name: str) -> tuple[Optional[str], Optional[str]]:
-        leg_match = _RESIDENTIAL_LEG_RE.search(source_name)
-        if not leg_match:
+    def for_leg(self, leg: int, stem: str) -> tuple[Optional[str], Optional[str]]:
+        if leg < 0:  # a route file with no leg number
             return None, None
-        # 1-based in the filename; audio_paths/subtitle_paths are 0-based (00 = the separate start point's leg).
-        idx = int(leg_match.group(1)) - 1
+        # 1-based leg number; audio_paths/subtitle_paths are 0-based (00 = the separate start point's leg).
+        idx = leg - 1
         # A leg cut into multiple pieces (connectToRoute stop-by mid-leg
         # pause) has each piece's own TARGET waypoint's narration resolved
         # by leg_pieces.compute_leg_narration_splits, keyed by that piece's
         # own (possibly narration-padded) stem — source_name here already
         # reflects that padding, since pipeline.py replaces video_paths
         # with the padded result before this function ever sees it.
-        split = self.leg_narration_splits.get(Path(source_name).stem)
+        split = self.leg_narration_splits.get(stem)
         if split is not None:
             return split
         if not (0 <= idx < len(self.audio_paths)):
@@ -250,19 +267,16 @@ class _ClipAudio:
         )
         return audio_path, subtitle_path
 
-    def for_attraction(self, source_name: str) -> tuple[Optional[str], Optional[str]]:
+    def for_attraction(self, idx: int) -> tuple[Optional[str], Optional[str]]:
         # [NOTE] [Core] Attraction clips index audio/subtitles directly by
-        # the waypoint index parsed from the filename (not a running
-        # counter), since attraction videos aren't necessarily produced in
-        # waypoint order. Reads attraction_audio_paths/
+        # the waypoint index (not a running counter), since attraction videos
+        # aren't necessarily produced in waypoint order. Reads attraction_audio_paths/
         # attraction_subtitle_paths (the clip's OWN attractionNarration-
         # only audio — see audio_step.generate_attraction_audio_for_waypoint),
         # NOT the combined arrival+attraction audio_paths/subtitle_paths
         # above, which belong to the residential leg's own narration.
-        match = _ATTRACTION_RE.search(source_name)
-        if not match:
+        if idx < 0:  # an attraction file with no waypoint number
             return None, None
-        idx = int(match.group(1))
         if not (idx < len(self.attraction_audio_paths)) or not self.attraction_audio_paths[idx]:
             return None, None
         audio_path = self.attraction_audio_paths[idx]
@@ -347,18 +361,18 @@ class _TrackBuilder:
         srt = Path(self.subtitles_dir) / f"{voice.stem}.srt"
         return (str(voice) if voiced else None, str(srt) if voiced and srt.exists() else None)
 
-    def _audio_for(self, kind: str, source_name: str, source_or_name: str) -> tuple[Optional[str], Optional[str]]:
+    def _audio_for(self, kind: str, source_name: str, source_or_name: str, index: Optional[int]) -> tuple[Optional[str], Optional[str]]:
         if source_name == tuning.FINALE_OUTPUT_FILENAME:
             return self._finale_audio(source_or_name)
         if kind == "route":
-            return self.audio.for_leg(source_name)
+            return self.audio.for_leg(index, Path(source_or_name).stem) if index is not None else (None, None)
         if kind == "overview":
             # No per-clip index to look up (there's exactly one overview
             # clip) — its narration audio is already muxed directly into
             # the video by render_step.py, this is just recorded here for
             # the editor UI, same as every other track's audio_path.
             return self.overview_audio_path, self.overview_subtitle_path
-        return self.audio.for_attraction(source_name)
+        return self.audio.for_attraction(index) if index is not None else (None, None)
 
     @staticmethod
     def _footage_sound(kind: str, source_or_name: str) -> Optional[str]:
@@ -383,19 +397,17 @@ class _TrackBuilder:
             shown["wipe_out"] = min(tuning.OUTRO_TITLE_WIPE_SECONDS, end / 2)
         return {"start": 0.0, "end": round(end, 3), **shown}
 
-    def _attraction_text_items(self, source_or_name: str, source_name: str, length: float, audio_path: Optional[str]) -> list:
+    def _attraction_text_items(self, source_or_name: str, index: int, length: float, audio_path: Optional[str]) -> list:
         """An attraction's place name (when its clip was finalized without it) and its photo credits. A themed
         project's name item carries its card's picture (hudtheme/clip_card.py)."""
         from services.vdoprocessing.place_label import place_text_item, unburned_place_label
 
         items = []
-        match = _ATTRACTION_RE.search(source_name)
         place = unburned_place_label(source_or_name)
         if place:
             from services.hudtheme import clip_card
             from services.vdoprocessing.vdoexporter import VideoExporter
 
-            index = int(match.group(1)) if match else -1
             card = clip_card.place_picture(
                 self.project_dir, place, clip_card.stop_glyph(self.run_waypoints, index),
                 VideoExporter._video_size(Path(source_or_name)) or (1920, 1080))
@@ -404,16 +416,16 @@ class _TrackBuilder:
                               **({"picture": card} if card else {})})
         from services.vdoprocessing.photo_credit import credit_items
 
-        if match and int(match.group(1)) < len(self.run_waypoints):
+        if 0 <= index < len(self.run_waypoints):
             from .audio_step import read_photo_cuts
 
             cuts = read_photo_cuts(audio_path) if audio_path else None
-            items.extend(credit_items(self.run_waypoints[int(match.group(1))], length, self.photo_credit_look, cuts))
+            items.extend(credit_items(self.run_waypoints[index], length, self.photo_credit_look, cuts))
         return items
 
     def _text_items(
         self, kind: str, source_or_name: str, source_name: str, length: float, audio_path: Optional[str],
-        is_intro: bool, has_previous: bool,
+        is_intro: bool, has_previous: bool, index: Optional[int],
     ) -> list:
         clip_texts = []
         # The intro's text items ride on the text track: over the whole intro unless an item has its own times.
@@ -423,14 +435,15 @@ class _TrackBuilder:
         if self.outro_text and source_name == tuning.OUTRO_OUTPUT_FILENAME:
             clip_texts.append(self._outro_title_item(length, has_previous))
         if kind == "attraction":
-            clip_texts.extend(self._attraction_text_items(source_or_name, source_name, length, audio_path))
+            clip_texts.extend(self._attraction_text_items(source_or_name, -1 if index is None else index, length, audio_path))
         return clip_texts
 
-    def clip(self, kind: str, source_or_name: str, burned: str, has_previous: bool) -> Clip:
-        """The clip with everything worked out from its file name and the files beside it (cues and texts relative to it)."""
+    def clip(self, kind: str, source_or_name: str, burned: str, has_previous: bool, index: Optional[int] = None) -> Clip:
+        """The clip with everything worked out from its file name and the files beside it (cues and texts relative to it).
+        `index`: a leg's number or an attraction's waypoint, from the legs plan (`_legs_sequence`); None for the other scenes."""
         source_name = Path(source_or_name).name
         is_intro = source_name == tuning.INTRO_OUTPUT_FILENAME
-        audio_path, subtitle_path = self._audio_for(kind, source_name, source_or_name)
+        audio_path, subtitle_path = self._audio_for(kind, source_name, source_or_name, index)
 
         # The user's own footage keeps its sound beside the clip when they asked for it.
         extra_audio, extra_volume = self._footage_sound(kind, source_or_name), 0.5
@@ -453,7 +466,7 @@ class _TrackBuilder:
         else:
             source_cues = _read_srt(subtitle_path)
         clip_cues = _cues_within_clip(source_cues, audio_offset, length)
-        clip_texts = self._text_items(kind, source_or_name, source_name, length, audio_path, is_intro, has_previous)
+        clip_texts = self._text_items(kind, source_or_name, source_name, length, audio_path, is_intro, has_previous, index)
 
         return Clip(
             path=burned, kind=kind, duration=length, audio_path=audio_path, audio_offset=audio_offset,
@@ -465,20 +478,13 @@ class _TrackBuilder:
         )
 
 
-def _leg_dissolves(clips: list, ordered: list, seconds: float) -> None:
-    """Sets the dissolve between two legs joined at a return stop."""
-    # Never between a leg and an attraction clip: the leg ends on the clip's own first frame (route2vdo.py).
+def _leg_dissolves(clips: list, steps: list, seconds: float) -> None:
+    """Sets the dissolve between two legs joined at a return stop. Never between a leg and an attraction clip: the leg
+    ends on the clip's own first frame (route2vdo.py). Two legs joined at a return stop share their camera there
+    (pedestrian.py `end_view_path`): the dissolve only swaps the route lines and cards over the same map."""
     if seconds > 0:
         for k in range(len(clips) - 1):
-            kind, source, _ = ordered[k]
-            # Two legs joined at a return stop share their camera there (pedestrian.py `end_view_path`):
-            # the dissolve only swaps the route lines and cards over the same map.
-            leg = _RESIDENTIAL_LEG_RE.search(Path(source).name)
-            if (
-                kind == "route" and ordered[k + 1][0] == "route" and leg
-                and (Path(source).parent / f"{leg.group(0)}endview.json").exists()
-                and not (Path(source).parent / f"{leg.group(0)}nofade").exists()
-            ):
+            if steps[k].kind == "route" and steps[k + 1].kind == "route" and steps[k].dissolves:
                 clips[k].fade_into_next_seconds = seconds
 
 
@@ -538,7 +544,7 @@ def legs_clips(project_dir: str, leg_paths: list, narration: dict) -> list:
     _, _, legs_by_number, leg_order = _group_route_clips([(p, p) for p in leg_paths])
     attractions = _attractions_by_waypoint([(p, p) for p in narration.get("attraction_videos") or []], _unvisited_stopbys(waypoints))
     ordered = _legs_sequence(leg_order, legs_by_number, attractions, _waypoint_ids(project_dir, waypoints))
-    clips = [builder.clip(kind, source, burned, bool(i)) for i, (kind, source, burned) in enumerate(ordered)]
+    clips = [builder.clip(step.kind, step.source, step.burned, bool(i), step.index) for i, step in enumerate(ordered)]
     _leg_dissolves(clips, ordered, float(narration.get("dissolve_seconds") or 0.0))
     for clip in clips:
         clip.scene = scene_list.LEGS
