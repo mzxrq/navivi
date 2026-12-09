@@ -196,3 +196,23 @@ export function hudWithBanners(hud: Record<string, unknown>, banners: Banner[]):
   }
   return { ...hud, layout };
 }
+
+// --- layout template files (.navilayout.json): the sections and banners of one project, to import into another ----------
+export const TEMPLATE_FORMAT = "navivi-page-layout";
+export const TEMPLATE_EXT = "navilayout.json";
+
+/** The page as a template file's text. It carries layout only: not the project's theme, colors or text. */
+export function templateText(page: Page): string {
+  const hud = hudWithBanners(page.compass ? hudWithCompass({}, page.compass) : {}, page.banners);
+  return JSON.stringify({ format: TEMPLATE_FORMAT, version: 1, layout: layoutFromPages(page.sections) ?? {}, hud: { layout: hud.layout } }, null, 2);
+}
+
+/** A template file's text as a page, or the reason it is not one. */
+export function pageFromTemplate(text: string): Page | string {
+  let data: { format?: string; version?: number; layout?: Parameters<typeof pageSections>[0]; hud?: { layout?: unknown } };
+  try { data = JSON.parse(text); } catch { return "This file is not a page layout."; }
+  if (!data || data.format !== TEMPLATE_FORMAT) return "This file is not a page layout.";
+  if (typeof data.version !== "number" || data.version > 1) return "This page layout is from a newer version of Navivi.";
+  const hud = { layout: data.hud?.layout && typeof data.hud.layout === "object" ? data.hud.layout : {} };
+  return { sections: pageSections(data.layout), banners: bannersFromHud(hud), compass: compassFromHud(hud) };
+}

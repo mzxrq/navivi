@@ -8,11 +8,13 @@ import { dialogButton } from "../../components/ui/Dialog";
 import { Segmented } from "../../components/ui/Segmented";
 import { Select } from "../../components/ui/Select";
 import { Switch } from "../../components/ui/Switch";
+import { open, save as saveDialog } from "@tauri-apps/plugin-dialog";
+import { readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import { callSidecar } from "../../services/sidecar";
 import { useHistory } from "../../hooks/useHistory";
 import { useWorkspace } from "../../hooks/useWorkspace";
 import { BannerItemsEditor } from "./BannerItemsEditor";
-import { kindChoice, kindOptions, kindsOf, StopKind, Banner, BannerAnim, BannerOn, Box, Fit, builtinShown, compassFromHud, hudWithBuiltin, hudWithCompass, ON_OF_PAGE, PAGES, Page, PageId, Section, SectionKind, SectionPage, SIDE_BY_SIDE, bannersFromHud, clampBox, hudWithBanners, isShared, layoutFromPages, newId, onPage, pageSections, snapBox } from "./pageModel";
+import { TEMPLATE_EXT, pageFromTemplate, templateText, kindChoice, kindOptions, kindsOf, StopKind, Banner, BannerAnim, BannerOn, Box, Fit, builtinShown, compassFromHud, hudWithBuiltin, hudWithCompass, ON_OF_PAGE, PAGES, Page, PageId, Section, SectionKind, SectionPage, SIDE_BY_SIDE, bannersFromHud, clampBox, hudWithBanners, isShared, layoutFromPages, newId, onPage, pageSections, snapBox } from "./pageModel";
 
 const W = 760;
 const H = (W * 9) / 16;
@@ -84,6 +86,27 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
     setSelected(null);
   };
 
+  const importTemplate = async () => {
+    try {
+      const picked = await open({ filters: [{ name: t`Page layout`, extensions: ["json"] }] });
+      if (typeof picked !== "string") return;
+      const found = pageFromTemplate(await readTextFile(picked));
+      if (typeof found === "string") return setError(found);
+      set(() => (hud ? found : { ...found, banners: [], compass: null })); // a classic project has no banners
+      setSelected(null);
+      setError(null);
+    } catch (e) {
+      setError(String(e));
+    }
+  };
+  const exportTemplate = async () => {
+    try {
+      const dest = await saveDialog({ defaultPath: `layout.${TEMPLATE_EXT}`, filters: [{ name: t`Page layout`, extensions: ["json"] }] });
+      if (dest) await writeTextFile(dest, templateText(state));
+    } catch (e) {
+      setError(String(e));
+    }
+  };
   const compassChanged = JSON.stringify(state.compass) !== JSON.stringify(hud ? compassFromHud(hud) : null);
   const save = async () => {
     try {
@@ -145,6 +168,8 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
           <button type="button" className={addButton} disabled={!canSection} onClick={() => addSection("pic")}><Plus className="size-4" /><Trans>Pictures section</Trans></button>
           <button type="button" className={addButton} disabled={!canSection} onClick={() => addSection("leg_video")}><Plus className="size-4" /><Trans>Leg video section</Trans></button>
           <button type="button" className={addButton} disabled={!hud} title={hud ? undefined : t`This project uses the classic look, so it has no banners.`} onClick={addBanner}><Plus className="size-4" /><Trans>Banner</Trans></button>
+          <button type="button" className={addButton} onClick={importTemplate}><Trans>Import layout file…</Trans></button>
+          <button type="button" className={addButton} onClick={exportTemplate}><Trans>Export layout file…</Trans></button>
           <button type="button" className={addButton} disabled={!hud || tab !== "leg" || !!state.compass} onClick={() => { set((p) => ({ ...p, compass: compassFromHud(null) })); setSelected("compass"); }}><Plus className="size-4" /><Trans>Compass</Trans></button>
         </div>
         {tab === "leg" && hud && sectionsHere.length === 0 && ( // with sections the leg video carries no cards at all
