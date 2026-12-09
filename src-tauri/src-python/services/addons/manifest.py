@@ -11,8 +11,8 @@ from typing import Any
 
 from services.addon_sdk import API_VERSION
 
-KINDS = ("theme", "card-style", "storyboard", "scene", "voice", "clip-effect", "script-writer", "importer")
-DATA_KINDS = ("theme", "card-style", "storyboard")
+KINDS = ("theme", "card-style", "storyboard", "component", "scene", "voice", "clip-effect", "script-writer", "importer")
+DATA_KINDS = ("theme", "card-style", "storyboard", "component")
 # The `api` numbers this app accepts. Policy (docs/addons/README.md): a breaking change raises API_VERSION and the core keeps
 # the previous number for one release, i.e. this becomes `frozenset({API_VERSION, API_VERSION - 1})` for that release.
 SUPPORTED_API = frozenset({API_VERSION})

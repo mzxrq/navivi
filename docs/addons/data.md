@@ -1,4 +1,4 @@
-# Data add-ons: theme, card-style, storyboard
+# Data add-ons: theme, card-style, storyboard, component
 
 Data add-ons are files only: no `entry`, no code, no confirmation to install, work as soon as the folder is in place. Changing a file takes effect on the
 next render (the files are read fresh; a card add-on's `renderVersion` is part of the render fingerprint, so raise it when you change a design to remake finished clips).
@@ -60,3 +60,27 @@ replaces it. Only the keys are checked, not their types.
 
 Working example: `docs/addons/examples/quiet-course/`, a copy of `course.json` with `cards_stay` off, loaded by
 `tests/addons/test_storyboard_addons.py::test_the_documented_example_storyboard_works`.
+
+## component
+
+A component is one kind of item a user can put inside a HUD banner (Project settings > Page layout > a banner > Edit items). Data only, like the others.
+
+```
+gauge/
+  addon.json        {"id": "gauge", "name": "Gauge", "version": "1.0.0", "api": 1, "kind": "component",
+                     "settings": {"color": {"type": "text", "default": "#ffffff", "label": "Color"}}}
+  component.json    {"label": "Gauge", "width": 0.4, "height": 0.6}
+  component.html
+```
+
+- `component.json`: `label` (the button in the editor) and the item's default `width` / `height`, fractions (0.02 to 1) of the banner.
+- `settings` in `addon.json` are the item's own settings (same types and form as a voice add-on's). Each item keeps its own values in `hud.json`
+  (`layout.custom1.items[].settings`); a missing or bad value falls back to the default.
+- `component.html` is a Jinja2 snippet in the same sandbox as a card style (scripts off, network blocked), not a whole card: no `class="card"` needed.
+  It fills the item's box. Variables: `width` and `height` (the box, px on the leg artboard), `settings`, `theme` (the theme's colors),
+  `pin(glyph)` (a stop number's map pin color) and `values`: `values.glyph` (the destination's number) and the banner's figures by source
+  (`distance_left`, `distance_walked`, `time_left`, `stop_count`, `elevation`, as text; `elevation` only when the leg has heights).
+- The item type is `component:<id>`. An add-on that is gone, or a file that fails, leaves the item out with a warning in the render log;
+  the render goes on. Changing a file re-renders the legs (the folder is part of the HUD fingerprint).
+- With the page layout on, a banner is drawn once per leg, so `values` are the leg's starting figures (see the page layout plan).
+- Tests: `tests/addons/test_component_addons.py`.

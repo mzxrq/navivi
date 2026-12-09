@@ -14,6 +14,7 @@ Navivi finds it on start-up and offers it where the built-in ones are offered. T
 | `theme` | colors and artwork of the cards | no | [data.md](data.md#theme) | works end to end |
 | `card-style` | the HTML/SVG of a card | no | [data.md](data.md#card-style) | works end to end |
 | `storyboard` | the beats and flags of an overview style | no | [data.md](data.md#storyboard) | works end to end |
+| `component` | an item a user can put in a HUD banner | no | [data.md](data.md#component) | works end to end |
 | `script-writer` | writes the narration script | yes | - | **planned**: the kind is accepted in `addon.json`, nothing uses it |
 | `importer` | reads another track format | yes | - | **planned**: same |
 

@@ -933,11 +933,13 @@ class RouteAnimator:
             kwargs=leg_kwargs, num=leg_file_num, prefix=leg_glob_prefix,
             output_path=str(self.out_dir / f"{leg_glob_prefix}{safe_suffix}.mp4"),
             connected_ids=connected_landmark_ids, dest_id=res_data.get("end_waypoint_id"),
-            themed=self._themed_leg_hud(ctx, i, leg_mode, res_sequence, leg_kwargs.get("dest_popup_image")),
+            themed=self._themed_leg_hud(ctx, i, leg_mode, res_sequence, leg_kwargs.get("dest_popup_image"),
+                                        self.out_dir / f"{leg_glob_prefix}banners.json"),
         )
 
     def _themed_leg_hud(
         self, ctx: "_ResContext", i: int, leg_mode: str, res_sequence: List[Dict], photo: Optional[str] = None,
+        banners: Optional[Path] = None,
     ):
         """The leg's themed HUD for a project with a `hud` config, else None (the classic HUD)."""
         hud = self.config.get("hud")
@@ -955,6 +957,8 @@ class RouteAnimator:
             hud, theme_id, leg_mode, ctx.leg_totals[i],
             after=(sum(km for km, _ in later), sum(s for _, s in later)),
             stopby_glyphs=_stopby_pin_numbers(res_sequence[i]), photo=photo,
+            # With sections, user-made banners are laid over the composed frame instead (page_layout, timeline_step).
+            sidecar=banners if (self.config.get("layout") or {}).get("sections") else None,
         )
 
     def _write_piece_plan(self, plan: "_LegPlan", piece_paths) -> None:
@@ -1060,6 +1064,8 @@ class RouteAnimator:
             # Not in leg_kwargs: a token change must not re-render finished legs (see the fingerprint).
             mapbox_key=self._mapbox_token(), **leg_kwargs,
         )
+        if plan.themed is not None and plan.themed.sidecar:
+            plan.themed.write_trace()  # the walked share over time, for the banners' rolling figures (page_compose)
         if leg_paths:
             keep = {Path(p).resolve() for p in leg_paths}
             keep |= {Path(p).with_suffix(".timing.json").resolve() for p in leg_paths}

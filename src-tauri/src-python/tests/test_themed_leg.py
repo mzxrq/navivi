@@ -197,3 +197,104 @@ def test_a_themed_look_change_renders_the_route_again():
 
     assert "route.hud" in _route_changes(old, "k", "k2", {**old, "route.hud": "after"}, "missing.json")
     assert "route.hud" not in _route_changes(old, "k", "k2", dict(old), "missing.json")
+
+
+CUSTOM = {"custom1": {"anchor": "top-left", "w": 300, "h": 60, "anim": "slide", "items": [
+    {"type": "text", "text": "Kada", "x": 0, "y": 0, "w": 0.5, "h": 1},
+    {"type": "counter", "source": "distance_left", "x": 0.5, "y": 0, "w": 0.5, "h": 1}]}}
+
+
+def _custom_hud(layout=CUSTOM):
+    hud = _hud(layout)
+    hud.places, hud.labels = hud.places_of(BANNER, "加太港", ("S", "2"), set()), video_text.labels_for("en")
+    return hud
+
+
+def test_a_custom_banner_is_a_card_with_its_items():
+    hud = _custom_hud()
+
+    card = hud._card("custom1", 0.0, 0.0, (0, 1))
+
+    assert hud.names == CARDS + ("custom1",)
+    assert (card.width, card.height) == (300, 60) and "Kada" in card.html and 'class="u">km' in card.html
+
+
+def test_no_custom_banner_leaves_the_cards_as_they_were():
+    assert _hud().names == CARDS
+
+
+def test_a_banner_that_comes_in_is_see_through_then_whole():
+    hud = _custom_hud()
+    card = hud._card("custom1", 0.0, 0.0, (0, 1))
+    hud._pictures[card.html] = type("P", (), {"src": "x", "width": 300.0, "height": 60.0})()
+    hud._card = lambda name, *a: card if name == "custom1" else None  # only this card, no drawing needed
+    hud.frame = (1920, 1080)
+
+    start, end = hud.items(0, 0, (0, 1), 0.0)[0], hud.items(0, 0, (0, 1), 9.0)[0]
+
+    assert start[8] == 0.0 and end[8] == 1.0
+    assert start[3] < end[3]  # slides down from above the frame
+
+
+def test_counters_roll_with_the_share_walked():
+    hud = _custom_hud()
+    hud.vias = [(0.25, "+1"), (0.75, "+2")]
+    hud.heights = [10.0, 30.0]
+
+    start, half, end = hud._counters(0.0), hud._counters(0.5), hud._counters(1.0)
+
+    assert (start["distance_walked"], half["distance_walked"], end["distance_left"]) == ("0 m", "1.0 km", "0 m")
+    assert [c["stop_count"] for c in (start, half, end)] == ["0", "1", "2"]
+    assert (start["elevation"], half["elevation"], end["elevation"]) == ("10 m", "20 m", "30 m")
+    assert start["time_left"] != half["time_left"] != end["time_left"]
+
+
+def test_no_heights_no_elevation_and_a_moving_banner_draws_a_picture_per_step():
+    hud = _custom_hud()
+    assert "elevation" not in hud._counters(0.5)
+    a, b = (hud._card("custom1", share, 0.0, (0, 1)).html for share in (0.0, 0.5))
+    assert a != b and a == hud._card("custom1", 0.004, 0.0, (0, 1)).html  # coarse steps, as the figures left
+
+
+def test_with_a_sidecar_custom_banners_are_written_not_drawn(tmp_path):
+    from services.hudtheme import layout
+    import json
+
+    lay = {"custom1": {"anchor": "bottom-left", "x": 400, "w": 600, "h": 70, "anim": "fade",
+                       "items": [{"type": "text", "text": "Kada", "x": 0, "y": 0, "w": 1, "h": 1}]}}
+    hud = ThemedLegHud({"layout": lay, "fingerprint": "a"}, "sea", "walking", (2.0, 1800), (8.0, 7200),
+                       sidecar=tmp_path / "02_waypoint_03_banners.json")
+    places = hud.places_of(BANNER, "加太港", ("S", "2"), set())
+
+    hud.prepare((1920, 1080), places, [], [0.0, 1.0], [0.0], [(0, 1)], True)
+
+    found = json.loads((tmp_path / "02_waypoint_03_banners.json").read_text())["banners"]
+    assert hud.names == CARDS and "-page" in hud.fingerprint  # not drawn in the leg's picture
+    assert len(found) == 1 and found[0]["anim"] == "fade" and (tmp_path / found[0]["states"]["0"]).is_file()
+    assert found[0]["x"] > 400  # the artboard's 400 px, scaled to the 1080-high frame, minus the shadow margin only
+
+
+def test_no_sidecar_leaves_the_leg_as_it_was():
+    assert _custom_hud().sidecar is None and "-page" not in _custom_hud().fingerprint
+
+
+def test_the_walked_share_is_recorded_per_moment_and_written_beside_the_banners(tmp_path):
+    import asyncio
+    import json
+
+    lay = {"custom1": {"w": 300, "h": 60, "items": [{"type": "counter", "source": "distance_walked", "x": 0, "y": 0, "w": 1, "h": 1}]}}
+    side = tmp_path / "02_waypoint_01_banners.json"
+    hud = ThemedLegHud({"layout": lay, "fingerprint": "a"}, "sea", "walking", (2.0, 1800), (8.0, 7200), sidecar=side)
+    hud.prepare((1920, 1080), hud.places_of(BANNER, "加太港", ("S", "2"), set()), [], [i / 20 for i in range(21)], [0.0], [(0, 1)], True)
+
+    class Page:
+        async def evaluate(self, *a):
+            pass
+
+    for n, share in enumerate([0.0, 0.25, 0.5]):
+        asyncio.run(hud.show(Page(), share, 0.0, (0, 1), n / 10))
+    hud.write_trace()
+
+    data = json.loads(side.read_text())
+    assert data["trace"] == {"seconds": [0.0, 0.1, 0.2], "share": [0.0, 0.25, 0.5]}
+    assert len(data["banners"][0]["states"]) > 5 and set(data["banners"][0]["states"].values()) <= {p.name for p in tmp_path.glob("*.png")}

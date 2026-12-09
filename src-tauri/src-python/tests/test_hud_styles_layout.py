@@ -369,3 +369,49 @@ def test_a_themed_frame_draws_the_cards_and_the_progress():
     assert np.abs(late[inside].astype(int) - 128).mean() > 40
     left, top, right, bottom = (int(v) for v in panels.cards["strip"].box)
     assert not np.array_equal(early[top:bottom, left:right], late[top:bottom, left:right])
+
+
+def test_custom_banner_with_items_and_animation():
+    found = layout.merge({"custom1": {
+        "anchor": "bottom-left", "x": 30, "w": 300, "h": 60, "anim": "slide",
+        "items": [{"type": "counter", "source": "distance_left", "x": 0, "y": 0, "w": 1, "h": 1},
+                  {"type": "counter", "source": "nope", "x": 0, "y": 0, "w": 1, "h": 1},
+                  {"type": "text", "x": 0, "y": 0, "w": 0, "h": 1}]}})
+
+    banner = found["custom1"]
+    assert (banner.anchor, banner.x, banner.w, banner.h, banner.anim) == ("bottom-left", 30.0, 300.0, 60.0, "slide")
+    assert [i["source"] for i in banner.items] == ["distance_left"]  # the two bad items are dropped
+
+
+def test_new_fields_keep_old_layouts_the_same():
+    assert layout.merge({"title": {"x": 40}})["title"].anim == "none"
+    assert layout.merge({"title": {"anim": "spin", "w": -3, "items": "x"}})["title"] == layout.DEFAULTS["title"]
+    assert "ghost" not in layout.merge({"ghost": {"x": 1}})  # only custom* names are new banners
+
+
+def test_a_custom_banner_says_where_it_shows():
+    found = layout.merge({"custom1": {"on": "stops"}, "custom2": {"on": "both"}, "custom3": {}, "custom4": {"on": "moon"}})
+
+    assert layout.custom_for(found, "legs") == ("custom2", "custom3", "custom4")  # legs is the default, as before
+    assert layout.custom_for(found, "stops") == ("custom1", "custom2")
+
+
+def test_a_banner_can_show_on_the_overview_the_ending_or_everywhere():
+    found = layout.merge({"custom1": {"on": "overview"}, "custom2": {"on": "ending"}, "custom3": {"on": "all"},
+                          "custom4": {"on": "both"}})
+
+    assert layout.custom_for(found, "overview") == ("custom1", "custom3")
+    assert layout.custom_for(found, "ending") == ("custom2", "custom3")
+    assert layout.custom_for(found, "legs") == ("custom3", "custom4")
+
+
+@pytest.mark.parametrize("where, shown", [("overview", True), ("ending", False)])
+def test_the_overview_draws_the_banners_made_for_it(where, shown):
+    pytest.importorskip("playwright.sync_api")
+    hud = {"theme": "sea", "title": "t", "banners_on": "ending" if where == "ending" else None, "layout": {
+        "custom1": {"on": "overview", "w": 200, "h": 60, "anchor": "top-left",
+                    "items": [{"type": "counter", "source": "distance_left", "x": 0, "y": 0, "w": 1, "h": 1}]}}}
+    panels = _panels(hud)
+
+    assert ("custom1" in panels.cards) is (where == "overview")
+    assert shown == ("custom1" in panels.cards)

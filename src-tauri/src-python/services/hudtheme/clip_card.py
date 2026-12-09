@@ -75,3 +75,39 @@ def place_picture(project_dir, name: str, glyph: str, frame: Tuple[int, int]) ->
     except Exception as error:  # a themed look must never fail a render
         logger.warning("Place card for '%s' not drawn (%s); the name stays plain text.", name, error)
         return None
+
+
+def banner_pictures(project_dir, glyph: str, mode: str, photo: Optional[str], frame: Tuple[int, int]) -> List[Dict]:
+    """The user-made banners that show on attraction clips ("on": "stops" / "both"), each as the place card is:
+    {"name", "anim", "path", "x", "y", "width", "height"}. The stop's number, travel mode and photo fill the items that
+    ask for them; counters have nothing to count on a stop and are left out. [] for a classic project."""
+    project_dir = Path(project_dir)
+    hud = layout.read(project_dir)
+    if hud is None:
+        return []
+    found = []
+    try:
+        theme_id = model.resolve_theme(hud["theme"], [], 0.0)
+        theme = model.load_theme(theme_id, model.is_dark(_settings(project_dir)))
+        entries = layout.merge(theme["layout"], hud.get("layout"))
+        scene = model.photo_scene(photo) if photo and Path(photo).is_file() else None
+        unit = FRAME_HEIGHT / layout.LEG_HEIGHT
+        for name in layout.custom_for(entries, "stops"):
+            entry = entries[name]
+            if not entry.show:
+                continue
+            scale = unit * entry.scale
+            card = cards.custom_card(theme, entry, {"glyph": glyph, "mode": mode, "photo": scene}, style=entry.style)
+            key = hashlib.sha256(f"{layout.RENDER_VERSION}|{scale}|{card.html}".encode("utf-8")).hexdigest()[:16]
+            path = meta_dir(project_dir) / "hud" / f"banner_{key}.png"
+            if not path.is_file():
+                _draw(card, scale, path)
+            with Image.open(path) as picture:
+                width, height = picture.size
+            pad = render.PAD * scale
+            x, y = layout.place(entry, (width - 2 * pad, height - 2 * pad), (FRAME_HEIGHT * frame[0] / frame[1], FRAME_HEIGHT), unit)
+            found.append({"name": name, "anim": entry.anim, "path": path.relative_to(project_dir).as_posix(),
+                          "x": round(x - pad), "y": round(y - pad), "width": width, "height": height})
+    except Exception as error:  # a themed look must never fail a render
+        logger.warning("Banners for an attraction clip not drawn (%s).", error)
+    return found

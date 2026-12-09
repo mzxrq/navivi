@@ -1,6 +1,7 @@
 """Step 6: Assemble timeline.json — the final clip order (video + audio + subtitles)."""
 
 import json
+import os
 import re
 from pathlib import Path
 from typing import NamedTuple, Optional
@@ -418,6 +419,7 @@ class _TrackBuilder:
             if card != {}:  # {}: the project's layout hides it
                 items.append({"start": 0.0, "end": round(length, 3), **place_text_item(place, self.place_label_look),
                               **({"picture": card} if card else {})})
+        items.extend(_TrackBuilder._stop_banner_items(self, source_or_name, index, length))  # unbound: tests call this with a namespace
         from services.vdoprocessing.photo_credit import credit_items
 
         if 0 <= index < len(self.run_waypoints):
@@ -425,6 +427,26 @@ class _TrackBuilder:
 
             cuts = read_photo_cuts(audio_path) if audio_path else None
             items.extend(credit_items(self.run_waypoints[index], length, self.photo_credit_look, cuts))
+        return items
+
+    def _stop_banner_items(self, source_or_name: str, index: int, length: float) -> list:
+        """The user-made banners meant for attraction clips, as picture text items over the whole clip (the exporter lays
+        them over the frame, so they work with or without the page layout)."""
+        from services.hudtheme import clip_card
+        from services.vdoprocessing.vdoexporter import VideoExporter
+
+        wp = self.run_waypoints[index] if 0 <= index < len(self.run_waypoints) else {}
+        images = [p for p in (wp.get("images") or []) if isinstance(p, str) and p] if isinstance(wp.get("images"), list) else []
+        photo = next((str(Path(self.project_dir) / p) for p in images[:1]), None)
+        items = []
+        for b in clip_card.banner_pictures(
+                self.project_dir, clip_card.stop_glyph(self.run_waypoints, index), str(wp.get("routeMode") or "walking"), photo,
+                VideoExporter._video_size(Path(source_or_name)) or (1920, 1080)):
+            text = f"banner:{b['name']}"  # the picture stands for these words (exporter.split_card_texts)
+            items.append({"start": 0.0, "end": round(length, 3), "kind": "banner", "title": {"text": text},
+                          "subtitle": {"text": ""},
+                          "picture": {"path": b["path"], "x": b["x"], "y": b["y"], "width": b["width"], "height": b["height"],
+                                      "text": text, **({"anim": b["anim"]} if b["anim"] != "none" else {})}})
         return items
 
     def _text_items(

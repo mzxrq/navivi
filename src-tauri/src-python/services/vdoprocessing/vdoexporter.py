@@ -324,16 +324,32 @@ def split_card_texts(texts: list) -> Tuple[list, list]:
     return cards, rest
 
 
+def banner_anim(anim: Optional[str], start: float, x: int, y: int, width: int, height: int, frame_h: int) -> Tuple[str, str]:
+    """(fade filter or "", overlay position) of a user-made banner coming in at `start` seconds (hud.json "anim":
+    "fade", "slide"): over tuning.CARD_ANIM_SECONDS; a slide also moves in from beyond the top or bottom edge,
+    whichever it sits nearer. Sizes and places in the px of a frame `frame_h` high."""
+    came = float(tuning.CARD_ANIM_SECONDS)
+    if anim not in ("fade", "slide"):
+        return "", f"{x}:{y}"
+    fade = f"fade=t=in:st={start:.3f}:d={came:g}:alpha=1"
+    if anim == "fade":
+        return fade, f"{x}:{y}"
+    beyond = -height if y + height / 2 < frame_h / 2 else frame_h
+    return fade, f"{x}:'{y}+({beyond}-{y})*max(0,1-(t-{start:.3f})/{came:g})'"
+
+
 def _overlay_graph(pictures: list, factor: float, subtitle_filter: str) -> str:
     """The filter graph that lays each item's picture (inputs 1…) over input 0 for its time, then the captions.
     Their places and sizes are in 1080-high px; `factor` is the video's height over that."""
     chains, last = [], "0:v"
     for i, item in enumerate(pictures, start=1):
-        picture = item["picture"]
-        chains.append(f"[{i}:v]scale={max(1, round(picture['width'] * factor))}:"
-                      f"{max(1, round(picture['height'] * factor))}[c{i}]")
-        chains.append(f"[{last}][c{i}]overlay={round(picture['x'] * factor)}:{round(picture['y'] * factor)}:"
-                      f"enable='gte(t,{float(item['start']):.3f})*lt(t,{float(item['end']):.3f})'[v{i}]")
+        picture, start = item["picture"], float(item["start"])
+        width, height = max(1, round(picture["width"] * factor)), max(1, round(picture["height"] * factor))
+        fade, place = banner_anim(picture.get("anim"), start, round(picture["x"] * factor), round(picture["y"] * factor),
+                                  width, height, round(1080 * factor))
+        chains.append(f"[{i}:v]{'format=rgba,loop=loop=-1:size=1,' + fade + ',' if fade else ''}scale={width}:{height}[c{i}]")
+        chains.append(f"[{last}][c{i}]overlay={place}:"
+                      f"enable='gte(t,{start:.3f})*lt(t,{float(item['end']):.3f})'[v{i}]")
         last = f"v{i}"
     chains.append(f"[{last}]{subtitle_filter}[v]")
     return ";".join(chains)
