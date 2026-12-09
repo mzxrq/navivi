@@ -1,4 +1,4 @@
-"""What each themed card shows, handed to its style file (styles.py; the built-in ones are in designs/).
+"""What each themed card shows, handed to its style file (styles.py; the built-in ones are in addons/builtin/default-cards/).
 
 Names are the user's own text: the templates escape them. Theme files are ours and go in as they are (Markup).
 """

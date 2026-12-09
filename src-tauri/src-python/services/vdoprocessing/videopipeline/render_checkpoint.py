@@ -149,7 +149,7 @@ def _checkpoint_parts(
 
     if sections_for(config_data, "leg"):
         parts["route.leg_page"] = _short_hash(repr(leg_frame(config_data)))
-    # An edited storyboard file (storyboards/*.json) changes the picture too.
+    # An edited storyboard file (storyboard.py) changes the picture too.
     parts["route.storyboard"] = _short_hash(repr(storyboard_of((config_data.get("settings") or {}).get("overview_style"))))
     legs = leg_board()
     if not (legs.include_previous_route and legs.include_previous_pin and legs.include_previous_name):

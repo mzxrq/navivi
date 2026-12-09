@@ -66,7 +66,7 @@ Put a file in `Documents\Navivi\Styles\<style folder>\<name>.html` (or `.svg`), 
 Names may use letters, digits, `-` and `_`. A file named `default.html` there replaces the built-in default.
 `NAVIVI_STYLES_DIR` points at another folder.
 
-Start by copying the built-in file from `services/hudtheme/designs/<style folder>/default.html`.
+Start by copying the built-in file from `services/addons/builtin/default-cards/<style folder>/default.html`.
 
 Files are [Jinja2](https://jinja.palletsprojects.com/) templates. Place names are escaped for you. Scripts do not
 run and nothing but the bundled fonts is loaded (no web or local pictures; draw with HTML, CSS or inline SVG, or

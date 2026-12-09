@@ -7,7 +7,7 @@ import pytest
 from services.vdoprocessing import storyboard
 from tests.addons.test_manifest import make
 
-BOARD = json.loads((storyboard._DIR / "course.json").read_text(encoding="utf-8"))
+BOARD = json.loads((storyboard._BUILTIN_STYLES / "course" / "storyboard.json").read_text(encoding="utf-8"))
 
 
 @pytest.fixture

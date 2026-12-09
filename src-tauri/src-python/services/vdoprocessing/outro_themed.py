@@ -162,7 +162,7 @@ def _photo_uri(path: Optional[str], width: float, scale: float) -> str:
 
 
 def page_html(screens: List[Screen], theme: Dict, heading: Dict, size: Tuple[int, int]) -> str:
-    """Every place stacked in its boxes on one page (designs/outro), with their paused roll animations."""
+    """Every place stacked in its boxes on one page (default-cards/outro), with their paused roll animations."""
     width, scale = size[0] * _HEIGHT / size[1], size[1] / _HEIGHT
     left = (width * 0.8 - 80) / 2  # each column's width: the route line between them is in the middle
     labels = video_text.current_labels()

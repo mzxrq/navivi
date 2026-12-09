@@ -57,7 +57,7 @@ The app's settings default is `scroll` (`src/config/constants.ts`). The renderer
 
 ## 7. Themed scroll (one place per screen)
 
-Code: `services/vdoprocessing/outro_themed.py`, look: `services/hudtheme/designs/outro/default.html`.
+Code: `services/vdoprocessing/outro_themed.py`, look: `services/addons/builtin/default-cards/outro/default.html`.
 
 | Rule | Value |
 |---|---|

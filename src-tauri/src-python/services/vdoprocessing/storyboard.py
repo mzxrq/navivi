@@ -1,4 +1,5 @@
-"""The storyboard of each overview style: one config file per style in storyboards/ (walk.json, map.json, course.json).
+"""The storyboard of each overview style: one built-in add-on per style (addons/builtin/{walk,map,course}/storyboard.json).
+storyboards/ keeps the other boards, which are not styles: finale.json, leg.json, outro.json.
 The renderers read these flags and beat timings instead of comparing the style name, so a style's storyboard is
 changed in its file. An unset or unknown style uses walk.
 
@@ -29,6 +30,7 @@ from services.logger.logger import setup_logger
 logger = setup_logger(__name__)
 
 _DIR = Path(__file__).parent / "storyboards"
+_BUILTIN_STYLES = Path(addons.__file__).parent / "builtin"
 STYLE_NAMES = ("walk", "map", "course")  # the built-in ones; a "storyboard" add-on adds or replaces by its id
 
 
@@ -65,7 +67,7 @@ def _read(path: Path) -> Storyboard:
 
 @lru_cache(maxsize=None)
 def _builtin(style: str) -> Storyboard:
-    return _read(_DIR / f"{style}.json")
+    return _read(_BUILTIN_STYLES / style / "storyboard.json")
 
 
 @lru_cache(maxsize=None)
@@ -82,7 +84,9 @@ def _from_addon(path: Path, mtime_ns: int, size: int) -> Optional[Storyboard]:
 
 def _addon_file(style: str) -> Optional[Path]:
     folder = addons.data_folders("storyboard").get(style)
-    path = folder / "storyboard.json" if folder else None
+    if folder is None or folder.parent == addons.BUILTIN_DIR:  # a built-in is read once (_builtin), not stat-ed per card
+        return None
+    path = folder / "storyboard.json"
     return path if path and path.is_file() else None
 
 

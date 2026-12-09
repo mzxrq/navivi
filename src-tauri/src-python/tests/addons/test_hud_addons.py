@@ -78,6 +78,16 @@ def test_a_card_style_addon_beats_styles_and_builtin(addons_dir, tmp_path):
     assert _title("ribbon") == '<div class="card a">友ヶ島</div>'
 
 
+def test_styles_beats_the_built_in_designs_and_an_addon_beats_styles(addons_dir, tmp_path):
+    (tmp_path / "Styles" / "title").mkdir(parents=True)
+    (tmp_path / "Styles" / "title" / "default.html").write_text('<div class="card s">{{ title }}</div>', encoding="utf-8")
+    assert _title() == '<div class="card s">友ヶ島</div>'
+
+    folder = _style_addon(addons_dir, "ribbons", "")
+    (folder / "title" / "default.html").write_text('<div class="card a">{{ title }}</div>', encoding="utf-8")
+    assert _title() == '<div class="card a">友ヶ島</div>'
+
+
 def test_a_card_style_addon_is_filled_in_the_sandbox(addons_dir):
     _style_addon(addons_dir, "evil", '<div class="card">{{ "".__class__.__mro__ }}</div>')
     html = _title("ribbon")
