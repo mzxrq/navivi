@@ -343,6 +343,10 @@ Follow the quiet desktop-tool style in `.agents/CLAUDE.md`.
 - [x] 6.3 Version policy: `api` stays for additive changes; a breaking change raises it and keeps the old one for one
       release.
 
+### Phase 7: move the built-ins into bundled add-ons (planned 2026-12-09)
+
+Task plan: `docs/superpowers/plans/2026-12-09-addon-phase7-builtins.md`. Order: data built-ins (themes, card styles, storyboards), clip effects, TTS engines, the `importer` and `script-writer` kinds, and stop there. Decided 2026-12-09: cleaner code, everything still ships (the optional-feature step is dropped).
+
 ## 7. Risks
 
 | Risk | Effect | Guard |
