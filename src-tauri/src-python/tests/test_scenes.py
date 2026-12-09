@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from services.addon_sdk import Scene, SceneContext
+from services.addon_sdk import SceneContext
 from services.vdoprocessing.videopipeline import scenes
 
 
