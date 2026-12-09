@@ -1,0 +1,190 @@
+{
+ "burn_subtitles": true,
+ "subtitles": [
+  {
+   "end": 5.5,
+   "start": 4.0,
+   "text": "これから出発します。"
+  },
+  {
+   "end": 13.0,
+   "start": 11.5,
+   "text": "地図をご覧ください。"
+  },
+  {
+   "end": 33.0,
+   "start": 31.5,
+   "text": "着きました。"
+  },
+  {
+   "end": 35.5,
+   "start": 34.0,
+   "text": "ここが終点。"
+  },
+  {
+   "end": 43.5,
+   "start": 42.0,
+   "text": "全体を見渡します。"
+  },
+  {
+   "end": 46.0,
+   "start": 44.5,
+   "text": "さようなら。"
+  }
+ ],
+ "texts": [
+  {
+   "end": 5.0,
+   "start": 0.0,
+   "subtitle": {
+    "text": "和歌山県"
+   },
+   "title": {
+    "text": "白浜さんぽ"
+   }
+  },
+  {
+   "box": {
+    "fade_in": 1.0,
+    "height": 190
+   },
+   "end": 61.0,
+   "start": 52.0,
+   "subtitle": {
+    "text": "また会いましょう"
+   },
+   "title": {
+    "text": "ご視聴ありがとう"
+   },
+   "wipe_out": 1.0
+  }
+ ],
+ "total_duration_seconds": 64.0,
+ "video_tracks": [
+  {
+   "audio_offset": 0.5,
+   "audio_path": "<project>/assets/audio/00_intro.wav",
+   "clip_name": "00_intro",
+   "duration": 11.0,
+   "extra_audio_path": null,
+   "extra_audio_volume": null,
+   "fade_into_next_seconds": 0.3,
+   "file_path": "<project>/assets/video/00_intro.mp4",
+   "order": 0,
+   "subtitle_path": "<project>/assets/subtitles/00_intro.srt",
+   "subtitles": [
+    {
+     "end": 5.5,
+     "start": 4.0,
+     "text": "これから出発します。"
+    }
+   ],
+   "texts": [
+    {
+     "end": 5.0,
+     "start": 0.0,
+     "subtitle": {
+      "text": "和歌山県"
+     },
+     "title": {
+      "text": "白浜さんぽ"
+     }
+    }
+   ]
+  },
+  {
+   "audio_offset": 0.5,
+   "audio_path": "<project>/assets/audio/00_overview_narration.wav",
+   "audio_start": 3.0,
+   "clip_name": "01_overview",
+   "duration": 20.0,
+   "extra_audio_path": null,
+   "extra_audio_volume": null,
+   "file_path": "<project>/assets/video/route/01_overview.mp4",
+   "order": 1,
+   "subtitle_path": "<project>/assets/subtitles/00_overview_narration.srt",
+   "subtitles": [
+    {
+     "end": 2.0,
+     "start": 0.5,
+     "text": "地図をご覧ください。"
+    }
+   ]
+  },
+  {
+   "audio_offset": 0.0,
+   "audio_path": "<project>/assets/audio/leg1.wav",
+   "clip_name": "02_waypoint_01_b",
+   "duration": 10.5,
+   "extra_audio_path": null,
+   "extra_audio_volume": null,
+   "file_path": "<project>/assets/video/route/02_waypoint_01_b.mp4",
+   "order": 2,
+   "subtitle_path": "<project>/assets/subtitles/leg1.srt",
+   "subtitles": [
+    {
+     "end": 2.0,
+     "start": 0.5,
+     "text": "着きました。"
+    },
+    {
+     "end": 4.5,
+     "start": 3.0,
+     "text": "ここが終点。"
+    }
+   ]
+  },
+  {
+   "audio_offset": 0.0,
+   "audio_path": "<project>/assets/audio/98_finale_narration.wav",
+   "clip_name": "98_finale",
+   "duration": 10.5,
+   "extra_audio_path": null,
+   "extra_audio_volume": null,
+   "file_path": "<project>/assets/video/98_finale.mp4",
+   "order": 3,
+   "subtitle_path": "<project>/assets/subtitles/98_finale_narration.srt",
+   "subtitles": [
+    {
+     "end": 2.0,
+     "start": 0.5,
+     "text": "全体を見渡します。"
+    },
+    {
+     "end": 4.5,
+     "start": 3.0,
+     "text": "さようなら。"
+    }
+   ]
+  },
+  {
+   "audio_offset": 0.0,
+   "audio_path": null,
+   "clip_name": "99_outro",
+   "duration": 12.0,
+   "extra_audio_path": null,
+   "extra_audio_volume": null,
+   "file_path": "<project>/assets/video/99_outro.mp4",
+   "order": 4,
+   "subtitle_path": null,
+   "subtitles": [],
+   "texts": [
+    {
+     "box": {
+      "fade_in": 1.0,
+      "height": 190
+     },
+     "end": 9.0,
+     "start": 0.0,
+     "subtitle": {
+      "text": "また会いましょう"
+     },
+     "title": {
+      "text": "ご視聴ありがとう"
+     },
+     "wipe_out": 1.0
+    }
+   ]
+  }
+ ]
+}

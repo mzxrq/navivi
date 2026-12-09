@@ -60,6 +60,10 @@ Slices 2 and 3 can each be done leg-by-leg with the old and new paths run side b
 
 ## Slice 0: the guard
 
+**Built 2026-12-09 (uncommitted):** `tests/test_timeline_fixtures.py` + `tests/golden/timeline_{plain,pieces,attractions,ending,reordered}.json`,
+stable over repeated and parallel runs. Each fixture was checked to hit what it names (narration offsets, padded piece, the leg-to-leg
+dissolve, the skipped stop-by, credits and place label, voice over the intro, finale narration, outro title, reordered scenes).
+
 The advisor asked for a timeline-level comparison before this starts. It is cheaper than the frame guard: the runner changes
 how `timeline.json` is built, not any pixels, so a JSON compare is exact. (The frame guard's gaps for finale, outro and
 attraction clips matter later, for the shared-render split, not here.)
