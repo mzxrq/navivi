@@ -1,6 +1,6 @@
 # Add-on Phase 7: move the built-ins into bundled add-ons
 
-Status: **7.0 done, 7.1 built (install-over-an-older-build check and cue-list wiring still open); 7.2 built (same install check open); 7.3a onwards not built.** Follows `docs/ADDON_PLAN.md` (phases 0 to 6 done). Facts below were read from the code on 2026-12-09. Revised the same day after an outside review; what the review said and what I checked is in "Review notes" at the end.
+Status: **7.0 done, 7.1 built (install-over-an-older-build check and cue-list wiring still open); 7.2 built (same install check open); 7.3a done for the CPU (GPU repeatability not measured); 7.3b onwards not built.** Follows `docs/ADDON_PLAN.md` (phases 0 to 6 done). Facts below were read from the code on 2026-12-09. Revised the same day after an outside review; what the review said and what I checked is in "Review notes" at the end.
 
 ## Goal (decided 2026-12-09)
 **Cleaner code, everything still ships.** Each feature lives behind an add-on interface, but the installer carries every built-in and a first run looks exactly as it does today. Nothing becomes an optional download, so "needs add-on" states and an installer split are out of scope.
@@ -85,6 +85,29 @@ Frontend cue lists (ADDON_PLAN 4.4) are wired **one category at a time as its ki
 ## 7.2 result (voice engine files, 2026-12-10)
 
 `irodori_setup.py`, `kokoro_setup.py`, `kokoro_server.py`, `qwen3_setup.py` and `qwen3_server.py` moved from `services/tts/` to their add-on folders (names kept: the server's process marker matches the file name). What the installers share (`find_uv`, `_run`, `pick_backend`, `TORCH_INDEX`) went to `services/engine_setup.py`, so the video AI installer and the Voice tab do not import from voice add-ons. The server script path is built from the app's own folder (`_VenvEngineClient.server_script`), never from a user add-on (tested). Sidecar action names unchanged, so no Rust change. Full pytest green, ruff clean, files present in installer staging, one live Kokoro line generated from the new location. Not done: install-over-older-build test; a live Qwen3 line; running any of the three installers for real.
+
+## 7.3a result (clip audit, 2026-12-10; GPU measurement not run)
+
+**CPU clip baseline.** `tests/framediff.py ... clips` is a new scenario, `clips_cpu`: still, two flat pans, two depth walks and the two `dolly` zooms through `clips.render`, with a made-up depth map and no LaMa model (no download). Two runs of `662fdd66` matched (168 frames). Local baseline: `.agents/scratch/framediff/clips-662fdd66-a.json`. Not covered: `jumpcut` (below), Wan, LTX, AI surroundings, `shots`.
+
+**The effects are already split** (Phase 2.3): `vdoprocessing/clips/{still,addon,parallax,jump_cut,ltx,shots,wan}.py`, tried in that order, each with `handles` / `render` / optional `key_bytes`. What 7.3b moves is those modules plus an alias table; `img2vdo.py` keeps the shared work (plan, keys, duration fit, join).
+
+| Module | Used by | So |
+|---|---|---|
+| `camera_pan` | `img2vdo`, `clips`, `parallax_generator`, `ltx_keyframed`, `shot_builder`, `slow_move`, `comfyui_i2v_client`, attraction step | core |
+| `parallax_generator` | `clips/parallax`, `ltx_keyframed`, `shot_builder`, `move_picker` | core |
+| `jump_cut` | `clips/jump_cut`, `ltx_keyframed` | core, or split `outpaint` from the effect first |
+| `local_pan_generator` | `jump_cut`, `ltx_keyframed` | core |
+| `comfyui_i2v_client` | `clips/{ltx,wan}`, setup, pipeline steps, others | core |
+| `ltx_keyframed` | `clips/ltx`, `img2vdo` | untangle from `img2vdo` before it can move |
+| `shot_builder` | `clips/shots`, `img2vdo` | same |
+| `slow_move`, `clip_worker` | `img2vdo` | core |
+
+**Paths that tests with a mocked `subprocess` would not catch** if a module moved: `python -m services.vdoprocessing.{parallax_generator,jump_cut,clip_worker}`.
+
+**GPU strategy (not measured: this PC has no CUDA and no ComfyUI).** Do not assume Wan, LTX or the SDXL surroundings repeat. 7.3c is gated on `golden/clip_keys.json` and `golden/clip_dispatch_*.json` (what is asked of which effect), plus, on a GPU PC, two renders of one project on the old commit with `--force` to see whether frames repeat: if they do, compare hashes with the new commit; if not, compare by eye and by similarity.
+
+**Found, not fixed: the `jumpcut` zoom style fails in ffmpeg** (`concat`: the wide and tight shots differ in sample aspect ratio) for every photo size tried at 1280x704 with the AI surroundings off. The default style is `ltxv`, so no render uses it. A `setsar=1` on both shots should fix it; do that, and add the case to `clips_cpu`, before 7.3c ports the effect.
 
 ## Review notes (2026-12-09)
 An outside review made 14 points. Taken: GPU output may not repeat across runs (the 7.0 stability check proved only CPU scenarios); packaging checks in every phase that moves files; alias table merged with the first ported preset; the saved-id contract (rule 8) and the negative `_clip_key` test; sibling modules in the audit; cue lists wired per kind; one up-front id audit; 7.4 split in three; override-trust and precedence tests; 7.5 and 7.6 numbering kept. Checked and changed: the review guessed jump cut might be pure CPU, but it is hybrid (CPU crop, GPU outpainting by default), so it goes with the GPU group. Checked and softened: packaging is a wholesale copy of `src-python`, so moved files should ship, but the staging filters and the update file list were not read, hence the Pre-7.1 checklist.

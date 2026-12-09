@@ -9,6 +9,8 @@
 `filter` is a substring of a scenario name. Each scenario runs in its own process, because some renderer caches are
 module-level and one render can leak into the next. Overviews are CPU only (plain background, no map key or GPU); the
 leg scenarios use the stand-in browser of tests/leg_trace.py, so a "frame" there is what the recorder handed the encoder.
+The clips_cpu scenario makes the CPU photo clips through services/vdoprocessing/clips, with a made-up depth map and no
+LaMa model, so it needs no download. The GPU effects (Wan, LTX, AI surroundings) are not covered.
 Run a tree twice and compare the two files before trusting a difference: that proves the hashes are stable.
 """
 
@@ -27,7 +29,13 @@ HERE = Path(__file__).resolve().parent
 OVERVIEWS = {"overview_walk": ("walk", None), "overview_map": ("map", None), "overview_course": ("course", None),
              "overview_course_themed": ("course", {"theme": "sea", "layout": {}})}
 LEGS = ("leg_plain", "leg_stopby_and_cues", "leg_short_and_slow_arrival")
-NAMES = [*OVERVIEWS, *LEGS]
+CLIPS = "clips_cpu"
+# preset -> zoom style. "none" is the still photo; panright and zoomin are flat parallax slides, walkin and walkback
+# warp by depth; "dolly" sends the zooms through the jump cut effect to the 3D move. The "jumpcut" style itself is not
+# here: its ffmpeg graph fails (the two shots differ in pixel aspect), so there is nothing to compare yet.
+CLIP_CASES = (("none", "ltxv"), ("panright", "ltxv"), ("zoomin", "ltxv"), ("walkin", "ltxv"), ("walkback", "ltxv"),
+              ("zoomin", "dolly"), ("zoomout", "dolly"))
+NAMES = [*OVERVIEWS, *LEGS, CLIPS]
 
 
 def _sha(data: bytes) -> str:
@@ -133,6 +141,72 @@ def _leg(name: str, work: Path) -> list:
     return [_sha(e.encode()) for e in trace.events]
 
 
+class _Encoder:
+    """Stands in for the ffmpeg process parallax_generator pipes its frames to: hashes each one."""
+
+    def __init__(self, hashes: list, out: str):
+        self.stdin, self._hashes, self._out = self, hashes, out
+
+    def write(self, frame: bytes) -> None:
+        self._hashes.append(_sha(frame))
+
+    def close(self) -> None:
+        Path(self._out).write_bytes(b"clip")
+
+    def wait(self) -> int:
+        return 0
+
+    def kill(self) -> None:
+        pass
+
+
+def _clips(work: Path) -> list:
+    import types
+
+    import cv2
+    import numpy as np
+
+    from services import tuning
+    from services.vdoprocessing import clips, parallax_generator
+
+    hashes: list = []
+
+    def depth(image):  # near at the bottom and in the middle, like a path into a scene
+        w, h = image.size
+        y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+        return {"depth": 255 * (0.7 * y / h + 0.3 * (1 - np.abs(x / w - 0.5) * 2))}
+
+    parallax_generator._depth_pipe, parallax_generator._lama = depth, False
+    parallax_generator.subprocess = types.SimpleNamespace(
+        PIPE=subprocess.PIPE, Popen=lambda cmd, **_: _Encoder(hashes, cmd[-1]))
+    tuning.ATTRACTION_AI_SURROUNDINGS = False  # never the GPU, even on a machine that has one
+
+    y, x = np.mgrid[0:720, 0:1280]
+    picture = np.dstack([x % 256, y % 256, (x + y) // 8 % 256]).astype(np.uint8)
+    for i in range(6):
+        cv2.circle(picture, (140 + i * 200, 360 + (i % 2) * 120), 60, (255 - i * 40, 90, i * 40), -1)
+    photo = work / "photo.jpg"
+    cv2.imwrite(str(photo), picture)
+
+    for preset, style in CLIP_CASES:
+        tuning.ATTRACTION_ZOOM_STYLE = style
+        tuning.ATTRACTION_JUMP_CUT_PRESETS = ("zoomin", "zoomout") if style == "dolly" else ()
+        out = work / f"{preset}-{style}.mp4"
+        piped = len(hashes)
+        made = clips.render(clips.Request(str(photo), str(out), 1.0, preset,
+                                          wants_cpu=lambda: style != "dolly"))
+        if made != str(out):
+            raise RuntimeError(f"no clip for {preset} ({style})")
+        if len(hashes) == piped:  # made by ffmpeg itself (the still photo): read the frames back
+            video = cv2.VideoCapture(str(out))
+            while (frame := video.read())[0]:
+                hashes.append(_sha(frame[1].tobytes()))
+            video.release()
+        if len(hashes) == piped:
+            raise RuntimeError(f"no frames for {preset} ({style})")
+    return hashes
+
+
 def run_one(src: Path, name: str, out_file: Path) -> None:
     sys.path.insert(0, str(src))
     os.chdir(src)
@@ -140,6 +214,8 @@ def run_one(src: Path, name: str, out_file: Path) -> None:
         work = Path(tmp)
         if name in OVERVIEWS:
             hashes = _overview(*OVERVIEWS[name], work)
+        elif name == CLIPS:
+            hashes = _clips(work)
         else:
             hashes = _leg(name, work)
     out_file.write_text(json.dumps({"hashes": hashes}), encoding="utf-8")
