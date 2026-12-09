@@ -13,7 +13,7 @@ import pytest
 from services import tuning
 from services.vdoprocessing import cliptiming
 from services.vdoprocessing.videopipeline import scene_list, timeline_step
-from services.vdoprocessing.videopipeline.timeline_step import build_timeline, legs_clips
+from services.vdoprocessing.videopipeline.timeline_step import build_timeline, legs_clips, scene_clips
 from tests.golden import check_text
 from tests.test_golden_planners import _dump, _portable
 
@@ -57,29 +57,48 @@ def project(tmp_path, monkeypatch):
             text = _dump(_portable(data, tmp_path.as_posix()))
             assert ":\\" not in text and "Temp" not in text
             check_text(f"timeline_{name}.json", text)
-            self.legs_scene_agrees(data, video_paths, attractions, kwargs)
+            self.scenes_agree(data, video_paths, attractions, extra_final, kwargs)
             return data
 
-        def legs_scene_agrees(self, data, video_paths, attractions, kwargs):
-            """The legs scene's own clips are the timeline's legs-scene tracks (clip runner, slice 2)."""
-            other = {tuning.INTRO_OUTPUT_FILENAME, timeline_step._OVERVIEW_FILENAME,
-                     tuning.FINALE_OUTPUT_FILENAME, tuning.OUTRO_OUTPUT_FILENAME}
+        def scenes_agree(self, data, video_paths, attractions, extra_final, kwargs):
+            """Each scene's own clips are the timeline's tracks of that scene (clip runner, slices 2 and 3)."""
+            by_name = {Path(t["file_path"]).name: t for t in data["video_tracks"]}
+            single = {tuning.INTRO_OUTPUT_FILENAME: scene_list.INTRO, timeline_step._OVERVIEW_FILENAME: scene_list.OVERVIEW,
+                      tuning.FINALE_OUTPUT_FILENAME: scene_list.FINALE, tuning.OUTRO_OUTPUT_FILENAME: scene_list.OUTRO}
             narration = {k: v for k, v in kwargs.items() if k in (
                 "audio_paths", "subtitle_paths", "attraction_audio_paths", "attraction_subtitle_paths",
-                "leg_narration_splits", "place_label_look", "photo_credit_look")}
+                "leg_narration_splits", "place_label_look", "photo_credit_look", "overview_audio_path",
+                "overview_subtitle_path", "overview_audio_offset", "overview_voice_start", "intro_audio_path",
+                "intro_subtitle_path", "intro_text", "outro_text")}
             narration.update(attraction_videos=list(attractions), dissolve_seconds=kwargs.get("attraction_fade_seconds", 0.0))
-            clips = legs_clips(str(tmp_path), [p for p in video_paths if Path(p).name not in other], narration)
-            made = [timeline_step._track(i, clip) for i, clip in enumerate(clips)]
-            expected = [t for t in data["video_tracks"] if Path(t["file_path"]).name not in other]
+            made = {}
+            for path in [*video_paths, *extra_final]:
+                if Path(path).name == tuning.INTRO_OUTPUT_FILENAME:
+                    narration["intro_path"] = path
+            for path in [*video_paths, *extra_final]:
+                if Path(path).name in single:
+                    [clip] = scene_clips(single[Path(path).name], str(tmp_path), path, narration)
+                    made[Path(path).name] = [timeline_step._track(0, clip)]
+                    assert clip.scene == single[Path(path).name]
+            legs = legs_clips(str(tmp_path), [p for p in video_paths if Path(p).name not in single], narration)
+            assert all(c.scene == scene_list.LEGS for c in legs)
+            made["legs"] = [timeline_step._track(0, c) for c in legs]
 
-            def plain(tracks):  # the order, the scene tag and what the last clip dissolves into are the runner's
-                out = [{k: v for k, v in t.items() if k not in ("order", "scene")} for t in tracks]
-                if out:
-                    out[-1].pop("fade_into_next_seconds", None)
+            first = data["video_tracks"][0]["clip_name"]
+
+            def plain(tracks):  # the order, the scene tag and every dissolve into the next scene are the runner's
+                out = [{k: v for k, v in t.items() if k not in ("order", "scene", "fade_into_next_seconds")} for t in tracks]
+                if first == "99_outro":  # an outro with nothing before it: the runner clears its box's fade_in (`scene_clips`)
+                    for t in out:
+                        for item in t.get("texts", []):
+                            if isinstance(item.get("box"), dict):
+                                item["box"] = {k: v for k, v in item["box"].items() if k != "fade_in"}
                 return out
 
-            assert made and plain(made) == plain(expected)
-            assert all(c.scene == scene_list.LEGS for c in clips)
+            expected_legs = [t for n, t in by_name.items() if n not in single]
+            expected = {n: [by_name[n]] for n in made if n != "legs"}
+            expected["legs"] = expected_legs
+            assert made["legs"] and {n: plain(t) for n, t in made.items()} == {n: plain(t) for n, t in expected.items()}
 
     return Project()
 
@@ -198,3 +217,18 @@ def test_a_project_scene_list_reorders_the_video(project):
         outro_text={"title": {"text": "おわり"}, "subtitle": {"text": ""}, "trim_end": 2.0})
     assert [t["scene"] for t in data["video_tracks"]] == [
         "navivi.intro", "navivi.overview", "navivi.legs", "navivi.legs", "navivi.outro", "navivi.finale"]
+
+
+def test_an_outro_listed_first_has_no_clip_to_fade_in_from(project):
+    project.config([{"id": "a"}, {"id": "b"}])
+    overview = project.file("video/route/01_overview.mp4")
+    leg = project.file("video/route/02_waypoint_01_b.mp4")
+    project.pieces(1, [("02_waypoint_01_b.mp4", "b")])
+    outro = project.file("video/" + tuning.OUTRO_OUTPUT_FILENAME)
+    data = project.build(
+        "outro_first", [overview, leg], [], [outro], attraction_fade_seconds=0.8,
+        scene_order=[scene_list.OUTRO, scene_list.OVERVIEW, scene_list.LEGS], scene_tag=True,
+        outro_text={"title": {"text": "はじめに"}, "subtitle": {"text": ""}, "box": {"height": 190}, "trim_end": 2.0})
+    assert data["video_tracks"][0]["clip_name"] == "99_outro"
+    assert "fade_in" not in data["video_tracks"][0]["texts"][0]["box"]
+

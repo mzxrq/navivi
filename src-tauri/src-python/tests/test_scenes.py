@@ -135,8 +135,17 @@ def test_the_legs_scene_hands_over_complete_clips_when_it_has_the_narration(tmp_
     bare = scenes.run(scenes.LegsScene(), ctx)
     assert [(c.audio_path, c.scene) for c in bare] == [(None, "navivi.legs")]
 
-    ctx.shared["legs"] = {"audio_paths": [str(voice)], "attraction_videos": [str(attraction)]}
+    ctx.shared["narration"] = {"audio_paths": [str(voice)], "attraction_videos": [str(attraction)]}
     done = scenes.run(scenes.LegsScene(), ctx)
     assert [Path(c.path).name for c in done] == ["02_waypoint_01_b.mp4", "04_attraction_01_x.mp4"]  # the attraction beside its leg
     assert done[0].audio_path == str(voice) and {c.scene for c in done} == {"navivi.legs"}
+
+
+def test_the_overview_says_its_voice_starts_in_the_intro_only_when_it_does(tmp_path):
+    ctx = _ctx(tmp_path)
+    assert scenes.OverviewScene().plan(ctx).narration_starts_in_previous is False
+    ctx.shared["narration"] = {"overview_voice_start": 3.0, "intro_path": "00_intro.mp4"}
+    assert scenes.OverviewScene().plan(ctx).narration_starts_in_previous is True
+    ctx.shared["narration"] = {"overview_voice_start": 3.0}  # no intro clip: the voice starts with the overview
+    assert scenes.OverviewScene().plan(ctx).narration_starts_in_previous is False
 

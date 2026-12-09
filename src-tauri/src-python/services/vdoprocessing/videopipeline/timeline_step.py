@@ -353,7 +353,7 @@ class _TrackBuilder:
     """Builds one timeline track (clip, its narration, captions and text items) from an ordered clip."""
 
     def __init__(
-        self, project_dir: str, subtitles_dir, audio: _ClipAudio, run_waypoints: list, intro_pair, overview_pair,
+        self, project_dir: str, subtitles_dir, audio: _ClipAudio, run_waypoints: list, intro_pair, has_overview: bool,
         overview_audio_path: Optional[str], overview_subtitle_path: Optional[str], intro_audio_path: Optional[str],
         intro_subtitle_path: Optional[str], overview_audio_offset: float, overview_voice_start: Optional[float],
         intro_text, outro_text, place_label_look, photo_credit_look,
@@ -376,7 +376,7 @@ class _TrackBuilder:
         # The overview voice starting on the intro (overview_voice_start seconds in): it is placed at that
         # timeline time, and its captions go on whichever of the two clips they fall in.
         self.voice_over_intro = bool(
-            overview_voice_start is not None and intro_pair and overview_pair and overview_audio_path
+            overview_voice_start is not None and intro_pair and has_overview and overview_audio_path
         )
         self.voice_cues = (
             _voice_over_intro_cues(overview_subtitle_path, overview_voice_start, intro_pair)
@@ -530,17 +530,8 @@ def _leg_dissolves(clips: list, ordered: list, seconds: float) -> None:
                 clips[k].fade_into_next_seconds = seconds
 
 
-def legs_clips(project_dir: str, leg_paths: list, narration: dict) -> list:
-    """The legs scene's finished `Clip`s: every leg piece with each attraction clip placed beside the leg that arrives at
-    it, their narration, captions and texts worked out, and the dissolves between legs. What the last clip dissolves
-    into (the outro) belongs to the next scene, so the runner sets it.
-
-    `narration` is what the earlier stages made: `attraction_videos`, `audio_paths`, `subtitle_paths`,
-    `attraction_audio_paths`, `attraction_subtitle_paths`, `leg_narration_splits`, `waypoints` (as the run started),
-    `dissolve_seconds`, `place_label_look`, `photo_credit_look`; all optional.
-    shortcut: the clips are still found by file name exactly as `build_timeline` does (`_group_route_clips`,
-    `_legs_sequence`); a leg that hands its own order and narration to the scene comes later
-    (docs/superpowers/plans/2026-12-09-clip-runner.md)."""
+def _scene_builder(project_dir: str, narration: dict) -> tuple:
+    """The track builder for one scene from what the earlier stages made (`legs_clips` lists the keys), and the waypoints."""
     subtitles_dir = project_subtitle_dir(project_dir)
     waypoints = narration.get("waypoints")
     waypoints = _read_waypoints(project_dir) if waypoints is None else waypoints
@@ -549,10 +540,49 @@ def legs_clips(project_dir: str, leg_paths: list, narration: dict) -> list:
         narration.get("attraction_audio_paths") or [], narration.get("attraction_subtitle_paths") or [],
         narration.get("leg_narration_splits") or {}, subtitles_dir,
     )
+    intro = narration.get("intro_path")
     builder = _TrackBuilder(
-        project_dir, subtitles_dir, audio, waypoints, None, None, None, None, None, None, 0.0, None, None, None,
+        project_dir, subtitles_dir, audio, waypoints, (intro, intro) if intro else None, True,
+        narration.get("overview_audio_path"), narration.get("overview_subtitle_path"),
+        narration.get("intro_audio_path"), narration.get("intro_subtitle_path"),
+        narration.get("overview_audio_offset") or 0.0, narration.get("overview_voice_start"),
+        narration.get("intro_text"), narration.get("outro_text"),
         narration.get("place_label_look"), narration.get("photo_credit_look"),
     )
+    return builder, waypoints
+
+
+def scene_clips(scene: str, project_dir: str, path: Optional[str], narration: dict) -> list:
+    """The finished `Clip` of the intro, overview, finale or outro scene (none when `path` is None): its narration,
+    captions and texts worked out. The overview voice that starts on the intro is shared by two scenes: both read the
+    same `overview_voice_start`, `overview_audio_path`, `overview_subtitle_path` and the intro's `intro_path` from
+    `narration`, so each takes the captions that fall in its own clip. What the clip dissolves into belongs to the
+    runner (the next scene). An outro that ends up first in the video has no clip before it to dissolve from: the
+    runner clears the `fade_in` of its title box then (`has_previous` is assumed here).
+    shortcut: the kind and the name-based sidecars are read as `build_timeline` does."""
+    if not path:
+        return []
+    builder, _ = _scene_builder(project_dir, narration)
+    kind = "overview" if scene == scene_list.OVERVIEW else "route"
+    clip = builder.clip(kind, path, path, scene != scene_list.INTRO)
+    clip.scene = scene
+    return [clip]
+
+
+def legs_clips(project_dir: str, leg_paths: list, narration: dict) -> list:
+    """The legs scene's finished `Clip`s: every leg piece with each attraction clip placed beside the leg that arrives at
+    it, their narration, captions and texts worked out, and the dissolves between legs. What the last clip dissolves
+    into (the outro) belongs to the next scene, so the runner sets it.
+
+    `narration` is what the earlier stages made: `attraction_videos`, `audio_paths`, `subtitle_paths`,
+    `attraction_audio_paths`, `attraction_subtitle_paths`, `leg_narration_splits`, `waypoints` (as the run started),
+    `dissolve_seconds`, `place_label_look`, `photo_credit_look`, and for `scene_clips` also `intro_path`, `intro_audio_path`,
+    `intro_subtitle_path`, `intro_text`, `outro_text`, `overview_audio_path`, `overview_subtitle_path`,
+    `overview_audio_offset`, `overview_voice_start`; all optional.
+    shortcut: the clips are still found by file name exactly as `build_timeline` does (`_group_route_clips`,
+    `_legs_sequence`); a leg that hands its own order and narration to the scene comes later
+    (docs/superpowers/plans/2026-12-09-clip-runner.md)."""
+    builder, waypoints = _scene_builder(project_dir, narration)
     _, _, legs_by_number, leg_order = _group_route_clips([(p, p) for p in leg_paths])
     attractions = _attractions_by_waypoint([(p, p) for p in narration.get("attraction_videos") or []], _unvisited_stopbys(waypoints))
     ordered = _legs_sequence(leg_order, legs_by_number, attractions, _waypoint_ids(project_dir, waypoints))
@@ -718,7 +748,7 @@ def build_timeline(
     ordered = _in_scene_order(ordered, scene_order)
 
     builder = _TrackBuilder(
-        project_dir, subtitles_dir, audio, run_waypoints, intro_pair, overview_pair, overview_audio_path,
+        project_dir, subtitles_dir, audio, run_waypoints, intro_pair, bool(overview_pair), overview_audio_path,
         overview_subtitle_path, intro_audio_path, intro_subtitle_path, overview_audio_offset,
         overview_voice_start, intro_text, outro_text, place_label_look, photo_credit_look,
     )

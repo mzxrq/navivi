@@ -107,3 +107,19 @@ only matter inside the Legs scene, which orders its own legs and attractions in 
 tags its clips with its scene id** (`scenes._clips(..., scene)`; attraction clips carry the legs scene, as `timeline_step._scene_of`
 has them). Output is unchanged; a test pins the tag to what `_scene_of` reads from the file name, so the runner can switch from
 names to tags later without a surprise.
+
+## Slices 2 and 3, as built
+
+- `timeline_step.legs_clips` (slice 2) and `timeline_step.scene_clips` (slice 3) build the scenes' finished `Clip`s with the
+  same `_TrackBuilder` as `build_timeline`, from one `narration` dict on the note board (`ctx.shared["narration"]`; keys listed
+  in `legs_clips`). The scenes use them when the dict is there and return bare clips when it is not, so the pipeline is unchanged
+  until slice 4. Every fixture checks each scene's clips against the matching tracks of `build_timeline`'s `timeline.json`.
+- The overview voice that starts on the intro fit `ScenePlan.narration_starts_in_previous` (set by `OverviewScene.plan`): both
+  scenes read the same voice start, overview voice files and the intro's path and each takes the captions that fall in its clip.
+  No second mechanism was needed.
+- **For the runner (slice 4):** the dissolves into the next scene (intro to overview, anything to the outro unless the finale is
+  right before it) are the runner's. `scene_clips` assumes an outro has a clip before it; an outro listed first has no `fade_in` on its
+  title box in today's output (`timeline_outro_first.json`), so the runner must clear it there.
+- Known tiny difference: the leg-to-leg dissolve is decided inside the legs scene, so a last leg followed by another scene's clip
+  is never dissolved by it (the old loop could, if an `endview.json` sat beside the last leg, which the renderer does not write).
+

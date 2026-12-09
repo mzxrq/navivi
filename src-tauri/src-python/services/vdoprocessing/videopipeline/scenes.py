@@ -23,6 +23,17 @@ def _clips(path, kind: str, scene: str) -> list:
     return [Clip(path=p, kind=kind, duration=_duration(p), scene=scene) for p in paths if p]
 
 
+def _made(ctx: SceneContext, scene: str, path, kind: str = "route") -> list:
+    """The scene's clip: finished (narration, captions, texts) when the earlier stages left their result on the note board
+    as `ctx.shared["narration"]` (see `timeline_step.legs_clips`), else bare, as the pipeline still hands the timeline's
+    name-based adapter only paths (the runner, docs/superpowers/plans/2026-12-09-clip-runner.md)."""
+    if "narration" in ctx.shared:
+        from .timeline_step import scene_clips
+
+        return scene_clips(scene, str(ctx.project_dir), path, ctx.shared["narration"])
+    return _clips(path, kind, scene)
+
+
 def first_path(clips: list) -> Optional[str]:
     return clips[0].path if clips else None
 
@@ -36,10 +47,10 @@ class IntroScene:
     def render(self, ctx: SceneContext, plan: ScenePlan) -> list:
         from .intro_step import render_intro_clip
 
-        return _clips(render_intro_clip(
+        return _made(ctx, scene_list.INTRO, render_intro_clip(
             str(ctx.config_path), duration_sec=ctx.shared.get("seconds"),
             attraction_videos=ctx.shared.get("attraction_videos"), cue_times=ctx.shared.get("cue_times"),
-        ), "route", scene_list.INTRO)
+        ))
 
 
 class OutroScene:
@@ -49,7 +60,7 @@ class OutroScene:
     def render(self, ctx: SceneContext, plan: ScenePlan) -> list:
         from .outro_step import render_outro_clip
 
-        return _clips(render_outro_clip(str(ctx.config_path)), "route", scene_list.OUTRO)
+        return _made(ctx, scene_list.OUTRO, render_outro_clip(str(ctx.config_path)))
 
 
 class FinaleScene:
@@ -62,7 +73,7 @@ class FinaleScene:
     def render(self, ctx: SceneContext, plan: ScenePlan) -> list:
         from .finale_step import render_finale_clip
 
-        return _clips(render_finale_clip(str(ctx.config_path), force=ctx.force), "route", scene_list.FINALE)
+        return _made(ctx, scene_list.FINALE, render_finale_clip(str(ctx.config_path), force=ctx.force))
 
 
 def _route_paths(ctx: SceneContext) -> list:
@@ -80,18 +91,21 @@ class OverviewScene:
     """The overview clip. shortcut: its Clip lengths are as rendered; the legs' narration padding (leg_pieces) comes after."""
 
     def plan(self, ctx: SceneContext) -> ScenePlan:
-        return ScenePlan()
+        # The overview voice starts on the intro when the run gave it a start time and there is an intro clip.
+        narration = ctx.shared.get("narration") or {}
+        return ScenePlan(narration_starts_in_previous=narration.get("overview_voice_start") is not None and bool(narration.get("intro_path")))
 
     def render(self, ctx: SceneContext, plan: ScenePlan) -> list:
         from .timeline_step import _OVERVIEW_FILENAME
 
-        return _clips([p for p in _route_paths(ctx) if Path(p).name == _OVERVIEW_FILENAME], "overview", scene_list.OVERVIEW)
+        [path] = [p for p in _route_paths(ctx) if Path(p).name == _OVERVIEW_FILENAME] or [None]
+        return _made(ctx, scene_list.OVERVIEW, path, "overview")
 
 
 class LegsScene:
     """Every leg piece in travel order with the attraction clips beside the legs that arrive at them.
 
-    `ctx.shared["legs"]` (the narration the earlier stages made, see `timeline_step.legs_clips`) makes the clips complete:
+    `ctx.shared["narration"]` (what the earlier stages made, see `timeline_step.legs_clips`) makes the clips complete:
     their narration, captions, texts and the dissolves between legs. Without it they are bare, as the pipeline still
     hands the timeline's name-based adapter only paths (the runner, docs/superpowers/plans/2026-12-09-clip-runner.md)."""
 
@@ -102,8 +116,8 @@ class LegsScene:
         from .timeline_step import _OVERVIEW_FILENAME, legs_clips
 
         paths = [p for p in _route_paths(ctx) if Path(p).name != _OVERVIEW_FILENAME]
-        if "legs" in ctx.shared:
-            return legs_clips(str(ctx.project_dir), paths, ctx.shared["legs"])
+        if "narration" in ctx.shared:
+            return legs_clips(str(ctx.project_dir), paths, ctx.shared["narration"])
         return _clips(paths, "route", scene_list.LEGS)
 
 
