@@ -88,3 +88,31 @@ def test_the_sub_course_scene_leaves_its_timeline_on_the_note_board(tmp_path, mo
     ctx = _ctx(tmp_path, skip_rich_media=True)
     assert scenes.run(scenes.SubCourseScene(), ctx) == []
     assert ctx.shared["sub_timeline"] == "job_config.json|False|False|True"
+
+
+def test_every_scene_tags_its_clips_the_way_the_timeline_reads_them_from_the_file_name(tmp_path, monkeypatch):
+    """The runner will use `Clip.scene` instead of `timeline_step._scene_of(name)`: the two must agree until then."""
+    from services import tuning
+    from services.vdoprocessing.videopipeline import timeline_step
+
+    steps = "services.vdoprocessing.videopipeline."
+    made = {
+        scenes.IntroScene: (steps + "intro_step.render_intro_clip", tuning.INTRO_OUTPUT_FILENAME),
+        scenes.OutroScene: (steps + "outro_step.render_outro_clip", tuning.OUTRO_OUTPUT_FILENAME),
+        scenes.FinaleScene: (steps + "finale_step.render_finale_clip", tuning.FINALE_OUTPUT_FILENAME),
+        scenes.AttractionsScene: (steps + "attraction_step.render_attraction_videos", "04_attraction_01_x.mp4"),
+    }
+    monkeypatch.setattr(timeline_step, "_duration", lambda path: 1.0)
+    clips = []
+    for scene, (step, name) in made.items():
+        monkeypatch.setattr(step, lambda *a, _n=name, **k: [_n] if "attraction" in _n else _n)
+        clips += scenes.run(scene(), _ctx(tmp_path))
+    monkeypatch.setattr(steps + "render_step.render_route_video", lambda **kw: ["a/01_overview.mp4", "a/02_waypoint_01_X.mp4"])
+    ctx = _ctx(tmp_path)
+    ctx.shared["route"] = {}
+    clips += scenes.run(scenes.OverviewScene(), ctx) + scenes.run(scenes.LegsScene(), ctx)
+
+    assert len(clips) == 6
+    for clip in clips:
+        assert clip.scene == timeline_step._scene_of(clip.kind, clip.path), clip.path
+

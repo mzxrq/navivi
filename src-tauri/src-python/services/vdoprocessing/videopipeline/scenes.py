@@ -12,13 +12,15 @@ from typing import Optional
 from services import tuning
 from services.addon_sdk import Clip, SceneContext, ScenePlan
 
+from . import scene_list
 
-def _clips(path, kind: str) -> list:
-    """Clips for one path or a list of paths (none for None)."""
+
+def _clips(path, kind: str, scene: str) -> list:
+    """Clips for one path or a list of paths (none for None), tagged with the scene that made them."""
     from .timeline_step import _duration
 
     paths = [path] if isinstance(path, str) else list(path or [])
-    return [Clip(path=p, kind=kind, duration=_duration(p)) for p in paths if p]
+    return [Clip(path=p, kind=kind, duration=_duration(p), scene=scene) for p in paths if p]
 
 
 def first_path(clips: list) -> Optional[str]:
@@ -37,7 +39,7 @@ class IntroScene:
         return _clips(render_intro_clip(
             str(ctx.config_path), duration_sec=ctx.shared.get("seconds"),
             attraction_videos=ctx.shared.get("attraction_videos"), cue_times=ctx.shared.get("cue_times"),
-        ), "route")
+        ), "route", scene_list.INTRO)
 
 
 class OutroScene:
@@ -47,7 +49,7 @@ class OutroScene:
     def render(self, ctx: SceneContext, plan: ScenePlan) -> list:
         from .outro_step import render_outro_clip
 
-        return _clips(render_outro_clip(str(ctx.config_path)), "route")
+        return _clips(render_outro_clip(str(ctx.config_path)), "route", scene_list.OUTRO)
 
 
 class FinaleScene:
@@ -60,7 +62,7 @@ class FinaleScene:
     def render(self, ctx: SceneContext, plan: ScenePlan) -> list:
         from .finale_step import render_finale_clip
 
-        return _clips(render_finale_clip(str(ctx.config_path), force=ctx.force), "route")
+        return _clips(render_finale_clip(str(ctx.config_path), force=ctx.force), "route", scene_list.FINALE)
 
 
 def _route_paths(ctx: SceneContext) -> list:
@@ -83,7 +85,7 @@ class OverviewScene:
     def render(self, ctx: SceneContext, plan: ScenePlan) -> list:
         from .timeline_step import _OVERVIEW_FILENAME
 
-        return _clips([p for p in _route_paths(ctx) if Path(p).name == _OVERVIEW_FILENAME], "overview")
+        return _clips([p for p in _route_paths(ctx) if Path(p).name == _OVERVIEW_FILENAME], "overview", scene_list.OVERVIEW)
 
 
 class LegsScene:
@@ -95,7 +97,7 @@ class LegsScene:
     def render(self, ctx: SceneContext, plan: ScenePlan) -> list:
         from .timeline_step import _OVERVIEW_FILENAME
 
-        return _clips([p for p in _route_paths(ctx) if Path(p).name != _OVERVIEW_FILENAME], "route")
+        return _clips([p for p in _route_paths(ctx) if Path(p).name != _OVERVIEW_FILENAME], "route", scene_list.LEGS)
 
 
 class AttractionsScene:
@@ -111,7 +113,7 @@ class AttractionsScene:
     def render(self, ctx: SceneContext, plan: ScenePlan) -> list:
         from .attraction_step import render_attraction_videos
 
-        return _clips(render_attraction_videos(str(ctx.config_path), force=ctx.force, **ctx.shared.get("attractions", {})), "attraction")
+        return _clips(render_attraction_videos(str(ctx.config_path), force=ctx.force, **ctx.shared.get("attractions", {})), "attraction", scene_list.LEGS)  # the legs scene holds them
 
 
 class SubCourseScene:

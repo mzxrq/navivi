@@ -94,9 +94,16 @@ without asking.
 Splitting the shared overview/legs render, deriving phases from the scene list, a banner spec, templates, loading a scene from
 a user folder (the loader is single-file, and a scene's `use` id `navivi.legs` is not a valid add-on id `legs` yet).
 
-## Decisions I need
+## Decisions (answered 2026-12-09: "go with your recommendations")
 
-1. Keep `build_timeline` as a thin wrapper after slice 5, or remove it and rewrite the 9 tests to call the runner?
-   (I would remove it: two ways to build a timeline is how this got hard.)
-2. `timeline.json` stays byte-identical, key order included. (Recommended; the editor and exporter read it.)
-3. Map scene ids (`navivi.legs`) to add-on ids (`legs`) now, or when user-folder scenes load?
+1. Remove `build_timeline` after slice 5 and rewrite its tests to call the runner.
+2. `timeline.json` stays byte-identical, key order included.
+3. Map scene ids (`navivi.legs`) to add-on ids (`legs`) when user-folder scenes load, not before.
+
+## Slice 1, as built
+
+The fields planned for slice 1 turned out not to be needed: `Clip.scene` already exists, and the leg number and piece target
+only matter inside the Legs scene, which orders its own legs and attractions in slice 2. Slice 1 became: **every built-in scene
+tags its clips with its scene id** (`scenes._clips(..., scene)`; attraction clips carry the legs scene, as `timeline_step._scene_of`
+has them). Output is unchanged; a test pins the tag to what `_scene_of` reads from the file name, so the runner can switch from
+names to tags later without a surprise.
