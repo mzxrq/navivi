@@ -42,7 +42,11 @@ def in_order(clips_by_scene: dict[str, list[Clip]], scene_ids: tuple) -> list[Cl
 
 
 def build(clips_by_scene: dict[str, list[Clip]], scene_ids: tuple, project_dir: str, timeline_path: Optional[str] = None) -> str:
-    """Writes timeline.json for the scenes' clips: `in_order`, `assemble`, then `build_timeline_from_clips`."""
+    """Writes timeline.json for the scenes' clips: `in_order`, `assemble`, `page_compose.compose` (only when the project
+    has layout sections), then `build_timeline_from_clips`."""
     from .timeline_step import build_timeline_from_clips
 
-    return build_timeline_from_clips(assemble(in_order(clips_by_scene, scene_ids)), project_dir, timeline_path)
+    from .page_compose import compose
+
+    clips = assemble(in_order(clips_by_scene, scene_ids))
+    return build_timeline_from_clips(compose(clips, project_dir), project_dir, timeline_path)

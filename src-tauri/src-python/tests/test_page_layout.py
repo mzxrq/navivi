@@ -1,0 +1,47 @@
+import pytest
+
+from services.page_layout import default_layout, layout_from_config, side_by_side, validate_layout
+
+
+def test_default_has_no_sections_and_is_valid():
+    assert validate_layout(default_layout()) == {"sections": []}
+    assert layout_from_config({}) == default_layout() == layout_from_config(None)
+
+
+def test_side_by_side_is_valid_and_independent():
+    d = side_by_side()
+    assert validate_layout(d) is d
+    d["sections"].clear()
+    assert side_by_side()["sections"]
+
+
+@pytest.mark.parametrize("mutate,match", [
+    (lambda s: s[0].update(kind="map"), "kind"),
+    (lambda s: s[1].update(id="pic"), "duplicate"),
+    (lambda s: s[0].update(w=0.0), "at least"),
+    (lambda s: s[0].update(x=0.8), "inside the frame"),
+    (lambda s: s[0].update(x="0"), "number"),
+    (lambda s: s[0].update(fit="stretch"), "fit"),
+])
+def test_invalid(mutate, match):
+    d = side_by_side()
+    mutate(d["sections"])
+    with pytest.raises(ValueError, match=match):
+        validate_layout(d)
+
+
+def test_not_an_object():
+    with pytest.raises(ValueError):
+        validate_layout([])
+
+
+def test_card_styles_lists_the_custom_banner_styles(tmp_path, monkeypatch):
+    from services.cli.scene_commands import run_scene_action
+
+    monkeypatch.setenv("NAVIVI_STYLES_DIR", str(tmp_path))
+    (tmp_path / "custom").mkdir()
+    (tmp_path / "custom" / "mine.html").write_text('<div class="card"></div>', encoding="utf-8")
+
+    reply = run_scene_action("card_styles", {"card": "custom"})
+
+    assert reply["success"] and {"default", "mine"} <= set(reply["styles"])
