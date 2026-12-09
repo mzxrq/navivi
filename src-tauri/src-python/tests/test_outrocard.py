@@ -442,18 +442,22 @@ class TestUnpinnedOutro:
         out = tmp_path / f"o{burn}.mp4"
         assert outrocard._write_scroll_clip(page, out, 12, SIZE, None)
         cap = cv2.VideoCapture(str(out))
-        total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
-        cap.set(cv2.CAP_PROP_POS_FRAMES, int(total * 0.6))
-        ok, frame = cap.read()
+        frames = []
+        while True:
+            ok, frame = cap.read()
+            if not ok:
+                break
+            frames.append(frame)
         cap.release()
-        assert ok
         bg = np.array(outrocard.tuning.OUTRO_BG_COLOR[::-1])
         header = page.info["header_h"]  # the last rows of the pinned box, under the drawn title
-        return bool((np.abs(frame[header - 5: header].astype(int) - bg) < 12).all())
+        # Every frame, not one picked by position: on an unpinned page a card is under these rows in some frames and a gap
+        # between cards in the next, so a single frame (the one at 60%) flipped with the encoder's frame count.
+        return [bool((np.abs(f[header - 5: header].astype(int) - bg) < 12).all()) for f in frames]
 
     def test_a_pinned_page_keeps_its_top_clear_and_an_unpinned_one_scrolls_under_the_edge(self, tmp_path):
-        assert self._top_row_is_background_while_scrolling(tmp_path, True)
-        assert not self._top_row_is_background_while_scrolling(tmp_path, False)
+        assert all(self._top_row_is_background_while_scrolling(tmp_path, True))
+        assert not all(self._top_row_is_background_while_scrolling(tmp_path, False))
 
 
 def _scroll_frames(tmp_path, header_h):
