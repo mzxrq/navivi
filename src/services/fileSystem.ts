@@ -96,6 +96,7 @@ export const saveProjectData = async (
 
   let projId = metadata.project_id || "";
   let projectDir = "";
+  const isNewProject = !(projId && !asDuplicate && !safeFolderName && metadata.directory_path) && !asDuplicate;
 
   if (safeFolderName) {
     projId = safeFolderName;
@@ -131,6 +132,9 @@ export const saveProjectData = async (
   if (!(await exists(imageAssetsDir))) await mkdir(imageAssetsDir, { recursive: true });
   const userVideoDir = await join(assetsDir, "video", "user");
   if (!(await exists(userVideoDir))) await mkdir(userVideoDir, { recursive: true });
+  // A new project starts with the themed look (hud.json), so banners can be added; older projects stay as they were.
+  const hudPath = await join(projectDir, "hud.json");
+  if (isNewProject && !(await exists(hudPath))) await writeFileSafely(hudPath, JSON.stringify({ theme: "auto" }, null, 2));
 
   // The video colors the route by steepness from these <ele> values (Python reads them back from raw_track.gpx).
   // Without the switch, a token or a network they stay the old constant, which Python ignores as "no elevation".
