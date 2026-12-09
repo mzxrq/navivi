@@ -31,7 +31,7 @@ Status: **plan only; 7.0 done, nothing else built.** Follows `docs/ADDON_PLAN.md
 | # | Move | Effort | Risk to old projects | Exit gate |
 |---|---|---|---|---|
 | 7.0 | Frame baseline of the current build | S | none | **done** (below) |
-| Pre-7.1 | One written checklist: every built-in id (themes, card styles, storyboards, clip presets, TTS engines, overview styles) against the hosted templates, and the installer's staging filters and file list | S | none | the checklist exists |
+| Pre-7.1 | Written checklist of every built-in id and the installer's staging filters and file list (no hosted templates exist) | S | none | **done** (below) |
 | 7.1 | Themes, card styles, storyboards into built-in add-on folders (data, no code) | M | low | framediff matches the baseline; a test that `Addons/` > `Styles` > built-in; packaged-build check |
 | 7.2 | TTS: move each engine's `*_setup.py` and `*_server.py` into its voice add-on folder | M | low-medium | `tests/test_tts_engines.py` (order pinned, line 213), `tests/test_pipeline_stages.py`; a test that a user folder with a built-in's id (`kokoro`) cannot replace it with code; packaged-build check |
 | 7.3a | Audit `img2vdo.py` **and its sibling modules** (`parallax_generator`, `jump_cut`, `local_pan_generator`, `ltx_keyframed`, `comfyui_i2v_client`, `shot_builder`, `slow_move`...); add a CPU clip scenario to framediff and prove it stable with two runs; check whether GPU output is repeatable (two runs on the target GPU) | M | none | stable CPU clip baseline; a written GPU verification strategy |
@@ -52,8 +52,30 @@ Frontend cue lists (ADDON_PLAN 4.4) are wired **one category at a time as its ki
 - **Gap: framediff has no clip scenario** (overviews and legs only). Attraction clips are pinned by `tests/test_clip_characterization.py` (`golden/clip_keys.json`, `golden/clip_dispatch_*.json`). 7.3a adds the CPU clip scenario.
 - **Alias table: no code yet.** It lands in 7.3b with the first preset that moves, so it has a caller (rule 8).
 
+## Pre-7.1 checklist (done 2026-12-09, read from the code)
+
+**Hosted templates: there are none.** The "blank app that imports templates" idea is only a recommendation in ADDON_PLAN section 11 ("not yet accepted"); nothing in the repo or the app is hosted. So the audit has no templates to check. What exists instead is the ids already saved inside users' own projects, listed below; those are what Phase 7 must keep.
+
+| Kind | Built-in ids (today) | Where stored | Where it lives now |
+|---|---|---|---|
+| Themes | `dark`, `light`, `sea`, `mine` (all four ship in git) | `settings.theme`, `hud.theme` | `hudtheme/themes/<id>/` (theme.json + svgs) |
+| Card styles | `default` for each card: backdrop, compass, custom, ferry, leg_rail, modes, next, outro, place, strip, title, totals; art `katsuragi` for backdrop, pattern, scene; shared `parts` | `hud.json` per-card `"style"` | `hudtheme/designs/<card>/<style>.html` |
+| Storyboards | course, finale, leg, map, outro, walk | `settings.overview_style` (walk, course, map) | `vdoprocessing/storyboards/*.json` |
+| Overview styles | `walk`, `course`, `map` | `settings.overview_style` | `tuning.OVERVIEW_STYLES` |
+| Clip presets | `none`, `panleft`, `panright`, `panup`, `pandown`, `zoomin`, `zoomout`, `walkin`, `walkback`, `walkai`, `walkthrough` (normalised by `camera_pan.normalize_camera_pan`) | per photo in the stop's `imagePans` | hardcoded in `img2vdo.py` and `tuning.py` |
+| TTS engines | `irodori`, `qwen3`, `kokoro` | `settings.tts.engine` | already add-ons in `addons/builtin`, order in `tuning.TTS_ENGINES` |
+
+**Installer packaging (`scripts/stage-installer.mjs`, `tauri.installer.conf.json`, `setup/src/install.rs`):**
+- The whole `src-python` tree is copied, so a moved data file ships. Nothing needs adding to the Tauri config.
+- **Trap:** the copy skips any folder named `bin`, `tests`, `data`, `frames`, `logs`, `.venv`, `__pycache__`, `.pytest_cache` **at every depth**, and any file matching `*.pyc`, `pytest.ini`, `ruff.toml`, `requirements*.in`, `requirements-test.txt` or the secret patterns (`.env`, `*.key`, `*.pem`, `credentials*.json`, `secrets*.json`). An add-on id is allowed to be `data`, `bin` or `tests`, and a built-in add-on folder's own `tests/` is dropped. None of the trees Phase 7.1 and 7.2 move contains such a folder (checked), so nothing is lost today, but 7.1 must add a check in the staging script that fails when a moved file is skipped.
+- The staging step ends with `assertNoSecrets`; it needs no change.
+- The setup program writes a file list (`FILE_LIST`) and merges it on update, removing paths that are no longer shipped and keeping user files; a moved file should be removed at its old path and added at its new one. **Not tested:** run it once on a real update before 7.1 is called done.
+- Packaged-build check for each phase: `npm run stage:installer`, then confirm the moved files are in `src-tauri/installer-staging/src-python`, then `npm run build:setup -- --skip-app` and install over an older build.
+
+**Open question for the owner:** the `mine` theme ships in git. Is it a real built-in or a personal one? If personal, 7.1 should not turn it into a built-in add-on.
+
 ## Review notes (2026-12-09)
 An outside review made 14 points. Taken: GPU output may not repeat across runs (the 7.0 stability check proved only CPU scenarios); packaging checks in every phase that moves files; alias table merged with the first ported preset; the saved-id contract (rule 8) and the negative `_clip_key` test; sibling modules in the audit; cue lists wired per kind; one up-front id audit; 7.4 split in three; override-trust and precedence tests; 7.5 and 7.6 numbering kept. Checked and changed: the review guessed jump cut might be pure CPU, but it is hybrid (CPU crop, GPU outpainting by default), so it goes with the GPU group. Checked and softened: packaging is a wholesale copy of `src-python`, so moved files should ship, but the staging filters and the update file list were not read, hence the Pre-7.1 checklist.
 
 ## Not checked
-How much of `img2vdo.py` (4,685 lines across its siblings) is effect code versus shared code; the installer size; the staging script's filters; whether any hosted template depends on a built-in id; whether Wan/LTX output repeats between runs.
+How much of `img2vdo.py` (4,685 lines across its siblings) is effect code versus shared code; the installer size; whether Wan/LTX output repeats between runs.
