@@ -147,3 +147,48 @@ def test_each_page_composes_with_its_own_sections(tmp_path, monkeypatch):
     shutil.rmtree(tmp_path / "assets")  # the fake key would reuse the first run's files
     page_compose.compose(clips, str(tmp_path), {"layout": {"pages": {"stop": {"sections": pics}}}})
     assert seen == {0: ["only_pic"]}  # no leg page sections: the leg stays full frame
+
+
+@pytest.mark.skipif(not (shutil.which("ffmpeg") and shutil.which("ffprobe")), reason="needs ffmpeg")
+def test_a_leg_with_no_attraction_clip_shows_its_stops_photo_in_the_picture_half(tmp_path):
+    from PIL import Image
+
+    leg = tmp_path / "02_waypoint_01_leg.mp4"
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "color=c=blue:s=320x180:r=10:d=1", "-pix_fmt", "yuv420p", str(leg)], check=True)
+    (tmp_path / "02_waypoint_01_pieces.json").write_text(json.dumps({"leg": 1, "pieces": [{"file": leg.name, "target_waypoint_id": "w1"}]}), encoding="utf-8")
+    Image.new("RGB", (64, 64), (255, 0, 0)).save(tmp_path / "stop.png")
+    config = {"layout": side_by_side(), "waypoints": [{"id": "w0"}, {"id": "w1", "images": ["stop.png"]}]}
+
+    out = page_compose.compose([Clip(path=str(leg), kind="route", duration=1.0)], str(tmp_path), config)
+
+    frame = tmp_path / "f.png"
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", out[0].path, "-frames:v", "1", str(frame)], check=True)
+    r, g, b = Image.open(frame).convert("RGB").getpixel((40, 90))  # the left half
+    assert r > 200 and b < 60  # the photo, not black
+
+
+@pytest.mark.skipif(not (shutil.which("ffmpeg") and shutil.which("ffprobe")), reason="needs ffmpeg")
+def test_a_tall_leg_made_for_its_half_composes_into_a_16_9_page(tmp_path):
+    from PIL import Image
+
+    leg = tmp_path / "02_waypoint_01_leg.mp4"
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "color=c=blue:s=160x180:r=10:d=1", "-pix_fmt", "yuv420p", str(leg)], check=True)
+
+    out = page_compose.compose([Clip(path=str(leg), kind="route", duration=1.0)], str(tmp_path), {"layout": side_by_side()})
+
+    frame = tmp_path / "f.png"
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", out[0].path, "-frames:v", "1", str(frame)], check=True)
+    picture = Image.open(frame).convert("RGB")
+    assert picture.size == (320, 180)
+    r, g, b = picture.getpixel((240, 90))  # the right half is the leg, filling it
+    assert b > 200 and r < 60
+
+
+def test_the_compass_picture_follows_the_heading_at_each_moment_the_short_way_round(tmp_path):
+    banner = {"states": {"0": "n.png", "90": "e.png", "355": "w5.png"}, "by": "heading"}
+    trace = {"seconds": [0.0, 1.0, 2.0], "share": [0.0, 0.5, 1.0], "heading": [90, 5, 350]}
+
+    listing = page_compose._banner_list(banner, trace, tmp_path, 0.0, 1.0, 3.0, tmp_path / "l.txt")
+
+    names = [line.split("/")[-1].rstrip("'") for line in listing.read_text().splitlines() if line.startswith("file")]
+    assert names[:3] == ["e.png", "n.png", "w5.png"]  # 5 degrees is nearer north than 355 is; 350 is nearer 355

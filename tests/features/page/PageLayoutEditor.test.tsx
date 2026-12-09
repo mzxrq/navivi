@@ -155,3 +155,48 @@ describe("PageLayoutEditor", () => {
     expect((screen.getByText("Banner", { selector: "button" }) as HTMLButtonElement).disabled).toBe(true);
   });
 });
+
+describe("the leg video's own cards", () => {
+  it("can be hidden, leaving only the person's banners", async () => {
+    workspace.settings = { hud: { theme: "sea", layout: { next: { scale: 1.1 } } } };
+    open();
+    fireEvent.click(await screen.findByRole("switch", { name: "Built-in leg cards" }));
+    fireEvent.click(screen.getByText("Save"));
+
+    await waitFor(() => expect(workspace.updateSettings).toHaveBeenCalled());
+    const { layout } = workspace.updateSettings.mock.calls[0][0].hud;
+    expect(layout.next).toEqual({ scale: 1.1, show: false }); // its other settings stay
+    expect(["leg_banner", "compass", "leg_rail", "remaining"].map((n) => layout[n].show)).toEqual([false, false, false, false]);
+  });
+
+  it("are left alone when the switch is not touched", async () => {
+    workspace.settings = { hud: { theme: "sea" } };
+    open();
+    fireEvent.click(await screen.findByText("Save"));
+    await waitFor(() => expect(workspace.updateSettings).toHaveBeenCalled());
+    expect(workspace.updateSettings.mock.calls[0][0].hud.layout).toEqual({});
+  });
+});
+
+describe("the compass", () => {
+  it("is its own element on the leg page, at the theme's default place, and can be hidden", async () => {
+    workspace.settings = { hud: { theme: "sea" } };
+    open();
+    const compass = await screen.findByText("Compass", { selector: "[data-testid=page-frame] span" });
+    fireEvent.mouseDown(compass);
+    fireEvent.keyDown(window, { key: "Delete" });
+    fireEvent.click(screen.getByText("Save"));
+
+    await waitFor(() => expect(workspace.updateSettings).toHaveBeenCalled());
+    expect(workspace.updateSettings.mock.calls[0][0].hud.layout.compass).toMatchObject({ show: false });
+  });
+
+  it("is left as it was when nobody touched it", async () => {
+    workspace.settings = { hud: { theme: "sea" } };
+    open();
+    await screen.findByText("Compass", { selector: "[data-testid=page-frame] span" });
+    fireEvent.click(screen.getByText("Save"));
+    await waitFor(() => expect(workspace.updateSettings).toHaveBeenCalled());
+    expect(workspace.updateSettings.mock.calls[0][0].hud.layout.compass).toBeUndefined();
+  });
+});

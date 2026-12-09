@@ -27,7 +27,7 @@ export type PageId = "overview" | "leg" | "stop" | "ending";
 export type SectionPage = "leg" | "stop";
 export const PAGES: PageId[] = ["overview", "leg", "stop", "ending"];
 export const SECTION_PAGES: SectionPage[] = ["leg", "stop"];
-export interface Page { sections: Record<SectionPage, Section[]>; banners: Banner[] }
+export interface Page { sections: Record<SectionPage, Section[]>; banners: Banner[]; compass: Box | null }
 
 const SHOWS_ON: Record<PageId, BannerOn[]> = { overview: ["overview", "all"], leg: ["legs", "both", "all"], stop: ["stops", "both", "all"], ending: ["ending", "all"] };
 export const ON_OF_PAGE: Record<PageId, BannerOn> = { overview: "overview", leg: "legs", stop: "stops", ending: "ending" };
@@ -136,6 +136,41 @@ export function bannersFromHud(hud: unknown): Banner[] {
         ...(typeof e.style === "string" && e.style !== "default" ? { style: e.style } : {}),
         ...(e.on && e.on !== "legs" ? { on: e.on as BannerOn } : {}), ...clampBox({ x: x / board.w, y: y / board.h, w: w / board.w, h: h / board.h }) };
     });
+}
+
+// The compass is its own element of the leg page (not a banner): hud.layout.compass, a card of 84 x 114 artboard px at scale 1,
+// anchored top-right by default. With the page layout on it is drawn beside the leg video and turns with the walker.
+const COMPASS_SIZE = { w: 84, h: 114 };
+/** The compass's box on the leg page, or null when the layout hides it. */
+export function compassFromHud(hud: unknown): Box | null {
+  const e = ((hud as { layout?: Record<string, Entry> } | null)?.layout?.compass ?? {}) as Entry;
+  if (e.show === false) return null;
+  const scale = num(e.scale, 1);
+  const w = COMPASS_SIZE.w * scale, h = COMPASS_SIZE.h * scale;
+  const board = boardOf("legs");
+  const [vertical, horizontal] = String(e.anchor ?? "top-right").split("-");
+  const dx = num(e.x, 16), dy = num(e.y, 122);
+  const x = horizontal === "right" ? board.w - w - dx : horizontal === "center" ? (board.w - w) / 2 + dx : dx;
+  const y = vertical === "bottom" ? board.h - h - dy : vertical === "middle" ? (board.h - h) / 2 + dy : dy;
+  return clampBox({ x: x / board.w, y: y / board.h, w: w / board.w, h: h / board.h });
+}
+export function hudWithCompass(hud: Record<string, unknown>, box: Box | null): Record<string, unknown> {
+  const board = boardOf("legs");
+  const { show: _show, anchor: _anchor, x: _x, y: _y, ...rest } = ((hud.layout as Record<string, Entry> | undefined)?.compass ?? {}) as Entry;
+  const compass = box ? { ...rest, anchor: "top-left", x: Math.round(box.x * board.w), y: Math.round(box.y * board.h) } : { ...rest, show: false };
+  return { ...hud, layout: { ...((hud.layout as Record<string, Entry>) ?? {}), compass } };
+}
+
+// The leg video's own cards (hudtheme/themed_leg.py CARDS): hidden when the person lays out the leg with banners alone.
+export const LEG_CARDS = ["next", "leg_banner", "compass", "leg_rail", "remaining"];
+export const builtinShown = (hud: Record<string, unknown> | null) => !LEG_CARDS.every((n) => ((hud?.layout as Record<string, { show?: boolean }> | undefined)?.[n])?.show === false);
+export function hudWithBuiltin(hud: Record<string, unknown>, shown: boolean): Record<string, unknown> {
+  const layout = { ...((hud.layout as Record<string, Record<string, unknown>>) ?? {}) };
+  for (const n of LEG_CARDS) {
+    const { show: _was, ...rest } = layout[n] ?? {};
+    if (shown) { if (Object.keys(rest).length) layout[n] = rest; else delete layout[n]; } else layout[n] = { ...rest, show: false };
+  }
+  return { ...hud, layout };
 }
 
 /** `hud` with its `custom…` cards replaced by `banners`; every other key and card is kept as it was. */

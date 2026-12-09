@@ -279,8 +279,11 @@ def test_with_a_sidecar_custom_banners_are_written_not_drawn(tmp_path):
     hud.prepare((1920, 1080), places, [], [0.0, 1.0], [0.0], [(0, 1)], True)
 
     found = json.loads((tmp_path / "02_waypoint_03_banners.json").read_text())["banners"]
-    assert hud.names == CARDS and "-page" in hud.fingerprint  # not drawn in the leg's picture
-    assert len(found) == 1 and found[0]["anim"] == "fade" and (tmp_path / found[0]["states"]["0"]).is_file()
+    assert hud.names == tuple(n for n in CARDS if n != "compass") and "-page" in hud.fingerprint  # not drawn in the leg's picture
+    assert not any(hud.entries[n].show for n in CARDS if n != "compass") and hud.room((1920, 1080)) == []  # no built-in card either: the leg is the map and its route
+    assert hud.items(0.5, 0.0, (0, 1)) == []
+    assert [b["name"] for b in found] == ["custom1", "compass"] and found[1]["by"] == "heading" and found[1]["states"]  # the compass: a picture of its own
+    assert found[0]["anim"] == "fade" and (tmp_path / found[0]["states"]["0"]).is_file()
     assert found[0]["x"] > 400  # the artboard's 400 px, scaled to the 1080-high frame, minus the shadow margin only
 
 
@@ -306,7 +309,7 @@ def test_the_walked_share_is_recorded_per_moment_and_written_beside_the_banners(
     hud.write_trace()
 
     data = json.loads(side.read_text())
-    assert data["trace"] == {"seconds": [0.0, 0.1, 0.2], "share": [0.0, 0.25, 0.5]}
+    assert data["trace"] == {"seconds": [0.0, 0.1, 0.2], "share": [0.0, 0.25, 0.5], "heading": [0, 0, 0]}
     assert len(data["banners"][0]["states"]) > 5 and set(data["banners"][0]["states"].values()) <= {p.name for p in tmp_path.glob("*.png")}
 
 

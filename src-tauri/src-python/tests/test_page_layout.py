@@ -89,3 +89,21 @@ def test_the_hud_comes_from_the_project_settings_before_an_old_hud_json(tmp_path
 
     (tmp_path / "job_config.json").write_text(json.dumps({"settings": {"hud": {"theme": "classic"}}}), encoding="utf-8")
     assert layout.read(tmp_path) is None  # "classic" turns it off, whatever an old file says
+
+
+def test_the_page_layout_reaches_the_renderers_config(tmp_path):
+    from pathlib import Path
+
+    from services.page_layout import leg_frame, sections_for, side_by_side
+    from services.vdoprocessing.videopipeline.animator_config import build_animator_config
+
+    def build(project_config):
+        return build_animator_config(
+            config_path=tmp_path / "job_config.json", force=False, is_full_pipeline_render=True, marker_base_dir=Path(tmp_path),
+            marker_color_bgr=(0, 0, 0), output_video_dir=str(tmp_path), overview_audio_duration=None, overview_cue_times=None,
+            overview_duration=10, overview_stale=False, project_config=project_config, project_config_path=str(tmp_path / "job_config.json"),
+            route_marker=None, seg_durations=None, settings={}, use_pydeck_pedestrian=True)
+
+    config = build({"layout": side_by_side()})
+    assert sections_for(config, "leg") and leg_frame(config) == (960, 1080)  # a leg reads it to fill its half and to write its banners aside
+    assert "layout" not in build({})  # no layout: the legs' fingerprints stay as they were

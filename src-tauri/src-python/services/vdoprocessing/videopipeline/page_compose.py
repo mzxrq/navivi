@@ -28,7 +28,7 @@ _LEG_NUMBER = re.compile(r"02_waypoint_(\d+)_")
 
 KIND_OF_CLIP = {"route": "leg_video", "attraction": "pic"}
 PAGE_OF_KIND = {"route": "leg", "attraction": "stop"}
-COMPOSE_VERSION = 2 # bump when the composition changes, so composed clips are made again
+COMPOSE_VERSION = 3 # bump when the composition changes, so composed clips are made again
 
 
 def plan(clips: list, sections: list) -> list:
@@ -113,13 +113,17 @@ def _leg_banners(path: str) -> Optional[dict]:
 def _banner_list(banner: dict, trace: dict, folder: Path, offset: float, fps: float, seconds: float, out: Path) -> Path:
     """The concat list of a banner's pictures, one entry per run of frames showing the same one: the figure follows
     the walked share at that moment of the leg."""
-    times, shares = trace.get("seconds") or [], trace.get("share") or []
+    times, shares, headings = trace.get("seconds") or [], trace.get("share") or [], trace.get("heading") or []
     keys = sorted(int(k) for k in banner["states"])
     runs = []
     for i in range(max(1, round(seconds * fps))):
         at = bisect.bisect_right(times, offset + i / fps) - 1
         share = shares[at] if at >= 0 else 0.0
-        key = min(keys, key=lambda k: abs(k - round(min(1.0, max(0.0, share)) * 100)))
+        if banner.get("by") == "heading":  # the compass: the nearest direction it was drawn at
+            heading = headings[at] if 0 <= at < len(headings) else headings[0] if headings else 0
+            key = min(keys, key=lambda k: min(abs(k - heading), 360 - abs(k - heading)))
+        else:
+            key = min(keys, key=lambda k: abs(k - round(min(1.0, max(0.0, share)) * 100)))
         file = banner["states"][str(key)]
         if runs and runs[-1][0] == file:
             runs[-1][1] += 1 / fps
@@ -134,7 +138,8 @@ def _banner_list(banner: dict, trace: dict, folder: Path, offset: float, fps: fl
 def _compose_one(clips: list, sections: list, index: int, own: Optional[dict], holds: dict, out: Path,
                  banners: Optional[dict] = None) -> None:
     main = clips[index].path
-    width, height, fps, seconds = _probe(main)
+    _, height, fps, seconds = _probe(main)
+    width = _even(height * 16 / 9)  # the page is the 16:9 frame, whatever shape the clip itself has (a leg made for its half is tall)
     stills = out.parent / f".{out.stem}_still"
     stills.mkdir(parents=True, exist_ok=True)
     inputs = ["-f", "lavfi", "-i", f"color=c=black:s={width}x{height}:r={fps:g}", "-i", main]
@@ -150,8 +155,11 @@ def _compose_one(clips: list, sections: list, index: int, own: Optional[dict], h
             held = holds.get(section["id"])
             if held is None:
                 continue
-            png = stills / f"{section['id']}.png"
-            _still(clips[held[0]].path, held[1], png)
+            if isinstance(held, str):  # the stop's own photo, where the page has no attraction clip to take a still from
+                png = Path(held)
+            else:
+                png = stills / f"{section['id']}.png"
+                _still(clips[held[0]].path, held[1], png)
             inputs += ["-loop", "1", "-framerate", f"{fps:g}", "-i", str(png)]
             source, n = f"{n}:v", n + 1
         graph.append(_fit(source, box, section.get("fit", "cover"), f"s{step}"))
@@ -178,12 +186,31 @@ def _compose_one(clips: list, sections: list, index: int, own: Optional[dict], h
              str(out)])
 
 
+def _leg_photo(config: dict, project_dir: str, clip_path: str) -> Optional[str]:
+    """The first photo of the stop a leg walks to (its last piece's target, from the pieces file), or None."""
+    match = _LEG_NUMBER.search(Path(clip_path).name)
+    if not match:
+        return None
+    try:
+        pieces = json.loads((Path(clip_path).parent / f"02_waypoint_{int(match.group(1)):02d}_pieces.json").read_text(encoding="utf-8")).get("pieces") or []
+        target = pieces[-1].get("target_waypoint_id")
+    except (OSError, ValueError, IndexError, AttributeError):
+        return None
+    for wp in config.get("waypoints") or []:
+        if isinstance(wp, dict) and wp.get("id") == target:
+            for image in wp.get("images") or []:
+                path = Path(project_dir) / str(image)
+                if image and path.is_file():
+                    return str(path)
+    return None
+
+
 def _key(clips: list, sections: list, index: int, holds: dict, banners: Optional[dict] = None) -> str:
     def stamp(path):
         stat = Path(path).stat()
         return f"{path}:{stat.st_size}:{stat.st_mtime_ns}"
     parts = [str(COMPOSE_VERSION), json.dumps(sections, sort_keys=True), stamp(clips[index].path)]
-    parts += [f"{k}:{stamp(clips[v[0]].path)}:{v[1]}" if v else f"{k}:none" for k, v in sorted(holds.items())]
+    parts += [f"{k}:{stamp(v)}" if isinstance(v, str) else f"{k}:{stamp(clips[v[0]].path)}:{v[1]}" if v else f"{k}:none" for k, v in sorted(holds.items())]
     if banners:
         parts.append(json.dumps(banners["banners"], sort_keys=True) + f"|{banners['offset']:.3f}")
         parts.append(stamp(banners["folder"] / f"02_waypoint_{int(_LEG_NUMBER.search(Path(clips[index].path).name).group(1)):02d}_banners.json"))
@@ -214,6 +241,10 @@ def compose(clips: list, project_dir: str, config: Optional[dict] = None) -> lis
             todo[index] = (None, {}, by_page["leg"])  # no leg section, but banners to put over it
     for index in sorted(todo):
         own, holds, sections = todo[index]
+        if clips[index].kind == "route":
+            for section in sections:
+                if section["kind"] == "pic" and section is not own and holds.get(section["id"]) is None:
+                    holds = {**holds, section["id"]: _leg_photo(config, project_dir, clips[index].path)}
         banners = _leg_banners(clips[index].path) if clips[index].kind == "route" and by_page["leg"] else None
         target = folder / f"{Path(clips[index].path).stem}_{_key(clips, sections, index, holds, banners)}.mp4"
         try:

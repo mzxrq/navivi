@@ -94,16 +94,21 @@ class ThemedLegHud:
         leg's picture: a section would squeeze or crop them, and they may cross its edge (write_banners)."""
         self.theme = model.load_theme(theme_id, bool(hud.get("dark")), hud.get("scene"))
         self.entries = layout.merge(self.theme["layout"], hud.get("layout"))
+        if sidecar:  # the page layout is on: the leg video is the map and its route alone; the HUD is the banners, laid over the page
+            self.entries = {**self.entries, **{n: self.entries[n]._replace(show=False) for n in CARDS if n != "compass"}}
         # User-made banners (hud.json keys "custom…"): drawn like the cards above, with the figures the leg starts at.
         self.custom = layout.custom_for(self.entries, "legs")
         self.sidecar = sidecar
         self.trace: Dict[float, float] = {}  # seconds into the leg -> share walked, while the leg renders (sidecar only)
+        self.heading_trace: Dict[float, int] = {}  # ...and the compass step (degrees) it points to
+        self._heading_steps: List[int] = [0]
         self._banners: List[Dict] = []
-        self.names = CARDS + (() if sidecar else self.custom)
+        # With the page layout on the compass is its own picture beside the leg (write_banners), turning with the walker.
+        self.names = tuple(n for n in CARDS if n != "compass") if sidecar else CARDS + self.custom
         self.mode, self.leg, self.after, self.stopby_glyphs = mode, leg, after, list(stopby_glyphs)
         self.texts = texts or {}
         figures = ",".join(f"{km:.2f}/{round(seconds / 60)}" for km, seconds in (leg, after))
-        self.fingerprint = f"{hud.get('fingerprint')}-{','.join(self.stopby_glyphs)}-{figures}{'-page' if sidecar else ''}{self._texts_print()}"
+        self.fingerprint = f"{hud.get('fingerprint')}-{','.join(self.stopby_glyphs)}-{figures}{'-page' if sidecar else ''}{'-compass' if sidecar and self.entries['compass'].show else ''}{self._texts_print()}"
         self.photo = model.photo_scene(photo) if photo else None
         self.heights: Optional[List[float]] = None
         self.labels: Dict = {}
@@ -255,6 +260,7 @@ class ThemedLegHud:
         self.frame, self.unit = frame, frame[1] / layout.LEG_HEIGHT
         self.places, self.vias, self.compass = places, list(vias), compass
         self.start_heading = round((headings[0] if headings else 0.0) / _COMPASS_STEP_DEG) * _COMPASS_STEP_DEG % 360
+        self._heading_steps = sorted({round(h / _COMPASS_STEP_DEG) * _COMPASS_STEP_DEG % 360 for h in headings} or {0})
         self.heights = list(heights) if heights else None  # per point of the leg's path, for the elevation counter
         self._shown = {}
         self._rail, self._layers = None, {}
@@ -266,6 +272,8 @@ class ThemedLegHud:
         wanted: Dict[str, Dict[str, cards.Card]] = {name: {} for name in self.names}
 
         def add(name, *state) -> None:
+            if name not in wanted:
+                return
             card = self._card(name, *state)
             if card is not None:
                 wanted[name][card.html] = card
@@ -327,6 +335,22 @@ class ThemedLegHud:
             x, y = layout.place(entry, (width - 2 * pad, height - 2 * pad), frame, unit)
             found.append({"name": name, "states": states, "x": round(x - pad), "y": round(y - pad),
                           "width": width, "height": height, "anim": entry.anim})
+        compass = self.entries["compass"]
+        if compass.show and self.compass:  # the compass: one picture per direction, picked by the heading at each moment
+            scale, drawn, files = unit * compass.scale, {}, {}
+            for degrees in self._heading_steps:
+                card = self._card("compass", 0.0, degrees, (0, 1))
+                drawn.setdefault(card.html, (degrees, card))
+            for (html, (degrees, _)), picture in zip(drawn.items(), render.render_cards([c for _, c in drawn.values()], scale)):
+                file = self.sidecar.with_name(f"{self.sidecar.stem}_compass_{degrees}.png")
+                picture.save(file)
+                files[html] = (file.name, picture.size)
+            states = {str(d): files[self._card("compass", 0.0, d, (0, 1)).html][0] for d in self._heading_steps}
+            width, height = next(iter(files.values()))[1]
+            pad = render.PAD * scale
+            x, y = layout.place(compass, (width - 2 * pad, height - 2 * pad), frame, unit)
+            found.append({"name": "compass", "by": "heading", "states": states, "x": round(x - pad), "y": round(y - pad),
+                          "width": width, "height": height, "anim": "none"})
         self._banners = found
         self._write_sidecar()
 
@@ -335,7 +359,8 @@ class ThemedLegHud:
 
         times = sorted(self.trace)
         write_json_atomic(self.sidecar, {"banners": self._banners, "trace": {
-            "seconds": times, "share": [self.trace[t] for t in times]}}, indent=None)
+            "seconds": times, "share": [self.trace[t] for t in times],
+            "heading": [self.heading_trace.get(t, 0) for t in times]}}, indent=None)
 
     def write_trace(self) -> None:
         """Adds the walked share at each moment of the leg (seconds from its first frame) to the sidecar."""
@@ -402,6 +427,7 @@ class ThemedLegHud:
     async def show(self, page, share: float, heading: float, window, seconds: float = 1e9) -> None:
         if self.sidecar and seconds < 1e8:
             self.trace[round(seconds, 4)] = share
+            self.heading_trace[round(seconds, 4)] = round(heading / _COMPASS_STEP_DEG) * _COMPASS_STEP_DEG % 360
         items = self.items(share, heading, window, seconds)
         if items:
             await page.evaluate(_SHOW_JS, items)
