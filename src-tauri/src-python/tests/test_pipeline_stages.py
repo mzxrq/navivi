@@ -13,6 +13,16 @@ import pytest
 from services.vdoprocessing.videopipeline import pipeline
 
 
+@pytest.fixture(autouse=True)
+def _builtin_scenes(monkeypatch):
+    """The pipeline makes its legs through the built-in Legs add-on; conftest hides built-ins."""
+    from pathlib import Path
+
+    from services import addons
+
+    monkeypatch.setattr(addons, "BUILTIN_DIR", Path(addons.__file__).parent / "builtin")
+
+
 @pytest.fixture
 def stubbed_pipeline(monkeypatch):
     """Stubs every step so only the stage bookkeeping runs."""

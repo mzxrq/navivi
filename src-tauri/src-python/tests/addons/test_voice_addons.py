@@ -64,8 +64,8 @@ def _robot(home, render_version=1, entry="main:Robot"):
 
 def test_the_three_builtin_voices_are_listed_and_match_the_engine_list(monkeypatch):
     monkeypatch.setattr(addons, "BUILTIN_DIR", REAL_BUILTIN)
-    found = addons.found().addons
-    assert sorted(found) == sorted(tuning.TTS_ENGINES) and {m.kind for m in found.values()} == {"voice"}
+    found = {i: m for i, m in addons.found().addons.items() if m.kind == "voice"}
+    assert sorted(found) == sorted(tuning.TTS_ENGINES)
     for ident, manifest in found.items():  # listed ones are the real clients
         assert loader.load(manifest) is {"irodori": clients.IrodoriTTSClient, "qwen3": clients.Qwen3TTSClient,
                                          "kokoro": clients.KokoroTTSClient}[ident]

@@ -33,7 +33,7 @@ from services.addon_sdk import SceneContext
 from .intro_step import intro_text_items, place_overview_voice
 from .scene_list import FINALE, INTRO, OUTRO, SUB_COURSE, scenes_of
 from .scenes import (
-    AttractionsScene, FinaleScene, IntroScene, LegsScene, OutroScene, OverviewScene, SubCourseScene, first_path)
+    AttractionsScene, FinaleScene, IntroScene, OutroScene, OverviewScene, SubCourseScene, builtin_scene, first_path)
 from .scenes import run as run_scene
 from .leg_pieces import compute_leg_narration_splits
 from .narration_step import add_default_cues, add_overview_cues, record_cue_times
@@ -280,7 +280,7 @@ def _render_route_stage(
         overview_cue_times=voice["overview_cues"],
         force=run.force,
     ))
-    video_paths = [c.path for c in run_scene(OverviewScene(), ctx) + run_scene(LegsScene(), ctx)]
+    video_paths = [c.path for c in run_scene(OverviewScene(), ctx) + run_scene(builtin_scene("legs"), ctx)]
 
     # A connectToRoute stop-by's fullscreen photo-pause (see pydeckrecorder/
     # pedestrian.py's `landmarks` docstring) can cut one leg's silent video

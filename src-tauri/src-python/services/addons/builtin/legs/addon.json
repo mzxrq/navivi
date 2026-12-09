@@ -1,0 +1,8 @@
+{
+  "id": "legs",
+  "name": "Legs",
+  "version": "1.0.0",
+  "api": 1,
+  "kind": "scene",
+  "entry": "main:LegsScene"
+}

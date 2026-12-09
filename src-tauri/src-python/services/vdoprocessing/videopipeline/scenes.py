@@ -131,6 +131,21 @@ class SubCourseScene:
         return []
 
 
+def builtin_scene(addon_id: str):
+    """A scene that ships as a built-in add-on (`services/addons/builtin/<id>`), made through the registry the way a
+    user's would be. A missing or broken one stops the render before any work: the video would silently lack its legs."""
+    from services import addons
+    from services.addons.loader import load
+
+    manifest = addons.found().addons.get(addon_id)
+    if manifest is None or manifest.kind != "scene" or addons.BUILTIN_DIR not in manifest.folder.parents:
+        raise RuntimeError(f"The built-in '{addon_id}' scene is missing from this install.")
+    scene = load(manifest)()
+    if not (callable(getattr(scene, "plan", None)) and callable(getattr(scene, "render", None))):
+        raise RuntimeError(f"The built-in '{addon_id}' scene has no plan and render.")
+    return scene
+
+
 def run(scene, ctx: SceneContext) -> list:
     """A scene's clips, or none when it is not part of this video."""
     plan = scene.plan(ctx)
