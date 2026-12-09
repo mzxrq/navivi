@@ -2,10 +2,11 @@ import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { open } from "@tauri-apps/plugin-dialog";
 import { useCallback, useEffect, useState } from "react";
-import { type Addon, type AddonProblem, loadAddons, problems as lastProblems, reloadAddons } from "../../../hooks/useAddons";
+import { type Addon, type AddonProblem, loadAddons, problems as lastProblems, reloadAddons, userDir } from "../../../hooks/useAddons";
+import { call } from "../../../services/backend";
 import { callSidecar } from "../../../services/sidecar";
 import { Dialog, dialogButton } from "../Dialog";
-import { AlertTriangle, Plus, Trash2 } from "../icons";
+import { AlertTriangle, FolderOpen, Plus, Trash2 } from "../icons";
 import { Row, secondaryButton, Section } from "../SettingsParts";
 import { Switch } from "../Switch";
 import { Tip } from "../Tip";
@@ -67,10 +68,16 @@ export function AddonsTab() {
         <p className="text-[12px] text-zinc-500 dark:text-zinc-400">
           <Trans>Add-ons add voices, looks and tools. Install only ones you trust.</Trans>
         </p>
-        <button type="button" onClick={pick} className={`${secondaryButton} shrink-0`}>
-          <Plus className="w-3.5 h-3.5" />
-          <Trans>Install from file…</Trans>
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <button type="button" onClick={() => void call("open_in_explorer", { path: userDir }).catch(() => undefined)} className={secondaryButton}>
+            <FolderOpen className="w-3.5 h-3.5" />
+            <Trans>Browse installed</Trans>
+          </button>
+          <button type="button" onClick={pick} className={secondaryButton}>
+            <Plus className="w-3.5 h-3.5" />
+            <Trans>Install from file…</Trans>
+          </button>
+        </div>
       </div>
 
       {error && <p className="text-[12px] text-red-500 break-words">{error}</p>}

@@ -35,6 +35,7 @@ def addons_list(payload: Dict[str, Any]) -> Dict[str, Any]:
     with the reason. `builtin` add-ons ship with the app; the rest were installed by the user. With {"lang": "ja"} an
     add-on's own locales/ja.json gives its `name` and, per setting, a `label`."""
     lang = str(payload.get("lang") or "")
+    addons.user_dir().mkdir(parents=True, exist_ok=True)  # the settings screen opens it in the file manager
     found = addons.found()
     on = enabled_ids()
     tr = {m.id: _translation(m.folder, lang) if lang else {} for m in found.addons.values()}

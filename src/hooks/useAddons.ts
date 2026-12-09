@@ -25,6 +25,9 @@ export interface AddonProblem {
 // The folders the last `addons_list` could not read, with the reason.
 export let problems: AddonProblem[] = [];
 
+// Where installed add-ons live, from the last `addons_list`.
+export let userDir = "";
+
 let cached: Promise<Addon[]> | undefined;
 let cachedLocale = "";
 const listeners = new Set<() => void>();
@@ -33,8 +36,9 @@ const listeners = new Set<() => void>();
 export function loadAddons(): Promise<Addon[]> {
   if (cachedLocale !== i18n.locale) cached = undefined; // names and setting labels come translated
   cachedLocale = i18n.locale;
-  cached ??= callSidecarShared<{ addons: Addon[]; problems: AddonProblem[] }>("addons_list", { lang: i18n.locale }).then((reply) => {
+  cached ??= callSidecarShared<{ addons: Addon[]; problems: AddonProblem[]; userDir: string }>("addons_list", { lang: i18n.locale }).then((reply) => {
     if (reply.success) {
+      userDir = reply.userDir ?? "";
       problems = reply.problems ?? [];
       return reply.addons;
     }
