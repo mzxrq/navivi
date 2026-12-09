@@ -53,7 +53,7 @@ def test_side_by_side_puts_each_clip_in_its_half(tmp_path):
     out = page_compose.compose(clips, str(tmp_path), {"layout": side_by_side()})
 
     assert out[0].path != pic and out[0].duration == 1.0 and out[1].path != leg
-    for clip, (left, right) in zip(out, [("red", "blue"), ("red", "blue")]):
+    for clip, (_left, _right) in zip(out, [("red", "blue"), ("red", "blue")]):
         frame = tmp_path / "f.png"
         subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", clip.path, "-frames:v", "1", str(frame)], check=True)
         image = Image.open(frame).convert("RGB")

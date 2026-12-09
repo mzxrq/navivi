@@ -268,7 +268,6 @@ def test_no_heights_no_elevation_and_a_moving_banner_draws_a_picture_per_step():
 
 
 def test_with_a_sidecar_custom_banners_are_written_not_drawn(tmp_path):
-    from services.hudtheme import layout
     import json
 
     lay = {"custom1": {"anchor": "bottom-left", "x": 400, "w": 600, "h": 70, "anim": "fade",

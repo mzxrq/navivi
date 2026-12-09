@@ -20,7 +20,6 @@ from pathlib import Path
 from typing import Optional
 
 from services import runtime_paths
-from services.addon_sdk import Clip
 from services.logger.logger import setup_logger
 from services.page_layout import sections_for
 
@@ -141,7 +140,7 @@ def _compose_one(clips: list, sections: list, index: int, own: Optional[dict], h
     inputs = ["-f", "lavfi", "-i", f"color=c=black:s={width}x{height}:r={fps:g}", "-i", main]
     graph, last, n = [], "0:v", 2
     if own is None:  # no section for this clip: it stays full frame, its banners still go over it
-        graph, last = [f"[1:v]setsar=1[base]"], "base"
+        graph, last = ["[1:v]setsar=1[base]"], "base"
     for step, section in enumerate(sorted(sections, key=lambda s: s.get("z", 0)) if own is not None else []):
         box = (_even(section["w"] * width), _even(section["h"] * height))
         pos = (_even(section["x"] * width) if section["x"] else 0, _even(section["y"] * height) if section["y"] else 0)

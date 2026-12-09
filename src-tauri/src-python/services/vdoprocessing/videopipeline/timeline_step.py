@@ -1,7 +1,6 @@
 """Step 6: Assemble timeline.json — the final clip order (video + audio + subtitles)."""
 
 import json
-import os
 import re
 from pathlib import Path
 from typing import NamedTuple, Optional
