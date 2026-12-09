@@ -136,6 +136,15 @@ class ThemedPanels:
             want("modes", lambda s: cards.mode_bar(theme, used, labels, style=s))
         if self.segments:
             want("strip", lambda s: cards.strip_card(theme, self.segments, start, end, style=s))
+        # The user's own banners for this clip ("ending" for the finale, else "overview"): still, with the whole
+        # route's figures (their counters read the full trip).
+        figures = {"distance_walked": "0", "distance_left": cards._fmt_distance(km) if km is not None else "",
+                   "stop_count": str(max(0, len(stops) - 2))}
+        if seconds is not None:
+            figures["time_left"] = video_text.format_duration(labels, seconds)
+        for name in layout.custom_for(entries, hud.get("banners_on") or "overview"):
+            wanted[name] = (cards.custom_card(theme, entries[name], {"counters": figures}, style=entries[name].style),
+                            entries[name])
         self.cards = _render(wanted, w, h, unit)
         if any(s.mode == "ferry" for s in self.segments):  # the trace and the strip carry the themed ferry
             art = render.render_cards([cards.ferry_card(theme)], 1.0)[0]
@@ -218,9 +227,9 @@ class ThemedPanels:
     ) -> np.ndarray:
         """The panels over `frame` at time `t`, the trace at `dist` travelling by `mode` (None: not yet moving).
         The travel-mode bar takes `slide_seconds` to drop in."""
-        for name in ("title", "totals"):
-            if name in self.cards:
-                self.cards[name].paste(frame)
+        for name, card in self.cards.items():
+            if name in ("title", "totals") or name.startswith(layout.CUSTOM_PREFIX):
+                card.paste(frame)
         if "modes" in self.cards and t >= timing.stats_at:
             u = min(1.0, (t - timing.stats_at) / slide_seconds)
             u = u * u * (3 - 2 * u)

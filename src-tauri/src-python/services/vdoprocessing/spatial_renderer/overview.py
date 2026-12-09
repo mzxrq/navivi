@@ -21,6 +21,7 @@ from services.vdoprocessing.vdoexporter import VideoExporter
 
 from . import spotlight
 from .base import logger
+from services.hudtheme.layout import CUSTOM_PREFIX
 from .course_themed import themed_panels
 from services.vdoprocessing.overview_style import style_for
 from .card_spots import densify
@@ -183,7 +184,7 @@ class WalkOverview:
             return None
         modes = themed.cards.get("modes")  # the walk / ferry figures: the closing summary card
         self.renderer._walk_modes_art = None if modes is None else modes.picture
-        themed.cards = {name: card for name, card in themed.cards.items() if name in ("title", "totals")}
+        themed.cards = {name: card for name, card in themed.cards.items() if name in ("title", "totals") or name.startswith(CUSTOM_PREFIX)}
         # the notices stay at the foot, in the design's colors
         self.renderer.graphics.hud.equal_stopby_notices, self.renderer.graphics.hud.stopby_notice_colors = True, themed.notice_colors
         return themed
