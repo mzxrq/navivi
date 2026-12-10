@@ -274,7 +274,7 @@ export function ColorPicker({ value, onChange, label, className = "w-full" }: Co
               <span className="h-8 w-8 rounded-lg shrink-0 ring-1 ring-inset ring-black/15 dark:ring-white/20" style={{ backgroundColor: current }} />
               <input
                 value={hexText}
-                aria-label={t`Hex colour`}
+                aria-label={t`Hex color`}
                 spellCheck={false}
                 maxLength={7}
                 onChange={(e) => {

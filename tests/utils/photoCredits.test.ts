@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Waypoint } from "../../src/types";
-import { collectCredits, creditLine, renameCredits, withFoundPhotos } from "../../src/utils/photoCredits";
+import { collectCredits, creditLine, renameCredits, withFoundPhotos, photoPans } from "../../src/utils/photoCredits";
 
 const credit = (n: string) => ({ title: `File:${n}.jpg`, author: "Taro", license: "CC BY 4.0", url: `https://commons.wikimedia.org/wiki/File:${n}.jpg` });
 const wp = (over: Partial<Waypoint> = {}): Waypoint => ({ id: "a", name: "A", lat: 0, lng: 0, routeMode: "walking", ...over });
@@ -54,5 +54,12 @@ describe("collectCredits", () => {
     ]);
     expect(lines).toEqual([creditLine(credit("a")), creditLine(credit("e"))]);
     expect(lines[0]).toBe("Taro · CC BY 4.0 · a.jpg");
+  });
+});
+
+describe("photoPans", () => {
+  it("fills an unset move with what the renderer assumes", () => {
+    expect(photoPans({ images: ["a", "b"], imagePans: ["zoom-in"] })).toEqual(["zoom-in", "pan-right"]);
+    expect(photoPans({ images: ["a"], isStopBy: true })).toEqual(["none"]);
   });
 });

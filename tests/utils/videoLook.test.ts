@@ -18,7 +18,7 @@ describe("videoLook", () => {
       overview_intro_clean_hold_seconds: 1.5,
       enable_ending_highlight: true,
       enable_outro: true,
-      outro_style: "scroll",
+      outro_style: "scrapbook",
       outro_route_info: true,
       overview_speed_multiplier: 4,
       camera_follow_distance_m: 14,
@@ -58,9 +58,9 @@ describe("videoLook", () => {
 });
 
 describe("usesScrollOutro", () => {
-  it("is true for the scroll outro, which is what the settings screen shows when none is chosen", () => {
+  it("is true only for a chosen scroll outro, since the default is the scrapbook", () => {
     expect(usesScrollOutro({ outro_style: "scroll" })).toBe(true);
-    expect(usesScrollOutro({})).toBe(true);
+    expect(usesScrollOutro({})).toBe(false);
   });
 
   it("is false for the other styles and with the outro off", () => {

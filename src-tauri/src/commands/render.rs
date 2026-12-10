@@ -208,6 +208,11 @@ fn export_blocking(app: &tauri::AppHandle, project_dir: &str) -> Result<String, 
     let stderr_reader = thread::spawn(move || {
         let mut rest = String::new();
         for line in BufReader::new(stderr).lines().map_while(Result::ok) {
+            // The export still succeeds without what this names, so it can't travel in the error text.
+            if let Some(warning) = line.strip_prefix("NAVIVI_WARNING ") {
+                let _ = app_progress.emit("export-warning", warning.to_string());
+                continue;
+            }
             match line.strip_prefix("EXPORT_PROGRESS ").and_then(|p| p.trim().parse::<f64>().ok()) {
                 Some(pct) => {
                     let _ = app_progress.emit("export-progress", pct);

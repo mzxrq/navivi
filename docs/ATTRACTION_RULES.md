@@ -86,7 +86,7 @@ An *attraction video* shows one stop's photos while the voice tells about that p
 ## 8. Rules that do not match
 
 1. **Old notes and comments say these videos use Wan.** Every move the app offers now uses LTXV. The Wan path is only reached by input that is not one of those moves.
-2. **Two defaults for an unset camera move:** the app saves None, the renderer assumes Pan Right.
+2. **Two defaults for an unset camera move:** a new photo is saved as None, while an old project with no saved choice renders Pan Right. The stop editor shows what will render.
 3. **Old notes say the filler is a zoom-out.** The code uses a drift.
 4. **A code comment says several photos wait for your approval.** They are combined automatically.
 

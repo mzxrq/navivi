@@ -24,9 +24,9 @@ The outro is the closing clip (`99_outro.mp4`) at the end of the film: the proje
 
 Other limits: `grid` and `scrapbook` show at most 20 cards (`OUTRO_MAX_CARDS`); `scroll` has no cap, since scrolling is what fits a long list. Cards are 4:3 thumbnails.
 
-### Default style: check before you rely on it
+### Default style
 
-The app's settings default is `scroll` (`src/config/constants.ts`). The renderer's own default, used when a project has no `outro_style` key, is `scrapbook` (`tuning.DEFAULT_OUTRO_STYLE`). Both are real, so a project saved without the key renders differently from a new one. See [INTRO_ENDING_RULES.md](INTRO_ENDING_RULES.md) §5.
+A project without an `outro_style` key renders as `scrapbook` (`tuning.DEFAULT_OUTRO_STYLE`), and the settings screen shows the same (`videoLookDefaults` in `src/config/constants.ts`).
 
 ## 3. Route facts
 

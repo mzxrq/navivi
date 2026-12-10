@@ -37,7 +37,27 @@ export interface PipelineStage {
   notes: PipelineLine[];
 }
 
+// Left out of a video that was still made: one `NAVIVI_WARNING {"code", "detail"}` line (services/logger/progress.py).
+export interface RenderWarning {
+  code: "voice" | "music" | "subtitles";
+  detail: string;
+}
+
+const WARNING_PREFIX = "NAVIVI_WARNING ";
+
+/** The list with this warning (the JSON after the prefix) added once; unchanged when it can't be read. */
+export function addWarning(list: RenderWarning[], json: string): RenderWarning[] {
+  try {
+    const { code, detail = "" } = JSON.parse(json);
+    if (!["voice", "music", "subtitles"].includes(code) || typeof detail !== "string") return list;
+    return list.some((w) => w.code === code && w.detail === detail) ? list : [...list, { code, detail }];
+  } catch {
+    return list;
+  }
+}
+
 export interface PipelineLogState {
+  warnings: RenderWarning[];
   lines: PipelineLine[];
   stages: PipelineStage[];
   stageTotal: number;
@@ -51,6 +71,7 @@ export interface PipelineLogState {
 export const MAX_PIPELINE_LINES = 1500;
 
 export const emptyPipelineLog = (): PipelineLogState => ({
+  warnings: [],
   lines: [],
   stages: [],
   stageTotal: 0,
@@ -135,6 +156,10 @@ function finishResult(state: PipelineLogState, rawJson: string): PipelineLogStat
 
 function appendSegment(state: PipelineLogState, raw: string): PipelineLogState {
   const text = raw.replace(/\s+$/, "");
+
+  if (text.startsWith(WARNING_PREFIX)) {
+    return { ...state, warnings: addWarning(state.warnings, text.slice(WARNING_PREFIX.length)) };
+  }
 
   if (state.resultBuffer) {
     const resultBuffer = [...state.resultBuffer, text];

@@ -523,3 +523,8 @@ Per page (phase 12): the editor has a tab per page — Overview, Leg, Stop, Endi
 With sections on, a leg writes `02_waypoint_NN_banners.json` (banner pictures per figure + the walked share over time; `themed_leg.write_banners` / `write_trace`) and `page_compose` overlays them on the composed clip, picking the picture by the share at each frame (a leg cut at a stop-by is several files: the offset comes from `…_pieces.json`). Components add-ons: `hudtheme/components.py`, docs/addons/data.md.
 
 A user-made banner has `on` (legs / stops / both / overview / ending / all, hud.json; `layout.custom_for`). Overview and ending banners are drawn by `course_themed.ThemedPanels` (the finale sets `hud["banners_on"]="ending"`), still, with whole-route counters. Stop clips: `clip_card.banner_pictures` draws them like the place card and `timeline_step._stop_banner_items` adds them as picture text items (counters are left out: nothing to count on a stop).
+
+## Render warnings (skipped voice, music, subtitles)
+- Python `services/logger/progress.py::warn_user(code, detail)` writes `NAVIVI_WARNING {json}` to stderr when something is left out of a video that is still made (`audio_step.py`, `vdoexporter.py`).
+- A render's lines are read by `utils/pipelineLog.ts` (`pipelineLog.warnings`); Rust `export_video` forwards its own as `export-warning` events (needs a Rust rebuild).
+- Shown by `components/ui/render/RenderWarnings.tsx` on the review and finish screens and in the editor's ExportDialog; a background redo shows a toast.

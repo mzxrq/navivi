@@ -1,6 +1,9 @@
 # Developer set: the app's pinned runtime list plus the optional extras below.
 -r requirements-runtime.txt
 
+# Code graph for the coding agents (.claude/settings.json hooks, `graphify update .`); not part of the app.
+graphifyy @ git+https://github.com/Graphify-Labs/graphify.git@f51d46c63d6280a5906277b29b118dc2dd119991
+
 # Depth-parallax fallback (services/vdoprocessing/parallax_generator.py) —
 # only used when the bundled ComfyUI attraction-video generator can't be
 # reached or a generation fails. Install torch/torchvision matching your

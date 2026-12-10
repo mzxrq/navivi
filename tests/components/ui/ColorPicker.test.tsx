@@ -37,7 +37,7 @@ describe("ColorPicker", () => {
     open();
     expect(screen.getByRole("dialog")).toBeTruthy();
     expect(screen.getByRole("slider", { name: "Hue" })).toBeTruthy();
-    expect(screen.getByRole("textbox", { name: "Hex colour" })).toBeTruthy();
+    expect(screen.getByRole("textbox", { name: "Hex color" })).toBeTruthy();
   });
 
   it("picks a preset with one click", () => {
@@ -53,7 +53,7 @@ describe("ColorPicker", () => {
     const onChange = vi.fn();
     render(<Harness onChange={onChange} />);
     open();
-    const hex = screen.getByRole("textbox", { name: "Hex colour" });
+    const hex = screen.getByRole("textbox", { name: "Hex color" });
     fireEvent.change(hex, { target: { value: "#0af" } });
     fireEvent.keyDown(hex, { key: "Enter" });
     expect(onChange).toHaveBeenLastCalledWith("#00AAFF");

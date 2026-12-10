@@ -12,6 +12,8 @@ import { collectCredits } from "../../utils/photoCredits";
 import { exportOptionsFrom, layout, TimelineData } from "./model";
 import { formatTime } from "./player";
 import { call } from "../../services/backend";
+import { addWarning, RenderWarning } from "../../utils/pipelineLog";
+import { RenderWarnings } from "../../components/ui/render/RenderWarnings";
 
 interface ExportDialogProps {
   timeline: TimelineData;
@@ -27,6 +29,7 @@ export function ExportDialog({ timeline, projectDir, projectName, onClose }: Exp
   const [output, setOutput] = useState("");
   const [error, setError] = useState("");
   const [progress, setProgress] = useState(0);
+  const [warnings, setWarnings] = useState<RenderWarning[]>([]);
   const startedAt = useRef(0);
   const stopped = useRef(false);
   const [now, setNow] = useState(0);
@@ -44,9 +47,12 @@ export function ExportDialog({ timeline, projectDir, projectName, onClose }: Exp
     setNow(startedAt.current);
     stopped.current = false;
     let unlisten: (() => void) | undefined;
+    let unwarn: (() => void) | undefined;
+    setWarnings([]);
     try {
       // The progress bar is a nicety: if registering for it fails the export still runs, without one (and the dialog is not stuck).
       unlisten = await listen<number>("export-progress", (e) => setProgress((p) => Math.max(p, e.payload))).catch(() => undefined);
+      unwarn = await listen<string>("export-warning", (e) => setWarnings((list) => addWarning(list, e.payload))).catch(() => undefined);
       if (!(await saveTimelineManifest(projectDir, projectName, timeline, settings.caption_style ?? {}, options))) throw new Error(t`Could not save the timeline`);
       setOutput(await call("export_video", { projectDir }));
       setPhase("done");
@@ -59,6 +65,7 @@ export function ExportDialog({ timeline, projectDir, projectName, onClose }: Exp
       }
     } finally {
       unlisten?.();
+      unwarn?.();
     }
   };
 
@@ -120,6 +127,7 @@ export function ExportDialog({ timeline, projectDir, projectName, onClose }: Exp
         <div className="flex flex-col items-center gap-2 py-4 text-center">
           <CheckCircle className="w-9 h-9 text-emerald-500" />
           <p className="text-[12px] text-zinc-500 break-all">{output}</p>
+          <RenderWarnings warnings={warnings} />
           <button type="button" onClick={reveal} className="flex items-center gap-1.5 text-[12px] text-navi hover:brightness-110">
             <Folder className="w-3.5 h-3.5" /> <Trans>Open folder</Trans>
           </button>

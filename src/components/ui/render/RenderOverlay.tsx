@@ -10,6 +10,7 @@ import { ExportingView } from "./ExportingView";
 import { FinishedView } from "./FinishedView";
 import { ReviewFooter } from "./ReviewFooter";
 import { ErrorFooter } from "./ErrorFooter";
+import { RenderWarnings } from "./RenderWarnings";
 
 export function RenderOverlay() {
   const session = useRenderSession();
@@ -45,6 +46,11 @@ export function RenderOverlay() {
             {step === "generating" && <GeneratingView session={session} />}
 
             {/* STEP 2: VERIFYING / ASSET REVIEW */}
+            {step === "verifying" && pipelineLog.warnings.length > 0 && (
+              <div className="shrink-0 flex justify-center px-5 pt-3">
+                <RenderWarnings warnings={pipelineLog.warnings} />
+              </div>
+            )}
             {step === "verifying" && (
               <ReviewStep
                 rows={reviewRows}

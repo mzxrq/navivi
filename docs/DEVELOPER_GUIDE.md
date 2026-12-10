@@ -99,7 +99,7 @@ You need a Windows 10/11 PC. Navivi is built and tested on Windows only.
 - `VITE_MAPBOX_TOKEN`: a Mapbox *public* token (starts with `pk.`). Needed for the map.
 - `VITE_ORS_API_KEY`: an OpenRouteService key. Needed for driving and some walking routes.
 
-Users of the installed app type these keys into Settings > API keys instead. They are saved with the project settings.
+Users of the installed app type these keys into Settings > API keys instead. They are kept for the whole app, never in a project.
 
 **Install dependencies once:**
 
@@ -787,7 +787,7 @@ There are **two installers**. Use the first; the second is kept as a fallback.
 | | Navivi setup program (current) | NSIS installer (old) |
 |---|---|---|
 | Command | `npm run build:setup` | `npm run build:installer` |
-| Output | `setup/dist/Navivi-Setup-<version>.exe` (about 140 MB) | `src-tauri/target/release/bundle/nsis/` (about 114 MB) |
+| Output | `setup/dist/Navivi-Setup-<version>.exe` (about 76 MB) | `src-tauri/target/release/bundle/nsis/` (about 114 MB) |
 | Look | our own window (Rust + WebView2), Japanese or English by Windows language | standard NSIS pages with our pictures |
 | Source | `setup/` | `src-tauri/installer/installer.nsi`, `tauri.installer.conf.json` |
 
@@ -799,6 +799,19 @@ There are **two installers**. Use the first; the second is kept as a fallback.
 - The bundled stock voices (`scripts/stock-voices.json`; only those with `verified: true`, with a `CREDITS.txt`).
 
 **Not inside, on purpose:** Python (made on first run with `uv venv --python 3.12`, so the installer stays small), the voice engines, ComfyUI, Ollama, and your API keys.
+
+**Heavy packages that could move to on-demand installs** (not done; each is imported inside a function unless noted):
+
+| Package | Used by | Can the core 2D video be made without it? |
+|---|---|---|
+| `faster-whisper` | `tts/name_check.py` (hears narration back) | Yes |
+| `rapidocr-onnxruntime` | `vdoprocessing/sign_lock.py` | Yes |
+| `pillow-heif` | `imageconvert.py` (iPhone photos) | Yes |
+| `pypdf` | `documents.py` (PDF import) | Yes |
+| `fugashi`, `unidic-lite` | `localization/japanese_words.py` (falls back to pykakasi) | Yes |
+| `pykakasi` | `japanese_words.py`, `romaji.py` | Only for projects with no Japanese names |
+| `contextily` | `mapfetcher/maptile.py` (imported at the top) | No: it fetches the map tiles |
+| `playwright` | route legs, themed cards, outro | No |
 
 ### 15.2 Step by step
 

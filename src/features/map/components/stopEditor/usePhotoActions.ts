@@ -5,7 +5,7 @@ import { useUI } from "../../../../hooks/useUI";
 import { useWorkspace } from "../../../../hooks/useWorkspace";
 import { isHeic, PHOTO_EXTENSIONS, preparePhotos } from "../../../../services/imageImport";
 import { downloadPhotos, findPlacePhotos } from "../../../../services/placePhotos";
-import { MAX_PHOTOS_PER_STOP, photoSource, sourceHost, withCredit, withFoundPhotos } from "../../../../utils/photoCredits";
+import { MAX_PHOTOS_PER_STOP, photoSource, sourceHost, withCredit, withFoundPhotos, photoPans } from "../../../../utils/photoCredits";
 import { call } from "../../../../services/backend";
 
 export const MAX_IMAGES = MAX_PHOTOS_PER_STOP;
@@ -22,7 +22,7 @@ export function usePhotoActions(wpId: string) {
   const latestWp = useRef(wp);
   latestWp.current = wp;
   const wpImages = wp?.images || [];
-  const imagePans = wp?.imagePans || [];
+  const imagePans = photoPans(wp);
   const imageAi = wp?.imageAi || [];
 
   useEffect(() => {
@@ -116,7 +116,7 @@ export function usePhotoActions(wpId: string) {
   const moveImage = (from: number, to: number) => {
     if (from === to) return;
     const images = [...wpImages];
-    const pans = wpImages.map((_, i) => imagePans[i] || "none");
+    const pans = [...imagePans];
     const ai = wpImages.map((_, i) => !!imageAi[i]);
     images.splice(to, 0, ...images.splice(from, 1));
     pans.splice(to, 0, ...pans.splice(from, 1));

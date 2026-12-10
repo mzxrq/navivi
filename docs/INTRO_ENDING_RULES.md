@@ -31,7 +31,7 @@ intro → overview → walking and attraction videos → **finale** → sub cour
 
 | Style | On screen |
 |---|---|
-| Slideshow | **Random** stop photos (3; up to 5 with voice), slow zoom, 0.8 s crossfades, heading on top |
+| Slideshow | The first stop photos in route order (3; up to 5 with voice), slow zoom, 0.8 s crossfades, heading on top |
 | Cinematic / documentary | 3 scenes from attraction videos (stations, piers, start and end left out), else photos. One text line per scene |
 
 ### Cues in the opening
@@ -78,13 +78,10 @@ The camera pulls back from the last stop to the whole route.
 
 ## 5. Rules that do not match
 
-1. **Outro style:** the settings screen shows "Scrolling" when you never chose one, but the renderer makes a **Scrapbook**.
-2. **Sub course comes after the finale**, so the film says goodbye to the route and then shows another route.
-3. **The intro has no maximum length** with a separate opening file, but 26 s in the older path.
-4. **The slideshow picks random photos each time**, so a new render changes the intro.
+1. **Sub course comes after the finale**, so the film says goodbye to the route and then shows another route.
+2. **The intro has no maximum length** with a separate opening file, but 26 s in the older path.
 
 ## 6. Decisions for the redesign
 
 1. The film has three closing moments (overview ending, finale, outro). Keep all three?
 2. Where should the sub course go?
-3. Which outro style is the real default?

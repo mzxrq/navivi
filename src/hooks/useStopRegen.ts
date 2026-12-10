@@ -8,6 +8,7 @@ import { refreshMedia } from "../features/editor/player";
 import { probeDuration, toAbsoluteProjectPath } from "../services/fileSystem";
 import { RegenKind, RouteClip, StopNarration, legModes, onlyNarration, refreshLeg, refreshRouteClip, refreshStopMedia, regenModes, routeClipModes, runRegen, withOutroBurnedIn, withoutThemedOutroTitle } from "../services/stopRegen";
 import { inSubCourse, mainStops } from "../utils/courses";
+import { videoLookDefaults } from "../config/constants";
 
 // `leg`: a walking clip job's NN (02_waypoint_NN_*); `index` is then the stop it is listed under.
 type Job = { index: number | RouteClip; kind: RegenKind | "video" | "walk"; leg?: number; run: () => Promise<void> };
@@ -145,7 +146,7 @@ export function useStopRegen() {
         probe: async (rel, mediaKind) => probeDuration(convertFileSrc(await toAbsoluteProjectPath(rel, dir)), mediaKind, 0),
         readText,
       });
-      let next = clip === "outro" && settings.outro_style === "scrapbook" ? withOutroBurnedIn(refreshed ?? liveTimeline.current) ?? refreshed : refreshed;
+      let next = clip === "outro" && (settings.outro_style ?? videoLookDefaults.outro_style) === "scrapbook" ? withOutroBurnedIn(refreshed ?? liveTimeline.current) ?? refreshed : refreshed;
       if (clip === "outro") next = (await withoutThemedOutroTitle(next ?? liveTimeline.current, readText)) ?? next;
       if (next) setTimeline(next);
       if (skipped) showToast(t`Nothing was made: ${skipped}`, "warning");

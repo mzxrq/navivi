@@ -79,7 +79,7 @@ export const videoLookDefaults = {
     enable_ending_highlight: true,
     overview_cards_stay: true,
     enable_outro: true,
-    outro_style: "scroll" as "scroll" | "grid" | "scrapbook",
+    outro_style: "scrapbook" as "scroll" | "grid" | "scrapbook",
     outro_route_info: true,
     enable_finale: true,
     quiet_stop_transition: "slide" as "slide" | "zoom",

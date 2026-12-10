@@ -360,7 +360,7 @@ function TextBoxSection({ text, timeline, commit }: { text: TextClip; timeline: 
       {box && (
         <>
           <Row label={t`Color`}>
-            <ColorPicker label={t`Box colour`} value={box.color} onChange={(color) => patch({ ...box, color })} />
+            <ColorPicker label={t`Box color`} value={box.color} onChange={(color) => patch({ ...box, color })} />
           </Row>
           <Row label={t`Opacity`}>
             <div className="w-24">

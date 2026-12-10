@@ -43,9 +43,14 @@ export const sourceHost = (url: string) => {
 
 export const creditLine = (c: PhotoCredit) => [c.author || undefined, c.license, c.title.replace(/^File:/i, "")].filter(Boolean).join(" · ");
 
+/** One move per photo; a photo with none saved gets what the renderer assumes for it (attraction_step.py). */
+export function photoPans(wp: { images?: string[]; imagePans?: string[]; isStopBy?: boolean }): string[] {
+  return (wp.images ?? []).map((_, i) => wp.imagePans?.[i] || (wp.isStopBy ? "none" : "pan-right"));
+}
+
 // Photos found online go into the empty slots of a stop and never replace one the user chose. `null` when the stop is full.
 export function withFoundPhotos(
-  wp: Pick<Waypoint, "images" | "imagePans" | "imageCredits">,
+  wp: Pick<Waypoint, "images" | "imagePans" | "imageCredits" | "isStopBy">,
   found: { path: string; credit: PhotoCredit }[],
   max = MAX_PHOTOS_PER_STOP,
 ): Pick<Waypoint, "images" | "imagePans" | "imageCredits"> | null {
@@ -53,11 +58,9 @@ export function withFoundPhotos(
   const room = Math.max(0, max - images.length);
   const take = found.filter((f) => !images.includes(f.path)).slice(0, room);
   if (take.length === 0) return null;
-  const pans = [...(wp.imagePans ?? [])];
-  while (pans.length < images.length) pans.push("none");
   return {
     images: [...images, ...take.map((f) => f.path)],
-    imagePans: [...pans, ...take.map(() => "none")],
+    imagePans: [...photoPans(wp), ...take.map(() => "none")],
     imageCredits: { ...(wp.imageCredits ?? {}), ...Object.fromEntries(take.map((f) => [f.path, f.credit])) },
   };
 }
