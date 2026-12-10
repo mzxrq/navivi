@@ -1,0 +1,20 @@
+{
+  "addons": [
+    {
+      "id": "sample-plum",
+      "name": {
+        "en": "Sample plum",
+        "ja": "サンプル（プラム）"
+      },
+      "description": {
+        "en": "A plum-colored card theme, for testing the catalog.",
+        "ja": "カタログ確認用の紫のカードテーマです。"
+      },
+      "kind": "theme",
+      "version": "1.0.0",
+      "api": 1,
+      "url": "https://github.com/mzxrq/navivi/releases/download/sample-plum-1.0.0/sample-plum.nvaddon",
+      "sha256": "b7c5de4aaea25376be2e0e03bae9bcf10f456f5f358d0bd42a83ea85a8b0f407"
+    }
+  ]
+}
