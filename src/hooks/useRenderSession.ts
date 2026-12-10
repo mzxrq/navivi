@@ -14,7 +14,7 @@ import type { TimelineData } from "../features/editor/model";
 import { refreshRouteClip, refreshStopMedia } from "../services/stopRegen";
 import { splitOpening } from "../utils/overviewScript";
 import { appendPipelineOutput, appendSystemMessage, emptyPipelineLog } from "../utils/pipelineLog";
-import { PronunciationFix, ReviewEdits, ReviewRow, ReviewSelection } from "../components/ui/ReviewStep";
+import { PronunciationFix, ReviewEdits, ReviewRow, ReviewSelection } from "../components/ui/render/ReviewStep";
 import { db } from "../services/db";
 import { runStage } from "../services/sidecar";
 import { announceSetupRequired, announceVcRuntimeMissing, isSetupRequired, isVcRuntimeMissing } from "../services/setup";

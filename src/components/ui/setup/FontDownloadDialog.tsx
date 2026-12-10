@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
-import { callSidecar } from "../../services/sidecar";
-import { FontLanguage, refreshInstalledFonts } from "../../hooks/useInstalledFonts";
-import { Dialog, dialogButton, dialogInput } from "./Dialog";
-import { Check, Download, Loader2 } from "./icons";
+import { callSidecar } from "../../../services/sidecar";
+import { FontLanguage, refreshInstalledFonts } from "../../../hooks/useInstalledFonts";
+import { Dialog, dialogButton, dialogInput } from "../Dialog";
+import { Check, Download, Loader2 } from "../icons";
 
 interface CatalogFont {
   family: string;

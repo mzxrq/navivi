@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
-import { Select } from "./Select";
-import { Check, Film, Mic, PlayCircle, Plus, RotateCcw, Trash2, X } from "./icons";
+import { Select } from "../Select";
+import { Check, Film, Mic, PlayCircle, Plus, RotateCcw, Trash2, X } from "../icons";
 
 export type ReviewKind = "overview" | "leg" | "attraction" | "other";
 

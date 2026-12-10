@@ -1,13 +1,13 @@
 import { t } from "@lingui/core/macro";
-import { videoLookDefaults as d } from "../../config/constants";
-import type { LookMode, ProjectSettings, SummaryCardStyle } from "../../types";
-import { arrivedDefault, modeLineDefault } from "../../utils/videoLook";
+import { videoLookDefaults as d } from "../../../config/constants";
+import type { LookMode, ProjectSettings, SummaryCardStyle } from "../../../types";
+import { arrivedDefault, modeLineDefault } from "../../../utils/videoLook";
 import { HudThemePicker } from "./HudThemePicker";
-import { ColorSwatches, type RGB } from "./ColorSwatches";
-import { Segmented } from "./Segmented";
-import { Section, Row, inputClass } from "./SettingsParts";
-import { Slider } from "./Slider";
-import { Switch } from "./Switch";
+import { ColorSwatches, type RGB } from "../ColorSwatches";
+import { Segmented } from "../Segmented";
+import { Section, Row, inputClass } from "../SettingsParts";
+import { Slider } from "../Slider";
+import { Switch } from "../Switch";
 
 export type LookGroup = "cards" | "stopmaps" | "pins" | "pace" | "photos" | "overview" | "outro";
 const ALL_GROUPS: LookGroup[] = ["cards", "stopmaps", "pins", "pace", "photos", "overview", "outro"];

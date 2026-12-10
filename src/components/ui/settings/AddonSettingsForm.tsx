@@ -1,7 +1,7 @@
-import type { AddonSetting } from "../../hooks/useAddons";
-import { Segmented } from "./Segmented";
-import { Slider } from "./Slider";
-import { Switch } from "./Switch";
+import type { AddonSetting } from "../../../hooks/useAddons";
+import { Segmented } from "../Segmented";
+import { Slider } from "../Slider";
+import { Switch } from "../Switch";
 
 type Values = Record<string, unknown>;
 

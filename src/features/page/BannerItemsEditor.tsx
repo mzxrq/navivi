@@ -5,7 +5,7 @@ import { Trans } from "@lingui/react/macro";
 import { Plus, Trash2 } from "../../components/ui/icons";
 import { Dialog, dialogButton, dialogInput } from "../../components/ui/Dialog";
 import { Select } from "../../components/ui/Select";
-import { AddonSettingsForm } from "../../components/ui/AddonSettingsForm";
+import { AddonSettingsForm } from "../../components/ui/settings/AddonSettingsForm";
 import { callSidecar } from "../../services/sidecar";
 import { kindChoice, kindOptions, kindsOf, StopKind, ARTBOARD, Banner, COUNTER_SOURCES, ComponentInfo, CounterSource, ITEM_TYPES, Item, ItemType, TEXT_SOURCES, TextSource, newComponentItem, newItem, snapBox } from "./pageModel";
 

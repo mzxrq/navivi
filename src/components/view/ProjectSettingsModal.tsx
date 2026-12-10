@@ -20,9 +20,9 @@ import { db } from "../../services/db";
 import { writeFileSafely } from "../../services/fileSystem";
 import { SceneListEditor } from "./SceneListEditor";
 import { PageLayoutButton } from "../../features/page/PageLayoutButton";
-import { VideoLookSettings } from "../ui/VideoLookSettings";
+import { VideoLookSettings } from "../ui/settings/VideoLookSettings";
 import { VideoTab } from "../ui/settings/VideoTab";
-import { VoiceTab } from "../ui/VoiceSettings";
+import { VoiceTab } from "../ui/settings/VoiceSettings";
 import { applyOption, lookPatch } from "../../utils/videoLook";
 import { emitAppEvent } from "../../utils/appEvents";
 

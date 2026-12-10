@@ -6,13 +6,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const sidecar = vi.hoisted(() => ({ callSidecar: vi.fn(), callSidecarShared: vi.fn() }));
 const workspace = vi.hoisted(() => ({ settings: {} as Record<string, unknown>, updateSettings: vi.fn(), setIsDirty: vi.fn() }));
-vi.mock("../../../src/services/sidecar", () => sidecar);
-vi.mock("../../../src/hooks/useWorkspace", () => ({ useWorkspace: () => workspace }));
+vi.mock("../../../../src/services/sidecar", () => sidecar);
+vi.mock("../../../../src/hooks/useWorkspace", () => ({ useWorkspace: () => workspace }));
 vi.mock("@tauri-apps/api/core", () => ({ convertFileSrc: (p: string) => p }));
 vi.mock("@tauri-apps/plugin-dialog", () => ({ open: vi.fn() }));
 
-import { VoiceTab } from "../../../src/components/ui/VoiceSettings";
-import { DEFAULT_TTS_CAPTION, formatBytes } from "../../../src/components/ui/voiceOptions";
+import { VoiceTab } from "../../../../src/components/ui/settings/VoiceSettings";
+import { DEFAULT_TTS_CAPTION, formatBytes } from "../../../../src/components/ui/voiceOptions";
 
 i18n.load("en", {});
 i18n.activate("en");

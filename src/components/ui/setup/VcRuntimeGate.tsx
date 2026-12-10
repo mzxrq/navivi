@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
-import { getRuntimeStatus, installVcRuntime, VC_RUNTIME_EVENT } from "../../services/setup";
-import { Dialog, dialogButton } from "./Dialog";
-import { Loader2 } from "./icons";
+import { getRuntimeStatus, installVcRuntime, VC_RUNTIME_EVENT } from "../../../services/setup";
+import { Dialog, dialogButton } from "../Dialog";
+import { Loader2 } from "../icons";
 
 // A clean Windows PC lacks the Visual C++ runtime that GPSBabel and the voice engines load. Asked at start, and again when a render hits it.
 export function VcRuntimeGate() {

@@ -77,7 +77,7 @@ msgstr " I could not find: {0}."
 #~ msgid "({regenQueued} waiting)"
 #~ msgstr "({regenQueued} waiting)"
 
-#: src/components/ui/ReviewStep.tsx:280
+#: src/components/ui/render/ReviewStep.tsx:280
 msgid "(Empty script)"
 msgstr "(Empty script)"
 
@@ -102,12 +102,12 @@ msgid "{0} elapsed"
 msgstr "{0} elapsed"
 
 #. placeholder {0}: job.label
-#: src/components/ui/InstallToast.tsx:74
+#: src/components/ui/setup/InstallToast.tsx:74
 msgid "{0} failed"
 msgstr "{0} failed"
 
 #. placeholder {0}: job.label
-#: src/components/ui/InstallToast.tsx:74
+#: src/components/ui/setup/InstallToast.tsx:74
 msgid "{0} is ready"
 msgstr "{0} is ready"
 
@@ -143,7 +143,7 @@ msgstr "{0} min"
 
 #. placeholder {0}: formatBytes(cache.bytes)
 #. placeholder {1}: formatBytes(cache.max_bytes)
-#: src/components/ui/VoiceSettings.tsx:624
+#: src/components/ui/settings/VoiceSettings.tsx:624
 msgid "{0} of {1}"
 msgstr "{0} of {1}"
 
@@ -305,7 +305,7 @@ msgstr "{tag}: there is no stop {n}"
 msgid "{totalClips} clips"
 msgstr "{totalClips} clips"
 
-#: src/components/ui/PipelineLogPanel.tsx:220
+#: src/components/ui/render/PipelineLogPanel.tsx:220
 msgid "{unnamedRemaining} more steps"
 msgstr "{unnamedRemaining} more steps"
 
@@ -317,7 +317,7 @@ msgstr "{viaCount} via"
 msgid "{voices} voices"
 msgstr "{voices} voices"
 
-#: src/components/ui/HudThemePicker.tsx:88
+#: src/components/ui/settings/HudThemePicker.tsx:88
 msgid "+ New theme"
 msgstr "+ New theme"
 
@@ -398,7 +398,7 @@ msgstr "A calm 5 minute video of the pilgrimage route in the PDF I attach, for v
 msgid "A day trip around Shirahama in Wakayama, Japanese narration, about 3 minutes"
 msgstr "A day trip around Shirahama in Wakayama, Japanese narration, about 3 minutes"
 
-#: src/components/ui/VoiceSettings.tsx:663
+#: src/components/ui/settings/VoiceSettings.tsx:663
 msgid "A fast draft takes about half the time per line and sounds a little rougher. Use it while you are checking a project and switch to Best for the final render. Narration you already have is kept; use Redo voice in the review step to remake it with this setting."
 msgstr "A fast draft takes about half the time per line and sounds a little rougher. Use it while you are checking a project and switch to Best for the final render. Narration you already have is kept; use Redo voice in the review step to remake it with this setting."
 
@@ -414,7 +414,7 @@ msgstr "A fast draft takes about half the time per line and sounds a little roug
 
 #. placeholder {0}: MODEL_CREDITS.kokoro.by
 #. placeholder {1}: MODEL_CREDITS.kokoro.license
-#: src/components/ui/ComponentsChecklist.tsx:206
+#: src/components/ui/setup/ComponentsChecklist.tsx:206
 msgid "A few built-in voices, Japanese and English, a few seconds per line. A little flatter, and it cannot clone a voice. By {0}, {1}."
 msgstr "A few built-in voices, Japanese and English, a few seconds per line. A little flatter, and it cannot clone a voice. By {0}, {1}."
 
@@ -426,7 +426,7 @@ msgstr "A place that can't be visited any more"
 msgid "A relaxed walking video that follows the GPX track I attach, with English narration, about 4 minutes"
 msgstr "A relaxed walking video that follows the GPX track I attach, with English narration, about 4 minutes"
 
-#: src/components/ui/VoiceSettings.tsx:580
+#: src/components/ui/settings/VoiceSettings.tsx:580
 msgid "A short description of the way the natural voice speaks, written in Japanese. Leave it empty for no style. Changing it regenerates the narration the next time you generate."
 msgstr "A short description of the way the natural voice speaks, written in Japanese. Leave it empty for no style. Changing it regenerates the narration the next time you generate."
 
@@ -442,11 +442,11 @@ msgstr "A street view is a photo card in the walk that passes it, to show the wa
 msgid "A taller box pushes the outro's content down by the same amount when you export; a shorter one pulls it up."
 msgstr "A taller box pushes the outro's content down by the same amount when you export; a shorter one pulls it up."
 
-#: src/components/ui/VoiceSettings.tsx:703
+#: src/components/ui/settings/VoiceSettings.tsx:703
 msgid "A voice with this name already exists."
 msgstr "A voice with this name already exists."
 
-#: src/components/ui/VcRuntimeGate.tsx:43
+#: src/components/ui/setup/VcRuntimeGate.tsx:43
 msgid "A Windows component is missing"
 msgstr "A Windows component is missing"
 
@@ -474,7 +474,7 @@ msgstr "About {0} left"
 msgid "About {seconds} s spoken (aim {0} s)"
 msgstr "About {seconds} s spoken (aim {0} s)"
 
-#: src/components/ui/ComponentsChecklist.tsx:205
+#: src/components/ui/setup/ComponentsChecklist.tsx:205
 msgid "About 2 GB · fast, built-in voices"
 msgstr "About 2 GB · fast, built-in voices"
 
@@ -484,7 +484,7 @@ msgstr "About 2 GB · fast, built-in voices"
 #~ msgid "About 2 GB. A few built-in Japanese voices, a few seconds per line. A little flatter, and it cannot clone a voice. By {0}, {1}."
 #~ msgstr "About 2 GB. A few built-in Japanese voices, a few seconds per line. A little flatter, and it cannot clone a voice. By {0}, {1}."
 
-#: src/components/ui/ComponentsChecklist.tsx:217
+#: src/components/ui/setup/ComponentsChecklist.tsx:217
 msgid "About 3 GB · most natural, clones a voice"
 msgstr "About 3 GB · most natural, clones a voice"
 
@@ -494,7 +494,7 @@ msgstr "About 3 GB · most natural, clones a voice"
 #~ msgid "About 3 GB, more with a graphics card. The most natural, and it clones a voice. Slowest on a PC without a graphics card. By {0}, {1}."
 #~ msgstr "About 3 GB, more with a graphics card. The most natural, and it clones a voice. Slowest on a PC without a graphics card. By {0}, {1}."
 
-#: src/components/ui/ComponentsChecklist.tsx:282
+#: src/components/ui/setup/ComponentsChecklist.tsx:282
 msgid "About 30 GB · NVIDIA graphics card"
 msgstr "About 30 GB · NVIDIA graphics card"
 
@@ -509,7 +509,7 @@ msgstr "About 30 GB · NVIDIA graphics card"
 #~ msgid "About 30 GB and an NVIDIA graphics card. Turns each photo into a camera move with {0} ({1}) and {2} ({3}, {4}), run by {5} ({6}). Without it, clips pan across the photo."
 #~ msgstr "About 30 GB and an NVIDIA graphics card. Turns each photo into a camera move with {0} ({1}) and {2} ({3}, {4}), run by {5} ({6}). Without it, clips pan across the photo."
 
-#: src/components/ui/ComponentsChecklist.tsx:211
+#: src/components/ui/setup/ComponentsChecklist.tsx:211
 msgid "About 4 GB · clones a voice"
 msgstr "About 4 GB · clones a voice"
 
@@ -519,7 +519,7 @@ msgstr "About 4 GB · clones a voice"
 #~ msgid "About 4 GB. Clones a voice from a recording in about a third of the natural voice's time. By {0}, {1}."
 #~ msgstr "About 4 GB. Clones a voice from a recording in about a third of the natural voice's time. By {0}, {1}."
 
-#: src/components/ui/HudThemePicker.tsx:23
+#: src/components/ui/settings/HudThemePicker.tsx:23
 msgid "Accent"
 msgstr "Accent"
 
@@ -544,7 +544,7 @@ msgstr "Accept and export"
 msgid "Active model"
 msgstr "Active model"
 
-#: src/components/ui/ReviewStep.tsx:102
+#: src/components/ui/render/ReviewStep.tsx:102
 #: src/features/map/components/DrawBar.tsx:255
 #: src/features/page/PageLayoutEditor.tsx:187
 msgid "Add"
@@ -566,12 +566,12 @@ msgstr "Add a video first, then import subtitles"
 msgid "Add a video to start"
 msgstr "Add a video to start"
 
-#: src/components/ui/VoiceSettings.tsx:673
+#: src/components/ui/settings/VoiceSettings.tsx:673
 msgid "Add a voice"
 msgstr "Add a voice"
 
-#: src/components/ui/VideoLookSettings.tsx:227
-#: src/components/ui/VideoLookSettings.tsx:228
+#: src/components/ui/settings/VideoLookSettings.tsx:227
+#: src/components/ui/settings/VideoLookSettings.tsx:228
 msgid "Add an outro"
 msgstr "Add an outro"
 
@@ -587,7 +587,7 @@ msgstr "Add as start"
 msgid "Add at least two stops to draw a path between them."
 msgstr "Add at least two stops to draw a path between them."
 
-#: src/components/ui/VoiceSettings.tsx:385
+#: src/components/ui/settings/VoiceSettings.tsx:385
 msgid "Add English voices"
 msgstr "Add English voices"
 
@@ -687,7 +687,7 @@ msgstr "Add via point here"
 msgid "Add video"
 msgstr "Add video"
 
-#: src/components/ui/VoiceSettings.tsx:697
+#: src/components/ui/settings/VoiceSettings.tsx:697
 msgid "Add voice"
 msgstr "Add voice"
 
@@ -730,11 +730,11 @@ msgstr "Added {0} stops to the project."
 msgid "Added to the queue. It starts when the one before it is done."
 msgstr "Added to the queue. It starts when the one before it is done."
 
-#: src/components/ui/VoiceSettings.tsx:385
+#: src/components/ui/settings/VoiceSettings.tsx:385
 msgid "Adding…"
 msgstr "Adding…"
 
-#: src/components/ui/OnlineAiSettings.tsx:296
+#: src/components/ui/settings/OnlineAiSettings.tsx:296
 msgid "Address"
 msgstr "Address"
 
@@ -755,7 +755,7 @@ msgstr "Adjust route"
 msgid "Adjust Route (Add via points to nudge)"
 msgstr "Adjust Route (Add via points to nudge)"
 
-#: src/components/ui/OnlineAiSettings.tsx:67
+#: src/components/ui/settings/OnlineAiSettings.tsx:67
 msgid "AI assistant"
 msgstr "AI assistant"
 
@@ -781,7 +781,7 @@ msgstr "AI photo clips"
 msgid "AI voiceover"
 msgstr "AI voiceover"
 
-#: src/components/ui/VideoLookSettings.tsx:157
+#: src/components/ui/settings/VideoLookSettings.tsx:157
 msgid "Aimed-for seconds per leg in the street-level view."
 msgstr "Aimed-for seconds per leg in the street-level view."
 
@@ -810,20 +810,20 @@ msgstr "All narration sentences"
 msgid "All narration sentences..."
 msgstr "All narration sentences..."
 
-#: src/components/ui/ReviewStep.tsx:110
+#: src/components/ui/render/ReviewStep.tsx:110
 msgid "all projects"
 msgstr "all projects"
 
-#: src/components/ui/ReviewStep.tsx:98
+#: src/components/ui/render/ReviewStep.tsx:98
 #: src/components/ui/settings/PronunciationTab.tsx:57
 msgid "All projects"
 msgstr "All projects"
 
-#: src/components/ui/ReviewStep.tsx:175
+#: src/components/ui/render/ReviewStep.tsx:175
 msgid "All video clips"
 msgstr "All video clips"
 
-#: src/components/ui/ReviewStep.tsx:178
+#: src/components/ui/render/ReviewStep.tsx:178
 msgid "All voices"
 msgstr "All voices"
 
@@ -866,13 +866,13 @@ msgstr "Animation"
 msgid "Anything you leave alone renders the way it always has."
 msgstr "Anything you leave alone renders the way it always has."
 
-#: src/components/ui/ReviewStep.tsx:162
+#: src/components/ui/render/ReviewStep.tsx:162
 msgid "Anything you redo is made in the background while you work in the timeline editor. Turn that off below to change a clip's photo, script or route first."
 msgstr "Anything you redo is made in the background while you work in the timeline editor. Turn that off below to change a clip's photo, script or route first."
 
-#: src/components/ui/OnlineAiSettings.tsx:204
-#: src/components/ui/OnlineAiSettings.tsx:263
 #: src/components/ui/settings/ApiKeysTab.tsx:37
+#: src/components/ui/settings/OnlineAiSettings.tsx:204
+#: src/components/ui/settings/OnlineAiSettings.tsx:263
 msgid "API key"
 msgstr "API key"
 
@@ -976,11 +976,11 @@ msgstr "Attraction script"
 msgid "Attraction Script"
 msgstr "Attraction Script"
 
-#: src/components/ui/PipelineLogPanel.tsx:44
+#: src/components/ui/render/PipelineLogPanel.tsx:44
 msgid "Attraction videos"
 msgstr "Attraction videos"
 
-#: src/components/ui/VoiceSettings.tsx:222
+#: src/components/ui/settings/VoiceSettings.tsx:222
 #: src/features/editor/EditorView.tsx:94
 msgid "Audio"
 msgstr "Audio"
@@ -990,7 +990,7 @@ msgid "auto"
 msgstr "auto"
 
 #: src/components/ui/settings/VideoTab.tsx:59
-#: src/components/ui/VoiceSettings.tsx:277
+#: src/components/ui/settings/VoiceSettings.tsx:277
 msgid "Auto"
 msgstr "Auto"
 
@@ -1045,13 +1045,13 @@ msgstr "Auto-Write"
 
 #. placeholder {0}: info.label
 #. placeholder {1}: info.label
-#: src/components/ui/OnlineAiSettings.tsx:399
+#: src/components/ui/settings/OnlineAiSettings.tsx:399
 msgid "Auto-Write sends the prompt, the place name and its location facts to {0}. Generate Assets also sends your stops' names and scripts to {1} when it drafts the overview narration. Nothing is sent before then, and usage is billed to your own account there."
 msgstr "Auto-Write sends the prompt, the place name and its location facts to {0}. Generate Assets also sends your stops' names and scripts to {1} when it drafts the overview narration. Nothing is sent before then, and usage is billed to your own account there."
 
 #. placeholder {0}: info.label
 #. placeholder {1}: info.label
-#: src/components/ui/OnlineAiSettings.tsx:398
+#: src/components/ui/settings/OnlineAiSettings.tsx:398
 msgid "Auto-Write sends the prompt, the place name, its location facts and the stop's photos to {0}. Generate Assets also sends your stops' names and scripts to {1} when it drafts the overview narration. Nothing is sent before then, and usage is billed to your own account there."
 msgstr "Auto-Write sends the prompt, the place name, its location facts and the stop's photos to {0}. Generate Assets also sends your stops' names and scripts to {1} when it drafts the overview narration. Nothing is sent before then, and usage is billed to your own account there."
 
@@ -1073,7 +1073,7 @@ msgstr "Background box"
 msgid "Background music"
 msgstr "Background music"
 
-#: src/components/ui/VoiceSettings.tsx:658
+#: src/components/ui/settings/VoiceSettings.tsx:658
 msgid "Balanced"
 msgstr "Balanced"
 
@@ -1097,7 +1097,7 @@ msgstr "Balanced"
 #~ msgid "Balanced voice setup"
 #~ msgstr "Balanced voice setup"
 
-#: src/components/ui/HudThemePicker.tsx:23
+#: src/components/ui/settings/HudThemePicker.tsx:23
 #: src/features/page/PageLayoutEditor.tsx:180
 #: src/features/page/PageLayoutEditor.tsx:191
 msgid "Banner"
@@ -1115,8 +1115,8 @@ msgstr "Banner components"
 msgid "Banner items"
 msgstr "Banner items"
 
-#: src/components/ui/HudThemePicker.tsx:94
-#: src/components/ui/HudThemePicker.tsx:95
+#: src/components/ui/settings/HudThemePicker.tsx:94
+#: src/components/ui/settings/HudThemePicker.tsx:95
 msgid "Banner theme"
 msgstr "Banner theme"
 
@@ -1136,11 +1136,11 @@ msgstr "Base maps and place names."
 msgid "Based on your earlier renders on this PC. Unchanged clips are reused, so it may finish sooner."
 msgstr "Based on your earlier renders on this PC. Unchanged clips are reused, so it may finish sooner."
 
-#: src/components/ui/VoiceSettings.tsx:659
+#: src/components/ui/settings/VoiceSettings.tsx:659
 msgid "Best"
 msgstr "Best"
 
-#: src/components/ui/VideoLookSettings.tsx:167
+#: src/components/ui/settings/VideoLookSettings.tsx:167
 msgid "Between walking legs"
 msgstr "Between walking legs"
 
@@ -1148,7 +1148,7 @@ msgstr "Between walking legs"
 msgid "Black"
 msgstr "Black"
 
-#: src/components/ui/HudThemePicker.tsx:89
+#: src/components/ui/settings/HudThemePicker.tsx:89
 msgid "Black base"
 msgstr "Black base"
 
@@ -1168,8 +1168,8 @@ msgstr "Bold"
 msgid "Border"
 msgstr "Border"
 
-#: src/components/ui/VideoLookSettings.tsx:108
-#: src/components/ui/VideoLookSettings.tsx:109
+#: src/components/ui/settings/VideoLookSettings.tsx:108
+#: src/components/ui/settings/VideoLookSettings.tsx:109
 msgid "Border around stop maps"
 msgstr "Border around stop maps"
 
@@ -1260,8 +1260,8 @@ msgstr "Camera Angle"
 #~ msgid "Camera distance"
 #~ msgstr "Camera distance"
 
-#: src/components/ui/VideoLookSettings.tsx:163
-#: src/components/ui/VideoLookSettings.tsx:164
+#: src/components/ui/settings/VideoLookSettings.tsx:163
+#: src/components/ui/settings/VideoLookSettings.tsx:164
 msgid "Camera tilt"
 msgstr "Camera tilt"
 
@@ -1271,21 +1271,21 @@ msgstr "Cancel"
 
 #: src/components/ui/AutoDirectorModal.tsx:323
 #: src/components/ui/AutoDirectorModal.tsx:368
-#: src/components/ui/ComponentsChecklist.tsx:301
 #: src/components/ui/ExportCsvDialog.tsx:100
 #: src/components/ui/ExportProjectDialog.tsx:89
 #: src/components/ui/NewProject.tsx:401
-#: src/components/ui/OnlineAiSettings.tsx:249
 #: src/components/ui/render/BackgroundPill.tsx:75
 #: src/components/ui/render/WizardHeader.tsx:52
 #: src/components/ui/SaveAs.tsx:106
 #: src/components/ui/settings/AddonsTab.tsx:194
 #: src/components/ui/settings/AddonsTab.tsx:223
-#: src/components/ui/SetupGate.tsx:127
+#: src/components/ui/settings/OnlineAiSettings.tsx:249
+#: src/components/ui/settings/VoiceSettings.tsx:489
+#: src/components/ui/settings/VoiceSettings.tsx:636
+#: src/components/ui/settings/VoiceSettings.tsx:701
+#: src/components/ui/setup/ComponentsChecklist.tsx:301
+#: src/components/ui/setup/SetupGate.tsx:127
 #: src/components/ui/UnsavedChanges.tsx:35
-#: src/components/ui/VoiceSettings.tsx:489
-#: src/components/ui/VoiceSettings.tsx:636
-#: src/components/ui/VoiceSettings.tsx:701
 #: src/components/view/LanguageVersionDialog.tsx:91
 #: src/components/view/ProjectManager.tsx:643
 #: src/components/view/ProjectManager.tsx:706
@@ -1306,9 +1306,9 @@ msgstr "Cancel"
 msgid "Cancel download"
 msgstr "Cancel download"
 
-#: src/components/ui/InstallToast.tsx:42
-#: src/components/ui/InstallToast.tsx:88
-#: src/components/ui/InstallToast.tsx:89
+#: src/components/ui/setup/InstallToast.tsx:42
+#: src/components/ui/setup/InstallToast.tsx:88
+#: src/components/ui/setup/InstallToast.tsx:89
 msgid "Cancel install"
 msgstr "Cancel install"
 
@@ -1332,12 +1332,12 @@ msgstr "Cannot edit settings directly in .nvv archive. Please open project first
 msgid "Cannot generate: Please add at least one waypoint."
 msgstr "Cannot generate: Please add at least one waypoint."
 
-#: src/components/ui/VideoLookSettings.tsx:91
+#: src/components/ui/settings/VideoLookSettings.tsx:91
 msgid "Card border color"
 msgstr "Card border color"
 
-#: src/components/ui/VideoLookSettings.tsx:94
-#: src/components/ui/VideoLookSettings.tsx:95
+#: src/components/ui/settings/VideoLookSettings.tsx:94
+#: src/components/ui/settings/VideoLookSettings.tsx:95
 msgid "Card border width"
 msgstr "Card border width"
 
@@ -1345,12 +1345,12 @@ msgstr "Card border width"
 msgid "Card styles"
 msgstr "Card styles"
 
-#: src/components/ui/VideoLookSettings.tsx:76
+#: src/components/ui/settings/VideoLookSettings.tsx:76
 msgid "Cards and overlays"
 msgstr "Cards and overlays"
 
-#: src/components/ui/VideoLookSettings.tsx:216
-#: src/components/ui/VideoLookSettings.tsx:217
+#: src/components/ui/settings/VideoLookSettings.tsx:216
+#: src/components/ui/settings/VideoLookSettings.tsx:217
 msgid "Cards stay up"
 msgstr "Cards stay up"
 
@@ -1358,7 +1358,7 @@ msgstr "Cards stay up"
 msgid "Centre"
 msgstr "Centre"
 
-#: src/components/ui/VoiceSettings.tsx:149
+#: src/components/ui/settings/VoiceSettings.tsx:149
 msgid "Change scenes in the intro"
 msgstr "Change scenes in the intro"
 
@@ -1374,16 +1374,16 @@ msgstr "Check location"
 msgid "Check the {toCheck} marked locations before adding; the others were matched by name."
 msgstr "Check the {toCheck} marked locations before adding; the others were matched by name."
 
-#: src/components/ui/ReviewStep.tsx:152
+#: src/components/ui/render/ReviewStep.tsx:152
 msgid "Check the results"
 msgstr "Check the results"
 
-#: src/components/ui/SetupGate.tsx:65
+#: src/components/ui/setup/SetupGate.tsx:65
 msgid "Check what you need. Only one voice is required; everything else is optional and can be added later."
 msgstr "Check what you need. Only one voice is required; everything else is optional and can be added later."
 
-#: src/components/ui/ComponentsChecklist.tsx:229
-#: src/components/ui/VoiceSettings.tsx:624
+#: src/components/ui/settings/VoiceSettings.tsx:624
+#: src/components/ui/setup/ComponentsChecklist.tsx:229
 msgid "Checking…"
 msgstr "Checking…"
 
@@ -1395,12 +1395,12 @@ msgstr "Choose a file…"
 msgid "Choose a leg"
 msgstr "Choose a leg"
 
-#: src/components/ui/ComponentsChecklist.tsx:262
 #: src/components/ui/settings/AiModelsTab.tsx:187
+#: src/components/ui/setup/ComponentsChecklist.tsx:262
 msgid "Choose a model"
 msgstr "Choose a model"
 
-#: src/components/ui/VoiceSettings.tsx:708
+#: src/components/ui/settings/VoiceSettings.tsx:708
 msgid "Choose a recording…"
 msgstr "Choose a recording…"
 
@@ -1442,17 +1442,17 @@ msgstr "Choose…"
 msgid "Cinematic"
 msgstr "Cinematic"
 
-#: src/components/ui/VideoLookSettings.tsx:210
-#: src/components/ui/VideoLookSettings.tsx:211
+#: src/components/ui/settings/VideoLookSettings.tsx:210
+#: src/components/ui/settings/VideoLookSettings.tsx:211
 msgid "Clean map before the card"
 msgstr "Clean map before the card"
 
 #: src/components/ui/NewProject.tsx:317
-#: src/components/ui/ReviewStep.tsx:182
+#: src/components/ui/render/ReviewStep.tsx:182
 #: src/components/ui/settings/AiModelsTab.tsx:275
 #: src/components/ui/settings/AiModelsTab.tsx:277
+#: src/components/ui/settings/VoiceSettings.tsx:633
 #: src/components/ui/StatusBar.tsx:402
-#: src/components/ui/VoiceSettings.tsx:633
 #: src/features/map/components/DrawBar.tsx:415
 #: src/features/map/components/Sidebar.tsx:274
 msgid "Clear"
@@ -1466,7 +1466,7 @@ msgstr "Clear all"
 msgid "Clear All Notifications"
 msgstr "Clear All Notifications"
 
-#: src/components/ui/VoiceSettings.tsx:641
+#: src/components/ui/settings/VoiceSettings.tsx:641
 msgid "Clear cache"
 msgstr "Clear cache"
 
@@ -1494,7 +1494,7 @@ msgstr "Clearing the old audio and clips…"
 msgid "Click a point to remove it."
 msgstr "Click a point to remove it."
 
-#: src/components/ui/InstallToast.tsx:83
+#: src/components/ui/setup/InstallToast.tsx:83
 msgid "Click for details"
 msgstr "Click for details"
 
@@ -1554,7 +1554,7 @@ msgstr "Clips ordered, fades added and subtitles filled in"
 
 #. placeholder {0}: MODEL_CREDITS.qwen3.by
 #. placeholder {1}: MODEL_CREDITS.qwen3.license
-#: src/components/ui/ComponentsChecklist.tsx:212
+#: src/components/ui/setup/ComponentsChecklist.tsx:212
 msgid "Clones a voice from a recording in about a third of the natural voice's time. By {0}, {1}."
 msgstr "Clones a voice from a recording in about a third of the natural voice's time. By {0}, {1}."
 
@@ -1564,11 +1564,11 @@ msgstr "Clones a voice from a recording in about a third of the natural voice's 
 #: src/components/ui/AutoDirectorModal.tsx:296
 #: src/components/ui/AutoDirectorModal.tsx:311
 #: src/components/ui/ErrorBoundary.tsx:85
-#: src/components/ui/FontDownloadDialog.tsx:80
-#: src/components/ui/InstallToast.tsx:46
 #: src/components/ui/NewProject.tsx:232
 #: src/components/ui/render/ErrorFooter.tsx:17
 #: src/components/ui/settings/AddonsTab.tsx:174
+#: src/components/ui/setup/FontDownloadDialog.tsx:80
+#: src/components/ui/setup/InstallToast.tsx:46
 #: src/components/ui/StatusBar.tsx:454
 #: src/components/ui/TitleBar.tsx:496
 #: src/features/assistant/AssistantPanel.tsx:21
@@ -1632,7 +1632,7 @@ msgstr "Color, and glow size in pixels (0 = none)"
 msgid "Colour, and width in pixels (0 = none)"
 msgstr "Colour, and width in pixels (0 = none)"
 
-#: src/components/ui/VideoLookSettings.tsx:86
+#: src/components/ui/settings/VideoLookSettings.tsx:86
 msgid "Columns"
 msgstr "Columns"
 
@@ -1645,8 +1645,8 @@ msgstr "Combining all route segments, narration voiceovers, and transitions into
 msgid "Compass"
 msgstr "Compass"
 
-#: src/components/ui/VideoLookSettings.tsx:105
-#: src/components/ui/VideoLookSettings.tsx:106
+#: src/components/ui/settings/VideoLookSettings.tsx:105
+#: src/components/ui/settings/VideoLookSettings.tsx:106
 msgid "Compass on stop maps"
 msgstr "Compass on stop maps"
 
@@ -1721,8 +1721,8 @@ msgstr "Copy details"
 msgid "Copy error"
 msgstr "Copy error"
 
-#: src/components/ui/PipelineLogPanel.tsx:135
-#: src/components/ui/PipelineLogPanel.tsx:136
+#: src/components/ui/render/PipelineLogPanel.tsx:135
+#: src/components/ui/render/PipelineLogPanel.tsx:136
 msgid "Copy log"
 msgstr "Copy log"
 
@@ -1966,8 +1966,8 @@ msgstr "Cut"
 msgid "Cut to next clip"
 msgstr "Cut to next clip"
 
-#: src/components/ui/HudThemePicker.tsx:74
-#: src/components/ui/HudThemePicker.tsx:83
+#: src/components/ui/settings/HudThemePicker.tsx:74
+#: src/components/ui/settings/HudThemePicker.tsx:83
 #: src/components/view/ProjectSettingsModal.tsx:189
 msgid "Dark"
 msgstr "Dark"
@@ -2006,8 +2006,8 @@ msgstr "Default travel mode"
 msgid "default-routing-mode-detail"
 msgstr "Sets the default pathfinding engine when placing waypoints"
 
-#: src/components/ui/VoiceSettings.tsx:486
-#: src/components/ui/VoiceSettings.tsx:498
+#: src/components/ui/settings/VoiceSettings.tsx:486
+#: src/components/ui/settings/VoiceSettings.tsx:498
 #: src/features/editor/Inspector.tsx:653
 #: src/features/editor/Inspector.tsx:687
 #: src/features/map/components/DrawBar.tsx:412
@@ -2018,7 +2018,7 @@ msgid "Delete"
 msgstr "Delete"
 
 #. placeholder {0}: v.id
-#: src/components/ui/VoiceSettings.tsx:498
+#: src/components/ui/settings/VoiceSettings.tsx:498
 msgid "Delete {0}"
 msgstr "Delete {0}"
 
@@ -2079,7 +2079,7 @@ msgstr "Deleted 1 old file. It will be made again."
 msgid "Describe a trip and I will set up the stops and scripts for you. Attach an itinerary if you have one."
 msgstr "Describe a trip and I will set up the stops and scripts for you. Attach an itinerary if you have one."
 
-#: src/components/ui/VoiceSettings.tsx:575
+#: src/components/ui/settings/VoiceSettings.tsx:575
 msgid "Describe how the voice should speak"
 msgstr "Describe how the voice should speak"
 
@@ -2107,8 +2107,8 @@ msgstr "Destination"
 
 #: src/components/ui/AboutPanel.tsx:76
 #: src/components/ui/AboutPanel.tsx:92
-#: src/components/ui/PipelineLogPanel.tsx:110
 #: src/components/ui/render/BackgroundPill.tsx:100
+#: src/components/ui/render/PipelineLogPanel.tsx:110
 msgid "Details"
 msgstr "Details"
 
@@ -2141,9 +2141,9 @@ msgstr "Discard"
 msgid "Discard your changes?"
 msgstr "Discard your changes?"
 
-#: src/components/ui/InstallToast.tsx:88
-#: src/components/ui/InstallToast.tsx:89
 #: src/components/ui/render/BackgroundPill.tsx:80
+#: src/components/ui/setup/InstallToast.tsx:88
+#: src/components/ui/setup/InstallToast.tsx:89
 #: src/components/ui/Toast.tsx:68
 #: src/components/ui/Toast.tsx:69
 msgid "Dismiss"
@@ -2189,7 +2189,7 @@ msgstr "Distance, climb, walking time and via points between neighbouring stops"
 #~ msgid "Distance, mode and via points between neighbouring stops"
 #~ msgstr "Distance, mode and via points between neighbouring stops"
 
-#: src/components/ui/VideoLookSettings.tsx:252
+#: src/components/ui/settings/VideoLookSettings.tsx:252
 msgid "Distance, time and mode on each card."
 msgstr "Distance, time and mode on each card."
 
@@ -2217,7 +2217,7 @@ msgstr "Dolly In"
 msgid "Dolly Out"
 msgstr "Dolly Out"
 
-#: src/components/ui/ReviewStep.tsx:276
+#: src/components/ui/render/ReviewStep.tsx:276
 msgid "Don't redo this voice"
 msgstr "Don't redo this voice"
 
@@ -2228,7 +2228,7 @@ msgstr "Don't Save"
 #: src/components/ui/ExportCsvDialog.tsx:94
 #: src/components/ui/ExportProjectDialog.tsx:83
 #: src/components/ui/render/FinishedView.tsx:75
-#: src/components/ui/SetupGate.tsx:72
+#: src/components/ui/setup/SetupGate.tsx:72
 #: src/features/editor/ExportDialog.tsx:104
 #: src/features/map/components/DrawBar.tsx:383
 #: src/features/map/components/MapArea.tsx:625
@@ -2270,7 +2270,7 @@ msgstr "Downhill"
 msgid "Download"
 msgstr "Download"
 
-#: src/components/ui/SetupGate.tsx:165
+#: src/components/ui/setup/SetupGate.tsx:165
 msgid "Downloading"
 msgstr "Downloading"
 
@@ -2306,7 +2306,7 @@ msgstr "Draw path"
 msgid "drawn"
 msgstr "drawn"
 
-#: src/components/ui/VideoLookSettings.tsx:131
+#: src/components/ui/settings/VideoLookSettings.tsx:131
 msgid "Drawn route pin"
 msgstr "Drawn route pin"
 
@@ -2315,8 +2315,8 @@ msgstr "Drawn route pin"
 msgid "Drive"
 msgstr "Drive"
 
-#: src/components/ui/HudThemePicker.tsx:24
-#: src/components/ui/VideoLookSettings.tsx:68
+#: src/components/ui/settings/HudThemePicker.tsx:24
+#: src/components/ui/settings/VideoLookSettings.tsx:68
 msgid "Driving"
 msgstr "Driving"
 
@@ -2360,7 +2360,7 @@ msgstr "E.g. Tomogashima and Kada area..."
 msgid "E.g. Wakayama, Wakayama City"
 msgstr "E.g. Wakayama, Wakayama City"
 
-#: src/components/ui/VideoLookSettings.tsx:216
+#: src/components/ui/settings/VideoLookSettings.tsx:216
 msgid "Each stop's card stays on the map once it pops up. Off: cards close as the video moves on, and return to the same spots on the last map."
 msgstr "Each stop's card stays on the map once it pops up. Off: cards close as the video moves on, and return to the same spots on the last map."
 
@@ -2450,7 +2450,7 @@ msgstr "End"
 msgid "End at the main destination"
 msgstr "End at the main destination"
 
-#: src/components/ui/VideoLookSettings.tsx:125
+#: src/components/ui/settings/VideoLookSettings.tsx:125
 msgid "End pin"
 msgstr "End pin"
 
@@ -2477,8 +2477,8 @@ msgid "Energetic"
 msgstr "Energetic"
 
 #: src/components/ui/CaptionStyleFields.tsx:72
-#: src/components/ui/FontDownloadDialog.tsx:36
-#: src/components/ui/VoiceSettings.tsx:279
+#: src/components/ui/settings/VoiceSettings.tsx:279
+#: src/components/ui/setup/FontDownloadDialog.tsx:36
 #: src/features/assistant/AssistantChat.tsx:21
 msgid "English"
 msgstr "English"
@@ -2544,7 +2544,7 @@ msgstr "Every subtitle starts from this look"
 msgid "Every voice, subtitle and clip in this project is made again, even the ones you are happy with, and replaces the files you have now. This can take as long as your first render. Your own photos, videos and music are not touched."
 msgstr "Every voice, subtitle and clip in this project is made again, even the ones you are happy with, and replaces the files you have now. This can take as long as your first render. Your own photos, videos and music are not touched."
 
-#: src/components/ui/ComponentsChecklist.tsx:175
+#: src/components/ui/setup/ComponentsChecklist.tsx:175
 msgid "Everything you need is set up."
 msgstr "Everything you need is set up."
 
@@ -2635,8 +2635,8 @@ msgstr "Fade into next clip"
 msgid "Fades into the next clip"
 msgstr "Fades into the next clip"
 
-#: src/components/ui/InstallToast.tsx:36
 #: src/components/ui/render/WizardHeader.tsx:59
+#: src/components/ui/setup/InstallToast.tsx:36
 msgid "Failed"
 msgstr "Failed"
 
@@ -2719,7 +2719,7 @@ msgstr "Failed to save settings"
 msgid "Failed to update project"
 msgstr "Failed to update project"
 
-#: src/components/ui/VoiceSettings.tsx:657
+#: src/components/ui/settings/VoiceSettings.tsx:657
 msgid "Fast draft"
 msgstr "Fast draft"
 
@@ -2749,9 +2749,9 @@ msgstr "Fast render mode"
 #~ msgid "Fast voice has a few built-in Japanese voices and takes a few seconds per line. It sounds a little flatter and cannot clone a voice."
 #~ msgstr "Fast voice has a few built-in Japanese voices and takes a few seconds per line. It sounds a little flatter and cannot clone a voice."
 
-#: src/components/ui/HudThemePicker.tsx:24
 #: src/components/ui/NewProject.tsx:183
-#: src/components/ui/VideoLookSettings.tsx:69
+#: src/components/ui/settings/HudThemePicker.tsx:24
+#: src/components/ui/settings/VideoLookSettings.tsx:69
 #: src/features/map/hooks/useStopMenus.ts:45
 msgid "Ferry"
 msgstr "Ferry"
@@ -2804,7 +2804,7 @@ msgstr "Finding places"
 msgid "Finding the places in the document..."
 msgstr "Finding the places in the document..."
 
-#: src/components/ui/InstallToast.tsx:36
+#: src/components/ui/setup/InstallToast.tsx:36
 msgid "Finished"
 msgstr "Finished"
 
@@ -2827,8 +2827,8 @@ msgstr "flat {0}"
 msgid "Fly"
 msgstr "Fly"
 
-#: src/components/ui/HudThemePicker.tsx:24
-#: src/components/ui/VideoLookSettings.tsx:70
+#: src/components/ui/settings/HudThemePicker.tsx:24
+#: src/components/ui/settings/VideoLookSettings.tsx:70
 msgid "Flying"
 msgstr "Flying"
 
@@ -2873,7 +2873,7 @@ msgstr "Frame rate"
 #~ msgid "Frame rate, captions, voice and the pronunciation dictionary are in App Settings."
 #~ msgstr "Frame rate, captions, voice and the pronunciation dictionary are in App Settings."
 
-#: src/components/ui/FontDownloadDialog.tsx:75
+#: src/components/ui/setup/FontDownloadDialog.tsx:75
 msgid "Free fonts from Google Fonts, installed for your Windows account"
 msgstr "Free fonts from Google Fonts, installed for your Windows account"
 
@@ -2912,8 +2912,8 @@ msgstr "Full photo"
 msgid "Full width, at the edge the text sits on. Heights are pixels on a 1080p frame. The soft edge fades what scrolls under the box."
 msgstr "Full width, at the edge the text sits on. Heights are pixels on a 1080p frame. The soft edge fades what scrolls under the box."
 
-#: src/components/ui/VideoLookSettings.tsx:185
-#: src/components/ui/VideoLookSettings.tsx:186
+#: src/components/ui/settings/VideoLookSettings.tsx:185
+#: src/components/ui/settings/VideoLookSettings.tsx:186
 msgid "Full-screen photos"
 msgstr "Full-screen photos"
 
@@ -2959,11 +2959,11 @@ msgstr "Generating in the background"
 msgid "Generating Subtitles{prog}..."
 msgstr "Generating Subtitles{prog}..."
 
-#: src/components/ui/VoiceSettings.tsx:510
+#: src/components/ui/settings/VoiceSettings.tsx:510
 msgid "Generating the sample. The first one can take a minute or more while the voice model loads."
 msgstr "Generating the sample. The first one can take a minute or more while the voice model loads."
 
-#: src/components/ui/VoiceSettings.tsx:393
+#: src/components/ui/settings/VoiceSettings.tsx:393
 msgid "Generating the sample. The first one takes about 20 seconds while the voice model loads."
 msgstr "Generating the sample. The first one takes about 20 seconds while the voice model loads."
 
@@ -2987,11 +2987,11 @@ msgstr "Generation Failed"
 msgid "Generation On Hold"
 msgstr "Generation On Hold"
 
-#: src/components/ui/FontDownloadDialog.tsx:74
+#: src/components/ui/setup/FontDownloadDialog.tsx:74
 msgid "Get {languageName} fonts"
 msgstr "Get {languageName} fonts"
 
-#: src/components/ui/OnlineAiSettings.tsx:287
+#: src/components/ui/settings/OnlineAiSettings.tsx:287
 msgid "Get a key"
 msgstr "Get a key"
 
@@ -3004,12 +3004,12 @@ msgstr "Get more fonts"
 msgid "Get name from coordinate"
 msgstr "Get name from coordinate"
 
-#: src/components/ui/ComponentsChecklist.tsx:251
 #: src/components/ui/settings/AiModelsTab.tsx:175
+#: src/components/ui/setup/ComponentsChecklist.tsx:251
 msgid "Get Ollama"
 msgstr "Get Ollama"
 
-#: src/components/ui/VideoLookSettings.tsx:83
+#: src/components/ui/settings/VideoLookSettings.tsx:83
 msgid "Glass"
 msgstr "Glass"
 
@@ -3021,12 +3021,12 @@ msgstr "Glow softness"
 msgid "Goes with the voice"
 msgstr "Goes with the voice"
 
-#: src/components/ui/ComponentsChecklist.tsx:191
+#: src/components/ui/setup/ComponentsChecklist.tsx:191
 msgid "GPS files, rendering and the voices need it. Windows asks for permission before it installs."
 msgstr "GPS files, rendering and the voices need it. Windows asks for permission before it installs."
 
 #: src/components/ui/NewProject.tsx:198
-#: src/components/ui/PipelineLogPanel.tsx:40
+#: src/components/ui/render/PipelineLogPanel.tsx:40
 msgid "GPS track"
 msgstr "GPS track"
 
@@ -3048,7 +3048,7 @@ msgstr "Gradient Heatmap"
 msgid "Green"
 msgstr "Green"
 
-#: src/components/ui/VideoLookSettings.tsx:242
+#: src/components/ui/settings/VideoLookSettings.tsx:242
 msgid "Grid"
 msgstr "Grid"
 
@@ -3090,7 +3090,7 @@ msgid "Hex colour"
 msgstr "Hex colour"
 
 #: src/components/ui/ErrorBoundary.tsx:127
-#: src/components/ui/SetupGate.tsx:185
+#: src/components/ui/setup/SetupGate.tsx:185
 msgid "Hide details"
 msgstr "Hide details"
 
@@ -3099,12 +3099,12 @@ msgstr "Hide details"
 msgid "Hide elevation profile"
 msgstr "Hide elevation profile"
 
-#: src/components/ui/PipelineLogPanel.tsx:147
+#: src/components/ui/render/PipelineLogPanel.tsx:147
 msgid "Hide log"
 msgstr "Hide log"
 
-#: src/components/ui/VideoLookSettings.tsx:188
-#: src/components/ui/VideoLookSettings.tsx:189
+#: src/components/ui/settings/VideoLookSettings.tsx:188
+#: src/components/ui/settings/VideoLookSettings.tsx:189
 msgid "Hide the route behind photos"
 msgstr "Hide the route behind photos"
 
@@ -3136,7 +3136,7 @@ msgstr "History"
 #~ msgid "How far behind the traveler the street-level camera sits."
 #~ msgstr "How far behind the traveler the street-level camera sits."
 
-#: src/components/ui/VideoLookSettings.tsx:151
+#: src/components/ui/settings/VideoLookSettings.tsx:151
 msgid "How much faster the overview plays than the paced route."
 msgstr "How much faster the overview plays than the paced route."
 
@@ -3148,7 +3148,7 @@ msgstr "How much faster the overview plays than the paced route."
 msgid "How solid the elevation profile and the uphill/downhill key on the map are."
 msgstr "How solid the elevation profile and the uphill/downhill key on the map are."
 
-#: src/components/ui/VideoLookSettings.tsx:77
+#: src/components/ui/settings/VideoLookSettings.tsx:77
 msgid "How the card after each leg and the overview is laid out."
 msgstr "How the card after each leg and the overview is laid out."
 
@@ -3311,11 +3311,11 @@ msgstr "Insert a cue: the walker stops at the next street view and its photo pop
 msgid "Insert a cue: the walker stops at the next turn photo and it pops up here, until {/turn}"
 msgstr "Insert a cue: the walker stops at the next turn photo and it pops up here, until {/turn}"
 
-#: src/components/ui/ComponentsChecklist.tsx:304
-#: src/components/ui/FontDownloadDialog.tsx:125
 #: src/components/ui/settings/AddonCatalog.tsx:88
 #: src/components/ui/settings/AddonsTab.tsx:230
-#: src/components/ui/SetupGate.tsx:131
+#: src/components/ui/setup/ComponentsChecklist.tsx:304
+#: src/components/ui/setup/FontDownloadDialog.tsx:125
+#: src/components/ui/setup/SetupGate.tsx:131
 msgid "Install"
 msgstr "Install"
 
@@ -3323,26 +3323,26 @@ msgstr "Install"
 msgid "Install from file…"
 msgstr "Install from file…"
 
-#: src/components/ui/ComponentsChecklist.tsx:195
-#: src/components/ui/ComponentsChecklist.tsx:248
-#: src/components/ui/VcRuntimeGate.tsx:53
+#: src/components/ui/setup/ComponentsChecklist.tsx:195
+#: src/components/ui/setup/ComponentsChecklist.tsx:248
+#: src/components/ui/setup/VcRuntimeGate.tsx:53
 msgid "Install now"
 msgstr "Install now"
 
-#: src/components/ui/ComponentsChecklist.tsx:295
+#: src/components/ui/setup/ComponentsChecklist.tsx:295
 msgid "Install Ollama?"
 msgstr "Install Ollama?"
 
-#: src/components/ui/ComponentsChecklist.tsx:165
+#: src/components/ui/setup/ComponentsChecklist.tsx:165
 msgid "Install the Microsoft Visual C++ runtime, or GPS files, rendering and the voices will not start."
 msgstr "Install the Microsoft Visual C++ runtime, or GPS files, rendering and the voices will not start."
 
-#: src/components/ui/FontDownloadDialog.tsx:115
 #: src/components/ui/settings/AddonCatalog.tsx:84
+#: src/components/ui/setup/FontDownloadDialog.tsx:115
 msgid "Installed"
 msgstr "Installed"
 
-#: src/components/ui/ComponentsChecklist.tsx:290
+#: src/components/ui/setup/ComponentsChecklist.tsx:290
 msgid "Installing in the background. You can close this window; progress shows at the bottom left."
 msgstr "Installing in the background. You can close this window; progress shows at the bottom left."
 
@@ -3350,14 +3350,14 @@ msgstr "Installing in the background. You can close this window; progress shows 
 #~ msgid "Installing Ollama. This downloads a large file and takes a few minutes."
 #~ msgstr "Installing Ollama. This downloads a large file and takes a few minutes."
 
-#: src/components/ui/ComponentsChecklist.tsx:231
+#: src/components/ui/setup/ComponentsChecklist.tsx:231
 msgid "Installing Ollama. This takes a few minutes."
 msgstr "Installing Ollama. This takes a few minutes."
 
-#: src/components/ui/ComponentsChecklist.tsx:195
-#: src/components/ui/FontDownloadDialog.tsx:125
-#: src/components/ui/SetupGate.tsx:131
-#: src/components/ui/VcRuntimeGate.tsx:53
+#: src/components/ui/setup/ComponentsChecklist.tsx:195
+#: src/components/ui/setup/FontDownloadDialog.tsx:125
+#: src/components/ui/setup/SetupGate.tsx:131
+#: src/components/ui/setup/VcRuntimeGate.tsx:53
 msgid "Installing…"
 msgstr "Installing…"
 
@@ -3371,12 +3371,12 @@ msgstr "Interface"
 msgid "Intro"
 msgstr "Intro"
 
-#: src/components/ui/PipelineLogPanel.tsx:46
+#: src/components/ui/render/PipelineLogPanel.tsx:46
 msgid "Intro & outro"
 msgstr "Intro & outro"
 
-#: src/components/ui/VideoLookSettings.tsx:207
-#: src/components/ui/VideoLookSettings.tsx:208
+#: src/components/ui/settings/VideoLookSettings.tsx:207
+#: src/components/ui/settings/VideoLookSettings.tsx:208
 msgid "Intro card size"
 msgstr "Intro card size"
 
@@ -3384,19 +3384,19 @@ msgstr "Intro card size"
 msgid "Introduction for the overview video"
 msgstr "Introduction for the overview video"
 
-#: src/components/ui/VoiceSettings.tsx:317
+#: src/components/ui/settings/VoiceSettings.tsx:317
 msgid "Irodori-TTS can clone a voice from a recording and sounds the most natural, but takes about half a minute per line on a PC without a graphics card."
 msgstr "Irodori-TTS can clone a voice from a recording and sounds the most natural, but takes about half a minute per line on a PC without a graphics card."
 
-#: src/components/ui/VoiceSettings.tsx:410
+#: src/components/ui/settings/VoiceSettings.tsx:410
 msgid "Irodori-TTS needs a one-time setup: a separate Python environment and the model files (about 3 GB, more with a graphics card). It takes several minutes and needs an internet connection. It continues in the background if you close this window."
 msgstr "Irodori-TTS needs a one-time setup: a separate Python environment and the model files (about 3 GB, more with a graphics card). It takes several minutes and needs an internet connection. It continues in the background if you close this window."
 
-#: src/components/ui/VoiceSettings.tsx:407
+#: src/components/ui/settings/VoiceSettings.tsx:407
 msgid "Irodori-TTS setup"
 msgstr "Irodori-TTS setup"
 
-#: src/components/ui/ComponentsChecklist.tsx:315
+#: src/components/ui/setup/ComponentsChecklist.tsx:315
 msgid "It downloads a large file (about 1 GB), installs Ollama for your account and starts it. You still need to download a model afterwards."
 msgstr "It downloads a large file (about 1 GB), installs Ollama for your account and starts it. You still need to download a model afterwards."
 
@@ -3409,8 +3409,8 @@ msgid "Its files are deleted from this PC."
 msgstr "Its files are deleted from this PC."
 
 #: src/components/ui/CaptionStyleFields.tsx:72
-#: src/components/ui/FontDownloadDialog.tsx:36
-#: src/components/ui/VoiceSettings.tsx:278
+#: src/components/ui/settings/VoiceSettings.tsx:278
+#: src/components/ui/setup/FontDownloadDialog.tsx:36
 #: src/features/assistant/AssistantChat.tsx:21
 msgid "Japanese"
 msgstr "Japanese"
@@ -3452,7 +3452,7 @@ msgstr "Keeps every stop's current voice take. This run won't re-record any of t
 msgid "Keeps this stop's current voice take. The pipeline never re-records it, even on a forced regenerate."
 msgstr "Keeps this stop's current voice take. The pipeline never re-records it, even on a forced regenerate."
 
-#: src/components/ui/OnlineAiSettings.tsx:219
+#: src/components/ui/settings/OnlineAiSettings.tsx:219
 msgid "Key saved"
 msgstr "Key saved"
 
@@ -3465,11 +3465,11 @@ msgstr "Key saved"
 #~ msgid "Kokoro-82M has a few built-in Japanese voices and takes a few seconds per line. It sounds a little flatter and cannot clone a voice."
 #~ msgstr "Kokoro-82M has a few built-in Japanese voices and takes a few seconds per line. It sounds a little flatter and cannot clone a voice."
 
-#: src/components/ui/VoiceSettings.tsx:327
+#: src/components/ui/settings/VoiceSettings.tsx:327
 msgid "Kokoro-82M has a few built-in voices, Japanese and English, and takes a few seconds per line. It sounds a little flatter and cannot clone a voice."
 msgstr "Kokoro-82M has a few built-in voices, Japanese and English, and takes a few seconds per line. It sounds a little flatter and cannot clone a voice."
 
-#: src/components/ui/VoiceSettings.tsx:341
+#: src/components/ui/settings/VoiceSettings.tsx:341
 msgid "Kokoro-82M needs a one-time setup: a small separate Python environment and the model files (about 2 GB in all). It takes a few minutes and needs an internet connection. It continues in the background if you close this window."
 msgstr "Kokoro-82M needs a one-time setup: a small separate Python environment and the model files (about 2 GB in all). It takes a few minutes and needs an internet connection. It continues in the background if you close this window."
 
@@ -3522,7 +3522,7 @@ msgstr "Leave blank and it's written from your stops."
 msgid "Leave blank to use the project name."
 msgstr "Leave blank to use the project name."
 
-#: src/components/ui/VoiceSettings.tsx:145
+#: src/components/ui/settings/VoiceSettings.tsx:145
 msgid "Leave each stop"
 msgstr "Leave each stop"
 
@@ -3585,7 +3585,7 @@ msgstr "Legs"
 msgid "Length"
 msgstr "Length"
 
-#: src/components/ui/OnlineAiSettings.tsx:355
+#: src/components/ui/settings/OnlineAiSettings.tsx:355
 msgid "Lets the model see a stop's photos (up to 4, shrunk first) when it writes the script."
 msgstr "Lets the model see a stop's photos (up to 4, shrunk first) when it writes the script."
 
@@ -3593,8 +3593,8 @@ msgstr "Lets the model see a stop's photos (up to 4, shrunk first) when it write
 msgid "Letter spacing"
 msgstr "Letter spacing"
 
-#: src/components/ui/HudThemePicker.tsx:74
-#: src/components/ui/HudThemePicker.tsx:83
+#: src/components/ui/settings/HudThemePicker.tsx:74
+#: src/components/ui/settings/HudThemePicker.tsx:83
 #: src/components/view/ProjectSettingsModal.tsx:190
 msgid "Light"
 msgstr "Light"
@@ -3603,7 +3603,7 @@ msgstr "Light"
 #~ msgid "Light has a white base, Dark a black one. Custom 1-6 are yours, kept for every project."
 #~ msgstr "Light has a white base, Dark a black one. Custom 1-6 are yours, kept for every project."
 
-#: src/components/ui/HudThemePicker.tsx:94
+#: src/components/ui/settings/HudThemePicker.tsx:94
 msgid "Light has a white base, Dark a black one. Custom themes are yours and kept for every project; add more from the list."
 msgstr "Light has a white base, Dark a black one. Custom themes are yours and kept for every project; add more from the list."
 
@@ -3614,7 +3614,7 @@ msgstr "Light has a white base, Dark a black one. Custom themes are yours and ke
 msgid "Line color"
 msgstr "Line color"
 
-#: src/components/ui/VideoLookSettings.tsx:138
+#: src/components/ui/settings/VideoLookSettings.tsx:138
 msgid "Line color: {label}"
 msgstr "Line color: {label}"
 
@@ -3664,15 +3664,15 @@ msgstr "Listen (a new take each time)"
 msgid "Listen to each one, tick the ones to redo. The others keep their voice. Lock a good one to keep it even when everything is made again."
 msgstr "Listen to each one, tick the ones to redo. The others keep their voice. Lock a good one to keep it even when everything is made again."
 
-#: src/components/ui/ReviewStep.tsx:239
+#: src/components/ui/render/ReviewStep.tsx:239
 msgid "Listen to the narration"
 msgstr "Listen to the narration"
 
-#: src/components/ui/FontDownloadDialog.tsx:96
+#: src/components/ui/setup/FontDownloadDialog.tsx:96
 msgid "Loading the font list…"
 msgstr "Loading the font list…"
 
-#: src/components/ui/VoiceSettings.tsx:454
+#: src/components/ui/settings/VoiceSettings.tsx:454
 msgid "Loading voices…"
 msgstr "Loading voices…"
 
@@ -3729,7 +3729,7 @@ msgstr "Lock Narration Audio"
 msgid "Lock this take"
 msgstr "Lock this take"
 
-#: src/components/ui/PipelineLogPanel.tsx:104
+#: src/components/ui/render/PipelineLogPanel.tsx:104
 msgid "Log view"
 msgstr "Log view"
 
@@ -3737,13 +3737,13 @@ msgstr "Log view"
 #~ msgid "Long subtitles"
 #~ msgstr "Long subtitles"
 
-#: src/components/ui/VideoLookSettings.tsx:160
-#: src/components/ui/VideoLookSettings.tsx:161
+#: src/components/ui/settings/VideoLookSettings.tsx:160
+#: src/components/ui/settings/VideoLookSettings.tsx:161
 msgid "Longest leg"
 msgstr "Longest leg"
 
-#: src/components/ui/VideoLookSettings.tsx:154
-#: src/components/ui/VideoLookSettings.tsx:155
+#: src/components/ui/settings/VideoLookSettings.tsx:154
+#: src/components/ui/settings/VideoLookSettings.tsx:155
 msgid "Longest leg in the overview"
 msgstr "Longest leg in the overview"
 
@@ -3792,7 +3792,7 @@ msgstr "System in low-spec mode. Opened Waypoint Editor on map to adjust images,
 msgid "Made again"
 msgstr "Made again"
 
-#: src/components/ui/HudThemePicker.tsx:23
+#: src/components/ui/settings/HudThemePicker.tsx:23
 msgid "Main line"
 msgstr "Main line"
 
@@ -3912,8 +3912,8 @@ msgstr "Map Appearance"
 msgid "Map data"
 msgstr "Map data"
 
-#: src/components/ui/VideoLookSettings.tsx:102
-#: src/components/ui/VideoLookSettings.tsx:103
+#: src/components/ui/settings/VideoLookSettings.tsx:102
+#: src/components/ui/settings/VideoLookSettings.tsx:103
 msgid "Map label size"
 msgstr "Map label size"
 
@@ -3969,8 +3969,8 @@ msgstr "Maximize"
 msgid "Menu"
 msgstr "Menu"
 
-#: src/components/ui/ComponentsChecklist.tsx:189
-#: src/components/ui/VcRuntimeGate.tsx:44
+#: src/components/ui/setup/ComponentsChecklist.tsx:189
+#: src/components/ui/setup/VcRuntimeGate.tsx:44
 msgid "Microsoft Visual C++ runtime"
 msgstr "Microsoft Visual C++ runtime"
 
@@ -3989,11 +3989,11 @@ msgstr "min"
 msgid "Minimize"
 msgstr "Minimize"
 
-#: src/components/ui/ReviewStep.tsx:77
+#: src/components/ui/render/ReviewStep.tsx:77
 msgid "Misread a word? Say how it should sound. It goes into the pronunciation dictionary and the voice is made again."
 msgstr "Misread a word? Say how it should sound. It goes into the pronunciation dictionary and the voice is made again."
 
-#: src/components/ui/ComponentsChecklist.tsx:190
+#: src/components/ui/setup/ComponentsChecklist.tsx:190
 msgid "Missing on this PC. About 25 MB from Microsoft."
 msgstr "Missing on this PC. About 25 MB from Microsoft."
 
@@ -4001,8 +4001,8 @@ msgstr "Missing on this PC. About 25 MB from Microsoft."
 #~ msgid "Missing on this PC. GPS files, rendering and the voices need it. About 25 MB from Microsoft; Windows asks for permission first."
 #~ msgstr "Missing on this PC. GPS files, rendering and the voices need it. About 25 MB from Microsoft; Windows asks for permission first."
 
-#: src/components/ui/OnlineAiSettings.tsx:312
-#: src/components/ui/OnlineAiSettings.tsx:317
+#: src/components/ui/settings/OnlineAiSettings.tsx:312
+#: src/components/ui/settings/OnlineAiSettings.tsx:317
 msgid "Model"
 msgstr "Model"
 
@@ -4010,8 +4010,8 @@ msgstr "Model"
 msgid "Model \"{engine}\" not found. Please install it from the App Settings"
 msgstr "Model \"{engine}\" not found. Please install it from the App Settings"
 
-#: src/components/ui/ComponentsChecklist.tsx:258
-#: src/components/ui/ComponentsChecklist.tsx:260
+#: src/components/ui/setup/ComponentsChecklist.tsx:258
+#: src/components/ui/setup/ComponentsChecklist.tsx:260
 msgid "Model to write scripts"
 msgstr "Model to write scripts"
 
@@ -4037,7 +4037,7 @@ msgstr "More actions"
 
 #. placeholder {0}: MODEL_CREDITS.irodori.by
 #. placeholder {1}: MODEL_CREDITS.irodori.license
-#: src/components/ui/ComponentsChecklist.tsx:218
+#: src/components/ui/setup/ComponentsChecklist.tsx:218
 msgid "More than 3 GB with a graphics card. The most natural, and it clones a voice. Slowest on a PC without a graphics card. By {0}, {1}."
 msgstr "More than 3 GB with a graphics card. The most natural, and it clones a voice. Slowest on a PC without a graphics card. By {0}, {1}."
 
@@ -4069,11 +4069,11 @@ msgstr "Move the photos (slow zoom and pan)"
 msgid "Move up"
 msgstr "Move up"
 
-#: src/components/ui/VideoLookSettings.tsx:248
+#: src/components/ui/settings/VideoLookSettings.tsx:248
 msgid "Moves the photos up or down below the title: 0% just under it, 100% at the bottom."
 msgstr "Moves the photos up or down below the title: 0% just under it, 100% at the bottom."
 
-#: src/components/ui/ComponentsChecklist.tsx:281
+#: src/components/ui/setup/ComponentsChecklist.tsx:281
 msgid "Moving attraction videos"
 msgstr "Moving attraction videos"
 
@@ -4128,11 +4128,11 @@ msgstr "Narration"
 msgid "Narration and video"
 msgstr "Narration and video"
 
-#: src/components/ui/PipelineLogPanel.tsx:41
+#: src/components/ui/render/PipelineLogPanel.tsx:41
 msgid "Narration audio"
 msgstr "Narration audio"
 
-#: src/components/ui/VoiceSettings.tsx:268
+#: src/components/ui/settings/VoiceSettings.tsx:268
 msgid "Narration language"
 msgstr "Narration language"
 
@@ -4140,15 +4140,15 @@ msgstr "Narration language"
 #~ msgid "Narration over the whole route"
 #~ msgstr "Narration over the whole route"
 
-#: src/components/ui/VoiceSettings.tsx:651
+#: src/components/ui/settings/VoiceSettings.tsx:651
 msgid "Narration quality"
 msgstr "Narration quality"
 
-#: src/components/ui/VoiceSettings.tsx:528
+#: src/components/ui/settings/VoiceSettings.tsx:528
 msgid "Narration speed"
 msgstr "Narration speed"
 
-#: src/components/ui/ReviewStep.tsx:254
+#: src/components/ui/render/ReviewStep.tsx:254
 msgid "Narration text"
 msgstr "Narration text"
 
@@ -4176,11 +4176,11 @@ msgstr "Narration text"
 msgid "Navivi add-on"
 msgstr "Navivi add-on"
 
-#: src/components/ui/SetupGate.tsx:138
+#: src/components/ui/setup/SetupGate.tsx:138
 msgid "Navivi needs its media tools before it can make videos: a Python environment, the video and map libraries, and the browser that draws the route. That is about 800 MB. It needs an internet connection and takes a few minutes. Voices and AI models are set up later from Settings."
 msgstr "Navivi needs its media tools before it can make videos: a Python environment, the video and map libraries, and the browser that draws the route. That is about 800 MB. It needs an internet connection and takes a few minutes. Voices and AI models are set up later from Settings."
 
-#: src/components/ui/ComponentsChecklist.tsx:311
+#: src/components/ui/setup/ComponentsChecklist.tsx:311
 msgid "Navivi will run Ollama's official installer from ollama.com in PowerShell:"
 msgstr "Navivi will run Ollama's official installer from ollama.com in PowerShell:"
 
@@ -4188,7 +4188,7 @@ msgstr "Navivi will run Ollama's official installer from ollama.com in PowerShel
 #~ msgid "Needs a powerful graphics card and is not part of the installer yet. Until then, attraction clips pan across the photo."
 #~ msgstr "Needs a powerful graphics card and is not part of the installer yet. Until then, attraction clips pan across the photo."
 
-#: src/components/ui/ComponentsChecklist.tsx:278
+#: src/components/ui/setup/ComponentsChecklist.tsx:278
 msgid "Needs an NVIDIA graphics card"
 msgstr "Needs an NVIDIA graphics card"
 
@@ -4252,7 +4252,7 @@ msgstr "No add-ons installed."
 msgid "No add-ons match your search."
 msgstr "No add-ons match your search."
 
-#: src/components/ui/FontDownloadDialog.tsx:110
+#: src/components/ui/setup/FontDownloadDialog.tsx:110
 msgid "no bold"
 msgstr "no bold"
 
@@ -4264,7 +4264,7 @@ msgstr "No clips yet"
 msgid "No entries yet."
 msgstr "No entries yet."
 
-#: src/components/ui/FontDownloadDialog.tsx:99
+#: src/components/ui/setup/FontDownloadDialog.tsx:99
 msgid "No fonts match."
 msgstr "No fonts match."
 
@@ -4296,7 +4296,7 @@ msgstr "No narration subtitles found for these clips"
 msgid "No other drawn paths yet"
 msgstr "No other drawn paths yet"
 
-#: src/components/ui/InstallToast.tsx:55
+#: src/components/ui/setup/InstallToast.tsx:55
 msgid "No output yet."
 msgstr "No output yet."
 
@@ -4325,7 +4325,7 @@ msgstr "No recent activity"
 msgid "No recent projects"
 msgstr "No recent projects"
 
-#: src/components/ui/VoiceSettings.tsx:256
+#: src/components/ui/settings/VoiceSettings.tsx:256
 msgid "No reference (model default)"
 msgstr "No reference (model default)"
 
@@ -4374,7 +4374,7 @@ msgstr "No words match \"{query}\"."
 msgid "no-internet"
 msgstr "No Internet Connection"
 
-#: src/components/ui/OnlineAiSettings.tsx:82
+#: src/components/ui/settings/OnlineAiSettings.tsx:82
 #: src/features/editor/ExportDialog.tsx:86
 #: src/features/editor/ExportDialog.tsx:87
 #: src/features/editor/ExportDialog.tsx:88
@@ -4395,7 +4395,7 @@ msgstr "Normal stops"
 #~ msgid "Not available yet"
 #~ msgstr "Not available yet"
 
-#: src/components/ui/ComponentsChecklist.tsx:236
+#: src/components/ui/setup/ComponentsChecklist.tsx:236
 msgid "Not found on this PC"
 msgstr "Not found on this PC"
 
@@ -4411,8 +4411,8 @@ msgstr "Not found on this PC"
 msgid "Not installed on this PC, so the export uses {fallbackFont}"
 msgstr "Not installed on this PC, so the export uses {fallbackFont}"
 
-#: src/components/ui/SetupGate.tsx:122
-#: src/components/ui/VcRuntimeGate.tsx:49
+#: src/components/ui/setup/SetupGate.tsx:122
+#: src/components/ui/setup/VcRuntimeGate.tsx:49
 msgid "Not now"
 msgstr "Not now"
 
@@ -4420,7 +4420,7 @@ msgstr "Not now"
 msgid "Nothing found. Try another spelling, or type the coordinates below."
 msgstr "Nothing found. Try another spelling, or type the coordinates below."
 
-#: src/components/ui/SetupGate.tsx:198
+#: src/components/ui/setup/SetupGate.tsx:198
 msgid "Nothing is installed outside Navivi's own folder."
 msgstr "Nothing is installed outside Navivi's own folder."
 
@@ -4440,7 +4440,7 @@ msgstr "Nothing to add yet."
 #~ msgid "Nothing to install. Add a key from OpenRouter, Anthropic, OpenAI, Google Gemini or another provider in Settings > AI models (turn on AI features in General first)."
 #~ msgstr "Nothing to install. Add a key from OpenRouter, Anthropic, OpenAI, Google Gemini or another provider in Settings > AI models (turn on AI features in General first)."
 
-#: src/components/ui/ReviewStep.tsx:190
+#: src/components/ui/render/ReviewStep.tsx:190
 msgid "Nothing to review yet."
 msgstr "Nothing to review yet."
 
@@ -4504,7 +4504,7 @@ msgstr "One file you can send to someone, or keep as a backup. It holds the rout
 #~ msgid "One line at a time"
 #~ msgstr "One line at a time"
 
-#: src/components/ui/SetupGate.tsx:116
+#: src/components/ui/setup/SetupGate.tsx:116
 msgid "One-time setup"
 msgstr "One-time setup"
 
@@ -4613,11 +4613,11 @@ msgstr "Opening the timeline editor so you can change the clip by hand."
 msgid "OpenRouteService"
 msgstr "OpenRouteService"
 
-#: src/components/ui/VideoLookSettings.tsx:111
+#: src/components/ui/settings/VideoLookSettings.tsx:111
 msgid "Opens a leg zoomed out before the camera moves in."
 msgstr "Opens a leg zoomed out before the camera moves in."
 
-#: src/components/ui/ComponentsChecklist.tsx:278
+#: src/components/ui/setup/ComponentsChecklist.tsx:278
 msgid "Optional"
 msgstr "Optional"
 
@@ -4669,7 +4669,7 @@ msgstr "Outline colour"
 msgid "Output"
 msgstr "Output"
 
-#: src/components/ui/VideoLookSettings.tsx:226
+#: src/components/ui/settings/VideoLookSettings.tsx:226
 #: src/components/view/SceneListEditor.tsx:18
 #: src/features/editor/EditorView.tsx:59
 msgid "Outro"
@@ -4680,7 +4680,7 @@ msgstr "Outro"
 msgid "Outro description"
 msgstr "Outro description"
 
-#: src/components/ui/VideoLookSettings.tsx:235
+#: src/components/ui/settings/VideoLookSettings.tsx:235
 msgid "Outro style"
 msgstr "Outro style"
 
@@ -4688,7 +4688,7 @@ msgstr "Outro style"
 #~ msgid "Overlay theme"
 #~ msgstr "Overlay theme"
 
-#: src/components/ui/VideoLookSettings.tsx:198
+#: src/components/ui/settings/VideoLookSettings.tsx:198
 #: src/features/editor/EditorView.tsx:59
 #: src/features/page/PageLayoutEditor.tsx:33
 msgid "Overview"
@@ -4710,13 +4710,13 @@ msgstr "Overview map framing"
 msgid "Overview narration"
 msgstr "Overview narration"
 
-#: src/components/ui/VideoLookSettings.tsx:151
-#: src/components/ui/VideoLookSettings.tsx:152
+#: src/components/ui/settings/VideoLookSettings.tsx:151
+#: src/components/ui/settings/VideoLookSettings.tsx:152
 msgid "Overview speed"
 msgstr "Overview speed"
 
 #: src/components/ui/settings/ProjectTab.tsx:11
-#: src/components/ui/VideoLookSettings.tsx:150
+#: src/components/ui/settings/VideoLookSettings.tsx:150
 msgid "Pace and camera"
 msgstr "Pace and camera"
 
@@ -4756,7 +4756,7 @@ msgstr "Parsing Route Data..."
 msgid "Paste"
 msgstr "Paste"
 
-#: src/components/ui/OnlineAiSettings.tsx:210
+#: src/components/ui/settings/OnlineAiSettings.tsx:210
 msgid "Paste your key. It is kept in this PC's credential store, never in the project or in shared files."
 msgstr "Paste your key. It is kept in this PC's credential store, never in the project or in shared files."
 
@@ -4771,8 +4771,8 @@ msgstr "Pause"
 msgid "Pause at Location"
 msgstr "Pause at Location"
 
-#: src/components/ui/VideoLookSettings.tsx:114
-#: src/components/ui/VideoLookSettings.tsx:115
+#: src/components/ui/settings/VideoLookSettings.tsx:114
+#: src/components/ui/settings/VideoLookSettings.tsx:115
 msgid "Pause on the stop map"
 msgstr "Pause on the stop map"
 
@@ -4828,7 +4828,7 @@ msgstr "Photo credits (Wikimedia Commons), to include where you publish the vide
 msgid "Photo credits typed in the stop editor appear here after Generate"
 msgstr "Photo credits typed in the stop editor appear here after Generate"
 
-#: src/components/ui/PipelineLogPanel.tsx:43
+#: src/components/ui/render/PipelineLogPanel.tsx:43
 msgid "Photo upscale"
 msgstr "Photo upscale"
 
@@ -4844,16 +4844,16 @@ msgstr "Photos & Images"
 msgid "Photos and cards"
 msgstr "Photos and cards"
 
-#: src/components/ui/VideoLookSettings.tsx:184
+#: src/components/ui/settings/VideoLookSettings.tsx:184
 msgid "Photos at stops"
 msgstr "Photos at stops"
 
-#: src/components/ui/VideoLookSettings.tsx:185
+#: src/components/ui/settings/VideoLookSettings.tsx:185
 msgid "Photos grow to fill the frame when the traveler arrives."
 msgstr "Photos grow to fill the frame when the traveler arrives."
 
-#: src/components/ui/VideoLookSettings.tsx:248
-#: src/components/ui/VideoLookSettings.tsx:249
+#: src/components/ui/settings/VideoLookSettings.tsx:248
+#: src/components/ui/settings/VideoLookSettings.tsx:249
 msgid "Photos position"
 msgstr "Photos position"
 
@@ -4865,11 +4865,11 @@ msgstr "Photos with the title. The overview voice starts here."
 #~ msgid "Pick at least one"
 #~ msgstr "Pick at least one"
 
-#: src/components/ui/ComponentsChecklist.tsx:201
+#: src/components/ui/setup/ComponentsChecklist.tsx:201
 msgid "Pick at least one. More voices are in Settings > Add-ons"
 msgstr "Pick at least one. More voices are in Settings > Add-ons"
 
-#: src/components/ui/OnlineAiSettings.tsx:313
+#: src/components/ui/settings/OnlineAiSettings.tsx:313
 msgid "Pick one from the list or type its name. Refresh asks the provider what your key can use."
 msgstr "Pick one from the list or type its name. Refresh asks the provider what your key can use."
 
@@ -4910,11 +4910,11 @@ msgstr "Pilgrimage guide"
 msgid "Pink"
 msgstr "Pink"
 
-#: src/components/ui/VideoLookSettings.tsx:121
+#: src/components/ui/settings/VideoLookSettings.tsx:121
 msgid "Pins and lines"
 msgstr "Pins and lines"
 
-#: src/components/ui/PipelineLogPanel.tsx:96
+#: src/components/ui/render/PipelineLogPanel.tsx:96
 msgid "Pipeline Log"
 msgstr "Pipeline Log"
 
@@ -4927,13 +4927,13 @@ msgstr "Pixels on a 1080p frame"
 msgid "Place"
 msgstr "Place"
 
-#: src/components/ui/VoiceSettings.tsx:611
-#: src/components/ui/VoiceSettings.tsx:614
+#: src/components/ui/settings/VoiceSettings.tsx:611
+#: src/components/ui/settings/VoiceSettings.tsx:614
 msgid "Place cues in each stop's narration"
 msgstr "Place cues in each stop's narration"
 
-#: src/components/ui/VoiceSettings.tsx:594
-#: src/components/ui/VoiceSettings.tsx:597
+#: src/components/ui/settings/VoiceSettings.tsx:594
+#: src/components/ui/settings/VoiceSettings.tsx:597
 msgid "Place cues in the overview narration"
 msgstr "Place cues in the overview narration"
 
@@ -4951,15 +4951,15 @@ msgstr "Place name"
 msgid "Play"
 msgstr "Play"
 
-#: src/components/ui/ReviewStep.tsx:155
+#: src/components/ui/render/ReviewStep.tsx:155
 msgid "Play anything you want to check. Mark what you want redone, then choose Redo selected. If it all looks right, accept and export. Turn on Fast render and Export automatically in the generate dialog to skip this check."
 msgstr "Play anything you want to check. Mark what you want redone, then choose Redo selected. If it all looks right, accept and export. Turn on Fast render and Export automatically in the generate dialog to skip this check."
 
-#: src/components/ui/VoiceSettings.tsx:174
+#: src/components/ui/settings/VoiceSettings.tsx:174
 msgid "Playing the original recording. Set up this voice engine to hear it read your text."
 msgstr "Playing the original recording. Set up this voice engine to hear it read your text."
 
-#: src/components/ui/ReviewStep.tsx:239
+#: src/components/ui/render/ReviewStep.tsx:239
 msgid "Playing..."
 msgstr "Playing..."
 
@@ -4989,15 +4989,15 @@ msgstr "Position"
 msgid "Pre-configured sample project"
 msgstr "Pre-configured sample project"
 
-#: src/components/ui/VoiceSettings.tsx:370
-#: src/components/ui/VoiceSettings.tsx:494
+#: src/components/ui/settings/VoiceSettings.tsx:370
+#: src/components/ui/settings/VoiceSettings.tsx:494
 msgid "Preview"
 msgstr "Preview"
 
 #. placeholder {0}: label(v)
 #. placeholder {0}: v.label
-#: src/components/ui/VoiceSettings.tsx:370
-#: src/components/ui/VoiceSettings.tsx:494
+#: src/components/ui/settings/VoiceSettings.tsx:370
+#: src/components/ui/settings/VoiceSettings.tsx:494
 msgid "Preview {0}"
 msgstr "Preview {0}"
 
@@ -5113,8 +5113,8 @@ msgstr "Pronunciation"
 msgid "Pronunciation dictionary"
 msgstr "Pronunciation dictionary"
 
-#: src/components/ui/OnlineAiSettings.tsx:69
-#: src/components/ui/OnlineAiSettings.tsx:73
+#: src/components/ui/settings/OnlineAiSettings.tsx:69
+#: src/components/ui/settings/OnlineAiSettings.tsx:73
 msgid "Provider"
 msgstr "Provider"
 
@@ -5163,23 +5163,23 @@ msgstr "Quick Export: Stitching and exporting video automatically..."
 msgid "quickExportToastMsg2"
 msgstr "Stitching videos together and exporting..."
 
-#: src/components/ui/HudThemePicker.tsx:23
+#: src/components/ui/settings/HudThemePicker.tsx:23
 msgid "Quiet text"
 msgstr "Quiet text"
 
-#: src/components/ui/VoiceSettings.tsx:322
+#: src/components/ui/settings/VoiceSettings.tsx:322
 msgid "Qwen3-TTS also clones a voice from a recording, in less than half the time. It sounds a little less natural and can occasionally change the intonation of a short line. It uses about 3 GB of memory while it runs."
 msgstr "Qwen3-TTS also clones a voice from a recording, in less than half the time. It sounds a little less natural and can occasionally change the intonation of a short line. It uses about 3 GB of memory while it runs."
 
-#: src/components/ui/VoiceSettings.tsx:428
+#: src/components/ui/settings/VoiceSettings.tsx:428
 msgid "Qwen3-TTS needs a one-time setup: a separate Python environment and the model files (about 4 GB in all). It takes several minutes and needs an internet connection. It continues in the background if you close this window."
 msgstr "Qwen3-TTS needs a one-time setup: a separate Python environment and the model files (about 4 GB in all). It takes several minutes and needs an internet connection. It continues in the background if you close this window."
 
-#: src/components/ui/VoiceSettings.tsx:425
+#: src/components/ui/settings/VoiceSettings.tsx:425
 msgid "Qwen3-TTS setup"
 msgstr "Qwen3-TTS setup"
 
-#: src/components/ui/VoiceSettings.tsx:144
+#: src/components/ui/settings/VoiceSettings.tsx:144
 msgid "Reach each stop"
 msgstr "Reach each stop"
 
@@ -5187,7 +5187,7 @@ msgstr "Reach each stop"
 #~ msgid "Read in the overview after the stop-bys, as the reason this place can't be visited."
 #~ msgstr "Read in the overview after the stop-bys, as the reason this place can't be visited."
 
-#: src/components/ui/ReviewStep.tsx:88
+#: src/components/ui/render/ReviewStep.tsx:88
 msgid "Reading"
 msgstr "Reading"
 
@@ -5195,7 +5195,7 @@ msgstr "Reading"
 msgid "Reading (e.g. かだ)"
 msgstr "Reading (e.g. かだ)"
 
-#: src/components/ui/ReviewStep.tsx:85
+#: src/components/ui/render/ReviewStep.tsx:85
 msgid "Reading (e.g. さんだんべき)"
 msgstr "Reading (e.g. さんだんべき)"
 
@@ -5228,8 +5228,8 @@ msgstr "Reading..."
 msgid "Readings of place names for the voice."
 msgstr "Readings of place names for the voice."
 
-#: src/components/ui/ComponentsChecklist.tsx:150
 #: src/components/ui/settings/AiModelsTab.tsx:286
+#: src/components/ui/setup/ComponentsChecklist.tsx:150
 msgid "Ready"
 msgstr "Ready"
 
@@ -5265,7 +5265,7 @@ msgstr "Red"
 msgid "Redo"
 msgstr "Redo"
 
-#: src/components/ui/ReviewStep.tsx:223
+#: src/components/ui/render/ReviewStep.tsx:223
 msgid "Redo clip"
 msgstr "Redo clip"
 
@@ -5282,15 +5282,15 @@ msgstr "Redo in the background"
 msgid "Redo selected"
 msgstr "Redo selected"
 
-#: src/components/ui/ReviewStep.tsx:242
+#: src/components/ui/render/ReviewStep.tsx:242
 msgid "Redo voice"
 msgstr "Redo voice"
 
-#: src/components/ui/ReviewStep.tsx:165
+#: src/components/ui/render/ReviewStep.tsx:165
 msgid "Redoing a video clip opens the map editor with that stop selected, so you can change its photo, script or route first."
 msgstr "Redoing a video clip opens the map editor with that stop selected, so you can change its photo, script or route first."
 
-#: src/components/ui/ReviewStep.tsx:164
+#: src/components/ui/render/ReviewStep.tsx:164
 msgid "Redoing a video clip opens the timeline editor on this computer."
 msgstr "Redoing a video clip opens the timeline editor on this computer."
 
@@ -5302,8 +5302,8 @@ msgstr "Redoing in the background"
 msgid "Redoing in the background. You can keep working in the timeline editor."
 msgstr "Redoing in the background. You can keep working in the timeline editor."
 
-#: src/components/ui/OnlineAiSettings.tsx:335
-#: src/components/ui/OnlineAiSettings.tsx:336
+#: src/components/ui/settings/OnlineAiSettings.tsx:335
+#: src/components/ui/settings/OnlineAiSettings.tsx:336
 msgid "Refresh the model list"
 msgstr "Refresh the model list"
 
@@ -5311,11 +5311,11 @@ msgstr "Refresh the model list"
 msgid "Reload Application"
 msgstr "Reload Application"
 
-#: src/components/ui/OnlineAiSettings.tsx:226
-#: src/components/ui/ReviewStep.tsx:111
+#: src/components/ui/render/ReviewStep.tsx:111
 #: src/components/ui/settings/AddonsTab.tsx:139
 #: src/components/ui/settings/AddonsTab.tsx:144
 #: src/components/ui/settings/AddonsTab.tsx:205
+#: src/components/ui/settings/OnlineAiSettings.tsx:226
 #: src/components/ui/settings/PronunciationTab.tsx:289
 #: src/components/ui/settings/PronunciationTab.tsx:290
 #: src/components/view/ProjectManager.tsx:651
@@ -5437,7 +5437,7 @@ msgstr "Starting Python generation pipeline..."
 msgid "Replace"
 msgstr "Replace"
 
-#: src/components/ui/VoiceSettings.tsx:693
+#: src/components/ui/settings/VoiceSettings.tsx:693
 msgid "Replace existing voice"
 msgstr "Replace existing voice"
 
@@ -5461,15 +5461,15 @@ msgstr "Required for map rendering and 3D terrain"
 #~ msgid "Requires Ollama"
 #~ msgstr "Requires Ollama"
 
-#: src/components/ui/VideoLookSettings.tsx:45
-#: src/components/ui/VoiceSettings.tsx:533
-#: src/components/ui/VoiceSettings.tsx:549
+#: src/components/ui/settings/VideoLookSettings.tsx:45
+#: src/components/ui/settings/VoiceSettings.tsx:533
+#: src/components/ui/settings/VoiceSettings.tsx:549
 #: src/components/view/ProjectSettingsModal.tsx:399
 #: src/features/map/components/stopEditor/StopSidebar.tsx:185
 msgid "Reset"
 msgstr "Reset"
 
-#: src/components/ui/VoiceSettings.tsx:546
+#: src/components/ui/settings/VoiceSettings.tsx:546
 msgid "Reset speaking style"
 msgstr "Reset speaking style"
 
@@ -5577,8 +5577,8 @@ msgstr "Route color"
 #~ msgid "Route colour"
 #~ msgstr "Route colour"
 
-#: src/components/ui/VideoLookSettings.tsx:252
-#: src/components/ui/VideoLookSettings.tsx:253
+#: src/components/ui/settings/VideoLookSettings.tsx:252
+#: src/components/ui/settings/VideoLookSettings.tsx:253
 msgid "Route facts"
 msgstr "Route facts"
 
@@ -5621,7 +5621,7 @@ msgstr "Route script (arriving narration)"
 msgid "Route to next stop"
 msgstr "Route to next stop"
 
-#: src/components/ui/PipelineLogPanel.tsx:45
+#: src/components/ui/render/PipelineLogPanel.tsx:45
 msgid "Route video"
 msgstr "Route video"
 
@@ -5634,7 +5634,7 @@ msgstr "Route videos"
 msgid "Routes between stops, when you let the app find them."
 msgstr "Routes between stops, when you let the app find them."
 
-#: src/components/ui/ComponentsChecklist.tsx:235
+#: src/components/ui/setup/ComponentsChecklist.tsx:235
 msgid "Running, but no model is downloaded yet"
 msgstr "Running, but no model is downloaded yet"
 
@@ -5643,7 +5643,7 @@ msgstr "Running, but no model is downloaded yet"
 #~ msgstr "Running, but no model is downloaded yet. Download one in Settings > AI models."
 
 #. placeholder {0}: ollama.models.length
-#: src/components/ui/ComponentsChecklist.tsx:233
+#: src/components/ui/setup/ComponentsChecklist.tsx:233
 msgid "Running, with {0} model(s)"
 msgstr "Running, with {0} model(s)"
 
@@ -5656,11 +5656,11 @@ msgstr "Running, with {0} model(s)"
 msgid "Runs code on this PC"
 msgstr "Runs code on this PC"
 
-#: src/components/ui/ComponentsChecklist.tsx:296
+#: src/components/ui/setup/ComponentsChecklist.tsx:296
 msgid "Runs Ollama's own installer"
 msgstr "Runs Ollama's own installer"
 
-#: src/components/ui/ComponentsChecklist.tsx:238
+#: src/components/ui/setup/ComponentsChecklist.tsx:238
 msgid "Runs open models such as Gemma 4 on this PC. Download a model in Settings > AI models."
 msgstr "Runs open models such as Gemma 4 on this PC. Download a model in Settings > AI models."
 
@@ -5680,9 +5680,9 @@ msgstr "Satellite Streets"
 msgid "Saturation and brightness"
 msgstr "Saturation and brightness"
 
-#: src/components/ui/OnlineAiSettings.tsx:272
 #: src/components/ui/SaveAs.tsx:114
 #: src/components/ui/ScriptInput.tsx:337
+#: src/components/ui/settings/OnlineAiSettings.tsx:272
 #: src/components/ui/StatusBar.tsx:323
 #: src/components/ui/UnsavedChanges.tsx:38
 #: src/features/page/PageLayoutEditor.tsx:238
@@ -5746,7 +5746,7 @@ msgstr "Save the project to enable version history"
 msgid "Saved"
 msgstr "Saved"
 
-#: src/components/ui/OnlineAiSettings.tsx:207
+#: src/components/ui/settings/OnlineAiSettings.tsx:207
 msgid "Saved in this PC's credential store, not in the project."
 msgstr "Saved in this PC's credential store, not in the project."
 
@@ -5771,7 +5771,7 @@ msgstr "Scans the scripts for place names and adds their readings (marked auto).
 msgid "Scenes"
 msgstr "Scenes"
 
-#: src/components/ui/VideoLookSettings.tsx:243
+#: src/components/ui/settings/VideoLookSettings.tsx:243
 msgid "Scrapbook"
 msgstr "Scrapbook"
 
@@ -5787,7 +5787,7 @@ msgstr "Script"
 msgid "Script writers"
 msgstr "Script writers"
 
-#: src/components/ui/VideoLookSettings.tsx:241
+#: src/components/ui/settings/VideoLookSettings.tsx:241
 msgid "Scrolling"
 msgstr "Scrolling"
 
@@ -5804,7 +5804,7 @@ msgstr "Search add-ons"
 msgid "Search by clip, file or sentence"
 msgstr "Search by clip, file or sentence"
 
-#: src/components/ui/FontDownloadDialog.tsx:89
+#: src/components/ui/setup/FontDownloadDialog.tsx:89
 msgid "Search fonts"
 msgstr "Search fonts"
 
@@ -5838,11 +5838,11 @@ msgstr "sec"
 msgid "Seconds after the title item starts. It leaves the same time before the end."
 msgstr "Seconds after the title item starts. It leaves the same time before the end."
 
-#: src/components/ui/VideoLookSettings.tsx:213
+#: src/components/ui/settings/VideoLookSettings.tsx:213
 msgid "Seconds the overview holds after the totals card comes in on the voice."
 msgstr "Seconds the overview holds after the totals card comes in on the voice."
 
-#: src/components/ui/VideoLookSettings.tsx:210
+#: src/components/ui/settings/VideoLookSettings.tsx:210
 msgid "Seconds the overview shows the bare map first."
 msgstr "Seconds the overview shows the bare map first."
 
@@ -5871,7 +5871,7 @@ msgstr "Select all"
 #~ msgid "Select which model to use for narration synthesis, only downloaded models are shown"
 #~ msgstr "Select which model to use for narration synthesis, only downloaded models are shown"
 
-#: src/components/ui/ReviewStep.tsx:172
+#: src/components/ui/render/ReviewStep.tsx:172
 msgid "Select:"
 msgstr "Select:"
 
@@ -5884,8 +5884,8 @@ msgstr "Selected to redo: clips {pickedClips}, voices {pickedVoices}"
 msgid "Send"
 msgstr "Send"
 
-#: src/components/ui/OnlineAiSettings.tsx:354
-#: src/components/ui/OnlineAiSettings.tsx:360
+#: src/components/ui/settings/OnlineAiSettings.tsx:354
+#: src/components/ui/settings/OnlineAiSettings.tsx:360
 msgid "Send photos"
 msgstr "Send photos"
 
@@ -5897,7 +5897,7 @@ msgstr "Sending cancellation signal to backend..."
 msgid "Sending interrupt signal to renderer."
 msgstr "Sending interrupt signal to renderer."
 
-#: src/components/ui/OnlineAiSettings.tsx:366
+#: src/components/ui/settings/OnlineAiSettings.tsx:366
 msgid "Sends a one-word request to check the key and the model."
 msgstr "Sends a one-word request to check the key and the model."
 
@@ -5909,15 +5909,15 @@ msgstr "Serious"
 msgid "Services"
 msgstr "Services"
 
-#: src/components/ui/VoiceSettings.tsx:146
+#: src/components/ui/settings/VoiceSettings.tsx:146
 msgid "Set off after the opening"
 msgstr "Set off after the opening"
 
-#: src/components/ui/ComponentsChecklist.tsx:126
+#: src/components/ui/setup/ComponentsChecklist.tsx:126
 msgid "Set up"
 msgstr "Set up"
 
-#: src/components/ui/ComponentsChecklist.tsx:166
+#: src/components/ui/setup/ComponentsChecklist.tsx:166
 msgid "Set up at least one voice, or the video has no narration."
 msgstr "Set up at least one voice, or the video has no narration."
 
@@ -5929,11 +5929,11 @@ msgstr "Set up at least one voice, or the video has no narration."
 #~ msgid "Set up fast voice"
 #~ msgstr "Set up fast voice"
 
-#: src/components/ui/VoiceSettings.tsx:417
+#: src/components/ui/settings/VoiceSettings.tsx:417
 msgid "Set up Irodori-TTS"
 msgstr "Set up Irodori-TTS"
 
-#: src/components/ui/VoiceSettings.tsx:348
+#: src/components/ui/settings/VoiceSettings.tsx:348
 msgid "Set up Kokoro-82M"
 msgstr "Set up Kokoro-82M"
 
@@ -5941,22 +5941,22 @@ msgstr "Set up Kokoro-82M"
 #~ msgid "Set up natural voice"
 #~ msgstr "Set up natural voice"
 
-#: src/components/ui/SetupGate.tsx:115
+#: src/components/ui/setup/SetupGate.tsx:115
 msgid "Set up Navivi"
 msgstr "Set up Navivi"
 
-#: src/components/ui/VoiceSettings.tsx:435
+#: src/components/ui/settings/VoiceSettings.tsx:435
 msgid "Set up Qwen3-TTS"
 msgstr "Set up Qwen3-TTS"
 
 #. placeholder {0}: job.label
-#: src/components/ui/InstallToast.tsx:74
+#: src/components/ui/setup/InstallToast.tsx:74
 msgid "Setting up {0}"
 msgstr "Setting up {0}"
 
-#: src/components/ui/VoiceSettings.tsx:348
-#: src/components/ui/VoiceSettings.tsx:417
-#: src/components/ui/VoiceSettings.tsx:435
+#: src/components/ui/settings/VoiceSettings.tsx:348
+#: src/components/ui/settings/VoiceSettings.tsx:417
+#: src/components/ui/settings/VoiceSettings.tsx:435
 msgid "Setting up…"
 msgstr "Setting up…"
 
@@ -5978,8 +5978,8 @@ msgstr "Shadow"
 msgid "Shadow color"
 msgstr "Shadow color"
 
-#: src/components/ui/VideoLookSettings.tsx:191
-#: src/components/ui/VideoLookSettings.tsx:192
+#: src/components/ui/settings/VideoLookSettings.tsx:191
+#: src/components/ui/settings/VideoLookSettings.tsx:192
 #: src/features/map/components/GenerateDialog.tsx:268
 msgid "Sharpen photos"
 msgstr "Sharpen photos"
@@ -6007,8 +6007,8 @@ msgstr "Show a Mapillary street photo at each turn of a walking leg (needs a Map
 #~ msgstr "Show Auto-Write script buttons and overview narration. Requires Ollama to be installed and running locally."
 
 #: src/components/ui/ErrorBoundary.tsx:127
-#: src/components/ui/InstallToast.tsx:80
-#: src/components/ui/SetupGate.tsx:185
+#: src/components/ui/setup/InstallToast.tsx:80
+#: src/components/ui/setup/SetupGate.tsx:185
 msgid "Show details"
 msgstr "Show details"
 
@@ -6028,7 +6028,7 @@ msgstr "Show file"
 msgid "Show folder"
 msgstr "Show folder"
 
-#: src/components/ui/PipelineLogPanel.tsx:147
+#: src/components/ui/render/PipelineLogPanel.tsx:147
 msgid "Show log"
 msgstr "Show log"
 
@@ -6036,7 +6036,7 @@ msgstr "Show log"
 msgid "Show on map"
 msgstr "Show on map"
 
-#: src/components/ui/VoiceSettings.tsx:148
+#: src/components/ui/settings/VoiceSettings.tsx:148
 msgid "Show the closed places"
 msgstr "Show the closed places"
 
@@ -6044,7 +6044,7 @@ msgstr "Show the closed places"
 msgid "Show the list of points"
 msgstr "Show the list of points"
 
-#: src/components/ui/VoiceSettings.tsx:147
+#: src/components/ui/settings/VoiceSettings.tsx:147
 msgid "Show the stop-bys"
 msgstr "Show the stop-bys"
 
@@ -6093,15 +6093,15 @@ msgstr "Shows on"
 msgid "Shows the title and subtitle at the start of the video"
 msgstr "Shows the title and subtitle at the start of the video"
 
-#: src/components/ui/OnlineAiSettings.tsx:209
+#: src/components/ui/settings/OnlineAiSettings.tsx:209
 msgid "Sign in to use Claude, GPT, Gemini and more through one OpenRouter account, billed by OpenRouter. Or paste a key. It is kept in this PC's credential store, never in the project."
 msgstr "Sign in to use Claude, GPT, Gemini and more through one OpenRouter account, billed by OpenRouter. Or paste a key. It is kept in this PC's credential store, never in the project."
 
-#: src/components/ui/OnlineAiSettings.tsx:241
+#: src/components/ui/settings/OnlineAiSettings.tsx:241
 msgid "Sign in with OpenRouter"
 msgstr "Sign in with OpenRouter"
 
-#: src/components/ui/PipelineLogPanel.tsx:109
+#: src/components/ui/render/PipelineLogPanel.tsx:109
 msgid "Simple"
 msgstr "Simple"
 
@@ -6127,7 +6127,7 @@ msgstr "Size in pixels on a 1080p frame; 0 is square"
 msgid "Skip AI voiceover synthesis and pop-up images during generation"
 msgstr "Skip AI voiceover synthesis and pop-up images during generation"
 
-#: src/components/ui/SetupGate.tsx:72
+#: src/components/ui/setup/SetupGate.tsx:72
 msgid "Skip for now"
 msgstr "Skip for now"
 
@@ -6136,7 +6136,7 @@ msgstr "Skip for now"
 msgid "Skip in Video Export"
 msgstr "Skip in Video Export"
 
-#: src/components/ui/PipelineLogPanel.tsx:269
+#: src/components/ui/render/PipelineLogPanel.tsx:269
 #: src/features/map/components/GenerateDialog.tsx:92
 #: src/features/map/components/GenerateDialog.tsx:99
 msgid "Skipped"
@@ -6150,7 +6150,7 @@ msgstr "Skips asset review and automatically stitches & exports finished video"
 msgid "Skips this location during video generation"
 msgstr "Skips this location during video generation"
 
-#: src/components/ui/VideoLookSettings.tsx:175
+#: src/components/ui/settings/VideoLookSettings.tsx:175
 #: src/features/page/PageLayoutEditor.tsx:214
 msgid "Slide"
 msgstr "Slide"
@@ -6159,7 +6159,7 @@ msgstr "Slide"
 #~ msgid "Slide: the camera slides on into the next leg with the stop's photo still up. Zoom: the next leg opens zoomed out and zooms in."
 #~ msgstr "Slide: the camera slides on into the next leg with the stop's photo still up. Zoom: the next leg opens zoomed out and zooms in."
 
-#: src/components/ui/VideoLookSettings.tsx:168
+#: src/components/ui/settings/VideoLookSettings.tsx:168
 msgid "Slide: the camera slides on into the next leg. Zoom: the next leg opens zoomed out and zooms in."
 msgstr "Slide: the camera slides on into the next leg. Zoom: the next leg opens zoomed out and zooms in."
 
@@ -6191,7 +6191,7 @@ msgstr "Smooth point: click for a corner"
 msgid "Soft edge"
 msgstr "Soft edge"
 
-#: src/components/ui/HudThemePicker.tsx:23
+#: src/components/ui/settings/HudThemePicker.tsx:23
 msgid "Soft fill"
 msgstr "Soft fill"
 
@@ -6219,12 +6219,12 @@ msgstr "Source code"
 msgid "Space above"
 msgstr "Space above"
 
-#: src/components/ui/VoiceSettings.tsx:541
-#: src/components/ui/VoiceSettings.tsx:576
+#: src/components/ui/settings/VoiceSettings.tsx:541
+#: src/components/ui/settings/VoiceSettings.tsx:576
 msgid "Speaking style"
 msgstr "Speaking style"
 
-#: src/components/ui/VoiceSettings.tsx:518
+#: src/components/ui/settings/VoiceSettings.tsx:518
 msgid "Speed"
 msgstr "Speed"
 
@@ -6232,7 +6232,7 @@ msgstr "Speed"
 msgid "Splits the scripts into words and reads them for the voice."
 msgstr "Splits the scripts into words and reads them for the voice."
 
-#: src/components/ui/VoiceSettings.tsx:627
+#: src/components/ui/settings/VoiceSettings.tsx:627
 msgid "Spoken lines are kept so a repeated line is not spoken again. Narration already in your projects is not touched."
 msgstr "Spoken lines are kept so a repeated line is not spoken again. Narration already in your projects is not touched."
 
@@ -6256,7 +6256,7 @@ msgstr "Spoken while the camera pulls back from this last stop to the whole rout
 msgid "Spoken while the route travels to this stop."
 msgstr "Spoken while the route travels to this stop."
 
-#: src/components/ui/VideoLookSettings.tsx:85
+#: src/components/ui/settings/VideoLookSettings.tsx:85
 msgid "Stacked"
 msgstr "Stacked"
 
@@ -6281,9 +6281,9 @@ msgstr "Start"
 msgid "Start a sub course here"
 msgstr "Start a sub course here"
 
-#: src/components/ui/HudThemePicker.tsx:104
-#: src/components/ui/HudThemePicker.tsx:105
 #: src/components/ui/NewProject.tsx:253
+#: src/components/ui/settings/HudThemePicker.tsx:104
+#: src/components/ui/settings/HudThemePicker.tsx:105
 msgid "Start from"
 msgstr "Start from"
 
@@ -6291,7 +6291,7 @@ msgstr "Start from"
 msgid "Start over"
 msgstr "Start over"
 
-#: src/components/ui/VideoLookSettings.tsx:122
+#: src/components/ui/settings/VideoLookSettings.tsx:122
 msgid "Start pin"
 msgstr "Start pin"
 
@@ -6307,9 +6307,9 @@ msgstr "Search for a city, landmark, or address..."
 msgid "Starting point"
 msgstr "Starting point"
 
-#: src/components/ui/ComponentsChecklist.tsx:132
-#: src/components/ui/InstallToast.tsx:36
-#: src/components/ui/SetupGate.tsx:154
+#: src/components/ui/setup/ComponentsChecklist.tsx:132
+#: src/components/ui/setup/InstallToast.tsx:36
+#: src/components/ui/setup/SetupGate.tsx:154
 #: src/features/assistant/AssistantChat.tsx:65
 msgid "Starting…"
 msgstr "Starting…"
@@ -6368,7 +6368,7 @@ msgstr "Stop clips"
 msgid "Stop export"
 msgstr "Stop export"
 
-#: src/components/ui/VideoLookSettings.tsx:101
+#: src/components/ui/settings/VideoLookSettings.tsx:101
 msgid "Stop maps"
 msgstr "Stop maps"
 
@@ -6391,7 +6391,7 @@ msgstr "Stop type"
 msgid "Stop-by"
 msgstr "Stop-by"
 
-#: src/components/ui/VideoLookSettings.tsx:128
+#: src/components/ui/settings/VideoLookSettings.tsx:128
 msgid "Stop-by pin"
 msgstr "Stop-by pin"
 
@@ -6489,7 +6489,7 @@ msgid "Subtitle lines in the timeline"
 msgstr "Subtitle lines in the timeline"
 
 #: src/components/ui/ExportCsvDialog.tsx:78
-#: src/components/ui/PipelineLogPanel.tsx:42
+#: src/components/ui/render/PipelineLogPanel.tsx:42
 #: src/components/ui/settings/VideoTab.tsx:120
 #: src/features/editor/EditorView.tsx:58
 #: src/features/editor/EditorView.tsx:190
@@ -6511,7 +6511,7 @@ msgstr "Subtitles"
 #~ msgid "Successfully processed the document. Here is the proposed route and script:"
 #~ msgstr "Successfully processed the document. Here is the proposed route and script:"
 
-#: src/components/ui/VideoLookSettings.tsx:77
+#: src/components/ui/settings/VideoLookSettings.tsx:77
 msgid "Summary card"
 msgstr "Summary card"
 
@@ -6544,7 +6544,7 @@ msgstr "Table View"
 msgid "Target FPS"
 msgstr "Target FPS"
 
-#: src/components/ui/VideoLookSettings.tsx:84
+#: src/components/ui/settings/VideoLookSettings.tsx:84
 msgid "Taskbar"
 msgstr "Taskbar"
 
@@ -6560,15 +6560,15 @@ msgstr "Tauri Window API error:"
 msgid "Templates"
 msgstr "Templates"
 
-#: src/components/ui/OnlineAiSettings.tsx:365
+#: src/components/ui/settings/OnlineAiSettings.tsx:365
 msgid "Test"
 msgstr "Test"
 
-#: src/components/ui/OnlineAiSettings.tsx:383
+#: src/components/ui/settings/OnlineAiSettings.tsx:383
 msgid "Test connection"
 msgstr "Test connection"
 
-#: src/components/ui/HudThemePicker.tsx:23
+#: src/components/ui/settings/HudThemePicker.tsx:23
 #: src/features/editor/Inspector.tsx:299
 #: src/features/page/BannerItemsEditor.tsx:18
 #: src/features/page/BannerItemsEditor.tsx:134
@@ -6608,7 +6608,7 @@ msgstr "The assistant, Auto-Write script buttons and overview narration, in ever
 #~ msgid "The balanced voice needs a one-time setup: a separate Python environment and the model files (about 4 GB in all). It takes several minutes and needs an internet connection. Keep this window open while it runs."
 #~ msgstr "The balanced voice needs a one-time setup: a separate Python environment and the model files (about 4 GB in all). It takes several minutes and needs an internet connection. Keep this window open while it runs."
 
-#: src/components/ui/OnlineAiSettings.tsx:297
+#: src/components/ui/settings/OnlineAiSettings.tsx:297
 msgid "The base address of a server that speaks the OpenAI API, for example https://example.com/v1"
 msgstr "The base address of a server that speaks the OpenAI API, for example https://example.com/v1"
 
@@ -6620,7 +6620,7 @@ msgstr "The clip is ready."
 msgid "The clips are drawn at 1080p, so a larger size enlarges them: the file is bigger, not sharper."
 msgstr "The clips are drawn at 1080p, so a larger size enlarges them: the file is bigger, not sharper."
 
-#: src/components/ui/VideoLookSettings.tsx:219
+#: src/components/ui/settings/VideoLookSettings.tsx:219
 msgid "The closing close-up of the first stop."
 msgstr "The closing close-up of the first stop."
 
@@ -6661,11 +6661,11 @@ msgstr "The files that were removed will be made again the next time you generat
 msgid "The first sunlight reaches the harbour, and the town slowly wakes up."
 msgstr "The first sunlight reaches the harbour, and the town slowly wakes up."
 
-#: src/components/ui/VoiceSettings.tsx:283
+#: src/components/ui/settings/VoiceSettings.tsx:283
 msgid "The language the AI writes stop scripts in (Auto-Write, imported documents, the assistant). Auto follows the language of the project's own text. English narration is read by an English voice: Kokoro, with its English voices added below."
 msgstr "The language the AI writes stop scripts in (Auto-Write, imported documents, the assistant). Auto follows the language of the project's own text. English narration is read by an English voice: Kokoro, with its English voices added below."
 
-#: src/components/ui/VideoLookSettings.tsx:232
+#: src/components/ui/settings/VideoLookSettings.tsx:232
 msgid "The last stop's photo shrinks onto its pin and the camera pulls back to show the whole route, then the outro starts."
 msgstr "The last stop's photo shrinks onto its pin and the camera pulls back to show the whole route, then the outro starts."
 
@@ -6681,7 +6681,7 @@ msgstr "The map needs a Mapbox token"
 msgid "The model that writes narration scripts and answers in the assistant chat. Only downloaded models are shown."
 msgstr "The model that writes narration scripts and answers in the assistant chat. Only downloaded models are shown."
 
-#: src/components/ui/ComponentsChecklist.tsx:258
+#: src/components/ui/setup/ComponentsChecklist.tsx:258
 msgid "The model the assistant and Auto-Write use."
 msgstr "The model the assistant and Auto-Write use."
 
@@ -6719,11 +6719,11 @@ msgstr "The overview and ending take banners only."
 #~ msgid "The overview script is edited in the Intro panel on the map. You can still fix pronunciations here."
 #~ msgstr "The overview script is edited in the Intro panel on the map. You can still fix pronunciations here."
 
-#: src/components/ui/ReviewStep.tsx:258
+#: src/components/ui/render/ReviewStep.tsx:258
 msgid "The overview script is edited in the Overview narration section at the top of the map sidebar. You can still fix pronunciations here."
 msgstr "The overview script is edited in the Overview narration section at the top of the map sidebar. You can still fix pronunciations here."
 
-#: src/components/ui/VoiceSettings.tsx:595
+#: src/components/ui/settings/VoiceSettings.tsx:595
 msgid "The overview stops at each stop while the voice describes it, then moves on."
 msgstr "The overview stops at each stop while the voice describes it, then moves on."
 
@@ -6735,7 +6735,7 @@ msgstr "The page layout has edits that are not saved yet."
 msgid "The photo clip is ready."
 msgstr "The photo clip is ready."
 
-#: src/components/ui/VideoLookSettings.tsx:227
+#: src/components/ui/settings/VideoLookSettings.tsx:227
 msgid "The places-visited clip at the end of the video."
 msgstr "The places-visited clip at the end of the video."
 
@@ -6792,7 +6792,7 @@ msgstr "The voice is ready. If its length changed, redo the photo clip so it fit
 msgid "The voice is ready. Listen to check it."
 msgstr "The voice is ready. Listen to check it."
 
-#: src/components/ui/VoiceSettings.tsx:261
+#: src/components/ui/settings/VoiceSettings.tsx:261
 msgid "The voice reads every narration in this project. Changing the voice or the speed regenerates the narration the next time you generate. The voice library is shared by all projects."
 msgstr "The voice reads every narration in this project. Changing the voice or the speed regenerates the narration the next time you generate. The voice library is shared by all projects."
 
@@ -6800,7 +6800,7 @@ msgstr "The voice reads every narration in this project. Changing the voice or t
 #~ msgid "The voice-over of the whole-route map shot at the start. Leave it blank and it is written for you when you make the video; once you edit it, it is never replaced."
 #~ msgstr "The voice-over of the whole-route map shot at the start. Leave it blank and it is written for you when you make the video; once you edit it, it is never replaced."
 
-#: src/components/ui/VoiceSettings.tsx:612
+#: src/components/ui/settings/VoiceSettings.tsx:612
 msgid "The walk reaches the stop by the time its name is spoken. Cues you type yourself always win."
 msgstr "The walk reaches the stop by the time its name is spoken. Cues you type yourself always win."
 
@@ -6812,8 +6812,8 @@ msgstr "The walking clip is ready."
 msgid "Theme"
 msgstr "Theme"
 
-#: src/components/ui/HudThemePicker.tsx:100
-#: src/components/ui/HudThemePicker.tsx:101
+#: src/components/ui/settings/HudThemePicker.tsx:100
+#: src/components/ui/settings/HudThemePicker.tsx:101
 msgid "Theme name"
 msgstr "Theme name"
 
@@ -6879,11 +6879,11 @@ msgstr "This model is about {0} GB and this PC has {1} GB of memory, so it loads
 msgid "This page already has sections. Delete them to start from this layout."
 msgstr "This page already has sections. Delete them to start from this layout."
 
-#: src/components/ui/OnlineAiSettings.tsx:83
+#: src/components/ui/settings/OnlineAiSettings.tsx:83
 msgid "This PC (Ollama)"
 msgstr "This PC (Ollama)"
 
-#: src/components/ui/VcRuntimeGate.tsx:60
+#: src/components/ui/setup/VcRuntimeGate.tsx:60
 msgid "This PC does not have Microsoft's Visual C++ runtime. Without it, Navivi cannot read GPS files, render videos or run the voice engines, and Windows shows a \"VCRUNTIME140.dll not found\" message. Installing it downloads about 25 MB from Microsoft, and Windows asks for permission first."
 msgstr "This PC does not have Microsoft's Visual C++ runtime. Without it, Navivi cannot read GPS files, render videos or run the voice engines, and Windows shows a \"VCRUNTIME140.dll not found\" message. Installing it downloads about 25 MB from Microsoft, and Windows asks for permission first."
 
@@ -6891,11 +6891,11 @@ msgstr "This PC does not have Microsoft's Visual C++ runtime. Without it, Navivi
 msgid "This photo doesn't say where it came from. Drop it into Google Lens to search for it."
 msgstr "This photo doesn't say where it came from. Drop it into Google Lens to search for it."
 
-#: src/components/ui/ReviewStep.tsx:110
+#: src/components/ui/render/ReviewStep.tsx:110
 msgid "this project"
 msgstr "this project"
 
-#: src/components/ui/ReviewStep.tsx:97
+#: src/components/ui/render/ReviewStep.tsx:97
 #: src/components/ui/settings/GeneralTab.tsx:72
 #: src/components/ui/settings/PronunciationTab.tsx:56
 msgid "This project"
@@ -6953,15 +6953,15 @@ msgstr "This version is no longer available"
 #~ msgid "This voice can also speak English, for a project made in English. Adding the English voices downloads a small language file and four voices (about 100 MB)."
 #~ msgstr "This voice can also speak English, for a project made in English. Adding the English voices downloads a small language file and four voices (about 100 MB)."
 
-#: src/components/ui/VoiceSettings.tsx:379
+#: src/components/ui/settings/VoiceSettings.tsx:379
 msgid "This voice can also speak English. The English voices are needed to make an English version of a project (in the project list menu). Adding them downloads a small language file and four voices."
 msgstr "This voice can also speak English. The English voices are needed to make an English version of a project (in the project list menu). Adding them downloads a small language file and four voices."
 
-#: src/components/ui/VoiceSettings.tsx:401
+#: src/components/ui/settings/VoiceSettings.tsx:401
 msgid "This voice is an add-on. Install it and switch it on in Settings > Add-ons, or choose another voice."
 msgstr "This voice is an add-on. Install it and switch it on in Settings > Add-ons, or choose another voice."
 
-#: src/components/ui/VoiceSettings.tsx:315
+#: src/components/ui/settings/VoiceSettings.tsx:315
 msgid "This voice is an add-on. It speaks the narration with its own settings above; the voice library below does not apply to it."
 msgstr "This voice is an add-on. It speaks the narration with its own settings above; the voice library below does not apply to it."
 
@@ -6989,8 +6989,8 @@ msgstr "Time ignores climb: no elevation available for this leg"
 msgid "Time left"
 msgstr "Time left"
 
-#: src/components/ui/VideoLookSettings.tsx:213
-#: src/components/ui/VideoLookSettings.tsx:214
+#: src/components/ui/settings/VideoLookSettings.tsx:213
+#: src/components/ui/settings/VideoLookSettings.tsx:214
 msgid "Time on the totals"
 msgstr "Time on the totals"
 
@@ -7007,7 +7007,7 @@ msgstr "Timeline"
 msgid "Timing"
 msgstr "Timing"
 
-#: src/components/ui/VoiceSettings.tsx:590
+#: src/components/ui/settings/VoiceSettings.tsx:590
 msgid "Timing cues"
 msgstr "Timing cues"
 
@@ -7039,7 +7039,7 @@ msgstr "Title card"
 msgid "Title card at the start of the video"
 msgstr "Title card at the start of the video"
 
-#: src/components/ui/VideoLookSettings.tsx:199
+#: src/components/ui/settings/VideoLookSettings.tsx:199
 msgid "Title on the overview"
 msgstr "Title on the overview"
 
@@ -7072,7 +7072,7 @@ msgstr "Total stops on the map"
 msgid "Total video duration"
 msgstr "Total video duration"
 
-#: src/components/ui/PipelineLogPanel.tsx:345
+#: src/components/ui/render/PipelineLogPanel.tsx:345
 msgid "Traceback"
 msgstr "Traceback"
 
@@ -7102,7 +7102,7 @@ msgstr "Travel mode to the next stop"
 msgid "Trim"
 msgstr "Trim"
 
-#: src/components/ui/SetupGate.tsx:131
+#: src/components/ui/setup/SetupGate.tsx:131
 #: src/features/editor/ExportDialog.tsx:113
 msgid "Try again"
 msgstr "Try again"
@@ -7139,7 +7139,7 @@ msgstr "Turn the photos of a stop into a moving clip. Off skips them, which rend
 #. placeholder {4}: MODEL_CREDITS.wan.license
 #. placeholder {5}: MODEL_CREDITS.comfyui.name
 #. placeholder {6}: MODEL_CREDITS.comfyui.license
-#: src/components/ui/ComponentsChecklist.tsx:283
+#: src/components/ui/setup/ComponentsChecklist.tsx:283
 msgid "Turns each photo into a camera move with {0} ({1}) and {2} ({3}, {4}), run by {5} ({6}). It also needs the AI video add-ons from Settings > Add-ons. Without them, clips pan across the photo."
 msgstr "Turns each photo into a camera move with {0} ({1}) and {2} ({3}, {4}), run by {5} ({6}). It also needs the AI video add-ons from Settings > Add-ons. Without them, clips pan across the photo."
 
@@ -7182,8 +7182,8 @@ msgstr "Type the words here"
 msgid "Typed text"
 msgstr "Typed text"
 
-#: src/components/ui/VideoLookSettings.tsx:157
-#: src/components/ui/VideoLookSettings.tsx:158
+#: src/components/ui/settings/VideoLookSettings.tsx:157
+#: src/components/ui/settings/VideoLookSettings.tsx:158
 msgid "Typical leg length"
 msgstr "Typical leg length"
 
@@ -7237,11 +7237,11 @@ msgstr "Unsaved Changes"
 msgid "Unsaved Changes - Press Ctrl+S to save"
 msgstr "Unsaved Changes - Press Ctrl+S to save"
 
-#: src/components/ui/VideoLookSettings.tsx:134
+#: src/components/ui/settings/VideoLookSettings.tsx:134
 msgid "Unset, it is the marker color, darker."
 msgstr "Unset, it is the marker color, darker."
 
-#: src/components/ui/VideoLookSettings.tsx:199
+#: src/components/ui/settings/VideoLookSettings.tsx:199
 msgid "Unset, the project name."
 msgstr "Unset, the project name."
 
@@ -7264,7 +7264,7 @@ msgid "Update"
 msgstr "Update"
 
 #. placeholder {0}: line.updates
-#: src/components/ui/PipelineLogPanel.tsx:331
+#: src/components/ui/render/PipelineLogPanel.tsx:331
 msgid "Updated in place {0} times"
 msgstr "Updated in place {0} times"
 
@@ -7272,11 +7272,11 @@ msgstr "Updated in place {0} times"
 msgid "Uphill"
 msgstr "Uphill"
 
-#: src/components/ui/VoiceSettings.tsx:676
+#: src/components/ui/settings/VoiceSettings.tsx:676
 msgid "Upload 5–20 seconds of clear speech from one person, with no music or background noise."
 msgstr "Upload 5–20 seconds of clear speech from one person, with no music or background noise."
 
-#: src/components/ui/VideoLookSettings.tsx:191
+#: src/components/ui/settings/VideoLookSettings.tsx:191
 #: src/features/map/components/GenerateDialog.tsx:269
 msgid "Upscales photos before they are shown. Needs a GPU and takes longer."
 msgstr "Upscales photos before they are shown. Needs a GPU and takes longer."
@@ -7319,7 +7319,7 @@ msgstr "Use your own footage for this stop. Each video takes the place of one ph
 #~ msgid "Used as the default when exporting"
 #~ msgstr "Used as the default when exporting"
 
-#: src/components/ui/VoiceSettings.tsx:484
+#: src/components/ui/settings/VoiceSettings.tsx:484
 msgid "Used by all projects."
 msgstr "Used by all projects."
 
@@ -7354,8 +7354,8 @@ msgstr "Via {0} · Right-click for options"
 msgid "Via point {0} of {count}"
 msgstr "Via point {0} of {count}"
 
-#: src/components/ui/ComponentsChecklist.tsx:278
 #: src/components/ui/settings/ProjectTab.tsx:9
+#: src/components/ui/setup/ComponentsChecklist.tsx:278
 #: src/features/editor/EditorView.tsx:58
 #: src/features/editor/EditorView.tsx:94
 #: src/features/editor/EditorView.tsx:375
@@ -7387,19 +7387,19 @@ msgstr "Videos"
 msgid "View in Timeline"
 msgstr "View in Timeline"
 
-#: src/components/ui/VideoLookSettings.tsx:134
+#: src/components/ui/settings/VideoLookSettings.tsx:134
 msgid "Visited pin"
 msgstr "Visited pin"
 
-#: src/components/ui/VoiceSettings.tsx:337
-#: src/components/ui/VoiceSettings.tsx:445
+#: src/components/ui/settings/VoiceSettings.tsx:337
+#: src/components/ui/settings/VoiceSettings.tsx:445
 #: src/features/editor/EditorView.tsx:58
 #: src/features/editor/EditorView.tsx:386
 #: src/features/map/components/stopEditor/StopHeader.tsx:52
 msgid "Voice"
 msgstr "Voice"
 
-#: src/components/ui/VoiceSettings.tsx:449
+#: src/components/ui/settings/VoiceSettings.tsx:449
 msgid "Voice \"{selected}\" is missing, using {fallback}"
 msgstr "Voice \"{selected}\" is missing, using {fallback}"
 
@@ -7425,16 +7425,16 @@ msgstr "Voice and subtitles"
 msgid "Voice and walking clip"
 msgstr "Voice and walking clip"
 
-#: src/components/ui/VoiceSettings.tsx:620
+#: src/components/ui/settings/VoiceSettings.tsx:620
 msgid "Voice cache"
 msgstr "Voice cache"
 
-#: src/components/ui/VoiceSettings.tsx:292
+#: src/components/ui/settings/VoiceSettings.tsx:292
 msgid "Voice engine"
 msgstr "Voice engine"
 
-#: src/components/ui/VoiceSettings.tsx:685
-#: src/components/ui/VoiceSettings.tsx:686
+#: src/components/ui/settings/VoiceSettings.tsx:685
+#: src/components/ui/settings/VoiceSettings.tsx:686
 msgid "Voice name"
 msgstr "Voice name"
 
@@ -7451,8 +7451,8 @@ msgstr "Voice: {voiceSeconds} s"
 msgid "Voiceover"
 msgstr "Voiceover"
 
-#: src/components/ui/ComponentsChecklist.tsx:201
 #: src/components/ui/settings/AddonsTab.tsx:22
+#: src/components/ui/setup/ComponentsChecklist.tsx:201
 msgid "Voices"
 msgstr "Voices"
 
@@ -7471,12 +7471,12 @@ msgstr "Voicing again…"
 msgid "Volume"
 msgstr "Volume"
 
-#: src/components/ui/PipelineLogPanel.tsx:182
-#: src/components/ui/PipelineLogPanel.tsx:315
+#: src/components/ui/render/PipelineLogPanel.tsx:182
+#: src/components/ui/render/PipelineLogPanel.tsx:315
 msgid "Waiting for pipeline..."
 msgstr "Waiting for pipeline..."
 
-#: src/components/ui/OnlineAiSettings.tsx:240
+#: src/components/ui/settings/OnlineAiSettings.tsx:240
 msgid "Waiting for the browser…"
 msgstr "Waiting for the browser…"
 
@@ -7513,8 +7513,8 @@ msgstr "Walk the route: a walker travels the map and stops at each place. Whole 
 #~ msgid "Walk the route: each stop's card stays on the map once it pops up, instead of fading as the walker moves on."
 #~ msgstr "Walk the route: each stop's card stays on the map once it pops up, instead of fading as the walker moves on."
 
-#: src/components/ui/HudThemePicker.tsx:24
-#: src/components/ui/VideoLookSettings.tsx:67
+#: src/components/ui/settings/HudThemePicker.tsx:24
+#: src/components/ui/settings/VideoLookSettings.tsx:67
 msgid "Walking"
 msgstr "Walking"
 
@@ -7548,7 +7548,7 @@ msgstr "Waypoint {0}"
 msgid "Waypoint {idx}"
 msgstr "Waypoint {idx}"
 
-#: src/components/ui/SetupGate.tsx:64
+#: src/components/ui/setup/SetupGate.tsx:64
 msgid "What else do you want to set up?"
 msgstr "What else do you want to set up?"
 
@@ -7572,7 +7572,7 @@ msgstr "When the shapes differ"
 #~ msgid "Where are we going?"
 #~ msgstr "Where are we going?"
 
-#: src/components/ui/OnlineAiSettings.tsx:70
+#: src/components/ui/settings/OnlineAiSettings.tsx:70
 msgid "Where scripts are written. A provider on the internet is usually faster than a local model and does not need a powerful PC."
 msgstr "Where scripts are written. A provider on the internet is usually faster than a local model and does not need a powerful PC."
 
@@ -7580,7 +7580,7 @@ msgstr "Where scripts are written. A provider on the internet is usually faster 
 msgid "Where the map opens before your import is placed"
 msgstr "Where the map opens before your import is placed"
 
-#: src/components/ui/ReviewStep.tsx:94
+#: src/components/ui/render/ReviewStep.tsx:94
 msgid "Where to save"
 msgstr "Where to save"
 
@@ -7596,12 +7596,12 @@ msgstr "Which places should the video visit?"
 msgid "White"
 msgstr "White"
 
-#: src/components/ui/HudThemePicker.tsx:89
+#: src/components/ui/settings/HudThemePicker.tsx:89
 msgid "White base"
 msgstr "White base"
 
-#: src/components/ui/VideoLookSettings.tsx:232
-#: src/components/ui/VideoLookSettings.tsx:233
+#: src/components/ui/settings/VideoLookSettings.tsx:232
+#: src/components/ui/settings/VideoLookSettings.tsx:233
 msgid "Whole route before the outro"
 msgstr "Whole route before the outro"
 
@@ -7617,12 +7617,12 @@ msgstr "Why it's closed"
 msgid "Why this place can't be visited. Read in the overview after the stop-bys, and in its photo clip before the leg that passes it."
 msgstr "Why this place can't be visited. Read in the overview after the stop-bys, and in its photo clip before the leg that passes it."
 
-#: src/components/ui/VideoLookSettings.tsx:111
-#: src/components/ui/VideoLookSettings.tsx:112
+#: src/components/ui/settings/VideoLookSettings.tsx:111
+#: src/components/ui/settings/VideoLookSettings.tsx:112
 msgid "Wide view before each leg"
 msgstr "Wide view before each leg"
 
-#: src/components/ui/ComponentsChecklist.tsx:187
+#: src/components/ui/setup/ComponentsChecklist.tsx:187
 msgid "Windows"
 msgstr "Windows"
 
@@ -7635,11 +7635,11 @@ msgstr "With height change: {0} km"
 msgid "Without them it shows briefly as the walker passes."
 msgstr "Without them it shows briefly as the walker passes."
 
-#: src/components/ui/ReviewStep.tsx:80
+#: src/components/ui/render/ReviewStep.tsx:80
 msgid "Word"
 msgstr "Word"
 
-#: src/components/ui/ReviewStep.tsx:80
+#: src/components/ui/render/ReviewStep.tsx:80
 msgid "Word (e.g. 三段壁)"
 msgstr "Word (e.g. 三段壁)"
 
@@ -7659,7 +7659,7 @@ msgstr "Words every project shares live in App Settings, which you can open from
 msgid "Words here apply to every project. A project's own entry for the same word wins."
 msgstr "Words here apply to every project. A project's own entry for the same word wins."
 
-#: src/components/ui/OnlineAiSettings.tsx:371
+#: src/components/ui/settings/OnlineAiSettings.tsx:371
 msgid "Works"
 msgstr "Works"
 
@@ -7709,7 +7709,7 @@ msgstr "Written from the document's own course details. Clear it to leave the in
 msgid "Yes, make everything again"
 msgstr "Yes, make everything again"
 
-#: src/components/ui/SetupGate.tsx:68
+#: src/components/ui/setup/SetupGate.tsx:68
 msgid "You can do this later in Settings > Setup"
 msgstr "You can do this later in Settings > Setup"
 
@@ -7748,7 +7748,7 @@ msgstr "Zoom in"
 msgid "Zoom out"
 msgstr "Zoom out"
 
-#: src/components/ui/VideoLookSettings.tsx:176
+#: src/components/ui/settings/VideoLookSettings.tsx:176
 msgid "Zoom out and in"
 msgstr "Zoom out and in"
 
@@ -7757,7 +7757,7 @@ msgstr "Zoom out and in"
 msgid "Zoom to path"
 msgstr "Zoom to path"
 
-#: src/components/ui/VideoLookSettings.tsx:219
-#: src/components/ui/VideoLookSettings.tsx:220
+#: src/components/ui/settings/VideoLookSettings.tsx:219
+#: src/components/ui/settings/VideoLookSettings.tsx:220
 msgid "Zoom to the start at the end"
 msgstr "Zoom to the start at the end"

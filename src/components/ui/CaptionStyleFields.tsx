@@ -5,7 +5,7 @@ import type { TextStyle } from "../../types";
 import { DEFAULT_CAPTION_STYLE } from "../../utils/textStyle";
 import { ColorPicker } from "./ColorPicker";
 import { ComboBox } from "./ComboBox";
-import { FontDownloadDialog } from "./FontDownloadDialog";
+import { FontDownloadDialog } from "./setup/FontDownloadDialog";
 import { AlignVerticalJustifyCenter, AlignVerticalJustifyEnd, AlignVerticalJustifyStart, Bold, Italic, Underline } from "./icons";
 import { Segmented } from "./Segmented";
 import { StepButtons } from "./StepButtons";

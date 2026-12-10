@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
-import { db } from "../../services/db";
-import { cancelRuntimeInstall, getRuntimeStatus, installRuntime, isSetupCancelled, needsSetup, parseDownloadLine, SETUP_REQUIRED_EVENT, type SetupStep } from "../../services/setup";
+import { db } from "../../../services/db";
+import { cancelRuntimeInstall, getRuntimeStatus, installRuntime, isSetupCancelled, needsSetup, parseDownloadLine, SETUP_REQUIRED_EVENT, type SetupStep } from "../../../services/setup";
 import { ComponentsChecklist } from "./ComponentsChecklist";
-import { Dialog, dialogButton } from "./Dialog";
-import { CheckCircle2, Loader2 } from "./icons";
-import { InfoTip } from "./SettingsParts";
+import { Dialog, dialogButton } from "../Dialog";
+import { CheckCircle2, Loader2 } from "../icons";
+import { InfoTip } from "../SettingsParts";
 
 type Phase = "idle" | "running" | "failed";
 

@@ -9,7 +9,7 @@ import { useWorkspace } from "../../hooks/useWorkspace";
 import { db } from "../../services/db";
 import { GLOBAL_DICTIONARY_KEY } from "../../config/constants";
 import { Download, Info, Key, Mic, NaviviType, Palette, Puzzle, Settings, SlidersHorizontal, Sparkles, X } from "./icons";
-import { ComponentsChecklist } from "./ComponentsChecklist";
+import { ComponentsChecklist } from "./setup/ComponentsChecklist";
 import { AboutPanel } from "./AboutPanel";
 import { ProjectTab } from "./settings/ProjectTab";
 import { AiModelsTab } from "./settings/AiModelsTab";
