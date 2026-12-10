@@ -1,6 +1,7 @@
 // Assembles what the installer ships into src-tauri/installer-staging/ (see src-tauri/tauri.installer.conf.json):
 //   src-python/  the pipeline code, without the engines, tests and caches
 //   tools/       ffmpeg/bin/{ffmpeg,ffprobe}.exe, gpsbabel/, uv.exe
+//                (on Linux only uv: ffmpeg and gpsbabel are dependencies of the .deb, see tauri.deb.conf.json)
 // Downloads go to scripts/.cache and are reused. Run with: npm run stage:installer
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -157,6 +158,18 @@ function stageGpsbabel() {
   console.log(`  ${mb(size(out))}`);
 }
 
+async function stageUvLinux() {
+  console.log("uv");
+  const out = join(staging, "tools");
+  mkdirSync(out, { recursive: true });
+  const { version, url, sha256 } = pins.uvLinux;
+  const archive = await download(url, join(cache, `uv-linux-${version}.tar.gz`), sha256);
+  const extracted = join(cache, `uv-linux-${version}`);
+  if (!existsSync(extracted)) unzip(archive, extracted);
+  cpSync(join(extracted, "uv-x86_64-unknown-linux-gnu", "uv"), join(out, "uv"));
+  console.log(`  ${mb(size(join(out, "uv")))}`);
+}
+
 async function stageUv() {
   console.log("uv");
   const out = join(staging, "tools");
@@ -197,8 +210,12 @@ rmSync(staging, { recursive: true, force: true });
 mkdirSync(staging, { recursive: true });
 stageCode();
 stageVoices();
-await stageFfmpeg();
-stageGpsbabel();
-await stageUv();
+if (process.platform === "linux") {
+  await stageUvLinux();
+} else {
+  await stageFfmpeg();
+  stageGpsbabel();
+  await stageUv();
+}
 assertNoSecrets();
 console.log(`\nStaged ${mb(size(staging))} in ${staging}`);

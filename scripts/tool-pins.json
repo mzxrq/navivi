@@ -9,5 +9,10 @@
     "version": "0.12.1",
     "url": "https://github.com/astral-sh/uv/releases/download/0.12.1/uv-x86_64-pc-windows-msvc.zip",
     "sha256": "8fcb0cb46e1229065e344758980924e569bef5882ef45f46fada8fb24e06b74a"
+  },
+  "uvLinux": {
+    "version": "0.12.1",
+    "url": "https://github.com/astral-sh/uv/releases/download/0.12.1/uv-x86_64-unknown-linux-gnu.tar.gz",
+    "sha256": "90b2f223fb69d19db49e117da601f64978593417988530aa733d456141b4bcbb"
   }
 }
