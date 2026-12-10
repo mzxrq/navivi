@@ -5,7 +5,7 @@
 // Downloads go to scripts/.cache and are reused. Run with: npm run stage:installer
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync, createReadStream, createWriteStream } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, createReadStream, createWriteStream } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { pipeline } from "node:stream/promises";
@@ -42,7 +42,8 @@ function stageCode() {
     filter: (source) => {
       const name = source.split(/[\\/]/).pop();
       if (source === pyDir) return true;
-      return statSync(source).isDirectory() ? !SKIP_DIRS.has(name) : !SKIP_FILES.test(name);
+      // Dot folders are developer tooling (.claude, caches): the pipeline has none of its own.
+      return statSync(source).isDirectory() ? !name.startsWith(".") && !SKIP_DIRS.has(name) : !SKIP_FILES.test(name);
     },
   });
   console.log(`  ${mb(size(join(staging, "src-python")))}`);
@@ -60,31 +61,6 @@ function assertBuiltInsStaged() {
   const missing = wanted.filter((f) => !existsSync(to + f));
   if (missing.length) throw new Error("Built-in add-on files missing from the installer: " + missing.join(", "));
   console.log(`  ${wanted.length} built-in add-on files staged.`);
-}
-
-// The voices listed in scripts/stock-voices.json as verified, from the developer's own voice folder, plus a CREDITS.txt.
-function stageVoices() {
-  console.log("Bundled voices");
-  const list = JSON.parse(readFileSync(join(root, "scripts", "stock-voices.json"), "utf8")).voices;
-  const from = join(pyDir, "bin", "Irodori-TTS-Server", "voices");
-  const out = join(staging, "src-python", "assets", "voices");
-  mkdirSync(out, { recursive: true });
-  const credits = [];
-  for (const voice of list) {
-    if (!voice.verified) {
-      console.log(`  - ${voice.id}: not verified for redistribution, left out`);
-      continue;
-    }
-    if (!existsSync(join(from, voice.file))) {
-      warn(`${voice.file} is not in ${from}: ${voice.id} is not bundled.`);
-      continue;
-    }
-    cpSync(join(from, voice.file), join(out, voice.file));
-    if (voice.credit) credits.push(`${voice.id}: ${voice.credit}`);
-    else warn(`${voice.id} has no credit line in scripts/stock-voices.json (add one if its license asks for it).`);
-  }
-  if (credits.length) writeFileSync(join(out, "CREDITS.txt"), `${credits.join("\n")}\n`);
-  console.log(`  ${mb(size(out))}`);
 }
 
 async function sha256Of(file) {
@@ -209,7 +185,6 @@ function assertNoSecrets() {
 rmSync(staging, { recursive: true, force: true });
 mkdirSync(staging, { recursive: true });
 stageCode();
-stageVoices();
 if (process.platform === "linux") {
   await stageUvLinux();
 } else {

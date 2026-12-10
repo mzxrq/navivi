@@ -90,7 +90,7 @@ fn main() {
     let exe = std::env::current_exe().expect("the path of this program");
     let payload = Payload::find(&exe).ok().flatten();
 
-    if args.uninstall {
+    if wants_uninstall(&args, &exe) {
         return uninstall_main(args, exe);
     }
     let Some(payload) = payload else {
@@ -100,6 +100,11 @@ fn main() {
         return silent_install(args, payload);
     }
     window_main(payload, false, args, exe);
+}
+
+/// `uninstall.exe` double-clicked in the install folder gets no flag, and has no payload to install.
+fn wants_uninstall(args: &Args, exe: &Path) -> bool {
+    args.uninstall || exe.file_name().is_some_and(|n| n.eq_ignore_ascii_case(install::UNINSTALLER))
 }
 
 fn silent_install(args: Args, payload: Payload) {
@@ -385,6 +390,13 @@ mod tests {
         assert_eq!(some.remove, ["runtime", "engines", "keys"]);
         assert!(args(&["--uninstall"]).remove.is_empty(), "nothing is deleted unless asked");
         assert!(args(&["/S"]).silent, "NSIS-style silent flag still works");
+    }
+
+    #[test]
+    fn uninstall_exe_uninstalls_without_a_flag() {
+        assert!(wants_uninstall(&args(&[]), Path::new(r"C:\Apps\Navivi\Uninstall.exe")));
+        assert!(wants_uninstall(&args(&["--uninstall"]), Path::new(r"C:\Temp\navivi-uninstall-1.exe")));
+        assert!(!wants_uninstall(&args(&[]), Path::new(r"C:\Downloads\Navivi-Setup-1.0.1.exe")));
     }
 
     #[test]

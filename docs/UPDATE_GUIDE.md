@@ -26,7 +26,7 @@ Use PowerShell in the repository folder. Replace `1.0.1` with the new version.
    npm run build:setup
    ```
    This makes `setup/dist/Navivi-Setup-1.0.1.exe` and rewrites `docs/updates/latest.json`.
-   Check the build output for `!` warnings (for example, a bundled voice that is missing).
+   Check the build output for `!` warnings (for example, a missing GPSBabel).
 4. **Try the setup program** on your PC before publishing it.
 5. **Upload it** to a release tagged `v1.0.1`:
    ```powershell
