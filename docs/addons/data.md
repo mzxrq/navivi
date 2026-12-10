@@ -16,7 +16,7 @@ my-theme/
   scene_dark.svg
 ```
 
-`theme.json` (see `services/hudtheme/themes/sea/theme.json`, the model reads it in `services/hudtheme/model.py`):
+`theme.json` (see `services/addons/builtin/sea/theme.json`, the model reads it in `services/hudtheme/model.py`):
 
 - `colors`: `ink accent gold pattern_dark pale pattern_pale muted soft primary start end hill water sky sunset paper clock panel closed edge label line walker icon road` (hex strings).
 - `mode_colors`: `walking ferry driving airplane`.
@@ -24,11 +24,11 @@ my-theme/
 - `layout` (optional): the theme's own default card positions (see `docs/themed-card-styles.md`).
 
 A folder without `theme.json` is not a theme. A theme add-on with a built-in id (`sea`, `mine`) replaces it. A project picks it with `"theme": "<id>"` in its `hud.json`.
-The simplest way to start is to copy `services/hudtheme/themes/sea/` and change the colors; `tests/addons/test_hud_addons.py` does exactly that.
+The simplest way to start is to copy `services/addons/builtin/sea/` and change the colors; `tests/addons/test_hud_addons.py` does exactly that.
 
 ## card-style
 
-A card style is the HTML or SVG of one kind of card, in the same layout as the built-in `services/hudtheme/designs/`:
+A card style is the HTML or SVG of one kind of card, in the same layout as the built-in `services/addons/builtin/default-cards/`:
 
 ```
 my-cards/
@@ -39,7 +39,7 @@ my-cards/
 `<card>/<style>.html|.svg`, where the card is `title`, `totals`, `modes`, `strip`, `next`, `place`, `compass`, `leg_rail`, `outro`...; the style name uses letters, digits, `-` and `_`.
 A project selects it with `"style": "ribbon"` for that card in `hud.json`. Files are Jinja2 templates in a sandbox (scripts off, network blocked);
 the rules (one `class="card"` element, required ids for `strip` and `compass`) and the variables each card receives are in `docs/themed-card-styles.md`. Lookup order for a file:
-card-style add-ons, then the user's `Documents/Navivi/Styles`, then the built-in designs. A broken file falls back to the built-in default with a warning in the render log.
+card-style add-ons, then the user's `Documents/Navivi/Styles`, then the built-in designs (the `default-cards` add-on, which therefore ranks below Styles). A broken file falls back to the built-in default with a warning in the render log.
 Minimal working file (the one the tests use): `<div class="card">{{ title }}</div>`.
 
 ## storyboard
@@ -52,13 +52,13 @@ quiet-course/
   storyboard.json
 ```
 
-`storyboard.json` has the same keys as `services/vdoprocessing/storyboards/{walk,map,course}.json` (the fields of the `Storyboard` dataclass in
+`storyboard.json` has the same keys as `services/addons/builtin/{walk,map,course}/storyboard.json` (the fields of the `Storyboard` dataclass in
 `services/vdoprocessing/storyboard.py`, which documents each one): `name`, the on/off flags (`passby_stopbys`, `cards_stay`, `traced_route`, `cluster_zoom`...),
 `arrival_slow_seconds`, `ending_pin_shape`, `sub_course_slot`, `cluster_min_stops`, and `timings` (seconds). Every key is required except
 `stop_card_spotlight`. A file with a missing or unknown key (or a bad value) is ignored with a warning and the built-in storyboard is used. An add-on with a built-in id (`course`)
 replaces it. Only the keys are checked, not their types.
 
-Working example: `docs/addons/examples/quiet-course/`, a copy of `course.json` with `cards_stay` off, loaded by
+Working example: `docs/addons/examples/quiet-course/`, a copy of the course storyboard with `cards_stay` off, loaded by
 `tests/addons/test_storyboard_addons.py::test_the_documented_example_storyboard_works`.
 
 ## component

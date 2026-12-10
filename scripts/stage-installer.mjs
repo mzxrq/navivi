@@ -45,6 +45,20 @@ function stageCode() {
     },
   });
   console.log(`  ${mb(size(join(staging, "src-python")))}`);
+  assertBuiltInsStaged();
+}
+
+// The built-in add-ons are plain folders the filters above could silently eat (a folder named like a skipped one, a file
+// that looks like a secret): every file of them must reach the installer, or a theme or card design vanishes from the app.
+function assertBuiltInsStaged() {
+  const from = join(pyDir, "services", "addons", "builtin");
+  const to = join(staging, "src-python", "services", "addons", "builtin");
+  const wanted = readdirSync(from, { recursive: true, withFileTypes: true })
+    .filter((e) => e.isFile() && !e.name.endsWith(".pyc") && !e.parentPath.includes("__pycache__"))
+    .map((e) => join(e.parentPath, e.name).slice(from.length));
+  const missing = wanted.filter((f) => !existsSync(to + f));
+  if (missing.length) throw new Error("Built-in add-on files missing from the installer: " + missing.join(", "));
+  console.log(`  ${wanted.length} built-in add-on files staged.`);
 }
 
 // The voices listed in scripts/stock-voices.json as verified, from the developer's own voice folder, plus a CREDITS.txt.

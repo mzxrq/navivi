@@ -5,7 +5,7 @@ import types
 
 import pytest
 
-from services.tts import qwen3_server
+from services.addons.builtin.qwen3 import qwen3_server
 
 
 @pytest.fixture

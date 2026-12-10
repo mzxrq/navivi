@@ -7,6 +7,10 @@ from pathlib import Path
 from services.cli import addon_commands
 from tests.addons.test_manifest import THEME, VOICE, make
 
+import pytest
+
+pytestmark = pytest.mark.usefixtures("no_built_ins")
+
 SRC = Path(__file__).resolve().parents[2]
 
 

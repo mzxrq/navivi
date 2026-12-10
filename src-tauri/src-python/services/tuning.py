@@ -387,7 +387,7 @@ OVERVIEW_CARD_FREE_SHRINK_STEP = 0.95  # finer than the ring search's: a whole 0
 # The top bar's title panel never grows past this share of the frame's width: a longer title is cut short.
 OVERVIEW_HUD_TITLE_MAX_WIDTH = 0.34
 # "map" overview: each main stop's photo pops up this much bigger than a walk card, then slides over to its leg
-# card (spatial_renderer/map_style.py, popup_box.slide_to_card). Its timings: storyboards/map.json.
+# card (spatial_renderer/map_style.py, popup_box.slide_to_card). Its timings: addons/builtin/map/storyboard.json.
 OVERVIEW_MAP_CARD_SCALE = 2.6
 # The arriving script the course style writes from the route (localization/leg_script.py):
 # "brief" = one sentence, the overall direction only; "turns" = every turn on the way.
@@ -435,7 +435,7 @@ COURSE_STOPBY_MAX_STEP_SECONDS = 1.6
 COURSE_TOP_BAND_FRACTION = 0.10
 COURSE_BOTTOM_BAND_FRACTION = 0.17
 # The course map is fetched this much wider than the route's own framing, for the badges' room; the
-# video opens on the route's framing and eases out to the whole map (open_zoom_seconds, storyboards/course.json).
+# video opens on the route's framing and eases out to the whole map (open_zoom_seconds, addons/builtin/course/storyboard.json).
 COURSE_OPEN_ZOOM = 1.12
 # Every overview style: while the trace or the walker passes a cluster of stops (the storyboard's cluster_min_stops
 # or more, each within one pin's width of the next on screen), the map eases in on it (at most _MAX on a cropped

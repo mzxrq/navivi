@@ -1,0 +1,7 @@
+{
+  "id": "default-cards",
+  "name": "Default cards",
+  "version": "1.0.0",
+  "api": 1,
+  "kind": "card-style"
+}

@@ -6,6 +6,10 @@ from services import addons
 from services.addons.registry import scan
 from tests.addons.test_manifest import THEME, VOICE, make
 
+import pytest
+
+pytestmark = pytest.mark.usefixtures("no_built_ins")
+
 
 def test_a_user_theme_replaces_a_builtin_theme(tmp_path):
     make(tmp_path / "builtin", "sunset", THEME)

@@ -329,7 +329,7 @@ def test_a_themed_overview_traces_with_the_themed_ferry():
 
     icon = panels.graphics.sprites.transport_icon_sprite(0, 0.0, "ferry", 60)
 
-    stripe = np.array([0x5E, 0x3F, 0xF4])  # BGR of the red stripe in designs/parts/ferry.svg
+    stripe = np.array([0x5E, 0x3F, 0xF4])  # BGR of the red stripe in default-cards/parts/ferry.svg
     assert (np.abs(icon[..., :3].astype(int) - stripe).sum(axis=2) < 40).sum() > 20
 
 

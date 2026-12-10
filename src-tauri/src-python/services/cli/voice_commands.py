@@ -42,7 +42,7 @@ def voice_delete(payload: Dict[str, Any]) -> Dict[str, Any]:
 def engines(_payload: Dict[str, Any]) -> Dict[str, Any]:
     """What the Voice tab needs to offer the fast engine: whether it is set up and the voices it has."""
     from services import system_runtime, tuning
-    from services.tts.irodori_setup import pick_backend
+    from services.engine_setup import pick_backend
     from services.tts.ttsengine import IrodoriTTSClient, KokoroTTSClient, Qwen3TTSClient
     from services.vdoprocessing import comfyui_setup
 
@@ -75,19 +75,19 @@ def cache_clear(_payload: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def install_kokoro(_payload: Dict[str, Any]) -> Dict[str, Any]:
-    from services.tts.kokoro_setup import install_kokoro as run
+    from services.addons.builtin.kokoro.kokoro_setup import install_kokoro as run
 
     return run()
 
 
 def install_irodori(_payload: Dict[str, Any]) -> Dict[str, Any]:
-    from services.tts.irodori_setup import install_irodori as run
+    from services.addons.builtin.irodori.irodori_setup import install_irodori as run
 
     return run()
 
 
 def install_qwen3(_payload: Dict[str, Any]) -> Dict[str, Any]:
-    from services.tts.qwen3_setup import install_qwen3 as run
+    from services.addons.builtin.qwen3.qwen3_setup import install_qwen3 as run
 
     return run()
 

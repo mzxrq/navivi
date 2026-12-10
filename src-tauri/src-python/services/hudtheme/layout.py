@@ -238,11 +238,15 @@ def fingerprint(project_dir) -> Optional[str]:
         digest.update(json.dumps(data, sort_keys=True, ensure_ascii=False).encode("utf-8"))
     if str(found.get("scene", "")).lower().endswith(model.PHOTO_SUFFIXES):
         files.append(Path(found["scene"]))  # swapping the photo's contents changes the look too
-    add_ons = (*addons.data_folders("card-style").values(), *addons.data_folders("theme").values(),
+    # The built-in card designs and themes are hashed in the order they always were, without their addon.json, so a
+    # fingerprint made before they became add-on folders is the same one (tests/test_hud_fingerprint.py).
+    built_in = model.builtin_theme_folders()
+    add_ons = (*styles.addon_folders(), *(f for f in addons.data_folders("theme").values() if f not in built_in),
                 *addons.data_folders("component").values())  # incl. addon.json
-    for folder in (styles.BUILTIN_DIR, styles.user_dir(), model.THEMES_DIR, *add_ons):
+    for folder in (styles.BUILTIN_DIR, styles.user_dir(), *built_in, *add_ons):
         files += sorted(p for p in folder.rglob("*") if p.suffix in (".html", ".svg", ".css", ".json")
-                        and p.parent.name != "outro")  # the outro is remade every render; its look is not a leg's
+                        and p.parent.name != "outro"  # the outro is remade every render; its look is not a leg's
+                        and not ((folder in built_in or folder == styles.BUILTIN_DIR) and p.name == "addon.json"))
     for path in files:
         try:
             digest.update(path.name.encode("utf-8") + path.read_bytes())

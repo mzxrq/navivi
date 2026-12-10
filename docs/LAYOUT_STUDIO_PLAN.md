@@ -25,7 +25,7 @@ Phase tabs (Overview, Leg, Stop, Ending), sections (pic / leg_video, fit cover/c
 - [ ] **Anchor pins** so a banner keeps its distance from an edge when the ratio changes (needs the ratio work; `Entry.anchor` already exists in Python and the editor writes `top-left`).
 - [ ] **Section styling:** corner radius, gap, background fill/blur (`page_compose` + section fields in `page_layout.py`).
 - [ ] **New section sources:** map view, photo slideshow, elevation chart (new kinds in `SectionKind` and `page_compose`).
-- [ ] **Banner glass blur / opacity** (card style CSS in `designs/custom/`) and **timing** (always, first 3 s, fade in/out; a field on the banner entry that the leg sidecar `02_waypoint_NN_banners.json` and the stop-clip exporter honor).
+- [ ] **Banner glass blur / opacity** (card style CSS in `addons/builtin/default-cards/custom/`) and **timing** (always, first 3 s, fade in/out; a field on the banner entry that the leg sidecar `02_waypoint_NN_banners.json` and the stop-clip exporter honor).
 
 ## Phase 3: nice to have
 

@@ -204,5 +204,5 @@ def test_the_action_is_routed_and_engines_reports_it(monkeypatch):
 
     assert "comfyui_install" in voice_commands.VOICE_ACTIONS
     monkeypatch.setattr(comfyui_setup, "is_ready", lambda: False)
-    monkeypatch.setattr("services.tts.irodori_setup.pick_backend", lambda: "cu128")
+    monkeypatch.setattr("services.engine_setup.pick_backend", lambda: "cu128")
     assert voice_commands.run_voice_action("tts_engines", {})["comfyui"] == {"ready": False, "nvidia": True}

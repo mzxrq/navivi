@@ -6,9 +6,8 @@ Idempotent, like kokoro_setup."""
 from typing import Any, Dict
 
 from services import install_progress, system_runtime, tuning
+from services.engine_setup import TORCH_INDEX, _run, find_uv, pick_backend
 from services.logger.logger import setup_logger
-from services.tts.irodori_setup import pick_backend
-from services.tts.kokoro_setup import TORCH_INDEX, _run, find_uv
 from services.tts.ttsengine import Qwen3TTSClient
 
 logger = setup_logger("Qwen3Setup")

@@ -1,4 +1,4 @@
-"""Card styles as files: `<card>/<style>.html|.svg`, built in under designs/, the user's own in
+"""Card styles as files: `<card>/<style>.html|.svg`, built in under addons/builtin/default-cards/, the user's own in
 Documents/Navivi/Styles (see docs/themed-card-styles.md) and in "card-style" add-ons (docs/ADDON_PLAN.md). A file
 wins over a later one of the same name, in that order: add-ons, Styles, built-in.
 
@@ -22,7 +22,7 @@ from services.logger.logger import setup_logger
 
 logger = setup_logger(__name__)
 
-BUILTIN_DIR = Path(__file__).parent / "designs"
+BUILTIN_DIR = Path(addons.__file__).parent / "builtin" / "default-cards"
 DEFAULT = "default"
 _EXTENSIONS = (".html", ".svg")
 _NAME = re.compile(r"[A-Za-z0-9_-]+")
@@ -39,9 +39,14 @@ def user_dir() -> Path:
     return Path(override) if override else Path.home() / "Documents" / "Navivi" / "Styles"
 
 
+def addon_folders() -> List[Path]:
+    """The "card-style" add-ons that go before the user's Styles folder: every one but the built-in designs."""
+    return [f for f in addons.data_folders("card-style").values() if f.parent != addons.BUILTIN_DIR]
+
+
 def _folders() -> List[Path]:
     """Where styles are looked for, first wins: "card-style" add-ons, the user's Styles folder, the built-in ones."""
-    return [*addons.data_folders("card-style").values(), user_dir(), BUILTIN_DIR]
+    return [*addon_folders(), user_dir(), BUILTIN_DIR]
 
 
 def find(card: str, style: str) -> Optional[Path]:

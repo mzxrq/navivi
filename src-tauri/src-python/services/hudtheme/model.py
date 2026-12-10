@@ -13,12 +13,12 @@ from typing import Dict, List, NamedTuple, Optional, Sequence, Tuple
 from PIL import Image, ImageOps
 
 from services import addons, tuning
+from services.addons.manifest import ManifestError, read_manifest
 from services.hudtheme import styles
 from services.logger.logger import setup_logger
 
 logger = setup_logger(__name__)
 
-THEMES_DIR = Path(__file__).parent / "themes"
 MOUNTAIN_CLIMB_M = 300.0
 _CLIMB_STEP_M = 3.0  # smaller rises are GPS jitter
 _MIN_WALK_SHARE = 0.05  # a shorter walk with no numbered stop (pier to station) gets no segment of its own
@@ -43,10 +43,24 @@ def normalize_mode(mode: str) -> str:
 
 
 def _theme_folders() -> Dict[str, Path]:
-    """id -> folder: the built-in themes, then "theme" add-ons (an add-on of the same id replaces the built-in one)."""
-    folders = {p.parent.name: p.parent for p in THEMES_DIR.glob("*/theme.json")}
-    folders.update({i: f for i, f in addons.data_folders("theme").items() if (f / "theme.json").is_file()})
-    return folders
+    """id -> folder of every "theme" add-on, the built-in ones (services/addons/builtin) first; a user add-on of the same
+    id replaces the built-in one."""
+    return {i: f for i, f in addons.data_folders("theme").items() if (f / "theme.json").is_file()}
+
+
+def builtin_theme_folders() -> List[Path]:
+    """The built-in themes' folders in id order, whether or not a user add-on replaces one: the render fingerprint hashes
+    their files (layout.fingerprint)."""
+    if not addons.BUILTIN_DIR.is_dir():
+        return []
+    found = []
+    for folder in sorted(p for p in addons.BUILTIN_DIR.iterdir() if p.is_dir() and not p.name.startswith(".")):
+        try:
+            if read_manifest(folder).kind == "theme":
+                found.append(folder)
+        except ManifestError:
+            continue
+    return found
 
 
 def theme_ids() -> List[str]:
@@ -139,7 +153,9 @@ def load_theme(theme_id: str, dark: bool = False, scene: Optional[str] = None, p
     """A theme's colors and artwork; `dark` lays its "dark" colors over them (the project's light/dark setting).
     `scene` names a picture to show instead of the theme's own, with its pattern and outro backdrop if it has them.
     `palette` ({"colors", "mode_colors"}: a custom theme, saved with the project) is laid over whatever results."""
-    folder = _theme_folders().get(theme_id, THEMES_DIR / theme_id)
+    folder = _theme_folders().get(theme_id)
+    if folder is None:
+        raise FileNotFoundError(f"no theme '{theme_id}' (have {', '.join(theme_ids())})")
     data = json.loads((folder / "theme.json").read_text(encoding="utf-8"))
     layout = data.get("layout") or {}
     if dark:

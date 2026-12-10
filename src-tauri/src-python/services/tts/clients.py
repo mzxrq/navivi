@@ -463,7 +463,7 @@ class IrodoriTTSClient(_LocalServerClient):
 class _VenvEngineClient(IrodoriTTSClient):
     """An engine that runs as a small server of its own, in a venv of its own.
 
-    The venv is bin/<Engine>-TTS/.venv, put there by services/tts/<engine>_setup.py.
+    The venv is bin/<Engine>-TTS/.venv, put there by addons/builtin/<engine>/<engine>_setup.py.
     Everything else (chunking, gaps, the shared phrase cache, server reuse across processes) is the Irodori client's.
     """
 
@@ -480,11 +480,16 @@ class _VenvEngineClient(IrodoriTTSClient):
     def _missing_server_message(self) -> str:
         return self._SETUP_HINT
 
+    @classmethod
+    def server_script(cls) -> Path:
+        """In the app's own copy of the engine's add-on, never a user add-on's folder: this file is run."""
+        return Path(__file__).parents[1] / "addons" / "builtin" / cls._ENGINE / cls._SERVER_SCRIPT
+
     def _spawn_server(self, port: int, popen_kwargs: Dict[str, Any]) -> subprocess.Popen:
         log_file = open(self._SERVER_DIR / "server.log", "ab")
         proc = subprocess.Popen(
             [
-                str(self._SERVER_VENV_PYTHON), str(Path(__file__).with_name(self._SERVER_SCRIPT)),
+                str(self._SERVER_VENV_PYTHON), str(self.server_script()),
                 "--host", "127.0.0.1", "--port", str(port), "--idle-seconds", str(int(self._IDLE_TIMEOUT_SECONDS)),
             ],
             cwd=str(self._SERVER_DIR),

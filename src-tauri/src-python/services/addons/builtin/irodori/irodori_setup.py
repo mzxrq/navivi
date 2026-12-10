@@ -5,7 +5,6 @@ environment is made by `uv sync` with the PyTorch build that fits the PC (CUDA w
 Recorded voices in `voices/` are never overwritten. Idempotent, like kokoro_setup, so it also repairs a half-finished setup."""
 
 import io
-import shutil
 import subprocess
 import zipfile
 from pathlib import Path
@@ -14,8 +13,8 @@ from typing import Any, Dict, Optional
 import httpx
 
 from services import install_progress, system_runtime
+from services.engine_setup import _run, find_uv, pick_backend
 from services.logger.logger import setup_logger
-from services.tts.kokoro_setup import _run, find_uv
 from services.tts.ttsengine import IrodoriTTSClient
 
 logger = setup_logger("IrodoriSetup")
@@ -24,18 +23,6 @@ SOURCE_ZIP = "https://github.com/Aratako/Irodori-TTS-Server/archive/refs/heads/m
 MODEL_REPO = "Aratako/Irodori-TTS-v4-Small"
 PYTHON_VERSION = "3.10"
 KEEP = {"voices"}  # the user's own folder inside the project
-
-
-def pick_backend() -> str:
-    """The PyTorch extra of the project: CUDA 12.8 with an NVIDIA GPU, else CPU."""
-    smi = shutil.which("nvidia-smi")
-    if smi:
-        try:
-            if subprocess.run([smi, "-L"], capture_output=True, timeout=15).returncode == 0:
-                return "cu128"
-        except (OSError, subprocess.SubprocessError):
-            pass
-    return "cpu"
 
 
 def source_present(directory: Path) -> bool:

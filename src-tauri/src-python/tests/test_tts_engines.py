@@ -2,7 +2,6 @@
 
 import asyncio
 import wave
-from pathlib import Path
 
 import pytest
 
@@ -193,7 +192,7 @@ class TestVoiceActions:
 
 class TestServerWav:
     def test_the_worker_script_has_no_navivi_imports_so_the_kokoro_venv_can_run_it(self):
-        source = (Path(ttsengine.__file__).with_name("kokoro_server.py")).read_text(encoding="utf-8")
+        source = clients.KokoroTTSClient.server_script().read_text(encoding="utf-8")
         assert "from services" not in source and "import services" not in source
 
 
@@ -413,7 +412,7 @@ class TestQwen3Actions:
 class TestQwen3ServerScript:
     @staticmethod
     def source():
-        return Path(ttsengine.__file__).with_name("qwen3_server.py").read_text(encoding="utf-8")
+        return clients.Qwen3TTSClient.server_script().read_text(encoding="utf-8")
 
     def test_it_has_no_navivi_imports_so_its_venv_can_run_it(self):
         assert "from services" not in self.source() and "import services" not in self.source()
@@ -431,7 +430,7 @@ class TestQwen3ServerScript:
 def _load_qwen3_server():
     import importlib.util
 
-    spec = importlib.util.spec_from_file_location("qwen3_server_under_test", Path(ttsengine.__file__).with_name("qwen3_server.py"))
+    spec = importlib.util.spec_from_file_location("qwen3_server_under_test", clients.Qwen3TTSClient.server_script())
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)  # only stdlib imports at the top: torch and qwen_tts load later, inside the functions
     return module

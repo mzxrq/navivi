@@ -57,7 +57,7 @@ All numbers live in `services/tuning.py` (the `FINALE_*` block, around line 1327
 
 ## 8. Storyboard settings
 
-The finale's look is set in `services/vdoprocessing/storyboards/finale.json`, next to the overview's `walk.json`, `map.json` and `course.json`. Without a key, the default below applies.
+The finale's look is set in `services/vdoprocessing/storyboards/finale.json`, apart from the overview styles' own storyboards (`services/addons/builtin/{walk,map,course}/storyboard.json`). Without a key, the default below applies.
 
 | Key | Values | Default | What it does |
 |---|---|---|---|
