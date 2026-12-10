@@ -53,7 +53,7 @@ export function SaveAs({
         const projectsRootPath = await join(
           docsPath,
           fileSystem.rootFolder,
-          fileSystem.projectsFolder,
+          fileSystem.workspacesFolder,
         );
         let currentTestName = sanitizedBase;
         let counter = 1;
