@@ -270,7 +270,7 @@ export function ScriptInput({
       </div>
       )}
 
-      <div className="flex flex-col w-full h-28 rounded-lg overflow-hidden border border-zinc-200 dark:border-white/10 bg-white dark:bg-zinc-950 group focus-within:border-navi focus-within:ring-2 focus-within:ring-navi/20 transition-colors">
+      <div className="flex flex-col w-full min-h-28 rounded-lg overflow-hidden border border-zinc-200 dark:border-white/10 bg-white dark:bg-zinc-950 group focus-within:border-navi focus-within:ring-2 focus-within:ring-navi/20 transition-colors">
         <textarea
           ref={textareaRef}
           value={localPrompt}
@@ -285,11 +285,11 @@ export function ScriptInput({
           onFocus={() => aiEnabled && warmUpModel(aiEngine(settings))}
           readOnly={isGenerating}
           placeholder={t`Type a prompt or write your own script...`}
-          className="w-full flex-1 min-h-0 resize-none p-2.5 text-[13px] leading-relaxed custom-scrollbar bg-transparent text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-600 focus:outline-none read-only:opacity-80"
+          className="w-full flex-1 min-h-18 resize-none p-2.5 text-[13px] leading-relaxed custom-scrollbar bg-transparent text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-600 focus:outline-none read-only:opacity-80"
         />
 
         <div className="shrink-0 flex flex-wrap min-h-9 py-1 items-center justify-between gap-x-2 gap-y-0.5 px-2.5 border-t border-zinc-100 dark:border-white/5">
-          <div className="flex items-center gap-1 min-w-0">
+          <div className="flex flex-wrap items-center gap-1 min-w-0">
             <span className="text-[11px] text-zinc-400 dark:text-zinc-500 tabular-nums mr-1 shrink-0">
               {localPrompt.length > 0 ? t`${localPrompt.length} characters` : ""}
             </span>
@@ -302,7 +302,7 @@ export function ScriptInput({
                   onClick={() => addCue(tag)}
                   title={getCueHints()[tag]}
                   aria-label={getCueHints()[tag]}
-                  className="h-5 px-1.5 rounded-md text-[10px] text-zinc-500 hover:text-navi hover:bg-navi/10 transition-colors"
+                  className="h-5 px-1.5 rounded-md whitespace-nowrap text-[10px] text-zinc-500 hover:text-navi hover:bg-navi/10 transition-colors"
                 >
                   {`{${tag}}`}
                 </button>
