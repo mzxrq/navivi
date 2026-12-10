@@ -19,6 +19,7 @@
     "compile": "lingui compile --typescript",
     "stage:installer": "node scripts/stage-installer.mjs",
     "build:installer": "tauri build --config src-tauri/tauri.installer.conf.json",
+    "build:deb": "tauri build --config src-tauri/tauri.deb.conf.json",
     "art:installer": "node scripts/make-installer-art.mjs",
     "build:setup": "node scripts/build-setup.mjs"
   },

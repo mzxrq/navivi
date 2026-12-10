@@ -604,6 +604,7 @@ class VideoExporter:
                 self.proc.stdin.close()
             except (BrokenPipeError, OSError):
                 pass  # already dead; communicate() below still reaps it safely
+            self.proc.stdin = None  # on Linux communicate() raises if it flushes a closed pipe
 
         # [NOTE] [Editor] communicate() instead of wait() — deadlock-safe stderr
         # drain, see module docstring.

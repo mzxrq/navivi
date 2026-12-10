@@ -1,0 +1,19 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "build": {
+    "beforeBuildCommand": "npm run build && node scripts/stage-installer.mjs"
+  },
+  "bundle": {
+    "targets": ["deb"],
+    "shortDescription": "Turn routes into narrated travel videos",
+    "resources": {
+      "installer-staging/src-python": "src-python",
+      "installer-staging/tools": "tools"
+    },
+    "linux": {
+      "deb": {
+        "depends": ["ffmpeg", "gpsbabel", "libnspr4", "libnss3", "libasound2t64 | libasound2", "fonts-noto-cjk"]
+      }
+    }
+  }
+}

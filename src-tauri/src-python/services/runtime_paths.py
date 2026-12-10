@@ -72,7 +72,8 @@ def gpsbabel_exe() -> Path:
         _from_tools("gpsbabel", f"gpsbabel{EXE}"),
         bin_dir() / "GPSBabel" / f"gpsbabel{EXE}",
     ])
-    return found or bin_dir() / "GPSBabel" / f"gpsbabel{EXE}"
+    system = None if os.name == "nt" else shutil.which("gpsbabel")  # a dependency of the .deb
+    return found or (Path(system) if system else bin_dir() / "GPSBabel" / f"gpsbabel{EXE}")
 
 
 def uv_exe() -> Optional[str]:
