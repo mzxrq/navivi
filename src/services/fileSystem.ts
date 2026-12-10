@@ -548,7 +548,7 @@ export const loadProjectData = async (forcePath?: string, isFolder = false) => {
 export const scanProjectsOnDisk = async (): Promise<RecentProjects[]> => {
   try {
     const docsPath = await docsDir();
-    const projectsRoot = await join(docsPath, fileSystem.rootFolder, fileSystem.projectsFolder);
+    const projectsRoot = await join(docsPath, fileSystem.rootFolder, fileSystem.workspacesFolder);
     if (!(await exists(projectsRoot))) return [];
 
     const entries = await readDir(projectsRoot);
