@@ -15,8 +15,8 @@ Navivi finds it on start-up and offers it where the built-in ones are offered. T
 | `card-style` | the HTML/SVG of a card | no | [data.md](data.md#card-style) | works end to end |
 | `storyboard` | the beats and flags of an overview style | no | [data.md](data.md#storyboard) | works end to end |
 | `component` | an item a user can put in a HUD banner | no | [data.md](data.md#component) | works end to end |
-| `script-writer` | writes the narration script | yes | - | **planned**: the kind is accepted in `addon.json`, nothing uses it |
-| `importer` | reads another track format | yes | - | **planned**: same |
+| `script-writer` | writes the narration script | yes | - | only the built-in Ollama writer; **third-party writers are not used yet** |
+| `importer` | reads another track format | yes | - | only the built-in GPS reader; **third-party importers are not used yet** |
 
 A *data* add-on holds only files (JSON, HTML, SVG) and can never run code. A *code* add-on is a Python program on the user's computer.
 
@@ -131,6 +131,28 @@ python docs/addons/pack.py docs/addons/examples/silent-voice out/silent-voice.nv
 
 `pack.py` zips the folder, leaves out `__pycache__`, hidden files and other `.nvaddon` files, and fails if `addon.json` is missing.
 The app installs it with the `addon_install` action (`python main.py addon_install '{"path": "...", "confirmCode": true}'`).
+
+## Publishing to the catalog
+
+Settings > Add-ons > Marketplace lists what `index.json` on `main` of `github.com/AnpTeam/navivi-addons` names. Only the Navivi team publishes.
+
+1. Pack the add-on with `pack.py` (above).
+2. Get its hash: `certutil -hashfile <file> SHA256`.
+3. Upload the file as a release asset of that repo, tagged `<id>-<version>`.
+4. Add the entry to `index.json` by pull request:
+
+```json
+{"addons": [{
+  "id": "seaside-theme", "name": {"en": "Seaside", "ja": "海辺"}, "description": {"en": "...", "ja": "..."},
+  "kind": "theme", "version": "1.0.0", "api": 1,
+  "url": "https://github.com/AnpTeam/navivi-addons/releases/download/seaside-theme-1.0.0/seaside-theme.nvaddon",
+  "sha256": "..."
+}]}
+```
+
+Never replace a published file: bump `version` to publish a change. An updated code add-on is switched off until the user switches it on again.
+Listed kinds are `theme`, `card-style`, `component`, `voice`, `clip-effect`, and `storyboard` with id `walk`, `map` or `course`.
+There is no signature, so whoever can write to the repo can offer code to users: it needs two-factor sign-in for the team and a protected `main`.
 
 ## Versions
 

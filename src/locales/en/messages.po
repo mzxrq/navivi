@@ -317,7 +317,7 @@ msgstr "{viaCount} via"
 msgid "{voices} voices"
 msgstr "{voices} voices"
 
-#: src/components/ui/HudThemePicker.tsx:71
+#: src/components/ui/HudThemePicker.tsx:88
 msgid "+ New theme"
 msgstr "+ New theme"
 
@@ -519,7 +519,7 @@ msgstr "About 4 GB · clones a voice"
 #~ msgid "About 4 GB. Clones a voice from a recording in about a third of the natural voice's time. By {0}, {1}."
 #~ msgstr "About 4 GB. Clones a voice from a recording in about a third of the natural voice's time. By {0}, {1}."
 
-#: src/components/ui/HudThemePicker.tsx:22
+#: src/components/ui/HudThemePicker.tsx:23
 msgid "Accent"
 msgstr "Accent"
 
@@ -712,7 +712,7 @@ msgstr "Add your own token in Settings. A free Mapbox account is enough, and the
 msgid "Add-ons"
 msgstr "Add-ons"
 
-#: src/components/ui/settings/AddonsTab.tsx:70
+#: src/components/ui/settings/AddonsTab.tsx:91
 msgid "Add-ons add voices, looks and tools. Install only ones you trust."
 msgstr "Add-ons add voices, looks and tools. Install only ones you trust."
 
@@ -1097,7 +1097,7 @@ msgstr "Balanced"
 #~ msgid "Balanced voice setup"
 #~ msgstr "Balanced voice setup"
 
-#: src/components/ui/HudThemePicker.tsx:22
+#: src/components/ui/HudThemePicker.tsx:23
 #: src/features/page/PageLayoutEditor.tsx:180
 #: src/features/page/PageLayoutEditor.tsx:191
 msgid "Banner"
@@ -1107,7 +1107,7 @@ msgstr "Banner"
 msgid "Banner comes in"
 msgstr "Banner comes in"
 
-#: src/components/ui/settings/AddonsTab.tsx:19
+#: src/components/ui/settings/AddonsTab.tsx:20
 msgid "Banner components"
 msgstr "Banner components"
 
@@ -1115,8 +1115,8 @@ msgstr "Banner components"
 msgid "Banner items"
 msgstr "Banner items"
 
-#: src/components/ui/HudThemePicker.tsx:77
-#: src/components/ui/HudThemePicker.tsx:78
+#: src/components/ui/HudThemePicker.tsx:94
+#: src/components/ui/HudThemePicker.tsx:95
 msgid "Banner theme"
 msgstr "Banner theme"
 
@@ -1148,7 +1148,7 @@ msgstr "Between walking legs"
 msgid "Black"
 msgstr "Black"
 
-#: src/components/ui/HudThemePicker.tsx:72
+#: src/components/ui/HudThemePicker.tsx:89
 msgid "Black base"
 msgstr "Black base"
 
@@ -1212,7 +1212,11 @@ msgstr "Boxed"
 msgid "Boxed keeps the photo in a card with its caption; full photo fills the frame."
 msgstr "Boxed keeps the photo in a card with its caption; full photo fills the frame."
 
-#: src/components/ui/settings/AddonsTab.tsx:75
+#: src/components/ui/settings/AddonCatalog.tsx:44
+#~ msgid "Browse"
+#~ msgstr "Browse"
+
+#: src/components/ui/settings/AddonsTab.tsx:100
 msgid "Browse installed"
 msgstr "Browse installed"
 
@@ -1228,7 +1232,7 @@ msgstr "Built from the route facts alone, with no AI model"
 #~ msgid "Built with"
 #~ msgstr "Built with"
 
-#: src/components/ui/settings/AddonsTab.tsx:102
+#: src/components/ui/settings/AddonsTab.tsx:127
 msgid "Built-in"
 msgstr "Built-in"
 
@@ -1275,8 +1279,8 @@ msgstr "Cancel"
 #: src/components/ui/render/BackgroundPill.tsx:75
 #: src/components/ui/render/WizardHeader.tsx:52
 #: src/components/ui/SaveAs.tsx:106
-#: src/components/ui/settings/AddonsTab.tsx:149
-#: src/components/ui/settings/AddonsTab.tsx:178
+#: src/components/ui/settings/AddonsTab.tsx:194
+#: src/components/ui/settings/AddonsTab.tsx:223
 #: src/components/ui/SetupGate.tsx:127
 #: src/components/ui/UnsavedChanges.tsx:35
 #: src/components/ui/VoiceSettings.tsx:480
@@ -1337,7 +1341,7 @@ msgstr "Card border color"
 msgid "Card border width"
 msgstr "Card border width"
 
-#: src/components/ui/settings/AddonsTab.tsx:17
+#: src/components/ui/settings/AddonsTab.tsx:18
 msgid "Card styles"
 msgstr "Card styles"
 
@@ -1528,7 +1532,7 @@ msgstr "Climb: {0} m (estimated from map terrain)"
 msgid "Clip"
 msgstr "Clip"
 
-#: src/components/ui/settings/AddonsTab.tsx:22
+#: src/components/ui/settings/AddonsTab.tsx:23
 msgid "Clip effects"
 msgstr "Clip effects"
 
@@ -1564,6 +1568,7 @@ msgstr "Clones a voice from a recording in about a third of the natural voice's 
 #: src/components/ui/InstallToast.tsx:46
 #: src/components/ui/NewProject.tsx:232
 #: src/components/ui/render/ErrorFooter.tsx:17
+#: src/components/ui/settings/AddonsTab.tsx:174
 #: src/components/ui/StatusBar.tsx:454
 #: src/components/ui/TitleBar.tsx:496
 #: src/features/assistant/AssistantPanel.tsx:21
@@ -1758,7 +1763,7 @@ msgstr "Could not add the music: {0}"
 msgid "Could not add the video: {0}"
 msgstr "Could not add the video: {0}"
 
-#: src/components/ui/settings/AddonsTab.tsx:129
+#: src/components/ui/settings/AddonsTab.tsx:154
 msgid "Could not be loaded"
 msgstr "Could not be loaded"
 
@@ -1961,8 +1966,8 @@ msgstr "Cut"
 msgid "Cut to next clip"
 msgstr "Cut to next clip"
 
-#: src/components/ui/HudThemePicker.tsx:64
-#: src/components/ui/HudThemePicker.tsx:70
+#: src/components/ui/HudThemePicker.tsx:74
+#: src/components/ui/HudThemePicker.tsx:83
 #: src/components/view/ProjectSettingsModal.tsx:189
 msgid "Dark"
 msgstr "Dark"
@@ -2204,11 +2209,11 @@ msgstr "Documents"
 msgid "Documents, GPS tracks and photos"
 msgstr "Documents, GPS tracks and photos"
 
-#: src/features/map/components/stopEditor/useCameraMotions.ts:13
+#: src/features/map/components/stopEditor/useCameraMotions.ts:14
 msgid "Dolly In"
 msgstr "Dolly In"
 
-#: src/features/map/components/stopEditor/useCameraMotions.ts:14
+#: src/features/map/components/stopEditor/useCameraMotions.ts:15
 msgid "Dolly Out"
 msgstr "Dolly Out"
 
@@ -2310,7 +2315,7 @@ msgstr "Drawn route pin"
 msgid "Drive"
 msgstr "Drive"
 
-#: src/components/ui/HudThemePicker.tsx:23
+#: src/components/ui/HudThemePicker.tsx:24
 #: src/components/ui/VideoLookSettings.tsx:68
 msgid "Driving"
 msgstr "Driving"
@@ -2421,7 +2426,7 @@ msgid "Elevation profile (for charts)"
 msgstr "Elevation profile (for charts)"
 
 #. placeholder {0}: a.name
-#: src/components/ui/settings/AddonsTab.tsx:109
+#: src/components/ui/settings/AddonsTab.tsx:134
 msgid "Enable {0}"
 msgstr "Enable {0}"
 
@@ -2744,7 +2749,7 @@ msgstr "Fast render mode"
 #~ msgid "Fast voice has a few built-in Japanese voices and takes a few seconds per line. It sounds a little flatter and cannot clone a voice."
 #~ msgstr "Fast voice has a few built-in Japanese voices and takes a few seconds per line. It sounds a little flatter and cannot clone a voice."
 
-#: src/components/ui/HudThemePicker.tsx:23
+#: src/components/ui/HudThemePicker.tsx:24
 #: src/components/ui/NewProject.tsx:183
 #: src/components/ui/VideoLookSettings.tsx:69
 #: src/features/map/hooks/useStopMenus.ts:45
@@ -2822,7 +2827,7 @@ msgstr "flat {0}"
 msgid "Fly"
 msgstr "Fly"
 
-#: src/components/ui/HudThemePicker.tsx:23
+#: src/components/ui/HudThemePicker.tsx:24
 #: src/components/ui/VideoLookSettings.tsx:70
 msgid "Flying"
 msgstr "Flying"
@@ -3201,7 +3206,7 @@ msgstr "Imported {0} photos and generated route."
 msgid "Imported {0} waypoints successfully"
 msgstr "Imported {0} waypoints successfully"
 
-#: src/components/ui/settings/AddonsTab.tsx:24
+#: src/components/ui/settings/AddonsTab.tsx:25
 msgid "Importers"
 msgstr "Importers"
 
@@ -3308,12 +3313,13 @@ msgstr "Insert a cue: the walker stops at the next turn photo and it pops up her
 
 #: src/components/ui/ComponentsChecklist.tsx:302
 #: src/components/ui/FontDownloadDialog.tsx:125
-#: src/components/ui/settings/AddonsTab.tsx:189
+#: src/components/ui/settings/AddonCatalog.tsx:65
+#: src/components/ui/settings/AddonsTab.tsx:230
 #: src/components/ui/SetupGate.tsx:131
 msgid "Install"
 msgstr "Install"
 
-#: src/components/ui/settings/AddonsTab.tsx:79
+#: src/components/ui/settings/AddonsTab.tsx:104
 msgid "Install from file…"
 msgstr "Install from file…"
 
@@ -3332,6 +3338,7 @@ msgid "Install the Microsoft Visual C++ runtime, or GPS files, rendering and the
 msgstr "Install the Microsoft Visual C++ runtime, or GPS files, rendering and the voices will not start."
 
 #: src/components/ui/FontDownloadDialog.tsx:115
+#: src/components/ui/settings/AddonCatalog.tsx:61
 msgid "Installed"
 msgstr "Installed"
 
@@ -3397,7 +3404,7 @@ msgstr "It downloads a large file (about 1 GB), installs Ollama for your account
 msgid "Italic"
 msgstr "Italic"
 
-#: src/components/ui/settings/AddonsTab.tsx:166
+#: src/components/ui/settings/AddonsTab.tsx:211
 msgid "Its files are deleted from this PC."
 msgstr "Its files are deleted from this PC."
 
@@ -3586,8 +3593,8 @@ msgstr "Lets the model see a stop's photos (up to 4, shrunk first) when it write
 msgid "Letter spacing"
 msgstr "Letter spacing"
 
-#: src/components/ui/HudThemePicker.tsx:64
-#: src/components/ui/HudThemePicker.tsx:70
+#: src/components/ui/HudThemePicker.tsx:74
+#: src/components/ui/HudThemePicker.tsx:83
 #: src/components/view/ProjectSettingsModal.tsx:190
 msgid "Light"
 msgstr "Light"
@@ -3596,7 +3603,7 @@ msgstr "Light"
 #~ msgid "Light has a white base, Dark a black one. Custom 1-6 are yours, kept for every project."
 #~ msgstr "Light has a white base, Dark a black one. Custom 1-6 are yours, kept for every project."
 
-#: src/components/ui/HudThemePicker.tsx:77
+#: src/components/ui/HudThemePicker.tsx:94
 msgid "Light has a white base, Dark a black one. Custom themes are yours and kept for every project; add more from the list."
 msgstr "Light has a white base, Dark a black one. Custom themes are yours and kept for every project; add more from the list."
 
@@ -3669,6 +3676,7 @@ msgstr "Loading the font list…"
 msgid "Loading voices…"
 msgstr "Loading voices…"
 
+#: src/components/ui/settings/AddonCatalog.tsx:36
 #: src/features/editor/MusicPicker.tsx:118
 msgid "Loading…"
 msgstr "Loading…"
@@ -3784,7 +3792,7 @@ msgstr "System in low-spec mode. Opened Waypoint Editor on map to adjust images,
 msgid "Made again"
 msgstr "Made again"
 
-#: src/components/ui/HudThemePicker.tsx:22
+#: src/components/ui/HudThemePicker.tsx:23
 msgid "Main line"
 msgstr "Main line"
 
@@ -3943,6 +3951,11 @@ msgstr "Marked for Regeneration: Edit image, narration, or route mode, then clic
 #: src/features/map/components/MapLayers/RouteStyling.tsx:115
 msgid "Marker"
 msgstr "Marker"
+
+#: src/components/ui/settings/AddonsTab.tsx:96
+#: src/components/ui/settings/AddonsTab.tsx:169
+msgid "Marketplace"
+msgstr "Marketplace"
 
 #: src/components/ui/CaptionStyleFields.tsx:250
 msgid "Max characters per line"
@@ -4159,7 +4172,7 @@ msgstr "Narration text"
 #~ msgid "Natural voice setup"
 #~ msgstr "Natural voice setup"
 
-#: src/components/ui/settings/AddonsTab.tsx:60
+#: src/components/ui/settings/AddonsTab.tsx:76
 msgid "Navivi add-on"
 msgstr "Navivi add-on"
 
@@ -4231,7 +4244,7 @@ msgstr "Next stop's number"
 msgid "No active project folder found"
 msgstr "No active project folder found"
 
-#: src/components/ui/settings/AddonsTab.tsx:87
+#: src/components/ui/settings/AddonsTab.tsx:112
 msgid "No add-ons installed."
 msgstr "No add-ons installed."
 
@@ -4410,6 +4423,10 @@ msgstr "Nothing is installed outside Navivi's own folder."
 #: src/components/ui/render/ReviewFooter.tsx:19
 msgid "Nothing selected. Accept to export, or mark what to redo."
 msgstr "Nothing selected. Accept to export, or mark what to redo."
+
+#: src/components/ui/settings/AddonCatalog.tsx:50
+msgid "Nothing to add yet."
+msgstr "Nothing to add yet."
 
 #: src/components/ui/ComponentsChecklist.tsx:103
 #~ msgid "Nothing to install: add your own API key in Settings > AI models (turn on AI features in General first)."
@@ -4707,19 +4724,19 @@ msgstr "Pace and camera"
 msgid "Page layout"
 msgstr "Page layout"
 
-#: src/features/map/components/stopEditor/useCameraMotions.ts:12
+#: src/features/map/components/stopEditor/useCameraMotions.ts:13
 msgid "Pan Down"
 msgstr "Pan Down"
 
-#: src/features/map/components/stopEditor/useCameraMotions.ts:9
+#: src/features/map/components/stopEditor/useCameraMotions.ts:10
 msgid "Pan Left"
 msgstr "Pan Left"
 
-#: src/features/map/components/stopEditor/useCameraMotions.ts:10
+#: src/features/map/components/stopEditor/useCameraMotions.ts:11
 msgid "Pan Right"
 msgstr "Pan Right"
 
-#: src/features/map/components/stopEditor/useCameraMotions.ts:11
+#: src/features/map/components/stopEditor/useCameraMotions.ts:12
 msgid "Pan Up"
 msgstr "Pan Up"
 
@@ -5138,7 +5155,7 @@ msgstr "Quick Export: Stitching and exporting video automatically..."
 msgid "quickExportToastMsg2"
 msgstr "Stitching videos together and exporting..."
 
-#: src/components/ui/HudThemePicker.tsx:22
+#: src/components/ui/HudThemePicker.tsx:23
 msgid "Quiet text"
 msgstr "Quiet text"
 
@@ -5288,9 +5305,9 @@ msgstr "Reload Application"
 
 #: src/components/ui/OnlineAiSettings.tsx:226
 #: src/components/ui/ReviewStep.tsx:111
-#: src/components/ui/settings/AddonsTab.tsx:114
-#: src/components/ui/settings/AddonsTab.tsx:119
-#: src/components/ui/settings/AddonsTab.tsx:160
+#: src/components/ui/settings/AddonsTab.tsx:139
+#: src/components/ui/settings/AddonsTab.tsx:144
+#: src/components/ui/settings/AddonsTab.tsx:205
 #: src/components/ui/settings/PronunciationTab.tsx:289
 #: src/components/ui/settings/PronunciationTab.tsx:290
 #: src/components/view/ProjectManager.tsx:651
@@ -5306,7 +5323,7 @@ msgid "Remove {0}"
 msgstr "Remove {0}"
 
 #. placeholder {0}: removing.name
-#: src/components/ui/settings/AddonsTab.tsx:144
+#: src/components/ui/settings/AddonsTab.tsx:189
 msgid "Remove {0}?"
 msgstr "Remove {0}?"
 
@@ -5627,7 +5644,7 @@ msgstr "Running, with {0} model(s)"
 #~ msgid "Running, with {0} model(s). Download more in Settings > AI models."
 #~ msgstr "Running, with {0} model(s). Download more in Settings > AI models."
 
-#: src/components/ui/settings/AddonsTab.tsx:98
+#: src/components/ui/settings/AddonsTab.tsx:123
 msgid "Runs code on this PC"
 msgstr "Runs code on this PC"
 
@@ -5742,7 +5759,7 @@ msgstr "Scan script for all Kanji and add to Dictionary"
 msgid "Scans the scripts for place names and adds their readings (marked auto). Turning it off removes the auto words."
 msgstr "Scans the scripts for place names and adds their readings (marked auto). Turning it off removes the auto words."
 
-#: src/components/ui/settings/AddonsTab.tsx:20
+#: src/components/ui/settings/AddonsTab.tsx:21
 msgid "Scenes"
 msgstr "Scenes"
 
@@ -5758,7 +5775,7 @@ msgstr "Script"
 #~ msgid "Script writer"
 #~ msgstr "Script writer"
 
-#: src/components/ui/settings/AddonsTab.tsx:23
+#: src/components/ui/settings/AddonsTab.tsx:24
 msgid "Script writers"
 msgstr "Script writers"
 
@@ -6161,7 +6178,7 @@ msgstr "Smooth point: click for a corner"
 msgid "Soft edge"
 msgstr "Soft edge"
 
-#: src/components/ui/HudThemePicker.tsx:22
+#: src/components/ui/HudThemePicker.tsx:23
 msgid "Soft fill"
 msgstr "Soft fill"
 
@@ -6251,8 +6268,8 @@ msgstr "Start"
 msgid "Start a sub course here"
 msgstr "Start a sub course here"
 
-#: src/components/ui/HudThemePicker.tsx:87
-#: src/components/ui/HudThemePicker.tsx:88
+#: src/components/ui/HudThemePicker.tsx:104
+#: src/components/ui/HudThemePicker.tsx:105
 #: src/components/ui/NewProject.tsx:253
 msgid "Start from"
 msgstr "Start from"
@@ -6397,7 +6414,7 @@ msgstr "Stops containing custom images or AI scripts"
 msgid "Stops passed"
 msgstr "Stops passed"
 
-#: src/components/ui/settings/AddonsTab.tsx:18
+#: src/components/ui/settings/AddonsTab.tsx:19
 msgid "Storyboards"
 msgstr "Storyboards"
 
@@ -6485,6 +6502,10 @@ msgstr "Subtitles"
 msgid "Summary card"
 msgstr "Summary card"
 
+#: src/components/ui/settings/AddonCatalog.tsx:57
+msgid "Switch it on again after updating."
+msgstr "Switch it on again after updating."
+
 #: src/components/view/ProjectSettingsModal.tsx:282
 msgid "Sync with the editor's map"
 msgstr "Sync with the editor's map"
@@ -6534,7 +6555,7 @@ msgstr "Test"
 msgid "Test connection"
 msgstr "Test connection"
 
-#: src/components/ui/HudThemePicker.tsx:22
+#: src/components/ui/HudThemePicker.tsx:23
 #: src/features/editor/Inspector.tsx:299
 #: src/features/page/BannerItemsEditor.tsx:18
 #: src/features/page/BannerItemsEditor.tsx:134
@@ -6549,6 +6570,10 @@ msgstr "Text colour"
 #: src/components/ui/CaptionStyleFields.tsx:214
 msgid "Text opacity"
 msgstr "Text opacity"
+
+#: src/components/ui/settings/AddonCatalog.tsx:50
+msgid "The add-on list could not be loaded."
+msgstr "The add-on list could not be loaded."
 
 #: src/hooks/useAssistant.tsx:299
 msgid "The assistant could not build the project"
@@ -6774,12 +6799,12 @@ msgstr "The walking clip is ready."
 msgid "Theme"
 msgstr "Theme"
 
-#: src/components/ui/HudThemePicker.tsx:83
-#: src/components/ui/HudThemePicker.tsx:84
+#: src/components/ui/HudThemePicker.tsx:100
+#: src/components/ui/HudThemePicker.tsx:101
 msgid "Theme name"
 msgstr "Theme name"
 
-#: src/components/ui/settings/AddonsTab.tsx:16
+#: src/components/ui/settings/AddonsTab.tsx:17
 msgid "Themes"
 msgstr "Themes"
 
@@ -6795,11 +6820,11 @@ msgstr "These legs have no recorded elevation. 3D terrain can supply it."
 msgid "Thinking…"
 msgstr "Thinking…"
 
-#: src/components/ui/settings/AddonsTab.tsx:195
+#: src/components/ui/settings/AddonsTab.tsx:236
 msgid "This add-on contains a program that runs on this PC with your permissions, once you switch it on. Install it only if you trust where it came from."
 msgstr "This add-on contains a program that runs on this PC with your permissions, once you switch it on. Install it only if you trust where it came from."
 
-#: src/components/ui/settings/AddonsTab.tsx:173
+#: src/components/ui/settings/AddonsTab.tsx:218
 msgid "This add-on runs code"
 msgstr "This add-on runs code"
 
@@ -7206,6 +7231,10 @@ msgstr "Untitled"
 msgid "Untitled Project"
 msgstr "Untitled Project"
 
+#: src/components/ui/settings/AddonCatalog.tsx:65
+msgid "Update"
+msgstr "Update"
+
 #. placeholder {0}: line.updates
 #: src/components/ui/PipelineLogPanel.tsx:331
 msgid "Updated in place {0} times"
@@ -7395,7 +7424,7 @@ msgid "Voiceover"
 msgstr "Voiceover"
 
 #: src/components/ui/ComponentsChecklist.tsx:199
-#: src/components/ui/settings/AddonsTab.tsx:21
+#: src/components/ui/settings/AddonsTab.tsx:22
 msgid "Voices"
 msgstr "Voices"
 
@@ -7428,7 +7457,7 @@ msgstr "Waiting for the browser…"
 msgid "Walk"
 msgstr "Walk"
 
-#: src/features/map/components/stopEditor/useCameraMotions.ts:16
+#: src/features/map/components/stopEditor/useCameraMotions.ts:17
 msgid "Walk Back"
 msgstr "Walk Back"
 
@@ -7436,7 +7465,7 @@ msgstr "Walk Back"
 msgid "Walk faster while the voice says the selected words (the rest of the walk makes up the time)"
 msgstr "Walk faster while the voice says the selected words (the rest of the walk makes up the time)"
 
-#: src/features/map/components/stopEditor/useCameraMotions.ts:15
+#: src/features/map/components/stopEditor/useCameraMotions.ts:16
 msgid "Walk In"
 msgstr "Walk In"
 
@@ -7456,7 +7485,7 @@ msgstr "Walk the route: a walker travels the map and stops at each place. Whole 
 #~ msgid "Walk the route: each stop's card stays on the map once it pops up, instead of fading as the walker moves on."
 #~ msgstr "Walk the route: each stop's card stays on the map once it pops up, instead of fading as the walker moves on."
 
-#: src/components/ui/HudThemePicker.tsx:23
+#: src/components/ui/HudThemePicker.tsx:24
 #: src/components/ui/VideoLookSettings.tsx:67
 msgid "Walking"
 msgstr "Walking"
@@ -7539,7 +7568,7 @@ msgstr "Which places should the video visit?"
 msgid "White"
 msgstr "White"
 
-#: src/components/ui/HudThemePicker.tsx:72
+#: src/components/ui/HudThemePicker.tsx:89
 msgid "White base"
 msgstr "White base"
 

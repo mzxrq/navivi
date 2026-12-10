@@ -97,7 +97,7 @@ Payload is JSON unless noted. All print one JSON object.
 | Fonts, system | `google_fonts_catalog`, `install_google_font`, `list_fonts`, `system_info` |
 | Voices | `tts_voices_list`, `tts_voice_add`, `tts_voice_delete`, `tts_voice_preview`, `tts_engines`, `tts_cache_info`, `tts_cache_clear` |
 | Installs (own process slot) | `tts_install_kokoro`, `tts_install_qwen3`, `tts_install_irodori`, `comfyui_install`, `ollama_install` |
-| Add-ons | `addons_list`, `addon_install`, `addon_remove`, `addon_enable`, `addon_check <folder>` (not a JSON payload) |
+| Add-ons | `addons_list`, `addon_catalog`, `addon_install`, `addon_install_catalog`, `addon_remove`, `addon_enable`, `addon_check <folder>` (not a JSON payload) |
 | Scenes | `scene_list`, `scene_list_check` |
 
 Rust only lets a command run if it is on its list: `UTILITY_MODES` and `INSTALL_MODES` in

@@ -1,0 +1,11 @@
+{
+  "id": "wan",
+  "name": "AI video (Wan)",
+  "version": "1.0.0",
+  "api": 1,
+  "kind": "clip-effect",
+  "entry": "main:WanEffect",
+  "settings": {
+    "move": {"type": "text", "default": "zoomin", "label": "Camera move"}
+  }
+}

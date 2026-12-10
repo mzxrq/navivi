@@ -1,16 +1,20 @@
-"""Add-on actions for the frontend (main.py addons_list, addon_install, addon_remove, addon_enable). Nothing here imports an
-add-on's code."""
+"""Add-on actions for the frontend (main.py addons_list, addon_install, addon_remove, addon_enable,
+addon_catalog,
+addon_install_catalog). Nothing here imports an add-on's code."""
 
 import json
+import tempfile
 from pathlib import Path
 from typing import Any, Callable, Dict
 
 from services import addons
+from services.addons.catalog import download, listing
 from services.addons.install import install, remove
 from services.addons.loader import ENABLED_FILE, enabled_ids
 from services.projectfiles import write_json_atomic
 
-ADDON_ACTIONS = ("addons_list", "addon_install", "addon_remove", "addon_enable")
+ADDON_ACTIONS = ("addons_list", "addon_install", "addon_remove", "addon_enable", "addon_catalog",
+                 "addon_install_catalog")
 
 
 def _translation(folder: Path, lang: str) -> Dict[str, Any]:
@@ -56,6 +60,11 @@ def addons_list(payload: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+def addon_catalog(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """{"lang"}: the online add-ons, each "install", "installed" or "update"."""
+    return {"success": True, "addons": listing(addons.found(), str(payload.get("lang") or ""))}
+
+
 def _switch_off(ident: str) -> None:
     """Drops an id from enabled.json: new or removed code under an old id must be switched on again by the user."""
     ids = enabled_ids()
@@ -63,15 +72,25 @@ def _switch_off(ident: str) -> None:
         write_json_atomic(addons.user_dir() / ENABLED_FILE, {"enabled": sorted(ids - {ident})})
 
 
-def addon_install(payload: Dict[str, Any]) -> Dict[str, Any]:
-    """{"path": a .nvaddon, "confirmCode": true once the user has agreed that a code add-on may run on this PC}."""
+def _install(path: Path, confirm: bool, expect_id: str | None = None) -> Dict[str, Any]:
     folder = addons.user_dir().resolve()
     taken = frozenset(i for i, m in addons.found().addons.items() if m.runs_code and m.folder.parent.resolve() != folder)
-    manifest = install(Path(str(payload.get("path") or "")), addons.user_dir(), allow_code=payload.get("confirmCode") is True,
-                       taken=taken)
+    manifest = install(path, addons.user_dir(), allow_code=confirm, taken=taken, expect_id=expect_id)
     _switch_off(manifest.id)
     return {"success": True, "id": manifest.id, "name": manifest.name, "kind": manifest.kind,
             "runsCode": manifest.runs_code}
+
+
+def addon_install(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """{"path": a .nvaddon, "confirmCode": true once the user has agreed that a code add-on may run on this PC}."""
+    return _install(Path(str(payload.get("path") or "")), payload.get("confirmCode") is True)
+
+
+def addon_install_catalog(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """{"id", "confirmCode"}: addon_install of the listed add-on, downloaded first."""
+    ident = str(payload.get("id") or "")
+    with tempfile.TemporaryDirectory() as tmp:
+        return _install(download(ident, Path(tmp)), payload.get("confirmCode") is True, expect_id=ident)
 
 
 def addon_remove(payload: Dict[str, Any]) -> Dict[str, Any]:
@@ -94,7 +113,8 @@ def addon_enable(payload: Dict[str, Any]) -> Dict[str, Any]:
 
 _HANDLERS: Dict[str, Callable[[Dict[str, Any]], Dict[str, Any]]] = {
     "addons_list": addons_list, "addon_install": addon_install, "addon_remove": addon_remove,
-    "addon_enable": addon_enable}
+    "addon_enable": addon_enable, "addon_catalog": addon_catalog,
+    "addon_install_catalog": addon_install_catalog}
 
 
 def run_addon_action(action: str, payload: Dict[str, Any]) -> Dict[str, Any]:

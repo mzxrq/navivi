@@ -1,6 +1,6 @@
 # Add-on Phase 7: move the built-ins into bundled add-ons
 
-Status: **7.0 done, 7.1 built (install-over-an-older-build check and cue-list wiring still open); 7.2 built (same install check open); 7.3a onwards not built.** Follows `docs/ADDON_PLAN.md` (phases 0 to 6 done). Facts below were read from the code on 2026-12-09. Revised the same day after an outside review; what the review said and what I checked is in "Review notes" at the end.
+Status: **7.0 done, 7.1 built (install-over-an-older-build check and cue-list wiring still open); 7.2 built (same install check open); 7.3a done for the CPU (GPU repeatability not measured); 7.3b built (same install check open); 7.3c: LTX and Wan listed as add-ons, the `jumpcut` zoom style removed (7.3c done apart from the install check and a GPU render); 7.4a skipped; 7.4b built (same install check open); 7.4c built (same install check open).** Follows `docs/ADDON_PLAN.md` (phases 0 to 6 done). Facts below were read from the code on 2026-12-09. Revised the same day after an outside review; what the review said and what I checked is in "Review notes" at the end.
 
 ## Goal (decided 2026-12-09)
 **Cleaner code, everything still ships.** Each feature lives behind an add-on interface, but the installer carries every built-in and a first run looks exactly as it does today. Nothing becomes an optional download, so "needs add-on" states and an installer split are out of scope.
@@ -37,7 +37,7 @@ Status: **7.0 done, 7.1 built (install-over-an-older-build check and cue-list wi
 | 7.3a | Audit `img2vdo.py` **and its sibling modules** (`parallax_generator`, `jump_cut`, `local_pan_generator`, `ltx_keyframed`, `comfyui_i2v_client`, `shot_builder`, `slow_move`...); add a CPU clip scenario to framediff and prove it stable with two runs; check whether GPU output is repeatable (two runs on the target GPU) | M | none | stable CPU clip baseline; a written GPU verification strategy |
 | 7.3b | Port the simplest CPU preset (`STILL_PRESET`) together with the alias table as one small slice, then CPU parallax (`"c3"`). Add the negative test: `_clip_key` gives byte-identical hashes for legacy ids before and after alias registration | L | **medium** | `golden/clip_keys.json` byte-identical; `golden/clip_dispatch_*.json` and the CPU clip scenario pass; override-trust test for a built-in effect id; packaged-build check |
 | 7.3c | Port the GPU effects: LTX, Wan/ComfyUI, and jump cut (hybrid, so it goes here); wire the clip-preset cue category | L | **medium-high** | full `tests/test_clip_characterization.py`; GPU strategy from 7.3a (exact hashes if repeatable, else dispatch goldens plus a similarity threshold); `main-a.json` framediff; packaged-build check |
-| 7.4a | Generated settings forms for non-voice kinds (ADDON_PLAN 5.2) | M | none | form tests for the kinds already migrated |
+| 7.4a | ~~Generated settings forms for non-voice kinds (ADDON_PLAN 5.2)~~ **skipped** (user, 2026-12-10): banner components already have forms; only installed clip effects lack one, and none with settings is known | n/a | n/a | not planned for now |
 | 7.4b | `importer`: port `gpsparser` first, design binary lookup for `gpsbabel` into the interface | M | low | importer tests; packaged-build check |
 | 7.4c | `script-writer`: port the Ollama writer first | M | low | writer tests; clean first-run check and bundle size |
 | 7.5 | ~~Optional features as installs~~ **dropped** by the decision above. Street photos, heatmap, upscaling and furigana stay in the core | n/a | n/a | not planned |
@@ -85,6 +85,47 @@ Frontend cue lists (ADDON_PLAN 4.4) are wired **one category at a time as its ki
 ## 7.2 result (voice engine files, 2026-12-10)
 
 `irodori_setup.py`, `kokoro_setup.py`, `kokoro_server.py`, `qwen3_setup.py` and `qwen3_server.py` moved from `services/tts/` to their add-on folders (names kept: the server's process marker matches the file name). What the installers share (`find_uv`, `_run`, `pick_backend`, `TORCH_INDEX`) went to `services/engine_setup.py`, so the video AI installer and the Voice tab do not import from voice add-ons. The server script path is built from the app's own folder (`_VenvEngineClient.server_script`), never from a user add-on (tested). Sidecar action names unchanged, so no Rust change. Full pytest green, ruff clean, files present in installer staging, one live Kokoro line generated from the new location. Not done: install-over-older-build test; a live Qwen3 line; running any of the three installers for real.
+
+## 7.3a result (clip audit, 2026-12-10; GPU measurement not run)
+
+**CPU clip baseline.** `tests/framediff.py ... clips` is a new scenario, `clips_cpu`: still, two flat pans, two depth walks and the two `dolly` zooms through `clips.render`, with a made-up depth map and no LaMa model (no download). Two runs of `662fdd66` matched (168 frames). Local baseline: `.agents/scratch/framediff/clips-662fdd66-a.json`. Not covered: `jumpcut` (below), Wan, LTX, AI surroundings, `shots`.
+
+**The effects are already split** (Phase 2.3): `vdoprocessing/clips/{still,addon,parallax,jump_cut,ltx,shots,wan}.py`, tried in that order, each with `handles` / `render` / optional `key_bytes`. What 7.3b moves is those modules plus an alias table; `img2vdo.py` keeps the shared work (plan, keys, duration fit, join).
+
+| Module | Used by | So |
+|---|---|---|
+| `camera_pan` | `img2vdo`, `clips`, `parallax_generator`, `ltx_keyframed`, `shot_builder`, `slow_move`, `comfyui_i2v_client`, attraction step | core |
+| `parallax_generator` | `clips/parallax`, `ltx_keyframed`, `shot_builder`, `move_picker` | core |
+| `jump_cut` | `clips/jump_cut`, `ltx_keyframed` | core, or split `outpaint` from the effect first |
+| `local_pan_generator` | `jump_cut`, `ltx_keyframed` | core |
+| `comfyui_i2v_client` | `clips/{ltx,wan}`, setup, pipeline steps, others | core |
+| `ltx_keyframed` | `clips/ltx`, `img2vdo` | untangle from `img2vdo` before it can move |
+| `shot_builder` | `clips/shots`, `img2vdo` | same |
+| `slow_move`, `clip_worker` | `img2vdo` | core |
+
+**Paths that tests with a mocked `subprocess` would not catch** if a module moved: `python -m services.vdoprocessing.{parallax_generator,jump_cut,clip_worker}`.
+
+**GPU strategy (not measured: this PC has no CUDA and no ComfyUI).** Do not assume Wan, LTX or the SDXL surroundings repeat. 7.3c is gated on `golden/clip_keys.json` and `golden/clip_dispatch_*.json` (what is asked of which effect), plus, on a GPU PC, two renders of one project on the old commit with `--force` to see whether frames repeat: if they do, compare hashes with the new commit; if not, compare by eye and by similarity.
+
+**Found, not fixed: the `jumpcut` zoom style fails in ffmpeg** (`concat`: the wide and tight shots differ in sample aspect ratio) for every photo size tried at 1280x704 with the AI surroundings off. The default style is `ltxv`, so no render uses it. A `setsar=1` on both shots should fix it; do that, and add the case to `clips_cpu`, before 7.3c ports the effect.
+
+## 7.3b result, first slice (still photo, 2026-12-10)
+
+`addons/builtin/still/` (kind `clip-effect`) wraps `clips/still.py`, which `clips.render` still calls directly: the same shape as the voices and the legs scene, so dispatch, goldens and clip keys are untouched and **no alias table was needed** (saved id `none` is handled where it always was; the table was meant for dispatch through the registry, which would hide the effect in tests and let the path differ from the app's). The editor's camera list now leaves built-in effects out, or it would offer `addon:still` and save a new id. Full pytest 2283, Vitest 610, `clips_cpu` matches, staged. 
+
+**Second slice (CPU 3D move):** `addons/builtin/parallax/` wraps `clips/parallax.py` the same way. The camera move is the add-on's own `move` setting (the user's choice), so `ClipEffect.render` and the SDK are unchanged. 7.3b is done apart from the packaged install check.
+
+## 7.3c result, first part (LTX and Wan, 2026-12-10)
+
+`addons/builtin/{ltx,wan}/` wrap `clips/{ltx,wan}.py` the same way, each with a `move` setting. Nothing under `clips/` or `tests/golden/` changed, so real renders are as before; GPU frame repeatability is still unmeasured. `shots` is a generator setting, not a preset, so it gets no add-on. No clip-preset cue category was added: there is none in the code, and the editor's camera list already takes non-built-in `clip-effect` add-ons. The user no longer uses jump cut (2026-12-10), so the `jumpcut` zoom style was removed rather than fixed (the `setsar` note above no longer applies). Its goldens went with it (user's approval); the other clip keys are unchanged and `clips_cpu` matches. `jump_cut.py` keeps its name: it holds the AI wide frame LTX uses.
+
+## 7.4b result (importer, 2026-12-10)
+
+`addons/builtin/gps-files/` wraps `gpsparser` (`stays.read_file`, shared with `import_track`). New in the SDK: `Importer`, `Track` (points and named places; stay detection stays in the core) and `ImportContext.tool(name)`, which resolves only the names in `addons/tools.py` (`gpsbabel`). The core still calls the parser directly, so third-party importers are not used; wiring them needs the extensions in `addon.json` and the file dialogs, a separate decision. Not covered by the add-on: the Rust `convert_gps_to_gpx` command, which the map's file import uses. Found: no frontend code calls the `import_gps_track` action.
+
+## 7.4c result (script writer, 2026-12-10)
+
+`addons/builtin/ollama/` wraps `overview_script.ollama_generate`. The SDK's `ScriptWriter.write(prompt, max_chars, ctx)` is the shape the core already uses, not the draft `write(route, language)` in ADDON_PLAN 4.4: the core builds the prompt and checks the answer. The core still picks the model itself, so third-party writers are not used. Not covered: online providers (`online_llm`) and the editor's own Ollama calls (`ollamaApi.ts`). Bundle size is unchanged apart from these small files; the clean first-run check is part of the open install check.
 
 ## Review notes (2026-12-09)
 An outside review made 14 points. Taken: GPU output may not repeat across runs (the 7.0 stability check proved only CPU scenarios); packaging checks in every phase that moves files; alias table merged with the first ported preset; the saved-id contract (rule 8) and the negative `_clip_key` test; sibling modules in the audit; cue lists wired per kind; one up-front id audit; 7.4 split in three; override-trust and precedence tests; 7.5 and 7.6 numbering kept. Checked and changed: the review guessed jump cut might be pure CPU, but it is hybrid (CPU crop, GPU outpainting by default), so it goes with the GPU group. Checked and softened: packaging is a wholesale copy of `src-python`, so moved files should ship, but the staging filters and the update file list were not read, hence the Pre-7.1 checklist.
