@@ -211,7 +211,7 @@ Rebuilt as a clip sequence, matching what the Python exporter can do (concat of 
   fooled the first version). Every Python spawn goes through `commands/python.rs::python_command()`: `runtime.command()` sets cwd, `NAVIVI_BIN_DIR`, `NAVIVI_TOOLS_DIR`, `NAVIVI_UV`, hides the console window
   (CREATE_NO_WINDOW; a release build would flash one per call) and adds the AI keys. With no venv yet it fails with `SETUP_REQUIRED`, which `services/sidecar.ts` and RenderOverlay turn into the setup dialog.
 - First-run setup: `SetupGate.tsx` (mounted in App) asks `runtime_status`; for an installed app without a venv it shows the dialog. `runtime_install` (Rust) runs `uv venv --python 3.12`, then
-  `uv pip install -r requirements-runtime.txt`, then `python -m playwright install chromium`, streaming `setup-step` / `setup-log` events. Idempotent. Verified against the real installed exe
+  `uv pip install -r requirements-runtime.txt`, then `python -m playwright install --only-shell chromium` (headless shell only: every launch must stay `headless=True` with no `channel`), streaming `setup-step` / `setup-log` events. Idempotent. Verified against the real installed exe
   (silent install into a temp folder, WebView2 remote debugging + Playwright CDP): dialog, steps, `system_info`, GPSBabel and a real intro render all worked.
 - Python side: `services/runtime_paths.py` is the one place for tool and engine paths (`bin_dir`, `engine_dir`, `ffmpeg_exe`, `gpsbabel_exe`, `uv_exe`); nothing else builds a path to `bin`. Before this,
   `ttsengine`, `vdoeditor` and `vdoexporter` looked for FFmpeg in `services/bin` (wrong), so the bundled one was never found. `requirements-runtime.txt` leaves out torch/diffusers/transformers; the attraction

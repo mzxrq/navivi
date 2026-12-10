@@ -326,7 +326,8 @@ fn install_blocking(app: &AppHandle) -> Result<(), String> {
     let title = "Downloading the browser used to draw the route";
     let _ = app.emit("setup-step", SetupStep { index: total, total, title: title.into() });
     let mut cmd = Command::new(&rt.python);
-    cmd.args(["-m", "playwright", "install", "chromium"]);
+    // Every launch is headless, which uses the shell build; the full browser would be ~450 MB the app never opens.
+    cmd.args(["-m", "playwright", "install", "--only-shell", "chromium"]);
     run_logged(app, cmd, title)
 }
 
