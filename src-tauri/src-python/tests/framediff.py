@@ -31,8 +31,7 @@ OVERVIEWS = {"overview_walk": ("walk", None), "overview_map": ("map", None), "ov
 LEGS = ("leg_plain", "leg_stopby_and_cues", "leg_short_and_slow_arrival")
 CLIPS = "clips_cpu"
 # preset -> zoom style. "none" is the still photo; panright and zoomin are flat parallax slides, walkin and walkback
-# warp by depth; "dolly" sends the zooms through the jump cut effect to the 3D move. The "jumpcut" style itself is not
-# here: its ffmpeg graph fails (the two shots differ in pixel aspect), so there is nothing to compare yet.
+# warp by depth; "dolly" sends the zooms through clips/jump_cut.py to the 3D move.
 CLIP_CASES = (("none", "ltxv"), ("panright", "ltxv"), ("zoomin", "ltxv"), ("walkin", "ltxv"), ("walkback", "ltxv"),
               ("zoomin", "dolly"), ("zoomout", "dolly"))
 NAMES = [*OVERVIEWS, *LEGS, CLIPS]

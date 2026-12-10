@@ -21,7 +21,7 @@ from tests.golden import check_text
 
 PRESETS = ["", "none", "panright", "panleft", "panup", "pandown", "zoomin", "zoomout", "walkin", "walkback",
            "walkthrough", "walkai", "somethingelse", "Pan-Right", "zoom_in"]
-ZOOM_STYLES = ["ltxv", "dolly", "jumpcut"]
+ZOOM_STYLES = ["ltxv", "dolly"]
 GENERATORS = ["chain", "shots", "parallax"]
 # services/vdoprocessing/clips/<module> -> the name the dispatch table records (before the split these were the
 # AttractionVideoGenerator methods _still_clip, _parallax_clip, _jump_cut_clip, _ltx_clip, _shots_clip, _wan_clip).

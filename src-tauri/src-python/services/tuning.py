@@ -865,17 +865,16 @@ COMFYUI_DEFAULT_MOTION_PROMPT = COMFYUI_CAMERA_PAN_PROMPTS["none"]
 # --- LTXV-13B keyframed moves (vdoprocessing/ltx_keyframed.py) ---------------
 # Presets made by LTXV-13B 0.9.8 distilled (Q3_K_M) between two real crops of the photo (first and last frame
 # pinned, so it can't wander). Dolly In/Out: "ltxv" (the user's choice, 2026-10-07), "dolly" = 3D-photo dolly
-# on the CPU, "jumpcut" = jump_cut.py (its AI wide invented objects).
+# on the CPU.
 ATTRACTION_ZOOM_STYLE = "ltxv"
 _ZOOM_PRESETS: Tuple[str, ...] = ("zoomin", "zoomout")
 ATTRACTION_LTX_PRESETS: Tuple[str, ...] = ("panright", "panleft", "panup", "pandown", "walkin", "walkback") + (
     _ZOOM_PRESETS if ATTRACTION_ZOOM_STYLE == "ltxv" else ()
 )
-# Jump cut: wide, then a hard cut to a centred punch-in of JUMP_CUT_TIGHT of the frame at JUMP_CUT_AT.
+# The zooms the "dolly" style makes from the upscaled photo (clips/jump_cut.py).
 ATTRACTION_JUMP_CUT_PRESETS: Tuple[str, ...] = () if ATTRACTION_ZOOM_STYLE == "ltxv" else _ZOOM_PRESETS
-ATTRACTION_JUMP_CUT_TIGHT = 0.65
-ATTRACTION_JUMP_CUT_AT = 0.5
-# AI wide shot (jump cut, "walkai"): the photo in the middle, the ring around it outpainted by SDXL (GPU).
+ATTRACTION_JUMP_CUT_TIGHT = 0.65  # how much of the AI wide frame the real photo covers
+# AI wide shot ("walkai"): the photo in the middle, the ring around it outpainted by SDXL (GPU).
 # False or a failed outpaint = a crop of the photo.
 ATTRACTION_AI_SURROUNDINGS = True
 ATTRACTION_JUMP_CUT_AI_SIZE = (1344, 768)

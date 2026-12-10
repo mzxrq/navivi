@@ -1,6 +1,5 @@
-"""Zoom In / Zoom Out as a jump cut: a wide shot, then a hard cut to the photo
-full frame (reversed for Zoom Out). The wide shot is the photo in the middle
-with SDXL-outpainted surroundings (ATTRACTION_AI_SURROUNDINGS), else a crop."""
+"""A photo's AI wide frame: the photo in the middle with SDXL-outpainted surroundings (ATTRACTION_AI_SURROUNDINGS),
+used by the LTXV moves; and the upscaled copy of a small photo. (Named after the removed jump cut style.)"""
 
 import subprocess
 from pathlib import Path
@@ -36,7 +35,7 @@ def upscaled_photo(image_path: str, config_path: Optional[Path]) -> str:
         upscale_waypoint_images(str(config_path))
     if output_is_valid(out):
         return str(out)
-    logger.warning("No upscaled copy of %s - jump cut from the original.", image_path)
+    logger.warning("No upscaled copy of %s - using the original.", image_path)
     return image_path
 
 
@@ -72,7 +71,7 @@ def outpaint_wide(photo: Image.Image, out_w: int, out_h: int) -> Image.Image:
     mask = _ring_mask(cw, ch, tuning.ATTRACTION_JUMP_CUT_AI_FEATHER)
 
     prompt = lpg._describe_scene(photo) + _AI_SUFFIX
-    logger.info("Jump cut outpaint prompt: %s", prompt)
+    logger.info("AI wide outpaint prompt: %s", prompt)
     result = lpg._get_pipe()(
         prompt=prompt, negative_prompt=lpg.NEGATIVE_PROMPT, image=Image.fromarray(seed), mask_image=mask,
         width=cw, height=ch, num_inference_steps=lpg.STEPS, guidance_scale=lpg.GUIDANCE,
@@ -148,57 +147,6 @@ def ai_wide(photo_path: str, out_w: int, out_h: int) -> Optional[Image.Image]:
     except Exception as exc:
         logger.warning("AI outpaint failed for %s (%s: %s).", photo_path, type(exc).__name__, exc)
         return None
-
-
-def _ai_wide_png(photo_path: str, output_path: str) -> Optional[str]:
-    """The outpainted wide frame saved beside the clip, None on failure."""
-    wide = ai_wide(photo_path, tuning.COMFYUI_WIDTH, tuning.COMFYUI_HEIGHT)
-    if wide is None:
-        return None
-    path = str(Path(output_path).with_suffix(".wide.png"))
-    wide.save(path)
-    return path
-
-
-def generate_jump_cut(image_path: str, output_path: str, duration_sec: float, preset: str) -> Optional[str]:
-    """Wide then tight ("zoomin"), or tight then wide ("zoomout"); the cut lands
-    at ATTRACTION_JUMP_CUT_AT of the clip. None if ffmpeg fails."""
-    from services.tts.ttsengine import FFmpegManager
-
-    w, h = tuning.COMFYUI_WIDTH, tuning.COMFYUI_HEIGHT
-    total = max(1.0, duration_sec)
-    first = total * tuning.ATTRACTION_JUMP_CUT_AT
-    shot = "scale={}:{}:force_original_aspect_ratio=increase:flags=lanczos,crop={}:{}".format
-    wide_png = _ai_wide_png(image_path, output_path)
-    if wide_png:
-        inputs, pre = [wide_png, image_path], ""
-        wide, tight = f"[0:v]{shot(w, h, w, h)}", f"[1:v]{shot(w, h, w, h)}"
-    else:
-        # The punch-in is cropped from the full-size photo, not the wide frame.
-        tw, th = round(w / tuning.ATTRACTION_JUMP_CUT_TIGHT), round(h / tuning.ATTRACTION_JUMP_CUT_TIGHT)
-        inputs, pre = [image_path], "[0:v]split[p0][p1];"
-        wide, tight = f"[p0]{shot(w, h, w, h)}", f"[p1]{shot(tw, th, tw, th)},crop={w}:{h}"
-    a, b = (tight, wide) if preset == "zoomout" else (wide, tight)
-    graph = (
-        f"{pre}{a},trim=duration={first:.3f},setpts=PTS-STARTPTS[s0];"
-        f"{b},trim=duration={total - first:.3f},setpts=PTS-STARTPTS[s1];"
-        f"[s0][s1]concat=n=2:v=1,fps={tuning.COMFYUI_FPS},format=yuv420p[v]"
-    )
-    cmd = [FFmpegManager.resolve_ffmpeg_bin(), "-y", *tuning.ffmpeg_log_args()]
-    for path in inputs:
-        cmd += ["-loop", "1", "-framerate", str(tuning.COMFYUI_FPS), "-i", path]
-    cmd += [
-        "-filter_complex", graph, "-map", "[v]", "-t", f"{total:.3f}",
-        "-c:v", "libx264", *tuning.ffmpeg_thread_args(), "-crf", "18", "-preset", "fast",
-        output_path,
-    ]
-    result = subprocess.run(cmd, capture_output=True, encoding="utf-8", errors="replace")
-    if result.returncode != 0:
-        logger.error("Jump cut failed for %s: %s", image_path, result.stderr.strip())
-        return None
-    logger.info("Jump cut (%s%s) for %s -> %s", preset, ", AI wide" if wide_png else "",
-                Path(image_path).name, output_path)
-    return output_path
 
 
 if __name__ == "__main__":
