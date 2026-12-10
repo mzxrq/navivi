@@ -1,10 +1,12 @@
 """The built-in photo effects listed as add-ons (docs/superpowers/plans/2026-12-09-addon-phase7-builtins.md, 7.3b)."""
 
 from pathlib import Path
+from types import SimpleNamespace
 
 from services import addons
 from services.addon_sdk import ClipEffect
 from services.addons import loader
+from services.addons.manifest import settings_for
 from services.vdoprocessing import clips
 from services.vdoprocessing.img2vdo import AttractionVideoGenerator
 from tests.addons.test_manifest import make
@@ -22,6 +24,21 @@ def test_the_still_effect_is_listed_and_makes_its_clip(monkeypatch, tmp_path):
     out = tmp_path / "out.mp4"
     assert effect.render(Path("p.jpg"), 3.0, out, None) == out
     assert (asked[0].photo, asked[0].out, asked[0].normalized) == ("p.jpg", str(out), "none")
+
+
+def test_the_3d_move_effect_takes_its_camera_move_from_its_settings(monkeypatch, tmp_path):
+    monkeypatch.setattr(addons, "BUILTIN_DIR", REAL_BUILTIN)
+    manifest = addons.found().addons["parallax"]
+    effect = loader.load(manifest)()
+    assert isinstance(effect, ClipEffect)
+    assert settings_for(manifest, None) == {"move": "zoomin"}
+
+    asked = []
+    monkeypatch.setattr(clips.parallax, "make", lambda *args: asked.append(args) or args[1])
+    out = tmp_path / "out.mp4"
+    context = SimpleNamespace(settings=settings_for(manifest, {"move": "walkin"}))
+    assert effect.render(Path("p.jpg"), 3.0, out, context) == out
+    assert asked == [("p.jpg", str(out), 3.0, "walkin")]
 
 
 def test_a_user_folder_cannot_take_over_the_still_effect_or_change_a_saved_clips_key(monkeypatch, tmp_path):
