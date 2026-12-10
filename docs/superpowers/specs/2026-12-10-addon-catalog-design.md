@@ -29,6 +29,8 @@ a download, not a store.
 
 ### Catalog repo
 
+Changed 2026-12-10: the index is now `docs/addons/index.json` and the files are releases of `mzxrq/navivi`. The text below is the first design.
+
 A public repo, `AnpTeam/navivi-addons`, apart from the app (my call: add-on releases stay out of the app's releases).
 It holds `index.json` on `main`, and each `.nvaddon` (built with `docs/addons/pack.py`) as a release asset.
 
