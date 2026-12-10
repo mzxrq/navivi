@@ -10,6 +10,7 @@ import { AlertTriangle, FolderOpen, Plus, Trash2 } from "../icons";
 import { Row, secondaryButton, Section } from "../SettingsParts";
 import { Switch } from "../Switch";
 import { Tip } from "../Tip";
+import { AddonCatalog } from "./AddonCatalog";
 
 const kindName = (kind: string) =>
   ({
@@ -28,9 +29,12 @@ const kindName = (kind: string) =>
 export function AddonsTab() {
   const [addons, setAddons] = useState<Addon[]>([]);
   const [problems, setProblems] = useState<AddonProblem[]>([]);
-  const [error, setError] = useState("");
+  // the mode says where a failure shows: a catalog install reports inside Browse, everything else at the top
+  const [error, setError] = useState({ mode: "", text: "" });
+  // one install at a time: there is a single confirm dialog
+  const [busy, setBusy] = useState(false);
   const [removing, setRemoving] = useState<Addon>();
-  const [needsConfirm, setNeedsConfirm] = useState<string>();
+  const [needsConfirm, setNeedsConfirm] = useState<(go: boolean) => void>();
 
   const refresh = useCallback(async () => {
     reloadAddons();
@@ -42,23 +46,39 @@ export function AddonsTab() {
   const run = async (mode: string, payload: object) => {
     const reply = await callSidecar<Record<string, never>>(mode, payload);
     await refresh();
-    if (!reply.success) setError(reply.error);
-    else setError("");
+    setError({ mode, text: reply.success ? "" : reply.error });
     return reply;
   };
 
-  const install = async (path: string, confirmCode: boolean) => {
-    const reply = await run("addon_install", { path, confirmCode });
+  // Resolves once the install is over, the confirmation included, so the caller can stay busy until then.
+  const install = async (mode: string, payload: object) => {
+    const reply = await run(mode, { ...payload, confirmCode: false });
     // install.py refuses a code add-on with "... needs the user's confirmation"; ask, then send it again.
-    if (!reply.success && !confirmCode && reply.error.includes("needs the user's confirmation")) {
-      setError("");
-      setNeedsConfirm(path);
+    if (reply.success || !reply.error.includes("needs the user's confirmation")) return;
+    setError({ mode, text: "" });
+    await new Promise<unknown>((done) => {
+      setNeedsConfirm(() => (go: boolean) => done(go && run(mode, { ...payload, confirmCode: true })));
+    });
+  };
+
+  const exclusive = async (job: () => Promise<void>) => {
+    setBusy(true);
+    try {
+      await job();
+    } finally {
+      setBusy(false);
     }
   };
 
-  const pick = async () => {
-    const path = await open({ multiple: false, filters: [{ name: t`Navivi add-on`, extensions: ["nvaddon"] }] });
-    if (typeof path === "string") void install(path, false);
+  const pick = () =>
+    exclusive(async () => {
+      const path = await open({ multiple: false, filters: [{ name: t`Navivi add-on`, extensions: ["nvaddon"] }] });
+      if (typeof path === "string") await install("addon_install", { path });
+    });
+
+  const answer = (go: boolean) => {
+    setNeedsConfirm(undefined);
+    needsConfirm?.(go);
   };
 
   const kinds = [...new Set(addons.map((a) => a.kind))];
@@ -74,14 +94,14 @@ export function AddonsTab() {
             <FolderOpen className="w-3.5 h-3.5" />
             <Trans>Browse installed</Trans>
           </button>
-          <button type="button" onClick={pick} className={secondaryButton}>
+          <button type="button" disabled={busy} onClick={() => void pick()} className={secondaryButton}>
             <Plus className="w-3.5 h-3.5" />
             <Trans>Install from file…</Trans>
           </button>
         </div>
       </div>
 
-      {error && <p className="text-[12px] text-red-500 break-words">{error}</p>}
+      {error.text && error.mode !== "addon_install_catalog" && <p className="text-[12px] text-red-500 break-words">{error.text}</p>}
 
       {!addons.length && !problems.length && (
         <p className="text-[13px] text-zinc-400"><Trans>No add-ons installed.</Trans></p>
@@ -139,6 +159,13 @@ export function AddonsTab() {
         </Section>
       )}
 
+      <AddonCatalog
+        installed={addons}
+        busy={busy}
+        error={error.mode === "addon_install_catalog" ? error.text : ""}
+        onInstall={(id) => void exclusive(() => install("addon_install_catalog", { id }))}
+      />
+
       {removing && (
         <Dialog
           title={t`Remove ${removing.name}?`}
@@ -171,20 +198,16 @@ export function AddonsTab() {
       {needsConfirm && (
         <Dialog
           title={t`This add-on runs code`}
-          onClose={() => setNeedsConfirm(undefined)}
+          onClose={() => answer(false)}
           footer={
             <>
-              <button type="button" className={dialogButton.secondary} onClick={() => setNeedsConfirm(undefined)}>
+              <button type="button" className={dialogButton.secondary} onClick={() => answer(false)}>
                 <Trans>Cancel</Trans>
               </button>
               <button
                 type="button"
                 className={dialogButton.primary}
-                onClick={() => {
-                  const path = needsConfirm;
-                  setNeedsConfirm(undefined);
-                  void install(path, true);
-                }}
+                onClick={() => answer(true)}
               >
                 <Trans>Install</Trans>
               </button>

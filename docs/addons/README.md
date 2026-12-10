@@ -132,6 +132,28 @@ python docs/addons/pack.py docs/addons/examples/silent-voice out/silent-voice.nv
 `pack.py` zips the folder, leaves out `__pycache__`, hidden files and other `.nvaddon` files, and fails if `addon.json` is missing.
 The app installs it with the `addon_install` action (`python main.py addon_install '{"path": "...", "confirmCode": true}'`).
 
+## Publishing to the catalog
+
+Settings > Add-ons > Browse lists what `index.json` on `main` of `github.com/mzxrq/navivi-addons` names. Only the Navivi team publishes.
+
+1. Pack the add-on with `pack.py` (above).
+2. Get its hash: `certutil -hashfile <file> SHA256`.
+3. Upload the file as a release asset of that repo, tagged `<id>-<version>`.
+4. Add the entry to `index.json` by pull request:
+
+```json
+{"addons": [{
+  "id": "seaside-theme", "name": {"en": "Seaside", "ja": "海辺"}, "description": {"en": "...", "ja": "..."},
+  "kind": "theme", "version": "1.0.0", "api": 1,
+  "url": "https://github.com/mzxrq/navivi-addons/releases/download/seaside-theme-1.0.0/seaside-theme.nvaddon",
+  "sha256": "..."
+}]}
+```
+
+Never replace a published file: bump `version` to publish a change. An updated code add-on is switched off until the user switches it on again.
+Listed kinds are `theme`, `card-style`, `component`, `voice`, `clip-effect`, and `storyboard` with id `walk`, `map` or `course`.
+There is no signature, so whoever can write to the repo can offer code to users: it needs two-factor sign-in for the team and a protected `main`.
+
 ## Versions
 
 `api` is the SDK version (`services/addon_sdk.API_VERSION`, now 1).

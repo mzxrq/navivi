@@ -215,7 +215,7 @@ const UTILITY_MODES: &[&str] = &[
     // A voice sample (dictionary Listen, Voice tab preview): on the shared slot it killed a running "Make again" job.
     "tts_voice_preview", "scene_list", "scene_list_check", "card_styles", "components_list", "addons_list",
     // Add-on install / remove / switch write only the add-ons folder, never the project; on the shared slot they cancelled a running job.
-    "addon_install", "addon_remove", "addon_enable",
+    "addon_install", "addon_remove", "addon_enable", "addon_catalog", "addon_install_catalog",
 ];
 
 #[tauri::command]
