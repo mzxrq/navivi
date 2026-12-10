@@ -1,0 +1,11 @@
+{
+  "id": "ollama",
+  "name": "Ollama script writer",
+  "version": "1.0.0",
+  "api": 1,
+  "kind": "script-writer",
+  "entry": "main:OllamaWriter",
+  "settings": {
+    "model": {"type": "text", "default": "schroneko/gemma-2-2b-jpn-it", "label": "Model"}
+  }
+}

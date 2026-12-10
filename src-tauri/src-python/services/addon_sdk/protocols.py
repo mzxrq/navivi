@@ -97,6 +97,16 @@ class Importer(Protocol):
         """The track in the file; raises when it cannot be read."""
 
 
+@runtime_checkable
+class ScriptWriter(Protocol):
+    """A language model that words the narration. The class named by `entry` is called with no arguments.
+
+    The core builds the prompt (route facts and language included) and checks the answer."""
+
+    def write(self, prompt: str, max_chars: int, ctx: Context) -> Optional[str]:
+        """The passage for `prompt`, aiming at `max_chars`; None when the model gives nothing."""
+
+
 @dataclass
 class ScenePlan:
     """What a scene says before it renders: cheap to make, so the run can list its scenes and skip the unused ones."""

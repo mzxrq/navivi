@@ -15,7 +15,7 @@ Navivi finds it on start-up and offers it where the built-in ones are offered. T
 | `card-style` | the HTML/SVG of a card | no | [data.md](data.md#card-style) | works end to end |
 | `storyboard` | the beats and flags of an overview style | no | [data.md](data.md#storyboard) | works end to end |
 | `component` | an item a user can put in a HUD banner | no | [data.md](data.md#component) | works end to end |
-| `script-writer` | writes the narration script | yes | - | **planned**: the kind is accepted in `addon.json`, nothing uses it |
+| `script-writer` | writes the narration script | yes | - | only the built-in Ollama writer; **third-party writers are not used yet** |
 | `importer` | reads another track format | yes | - | only the built-in GPS reader; **third-party importers are not used yet** |
 
 A *data* add-on holds only files (JSON, HTML, SVG) and can never run code. A *code* add-on is a Python program on the user's computer.

@@ -3,12 +3,12 @@ given. Nothing in this package imports the rest of the app, so an add-on written
 core changes, and `tests/addons/test_sdk.py` fails if that is ever broken.
 
 `API_VERSION` is the number an add-on's `addon.json` names in `api`. A kind gets its interface here once a built-in is
-ported to it; script writers have none yet.
+ported to it.
 """
 
 from services.addon_sdk.protocols import (
-    API_VERSION, Clip, ClipEffect, Context, ImportContext, Importer, Progress, Scene, SceneContext, ScenePlan, Track,
-    VoiceEngine)
+    API_VERSION, Clip, ClipEffect, Context, ImportContext, Importer, Progress, Scene, SceneContext, ScenePlan,
+    ScriptWriter, Track, VoiceEngine)
 
 __all__ = ["API_VERSION", "Clip", "ClipEffect", "Context", "ImportContext", "Importer", "Progress", "Scene",
-           "SceneContext", "ScenePlan", "Track", "VoiceEngine"]
+           "SceneContext", "ScenePlan", "ScriptWriter", "Track", "VoiceEngine"]
