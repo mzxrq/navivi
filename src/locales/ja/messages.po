@@ -143,7 +143,7 @@ msgstr "{0} 分"
 
 #. placeholder {0}: formatBytes(cache.bytes)
 #. placeholder {1}: formatBytes(cache.max_bytes)
-#: src/components/ui/VoiceSettings.tsx:615
+#: src/components/ui/VoiceSettings.tsx:624
 msgid "{0} of {1}"
 msgstr "{0} / {1}"
 
@@ -398,7 +398,7 @@ msgstr "添付する PDF の巡礼ルートを、訪日外国人向けに落ち�
 msgid "A day trip around Shirahama in Wakayama, Japanese narration, about 3 minutes"
 msgstr "和歌山・白浜を巡る日帰り旅。日本語ナレーションで 3 分ほど"
 
-#: src/components/ui/VoiceSettings.tsx:654
+#: src/components/ui/VoiceSettings.tsx:663
 msgid "A fast draft takes about half the time per line and sounds a little rougher. Use it while you are checking a project and switch to Best for the final render. Narration you already have is kept; use Redo voice in the review step to remake it with this setting."
 msgstr "高速ドラフトは1行あたりの時間が約半分で、音は少し粗くなります。確認中に使い、最終レンダリングでは「最高」に切り替えてください。すでにあるナレーションはそのまま残ります。この設定で作り直すには、確認ステップの「音声をやり直す」を使ってください。"
 
@@ -414,7 +414,7 @@ msgstr "高速ドラフトは1行あたりの時間が約半分で、音は少�
 
 #. placeholder {0}: MODEL_CREDITS.kokoro.by
 #. placeholder {1}: MODEL_CREDITS.kokoro.license
-#: src/components/ui/ComponentsChecklist.tsx:204
+#: src/components/ui/ComponentsChecklist.tsx:206
 msgid "A few built-in voices, Japanese and English, a few seconds per line. A little flatter, and it cannot clone a voice. By {0}, {1}."
 msgstr "日本語と英語の内蔵ボイスが数種類あり、1行あたり数秒で生成できます。やや平坦な声で、声のクローンはできません。作者: {0}、ライセンス: {1}。"
 
@@ -426,7 +426,7 @@ msgstr "現在は訪れることができない場所"
 msgid "A relaxed walking video that follows the GPX track I attach, with English narration, about 4 minutes"
 msgstr "添付する GPX トラックをたどる、のんびりとした散策動画。英語ナレーションで約 4 分"
 
-#: src/components/ui/VoiceSettings.tsx:571
+#: src/components/ui/VoiceSettings.tsx:580
 msgid "A short description of the way the natural voice speaks, written in Japanese. Leave it empty for no style. Changing it regenerates the narration the next time you generate."
 msgstr "自然な声の話し方を日本語で短く書きます。空欄の場合は話し方の指定なしになります。変更すると、次回の生成時にナレーションが作り直されます。"
 
@@ -442,7 +442,7 @@ msgstr "ストリートビューは、そばを通る歩きの動画に出る道
 msgid "A taller box pushes the outro's content down by the same amount when you export; a shorter one pulls it up."
 msgstr "ボックスを高くすると、書き出し時にエンドロールの内容が同じ分だけ下がります。低くすると上がります。"
 
-#: src/components/ui/VoiceSettings.tsx:694
+#: src/components/ui/VoiceSettings.tsx:703
 msgid "A voice with this name already exists."
 msgstr "この名前のボイスはすでにあります。"
 
@@ -474,7 +474,7 @@ msgstr "残り{0}"
 msgid "About {seconds} s spoken (aim {0} s)"
 msgstr "読み上げは約{seconds}秒(目標{0}秒)"
 
-#: src/components/ui/ComponentsChecklist.tsx:203
+#: src/components/ui/ComponentsChecklist.tsx:205
 msgid "About 2 GB · fast, built-in voices"
 msgstr "約2 GB · 高速・内蔵音声"
 
@@ -484,7 +484,7 @@ msgstr "約2 GB · 高速・内蔵音声"
 #~ msgid "About 2 GB. A few built-in Japanese voices, a few seconds per line. A little flatter, and it cannot clone a voice. By {0}, {1}."
 #~ msgstr "約2GB。内蔵の日本語の声がいくつかあり、1行あたり数秒で作れます。やや平坦な響きになり、声の複製はできません。作者: {0}、{1}。"
 
-#: src/components/ui/ComponentsChecklist.tsx:215
+#: src/components/ui/ComponentsChecklist.tsx:217
 msgid "About 3 GB · most natural, clones a voice"
 msgstr "約3 GB · 最も自然・声のクローン対応"
 
@@ -494,7 +494,7 @@ msgstr "約3 GB · 最も自然・声のクローン対応"
 #~ msgid "About 3 GB, more with a graphics card. The most natural, and it clones a voice. Slowest on a PC without a graphics card. By {0}, {1}."
 #~ msgstr "約3GB（グラフィックスカードがある場合はそれ以上）。いちばん自然で、声の複製もできます。グラフィックスカードのないPCでは最も遅くなります。作者: {0}、{1}。"
 
-#: src/components/ui/ComponentsChecklist.tsx:280
+#: src/components/ui/ComponentsChecklist.tsx:282
 msgid "About 30 GB · NVIDIA graphics card"
 msgstr "約30 GB · NVIDIA製グラフィックスカードが必要"
 
@@ -509,7 +509,7 @@ msgstr "約30 GB · NVIDIA製グラフィックスカードが必要"
 #~ msgid "About 30 GB and an NVIDIA graphics card. Turns each photo into a camera move with {0} ({1}) and {2} ({3}, {4}), run by {5} ({6}). Without it, clips pan across the photo."
 #~ msgstr "約30GBとNVIDIAのグラフィックスカードが必要です。{0}（{1}）と{2}（{3}、{4}）で写真ごとにカメラの動きを作り、{5}（{6}）で実行します。なければ、クリップは写真の上をパンするだけになります。"
 
-#: src/components/ui/ComponentsChecklist.tsx:209
+#: src/components/ui/ComponentsChecklist.tsx:211
 msgid "About 4 GB · clones a voice"
 msgstr "約4 GB · 声のクローン対応"
 
@@ -566,7 +566,7 @@ msgstr "先に動画を追加してから字幕を読み込んでください"
 msgid "Add a video to start"
 msgstr "動画を追加して開始"
 
-#: src/components/ui/VoiceSettings.tsx:664
+#: src/components/ui/VoiceSettings.tsx:673
 msgid "Add a voice"
 msgstr "ボイスを追加"
 
@@ -587,7 +587,7 @@ msgstr "出発地として追加"
 msgid "Add at least two stops to draw a path between them."
 msgstr "経路を描くには地点を2つ以上追加してください。"
 
-#: src/components/ui/VoiceSettings.tsx:382
+#: src/components/ui/VoiceSettings.tsx:385
 msgid "Add English voices"
 msgstr "英語ボイスを追加"
 
@@ -687,7 +687,7 @@ msgstr "ここに中継点を追加"
 msgid "Add video"
 msgstr "動画を追加"
 
-#: src/components/ui/VoiceSettings.tsx:688
+#: src/components/ui/VoiceSettings.tsx:697
 msgid "Add voice"
 msgstr "ボイスを追加"
 
@@ -730,7 +730,7 @@ msgstr "{0}件のスポットをプロジェクトに追加しました。"
 msgid "Added to the queue. It starts when the one before it is done."
 msgstr "順番待ちに追加しました。前の作業が終わると始まります。"
 
-#: src/components/ui/VoiceSettings.tsx:382
+#: src/components/ui/VoiceSettings.tsx:385
 msgid "Adding…"
 msgstr "追加中…"
 
@@ -980,7 +980,7 @@ msgstr "見どころスクリプト"
 msgid "Attraction videos"
 msgstr "観光地動画"
 
-#: src/components/ui/VoiceSettings.tsx:219
+#: src/components/ui/VoiceSettings.tsx:222
 #: src/features/editor/EditorView.tsx:94
 msgid "Audio"
 msgstr "音声"
@@ -990,7 +990,7 @@ msgid "auto"
 msgstr "自動"
 
 #: src/components/ui/settings/VideoTab.tsx:59
-#: src/components/ui/VoiceSettings.tsx:274
+#: src/components/ui/VoiceSettings.tsx:277
 msgid "Auto"
 msgstr "自動"
 
@@ -1073,7 +1073,7 @@ msgstr "背景ボックス"
 msgid "Background music"
 msgstr "BGM"
 
-#: src/components/ui/VoiceSettings.tsx:649
+#: src/components/ui/VoiceSettings.tsx:658
 msgid "Balanced"
 msgstr "標準"
 
@@ -1136,7 +1136,7 @@ msgstr "ベースマップと地名。"
 msgid "Based on your earlier renders on this PC. Unchanged clips are reused, so it may finish sooner."
 msgstr "このPCでの過去のレンダリングに基づく目安です。変更のないクリップは再利用されるため、早く終わる場合があります。"
 
-#: src/components/ui/VoiceSettings.tsx:650
+#: src/components/ui/VoiceSettings.tsx:659
 msgid "Best"
 msgstr "最高"
 
@@ -1271,7 +1271,7 @@ msgstr "キャンセル"
 
 #: src/components/ui/AutoDirectorModal.tsx:323
 #: src/components/ui/AutoDirectorModal.tsx:368
-#: src/components/ui/ComponentsChecklist.tsx:299
+#: src/components/ui/ComponentsChecklist.tsx:301
 #: src/components/ui/ExportCsvDialog.tsx:100
 #: src/components/ui/ExportProjectDialog.tsx:89
 #: src/components/ui/NewProject.tsx:401
@@ -1283,9 +1283,9 @@ msgstr "キャンセル"
 #: src/components/ui/settings/AddonsTab.tsx:223
 #: src/components/ui/SetupGate.tsx:127
 #: src/components/ui/UnsavedChanges.tsx:35
-#: src/components/ui/VoiceSettings.tsx:480
-#: src/components/ui/VoiceSettings.tsx:627
-#: src/components/ui/VoiceSettings.tsx:692
+#: src/components/ui/VoiceSettings.tsx:489
+#: src/components/ui/VoiceSettings.tsx:636
+#: src/components/ui/VoiceSettings.tsx:701
 #: src/components/view/LanguageVersionDialog.tsx:91
 #: src/components/view/ProjectManager.tsx:643
 #: src/components/view/ProjectManager.tsx:706
@@ -1358,7 +1358,7 @@ msgstr "カードを残す"
 msgid "Centre"
 msgstr "中央"
 
-#: src/components/ui/VoiceSettings.tsx:146
+#: src/components/ui/VoiceSettings.tsx:149
 msgid "Change scenes in the intro"
 msgstr "イントロの場面を切り替える"
 
@@ -1382,8 +1382,8 @@ msgstr "結果を確認"
 msgid "Check what you need. Only one voice is required; everything else is optional and can be added later."
 msgstr "必要なものを確認してください。必須なのは声を1つだけで、ほかは任意です。あとから追加できます。"
 
-#: src/components/ui/ComponentsChecklist.tsx:227
-#: src/components/ui/VoiceSettings.tsx:615
+#: src/components/ui/ComponentsChecklist.tsx:229
+#: src/components/ui/VoiceSettings.tsx:624
 msgid "Checking…"
 msgstr "確認中…"
 
@@ -1395,12 +1395,12 @@ msgstr "ファイルを選択…"
 msgid "Choose a leg"
 msgstr "区間を選択"
 
-#: src/components/ui/ComponentsChecklist.tsx:260
+#: src/components/ui/ComponentsChecklist.tsx:262
 #: src/components/ui/settings/AiModelsTab.tsx:187
 msgid "Choose a model"
 msgstr "モデルを選択"
 
-#: src/components/ui/VoiceSettings.tsx:699
+#: src/components/ui/VoiceSettings.tsx:708
 msgid "Choose a recording…"
 msgstr "録音ファイルを選択…"
 
@@ -1452,7 +1452,7 @@ msgstr "カードの前にきれいな地図を表示"
 #: src/components/ui/settings/AiModelsTab.tsx:275
 #: src/components/ui/settings/AiModelsTab.tsx:277
 #: src/components/ui/StatusBar.tsx:402
-#: src/components/ui/VoiceSettings.tsx:624
+#: src/components/ui/VoiceSettings.tsx:633
 #: src/features/map/components/DrawBar.tsx:415
 #: src/features/map/components/Sidebar.tsx:274
 msgid "Clear"
@@ -1466,7 +1466,7 @@ msgstr "すべて削除"
 msgid "Clear All Notifications"
 msgstr "すべての通知を消去"
 
-#: src/components/ui/VoiceSettings.tsx:632
+#: src/components/ui/VoiceSettings.tsx:641
 msgid "Clear cache"
 msgstr "キャッシュをクリア"
 
@@ -1554,7 +1554,7 @@ msgstr "クリップを並べ替え、フェードと字幕を追加しました
 
 #. placeholder {0}: MODEL_CREDITS.qwen3.by
 #. placeholder {1}: MODEL_CREDITS.qwen3.license
-#: src/components/ui/ComponentsChecklist.tsx:210
+#: src/components/ui/ComponentsChecklist.tsx:212
 msgid "Clones a voice from a recording in about a third of the natural voice's time. By {0}, {1}."
 msgstr "録音から声をクローンします。生成にかかる時間はナチュラルの約3分の1です。{0}、{1}。"
 
@@ -2006,8 +2006,8 @@ msgstr "デフォルトの移動手段"
 msgid "default-routing-mode-detail"
 msgstr "ポイントを配置する際のデフォルトの経路検索"
 
-#: src/components/ui/VoiceSettings.tsx:477
-#: src/components/ui/VoiceSettings.tsx:489
+#: src/components/ui/VoiceSettings.tsx:486
+#: src/components/ui/VoiceSettings.tsx:498
 #: src/features/editor/Inspector.tsx:653
 #: src/features/editor/Inspector.tsx:687
 #: src/features/map/components/DrawBar.tsx:412
@@ -2018,7 +2018,7 @@ msgid "Delete"
 msgstr "削除"
 
 #. placeholder {0}: v.id
-#: src/components/ui/VoiceSettings.tsx:489
+#: src/components/ui/VoiceSettings.tsx:498
 msgid "Delete {0}"
 msgstr "{0}を削除"
 
@@ -2079,7 +2079,7 @@ msgstr "古いファイルを1件削除しました。あらためて作成さ�
 msgid "Describe a trip and I will set up the stops and scripts for you. Attach an itinerary if you have one."
 msgstr "旅の内容を伝えてください。立ち寄り先と台本を用意します。旅程表があれば添付してください。"
 
-#: src/components/ui/VoiceSettings.tsx:566
+#: src/components/ui/VoiceSettings.tsx:575
 msgid "Describe how the voice should speak"
 msgstr "声の話し方を指定してください"
 
@@ -2209,11 +2209,11 @@ msgstr "ドキュメント"
 msgid "Documents, GPS tracks and photos"
 msgstr "ドキュメント、GPS の記録、写真"
 
-#: src/features/map/components/stopEditor/useCameraMotions.ts:14
+#: src/features/map/components/stopEditor/useCameraMotions.ts:15
 msgid "Dolly In"
 msgstr "ドリーイン"
 
-#: src/features/map/components/stopEditor/useCameraMotions.ts:15
+#: src/features/map/components/stopEditor/useCameraMotions.ts:16
 msgid "Dolly Out"
 msgstr "ドリーアウト"
 
@@ -2478,7 +2478,7 @@ msgstr "元気"
 
 #: src/components/ui/CaptionStyleFields.tsx:72
 #: src/components/ui/FontDownloadDialog.tsx:36
-#: src/components/ui/VoiceSettings.tsx:276
+#: src/components/ui/VoiceSettings.tsx:279
 #: src/features/assistant/AssistantChat.tsx:21
 msgid "English"
 msgstr "英語"
@@ -2544,7 +2544,7 @@ msgstr "すべての字幕の基本の見た目になります"
 msgid "Every voice, subtitle and clip in this project is made again, even the ones you are happy with, and replaces the files you have now. This can take as long as your first render. Your own photos, videos and music are not touched."
 msgstr "このプロジェクトの音声、字幕、クリップをすべて作り直します。気に入っているものも含まれ、現在のファイルは置き換えられます。最初のレンダリングと同じくらい時間がかかることがあります。ご自身の写真、動画、音楽には手を加えません。"
 
-#: src/components/ui/ComponentsChecklist.tsx:173
+#: src/components/ui/ComponentsChecklist.tsx:175
 msgid "Everything you need is set up."
 msgstr "必要なものはすべてセットアップ済みです。"
 
@@ -2719,7 +2719,7 @@ msgstr "設定の保存に失敗しました"
 msgid "Failed to update project"
 msgstr "プロジェクトの更新に失敗しました"
 
-#: src/components/ui/VoiceSettings.tsx:648
+#: src/components/ui/VoiceSettings.tsx:657
 msgid "Fast draft"
 msgstr "高速ドラフト"
 
@@ -2959,11 +2959,11 @@ msgstr "バックグラウンドで生成中"
 msgid "Generating Subtitles{prog}..."
 msgstr "字幕を生成中{prog}..."
 
-#: src/components/ui/VoiceSettings.tsx:501
+#: src/components/ui/VoiceSettings.tsx:510
 msgid "Generating the sample. The first one can take a minute or more while the voice model loads."
 msgstr "サンプルを生成しています。初回は音声モデルの読み込みで1分以上かかることがあります。"
 
-#: src/components/ui/VoiceSettings.tsx:390
+#: src/components/ui/VoiceSettings.tsx:393
 msgid "Generating the sample. The first one takes about 20 seconds while the voice model loads."
 msgstr "サンプルを生成しています。最初の1回は音声モデルの読み込みのため約20秒かかります。"
 
@@ -3004,7 +3004,7 @@ msgstr "フォントを追加"
 msgid "Get name from coordinate"
 msgstr "座標から名前をと取得"
 
-#: src/components/ui/ComponentsChecklist.tsx:249
+#: src/components/ui/ComponentsChecklist.tsx:251
 #: src/components/ui/settings/AiModelsTab.tsx:175
 msgid "Get Ollama"
 msgstr "Ollama を入手"
@@ -3021,7 +3021,7 @@ msgstr "光彩のぼかし"
 msgid "Goes with the voice"
 msgstr "音声と一緒に作り直し"
 
-#: src/components/ui/ComponentsChecklist.tsx:189
+#: src/components/ui/ComponentsChecklist.tsx:191
 msgid "GPS files, rendering and the voices need it. Windows asks for permission before it installs."
 msgstr "GPSファイルの読み込み、レンダリング、音声に必要です。インストール前にWindowsが許可を求めます。"
 
@@ -3311,9 +3311,9 @@ msgstr "キューを挿入: ここで次のストリートビューで歩行を�
 msgid "Insert a cue: the walker stops at the next turn photo and it pops up here, until {/turn}"
 msgstr "キューを挿入: ここで次の曲がり角で歩行を止めて写真を表示（{/turn} まで）"
 
-#: src/components/ui/ComponentsChecklist.tsx:302
+#: src/components/ui/ComponentsChecklist.tsx:304
 #: src/components/ui/FontDownloadDialog.tsx:125
-#: src/components/ui/settings/AddonCatalog.tsx:65
+#: src/components/ui/settings/AddonCatalog.tsx:88
 #: src/components/ui/settings/AddonsTab.tsx:230
 #: src/components/ui/SetupGate.tsx:131
 msgid "Install"
@@ -3323,26 +3323,26 @@ msgstr "インストール"
 msgid "Install from file…"
 msgstr "ファイルからインストール…"
 
-#: src/components/ui/ComponentsChecklist.tsx:193
-#: src/components/ui/ComponentsChecklist.tsx:246
+#: src/components/ui/ComponentsChecklist.tsx:195
+#: src/components/ui/ComponentsChecklist.tsx:248
 #: src/components/ui/VcRuntimeGate.tsx:53
 msgid "Install now"
 msgstr "今すぐインストール"
 
-#: src/components/ui/ComponentsChecklist.tsx:293
+#: src/components/ui/ComponentsChecklist.tsx:295
 msgid "Install Ollama?"
 msgstr "Ollama をインストールしますか?"
 
-#: src/components/ui/ComponentsChecklist.tsx:163
+#: src/components/ui/ComponentsChecklist.tsx:165
 msgid "Install the Microsoft Visual C++ runtime, or GPS files, rendering and the voices will not start."
 msgstr "Microsoft Visual C++ ランタイムをインストールしてください。ないと、GPS ファイルの読み込み、レンダリング、音声が動作しません。"
 
 #: src/components/ui/FontDownloadDialog.tsx:115
-#: src/components/ui/settings/AddonCatalog.tsx:61
+#: src/components/ui/settings/AddonCatalog.tsx:84
 msgid "Installed"
 msgstr "インストール済み"
 
-#: src/components/ui/ComponentsChecklist.tsx:288
+#: src/components/ui/ComponentsChecklist.tsx:290
 msgid "Installing in the background. You can close this window; progress shows at the bottom left."
 msgstr "バックグラウンドでインストール中です。このウィンドウを閉じても続行され、進行状況は左下に表示されます。"
 
@@ -3350,11 +3350,11 @@ msgstr "バックグラウンドでインストール中です。このウィン
 #~ msgid "Installing Ollama. This downloads a large file and takes a few minutes."
 #~ msgstr "Ollama をインストールしています。大きなファイルをダウンロードするため、数分かかります。"
 
-#: src/components/ui/ComponentsChecklist.tsx:229
+#: src/components/ui/ComponentsChecklist.tsx:231
 msgid "Installing Ollama. This takes a few minutes."
 msgstr "Ollamaをインストール中です。数分かかります。"
 
-#: src/components/ui/ComponentsChecklist.tsx:193
+#: src/components/ui/ComponentsChecklist.tsx:195
 #: src/components/ui/FontDownloadDialog.tsx:125
 #: src/components/ui/SetupGate.tsx:131
 #: src/components/ui/VcRuntimeGate.tsx:53
@@ -3384,19 +3384,19 @@ msgstr "イントロカードのサイズ"
 msgid "Introduction for the overview video"
 msgstr "全体ルート動画の紹介文"
 
-#: src/components/ui/VoiceSettings.tsx:314
+#: src/components/ui/VoiceSettings.tsx:317
 msgid "Irodori-TTS can clone a voice from a recording and sounds the most natural, but takes about half a minute per line on a PC without a graphics card."
 msgstr "Irodori-TTSは録音から声をクローンでき、最も自然に聞こえますが、グラフィックスカードのないPCでは1行あたり約30秒かかります。"
 
-#: src/components/ui/VoiceSettings.tsx:401
+#: src/components/ui/VoiceSettings.tsx:410
 msgid "Irodori-TTS needs a one-time setup: a separate Python environment and the model files (about 3 GB, more with a graphics card). It takes several minutes and needs an internet connection. It continues in the background if you close this window."
 msgstr "Irodori-TTSには1回限りのセットアップが必要です。専用のPython環境とモデルファイル(約3 GB、グラフィックスカードがある場合はさらに増えます)をダウンロードします。数分かかり、インターネット接続が必要です。このウィンドウを閉じてもバックグラウンドで続行されます。"
 
-#: src/components/ui/VoiceSettings.tsx:398
+#: src/components/ui/VoiceSettings.tsx:407
 msgid "Irodori-TTS setup"
 msgstr "Irodori-TTSのセットアップ"
 
-#: src/components/ui/ComponentsChecklist.tsx:313
+#: src/components/ui/ComponentsChecklist.tsx:315
 msgid "It downloads a large file (about 1 GB), installs Ollama for your account and starts it. You still need to download a model afterwards."
 msgstr "大きなファイル(約1GB)をダウンロードし、お使いのアカウントに Ollama をインストールして起動します。そのあとモデルのダウンロードが別途必要です。"
 
@@ -3410,7 +3410,7 @@ msgstr "このPCからファイルが削除されます。"
 
 #: src/components/ui/CaptionStyleFields.tsx:72
 #: src/components/ui/FontDownloadDialog.tsx:36
-#: src/components/ui/VoiceSettings.tsx:275
+#: src/components/ui/VoiceSettings.tsx:278
 #: src/features/assistant/AssistantChat.tsx:21
 msgid "Japanese"
 msgstr "日本語"
@@ -3465,11 +3465,11 @@ msgstr "キーを保存しました"
 #~ msgid "Kokoro-82M has a few built-in Japanese voices and takes a few seconds per line. It sounds a little flatter and cannot clone a voice."
 #~ msgstr "Kokoro-82Mには日本語の内蔵音声が数種類あり、1行あたり数秒で生成できます。やや平坦な読み上げで、声のクローンはできません。"
 
-#: src/components/ui/VoiceSettings.tsx:324
+#: src/components/ui/VoiceSettings.tsx:327
 msgid "Kokoro-82M has a few built-in voices, Japanese and English, and takes a few seconds per line. It sounds a little flatter and cannot clone a voice."
 msgstr "Kokoro-82M には日本語と英語の内蔵ボイスが数種類あり、1行あたり数秒で生成できます。やや平坦な声で、声のクローンはできません。"
 
-#: src/components/ui/VoiceSettings.tsx:338
+#: src/components/ui/VoiceSettings.tsx:341
 msgid "Kokoro-82M needs a one-time setup: a small separate Python environment and the model files (about 2 GB in all). It takes a few minutes and needs an internet connection. It continues in the background if you close this window."
 msgstr "Kokoro-82Mには1回限りのセットアップが必要です。小さな専用のPython環境とモデルファイル(合計約2 GB)をダウンロードします。数分かかり、インターネット接続が必要です。このウィンドウを閉じてもバックグラウンドで続行されます。"
 
@@ -3522,7 +3522,7 @@ msgstr "空欄のままなら、地点の情報から自動で書かれます。
 msgid "Leave blank to use the project name."
 msgstr "空欄のままにすればプロジェクト名を使用します"
 
-#: src/components/ui/VoiceSettings.tsx:142
+#: src/components/ui/VoiceSettings.tsx:145
 msgid "Leave each stop"
 msgstr "各地点を出発する"
 
@@ -3668,11 +3668,11 @@ msgstr "ナレーションを聞く"
 msgid "Loading the font list…"
 msgstr "フォント一覧を読み込み中…"
 
-#: src/components/ui/VoiceSettings.tsx:445
+#: src/components/ui/VoiceSettings.tsx:454
 msgid "Loading voices…"
 msgstr "ボイスを読み込み中…"
 
-#: src/components/ui/settings/AddonCatalog.tsx:36
+#: src/components/ui/settings/AddonCatalog.tsx:39
 #: src/features/editor/MusicPicker.tsx:118
 msgid "Loading…"
 msgstr "読み込み中…"
@@ -3965,7 +3965,7 @@ msgstr "最大化"
 msgid "Menu"
 msgstr "メニュー"
 
-#: src/components/ui/ComponentsChecklist.tsx:187
+#: src/components/ui/ComponentsChecklist.tsx:189
 #: src/components/ui/VcRuntimeGate.tsx:44
 msgid "Microsoft Visual C++ runtime"
 msgstr "Microsoft Visual C++ ランタイム"
@@ -3989,7 +3989,7 @@ msgstr "最小化"
 msgid "Misread a word? Say how it should sound. It goes into the pronunciation dictionary and the voice is made again."
 msgstr "読み間違いはありますか? 正しい読み方を入力すると発音辞書に追加され、音声が作り直されます。"
 
-#: src/components/ui/ComponentsChecklist.tsx:188
+#: src/components/ui/ComponentsChecklist.tsx:190
 msgid "Missing on this PC. About 25 MB from Microsoft."
 msgstr "このPCにはありません。Microsoftから約25 MBをダウンロードします。"
 
@@ -4006,8 +4006,8 @@ msgstr "モデル"
 msgid "Model \"{engine}\" not found. Please install it from the App Settings"
 msgstr "モデル {engine} が見つかりません。アプリ設定からインストールしてください"
 
-#: src/components/ui/ComponentsChecklist.tsx:256
 #: src/components/ui/ComponentsChecklist.tsx:258
+#: src/components/ui/ComponentsChecklist.tsx:260
 msgid "Model to write scripts"
 msgstr "台本を書くモデル"
 
@@ -4033,7 +4033,7 @@ msgstr "その他の操作"
 
 #. placeholder {0}: MODEL_CREDITS.irodori.by
 #. placeholder {1}: MODEL_CREDITS.irodori.license
-#: src/components/ui/ComponentsChecklist.tsx:216
+#: src/components/ui/ComponentsChecklist.tsx:218
 msgid "More than 3 GB with a graphics card. The most natural, and it clones a voice. Slowest on a PC without a graphics card. By {0}, {1}."
 msgstr "グラフィックスカードがある場合は3 GB以上。最も自然で、声のクローンにも対応します。グラフィックスカードのないPCでは最も遅くなります。{0}、{1}。"
 
@@ -4069,7 +4069,7 @@ msgstr "上へ"
 msgid "Moves the photos up or down below the title: 0% just under it, 100% at the bottom."
 msgstr "タイトルの下で写真を上下に動かします。0%でタイトルのすぐ下、100%で一番下です。"
 
-#: src/components/ui/ComponentsChecklist.tsx:279
+#: src/components/ui/ComponentsChecklist.tsx:281
 msgid "Moving attraction videos"
 msgstr "動くアトラクション動画"
 
@@ -4128,7 +4128,7 @@ msgstr "ナレーションと動画"
 msgid "Narration audio"
 msgstr "ナレーション音声"
 
-#: src/components/ui/VoiceSettings.tsx:265
+#: src/components/ui/VoiceSettings.tsx:268
 msgid "Narration language"
 msgstr "ナレーションの言語"
 
@@ -4136,11 +4136,11 @@ msgstr "ナレーションの言語"
 #~ msgid "Narration over the whole route"
 #~ msgstr "ルート全体のナレーション"
 
-#: src/components/ui/VoiceSettings.tsx:642
+#: src/components/ui/VoiceSettings.tsx:651
 msgid "Narration quality"
 msgstr "ナレーションの品質"
 
-#: src/components/ui/VoiceSettings.tsx:519
+#: src/components/ui/VoiceSettings.tsx:528
 msgid "Narration speed"
 msgstr "ナレーションの速度"
 
@@ -4176,7 +4176,7 @@ msgstr "Navivi アドオン"
 msgid "Navivi needs its media tools before it can make videos: a Python environment, the video and map libraries, and the browser that draws the route. That is about 800 MB. It needs an internet connection and takes a few minutes. Voices and AI models are set up later from Settings."
 msgstr "動画を作る前に、Navivi のメディアツール（Python 環境、動画・地図ライブラリ、ルートを描画するブラウザ）が必要です。サイズは約800MBで、インターネット接続が必要です。数分かかります。音声と AI モデルは、あとで設定から用意できます。"
 
-#: src/components/ui/ComponentsChecklist.tsx:309
+#: src/components/ui/ComponentsChecklist.tsx:311
 msgid "Navivi will run Ollama's official installer from ollama.com in PowerShell:"
 msgstr "Navivi は PowerShell で、ollama.com の公式インストーラーを実行します:"
 
@@ -4184,7 +4184,7 @@ msgstr "Navivi は PowerShell で、ollama.com の公式インストーラーを
 #~ msgid "Needs a powerful graphics card and is not part of the installer yet. Until then, attraction clips pan across the photo."
 #~ msgstr "高性能なグラフィックスカードが必要で、まだインストーラーには含まれていません。それまでは、アトラクションのクリップは写真の上をパンします。"
 
-#: src/components/ui/ComponentsChecklist.tsx:276
+#: src/components/ui/ComponentsChecklist.tsx:278
 msgid "Needs an NVIDIA graphics card"
 msgstr "NVIDIAのグラフィックスカードが必要です"
 
@@ -4243,6 +4243,10 @@ msgstr "アクティブなプロジェクトフォルダが見つかりません
 #: src/components/ui/settings/AddonsTab.tsx:112
 msgid "No add-ons installed."
 msgstr "アドオンはインストールされていません。"
+
+#: src/components/ui/settings/AddonCatalog.tsx:74
+msgid "No add-ons match your search."
+msgstr "検索に一致するアドオンはありません。"
 
 #: src/components/ui/FontDownloadDialog.tsx:110
 msgid "no bold"
@@ -4317,7 +4321,7 @@ msgstr "最近のアクティビティはありません"
 msgid "No recent projects"
 msgstr "最近のプロジェクトはありません"
 
-#: src/components/ui/VoiceSettings.tsx:253
+#: src/components/ui/VoiceSettings.tsx:256
 msgid "No reference (model default)"
 msgstr "参照なし(モデル標準)"
 
@@ -4387,7 +4391,7 @@ msgstr ""
 #~ msgid "Not available yet"
 #~ msgstr "まだ利用できません"
 
-#: src/components/ui/ComponentsChecklist.tsx:234
+#: src/components/ui/ComponentsChecklist.tsx:236
 msgid "Not found on this PC"
 msgstr "このPCには見つかりません"
 
@@ -4420,7 +4424,7 @@ msgstr "Navivi 専用のフォルダの外には何もインストールされ�
 msgid "Nothing selected. Accept to export, or mark what to redo."
 msgstr "何も選択されていません。承認して書き出すか、やり直したいものを選んでください。"
 
-#: src/components/ui/settings/AddonCatalog.tsx:50
+#: src/components/ui/settings/AddonCatalog.tsx:70
 msgid "Nothing to add yet."
 msgstr "追加できるアドオンはまだありません。"
 
@@ -4609,7 +4613,7 @@ msgstr "OpenRouteService"
 msgid "Opens a leg zoomed out before the camera moves in."
 msgstr "各区間を引いた状態から始め、そのあとカメラが寄っていきます。"
 
-#: src/components/ui/ComponentsChecklist.tsx:276
+#: src/components/ui/ComponentsChecklist.tsx:278
 msgid "Optional"
 msgstr "任意"
 
@@ -4720,19 +4724,19 @@ msgstr "ペースとカメラ"
 msgid "Page layout"
 msgstr "ページのレイアウト"
 
-#: src/features/map/components/stopEditor/useCameraMotions.ts:13
+#: src/features/map/components/stopEditor/useCameraMotions.ts:14
 msgid "Pan Down"
 msgstr "下へパン"
 
-#: src/features/map/components/stopEditor/useCameraMotions.ts:10
+#: src/features/map/components/stopEditor/useCameraMotions.ts:11
 msgid "Pan Left"
 msgstr "左へパン"
 
-#: src/features/map/components/stopEditor/useCameraMotions.ts:11
+#: src/features/map/components/stopEditor/useCameraMotions.ts:12
 msgid "Pan Right"
 msgstr "右へパン"
 
-#: src/features/map/components/stopEditor/useCameraMotions.ts:12
+#: src/features/map/components/stopEditor/useCameraMotions.ts:13
 msgid "Pan Up"
 msgstr "上へパン"
 
@@ -4854,8 +4858,12 @@ msgid "Photos with the title. The overview voice starts here."
 msgstr "写真とタイトル。概要ナレーションはここから始まります。"
 
 #: src/components/ui/ComponentsChecklist.tsx:199
-msgid "Pick at least one"
-msgstr "1つ以上選んでください"
+#~ msgid "Pick at least one"
+#~ msgstr "1つ以上選んでください"
+
+#: src/components/ui/ComponentsChecklist.tsx:201
+msgid "Pick at least one. More voices are in Settings > Add-ons"
+msgstr "少なくとも1つ選んでください。ほかの音声は「設定」>「アドオン」にあります"
 
 #: src/components/ui/OnlineAiSettings.tsx:313
 msgid "Pick one from the list or type its name. Refresh asks the provider what your key can use."
@@ -4915,13 +4923,13 @@ msgstr "1080p フレーム上のピクセル"
 msgid "Place"
 msgstr "配置"
 
-#: src/components/ui/VoiceSettings.tsx:602
-#: src/components/ui/VoiceSettings.tsx:605
+#: src/components/ui/VoiceSettings.tsx:611
+#: src/components/ui/VoiceSettings.tsx:614
 msgid "Place cues in each stop's narration"
 msgstr "各地点のナレーションにキューを入れる"
 
-#: src/components/ui/VoiceSettings.tsx:585
-#: src/components/ui/VoiceSettings.tsx:588
+#: src/components/ui/VoiceSettings.tsx:594
+#: src/components/ui/VoiceSettings.tsx:597
 msgid "Place cues in the overview narration"
 msgstr "全体ナレーションにキューを入れる"
 
@@ -4943,7 +4951,7 @@ msgstr "再生"
 msgid "Play anything you want to check. Mark what you want redone, then choose Redo selected. If it all looks right, accept and export. Turn on Fast render and Export automatically in the generate dialog to skip this check."
 msgstr "確認したいものを再生し、やり直したいものにチェックを付けて「選択をやり直す」を押してください。問題なければ承認して書き出します。生成ダイアログで「高速レンダリング」と「自動で書き出す」をオンにすると、この確認を省略できます。"
 
-#: src/components/ui/VoiceSettings.tsx:171
+#: src/components/ui/VoiceSettings.tsx:174
 msgid "Playing the original recording. Set up this voice engine to hear it read your text."
 msgstr "元の録音を再生しています。この音声エンジンをセットアップすると、入力した文章を読み上げる音声を聞けます。"
 
@@ -4977,15 +4985,15 @@ msgstr "位置"
 msgid "Pre-configured sample project"
 msgstr "事前構成済みのサンプルプロジェクト"
 
-#: src/components/ui/VoiceSettings.tsx:367
-#: src/components/ui/VoiceSettings.tsx:485
+#: src/components/ui/VoiceSettings.tsx:370
+#: src/components/ui/VoiceSettings.tsx:494
 msgid "Preview"
 msgstr "プレビュー"
 
 #. placeholder {0}: label(v)
 #. placeholder {0}: v.label
-#: src/components/ui/VoiceSettings.tsx:367
-#: src/components/ui/VoiceSettings.tsx:485
+#: src/components/ui/VoiceSettings.tsx:370
+#: src/components/ui/VoiceSettings.tsx:494
 msgid "Preview {0}"
 msgstr "{0}を試聴"
 
@@ -5155,19 +5163,19 @@ msgstr "動画を結合してエクスポートしています..."
 msgid "Quiet text"
 msgstr ""
 
-#: src/components/ui/VoiceSettings.tsx:319
+#: src/components/ui/VoiceSettings.tsx:322
 msgid "Qwen3-TTS also clones a voice from a recording, in less than half the time. It sounds a little less natural and can occasionally change the intonation of a short line. It uses about 3 GB of memory while it runs."
 msgstr "Qwen3-TTSも録音から声をクローンでき、半分以下の時間で生成できます。自然さはやや劣り、短い行ではイントネーションが変わることがあります。動作中は約3 GBのメモリを使用します。"
 
-#: src/components/ui/VoiceSettings.tsx:419
+#: src/components/ui/VoiceSettings.tsx:428
 msgid "Qwen3-TTS needs a one-time setup: a separate Python environment and the model files (about 4 GB in all). It takes several minutes and needs an internet connection. It continues in the background if you close this window."
 msgstr "Qwen3-TTSには1回限りのセットアップが必要です。専用のPython環境とモデルファイル(合計約4 GB)をダウンロードします。数分かかり、インターネット接続が必要です。このウィンドウを閉じてもバックグラウンドで続行されます。"
 
-#: src/components/ui/VoiceSettings.tsx:416
+#: src/components/ui/VoiceSettings.tsx:425
 msgid "Qwen3-TTS setup"
 msgstr "Qwen3-TTSのセットアップ"
 
-#: src/components/ui/VoiceSettings.tsx:141
+#: src/components/ui/VoiceSettings.tsx:144
 msgid "Reach each stop"
 msgstr "各地点に到着する"
 
@@ -5216,7 +5224,7 @@ msgstr "読み上げています..."
 msgid "Readings of place names for the voice."
 msgstr "ナレーションでの地名の読みに使用しています。"
 
-#: src/components/ui/ComponentsChecklist.tsx:148
+#: src/components/ui/ComponentsChecklist.tsx:150
 #: src/components/ui/settings/AiModelsTab.tsx:286
 msgid "Ready"
 msgstr "準備完了"
@@ -5425,7 +5433,7 @@ msgstr "Python生成パイプラインを開始しています..."
 msgid "Replace"
 msgstr "置き換える"
 
-#: src/components/ui/VoiceSettings.tsx:684
+#: src/components/ui/VoiceSettings.tsx:693
 msgid "Replace existing voice"
 msgstr "既存のボイスを置き換える"
 
@@ -5450,14 +5458,14 @@ msgstr "マップのレンダリングや3D地形で必要です"
 #~ msgstr "Ollamaが必要"
 
 #: src/components/ui/VideoLookSettings.tsx:45
-#: src/components/ui/VoiceSettings.tsx:524
-#: src/components/ui/VoiceSettings.tsx:540
+#: src/components/ui/VoiceSettings.tsx:533
+#: src/components/ui/VoiceSettings.tsx:549
 #: src/components/view/ProjectSettingsModal.tsx:399
 #: src/features/map/components/stopEditor/StopSidebar.tsx:185
 msgid "Reset"
 msgstr "リセット"
 
-#: src/components/ui/VoiceSettings.tsx:537
+#: src/components/ui/VoiceSettings.tsx:546
 msgid "Reset speaking style"
 msgstr "話し方をリセット"
 
@@ -5622,7 +5630,7 @@ msgstr "ルート動画"
 msgid "Routes between stops, when you let the app find them."
 msgstr "アプリにお任せしたときの、立ち寄り先どうしのルート。"
 
-#: src/components/ui/ComponentsChecklist.tsx:233
+#: src/components/ui/ComponentsChecklist.tsx:235
 msgid "Running, but no model is downloaded yet"
 msgstr "起動していますが、モデルはまだダウンロードされていません"
 
@@ -5631,7 +5639,7 @@ msgstr "起動していますが、モデルはまだダウンロードされて
 #~ msgstr "起動していますが、モデルがまだありません。設定 > AIモデルでダウンロードしてください。"
 
 #. placeholder {0}: ollama.models.length
-#: src/components/ui/ComponentsChecklist.tsx:231
+#: src/components/ui/ComponentsChecklist.tsx:233
 msgid "Running, with {0} model(s)"
 msgstr "起動中、モデル {0} 個"
 
@@ -5644,11 +5652,11 @@ msgstr "起動中、モデル {0} 個"
 msgid "Runs code on this PC"
 msgstr "このPC上でコードを実行します"
 
-#: src/components/ui/ComponentsChecklist.tsx:294
+#: src/components/ui/ComponentsChecklist.tsx:296
 msgid "Runs Ollama's own installer"
 msgstr "Ollama 公式のインストーラーを実行します"
 
-#: src/components/ui/ComponentsChecklist.tsx:236
+#: src/components/ui/ComponentsChecklist.tsx:238
 msgid "Runs open models such as Gemma 4 on this PC. Download a model in Settings > AI models."
 msgstr "Gemma 4などのオープンモデルをこのPCで実行します。モデルは「設定 > AIモデル」でダウンロードしてください。"
 
@@ -5783,6 +5791,11 @@ msgstr "スクロール"
 msgid "Search"
 msgstr "検索"
 
+#: src/components/ui/settings/AddonCatalog.tsx:56
+#: src/components/ui/settings/AddonCatalog.tsx:57
+msgid "Search add-ons"
+msgstr "アドオンを検索"
+
 #: src/features/editor/VoicePiecesDialog.tsx:141
 msgid "Search by clip, file or sentence"
 msgstr "クリップ名・ファイル名・文で検索"
@@ -5892,15 +5905,15 @@ msgstr "まじめ"
 msgid "Services"
 msgstr "サービス"
 
-#: src/components/ui/VoiceSettings.tsx:143
+#: src/components/ui/VoiceSettings.tsx:146
 msgid "Set off after the opening"
 msgstr "オープニングの後に出発する"
 
-#: src/components/ui/ComponentsChecklist.tsx:124
+#: src/components/ui/ComponentsChecklist.tsx:126
 msgid "Set up"
 msgstr "セットアップ"
 
-#: src/components/ui/ComponentsChecklist.tsx:164
+#: src/components/ui/ComponentsChecklist.tsx:166
 msgid "Set up at least one voice, or the video has no narration."
 msgstr "声を1つ以上セットアップしてください。ないと動画にナレーションが入りません。"
 
@@ -5912,11 +5925,11 @@ msgstr "声を1つ以上セットアップしてください。ないと動画�
 #~ msgid "Set up fast voice"
 #~ msgstr "高速な声をセットアップ"
 
-#: src/components/ui/VoiceSettings.tsx:408
+#: src/components/ui/VoiceSettings.tsx:417
 msgid "Set up Irodori-TTS"
 msgstr "Irodori-TTSをセットアップ"
 
-#: src/components/ui/VoiceSettings.tsx:345
+#: src/components/ui/VoiceSettings.tsx:348
 msgid "Set up Kokoro-82M"
 msgstr "Kokoro-82Mをセットアップ"
 
@@ -5928,7 +5941,7 @@ msgstr "Kokoro-82Mをセットアップ"
 msgid "Set up Navivi"
 msgstr "Navivi のセットアップ"
 
-#: src/components/ui/VoiceSettings.tsx:426
+#: src/components/ui/VoiceSettings.tsx:435
 msgid "Set up Qwen3-TTS"
 msgstr "Qwen3-TTSをセットアップ"
 
@@ -5937,9 +5950,9 @@ msgstr "Qwen3-TTSをセットアップ"
 msgid "Setting up {0}"
 msgstr "{0} をセットアップ中"
 
-#: src/components/ui/VoiceSettings.tsx:345
-#: src/components/ui/VoiceSettings.tsx:408
-#: src/components/ui/VoiceSettings.tsx:426
+#: src/components/ui/VoiceSettings.tsx:348
+#: src/components/ui/VoiceSettings.tsx:417
+#: src/components/ui/VoiceSettings.tsx:435
 msgid "Setting up…"
 msgstr "セットアップ中…"
 
@@ -6019,7 +6032,7 @@ msgstr "ログを表示"
 msgid "Show on map"
 msgstr "地図で表示"
 
-#: src/components/ui/VoiceSettings.tsx:145
+#: src/components/ui/VoiceSettings.tsx:148
 msgid "Show the closed places"
 msgstr "訪れることができない場所を表示する"
 
@@ -6027,7 +6040,7 @@ msgstr "訪れることができない場所を表示する"
 msgid "Show the list of points"
 msgstr "点の一覧を表示"
 
-#: src/components/ui/VoiceSettings.tsx:144
+#: src/components/ui/VoiceSettings.tsx:147
 msgid "Show the stop-bys"
 msgstr "立ち寄りスポットを表示する"
 
@@ -6202,12 +6215,12 @@ msgstr "ソースコード"
 msgid "Space above"
 msgstr "上の余白"
 
-#: src/components/ui/VoiceSettings.tsx:532
-#: src/components/ui/VoiceSettings.tsx:567
+#: src/components/ui/VoiceSettings.tsx:541
+#: src/components/ui/VoiceSettings.tsx:576
 msgid "Speaking style"
 msgstr "話し方"
 
-#: src/components/ui/VoiceSettings.tsx:509
+#: src/components/ui/VoiceSettings.tsx:518
 msgid "Speed"
 msgstr "速度"
 
@@ -6215,7 +6228,7 @@ msgstr "速度"
 msgid "Splits the scripts into words and reads them for the voice."
 msgstr "台本を単語に分け、ナレーション用の読みを付けます。"
 
-#: src/components/ui/VoiceSettings.tsx:618
+#: src/components/ui/VoiceSettings.tsx:627
 msgid "Spoken lines are kept so a repeated line is not spoken again. Narration already in your projects is not touched."
 msgstr "読み上げた行は保存され、同じ行を再び読み上げることはありません。すでにプロジェクトにあるナレーションには影響しません。"
 
@@ -6290,7 +6303,7 @@ msgstr "都市、ランドマーク、または住所"
 msgid "Starting point"
 msgstr "出発地点"
 
-#: src/components/ui/ComponentsChecklist.tsx:130
+#: src/components/ui/ComponentsChecklist.tsx:132
 #: src/components/ui/InstallToast.tsx:36
 #: src/components/ui/SetupGate.tsx:154
 #: src/features/assistant/AssistantChat.tsx:65
@@ -6498,7 +6511,7 @@ msgstr "字幕"
 msgid "Summary card"
 msgstr "サマリーカード"
 
-#: src/components/ui/settings/AddonCatalog.tsx:57
+#: src/components/ui/settings/AddonCatalog.tsx:80
 msgid "Switch it on again after updating."
 msgstr "更新後はもう一度有効にしてください。"
 
@@ -6567,7 +6580,7 @@ msgstr "文字の色"
 msgid "Text opacity"
 msgstr "文字の不透明度"
 
-#: src/components/ui/settings/AddonCatalog.tsx:50
+#: src/components/ui/settings/AddonCatalog.tsx:70
 msgid "The add-on list could not be loaded."
 msgstr "アドオン一覧を読み込めませんでした。"
 
@@ -6644,7 +6657,7 @@ msgstr "削除したファイルは、次回の生成時にあらためて作ら
 msgid "The first sunlight reaches the harbour, and the town slowly wakes up."
 msgstr "朝の光が港に差し込み、街がゆっくりと目を覚まします。"
 
-#: src/components/ui/VoiceSettings.tsx:280
+#: src/components/ui/VoiceSettings.tsx:283
 msgid "The language the AI writes stop scripts in (Auto-Write, imported documents, the assistant). Auto follows the language of the project's own text. English narration is read by an English voice: Kokoro, with its English voices added below."
 msgstr "AIがスポットの台本を書く言語です(自動作成、読み込んだドキュメント、アシスタント)。「自動」はプロジェクト自身のテキストの言語に合わせます。英語のナレーションは英語の音声(Kokoro と、下で追加する英語ボイス)で読み上げます。"
 
@@ -6664,7 +6677,7 @@ msgstr "地図には Mapbox のトークンが必要です"
 msgid "The model that writes narration scripts and answers in the assistant chat. Only downloaded models are shown."
 msgstr "ナレーション原稿の作成とアシスタントチャットの返答に使うモデルです。ダウンロード済みのモデルのみ表示されます。"
 
-#: src/components/ui/ComponentsChecklist.tsx:256
+#: src/components/ui/ComponentsChecklist.tsx:258
 msgid "The model the assistant and Auto-Write use."
 msgstr "アシスタントと自動作成が使うモデルです。"
 
@@ -6706,7 +6719,7 @@ msgstr "オーバービューとエンディングにはバナーのみ置けま
 msgid "The overview script is edited in the Overview narration section at the top of the map sidebar. You can still fix pronunciations here."
 msgstr "全体の台本は、マップサイドバー上部の「全体ナレーション」で編集します。読み方の修正はここでもできます。"
 
-#: src/components/ui/VoiceSettings.tsx:586
+#: src/components/ui/VoiceSettings.tsx:595
 msgid "The overview stops at each stop while the voice describes it, then moves on."
 msgstr "音声が各地点を説明している間、全体表示はその地点で止まり、そのあと次へ進みます。"
 
@@ -6775,7 +6788,7 @@ msgstr "音声ができました。長さが変わった場合は、写真クリ
 msgid "The voice is ready. Listen to check it."
 msgstr "音声ができました。聞いて確認してください。"
 
-#: src/components/ui/VoiceSettings.tsx:258
+#: src/components/ui/VoiceSettings.tsx:261
 msgid "The voice reads every narration in this project. Changing the voice or the speed regenerates the narration the next time you generate. The voice library is shared by all projects."
 msgstr "このプロジェクトのすべてのナレーションをこのボイスが読み上げます。ボイスや速度を変更すると、次回の生成時にナレーションが作り直されます。ボイスライブラリはすべてのプロジェクトで共有されます。"
 
@@ -6783,7 +6796,7 @@ msgstr "このプロジェクトのすべてのナレーションをこのボイ
 #~ msgid "The voice-over of the whole-route map shot at the start. Leave it blank and it is written for you when you make the video; once you edit it, it is never replaced."
 #~ msgstr "冒頭のルート全体の地図ショットのナレーションです。空欄のままにすると、動画を作るときに自動で作成されます。一度編集すると、置き換えられることはありません。"
 
-#: src/components/ui/VoiceSettings.tsx:603
+#: src/components/ui/VoiceSettings.tsx:612
 msgid "The walk reaches the stop by the time its name is spoken. Cues you type yourself always win."
 msgstr "地点の名前が読み上げられるころに、歩きがその地点に到着します。ご自身で入力したキューが常に優先されます。"
 
@@ -6932,11 +6945,15 @@ msgstr "このバージョンは削除できません"
 msgid "This version is no longer available"
 msgstr "このバージョンはもう利用できません"
 
-#: src/components/ui/VoiceSettings.tsx:376
+#: src/components/ui/VoiceSettings.tsx:379
 msgid "This voice can also speak English. The English voices are needed to make an English version of a project (in the project list menu). Adding them downloads a small language file and four voices."
 msgstr "このボイスは英語でも話せます。プロジェクトの英語版を作る（プロジェクト一覧のメニュー）には英語ボイスが必要です。追加すると、小さな言語ファイルと4つのボイスをダウンロードします。"
 
-#: src/components/ui/VoiceSettings.tsx:312
+#: src/components/ui/VoiceSettings.tsx:401
+msgid "This voice is an add-on. Install it and switch it on in Settings > Add-ons, or choose another voice."
+msgstr "この音声はアドオンです。「設定」>「アドオン」でインストールして有効にするか、別の音声を選んでください。"
+
+#: src/components/ui/VoiceSettings.tsx:315
 msgid "This voice is an add-on. It speaks the narration with its own settings above; the voice library below does not apply to it."
 msgstr ""
 
@@ -6982,7 +6999,7 @@ msgstr "タイムライン"
 msgid "Timing"
 msgstr "タイミング"
 
-#: src/components/ui/VoiceSettings.tsx:581
+#: src/components/ui/VoiceSettings.tsx:590
 msgid "Timing cues"
 msgstr "タイミングのキュー"
 
@@ -7114,9 +7131,20 @@ msgstr "地点の写真を動くクリップにします。オフにすると省
 #. placeholder {4}: MODEL_CREDITS.wan.license
 #. placeholder {5}: MODEL_CREDITS.comfyui.name
 #. placeholder {6}: MODEL_CREDITS.comfyui.license
-#: src/components/ui/ComponentsChecklist.tsx:281
-msgid "Turns each photo into a camera move with {0} ({1}) and {2} ({3}, {4}), run by {5} ({6}). Without it, clips pan across the photo."
-msgstr "{0}({1})と{2}({3}、{4})を使い、{5}({6})で実行して、写真ごとにカメラの動きを付けた映像にします。なければ、写真の上をパンするクリップになります。"
+#: src/components/ui/ComponentsChecklist.tsx:283
+msgid "Turns each photo into a camera move with {0} ({1}) and {2} ({3}, {4}), run by {5} ({6}). It also needs the AI video add-ons from Settings > Add-ons. Without them, clips pan across the photo."
+msgstr "{0}（{1}）と {2}（{3}、{4}）で写真をカメラワーク動画にします。実行には {5}（{6}）を使います。「設定」>「アドオン」のAI動画アドオンも必要です。ない場合は写真の上をパンするだけになります。"
+
+#. placeholder {0}: MODEL_CREDITS.ltx.name
+#. placeholder {1}: MODEL_CREDITS.ltx.by
+#. placeholder {2}: MODEL_CREDITS.wan.name
+#. placeholder {3}: MODEL_CREDITS.wan.by
+#. placeholder {4}: MODEL_CREDITS.wan.license
+#. placeholder {5}: MODEL_CREDITS.comfyui.name
+#. placeholder {6}: MODEL_CREDITS.comfyui.license
+#: src/components/ui/ComponentsChecklist.tsx:283
+#~ msgid "Turns each photo into a camera move with {0} ({1}) and {2} ({3}, {4}), run by {5} ({6}). Without it, clips pan across the photo."
+#~ msgstr "{0}({1})と{2}({3}、{4})を使い、{5}({6})で実行して、写真ごとにカメラの動きを付けた映像にします。なければ、写真の上をパンするクリップになります。"
 
 #: src/components/ui/AboutPanel.tsx:55
 msgid "Turns waypoints and GPS tracks into narrated, cinematic map-route travel videos. Everything runs on your PC."
@@ -7219,7 +7247,7 @@ msgstr "無題"
 msgid "Untitled Project"
 msgstr "無題のプロジェクト"
 
-#: src/components/ui/settings/AddonCatalog.tsx:65
+#: src/components/ui/settings/AddonCatalog.tsx:88
 msgid "Update"
 msgstr "更新"
 
@@ -7232,7 +7260,7 @@ msgstr "{0}回更新"
 msgid "Uphill"
 msgstr "上り"
 
-#: src/components/ui/VoiceSettings.tsx:667
+#: src/components/ui/VoiceSettings.tsx:676
 msgid "Upload 5–20 seconds of clear speech from one person, with no music or background noise."
 msgstr "1人の話し声を5〜20秒、音楽や雑音なしでアップロードしてください。"
 
@@ -7279,7 +7307,7 @@ msgstr "この地点にご自身の映像を使います。映像1本が先頭�
 #~ msgid "Used as the default when exporting"
 #~ msgstr "書き出し時の初期設定になります"
 
-#: src/components/ui/VoiceSettings.tsx:475
+#: src/components/ui/VoiceSettings.tsx:484
 msgid "Used by all projects."
 msgstr "すべてのプロジェクトで使われます。"
 
@@ -7314,7 +7342,7 @@ msgstr "中継点 {0} · 右クリックで操作"
 msgid "Via point {0} of {count}"
 msgstr "中継点 {0} / {count}"
 
-#: src/components/ui/ComponentsChecklist.tsx:276
+#: src/components/ui/ComponentsChecklist.tsx:278
 #: src/components/ui/settings/ProjectTab.tsx:9
 #: src/features/editor/EditorView.tsx:58
 #: src/features/editor/EditorView.tsx:94
@@ -7351,15 +7379,15 @@ msgstr "タイムラインで表示"
 msgid "Visited pin"
 msgstr "訪問済みのピン"
 
-#: src/components/ui/VoiceSettings.tsx:334
-#: src/components/ui/VoiceSettings.tsx:436
+#: src/components/ui/VoiceSettings.tsx:337
+#: src/components/ui/VoiceSettings.tsx:445
 #: src/features/editor/EditorView.tsx:58
 #: src/features/editor/EditorView.tsx:386
 #: src/features/map/components/stopEditor/StopHeader.tsx:52
 msgid "Voice"
 msgstr "ボイス"
 
-#: src/components/ui/VoiceSettings.tsx:440
+#: src/components/ui/VoiceSettings.tsx:449
 msgid "Voice \"{selected}\" is missing, using {fallback}"
 msgstr "ボイス「{selected}」が見つからないため{fallback}を使用します"
 
@@ -7385,16 +7413,16 @@ msgstr "音声と字幕"
 msgid "Voice and walking clip"
 msgstr "音声と歩くクリップ"
 
-#: src/components/ui/VoiceSettings.tsx:611
+#: src/components/ui/VoiceSettings.tsx:620
 msgid "Voice cache"
 msgstr "音声キャッシュ"
 
-#: src/components/ui/VoiceSettings.tsx:289
+#: src/components/ui/VoiceSettings.tsx:292
 msgid "Voice engine"
 msgstr "音声エンジン"
 
-#: src/components/ui/VoiceSettings.tsx:676
-#: src/components/ui/VoiceSettings.tsx:677
+#: src/components/ui/VoiceSettings.tsx:685
+#: src/components/ui/VoiceSettings.tsx:686
 msgid "Voice name"
 msgstr "ボイス名"
 
@@ -7411,7 +7439,7 @@ msgstr "音声: {voiceSeconds}秒"
 msgid "Voiceover"
 msgstr "ナレーション"
 
-#: src/components/ui/ComponentsChecklist.tsx:199
+#: src/components/ui/ComponentsChecklist.tsx:201
 #: src/components/ui/settings/AddonsTab.tsx:22
 msgid "Voices"
 msgstr "音声"
@@ -7445,7 +7473,7 @@ msgstr "ブラウザーでの操作を待っています…"
 msgid "Walk"
 msgstr "徒歩"
 
-#: src/features/map/components/stopEditor/useCameraMotions.ts:17
+#: src/features/map/components/stopEditor/useCameraMotions.ts:18
 msgid "Walk Back"
 msgstr "後ろへ歩く"
 
@@ -7453,7 +7481,7 @@ msgstr "後ろへ歩く"
 msgid "Walk faster while the voice says the selected words (the rest of the walk makes up the time)"
 msgstr "選んだ言葉を話している間は速く歩く（残りの歩きで時間を合わせます）"
 
-#: src/features/map/components/stopEditor/useCameraMotions.ts:16
+#: src/features/map/components/stopEditor/useCameraMotions.ts:17
 msgid "Walk In"
 msgstr "ウォークイン"
 
@@ -7582,7 +7610,7 @@ msgstr "この場所を訪れられない理由です。概要動画の立ち寄
 msgid "Wide view before each leg"
 msgstr "各区間の前に広い視点を表示"
 
-#: src/components/ui/ComponentsChecklist.tsx:185
+#: src/components/ui/ComponentsChecklist.tsx:187
 msgid "Windows"
 msgstr "Windows"
 

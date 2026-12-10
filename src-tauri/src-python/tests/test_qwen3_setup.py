@@ -1,4 +1,4 @@
-from services.addons.builtin.qwen3 import qwen3_setup
+from tests.voice_packages import qwen3 as qwen3_setup
 
 
 def _setup(monkeypatch, tmp_path, backend, imports_work, cuda_torch):

@@ -45,6 +45,7 @@ export function ComponentsChecklist({ onReadyChange }: { onReadyChange?: (voiceR
   const jobs = useInstalls();
   const [engines, setEngines] = useState<EngineStatus>({ irodori: null, qwen3: null, kokoro: null, comfyui: null });
   const [nvidia, setNvidia] = useState<boolean | null>(null);
+  const [installed, setInstalled] = useState({ qwen3: false, irodori: false }); // voice add-ons
   const [vc, setVc] = useState<boolean | null>(null);
   const [ollama, setOllama] = useState<{ running: boolean; models: string[] } | null>(null);
   const [keys, setKeys] = useState<OnlineProvider[] | null>(null);
@@ -67,10 +68,11 @@ export function ComponentsChecklist({ onReadyChange }: { onReadyChange?: (voiceR
   }, []);
 
   const refresh = useCallback(async () => {
-    const reply = await callSidecarShared<Record<Engine, { ready: boolean; nvidia?: boolean } | undefined> & { vc_runtime?: boolean }>("tts_engines");
+    const reply = await callSidecarShared<Record<Engine, { ready: boolean; nvidia?: boolean; installed?: boolean } | undefined> & { vc_runtime?: boolean }>("tts_engines");
     if (reply.success) {
       setVc(reply.vc_runtime !== false);
       setEngines({ irodori: !!reply.irodori?.ready, qwen3: !!reply.qwen3?.ready, kokoro: !!reply.kokoro?.ready, comfyui: !!reply.comfyui?.ready });
+      setInstalled({ qwen3: !!reply.qwen3?.installed, irodori: !!reply.irodori?.installed });
       setNvidia(!!reply.comfyui?.nvidia);
     }
     await recheck();
@@ -196,20 +198,20 @@ export function ComponentsChecklist({ onReadyChange }: { onReadyChange?: (voiceR
         </Section>
       )}
 
-      <Section title={t`Voices`} hint={t`Pick at least one`}>
+      <Section title={t`Voices`} hint={t`Pick at least one. More voices are in Settings > Add-ons`}>
         {engineRow(
           "kokoro",
           "Kokoro-82M",
           t`About 2 GB · fast, built-in voices`,
           t`A few built-in voices, Japanese and English, a few seconds per line. A little flatter, and it cannot clone a voice. By ${MODEL_CREDITS.kokoro.by}, ${MODEL_CREDITS.kokoro.license}.`,
         )}
-        {engineRow(
+        {installed.qwen3 && engineRow(
           "qwen3",
           "Qwen3-TTS",
           t`About 4 GB · clones a voice`,
           t`Clones a voice from a recording in about a third of the natural voice's time. By ${MODEL_CREDITS.qwen3.by}, ${MODEL_CREDITS.qwen3.license}.`,
         )}
-        {engineRow(
+        {installed.irodori && engineRow(
           "irodori",
           "Irodori-TTS",
           t`About 3 GB · most natural, clones a voice`,
@@ -278,7 +280,7 @@ export function ComponentsChecklist({ onReadyChange }: { onReadyChange?: (voiceR
             "comfyui",
             t`Moving attraction videos`,
             t`About 30 GB · NVIDIA graphics card`,
-            t`Turns each photo into a camera move with ${MODEL_CREDITS.ltx.name} (${MODEL_CREDITS.ltx.by}) and ${MODEL_CREDITS.wan.name} (${MODEL_CREDITS.wan.by}, ${MODEL_CREDITS.wan.license}), run by ${MODEL_CREDITS.comfyui.name} (${MODEL_CREDITS.comfyui.license}). Without it, clips pan across the photo.`,
+            t`Turns each photo into a camera move with ${MODEL_CREDITS.ltx.name} (${MODEL_CREDITS.ltx.by}) and ${MODEL_CREDITS.wan.name} (${MODEL_CREDITS.wan.by}, ${MODEL_CREDITS.wan.license}), run by ${MODEL_CREDITS.comfyui.name} (${MODEL_CREDITS.comfyui.license}). It also needs the AI video add-ons from Settings > Add-ons. Without them, clips pan across the photo.`,
           )}
         </Section>
       </div>

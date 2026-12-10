@@ -2,7 +2,8 @@ import asyncio
 import wave
 
 from services.tts import clients
-from services.tts.ttsengine import IrodoriTTSClient, split_text_for_tts
+from services.tts.ttsengine import split_text_for_tts
+from tests.voice_packages import IrodoriTTSClient
 
 
 def test_short_text_is_one_chunk():

@@ -7,7 +7,8 @@ import asyncio
 
 import pytest
 
-from services.tts.ttsengine import IrodoriTTSClient, KokoroTTSClient, Qwen3TTSClient
+from services.tts.ttsengine import KokoroTTSClient
+from tests.voice_packages import IrodoriTTSClient, Qwen3TTSClient
 from services.vdoprocessing.comfyui_i2v_client import ComfyUII2VClient
 
 CLIENTS = [IrodoriTTSClient, KokoroTTSClient, Qwen3TTSClient, ComfyUII2VClient]

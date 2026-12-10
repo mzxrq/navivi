@@ -329,11 +329,13 @@ class AttractionVideoGenerator:
         (rather than the old random-uuid one) so a checkpointed rerun can
         recognize and reuse it later — see the per-image loop in
         process_attraction_video."""
+        from services.vdoprocessing.camera_pan import normalize_camera_pan
+
         save_path = Path(save_path) if save_path else self.output_dir / f"raw_{uuid.uuid4().hex[:6]}.mp4"
         # Which effect makes it, in order: services/vdoprocessing/clips/. The project setting "AI photo clips" off is
         # `wants_cpu`: the 3D photo on the CPU, unless this photo was ticked for AI.
         return clips.render(clips.Request(
-            local_image_path, str(save_path), duration_sec, prompt_text, place, lambda: self._cpu_only(ai),
+            local_image_path, str(save_path), duration_sec, prompt_text, place, lambda: self._cpu_only(ai) or clips.package_missing(normalize_camera_pan(prompt_text)),
             getattr(getattr(self, "config", None), "config_path", None)))
 
     def _cpu_only(self, ai: Optional[bool] = None) -> bool:
@@ -716,7 +718,7 @@ class AttractionVideoGenerator:
         duration = FFmpegManager.get_media_duration(clip_path)
         anim = duration
         if normalize_camera_pan(camera_pan) in tuning.ATTRACTION_LTX_PRESETS:
-            from services.vdoprocessing.ltx_keyframed import first_shot_end
+            from services.vdoprocessing.shot_marks import first_shot_end
 
             # The still replaces the close second shot of clips made with one.
             anim = min(anim, first_shot_end(clip_path, photo_path) or anim)
@@ -888,7 +890,7 @@ class AttractionVideoGenerator:
 
         # A CPU-only clip is another clip than the AI one: switching the setting (or one photo's own tick) makes
         # that photo's move again, and only that one.
-        cpu_of = [self._cpu_only(plan.ai_for(i)) for i in range(len(image_list))]
+        cpu_of = [self._cpu_only(plan.ai_for(i)) or clips.package_missing(pans[i]) for i in range(len(image_list))]
         keys = [
             self._clip_key(img, pan) + ("c3" if cpu_of[i] and pan != STILL_PRESET and not is_addon(pan) else "")
             for i, (img, pan) in enumerate(zip(image_list, pans))

@@ -1,4 +1,5 @@
-"""TTS engine clients: Irodori (natural), Qwen3 (balanced), Kokoro (fast), and the factory that picks one."""
+"""TTS engine clients: the shared server client, Kokoro (the built-in voice) and the factory that picks one.
+Irodori and Qwen3 are add-on packages (the repo's addons/ folder) built on these classes."""
 
 from __future__ import annotations
 
@@ -6,7 +7,6 @@ import asyncio
 import hashlib
 import os
 import random
-import shutil
 import subprocess
 import uuid
 from pathlib import Path
@@ -15,7 +15,7 @@ from typing import Any, ClassVar, Dict, Final, List, Optional, Tuple
 import httpx
 
 from services import runtime_paths, tuning
-from services.gpu_cooldown import wait_for_gpu_cooldown
+from services.addons import packaged
 from services.logger.logger import setup_logger
 from services.projectfiles import replace_into, write_atomic
 from services.runtime_paths import server_environ
@@ -23,69 +23,24 @@ from services.tts import japanese_names, phrase_cache
 from services.tts.artifacts import cut_off_ratio, remove_stray_bursts, shorten_word_gaps, trim_edge_silence
 from services.tts.audio_processor import DEFAULT_OUTPUT_DIR, AudioProcessor
 from services.tts.errors import TTSNotReady
-from services.tts.ffmpeg_tools import FFmpegManager, apply_speed
+from services.tts.ffmpeg_tools import FFmpegManager
 from services.tts.server_client import DEFAULT_SERVER_PORT, _LocalServerClient
 from services.tts.text_split import chunk_limits, split_text_for_tts
 from services.tts.tts_config import TTSConfig, addon_voice, tts_config_from_settings
 
 logger = setup_logger("TTSEngine")
 
-IRODORI_CHECKPOINT = "Aratako/Irodori-TTS-v4.1-Small"
-LATENT_ENCODE_TIMEOUT_SECONDS = 600
-LATENT_HASH_CHARS = 12
 VENV_ENGINE_START_TIMEOUT_SECONDS = 300.0
 
-_latent_failures: set = set()
+# Engines whose code is an add-on package (the repo's addons/ folder), by what to call them when missing.
+PACKAGED_VOICES = {"irodori": "natural voice (Irodori)", "qwen3": "balanced voice (Qwen3)"}
 
 
-def ensure_reference_latent(voice: str) -> Optional[Path]:
-    """Encodes `voice`'s reference file into a latent next to the voices (once per file content) using the server's own Python."""
-    from services.tts import voices
+class ServerVoiceClient(_LocalServerClient):
+    """What every voice with a local server shares: one text becomes chunks, takes, retakes, cache and one wav.
+    A subclass gives the server (`_SERVER_DIR`, `_spawn_server`, ...) and `call_api`."""
 
-    path = voices.voice_file(voice)
-    python = IrodoriTTSClient._SERVER_VENV_PYTHON
-    if path is None or not python.exists() or voice in _latent_failures:
-        return None
-    out = voices.voices_dir() / ".latents" / f"{voice}-{voices._sha256(path)[:LATENT_HASH_CHARS]}.pt"
-    if out.exists():
-        return out
-    try:
-        out.parent.mkdir(parents=True, exist_ok=True)
-        logger.info("Encoding the reference voice '%s' once (saves ~5 s on every narration line)...", voice)
-        result = subprocess.run(
-            [str(python), str(Path(__file__).with_name("make_latent.py")), str(path), str(out)],
-            capture_output=True, encoding="utf-8", errors="replace", timeout=LATENT_ENCODE_TIMEOUT_SECONDS,
-        )
-        if result.returncode == 0 and out.exists():
-            for stale in out.parent.glob(f"{voice}-*.pt"):  # latents of earlier versions of this recording
-                if stale != out:
-                    stale.unlink(missing_ok=True)
-            return out
-        logger.warning("Could not encode the reference voice, using the plain file: %s", result.stderr[-300:])
-    except (OSError, subprocess.SubprocessError) as exc:
-        logger.warning("Could not encode the reference voice, using the plain file: %s", exc)
-    _latent_failures.add(voice)
-    return None
-
-
-class IrodoriTTSClient(_LocalServerClient):
-    """Handles communication with the local Irodori TTS service."""
-
-    _ENGINE: ClassVar[str] = "irodori"
-
-    _SERVER_DIR: Final[Path] = runtime_paths.engine_dir("Irodori-TTS-Server")
-    _SERVER_VENV_PYTHON: Final[Path] = runtime_paths.venv_python(_SERVER_DIR)
-    _ACTIVITY_FILE: Final[Path] = _SERVER_DIR / ".last_active"
-
-    # Written with the spawning process's PID right after Popen, so a
-    # second, separate `main.py` invocation racing to start the server at
-    # nearly the same moment (before either can see the other's server as
-    # healthy) can detect "someone else is already starting it" and just
-    # wait, instead of spawning its own second copy.
-    _PIDFILE: Final[Path] = _SERVER_DIR / ".server.pid"
-
-    _PROCESS_MARKER: ClassVar[str] = "irodori_openai_tts"
-    _SERVER_NAME: ClassVar[str] = "Irodori TTS"
+    _ENGINE: ClassVar[str] = ""
 
     _server_process: Optional[subprocess.Popen] = None
 
@@ -104,6 +59,7 @@ class IrodoriTTSClient(_LocalServerClient):
         output_dir: Path = DEFAULT_OUTPUT_DIR,
         base_url: str = f"http://127.0.0.1:{DEFAULT_SERVER_PORT}/v1/audio/speech",
         config: Optional[TTSConfig] = None,
+        settings: Optional[Dict[str, Any]] = None,  # the add-on SDK passes it; these voices read `config`
     ):
         self.output_dir = output_dir
         self.output_dir.mkdir(parents=True, exist_ok=True)
@@ -112,70 +68,6 @@ class IrodoriTTSClient(_LocalServerClient):
         # validated in __post_init__, so every later generate_speech() call
         # just reuses it instead of re-validating speed on every request.
         self.config = config or TTSConfig()
-
-    # --- server -----------------------------------------------------------
-
-    def _spawn_server(self, port: int, popen_kwargs: Dict[str, Any]) -> subprocess.Popen:
-        """Starts the server process (Irodori: its own venv and model; a subclass launches its own)."""
-        log_path = self._SERVER_DIR / "server.log"
-        log_file = open(log_path, "ab")
-        # Base device from env or tuning.py
-        device = os.environ.get("NAVIVI_TTS_DEVICE") or tuning.TTS_DEVICE
-
-        # [Hardware Detection] Check frontend flag first, fallback to nvidia-smi
-        if self.config.hardware_override == "low":
-            has_nvidia = False
-            logger.info("Hardware override set to 'low'. Forcing TTS to CPU mode.")
-        elif self.config.hardware_override == "high":
-            has_nvidia = True
-            logger.info("Hardware override set to 'high'. Trusting GPU presence.")
-        else:
-            has_nvidia = shutil.which("nvidia-smi") is not None
-
-        # Force CPU fallback for older PCs
-        if not has_nvidia and device != "cpu":
-            logger.warning("No NVIDIA GPU detected/reported. Forcing TTS device to 'cpu' and precision to 'fp32'.")
-            device = "cpu"
-
-        # bf16 requires a CUDA GPU, standard CPUs need fp32
-        precision = "bf16" if device == "cuda" else "fp32"
-
-        from services.tts.voices import voices_dir
-
-        server_env = {
-            **server_environ(),
-            "IRODORI_MODEL_DEVICE": device,
-            "IRODORI_CODEC_DEVICE": device,
-            "IRODORI_HF_CHECKPOINT": IRODORI_CHECKPOINT,
-            "IRODORI_MODEL_PRECISION": precision,
-            "IRODORI_VOICES_DIR": str(voices_dir()),
-        }
-        logger.info("Irodori TTS server device: %s (Precision: %s).", device, precision)
-        proc = subprocess.Popen(
-            [
-                str(self._SERVER_VENV_PYTHON), "-m", "irodori_openai_tts",
-                "--host", "127.0.0.1", "--port", str(port),
-            ],
-            cwd=str(self._SERVER_DIR),
-            env=server_env,
-            stdout=log_file,
-            stderr=subprocess.STDOUT,
-            **popen_kwargs,
-        )
-        # The child holds its own copy of the handle; ours would stay open (and lock server.log) for as long as this process lives.
-        log_file.close()
-        return proc
-
-    @classmethod
-    def is_ready(cls) -> bool:
-        return cls._SERVER_VENV_PYTHON.exists()
-
-    def _missing_server_message(self) -> str:
-        return (
-            f"Irodori TTS server isn't reachable at {self.base_url} and its "
-            f"venv wasn't found at {self._SERVER_VENV_PYTHON} to auto-start it. "
-            "Open Settings > Voice and press Set up natural voice, or start the server by hand."
-        )
 
     # --- one request ------------------------------------------------------
 
@@ -193,31 +85,6 @@ class IrodoriTTSClient(_LocalServerClient):
             self._touch_activity()
             return response.content
 
-    async def call_api(self, text: str) -> bytes:
-        """Makes an HTTP POST request to the local Irodori TTS API to generate speech.
-        If the connection is refused/closed (server not running) OR the
-        connection attempt just times out (server starting up too slowly to
-        accept it yet — httpx.ConnectTimeout is a SEPARATE exception class
-        from ConnectError, not a subclass, so both need to be caught here),
-        starts/waits for it as a subprocess and retries once it's healthy."""
-        payload = self.config.to_payload(tuning.TTS_IRODORI_LEAD_IN + text)
-
-        # A line spoken before (in this or any project) is not synthesized again; ~40 s each on a CPU.
-        key = phrase_cache.cache_key(payload, self._voice_sha256())
-        cached = self._cached_line(key)
-        if cached is not None:
-            logger.info("TTS line served from the cache (%d characters).", len(text))
-            return cached
-
-        wire = await self._with_reference_latent(payload)
-        try:
-            audio = await self._post_speech(wire)
-        except (httpx.ConnectError, httpx.ConnectTimeout):
-            await self._ensure_server_running()
-            audio = await self._post_speech(wire)
-        phrase_cache.put(key, audio)
-        return audio
-
     def _cached_line(self, key: str) -> Optional[bytes]:
         return None if self.bypass_cache else phrase_cache.get(key)
 
@@ -226,17 +93,6 @@ class IrodoriTTSClient(_LocalServerClient):
 
         path = voices.voice_file(self.config.voice)
         return voices._sha256(path) if path else None
-
-    async def _with_reference_latent(self, payload: Dict[str, Any]) -> Dict[str, Any]:
-        """The payload with the voice's reference audio encoded once and reused.
-
-        The server otherwise re-encodes the wav on every request (~5 s on a CPU).
-        Anything that goes wrong falls back to the plain voice, which the server resolves itself.
-        """
-        latent = await asyncio.to_thread(ensure_reference_latent, self.config.voice)
-        if latent is None:
-            return payload
-        return {**payload, "irodori": {**payload.get("irodori", {}), "ref_latent": str(latent)}}
 
     # --- one chunk: retakes for cut-off words, misread names, wrong pitch ---
 
@@ -460,11 +316,11 @@ class IrodoriTTSClient(_LocalServerClient):
         return str(file_path)
 
 
-class _VenvEngineClient(IrodoriTTSClient):
+class VenvVoiceClient(ServerVoiceClient):
     """An engine that runs as a small server of its own, in a venv of its own.
 
-    The venv is bin/<Engine>-TTS/.venv, put there by addons/builtin/<engine>/<engine>_setup.py.
-    Everything else (chunking, gaps, the shared phrase cache, server reuse across processes) is the Irodori client's.
+    The venv is bin/<Engine>-TTS/.venv, put there by the engine's setup. A subclass gives `server_script()`, the file beside it.
+    Everything else (chunking, gaps, the shared phrase cache, server reuse across processes) is ServerVoiceClient's.
     """
 
     _SERVER_SCRIPT: ClassVar[str] = ""
@@ -479,11 +335,6 @@ class _VenvEngineClient(IrodoriTTSClient):
 
     def _missing_server_message(self) -> str:
         return self._SETUP_HINT
-
-    @classmethod
-    def server_script(cls) -> Path:
-        """In the app's own copy of the engine's add-on, never a user add-on's folder: this file is run."""
-        return Path(__file__).parents[1] / "addons" / "builtin" / cls._ENGINE / cls._SERVER_SCRIPT
 
     def _spawn_server(self, port: int, popen_kwargs: Dict[str, Any]) -> subprocess.Popen:
         log_file = open(self._SERVER_DIR / "server.log", "ab")
@@ -515,7 +366,7 @@ class _VenvEngineClient(IrodoriTTSClient):
             return await self._post_speech(payload)
 
 
-class KokoroTTSClient(_VenvEngineClient):
+class KokoroTTSClient(VenvVoiceClient):
     """The fast engine: Kokoro, a small model with fixed voices (no cloning): Japanese, and American and British English."""
 
     _SERVER_DIR: Final[Path] = runtime_paths.engine_dir("Kokoro-TTS")
@@ -539,6 +390,10 @@ class KokoroTTSClient(_VenvEngineClient):
         config: Optional[TTSConfig] = None,
     ):
         super().__init__(output_dir=output_dir, base_url=base_url, config=config or TTSConfig(engine="kokoro", voice=tuning.KOKORO_VOICE, model="kokoro", caption=None))
+
+    @classmethod
+    def server_script(cls) -> Path:
+        return Path(__file__).parents[1] / "addons" / "builtin" / "kokoro" / cls._SERVER_SCRIPT
 
     def _voice_sha256(self) -> Optional[str]:
         return None  # the voice is built into the model
@@ -586,76 +441,6 @@ def qwen3_device() -> str:
     return "cpu" if device == "cpu" else "cuda"
 
 
-class Qwen3TTSClient(_VenvEngineClient):
-    """The middle engine: Qwen3-TTS 0.6B, clones a voice from a recording (the same library as Irodori) at about a third of Irodori's time."""
-
-    _SERVER_DIR: Final[Path] = runtime_paths.engine_dir("Qwen3-TTS")
-    _SERVER_VENV_PYTHON: Final[Path] = runtime_paths.venv_python(_SERVER_DIR)
-    _ACTIVITY_FILE: Final[Path] = _SERVER_DIR / ".last_active"
-    _PIDFILE: Final[Path] = _SERVER_DIR / ".server.pid"
-    _READY_FILE: Final[Path] = _SERVER_DIR / ".ready"
-    _PROCESS_MARKER: ClassVar[str] = "qwen3_server"
-    _SERVER_NAME: ClassVar[str] = "Qwen3 TTS"
-    _SERVER_SCRIPT: ClassVar[str] = "qwen3_server.py"
-    _ENGINE: ClassVar[str] = "qwen3"
-    _SERVER_PORT: ClassVar[int] = tuning.QWEN3_PORT
-    _SETUP_HINT: ClassVar[str] = "The balanced voice (Qwen3-TTS) is not set up yet. Open Settings > Voice and press Set up balanced voice."
-    _server_process: Optional[subprocess.Popen] = None
-
-    def __init__(
-        self,
-        output_dir: Path = DEFAULT_OUTPUT_DIR,
-        base_url: str = f"http://127.0.0.1:{tuning.QWEN3_PORT}/v1/audio/speech",
-        config: Optional[TTSConfig] = None,
-    ):
-        super().__init__(output_dir=output_dir, base_url=base_url, config=config or TTSConfig(engine="qwen3", model="qwen3", caption=None))
-
-    def _reference(self) -> Path:
-        from services.tts import voices
-
-        path = voices.voice_file(self.config.voice)
-        if path is None:
-            raise FileNotFoundError(
-                f"The balanced voice clones a recording, and voice '{self.config.voice}' has none. Choose a voice in Settings > Voice."
-            )
-        return path
-
-    def _server_env(self) -> Dict[str, str]:
-        env = {
-            "QWEN3_DEVICE": qwen3_device(),
-            "QWEN3_VRAM_FRACTION": str(tuning.QWEN3_VRAM_FRACTION),
-            "QWEN3_MAX_ATTEMPTS": str(tuning.QWEN3_MAX_ATTEMPTS),
-        }
-        if tuning.QWEN3_CPU_THREADS:
-            env["QWEN3_THREADS"] = str(tuning.QWEN3_CPU_THREADS)
-        return env
-
-    async def call_api(self, text: str) -> bytes:
-        reference = self._reference()
-        if tuning.QWEN3_SPELL_OUT_KANJI:
-            from services.localization.japanese_words import spoken_kana
-
-            text = spoken_kana(text)
-        language = qwen3_language(text)
-        # Japanese lines keep their old key (cached before the language was sent).
-        key = phrase_cache.cache_key(
-            {"engine": "qwen3", "input": text, "speed": self.config.speed, **({"language": language} if language != "Japanese" else {})},
-            self._voice_sha256(),
-        )
-        cached = self._cached_line(key)
-        if cached is not None:
-            logger.info("TTS line served from the cache (%d characters).", len(text))
-            return cached
-        if qwen3_device() == "cuda":
-            await asyncio.to_thread(wait_for_gpu_cooldown, "the next TTS line")
-        audio = await self._post_starting_the_server(
-            {"input": text, "ref_audio": str(reference), "language": language}
-        )
-        audio = await asyncio.to_thread(apply_speed, audio, self.config.speed)
-        phrase_cache.put(key, audio)
-        return audio
-
-
 def _addon_client(manifest: Any, config: Any, settings: Optional[Dict[str, Any]], output_dir: Path) -> Any:
     """A voice add-on's engine, ready for the pipeline. It raises (before the run, like a missing Kokoro voice) when the
     add-on is not enabled or is not a voice engine: a silent fallback to another voice would be the wrong narration.
@@ -680,19 +465,34 @@ def _addon_client(manifest: Any, config: Any, settings: Optional[Dict[str, Any]]
     return client
 
 
-def make_tts_client(settings: Optional[Dict[str, Any]], output_dir: Path) -> IrodoriTTSClient:
+def engine_class(engine: str) -> type:
+    """The client class of `engine`; raises with what to do when its package is missing."""
+    if engine == "kokoro":
+        return KokoroTTSClient
+    found = packaged.installed(engine)
+    if found is None:
+        raise TTSNotReady(
+            f"The {PACKAGED_VOICES.get(engine, engine)} is an add-on that is not installed or is switched off. "
+            "Open Settings > Add-ons to install it and switch it on, or choose another voice in Settings > Voice."
+        )
+    return found
+
+
+def make_tts_client(settings: Optional[Dict[str, Any]], output_dir: Path) -> ServerVoiceClient:
     """The client for the project's engine (settings.tts.engine)."""
     config = tts_config_from_settings(settings)
     manifest = addon_voice(config.engine)
     if manifest is not None:
         return _addon_client(manifest, config, settings, output_dir)
-    client_class = {"kokoro": KokoroTTSClient, "qwen3": Qwen3TTSClient}.get(config.engine, IrodoriTTSClient)
+    client_class = engine_class(config.engine)
     if client_class is KokoroTTSClient:
         KokoroTTSClient.require_voice(config.voice)  # stop before the run, not as silent narration halfway through
     return client_class(output_dir=output_dir, config=config)
 
 
 def stop_all_tts_servers() -> None:
-    IrodoriTTSClient.stop_server()
     KokoroTTSClient.stop_server()
-    Qwen3TTSClient.stop_server()
+    for engine in PACKAGED_VOICES:
+        found = packaged.installed(engine)
+        if found is not None:
+            found.stop_server()

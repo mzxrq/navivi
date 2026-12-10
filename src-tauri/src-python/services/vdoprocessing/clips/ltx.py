@@ -1,10 +1,12 @@
-"""An LTXV camera move, tried again on a fresh server when it fails, then the 3D photo."""
+"""An LTXV camera move (the `ltx` add-on), tried again on a fresh server when it fails, then the 3D photo. The cache
+key stays here, so a kept clip is found with or without the add-on."""
 
 from __future__ import annotations
 
 from typing import Optional
 
 from services import tuning
+from services.addons import packaged
 from services.logger.logger import setup_logger
 from services.vdoprocessing.clips import parallax
 
@@ -17,11 +19,13 @@ def handles(request) -> bool:
 
 def render(request) -> Optional[str]:
     from services.vdoprocessing.comfyui_i2v_client import ComfyUII2VClient
-    from services.vdoprocessing.ltx_keyframed import generate_ltx_move
 
+    effect = packaged.installed("ltx")
+    if effect is None:
+        return parallax.make(request.photo, request.out, request.seconds, request.preset)
     for attempt in range(1, tuning.LTXV_CLIP_ATTEMPTS + 1):
         try:
-            return generate_ltx_move(request.photo, request.out, request.preset, request.seconds, request.place)
+            return effect.generate(request.photo, request.out, request.preset, request.seconds, request.place)
         except Exception as exc:
             last = attempt == tuning.LTXV_CLIP_ATTEMPTS
             logger.warning(

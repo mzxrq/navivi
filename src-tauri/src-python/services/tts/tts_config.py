@@ -32,7 +32,7 @@ class TTSConfig:
     hardware_override: Optional[str] = None
     extra_options: Dict[str, Any] = field(default_factory=dict)
     quality: str = tuning.TTS_QUALITY_DEFAULT
-    engine: str = tuning.TTS_ENGINE_DEFAULT
+    engine: str = "irodori"  # this class is the Irodori request shape; projects get TTS_ENGINE_DEFAULT
 
     def __post_init__(self) -> None:
         if not (tuning.TTS_MIN_SPEED <= self.speed <= tuning.TTS_MAX_SPEED):
@@ -93,7 +93,8 @@ def tts_config_from_settings(settings: Optional[Dict[str, Any]]) -> TTSConfig:
 
     settings = settings or {}
     tts = settings.get("tts") or {}
-    engine = str(tts.get("engine") or tuning.TTS_ENGINE_DEFAULT)
+    # no key: a project from when Irodori was the only voice (new projects save "kokoro"); it must not be re-voiced silently
+    engine = str(tts.get("engine") or "irodori")
     if engine not in tuning.TTS_ENGINES and not addon_voice(engine):
         known = [*tuning.TTS_ENGINES, *addon_voice_ids()]
         logger.warning("TTS engine '%s' is not one of %s; using '%s'.", engine, known, tuning.TTS_ENGINE_DEFAULT)

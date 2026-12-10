@@ -119,3 +119,13 @@ def no_built_ins(tmp_path, monkeypatch):
     from services import addons
 
     monkeypatch.setattr(addons, "BUILTIN_DIR", tmp_path / "no-builtin-addons")
+
+
+@pytest.fixture(autouse=True)
+def _voice_packages(monkeypatch):
+    """The team's packages (voices, AI clips) count as installed; test_voice_addons and test_builtin_effects check what
+    happens when they are not."""
+    from services.addons import packaged
+    from tests.voice_packages import CLASSES
+
+    monkeypatch.setattr(packaged, "installed", CLASSES.get)

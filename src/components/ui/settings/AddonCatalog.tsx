@@ -4,7 +4,8 @@ import { Trans } from "@lingui/react/macro";
 import { useEffect, useState } from "react";
 import type { Addon } from "../../../hooks/useAddons";
 import { callSidecar } from "../../../services/sidecar";
-import { Row, secondaryButton } from "../SettingsParts";
+import { Search } from "../icons";
+import { inputClass, Row, secondaryButton } from "../SettingsParts";
 
 type Entry = {
   id: string;
@@ -24,6 +25,8 @@ export function AddonCatalog({ installed, busy, error, onInstall }: Props) {
   // entries: null when the list could not be fetched; `of` is the installed list they were asked for
   const [list, setList] = useState<{ of: Addon[]; entries: Entry[] | null }>();
 
+  const [query, setQuery] = useState("");
+
   useEffect(() => {
     let live = true;
     // not the shared call: it could hand back a fetch that began before an install
@@ -37,36 +40,57 @@ export function AddonCatalog({ installed, busy, error, onInstall }: Props) {
   const { entries } = list;
   // until the list is re-read, an "Install" button may be for what was just installed
   const stale = list.of !== installed;
+  const wanted = query.trim().toLowerCase();
+  const shown = entries?.filter((e) => `${e.name} ${e.description} ${e.id}`.toLowerCase().includes(wanted));
 
   return (
-    <div className="rounded-xl border border-zinc-200 dark:border-white/10 divide-y divide-zinc-100 dark:divide-white/5">
-      {error && (
-        <p key={error} ref={reveal} className="px-4 py-3 text-[12px] text-red-500 break-words">
-          {error}
-        </p>
+    <div className="space-y-2">
+      {!!entries?.length && (
+        <div className="relative">
+          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-400 pointer-events-none" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => e.key === "Escape" && query && (e.stopPropagation(), setQuery(""))}
+            placeholder={t`Search add-ons`}
+            aria-label={t`Search add-ons`}
+            className={`${inputClass} w-full pl-8`}
+          />
+        </div>
       )}
-      {!entries?.length && (
-        <p className="px-4 py-3 text-[13px] text-zinc-400">
-          {entries ? <Trans>Nothing to add yet.</Trans> : <Trans>The add-on list could not be loaded.</Trans>}
-        </p>
-      )}
-      {entries?.map((e) => (
-        <Row
-          key={e.id}
-          title={`${e.name} ${e.version}`}
-          description={[e.description, e.runsCode && e.state === "update" && t`Switch it on again after updating.`].filter(Boolean).join(" ")}
-        >
-          {e.state === "installed" ? (
-            <span className="text-[12px] text-zinc-400">
-              <Trans>Installed</Trans>
-            </span>
-          ) : (
-            <button type="button" disabled={busy || stale} onClick={() => onInstall(e.id)} className={secondaryButton}>
-              {e.state === "update" ? <Trans>Update</Trans> : <Trans>Install</Trans>}
-            </button>
-          )}
-        </Row>
-      ))}
+      <div className="rounded-xl border border-zinc-200 dark:border-white/10 divide-y divide-zinc-100 dark:divide-white/5">
+        {error && (
+          <p key={error} ref={reveal} className="px-4 py-3 text-[12px] text-red-500 break-words">
+            {error}
+          </p>
+        )}
+        {!entries?.length && (
+          <p className="px-4 py-3 text-[13px] text-zinc-400">
+            {entries ? <Trans>Nothing to add yet.</Trans> : <Trans>The add-on list could not be loaded.</Trans>}
+          </p>
+        )}
+        {!!entries?.length && !shown?.length && (
+          <p className="px-4 py-3 text-[13px] text-zinc-400"><Trans>No add-ons match your search.</Trans></p>
+        )}
+        {shown?.map((e) => (
+          <Row
+            key={e.id}
+            title={`${e.name} ${e.version}`}
+            description={[e.description, e.runsCode && e.state === "update" && t`Switch it on again after updating.`].filter(Boolean).join(" ")}
+          >
+            {e.state === "installed" ? (
+              <span className="text-[12px] text-zinc-400">
+                <Trans>Installed</Trans>
+              </span>
+            ) : (
+              <button type="button" disabled={busy || stale} onClick={() => onInstall(e.id)} className={secondaryButton}>
+                {e.state === "update" ? <Trans>Update</Trans> : <Trans>Install</Trans>}
+              </button>
+            )}
+          </Row>
+        ))}
+      </div>
     </div>
   );
 }

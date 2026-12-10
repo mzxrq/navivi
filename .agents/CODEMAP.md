@@ -216,7 +216,9 @@ Rebuilt as a clip sequence, matching what the Python exporter can do (concat of 
 - Python side: `services/runtime_paths.py` is the one place for tool and engine paths (`bin_dir`, `engine_dir`, `ffmpeg_exe`, `gpsbabel_exe`, `uv_exe`); nothing else builds a path to `bin`. Before this,
   `ttsengine`, `vdoeditor` and `vdoexporter` looked for FFmpeg in `services/bin` (wrong), so the bundled one was never found. `requirements-runtime.txt` leaves out torch/diffusers/transformers; the attraction
   fallback (`parallax_generator.py`) imports them lazily. The whole pytest suite passes in a venv made from that file.
-- Engines are still set up from Settings > Voice: Fast (Kokoro) and Balanced (Qwen3) as before, and now Natural (Irodori): `addons/builtin/irodori/irodori_setup.py` downloads the upstream source zip and runs
+- Irodori and Qwen3 are add-on packages in the repo's `addons/` folder, not shipped in the installer: client, setup and server script live there, built on `ServerVoiceClient` / `VenvVoiceClient` in `services/tts/clients.py`. Core reaches them only through `clients.engine_class` (installed and switched on, else `TTSNotReady`). Kokoro is the only built-in voice; new projects save `tts.engine: "kokoro"`, and a project without the key predates it and still means Irodori (never re-voiced silently). They import core internals, so a refactor there can break an already downloaded copy: publish a new version with it.
+- AI clips are packages too: `addons/ltx/main.py` (the keyframed LTX moves) and `addons/wan/main.py`. Core keeps ComfyUI itself, the dispatch and cache keys (`clips/`), and `shot_marks.py` (reading finished clips). `clips.package_missing(preset)` makes such a photo count as CPU-only (3D photo, key suffix `c3`), so installing the package later makes the AI clip. Older mentions of `ltx_keyframed.py` mean `addons/ltx/main.py`.
+- Engines are still set up from Settings > Voice: Fast (Kokoro) and Balanced (Qwen3) as before, and now Natural (Irodori): `addons/irodori/main.py` downloads the upstream source zip and runs
   `uv sync --extra cu128|cpu` (CUDA when `nvidia-smi` works). Ollama is not bundled or installed by us: Settings > AI models shows "Get Ollama" (opens ollama.com/download) when no model is found.
   ComfyUI (moving attraction videos) is set up from Settings > Setup (`vdoprocessing/comfyui_setup.py`, action `comfyui_install`): pinned ComfyUI release zip + pinned ComfyUI-GGUF commit zip, a uv venv (3.12) with
   torch/torchvision/torchaudio from the cu128 index before the requirements, then the six model files (Wan2.2 5B Turbo GGUF + umt5 + VAE for free-text prompts, LTX-Video 13B GGUF + T5 + VAE for the six camera presets;
@@ -388,7 +390,7 @@ Rebuilt as a clip sequence, matching what the Python exporter can do (concat of 
 - Irodori (`services/tts/clients.py`; `ttsengine.py` is a facade re-exporting the split modules `tts_config`, `text_split`, `ffmpeg_tools`, `audio_processor`, `server_client`, `clients`): quality presets in `tuning.TTS_QUALITY_PRESETS` (fast 16 / balanced 24 / best 40 steps) chosen by `settings.tts.quality`
   (Voice tab picker). Not in the voice fingerprint, so finished audio stays valid; Redo voice remakes it. Measured (saved latent, 6/14/31 characters): best 40/45/77 s,
   balanced 26/31/51 s, fast 20/25/42 s.
-- `ensure_reference_latent` encodes the voice wav once with the server venv (`make_latent.py` -> `voices/.latents/<voice>-<sha12>.pt`) and requests send `ref_latent`
+- `ensure_reference_latent` encodes the voice wav once with the server venv (`addons/irodori/make_latent.py` -> `voices/.latents/<voice>-<sha12>.pt`) and requests send `ref_latent`
   instead of the wav (saves ~5 s each; the audio is bit-identical, measured with a fixed seed). Any failure falls back to the wav and is not retried.
 - `phrase_cache.py`: every spoken line is kept in `~/Documents/Navivi/Cache/tts/<sha256>.wav` (500 MB cap, oldest first), keyed by the request (text, voice, speed,
   caption, sampling options) plus the voice file hash. A repeated line, or regenerating after "delete assets", is served from it.
@@ -404,7 +406,7 @@ Rebuilt as a clip sequence, matching what the Python exporter can do (concat of 
 ## Voice engines: Natural (Irodori) and Fast (Kokoro) (2026-10-02)
 - `settings.tts.engine` = `irodori` (default) | `kokoro`; `settings.tts.kokoro_voice` (default `jf_tebukuro`) is separate from `settings.tts.voice`, so switching engine keeps both choices.
   `ttsengine.make_tts_client(settings, output_dir)` is the one place a client is made (cli/tts_commands `_prepare`, audio_step, voice preview); `stop_all_tts_servers()` stops both.
-- `KokoroTTSClient` subclasses `IrodoriTTSClient`: same chunking, gaps, shared phrase cache and cross-process server reuse. What differs is declared on the class (`_SERVER_DIR`,
+- `KokoroTTSClient` subclasses `ServerVoiceClient`: same chunking, gaps, shared phrase cache and cross-process server reuse. What differs is declared on the class (`_SERVER_DIR`,
   `_PIDFILE`, `_PROCESS_MARKER`, `_spawn_server`, `call_api`); the process handle is per class (`type(self)._server_process`). Kokoro has no reference voice or caption, ignores the
   quality preset, and exits by itself after 600 s idle (`kokoro_server.py --idle-seconds`) instead of using `idle_watchdog.py`.
 - `services/addons/builtin/kokoro/kokoro_server.py` (runs in `bin/Kokoro-TTS/.venv`, no Navivi imports): `GET /health` (503 until the model is loaded), `POST /v1/audio/speech {input, voice, speed}` ->
@@ -424,14 +426,14 @@ Rebuilt as a clip sequence, matching what the Python exporter can do (concat of 
   and the style caption are Irodori-only; the voice fingerprint for qwen3 has the file hash and `engine: "qwen3"`.
 - `Qwen3TTSClient` and `KokoroTTSClient` both extend `_VenvEngineClient` (own venv `bin/<Engine>-TTS/.venv`, own port/pidfile/marker, server script run by that venv, idle self-exit,
   `.ready` file written by `<engine>_setup.py`). Qwen3: port 8090, `bin/Qwen3-TTS` (Python 3.12, torch CPU, `qwen-tts`), model `Qwen/Qwen3-TTS-12Hz-0.6B-Base` (~2.5 GB).
-- `services/addons/builtin/qwen3/qwen3_server.py`: x-vector clone prompt per recording (cached; the recording is cut to its first 15 s), `max_new_tokens = 4 x characters + 40`, text ends with 。 if it
+- `addons/qwen3/qwen3_server.py`: x-vector clone prompt per recording (cached; the recording is cut to its first 15 s), `max_new_tokens = 4 x characters + 40`, text ends with 。 if it
   has no final punctuation, a 0.25 s pause is appended. **Cut-off guard:** Qwen3 sometimes stops a line early depending on the seed (the last syllable is lost). The energy of the
   last 80 ms against the whole clip is ~0.00-0.12 for a clean ending and 0.19-0.31 for a cut-off one (measured on the three test lines, several seeds); above `TAIL_OK` (0.15) the line
   is made again with another seed, up to 3 times, keeping the quietest ending. `non_streaming_mode=True` did NOT help (tested); the full stop helped (6/6 vs 4/6 clean takes).
 - Speed: Qwen3 has no speed control, so `apply_speed` runs ffmpeg `atempo` on the finished line (chained for >2x), before it is cached (the cache key includes the speed).
 - Measured here (warm, 4 GB free RAM): 10/13/31 s for lines of 6/14/31 characters, ~65 s for a 64-character, 3-line narration (Irodori Best: ~150 s; Fast voice: 6 s); first start ~40-55 s
   (import + model load). ~3 GB of RAM while running. `tuning.QWEN3_COST` and `render_estimate.qwen3_narration_seconds` carry the fit.
-- Setup: `tts_install_qwen3` (`qwen3_setup.py`, needs `uv`), button "Set up balanced voice" in the Voice tab (about 4 GB in all).
+- Setup: `tts_install_qwen3` (`addons/qwen3/main.py`, needs `uv`), button "Set up balanced voice" in the Voice tab (about 4 GB in all).
 
 ## Assistant, sign-in and geocoding changes (2026-10-06)
 

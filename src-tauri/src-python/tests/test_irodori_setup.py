@@ -1,4 +1,4 @@
-"""Setting up the natural voice (addons/builtin/irodori/irodori_setup.py) without a network, uv or GPU."""
+"""Setting up the natural voice (the repo's addons/irodori) without a network, uv or GPU."""
 
 import io
 import zipfile
@@ -6,8 +6,8 @@ import zipfile
 import pytest
 
 from services import engine_setup
-from services.addons.builtin.irodori import irodori_setup
-from services.tts.ttsengine import IrodoriTTSClient
+from tests.voice_packages import irodori as irodori_setup
+from tests.voice_packages import IrodoriTTSClient
 
 
 def _zip(files):
@@ -124,4 +124,4 @@ def test_the_action_is_routed_and_engines_reports_it(monkeypatch):
 
     assert "tts_install_irodori" in voice_commands.VOICE_ACTIONS
     monkeypatch.setattr(IrodoriTTSClient, "is_ready", classmethod(lambda cls: True))
-    assert voice_commands.run_voice_action("tts_engines", {})["irodori"] == {"ready": True}
+    assert voice_commands.run_voice_action("tts_engines", {})["irodori"] == {"installed": True, "ready": True}

@@ -4,7 +4,8 @@ shows. Synthetic photos with hand-made depth maps, so no model is loaded."""
 import numpy as np
 
 from services import tuning
-from services.vdoprocessing import ltx_keyframed, move_picker
+from services.vdoprocessing import move_picker
+from tests.voice_packages import ltx as ltx_keyframed
 
 MOVES = ("closein", "closeout", "closepanleft", "closepanright", "closepanup", "closepandown",
          "walkthrough", "walkthroughleft", "walkthroughright")

@@ -47,6 +47,7 @@ def needs_wan(waypoints: list) -> bool:
     (a photo with a moving preset); stills and the user's own videos don't."""
     from services import tuning
     from services.vdoprocessing.camera_pan import STILL_PRESET, is_addon, normalize_camera_pan
+    from services.vdoprocessing.clips import package_missing
 
     if tuning.ATTRACTION_GENERATOR == "parallax":
         return False
@@ -59,7 +60,7 @@ def needs_wan(waypoints: list) -> bool:
         drop = len(wp.get("videos") or [])
         for i, p in enumerate(_resolve_attraction_prompt(wp)[drop:], start=drop):
             pan = normalize_camera_pan(p)
-            if pan in (STILL_PRESET, *tuning.ATTRACTION_JUMP_CUT_PRESETS) or is_addon(pan):
+            if pan in (STILL_PRESET, *tuning.ATTRACTION_JUMP_CUT_PRESETS) or is_addon(pan) or package_missing(pan):
                 continue
             if ai is None or (i < len(ai) and ai[i]):
                 return True

@@ -31,7 +31,7 @@ my-addon/
 ```
 
 Install location: `Documents/Navivi/Addons/<id>/` (the `NAVIVI_ADDONS_DIR` environment variable points elsewhere). The app also reads
-`services/addons/builtin/` (the three built-in voices).
+`services/addons/builtin/` (the built-in voice, Kokoro, and the other built-in add-ons). The team's own downloadable add-ons are in the repo's `addons/` folder.
 
 ## addon.json
 

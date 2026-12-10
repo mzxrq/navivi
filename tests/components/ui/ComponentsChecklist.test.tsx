@@ -23,10 +23,10 @@ import { ComponentsChecklist } from "../../../src/components/ui/ComponentsCheckl
 i18n.load("en", {});
 i18n.activate("en");
 
-const engines = (ready: Partial<Record<"irodori" | "qwen3" | "kokoro" | "comfyui", boolean>>, nvidia = false) => ({
+const engines = (ready: Partial<Record<"irodori" | "qwen3" | "kokoro" | "comfyui", boolean>>, nvidia = false, installed = true) => ({
   success: true,
-  irodori: { ready: !!ready.irodori },
-  qwen3: { ready: !!ready.qwen3 },
+  irodori: { ready: !!ready.irodori, installed },
+  qwen3: { ready: !!ready.qwen3, installed },
   kokoro: { ready: !!ready.kokoro },
   comfyui: { ready: !!ready.comfyui, nvidia },
   vc_runtime: true,
@@ -54,6 +54,14 @@ afterEach(() => {
 });
 
 describe("ComponentsChecklist", () => {
+  it("lists a downloadable voice only once its add-on is installed", async () => {
+    sidecar.callSidecarShared.mockResolvedValue(engines({}, false, false));
+    show();
+    await waitFor(() => expect(screen.getAllByRole("button", { name: "Set up" })).toHaveLength(1));
+    expect(screen.queryByText("Qwen3-TTS")).toBeNull();
+    expect(screen.queryByText("Irodori-TTS")).toBeNull();
+  });
+
   it("offers a Set up button for each voice that is missing and none for one that is ready", async () => {
     sidecar.callSidecarShared.mockResolvedValue(engines({ kokoro: true }));
     show();
@@ -90,8 +98,8 @@ describe("ComponentsChecklist", () => {
   it("keeps a failed install's message for the details window", async () => {
     sidecar.callSidecarInstall.mockResolvedValue({ success: false, error: "uv is missing" });
     show();
-    const buttons = await waitFor(() => screen.getAllByRole("button", { name: "Set up" }));
-    fireEvent.click(buttons[1]);
+    await screen.findByText("Qwen3-TTS"); // the add-on voices appear once the app has said they are installed
+    fireEvent.click(screen.getAllByRole("button", { name: "Set up" })[1]);
     await waitFor(() => expect(getInstalls()[0]?.state).toBe("failed"));
     expect(getInstalls()[0].error).toBe("uv is missing");
   });
