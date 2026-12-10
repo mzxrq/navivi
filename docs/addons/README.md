@@ -1,6 +1,6 @@
 # Writing Navivi add-ons
 
-An add-on is a folder (or a `.nvaddon` zip of one) that adds something to the video maker: a card theme, a narration voice, a photo effect.
+An add-on is a folder (or a `.nvv.addon` file, a zip of one) that adds something to the video maker: a card theme, a narration voice, a photo effect.
 Navivi finds it on start-up and offers it where the built-in ones are offered. The design and its reasons are in
 `docs/ADDON_PLAN.md`; this folder is the author's side.
 
@@ -96,7 +96,7 @@ The app's settings screen writes this file; until it does for you, edit it by ha
 - Write only to the `output_dir` / `out` / `ctx.work_dir` you are given. Never touch the project's files.
 - An add-on's failure is shown with its id and the render goes on without it where it can: raise a plain error message, do not swallow errors.
 - Card HTML/SVG is filled in a sandbox with scripts off and the network blocked; do not rely on loading anything from a URL or a file path.
-- A `.nvaddon` is checked before anything is written: absolute paths, `..`, links, drive letters, `:` in a name, Windows device names
+- A `.nvv.addon` is checked before anything is written: absolute paths, `..`, links, drive letters, `:` in a name, Windows device names
   (`CON`, `NUL`...) and two names differing only in case are all refused.
 
 ## Checking your add-on
@@ -120,16 +120,16 @@ enabled or not (it imports your code, so only run it on a folder you trust). The
 
 `docs/addons/examples/silent-voice` shows a `tests/` folder.
 
-## Packaging a .nvaddon
+## Packaging a .nvv.addon
 
-A `.nvaddon` is a zip with `addon.json` at its top (not inside a sub-folder). Limits: 2000 files, 200 MB unpacked, no links.
+A `.nvv.addon` is a zip with `addon.json` at its top (not inside a sub-folder). Limits: 2000 files, 200 MB unpacked, no links. Full format: [FILE_FORMAT.md](FILE_FORMAT.md).
 Installing a code add-on needs the user's confirmation; installing an id that already exists replaces it after the new one is checked.
 
 ```
-python docs/addons/pack.py docs/addons/examples/silent-voice out/silent-voice.nvaddon
+python docs/addons/pack.py docs/addons/examples/silent-voice out/silent-voice.nvv.addon
 ```
 
-`pack.py` zips the folder, leaves out `__pycache__`, hidden files and other `.nvaddon` files, and fails if `addon.json` is missing.
+`pack.py` zips the folder, leaves out `__pycache__`, hidden files and other `.nvv.addon` files, and fails if `addon.json` is missing.
 The app installs it with the `addon_install` action (`python main.py addon_install '{"path": "...", "confirmCode": true}'`).
 
 ## Publishing to the catalog
@@ -145,7 +145,7 @@ Settings > Add-ons > Marketplace lists what `index.json` on `main` of `github.co
 {"addons": [{
   "id": "seaside-theme", "name": {"en": "Seaside", "ja": "海辺"}, "description": {"en": "...", "ja": "..."},
   "kind": "theme", "version": "1.0.0", "api": 1,
-  "url": "https://github.com/AnpTeam/navivi-addons/releases/download/seaside-theme-1.0.0/seaside-theme.nvaddon",
+  "url": "https://github.com/AnpTeam/navivi-addons/releases/download/seaside-theme-1.0.0/seaside-theme.nvv.addon",
   "sha256": "..."
 }]}
 ```

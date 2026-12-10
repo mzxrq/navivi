@@ -190,7 +190,7 @@ def resolve_theme(setting: Optional[str], modes: Sequence[str], climb: float) ->
         wanted = "sea"
     else:
         wanted = "mountain" if climb >= MOUNTAIN_CLIMB_M else "town"
-    return wanted if wanted in have else "sea"
+    return wanted if wanted in have else "light"
 
 
 def climb_m(elevations: Sequence[float]) -> float:

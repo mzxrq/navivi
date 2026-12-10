@@ -322,10 +322,15 @@ def test_a_text_item_can_show_the_stops_name_and_scripts():
     assert [i["source"] for i in items] == list(layout.TEXT_SOURCES)  # a bad source is dropped
 
 
-def test_progress_heading_and_the_profile_are_counter_sources_and_the_builtin_components_draw_them(monkeypatch):
+def test_progress_heading_and_the_profile_are_counter_sources_and_the_builtin_components_draw_them(monkeypatch, tmp_path):
+    import shutil
+
     import services.addons as addons
 
-    monkeypatch.setattr(addons, "BUILTIN_DIR", Path(addons.__file__).parent / "builtin")  # conftest hides them
+    look = tmp_path / "builtin"  # conftest hides them; the built-in folder plus sea, which is an add-on now
+    shutil.copytree(Path(addons.__file__).parent / "builtin", look)
+    shutil.copytree(Path(addons.__file__).resolve().parents[4] / "addons" / "sea", look / "sea")
+    monkeypatch.setattr(addons, "BUILTIN_DIR", look)
     from services.hudtheme import cards, components, layout, model
     from services.vdoprocessing.pydeckrecorder.themed_leg import Place
 
