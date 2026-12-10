@@ -215,7 +215,7 @@ fn run_window(payload: Option<Payload>, uninstall: bool, default_dir: PathBuf, o
     let window = Arc::new(
         WindowBuilder::new()
             .with_title(if uninstall { "Navivi Uninstall" } else { "Navivi Setup" })
-            .with_inner_size(LogicalSize::new(780.0, 480.0))
+            .with_inner_size(LogicalSize::new(780.0, if uninstall { 680.0 } else { 480.0 }))
             .with_resizable(false)
             .with_maximizable(false)
             .with_decorations(false)

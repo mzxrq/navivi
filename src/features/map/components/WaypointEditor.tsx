@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { BookOpen } from "../../../components/ui/icons";
+import { Tip } from "../../../components/ui/Tip";
 import { useWorkspace } from "../../../hooks/useWorkspace";
 import { useUI } from "../../../hooks/useUI";
 import { mainStops } from "../../../utils/courses";
@@ -135,10 +136,11 @@ export function WaypointEditor({
                         50,
                       );
                     }}
-                    className="ml-auto flex items-center gap-1.5 h-6 px-2 rounded-md text-[11px] font-medium text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 dark:hover:text-zinc-100 dark:hover:bg-white/5 transition-colors"
+                    aria-label={t`TTS Pronunciation Dictionary`}
+                    className="group/tool relative ml-auto flex items-center justify-center w-6 h-6 rounded-md text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 dark:hover:text-zinc-100 dark:hover:bg-white/5 transition-colors"
                   >
-                    <BookOpen className="w-3 h-3" />
-                    <Trans>TTS Pronunciation Dictionary</Trans>
+                    <BookOpen className="w-3.5 h-3.5" />
+                    <Tip align="end" label={t`TTS Pronunciation Dictionary`} />
                   </button>
                 )}
               </div>

@@ -56,7 +56,7 @@
   label.check input:checked + .box::after { content: ""; width: 9px; height: 5px; border-left: 2px solid #fff; border-bottom: 2px solid #fff; transform: rotate(-45deg) translate(1px,-1px); }
   label.check input:focus-visible + .box { outline: 2px solid rgba(66,135,245,.6); outline-offset: 2px; }
 
-  .opts .row.item { align-items: flex-start; }
+  .opts .row.item { align-items: flex-start; padding-block: 8px; }
   .opts .row.item label.check { flex: 1; min-width: 0; align-items: flex-start; }
   .opts .row.item .box { margin-top: 2px; }
   .opts .row.item .desc { margin-top: 1px; font-size: 12px; color: var(--faint); line-height: 1.45; }
@@ -67,6 +67,7 @@
   #w-dirbad { margin-top: 10px; }
   /* A rejected folder needs the room: the disk-space line waits until it is fixed. */
   #w-dirbad.on ~ .note { display: none; }
+  #v-welcome:has(#w-dirbad.on) .lead { display: none; }
 
   .actions { display: flex; align-items: center; gap: 10px; margin-top: 18px; }
   .actions .sp { flex: 1; }
