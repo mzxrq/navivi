@@ -3313,7 +3313,7 @@ msgstr "キューを挿入: ここで次の曲がり角で歩行を止めて写�
 
 #: src/components/ui/ComponentsChecklist.tsx:304
 #: src/components/ui/FontDownloadDialog.tsx:125
-#: src/components/ui/settings/AddonCatalog.tsx:65
+#: src/components/ui/settings/AddonCatalog.tsx:88
 #: src/components/ui/settings/AddonsTab.tsx:230
 #: src/components/ui/SetupGate.tsx:131
 msgid "Install"
@@ -3338,7 +3338,7 @@ msgid "Install the Microsoft Visual C++ runtime, or GPS files, rendering and the
 msgstr "Microsoft Visual C++ ランタイムをインストールしてください。ないと、GPS ファイルの読み込み、レンダリング、音声が動作しません。"
 
 #: src/components/ui/FontDownloadDialog.tsx:115
-#: src/components/ui/settings/AddonCatalog.tsx:61
+#: src/components/ui/settings/AddonCatalog.tsx:84
 msgid "Installed"
 msgstr "インストール済み"
 
@@ -3672,7 +3672,7 @@ msgstr "フォント一覧を読み込み中…"
 msgid "Loading voices…"
 msgstr "ボイスを読み込み中…"
 
-#: src/components/ui/settings/AddonCatalog.tsx:36
+#: src/components/ui/settings/AddonCatalog.tsx:39
 #: src/features/editor/MusicPicker.tsx:118
 msgid "Loading…"
 msgstr "読み込み中…"
@@ -4244,6 +4244,10 @@ msgstr "アクティブなプロジェクトフォルダが見つかりません
 msgid "No add-ons installed."
 msgstr "アドオンはインストールされていません。"
 
+#: src/components/ui/settings/AddonCatalog.tsx:74
+msgid "No add-ons match your search."
+msgstr "検索に一致するアドオンはありません。"
+
 #: src/components/ui/FontDownloadDialog.tsx:110
 msgid "no bold"
 msgstr "太字なし"
@@ -4420,7 +4424,7 @@ msgstr "Navivi 専用のフォルダの外には何もインストールされ�
 msgid "Nothing selected. Accept to export, or mark what to redo."
 msgstr "何も選択されていません。承認して書き出すか、やり直したいものを選んでください。"
 
-#: src/components/ui/settings/AddonCatalog.tsx:50
+#: src/components/ui/settings/AddonCatalog.tsx:70
 msgid "Nothing to add yet."
 msgstr "追加できるアドオンはまだありません。"
 
@@ -5787,6 +5791,11 @@ msgstr "スクロール"
 msgid "Search"
 msgstr "検索"
 
+#: src/components/ui/settings/AddonCatalog.tsx:56
+#: src/components/ui/settings/AddonCatalog.tsx:57
+msgid "Search add-ons"
+msgstr "アドオンを検索"
+
 #: src/features/editor/VoicePiecesDialog.tsx:141
 msgid "Search by clip, file or sentence"
 msgstr "クリップ名・ファイル名・文で検索"
@@ -6502,7 +6511,7 @@ msgstr "字幕"
 msgid "Summary card"
 msgstr "サマリーカード"
 
-#: src/components/ui/settings/AddonCatalog.tsx:57
+#: src/components/ui/settings/AddonCatalog.tsx:80
 msgid "Switch it on again after updating."
 msgstr "更新後はもう一度有効にしてください。"
 
@@ -6571,7 +6580,7 @@ msgstr "文字の色"
 msgid "Text opacity"
 msgstr "文字の不透明度"
 
-#: src/components/ui/settings/AddonCatalog.tsx:50
+#: src/components/ui/settings/AddonCatalog.tsx:70
 msgid "The add-on list could not be loaded."
 msgstr "アドオン一覧を読み込めませんでした。"
 
@@ -7238,7 +7247,7 @@ msgstr "無題"
 msgid "Untitled Project"
 msgstr "無題のプロジェクト"
 
-#: src/components/ui/settings/AddonCatalog.tsx:65
+#: src/components/ui/settings/AddonCatalog.tsx:88
 msgid "Update"
 msgstr "更新"
 

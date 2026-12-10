@@ -3313,7 +3313,7 @@ msgstr "Insert a cue: the walker stops at the next turn photo and it pops up her
 
 #: src/components/ui/ComponentsChecklist.tsx:304
 #: src/components/ui/FontDownloadDialog.tsx:125
-#: src/components/ui/settings/AddonCatalog.tsx:65
+#: src/components/ui/settings/AddonCatalog.tsx:88
 #: src/components/ui/settings/AddonsTab.tsx:230
 #: src/components/ui/SetupGate.tsx:131
 msgid "Install"
@@ -3338,7 +3338,7 @@ msgid "Install the Microsoft Visual C++ runtime, or GPS files, rendering and the
 msgstr "Install the Microsoft Visual C++ runtime, or GPS files, rendering and the voices will not start."
 
 #: src/components/ui/FontDownloadDialog.tsx:115
-#: src/components/ui/settings/AddonCatalog.tsx:61
+#: src/components/ui/settings/AddonCatalog.tsx:84
 msgid "Installed"
 msgstr "Installed"
 
@@ -3676,7 +3676,7 @@ msgstr "Loading the font list…"
 msgid "Loading voices…"
 msgstr "Loading voices…"
 
-#: src/components/ui/settings/AddonCatalog.tsx:36
+#: src/components/ui/settings/AddonCatalog.tsx:39
 #: src/features/editor/MusicPicker.tsx:118
 msgid "Loading…"
 msgstr "Loading…"
@@ -4248,6 +4248,10 @@ msgstr "No active project folder found"
 msgid "No add-ons installed."
 msgstr "No add-ons installed."
 
+#: src/components/ui/settings/AddonCatalog.tsx:74
+msgid "No add-ons match your search."
+msgstr "No add-ons match your search."
+
 #: src/components/ui/FontDownloadDialog.tsx:110
 msgid "no bold"
 msgstr "no bold"
@@ -4424,7 +4428,7 @@ msgstr "Nothing is installed outside Navivi's own folder."
 msgid "Nothing selected. Accept to export, or mark what to redo."
 msgstr "Nothing selected. Accept to export, or mark what to redo."
 
-#: src/components/ui/settings/AddonCatalog.tsx:50
+#: src/components/ui/settings/AddonCatalog.tsx:70
 msgid "Nothing to add yet."
 msgstr "Nothing to add yet."
 
@@ -5791,6 +5795,11 @@ msgstr "Scrolling"
 msgid "Search"
 msgstr "Search"
 
+#: src/components/ui/settings/AddonCatalog.tsx:56
+#: src/components/ui/settings/AddonCatalog.tsx:57
+msgid "Search add-ons"
+msgstr "Search add-ons"
+
 #: src/features/editor/VoicePiecesDialog.tsx:141
 msgid "Search by clip, file or sentence"
 msgstr "Search by clip, file or sentence"
@@ -6506,7 +6515,7 @@ msgstr "Subtitles"
 msgid "Summary card"
 msgstr "Summary card"
 
-#: src/components/ui/settings/AddonCatalog.tsx:57
+#: src/components/ui/settings/AddonCatalog.tsx:80
 msgid "Switch it on again after updating."
 msgstr "Switch it on again after updating."
 
@@ -6575,7 +6584,7 @@ msgstr "Text colour"
 msgid "Text opacity"
 msgstr "Text opacity"
 
-#: src/components/ui/settings/AddonCatalog.tsx:50
+#: src/components/ui/settings/AddonCatalog.tsx:70
 msgid "The add-on list could not be loaded."
 msgstr "The add-on list could not be loaded."
 
@@ -7250,7 +7259,7 @@ msgstr "Untitled"
 msgid "Untitled Project"
 msgstr "Untitled Project"
 
-#: src/components/ui/settings/AddonCatalog.tsx:65
+#: src/components/ui/settings/AddonCatalog.tsx:88
 msgid "Update"
 msgstr "Update"
 
