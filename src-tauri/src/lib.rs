@@ -12,7 +12,7 @@ use std::fs;
 use tauri::{AppHandle, Manager, State};
 
 use commands::python::BlueprintState;
-use commands::{archive, files, kill_tracked_children, python, render, system};
+use commands::{archive, files, kill_tracked_children, python, render, system, updater};
 
 // Startup: a small "splash" window plays the logo while the (hidden) main window loads; app_ready swaps them.
 struct StartedAt(std::time::Instant);
@@ -55,6 +55,7 @@ pub fn run() {
                 resource_dir: app.path().resource_dir().ok().map(runtime::clean_path),
                 local_data_dir: app.path().app_local_data_dir().ok().map(runtime::clean_path),
             });
+            updater::clean_downloads(app.handle());
             let dir = app.path().app_data_dir()?;
             fs::create_dir_all(&dir)?;
             let conn = db::open(&dir.join("navivi.db"))?;
@@ -70,6 +71,7 @@ pub fn run() {
             Ok(())
         })
         .manage(oauth::OauthListener::default())
+        .manage(updater::UpdaterState::default())
         .manage(BlueprintState {
             process: Mutex::new(None),
             install_process: Mutex::new(None),
@@ -89,6 +91,9 @@ pub fn run() {
             system::wake_up_ollama,
             render::export_video,
             app_ready,
+            updater::check_for_update,
+            updater::download_update,
+            updater::install_update,
             files::copy_asset_file,
             files::photo_origin,
             files::open_in_explorer,

@@ -17,6 +17,7 @@ const MAX_LOG_LINES = 200;
 // First run of an installed app: the media tools need their own Python, made here. Not shown when running from the repo.
 export function SetupGate() {
   const [open, setOpen] = useState(false);
+  const [outdated, setOutdated] = useState(false);
   const [checklist, setChecklist] = useState(false);
   const [phase, setPhase] = useState<Phase>("idle");
   const [step, setStep] = useState<SetupStep | null>(null);
@@ -33,6 +34,7 @@ export function SetupGate() {
       getRuntimeStatus()
         .then(async (status) => {
           if (!current) return;
+          setOutdated(status.outdated);
           if (needsSetup(status)) return setOpen(true);
           // The media tools are there: offer the optional parts once, on the first run of an installed app.
           if (status.installed && !(await db.appSettings.get<boolean>(CHECKLIST_DONE))) setChecklist(true);
@@ -95,7 +97,7 @@ export function SetupGate() {
       });
       setOpen(false);
       setPhase("idle");
-      setChecklist(true);
+      if (!outdated) setChecklist(true);
     } catch (e) {
       // Cancel is a choice, not a failure: back to the start with nothing in red. What was downloaded stays and is reused.
       if (isSetupCancelled(e)) {
@@ -112,8 +114,8 @@ export function SetupGate() {
   return (
     <Dialog
       width="w-[30rem]"
-      title={t`Set up Navivi`}
-      subtitle={t`One-time setup`}
+      title={outdated ? t`Finish the update` : t`Set up Navivi`}
+      subtitle={outdated ? t`This version needs newer media tools` : t`One-time setup`}
       onClose={() => phase !== "running" && setOpen(false)}
       footer={
         <>
@@ -135,11 +137,15 @@ export function SetupGate() {
     >
       <div className="space-y-3 pb-1">
         <p className="text-[13px] leading-relaxed text-zinc-600 dark:text-zinc-300">
-          <Trans>
-            Navivi needs its media tools before it can make videos: a Python environment, the video and map libraries, and the browser that
-            draws the route. That is about 800 MB. It needs an internet connection and takes a few minutes. Voices and AI models are set up
-            later from Settings.
-          </Trans>
+          {outdated ? (
+            <Trans>Navivi was updated. Install the changed media tools before making videos. It needs an internet connection.</Trans>
+          ) : (
+            <Trans>
+              Navivi needs its media tools before it can make videos: a Python environment, the video and map libraries, and the browser that
+              draws the route. That is about 800 MB. It needs an internet connection and takes a few minutes. Voices and AI models are set up
+              later from Settings.
+            </Trans>
+          )}
         </p>
 
         {phase === "running" && (

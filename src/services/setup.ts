@@ -7,6 +7,7 @@ export interface RuntimeStatus {
   uvFound: boolean;
   venvDir: string | null;
   vcRuntime: boolean; // the Visual C++ runtime GPSBabel and PyTorch load
+  outdated: boolean; // set up before, but an app update changed what the media tools need
 }
 
 export interface SetupStep {

@@ -4,6 +4,7 @@ pub mod files;
 pub mod python;
 pub mod render;
 pub mod system;
+pub mod updater;
 
 use std::sync::atomic::Ordering;
 

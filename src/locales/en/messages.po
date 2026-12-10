@@ -418,6 +418,10 @@ msgstr "A fast draft takes about half the time per line and sounds a little roug
 msgid "A few built-in voices, Japanese and English, a few seconds per line. A little flatter, and it cannot clone a voice. By {0}, {1}."
 msgstr "A few built-in voices, Japanese and English, a few seconds per line. A little flatter, and it cannot clone a voice. By {0}, {1}."
 
+#: src/components/ui/AboutPanel.tsx:38
+msgid "A new version is available."
+msgstr "A new version is available."
+
 #: src/features/map/components/stopEditor/StopHeader.tsx:146
 msgid "A place that can't be visited any more"
 msgstr "A place that can't be visited any more"
@@ -884,8 +888,8 @@ msgstr "API key"
 msgid "API keys"
 msgstr "API keys"
 
-#: src/components/ui/TitleBar.tsx:469
-#: src/components/ui/TitleBar.tsx:473
+#: src/components/ui/TitleBar.tsx:501
+#: src/components/ui/TitleBar.tsx:505
 msgid "App Settings"
 msgstr "App Settings"
 
@@ -942,8 +946,8 @@ msgstr "Ask or add details…"
 msgid "Assets accepted and stitched into your final deliverable video"
 msgstr "Assets accepted and stitched into your final deliverable video"
 
-#: src/components/ui/TitleBar.tsx:457
-#: src/components/ui/TitleBar.tsx:462
+#: src/components/ui/TitleBar.tsx:479
+#: src/components/ui/TitleBar.tsx:484
 #: src/features/assistant/AssistantPanel.tsx:19
 msgid "Assistant"
 msgstr "Assistant"
@@ -1132,7 +1136,7 @@ msgstr "Banner theme"
 msgid "Base Map Style"
 msgstr "Base Map Style"
 
-#: src/components/ui/AboutPanel.tsx:75
+#: src/components/ui/AboutPanel.tsx:102
 msgid "Base maps and place names."
 msgstr "Base maps and place names."
 
@@ -1288,7 +1292,7 @@ msgstr "Cancel"
 #: src/components/ui/settings/VoiceSettings.tsx:636
 #: src/components/ui/settings/VoiceSettings.tsx:701
 #: src/components/ui/setup/ComponentsChecklist.tsx:301
-#: src/components/ui/setup/SetupGate.tsx:127
+#: src/components/ui/setup/SetupGate.tsx:129
 #: src/components/ui/UnsavedChanges.tsx:35
 #: src/components/view/LanguageVersionDialog.tsx:91
 #: src/components/view/ProjectManager.tsx:643
@@ -1324,7 +1328,7 @@ msgstr "Cancelling process..."
 msgid "Cancelling..."
 msgstr "Cancelling..."
 
-#: src/components/ui/TitleBar.tsx:170
+#: src/components/ui/TitleBar.tsx:192
 msgid "Cannot close window. Check Tauri capabilities"
 msgstr "Cannot close window. Check Tauri capabilities"
 
@@ -1370,6 +1374,10 @@ msgstr "Change scenes in the intro"
 msgid "Check Audio & Video"
 msgstr "Check Audio & Video"
 
+#: src/components/ui/AboutPanel.tsx:81
+msgid "Check for updates"
+msgstr "Check for updates"
+
 #: src/components/ui/AutoDirectorModal.tsx:83
 msgid "Check location"
 msgstr "Check location"
@@ -1382,14 +1390,19 @@ msgstr "Check the {toCheck} marked locations before adding; the others were matc
 msgid "Check the results"
 msgstr "Check the results"
 
-#: src/components/ui/setup/SetupGate.tsx:65
+#: src/components/ui/setup/SetupGate.tsx:67
 msgid "Check what you need. Only one voice is required; everything else is optional and can be added later."
 msgstr "Check what you need. Only one voice is required; everything else is optional and can be added later."
 
+#: src/components/ui/AboutPanel.tsx:81
 #: src/components/ui/settings/VoiceSettings.tsx:624
 #: src/components/ui/setup/ComponentsChecklist.tsx:229
 msgid "Checking…"
 msgstr "Checking…"
+
+#: src/components/ui/AboutPanel.tsx:34
+msgid "Checks once a day."
+msgstr "Checks once a day."
 
 #: src/features/editor/MusicPicker.tsx:108
 msgid "Choose a file…"
@@ -1574,7 +1587,7 @@ msgstr "Clones a voice from a recording in about a third of the natural voice's 
 #: src/components/ui/setup/FontDownloadDialog.tsx:80
 #: src/components/ui/setup/InstallToast.tsx:46
 #: src/components/ui/StatusBar.tsx:454
-#: src/components/ui/TitleBar.tsx:496
+#: src/components/ui/TitleBar.tsx:528
 #: src/features/assistant/AssistantPanel.tsx:21
 #: src/features/map/components/MapLayers/LayerManager.tsx:75
 #: src/features/map/components/MapLayers/LayerManager.tsx:76
@@ -1691,7 +1704,7 @@ msgstr "Coordinates"
 msgid "Coordinates of point {0}"
 msgstr "Coordinates of point {0}"
 
-#: src/components/ui/AboutPanel.tsx:69
+#: src/components/ui/AboutPanel.tsx:96
 #: src/components/ui/ErrorBoundary.tsx:135
 msgid "Copied"
 msgstr "Copied"
@@ -1717,7 +1730,7 @@ msgstr "Copy"
 msgid "Copy coordinates"
 msgstr "Copy coordinates"
 
-#: src/components/ui/AboutPanel.tsx:69
+#: src/components/ui/AboutPanel.tsx:96
 msgid "Copy details"
 msgstr "Copy details"
 
@@ -1771,6 +1784,10 @@ msgstr "Could not add the video: {0}"
 msgid "Could not be loaded"
 msgstr "Could not be loaded"
 
+#: src/components/ui/AboutPanel.tsx:32
+msgid "Could not check for updates: {error}"
+msgstr "Could not check for updates: {error}"
+
 #: src/features/map/components/stopEditor/usePhotoActions.ts:47
 #: src/hooks/useFileActions.ts:61
 msgid "Could not convert the iPhone photos."
@@ -1800,7 +1817,7 @@ msgstr "Could not make that again: {message}"
 msgid "Could not make the version: {message}"
 msgstr "Could not make the version: {message}"
 
-#: src/components/ui/TitleBar.tsx:318
+#: src/components/ui/TitleBar.tsx:340
 #: src/components/view/ProjectManager.tsx:289
 msgid "Could not open file location"
 msgstr "Could not open file location"
@@ -2109,8 +2126,8 @@ msgstr "Describe the video you want: where it goes, how long, and in what tone."
 msgid "Destination"
 msgstr "Destination"
 
-#: src/components/ui/AboutPanel.tsx:76
-#: src/components/ui/AboutPanel.tsx:92
+#: src/components/ui/AboutPanel.tsx:103
+#: src/components/ui/AboutPanel.tsx:119
 #: src/components/ui/render/BackgroundPill.tsx:100
 #: src/components/ui/render/PipelineLogPanel.tsx:110
 msgid "Details"
@@ -2128,7 +2145,7 @@ msgstr "Detecting context..."
 msgid "Detecting..."
 msgstr "Detecting..."
 
-#: src/components/ui/AboutPanel.tsx:86
+#: src/components/ui/AboutPanel.tsx:113
 msgid "Dictionaries"
 msgstr "Dictionaries"
 
@@ -2232,7 +2249,7 @@ msgstr "Don't Save"
 #: src/components/ui/ExportCsvDialog.tsx:94
 #: src/components/ui/ExportProjectDialog.tsx:83
 #: src/components/ui/render/FinishedView.tsx:80
-#: src/components/ui/setup/SetupGate.tsx:72
+#: src/components/ui/setup/SetupGate.tsx:74
 #: src/features/editor/ExportDialog.tsx:111
 #: src/features/map/components/DrawBar.tsx:383
 #: src/features/map/components/MapArea.tsx:625
@@ -2274,7 +2291,8 @@ msgstr "Downhill"
 msgid "Download"
 msgstr "Download"
 
-#: src/components/ui/setup/SetupGate.tsx:165
+#: src/components/ui/setup/SetupGate.tsx:171
+#: src/components/ui/UpdateDialog.tsx:59
 msgid "Downloading"
 msgstr "Downloading"
 
@@ -2407,7 +2425,7 @@ msgstr "Edit the image, script, or route mode in the Waypoint Editor. Click Resu
 msgid "Editing Waypoint on Map"
 msgstr "Editing Waypoint on Map"
 
-#: src/components/ui/TitleBar.tsx:422
+#: src/components/ui/TitleBar.tsx:444
 msgid "Editor view"
 msgstr "Editor view"
 
@@ -2552,7 +2570,7 @@ msgstr "Every voice, subtitle and clip in this project is made again, even the o
 msgid "Everything you need is set up."
 msgstr "Everything you need is set up."
 
-#: src/components/ui/TitleBar.tsx:370
+#: src/components/ui/TitleBar.tsx:392
 msgid "Exit"
 msgstr "Exit"
 
@@ -2579,7 +2597,7 @@ msgstr "Export automatically"
 msgid "Export CSV"
 msgstr "Export CSV"
 
-#: src/components/ui/TitleBar.tsx:288
+#: src/components/ui/TitleBar.tsx:310
 msgid "Export CSV..."
 msgstr "Export CSV..."
 
@@ -2592,7 +2610,7 @@ msgstr "Export failed: {0}"
 msgid "Export for sharing"
 msgstr "Export for sharing"
 
-#: src/components/ui/TitleBar.tsx:280
+#: src/components/ui/TitleBar.tsx:302
 #: src/components/view/ProjectManager.tsx:265
 msgid "Export for sharing..."
 msgstr "Export for sharing..."
@@ -2678,7 +2696,7 @@ msgstr "Failed to load project: "
 msgid "Failed to open file dialog"
 msgstr "Failed to open file dialog"
 
-#: src/components/ui/TitleBar.tsx:317
+#: src/components/ui/TitleBar.tsx:339
 msgid "Failed to open file explorer:"
 msgstr "Failed to open file explorer:"
 
@@ -2695,11 +2713,11 @@ msgstr "Failed to parse file"
 msgid "Failed to process dropped files"
 msgstr "Failed to process dropped files"
 
-#: src/components/ui/TitleBar.tsx:124
+#: src/components/ui/TitleBar.tsx:134
 msgid "Failed to read project file"
 msgstr "Failed to read project file"
 
-#: src/components/ui/TitleBar.tsx:124
+#: src/components/ui/TitleBar.tsx:134
 msgid "Failed to read project folder"
 msgstr "Failed to read project folder"
 
@@ -2711,7 +2729,7 @@ msgstr "Failed to remove project"
 msgid "Failed to rename project"
 msgstr "Failed to rename project"
 
-#: src/components/ui/TitleBar.tsx:186
+#: src/components/ui/TitleBar.tsx:208
 msgid "Failed to save project."
 msgstr "Failed to save project."
 
@@ -2808,6 +2826,10 @@ msgstr "Finding places"
 #: src/components/ui/AutoDirectorModal.tsx:184
 msgid "Finding the places in the document..."
 msgstr "Finding the places in the document..."
+
+#: src/components/ui/setup/SetupGate.tsx:117
+msgid "Finish the update"
+msgstr "Finish the update"
 
 #: src/components/ui/setup/InstallToast.tsx:36
 msgid "Finished"
@@ -3099,7 +3121,7 @@ msgid "Hex color"
 msgstr "Hex color"
 
 #: src/components/ui/ErrorBoundary.tsx:127
-#: src/components/ui/setup/SetupGate.tsx:185
+#: src/components/ui/setup/SetupGate.tsx:191
 msgid "Hide details"
 msgstr "Hide details"
 
@@ -3189,11 +3211,11 @@ msgstr "Ignores what already exists and makes every voice, subtitle and clip fro
 msgid "Import document"
 msgstr "Import document"
 
-#: src/components/ui/TitleBar.tsx:363
+#: src/components/ui/TitleBar.tsx:385
 msgid "Import document..."
 msgstr "Import document..."
 
-#: src/components/ui/TitleBar.tsx:355
+#: src/components/ui/TitleBar.tsx:377
 msgid "Import GPX..."
 msgstr "Import GPX..."
 
@@ -3201,7 +3223,7 @@ msgstr "Import GPX..."
 msgid "Import layout file…"
 msgstr "Import layout file…"
 
-#: src/components/ui/TitleBar.tsx:347
+#: src/components/ui/TitleBar.tsx:369
 msgid "Import Photos..."
 msgstr "Import Photos..."
 
@@ -3240,7 +3262,7 @@ msgstr "In the overview, the marker waits here while the narration describes thi
 msgid "Include rendered video clips"
 msgstr "Include rendered video clips"
 
-#: src/components/ui/AboutPanel.tsx:64
+#: src/components/ui/AboutPanel.tsx:91
 msgid "Include the version and system details from \"This copy\" so it is easier to reproduce."
 msgstr "Include the version and system details from \"This copy\" so it is easier to reproduce."
 
@@ -3324,7 +3346,7 @@ msgstr "Insert a cue: the walker stops at the next turn photo and it pops up her
 #: src/components/ui/settings/AddonsTab.tsx:230
 #: src/components/ui/setup/ComponentsChecklist.tsx:304
 #: src/components/ui/setup/FontDownloadDialog.tsx:125
-#: src/components/ui/setup/SetupGate.tsx:131
+#: src/components/ui/setup/SetupGate.tsx:133
 msgid "Install"
 msgstr "Install"
 
@@ -3365,7 +3387,7 @@ msgstr "Installing Ollama. This takes a few minutes."
 
 #: src/components/ui/setup/ComponentsChecklist.tsx:195
 #: src/components/ui/setup/FontDownloadDialog.tsx:125
-#: src/components/ui/setup/SetupGate.tsx:131
+#: src/components/ui/setup/SetupGate.tsx:133
 #: src/components/ui/setup/VcRuntimeGate.tsx:53
 msgid "Installing…"
 msgstr "Installing…"
@@ -3514,6 +3536,10 @@ msgstr "Larger map tiles for a crisper picture. They take longer to download."
 #: src/components/view/ProjectManager.tsx:553
 msgid "Last Opened"
 msgstr "Last Opened"
+
+#: src/components/ui/UpdateDialog.tsx:36
+msgid "Later"
+msgstr "Later"
 
 #: src/features/map/components/MapLayers/LayerManager.tsx:55
 msgid "Layer Manager"
@@ -3909,7 +3935,7 @@ msgid "Making this stop again..."
 msgstr "Making this stop again..."
 
 #: src/components/ui/settings/AppearanceTab.tsx:129
-#: src/components/ui/TitleBar.tsx:427
+#: src/components/ui/TitleBar.tsx:449
 msgid "Map"
 msgstr "Map"
 
@@ -3917,7 +3943,7 @@ msgstr "Map"
 msgid "Map Appearance"
 msgstr "Map Appearance"
 
-#: src/components/ui/AboutPanel.tsx:74
+#: src/components/ui/AboutPanel.tsx:101
 msgid "Map data"
 msgstr "Map data"
 
@@ -3970,11 +3996,11 @@ msgstr "Marketplace"
 msgid "Max characters per line"
 msgstr "Max characters per line"
 
-#: src/components/ui/TitleBar.tsx:488
+#: src/components/ui/TitleBar.tsx:520
 msgid "Maximize"
 msgstr "Maximize"
 
-#: src/components/ui/TitleBar.tsx:234
+#: src/components/ui/TitleBar.tsx:256
 msgid "Menu"
 msgstr "Menu"
 
@@ -3994,7 +4020,7 @@ msgid "min"
 msgstr "min"
 
 #: src/components/ui/ErrorBoundary.tsx:77
-#: src/components/ui/TitleBar.tsx:480
+#: src/components/ui/TitleBar.tsx:512
 msgid "Minimize"
 msgstr "Minimize"
 
@@ -4024,7 +4050,7 @@ msgstr "Model \"{engine}\" not found. Please install it from the App Settings"
 msgid "Model to write scripts"
 msgstr "Model to write scripts"
 
-#: src/components/ui/AboutPanel.tsx:99
+#: src/components/ui/AboutPanel.tsx:126
 msgid "Models and engines you can download"
 msgstr "Models and engines you can download"
 
@@ -4181,13 +4207,25 @@ msgstr "Narration text"
 #~ msgid "Natural voice setup"
 #~ msgstr "Natural voice setup"
 
+#: src/components/ui/UpdateDialog.tsx:25
+msgid "Navivi {version} is available"
+msgstr "Navivi {version} is available"
+
 #: src/components/ui/settings/AddonsTab.tsx:76
 msgid "Navivi add-on"
 msgstr "Navivi add-on"
 
-#: src/components/ui/setup/SetupGate.tsx:138
+#: src/components/ui/AboutPanel.tsx:39
+msgid "Navivi is up to date."
+msgstr "Navivi is up to date."
+
+#: src/components/ui/setup/SetupGate.tsx:143
 msgid "Navivi needs its media tools before it can make videos: a Python environment, the video and map libraries, and the browser that draws the route. That is about 800 MB. It needs an internet connection and takes a few minutes. Voices and AI models are set up later from Settings."
 msgstr "Navivi needs its media tools before it can make videos: a Python environment, the video and map libraries, and the browser that draws the route. That is about 800 MB. It needs an internet connection and takes a few minutes. Voices and AI models are set up later from Settings."
+
+#: src/components/ui/setup/SetupGate.tsx:141
+msgid "Navivi was updated. Install the changed media tools before making videos. It needs an internet connection."
+msgstr "Navivi was updated. Install the changed media tools before making videos. It needs an internet connection."
 
 #: src/components/ui/setup/ComponentsChecklist.tsx:311
 msgid "Navivi will run Ollama's official installer from ollama.com in PowerShell:"
@@ -4210,7 +4248,7 @@ msgstr "Needs at least two stops on the route"
 msgid "New points go after point {0}. Click it again to add at the end."
 msgstr "New points go after point {0}. Click it again to add at the end."
 
-#: src/components/ui/TitleBar.tsx:329
+#: src/components/ui/TitleBar.tsx:351
 #: src/components/view/ProjectManager.tsx:385
 msgid "New Project"
 msgstr "New Project"
@@ -4249,7 +4287,7 @@ msgstr "Next stop, distance left, leg distance and compass. Off: only your banne
 msgid "Next stop's number"
 msgstr "Next stop's number"
 
-#: src/components/ui/TitleBar.tsx:309
+#: src/components/ui/TitleBar.tsx:331
 msgid "No active project folder found"
 msgstr "No active project folder found"
 
@@ -4420,7 +4458,7 @@ msgstr "Not found on this PC"
 msgid "Not installed on this PC, so the export uses {fallbackFont}"
 msgstr "Not installed on this PC, so the export uses {fallbackFont}"
 
-#: src/components/ui/setup/SetupGate.tsx:122
+#: src/components/ui/setup/SetupGate.tsx:124
 #: src/components/ui/setup/VcRuntimeGate.tsx:49
 msgid "Not now"
 msgstr "Not now"
@@ -4429,7 +4467,7 @@ msgstr "Not now"
 msgid "Nothing found. Try another spelling, or type the coordinates below."
 msgstr "Nothing found. Try another spelling, or type the coordinates below."
 
-#: src/components/ui/setup/SetupGate.tsx:198
+#: src/components/ui/setup/SetupGate.tsx:204
 msgid "Nothing is installed outside Navivi's own folder."
 msgstr "Nothing is installed outside Navivi's own folder."
 
@@ -4513,7 +4551,7 @@ msgstr "One file you can send to someone, or keep as a backup. It holds the rout
 #~ msgid "One line at a time"
 #~ msgstr "One line at a time"
 
-#: src/components/ui/setup/SetupGate.tsx:116
+#: src/components/ui/setup/SetupGate.tsx:118
 msgid "One-time setup"
 msgstr "One-time setup"
 
@@ -4533,12 +4571,12 @@ msgstr "Only if a permit is needed: what to get, and where"
 msgid "Opacity"
 msgstr "Opacity"
 
-#: src/components/ui/AboutPanel.tsx:62
-#: src/components/ui/AboutPanel.tsx:65
-#: src/components/ui/AboutPanel.tsx:79
-#: src/components/ui/AboutPanel.tsx:82
-#: src/components/ui/AboutPanel.tsx:95
-#: src/components/ui/AboutPanel.tsx:102
+#: src/components/ui/AboutPanel.tsx:89
+#: src/components/ui/AboutPanel.tsx:92
+#: src/components/ui/AboutPanel.tsx:106
+#: src/components/ui/AboutPanel.tsx:109
+#: src/components/ui/AboutPanel.tsx:122
+#: src/components/ui/AboutPanel.tsx:129
 msgid "Open"
 msgstr "Open"
 
@@ -4582,7 +4620,7 @@ msgstr "Open or create a project first, then import into it."
 msgid "Open Project"
 msgstr "Open Project"
 
-#: src/components/ui/TitleBar.tsx:332
+#: src/components/ui/TitleBar.tsx:354
 msgid "Open Project File..."
 msgstr "Open Project File..."
 
@@ -4590,7 +4628,7 @@ msgstr "Open Project File..."
 msgid "Open Project Folder"
 msgstr "Open Project Folder"
 
-#: src/components/ui/TitleBar.tsx:335
+#: src/components/ui/TitleBar.tsx:357
 msgid "Open Project Folder..."
 msgstr "Open Project Folder..."
 
@@ -5031,7 +5069,7 @@ msgstr "Previous stop's number"
 msgid "Progress (%)"
 msgstr "Progress (%)"
 
-#: src/components/ui/AboutPanel.tsx:60
+#: src/components/ui/AboutPanel.tsx:87
 #: src/components/ui/AppSettings.tsx:114
 msgid "Project"
 msgstr "Project"
@@ -5040,7 +5078,7 @@ msgstr "Project"
 msgid "Project duplicated"
 msgstr "Project duplicated"
 
-#: src/components/ui/TitleBar.tsx:200
+#: src/components/ui/TitleBar.tsx:222
 msgid "Project duplicated successfully"
 msgstr "Project duplicated successfully"
 
@@ -5048,13 +5086,13 @@ msgstr "Project duplicated successfully"
 msgid "Project exported"
 msgstr "Project exported"
 
-#: src/components/ui/TitleBar.tsx:121
+#: src/components/ui/TitleBar.tsx:131
 #: src/components/view/ProjectManager.tsx:126
 msgid "Project loaded successfully"
 msgstr "Project loaded successfully"
 
-#: src/components/ui/TitleBar.tsx:301
-#: src/components/ui/TitleBar.tsx:409
+#: src/components/ui/TitleBar.tsx:323
+#: src/components/ui/TitleBar.tsx:431
 #: src/components/view/ProjectManager.tsx:361
 msgid "Project Manager"
 msgstr "Project Manager"
@@ -5076,11 +5114,11 @@ msgstr "Project removed from recent list"
 msgid "Project renamed successfully"
 msgstr "Project renamed successfully"
 
-#: src/components/ui/TitleBar.tsx:200
+#: src/components/ui/TitleBar.tsx:222
 msgid "Project saved"
 msgstr "Project saved"
 
-#: src/components/ui/TitleBar.tsx:181
+#: src/components/ui/TitleBar.tsx:203
 msgid "Project saved to {fileName}"
 msgstr "Project saved to {fileName}"
 
@@ -5102,7 +5140,7 @@ msgstr "Project settings groups"
 msgid "Project settings saved"
 msgstr "Project settings saved"
 
-#: src/components/ui/TitleBar.tsx:297
+#: src/components/ui/TitleBar.tsx:319
 msgid "Project settings..."
 msgstr "Project settings..."
 
@@ -5233,7 +5271,7 @@ msgstr "Reading the document..."
 msgid "Reading..."
 msgstr "Reading..."
 
-#: src/components/ui/AboutPanel.tsx:90
+#: src/components/ui/AboutPanel.tsx:117
 msgid "Readings of place names for the voice."
 msgstr "Readings of place names for the voice."
 
@@ -5267,8 +5305,8 @@ msgstr "Recommended models"
 msgid "Red"
 msgstr "Red"
 
-#: src/components/ui/TitleBar.tsx:393
-#: src/components/ui/TitleBar.tsx:397
+#: src/components/ui/TitleBar.tsx:415
+#: src/components/ui/TitleBar.tsx:419
 #: src/features/page/PageLayoutEditor.tsx:235
 #: src/features/page/PageLayoutEditor.tsx:235
 msgid "Redo"
@@ -5454,7 +5492,7 @@ msgstr "Replace existing voice"
 msgid "Replace the stops in this project with the new ones?"
 msgstr "Replace the stops in this project with the new ones?"
 
-#: src/components/ui/AboutPanel.tsx:64
+#: src/components/ui/AboutPanel.tsx:91
 msgid "Report a problem"
 msgstr "Report a problem"
 
@@ -5504,6 +5542,10 @@ msgstr "Reset trim"
 msgid "Reset View (North)"
 msgstr "Reset View (North)"
 
+#: src/components/ui/UpdateDialog.tsx:41
+msgid "Restart & Update"
+msgstr "Restart & Update"
+
 #: src/components/ui/StatusBar.tsx:367
 msgid "Restore"
 msgstr "Restore"
@@ -5526,7 +5568,7 @@ msgstr "Retrace previous path"
 msgid "Retry"
 msgstr "Retry"
 
-#: src/components/ui/TitleBar.tsx:322
+#: src/components/ui/TitleBar.tsx:344
 #: src/components/view/ProjectManager.tsx:283
 #: src/features/map/components/stopEditor/PhotosTab.tsx:79
 #: src/features/map/components/WaypointVideos.tsx:59
@@ -5562,7 +5604,7 @@ msgstr "Right-click: every narration's sentences"
 msgid "Rise"
 msgstr "Rise"
 
-#: src/components/ui/AboutPanel.tsx:81
+#: src/components/ui/AboutPanel.tsx:108
 msgid "Road and path data that drawn routes snap to in Japan."
 msgstr "Road and path data that drawn routes snap to in Japan."
 
@@ -5640,7 +5682,7 @@ msgstr "Route video"
 msgid "Route videos"
 msgstr "Route videos"
 
-#: src/components/ui/AboutPanel.tsx:78
+#: src/components/ui/AboutPanel.tsx:105
 msgid "Routes between stops, when you let the app find them."
 msgstr "Routes between stops, when you let the app find them."
 
@@ -5711,7 +5753,7 @@ msgstr "Save (Ctrl+Enter)"
 msgid "Save a version to create a restore point"
 msgstr "Save a version to create a restore point"
 
-#: src/components/ui/TitleBar.tsx:272
+#: src/components/ui/TitleBar.tsx:294
 msgid "Save As..."
 msgstr "Save As..."
 
@@ -5723,7 +5765,7 @@ msgstr "Save current version"
 msgid "Save New Project"
 msgstr "Save New Project"
 
-#: src/components/ui/TitleBar.tsx:262
+#: src/components/ui/TitleBar.tsx:284
 msgid "Save Project"
 msgstr "Save Project"
 
@@ -5951,7 +5993,7 @@ msgstr "Set up Kokoro-82M"
 #~ msgid "Set up natural voice"
 #~ msgstr "Set up natural voice"
 
-#: src/components/ui/setup/SetupGate.tsx:115
+#: src/components/ui/setup/SetupGate.tsx:117
 msgid "Set up Navivi"
 msgstr "Set up Navivi"
 
@@ -5976,7 +6018,7 @@ msgid "Settings"
 msgstr "Settings"
 
 #: src/components/ui/AppSettings.tsx:123
-#: src/components/ui/TitleBar.tsx:411
+#: src/components/ui/TitleBar.tsx:433
 msgid "Setup"
 msgstr "Setup"
 
@@ -6018,7 +6060,7 @@ msgstr "Show a Mapillary street photo at each turn of a walking leg (needs a Map
 
 #: src/components/ui/ErrorBoundary.tsx:127
 #: src/components/ui/setup/InstallToast.tsx:80
-#: src/components/ui/setup/SetupGate.tsx:185
+#: src/components/ui/setup/SetupGate.tsx:191
 msgid "Show details"
 msgstr "Show details"
 
@@ -6137,7 +6179,7 @@ msgstr "Size in pixels on a 1080p frame; 0 is square"
 msgid "Skip AI voiceover synthesis and pop-up images during generation"
 msgstr "Skip AI voiceover synthesis and pop-up images during generation"
 
-#: src/components/ui/setup/SetupGate.tsx:72
+#: src/components/ui/setup/SetupGate.tsx:74
 msgid "Skip for now"
 msgstr "Skip for now"
 
@@ -6145,6 +6187,10 @@ msgstr "Skip for now"
 #: src/features/map/components/stopEditor/StopSidebar.tsx:99
 msgid "Skip in Video Export"
 msgstr "Skip in Video Export"
+
+#: src/components/ui/UpdateDialog.tsx:32
+msgid "Skip this version"
+msgstr "Skip this version"
 
 #: src/components/ui/render/PipelineLogPanel.tsx:269
 #: src/features/map/components/GenerateDialog.tsx:92
@@ -6229,7 +6275,7 @@ msgstr "Something was left out. Check the warnings on the review screen."
 msgid "something-went-wrong"
 msgstr "Something went wrong"
 
-#: src/components/ui/AboutPanel.tsx:61
+#: src/components/ui/AboutPanel.tsx:88
 msgid "Source code"
 msgstr "Source code"
 
@@ -6246,7 +6292,7 @@ msgstr "Speaking style"
 msgid "Speed"
 msgstr "Speed"
 
-#: src/components/ui/AboutPanel.tsx:94
+#: src/components/ui/AboutPanel.tsx:121
 msgid "Splits the scripts into words and reads them for the voice."
 msgstr "Splits the scripts into words and reads them for the voice."
 
@@ -6327,7 +6373,7 @@ msgstr "Starting point"
 
 #: src/components/ui/setup/ComponentsChecklist.tsx:132
 #: src/components/ui/setup/InstallToast.tsx:36
-#: src/components/ui/setup/SetupGate.tsx:154
+#: src/components/ui/setup/SetupGate.tsx:160
 #: src/features/assistant/AssistantChat.tsx:65
 msgid "Starting…"
 msgstr "Starting…"
@@ -6570,7 +6616,7 @@ msgstr "Target FPS"
 msgid "Taskbar"
 msgstr "Taskbar"
 
-#: src/components/ui/TitleBar.tsx:168
+#: src/components/ui/TitleBar.tsx:190
 msgid "Tauri Window API error:"
 msgstr "Tauri Window API error:"
 
@@ -6887,9 +6933,13 @@ msgstr "This clip is from before the stops changed: rebuild the timeline to voic
 msgid "This copies the stops, routes and photos into a new project and translates the stop names and scripts with your AI. The audio, captions and video clips are made again for the new language, so generate it once you have read the translation. The original project is not changed."
 msgstr "This copies the stops, routes and photos into a new project and translates the stop names and scripts with your AI. The audio, captions and video clips are made again for the new language, so generate it once you have read the translation. The original project is not changed."
 
-#: src/components/ui/AboutPanel.tsx:67
+#: src/components/ui/AboutPanel.tsx:94
 msgid "This copy"
 msgstr "This copy"
+
+#: src/components/ui/AboutPanel.tsx:36
+msgid "This copy cannot update itself. Run a newer setup program instead."
+msgstr "This copy cannot update itself. Run a newer setup program instead."
 
 #: src/components/ui/ComponentsChecklist.tsx:250
 #~ msgid "This downloads about 30 GB and can take an hour or more. Stay on this tab; a stopped download continues where it left off."
@@ -6983,6 +7033,10 @@ msgstr "This version could not be deleted"
 msgid "This version is no longer available"
 msgstr "This version is no longer available"
 
+#: src/components/ui/setup/SetupGate.tsx:118
+msgid "This version needs newer media tools"
+msgstr "This version needs newer media tools"
+
 #: src/components/ui/VoiceSettings.tsx:327
 #~ msgid "This voice can also speak English, for a project made in English. Adding the English voices downloads a small language file and four voices (about 100 MB)."
 #~ msgstr "This voice can also speak English, for a project made in English. Adding the English voices downloads a small language file and four voices (about 100 MB)."
@@ -7032,7 +7086,7 @@ msgstr "Time on the totals"
 msgid "Time unavailable"
 msgstr "Time unavailable"
 
-#: src/components/ui/TitleBar.tsx:428
+#: src/components/ui/TitleBar.tsx:450
 msgid "Timeline"
 msgstr "Timeline"
 
@@ -7136,7 +7190,7 @@ msgstr "Travel mode to the next stop"
 msgid "Trim"
 msgstr "Trim"
 
-#: src/components/ui/setup/SetupGate.tsx:131
+#: src/components/ui/setup/SetupGate.tsx:133
 #: src/features/editor/ExportDialog.tsx:120
 msgid "Try again"
 msgstr "Try again"
@@ -7188,7 +7242,7 @@ msgstr "Turns each photo into a camera move with {0} ({1}) and {2} ({3}, {4}), r
 #~ msgid "Turns each photo into a camera move with {0} ({1}) and {2} ({3}, {4}), run by {5} ({6}). Without it, clips pan across the photo."
 #~ msgstr "Turns each photo into a camera move with {0} ({1}) and {2} ({3}, {4}), run by {5} ({6}). Without it, clips pan across the photo."
 
-#: src/components/ui/AboutPanel.tsx:55
+#: src/components/ui/AboutPanel.tsx:68
 msgid "Turns waypoints and GPS tracks into narrated, cinematic map-route travel videos. Everything runs on your PC."
 msgstr "Turns waypoints and GPS tracks into narrated, cinematic map-route travel videos. Everything runs on your PC."
 
@@ -7225,8 +7279,8 @@ msgstr "Typical leg length"
 msgid "Underline"
 msgstr "Underline"
 
-#: src/components/ui/TitleBar.tsx:383
-#: src/components/ui/TitleBar.tsx:387
+#: src/components/ui/TitleBar.tsx:405
+#: src/components/ui/TitleBar.tsx:409
 #: src/features/page/PageLayoutEditor.tsx:234
 #: src/features/page/PageLayoutEditor.tsx:234
 msgid "Undo"
@@ -7285,22 +7339,35 @@ msgstr "Untitled"
 
 #: src/components/ui/NewProject.tsx:61
 #: src/components/ui/NewProject.tsx:151
-#: src/components/ui/TitleBar.tsx:93
-#: src/components/ui/TitleBar.tsx:253
-#: src/components/ui/TitleBar.tsx:526
+#: src/components/ui/TitleBar.tsx:103
+#: src/components/ui/TitleBar.tsx:275
+#: src/components/ui/TitleBar.tsx:561
 #: src/hooks/useAssistant.tsx:238
 #: src/hooks/useAssistant.tsx:245
 msgid "Untitled Project"
 msgstr "Untitled Project"
 
 #: src/components/ui/settings/AddonCatalog.tsx:88
+#: src/components/ui/TitleBar.tsx:494
 msgid "Update"
 msgstr "Update"
+
+#: src/components/ui/UpdateDialog.tsx:46
+msgid "Update now"
+msgstr "Update now"
+
+#: src/components/ui/AboutPanel.tsx:77
+msgid "Update to v{latest}"
+msgstr "Update to v{latest}"
 
 #. placeholder {0}: line.updates
 #: src/components/ui/render/PipelineLogPanel.tsx:331
 msgid "Updated in place {0} times"
 msgstr "Updated in place {0} times"
+
+#: src/components/ui/AboutPanel.tsx:73
+msgid "Updates"
+msgstr "Updates"
 
 #: src/features/map/components/MapLayers/HeatmapLegend.tsx:32
 msgid "Uphill"
@@ -7361,8 +7428,9 @@ msgstr "Used by all projects."
 msgid "Uses the default subtitle style. Changes here apply to this subtitle only."
 msgstr "Uses the default subtitle style. Changes here apply to this subtitle only."
 
-#: src/components/ui/AboutPanel.tsx:52
-#: src/components/ui/AboutPanel.tsx:67
+#: src/components/ui/AboutPanel.tsx:65
+#: src/components/ui/AboutPanel.tsx:74
+#: src/components/ui/AboutPanel.tsx:94
 msgid "Version {version}"
 msgstr "Version {version}"
 
@@ -7490,7 +7558,7 @@ msgstr "Voiceover"
 msgid "Voices"
 msgstr "Voices"
 
-#: src/components/ui/AboutPanel.tsx:108
+#: src/components/ui/AboutPanel.tsx:135
 msgid "Voices that come with Navivi"
 msgstr "Voices that come with Navivi"
 
@@ -7504,6 +7572,10 @@ msgstr "Voicing again…"
 #: src/features/editor/Inspector.tsx:719
 msgid "Volume"
 msgstr "Volume"
+
+#: src/components/ui/UpdateDialog.tsx:20
+msgid "Wait for the render or installation to finish."
+msgstr "Wait for the render or installation to finish."
 
 #: src/components/ui/render/PipelineLogPanel.tsx:182
 #: src/components/ui/render/PipelineLogPanel.tsx:315
@@ -7582,7 +7654,7 @@ msgstr "Waypoint {0}"
 msgid "Waypoint {idx}"
 msgstr "Waypoint {idx}"
 
-#: src/components/ui/setup/SetupGate.tsx:64
+#: src/components/ui/setup/SetupGate.tsx:66
 msgid "What else do you want to set up?"
 msgstr "What else do you want to set up?"
 
@@ -7743,13 +7815,18 @@ msgstr "Written from the document's own course details. Clear it to leave the in
 msgid "Yes, make everything again"
 msgstr "Yes, make everything again"
 
-#: src/components/ui/setup/SetupGate.tsx:68
+#: src/components/ui/setup/SetupGate.tsx:70
 msgid "You can do this later in Settings > Setup"
 msgstr "You can do this later in Settings > Setup"
 
 #: src/components/view/ProjectManager.tsx:478
 msgid "You don't have any recent workspaces. Create a new project or open an existing .nvv file to get started."
 msgstr "You don't have any recent workspaces. Create a new project or open an existing .nvv file to get started."
+
+#. placeholder {0}: info.currentVersion
+#: src/components/ui/UpdateDialog.tsx:26
+msgid "You have {0} · {megabytes} MB download"
+msgstr "You have {0} · {megabytes} MB download"
 
 #: src/components/ui/render/BackgroundPill.tsx:68
 msgid "You're watching the last version. The new one opens for review when it finishes."

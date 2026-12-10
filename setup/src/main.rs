@@ -32,6 +32,8 @@ struct Args {
     remove: Vec<String>,
     dir: Option<PathBuf>,
     log: Option<PathBuf>,
+    /// An in-app update: the app that started this, which must exit before its files can be replaced.
+    wait_pid: Option<u32>,
 }
 
 fn parse_args(args: impl Iterator<Item = String>) -> Args {
@@ -50,6 +52,7 @@ fn parse_args(args: impl Iterator<Item = String>) -> Args {
             }
             "--dir" => out.dir = it.next().map(PathBuf::from),
             "--log" => out.log = it.next().map(PathBuf::from),
+            "--wait-pid" => out.wait_pid = it.next().and_then(|s| s.parse().ok()),
             _ => {}
         }
     }
@@ -103,6 +106,9 @@ fn silent_install(args: Args, payload: Payload) {
     let dir = install::resolve_dir(&args.dir.clone().unwrap_or_else(install::default_dir));
     let opts = Options { dir, desktop: !args.no_shortcuts, start_menu: !args.no_shortcuts, launch: !args.no_launch, close_running: true };
     log_line(&args.log, &format!("installing into {}", opts.dir.display()));
+    if let Some(pid) = args.wait_pid {
+        system::wait_for_exit(pid, std::time::Duration::from_secs(60));
+    }
     match install::install(&opts, &payload, |_| {}) {
         Ok(manifest) => {
             log_line(&args.log, "done");
@@ -112,6 +118,10 @@ fn silent_install(args: Args, payload: Payload) {
         }
         Err(e) => {
             log_line(&args.log, &format!("failed: {e}"));
+            // An update closed the app to get here: bring back what is there rather than leave nothing on screen.
+            if args.wait_pid.is_some() {
+                system::spawn_detached(&opts.dir.join("navivi.exe"), &[], Some(&opts.dir));
+            }
             std::process::exit(1);
         }
     }
@@ -363,7 +373,8 @@ mod tests {
 
     #[test]
     fn the_command_line_flags_are_read() {
-        let a = args(&["--silent", "--dir", r"C:\Apps\Navivi", "--no-launch", "--no-shortcuts", "--log", "x.log"]);
+        let a = args(&["--silent", "--dir", r"C:\Apps\Navivi", "--no-launch", "--no-shortcuts", "--log", "x.log", "--wait-pid", "42"]);
+        assert_eq!(a.wait_pid, Some(42));
         assert!(a.silent && a.no_launch && a.no_shortcuts && !a.uninstall);
         assert_eq!(a.dir, Some(PathBuf::from(r"C:\Apps\Navivi")));
         assert_eq!(a.log, Some(PathBuf::from("x.log")));

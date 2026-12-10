@@ -29,6 +29,11 @@ zip = "9"
 walkdir = "2.5.0"
 rusqlite = { version = "0.32", features = ["bundled"] }
 thiserror = "2"
+# In-app update: the versions and signature of a downloaded installer.
+base64 = "0.22"
+minisign-verify = "0.2"
+semver = "1"
+sha2 = "0.10"
 
 # Without a platform feature keyring silently falls back to an in-memory store, so each OS names its own.
 [target.'cfg(windows)'.dependencies]

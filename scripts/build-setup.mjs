@@ -7,6 +7,7 @@
 import { needsVcRuntime } from "./pe-imports.mjs";
 import { signFile, signingConfigured } from "./sign.mjs";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -25,6 +26,37 @@ const mb = (path) => `${(statSync(path).size / 1048576).toFixed(1)} MB`;
 const conf = JSON.parse(readFileSync(join(tauriDir, "tauri.conf.json"), "utf8"));
 const version = conf.version;
 const appExe = join(tauriDir, "target", "release", "navivi.exe");
+
+// Signs the finished setup for the in-app updater and writes docs/updates/latest.json. Publishing both stays manual:
+// upload the exe to the GitHub release v<version> FIRST, then push latest.json to main.
+function writeUpdateManifest(setupExe) {
+  const keyId = (text) => Buffer.from(Buffer.from(text.trim(), "base64").toString("utf8").split("\n")[1], "base64").subarray(2, 10).toString("hex");
+  const publicKey = readFileSync(join(tauriDir, "update-key.pub"), "utf8");
+  if (!publicKey.trim()) throw new Error("src-tauri/update-key.pub is empty: the app that was just built would never update itself.");
+  const cli = join(root, "node_modules", "@tauri-apps", "cli", "tauri.js");
+  const env = { ...process.env, TAURI_SIGNING_PRIVATE_KEY_PASSWORD: process.env.TAURI_SIGNING_PRIVATE_KEY_PASSWORD ?? "" };
+  run("node", [cli, "signer", "sign", "--private-key-path", process.env.NAVIVI_UPDATE_KEY, "--app-version", version, setupExe], root, env);
+  const signature = readFileSync(`${setupExe}.sig`, "utf8").trim();
+  if (keyId(signature) !== keyId(publicKey)) throw new Error("NAVIVI_UPDATE_KEY is not the private key of src-tauri/update-key.pub.");
+  const bytes = readFileSync(setupExe);
+  const manifest = {
+    version,
+    pub_date: new Date().toISOString(),
+    notes: process.env.NAVIVI_UPDATE_NOTES ?? "",
+    platforms: {
+      "windows-x86_64": {
+        url: `https://github.com/mzxrq/navivi/releases/download/v${version}/Navivi-Setup-${version}.exe`,
+        sha256: createHash("sha256").update(bytes).digest("hex"),
+        size: bytes.length,
+        signature,
+      },
+    },
+  };
+  const file = join(root, "docs", "updates", "latest.json");
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, JSON.stringify(manifest, null, 2) + "\n");
+  console.log(`  ${file} written. Release v${version} with the exe first, then push it.`);
+}
 
 console.log(`\n[1/4] The app`);
 // Vite inlines VITE_* values from a root .env into the JS inside navivi.exe, where anyone can extract them. The developer's own
@@ -94,5 +126,6 @@ footer.writeBigUInt64LE(BigInt(statSync(payload).size), 8);
 writeFileSync(out, Buffer.concat([readFileSync(plain), readFileSync(payload), footer]));
 signFile(out);
 rmSync(stage, { recursive: true, force: true });
+if (process.env.NAVIVI_UPDATE_KEY) writeUpdateManifest(out);
 console.log(`\nBuilt ${out} (${mb(out)}; the setup program alone is ${mb(plain)})`);
 if (!signingConfigured()) console.log("Not code-signed (set NAVIVI_SIGN_PFX or NAVIVI_SIGN_COMMAND, see scripts/sign.mjs): Smart App Control blocks unsigned installers on some PCs.");

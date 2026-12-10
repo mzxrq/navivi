@@ -142,6 +142,10 @@ pub fn start_render(
 static EXPORT_PID: AtomicU32 = AtomicU32::new(0);
 static EXPORT_CANCELLED: AtomicBool = AtomicBool::new(false);
 
+pub(crate) fn export_running() -> bool {
+    EXPORT_PID.load(Ordering::SeqCst) != 0
+}
+
 pub(crate) fn kill_export() {
     EXPORT_CANCELLED.store(true, Ordering::SeqCst);
     let pid = EXPORT_PID.swap(0, Ordering::SeqCst);
