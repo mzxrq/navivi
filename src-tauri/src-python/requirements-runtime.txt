@@ -10,8 +10,10 @@ attrs==26.1.0
     # via
     #   affine
     #   rasterio
-av==19.0.1
-    # via faster-whisper
+av==18.1.1
+    # via
+    #   -r requirements-runtime.in
+    #   faster-whisper
 beautifulsoup4==4.15.0
     # via deep-translator
 certifi==2026.11.20

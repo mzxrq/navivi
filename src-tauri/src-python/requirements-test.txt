@@ -17,9 +17,10 @@ attrs==26.1.0
     #   -c requirements-runtime.txt
     #   affine
     #   rasterio
-av==19.0.1
+av==18.1.1
     # via
     #   -c requirements-runtime.txt
+    #   -r requirements-runtime.in
     #   faster-whisper
 beautifulsoup4==4.15.0
     # via
