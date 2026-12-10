@@ -28,3 +28,11 @@ describe("paint", () => {
     expect(read.background).toEqual({ leg: { color: "#123456" } });
   });
 });
+
+describe("HTML decoration", () => {
+  it("survives hud.json and a template; one too big is dropped", () => {
+    const [b] = bannersFromHud({ layout: { custom1: { decor: "<b>hi</b>", items: [] } } });
+    expect(bannersFromHud(hudWithBanners({}, [b]))[0].decor).toBe("<b>hi</b>");
+    expect(bannersFromHud({ layout: { custom1: { decor: "x".repeat(100_001), items: [] } } })[0].decor).toBeUndefined();
+  });
+});

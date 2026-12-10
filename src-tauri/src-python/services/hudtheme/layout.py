@@ -20,6 +20,7 @@ FILE_NAME = "hud.json"
 # Bump when the themed look changes, so themed projects render again.
 RENDER_VERSION = 24  # 24: the place ahead's photo on what is left; 23: no picture on what is left; 22: course travel-mode figures top right; 21: bigger loop / one-way badge; 20: bigger totals figures; 19: bigger totals labels; 18: bigger bottom cards, walk / ferry at the bottom left; 17: white border on the title card, a photo as the picture; 16: course overview banners bigger, totals bottom right, no strip; 15: leg cards, no leg rail
 MIN_SCALE, MAX_SCALE = 0.5, 2.0
+MAX_DECOR = 100_000  # characters; it is saved inside the project's settings
 _NOTICE_EDGE = (18 * 568 / 1080, 28 * 568 / 1080)  # where the app itself puts its banners
 BOTH_AXES = [f"{v}-{h}" for v in ("top", "middle", "bottom") for h in ("left", "center", "right")]
 
@@ -39,6 +40,7 @@ class Entry(NamedTuple):
     kinds: tuple = ()  # the kinds of stop it shows for (STOP_KINDS); empty = every kind
     shape: Optional[dict] = None  # a user-made banner's outline (services/shapes.py); None = rectangle
     paint: Optional[dict] = None  # a user-made banner's own fill, outline and shadow (services/paint.py)
+    decor: Optional[str] = None  # a user's HTML drawn behind a banner's items (docs/themed-card-styles.md)
 
 
 # Frame heights of the artboards the x / y numbers are in.
@@ -130,6 +132,8 @@ def _field(name: str, key: str, value):
     if key == "kinds" and _kinds(value) is not None:
         return _kinds(value)
     if key == "shape" and shapes.problem(value) is None:
+        return value
+    if key == "decor" and isinstance(value, str) and len(value) <= MAX_DECOR:
         return value
     if key == "paint" and paint.problem(value) is None:
         return value

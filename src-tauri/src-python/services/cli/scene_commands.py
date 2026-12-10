@@ -6,7 +6,7 @@ from typing import Any, Dict
 
 from services.vdoprocessing.videopipeline import scene_list as sl
 
-SCENE_ACTIONS = ("scene_list", "scene_list_check", "card_styles", "components_list")
+SCENE_ACTIONS = ("scene_list", "scene_list_check", "card_styles", "components_list", "layout_preview")
 _LABELS = {sl.INTRO: "Intro", sl.OVERVIEW: "Overview map", sl.LEGS: "Legs", sl.FINALE: "Finale",
            sl.OUTRO: "Outro", sl.SUB_COURSE: "Sub course"}
 
@@ -49,9 +49,16 @@ def components_list(payload: Dict[str, Any]) -> Dict[str, Any]:
     return {"success": True, "components": components.available()}
 
 
+def layout_preview(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """The page layout editor's Preview tab (services/layout_preview.py)."""
+    from services.layout_preview import preview
+
+    return preview(payload)
+
+
 def run_scene_action(action: str, payload: Dict[str, Any]) -> Dict[str, Any]:
     try:
         return {"scene_list": scene_list, "scene_list_check": scene_list_check, "card_styles": card_styles,
-                "components_list": components_list}[action](payload)
+                "components_list": components_list, "layout_preview": layout_preview}[action](payload)
     except Exception as error:  # the app parses one JSON object, whatever went wrong
         return {"success": False, "error": str(error)}

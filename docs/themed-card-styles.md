@@ -146,3 +146,25 @@ in its circle:
 
 Copy a folder in `services/addons/builtin/`: `theme.json` (colors, optional `layout`), `scene.svg`,
 `scene_dark.svg`, `pattern.svg`.
+
+## Decorating a banner of your own (Page layout)
+
+**Page layout > a banner > Import HTML decoration** draws your HTML file behind the banner's items. The banner's
+panel, edge and shadow are then off, so whatever your file does not draw is see-through. Fill, outline and shadow
+under **Paint** can turn them back on.
+
+- Size: your page is exactly the banner's box, in pixels of a 600-high frame (a banner a quarter of the frame wide is
+  about 267 px). Use `%` so it fits when you resize the banner.
+- Leave `html` and `body` without a background to keep it transparent.
+- Put everything in the one file: inline `<style>`, inline SVG, `data:` images. Scripts do not run and nothing is
+  loaded from the internet or from other files.
+- At most 100 KB. The file is copied into the project, so import it again after you edit it.
+- The banner's shape clips your HTML too.
+
+```html
+<style>
+  .band { position: absolute; left: 0; right: 0; bottom: 0; height: 30%;
+          background: linear-gradient(90deg, #e8443a, #f5a623); }
+</style>
+<div class="band"></div>
+```

@@ -15,13 +15,14 @@ import { callSidecar } from "../../services/sidecar";
 import { useHistory } from "../../hooks/useHistory";
 import { useWorkspace } from "../../hooks/useWorkspace";
 import { BannerItemsEditor } from "./BannerItemsEditor";
+import { PagePreview } from "./PagePreview";
 import { ShapeControls } from "./ShapeControls";
 import { ShapeHandles } from "./ShapeHandles";
 import { ShapeOutline } from "./ShapeOutline";
-import { Shape } from "./shapes";
+import { outline, Shape } from "./shapes";
 import { FillControls, PaintControls } from "./PaintControls";
 import { fillCss, Paint } from "./paint";
-import { TEMPLATE_EXT, pageFromTemplate, templateText, kindChoice, kindOptions, kindsOf, StopKind, Banner, BannerAnim, BannerOn, Box, Fit, builtinShown, compassFromHud, ghostCardsFromHud, hudWithBuiltin, hudWithCompass, ON_OF_PAGE, PAGES, Page, PageId, Section, SectionKind, SectionPage, SIDE_BY_SIDE, bannersFromHud, clampBox, hudWithBanners, isShared, layoutFromPages, newId, onPage, pageBackgrounds, pageSections, snapBox } from "./pageModel";
+import { TEMPLATE_EXT, pageFromTemplate, templateText, kindChoice, kindOptions, kindsOf, StopKind, Banner, BannerAnim, BannerOn, Box, Fit, builtinShown, compassFromHud, ghostCardsFromHud, hudWithBuiltin, hudWithCompass, ON_OF_PAGE, PAGES, Page, PageId, Section, SectionKind, SectionPage, SIDE_BY_SIDE, bannersFromHud, clampBox, hudWithBanners, isShared, layoutFromPages, newId, onPage, pageBackgrounds, pageSections, snapBox, ARTBOARD, MAX_DECOR, decorDoc, reorder, copyPage, forKind } from "./pageModel";
 
 const W = 760;
 const H = (W * 9) / 16;
@@ -35,6 +36,7 @@ function AddRow({ why, onClick, children }: { why?: string | null; onClick: () =
   return <span className="block" title={why ?? undefined}><button type="button" className={addButton} disabled={!!why} onClick={onClick}>{children}</button></span>;
 }
 
+const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 const kindName = (k: SectionKind) => (k === "pic" ? t`Pictures` : t`Leg video`);
 const pageName = (p: PageId) => ({ overview: t`Overview`, leg: t`Leg`, stop: t`Stop`, ending: t`Ending` })[p];
 
@@ -43,6 +45,8 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
   const { settings, updateSettings, metadata } = useWorkspace();
   const page = useHistory<Page>({ sections: pageSections(settings.layout), banners: [], compass: null });
   const [tab, setTab] = useState<PageId>("leg");
+  const [view, setView] = useState<"boxes" | "preview">("boxes");
+  const [stopKind, setStopKind] = useState<StopKind | "all">("all"); // legs and stops: one view per kind of stop
   const hud = settings.hud ?? null; // the project's themed look; banners are part of it
   const [showBuiltin, setShowBuiltin] = useState(() => builtinShown(hud)); // the leg video's own cards
   const [selected, setSelected] = useState<string | null>(null);
@@ -68,7 +72,8 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
 
   // Each tab is one page: its own sections (legs and stops only) and the banners that show on it.
   const sectionsHere: Section[] = tab === "leg" || tab === "stop" ? state.sections[tab] : [];
-  const bannersHere = state.banners.filter((b) => onPage(b, tab));
+  const kindView = hud && (tab === "leg" || tab === "stop") ? stopKind : "all";
+  const bannersHere = state.banners.filter((b) => onPage(b, tab) && forKind(b, kindView));
   const canSection = tab === "leg" || tab === "stop";
   const everyId = [...state.sections.leg.map((s) => s.id), ...state.sections.stop.map((s) => s.id), ...state.banners.map((b) => b.id)];
   const section = sectionsHere.find((s) => s.id === selected);
@@ -91,7 +96,7 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
   };
   const addBanner = () => {
     const id = newId("custom", everyId);
-    set((p) => ({ ...p, banners: [...p.banners, { id, ...clampBox({ x: 0.03, y: 0.03, w: 0.36, h: 0.13 }), anim: "none", items: [], on: ON_OF_PAGE[tab] }] }));
+    set((p) => ({ ...p, banners: [...p.banners, { id, ...clampBox({ x: 0.03, y: 0.03, w: 0.36, h: 0.13 }), anim: "none", items: [], on: ON_OF_PAGE[tab], kinds: kindsOf(kindView) }] }));
     setSelected(id);
   };
   const remove = () => {
@@ -100,6 +105,32 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
     setSelected(null);
   };
 
+  const nudge = (dx: number, dy: number) => {
+    const b = section ?? banner ?? (selected === "compass" && tab === "leg" ? state.compass : null);
+    if (!b) return false;
+    const { x, y } = clampBox({ ...b, x: b.x + dx, y: b.y + dy }); // no snapping: it would swallow a 1% step
+    if (section || banner) change(selected!, { x, y });
+    else set((p) => ({ ...p, compass: { ...p.compass!, x, y } }));
+    return true;
+  };
+  const duplicate = (b: Banner) => {
+    const id = newId("custom", everyId);
+    set((p) => ({ ...p, banners: [...p.banners, { ...b, ...clampBox({ ...b, x: b.x + 0.02, y: b.y + 0.02 }), id, ...(kindView === "all" ? {} : { kinds: [kindView] }) }] }));
+    setSelected(id);
+  };
+
+  const importDecor = async (id: string) => {
+    try {
+      const picked = await open({ filters: [{ name: "HTML", extensions: ["html", "htm"] }] });
+      if (typeof picked !== "string") return;
+      const html = await readTextFile(picked);
+      if (html.length > MAX_DECOR) return setError(t`This HTML file is too big for a banner (100 KB at most).`);
+      change(id, { decor: html });
+      setError(null);
+    } catch (e) {
+      setError(String(e));
+    }
+  };
   const importTemplate = async () => {
     try {
       const picked = await open({ filters: [{ name: t`Page layout`, extensions: ["json"] }] });
@@ -129,9 +160,12 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
   const ghosts = tab === "leg" && hud && showBuiltin && sectionsHere.length === 0 ? ghostCardsFromHud(hud) : []; // with sections the leg video carries no cards
 
   const compassChanged = JSON.stringify(state.compass) !== JSON.stringify(hud ? compassFromHud(hud) : null);
+  // what Save writes, and what the preview draws before it
+  const nextHud = () => (hud ? hudWithBanners(compassChanged ? hudWithCompass(hudWithBuiltin(hud, showBuiltin), state.compass) : hudWithBuiltin(hud, showBuiltin), state.banners) : null);
   const save = async () => {
     try {
-      updateSettings({ layout: layoutFromPages(state.sections, state.background), ...(hud ? { hud: hudWithBanners(compassChanged ? hudWithCompass(hudWithBuiltin(hud, showBuiltin), state.compass) : hudWithBuiltin(hud, showBuiltin), state.banners) } : {}) });
+      const edited = nextHud();
+      updateSettings({ layout: layoutFromPages(state.sections, state.background), ...(edited ? { hud: edited } : {}) });
       onClose();
     } catch (e) {
       setError(String(e));
@@ -139,12 +173,18 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
   };
 
   // One listener for the editor's life, reading the latest state through a ref (several window handlers share Escape).
-  const keys = useRef({ remove, undo: page.undo, redo: page.redo, onClose: requestClose, editing, confirming });
-  keys.current = { remove, undo: page.undo, redo: page.redo, onClose: requestClose, editing, confirming };
+  const keys = useRef({ nudge, remove, undo: page.undo, redo: page.redo, onClose: requestClose, editing, confirming });
+  keys.current = { nudge, remove, undo: page.undo, redo: page.redo, onClose: requestClose, editing, confirming };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (keys.current.editing || keys.current.confirming) return; // a dialog has the keys
-      if (e.key === "Escape") keys.current.onClose();
+      const arrow = ARROWS[e.key];
+      if (arrow) {
+        // not while typing, or when a corner handle or a list has taken the key
+        if (e.defaultPrevented || (e.target as Element).closest?.("input, textarea, select, [role=listbox]")) return;
+        const step = e.shiftKey ? 0.05 : 0.01;
+        if (keys.current.nudge(arrow[0] * step, arrow[1] * step)) e.preventDefault();
+      } else if (e.key === "Escape") keys.current.onClose();
       else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); (e.shiftKey ? keys.current.redo : keys.current.undo)(); }
       else if (e.key === "Delete" && !(e.target instanceof HTMLInputElement)) keys.current.remove();
     };
@@ -152,11 +192,11 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const box = (b: Box & { id: string; shape?: Shape; paint?: Paint }, tone: string, label: string, z: number, onOpen?: () => void, fixed = false) => {
+  const box = (b: Box & { id: string; shape?: Shape; paint?: Paint; decor?: string }, tone: string, label: string, z: number, onOpen?: () => void, fixed = false) => {
     const shape = (selected === b.id && dragged) || b.shape;
     const w = b.w * W, h = b.h * H;
     // a shaped box is drawn by its outline; the dashed rectangle only shows what is being moved and resized
-    const drawn = !!(shape || b.paint);
+    const drawn = !!(shape || b.paint || b.decor);
     const look = drawn
       ? `border border-dashed border-zinc-400/60 ${tone.split(" ").filter((c) => c.includes("text-")).join(" ")}`
       : `border-2 rounded-md ${tone} ${selected === b.id ? "ring-2 ring-navi" : ""}`;
@@ -176,6 +216,11 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
         onResizeStop={(_e, _dir, ref, _delta, pos) => place(b.id, { x: pos.x / W, y: pos.y / H, w: ref.offsetWidth / W, h: ref.offsetHeight / H }, "resize")}
         className={`flex items-center justify-center text-[12px] font-medium select-none ${look}`}
       >
+        {b.decor && (
+          // the HTML is written in artboard px (600-high frame), so it is laid out at that size and scaled to the board
+          <iframe title={label} sandbox="" scrolling="no" srcDoc={decorDoc(b.decor)} className="absolute left-0 top-0 border-0 pointer-events-none origin-top-left"
+            style={{ width: b.w * ARTBOARD.w, height: b.h * ARTBOARD.h, transform: `scale(${H / ARTBOARD.h})`, clipPath: shape ? `polygon(${outline(shape, b.w * ARTBOARD.w, b.h * ARTBOARD.h).map(([x, y]) => `${x}px ${y}px`).join(",")})` : undefined }} />
+        )}
         {drawn && <ShapeOutline shape={shape} paint={b.paint} w={w} h={h} scale={H / 1080} />}
         <span onDoubleClick={onOpen} className="relative size-full flex items-center justify-center" style={b.paint?.fill ? { textShadow: "0 0 3px #fff, 0 0 3px #fff" } : undefined}>{label}</span>
         {shape && selected === b.id && <ShapeHandles shape={shape} w={w} h={h} onPreview={setDragged} onCommit={(s) => change(b.id, { shape: s })} />}
@@ -185,7 +230,12 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
 
   return createPortal(
     <div className="fixed inset-x-0 top-10 bottom-7 z-99999 flex bg-white dark:bg-zinc-900 animate-in fade-in duration-150">
-      <div className="flex-1 flex items-center justify-center bg-zinc-100 dark:bg-zinc-950/60" onMouseDown={(e) => e.target === e.currentTarget && setSelected(null)}>
+      <div className="flex-1 flex flex-col items-center justify-center gap-3 bg-zinc-100 dark:bg-zinc-950/60" onMouseDown={(e) => e.target === e.currentTarget && setSelected(null)}>
+        <Segmented<"boxes" | "preview"> compact value={view} onChange={setView} options={[{ id: "boxes", label: t`Boxes` }, { id: "preview", label: t`Preview` }]} />
+        {view === "preview" && (metadata.directory_path
+          ? <PagePreview dir={metadata.directory_path} page={tab} layout={layoutFromPages(state.sections, state.background) ?? {}} hud={nextHud()} kind={kindView === "all" ? "normal" : kindView} w={W} h={H} />
+          : <p className="text-[12px] text-zinc-500"><Trans>Save the project first to preview it.</Trans></p>)}
+        {view === "boxes" && (
         <div className="relative bg-white dark:bg-zinc-800 shadow-lg overflow-hidden" style={{ width: W, height: H }} data-testid="page-frame">
           {canSection && sectionsHere.length > 0 && state.background?.[tab as SectionPage] && <div className="absolute inset-0 pointer-events-none" style={{ background: fillCss(state.background[tab as SectionPage]!) }} />}
           {thumb && <img src={thumb} alt="" draggable={false} className="absolute inset-0 size-full object-cover opacity-40 pointer-events-none" onError={(e) => { e.currentTarget.style.display = "none"; }} />}
@@ -199,10 +249,14 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
           {tab === "leg" && state.compass && box({ ...state.compass, id: "compass" }, "border-amber-400 bg-amber-400/15 text-amber-700 dark:text-amber-300", t`Compass`, 1000, undefined, true)}
           {bannersHere.map((b) => box(b, "border-navi bg-navi/20 text-navi", `${t`Banner`}${b.items.length ? ` (${b.items.length})` : ""}`, 1000, () => setEditing(b.id)))}
         </div>
+        )}
       </div>
       <div className="w-64 shrink-0 border-l border-zinc-200 dark:border-white/10 p-3 flex flex-col gap-3 overflow-y-auto">
         <p className="text-[13px] font-semibold text-zinc-900 dark:text-zinc-100"><Trans>Page layout</Trans></p>
         <Segmented<PageId> compact value={tab} onChange={(next) => { setTab(next); setSelected(null); }} options={PAGES.map((p) => ({ id: p, label: pageName(p) }))} />
+        {hud && canSection && (
+          <Segmented<StopKind | "all"> compact value={stopKind} onChange={(k) => { setStopKind(k); setSelected(null); }} options={[{ id: "all", label: t`All` }, { id: "normal", label: t`Normal` }, { id: "stopby", label: t`Stop-by` }, { id: "closed", label: t`Closed` }]} />
+        )}
         <div>
           <p className="text-[11px] text-zinc-500 mb-1"><Trans>Add</Trans></p>
           <AddRow why={!canSection ? t`The overview and ending take banners only.` : sectionsHere.length > 0 ? t`This page already has sections. Delete them to start from this layout.` : null} onClick={() => { set((p) => setHere(p, SIDE_BY_SIDE)); setSelected(null); }}><Plus className="size-4" /><Trans>Pictures beside leg video</Trans></AddRow>
@@ -235,7 +289,7 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
             <p className="text-[11px] text-zinc-500"><Trans>Shows on</Trans></p>
             <Select<BannerOn> label={t`Shows on`} value={banner.on ?? "legs"} onChange={(on) => change(banner.id, { on })} options={[{ value: "legs", label: t`Leg clips` }, { value: "stops", label: t`Stop clips` }, { value: "both", label: t`Leg and stop clips` }, { value: "overview", label: t`Course overview` }, { value: "ending", label: t`Ending` }, { value: "all", label: t`Every clip` }]} />
             <p className="text-[11px] text-zinc-500"><Trans>Shows for</Trans></p>
-            <Select<StopKind | "all"> label={t`Shows for`} value={kindChoice(banner.kinds)} onChange={(k) => change(banner.id, { kinds: kindsOf(k) })} options={kindOptions()} />
+            <Select<StopKind | "all"> label={t`Shows for`} value={kindChoice(banner.kinds)} onChange={(k) => { change(banner.id, { kinds: kindsOf(k) }); if (kindView !== "all" && k !== "all") setStopKind(k); }} options={kindOptions()} />
             {styles.length > 1 && (
               <>
                 <p className="text-[11px] text-zinc-500"><Trans>Style</Trans></p>
@@ -243,12 +297,27 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
               </>
             )}
             <button type="button" className={addButton} onClick={() => setEditing(banner.id)}><Trans>Edit items</Trans></button>
+            <button type="button" className={addButton} onClick={() => importDecor(banner.id)}><Trans>Import HTML decoration…</Trans></button>
+            {banner.decor && <button type="button" className={addButton} onClick={() => change(banner.id, { decor: undefined })}><Trans>Remove HTML decoration</Trans></button>}
+          </div>
+        )}
+        {(section || banner) && (
+          <div>
+            {([[1, t`Bring forward`], [-1, t`Send back`]] as const).map(([by, label]) => (
+              <button key={by} type="button" className={addButton} disabled={reorder(state, tab, selected!, by, kindView) === state} onClick={() => set((p) => reorder(p, tab, selected!, by, kindView))}>{label}</button>
+            ))}
+            {banner && <button type="button" className={addButton} onClick={() => duplicate(banner)}><Trans>Duplicate banner</Trans></button>}
           </div>
         )}
         {(section || banner) && <ShapeControls shape={(section ?? banner)!.shape} onChange={(shape) => change(selected!, { shape })} />}
         {(section || banner) && <PaintControls kind={section ? "section" : "banner"} paint={(section ?? banner)!.paint} onChange={(paint) => change(selected!, { paint })} />}
         {canSection && sectionsHere.length > 0 && (
           <FillControls label={t`Page background`} fallback="#000000" fill={state.background?.[tab as SectionPage]} onChange={(fill) => set((p) => ({ ...p, background: { ...p.background, [tab]: fill } }))} />
+        )}
+        {canSection && (sectionsHere.length > 0 || bannersHere.some((b) => (b.on ?? "legs") === ON_OF_PAGE[tab])) && (
+          <button type="button" className={addButton} onClick={() => set((p) => copyPage(p, tab as SectionPage))}>
+            {tab === "leg" ? <Trans>Copy to Stop page</Trans> : <Trans>Copy to Leg page</Trans>}
+          </button>
         )}
         {selected && (
           <button type="button" className={addButton} onClick={remove}><Trash2 className="size-4" /><Trans>Delete</Trans></button>

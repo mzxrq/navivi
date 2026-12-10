@@ -164,15 +164,21 @@ def waypoint_texts(wp: Dict, before: Optional[Dict] = None) -> Dict[str, str]:
     return {k: " ".join(strip_cues(v)[0].split()) for k, v in found.items() if isinstance(v, str) and v.strip()}
 
 
+# The user's HTML runs in a sandboxed frame (no scripts) that may load nothing from outside: layouts are shared as files.
+_DECOR_HEAD = ('<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; '
+               'style-src \'unsafe-inline\'; img-src data:; font-src data:"><style>html,body{margin:0;height:100%;overflow:hidden}</style>')
+
+
 def _look(theme: Dict, entry, width: int, height: int) -> Dict:
     """The template's outline, fill, edge and shadow for a banner with a shape or paint of its own; all off otherwise."""
-    if not (entry.shape or entry.paint):
-        return {"outline": None}
+    if not (entry.shape or entry.paint or entry.decor):
+        return {"outline": None, "decor": None}
     paint = entry.paint or {}
     # no shape: today's rounded rectangle, drawn the same way as the shapes
     shape = entry.shape or {"kind": "polygon", "points": [[0, 0], [1, 0], [1, 1], [0, 1]], "round": min(0.5, 16 / min(width, height))}
     fill = paint.get("fill")
-    background, text = theme["panel"], theme["text"]
+    # a decorated banner is the HTML alone: no panel, edge or shadow unless the paint asks
+    background, text = "transparent" if entry.decor else theme["panel"], theme["text"]
     if fill:
         pairs = zip(*(bytes.fromhex(c[1:]) for c in (fill["color"], fill.get("color2", fill["color"]))))
         text = model._text_on("#" + "".join(f"{(a + b) // 2:02x}" for a, b in pairs))
@@ -182,8 +188,9 @@ def _look(theme: Dict, entry, width: int, height: int) -> Dict:
     return {"outline": shapes.outline(shape, width, height), "background": background, "text": text,
             "edge": stroke["color"] if stroke else theme["edge"],
             # px of a 1080-high frame to the 600-high artboard, doubled as the clip keeps the inner half
-            "edge_width": 2 * stroke["width"] * 600 / 1080 / entry.scale if stroke else 6,
-            "shadow": paint.get("shadow", True)}
+            "edge_width": 2 * stroke["width"] * 600 / 1080 / entry.scale if stroke else 0 if entry.decor else 6,
+            "shadow": paint.get("shadow", not entry.decor),
+            "decor": _DECOR_HEAD + entry.decor if entry.decor else None}
 
 
 def custom_card(theme: Dict, entry, values: Dict, style: str = styles.DEFAULT) -> Card:

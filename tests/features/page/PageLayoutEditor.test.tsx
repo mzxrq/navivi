@@ -11,7 +11,12 @@ const sidecar = vi.hoisted(() => ({
       ? { success: true, components: [{ id: "gauge", name: "Gauge", label: "Gauge", width: 0.4, height: 0.6, settings: { color: { type: "text", default: "#fff", label: "Color" } } }] }
       : { success: true, styles: ["default"] }),
 }));
+const dialog = vi.hoisted(() => ({ open: vi.fn(), save: vi.fn() }));
+const fs = vi.hoisted(() => ({ readTextFile: vi.fn(), writeTextFile: vi.fn() }));
+vi.mock("@tauri-apps/plugin-dialog", () => dialog);
+vi.mock("@tauri-apps/plugin-fs", () => fs);
 vi.mock("../../../src/services/sidecar", () => sidecar);
+vi.mock("@tauri-apps/api/path", () => ({ join: async (...parts: string[]) => parts.join("/") }));
 vi.mock("../../../src/hooks/useWorkspace", () => ({ useWorkspace: () => workspace }));
 
 import { PageLayoutEditor } from "../../../src/features/page/PageLayoutEditor";
@@ -273,5 +278,101 @@ describe("paint", () => {
     const { leg } = workspace.updateSettings.mock.calls[0][0].layout.pages;
     expect(leg.sections[0].paint.tint).toEqual({ color: "#000000", from: "bottom", size: 0.4, strength: 0.6 });
     expect(leg.background).toEqual({ color: "#000000" });
+  });
+});
+
+describe("preview", () => {
+  it("asks the video's renderer for the unsaved layout", async () => {
+    workspace.metadata = { directory_path: "C:/p" };
+    open();
+    fireEvent.click(screen.getByText("Pictures section"));
+    fireEvent.click(screen.getByRole("button", { name: "Preview" }));
+    await waitFor(() => expect(sidecar.callSidecar).toHaveBeenCalledWith("layout_preview", expect.objectContaining({ page: "leg", hud: null })), { timeout: 2000 });
+    expect(screen.queryByTestId("page-frame")).toBeNull();
+    workspace.metadata = {};
+  });
+});
+
+describe("HTML decoration", () => {
+  it("imports a file into the banner and shows it with scripts off", async () => {
+    workspace.settings = { hud: { theme: "sea" } };
+    dialog.open.mockResolvedValueOnce("C:/deco.html");
+    fs.readTextFile.mockResolvedValueOnce("<b>deco</b>");
+    open();
+    fireEvent.click(screen.getByText("Banner", { selector: "button" }));
+    fireEvent.click(screen.getByText("Import HTML decoration…"));
+    await waitFor(() => expect(frame().querySelector("iframe")?.getAttribute("srcdoc")).toContain("<b>deco</b>"));
+    expect(frame().querySelector("iframe")!.getAttribute("sandbox")).toBe("");
+  });
+});
+
+describe("arranging boxes", () => {
+  const press = (key: string, shiftKey = false) => fireEvent.keyDown(document.body, { key, shiftKey });
+  const saved = async () => {
+    fireEvent.click(screen.getByText("Save"));
+    await waitFor(() => expect(workspace.updateSettings).toHaveBeenCalled());
+    return workspace.updateSettings.mock.calls[0][0];
+  };
+  const addBanner = () => fireEvent.click(screen.getByText("Banner", { selector: "button" }));
+
+  it("nudges the selected box 1% with the arrows, 5% with Shift", async () => {
+    workspace.settings = { hud: { theme: "sea" } };
+    open();
+    addBanner(); // at 3%, 3%
+    press("ArrowRight");
+    press("ArrowDown", true);
+    const { custom1 } = (await saved()).hud.layout;
+    expect([custom1.x, custom1.y]).toEqual([43, 48]); // 4% of 1066.67, 8% of 600
+  });
+
+  it("duplicates a banner and sends the copy behind the first", async () => {
+    workspace.settings = { hud: { theme: "sea" } };
+    open();
+    addBanner();
+    fireEvent.click(screen.getByText("Duplicate banner"));
+    fireEvent.click(screen.getByText("Send back"));
+    const { layout } = (await saved()).hud;
+    expect(Object.keys(layout)).toEqual(["custom2", "custom1"]); // layout order is paint order
+    expect(layout.custom2.x).toBeGreaterThan(layout.custom1.x);
+  });
+
+  it("brings a section forward", async () => {
+    open();
+    fireEvent.click(screen.getByText("Pictures section"));
+    fireEvent.click(screen.getByText("Leg video section"));
+    fireEvent.click(screen.getByText("Send back"));
+    const { sections } = (await saved()).layout.pages.leg;
+    expect(Object.fromEntries(sections.map((s: any) => [s.id, s.z]))).toEqual({ leg1: 0, pic1: 1 });
+  });
+
+  it("copies the leg page to the stop page, once however often it is pressed", async () => {
+    workspace.settings = { hud: { theme: "sea" } };
+    open();
+    fireEvent.click(screen.getByText("Pictures section"));
+    addBanner();
+    fireEvent.click(screen.getByText("Copy to Stop page"));
+    fireEvent.click(screen.getByText("Copy to Stop page"));
+    const { layout, hud } = await saved();
+    expect(layout.pages.stop.sections.map((s: any) => s.kind)).toEqual(["pic"]);
+    expect(Object.values(hud.layout).map((e: any) => e.on ?? "legs")).toEqual(["legs", "stops"]);
+  });
+});
+
+describe("a page per stop kind", () => {
+  it("keeps stop-by banners off the normal view, so both can sit in the same place", async () => {
+    workspace.settings = { hud: { theme: "sea" } };
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "Normal" }));
+    fireEvent.click(screen.getByText("Banner", { selector: "button" }));
+    fireEvent.click(screen.getByRole("button", { name: "Stop-by" }));
+    expect(frame().textContent).not.toContain("Banner");
+    fireEvent.click(screen.getByText("Banner", { selector: "button" }));
+    expect(frame().textContent!.match(/Banner/g)).toHaveLength(1);
+
+    fireEvent.click(screen.getByText("Save"));
+    await waitFor(() => expect(workspace.updateSettings).toHaveBeenCalled());
+    const { custom1, custom2 } = workspace.updateSettings.mock.calls[0][0].hud.layout;
+    expect([custom1.kinds, custom2.kinds]).toEqual([["normal"], ["stopby"]]);
+    expect([custom1.x, custom1.y]).toEqual([custom2.x, custom2.y]);
   });
 });

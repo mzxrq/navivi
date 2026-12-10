@@ -100,6 +100,9 @@ def render_cards(cards: Sequence[Card], scale: float) -> List[Image.Image]:
             out = []
             for card in cards:
                 page.evaluate("html => { document.body.innerHTML = html; }", card.html)
+                # a decorated banner holds a frame; page events never fire with scripts off, so Playwright does the waiting
+                for frame in page.query_selector_all("iframe"):
+                    frame.content_frame().wait_for_load_state()
                 page.evaluate(_FIT_JS)
                 box = page.locator(".card").bounding_box()
                 shot = page.screenshot(omit_background=True, clip={

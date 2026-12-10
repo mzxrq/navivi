@@ -31,7 +31,7 @@ export const kindOptions = (): { value: StopKind | "all"; label: string }[] => [
   { value: "all", label: t`Every stop` }, { value: "normal", label: t`Normal stops` },
   { value: "stopby", label: t`Stop-bys` }, { value: "closed", label: t`Closed places` }];
 export type BannerOn = "legs" | "stops" | "both" | "overview" | "ending" | "all"; // which clips show it ("both" = legs and stops)
-export interface Banner extends Box { id: string; anim: BannerAnim; items: Item[]; style?: string; on?: BannerOn; kinds?: StopKind[]; shape?: Shape; paint?: Paint }
+export interface Banner extends Box { id: string; anim: BannerAnim; items: Item[]; style?: string; on?: BannerOn; kinds?: StopKind[]; shape?: Shape; paint?: Paint; decor?: string }
 export interface PageLayout { sections: Section[] }
 // The pages of the video that have their own layout: sections only where the clip is composed (legs, stops); banners on all four.
 export type PageId = "overview" | "leg" | "stop" | "ending";
@@ -67,6 +67,11 @@ export function layoutFromPages(sections: Record<SectionPage, Section[]>, backgr
 export function pageBackgrounds(layout: Parameters<typeof pageSections>[0]): NonNullable<Page["background"]> {
   return Object.fromEntries(SECTION_PAGES.flatMap((p) => { const fill = layout?.pages?.[p]?.background; return validFill(fill) ? [[p, fill]] : []; }));
 }
+
+// A banner's HTML decoration (Python: hudtheme/layout.py MAX_DECOR). It is shown and rendered with scripts and outside loads off.
+export const MAX_DECOR = 100_000;
+export const validDecor = (v: unknown): v is string => typeof v === "string" && v.length <= MAX_DECOR;
+export const decorDoc = (html: string) => `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:"><style>html,body{margin:0;height:100%;overflow:hidden}</style>${html}`;
 
 export const MIN_SIZE = 0.02;
 // A card's x / y / w / h in hud.json are px of the walking legs' artboard: 600 high, 16:9 wide. The overview and the ending
@@ -132,6 +137,43 @@ export function newId(prefix: string, taken: string[]): string {
   for (let n = 1; ; n++) if (!taken.includes(`${prefix}${n}`)) return `${prefix}${n}`;
 }
 
+/** Whether a banner is on the editor's view of one stop kind ("all" = every banner). */
+export const forKind = (b: Banner, kind: StopKind | "all") => kind === "all" || !b.kinds?.length || b.kinds.includes(kind);
+
+/** The page with box `id` one step toward the front (+1) or the back (-1). Banners paint in list order (that is hud.json's
+ * layout order), among those this page shows; sections by `z`. The same page when it is already at that end. */
+export function reorder(page: Page, on: PageId, id: string, by: 1 | -1, kind: StopKind | "all" = "all"): Page {
+  if (page.banners.some((b) => b.id === id)) {
+    const here = page.banners.filter((b) => onPage(b, on) && forKind(b, kind));
+    const other = here[here.findIndex((b) => b.id === id) + by];
+    if (!other) return page;
+    const banners = [...page.banners];
+    const a = banners.findIndex((b) => b.id === id), z = banners.indexOf(other);
+    [banners[a], banners[z]] = [banners[z], banners[a]];
+    return { ...page, banners };
+  }
+  if (on !== "leg" && on !== "stop") return page;
+  const order = [...page.sections[on]].sort((a, b) => a.z - b.z);
+  const at = order.findIndex((s) => s.id === id), to = at + by;
+  if (at < 0 || !order[to]) return page;
+  [order[at], order[to]] = [order[to], order[at]];
+  return { ...page, sections: { ...page.sections, [on]: order.map((s, z) => ({ ...s, z })) } };
+}
+
+/** The other section page made to look like `from`: its sections and background, and copies of `from`'s own banners in
+ * place of its own. Banners already on both pages are left alone. */
+export function copyPage(page: Page, from: SectionPage): Page {
+  const to: SectionPage = from === "leg" ? "stop" : "leg";
+  const kept = page.banners.filter((b) => b.on === undefined ? to !== "leg" : b.on !== ON_OF_PAGE[to]);
+  const taken = kept.map((b) => b.id);
+  const copies = page.banners.filter((b) => (b.on ?? "legs") === ON_OF_PAGE[from]).map((b) => {
+    const id = newId(CUSTOM_PREFIX, taken);
+    taken.push(id);
+    return { ...b, id, on: ON_OF_PAGE[to] };
+  });
+  return { ...page, sections: { ...page.sections, [to]: page.sections[from] }, background: { ...page.background, [to]: page.background?.[from] }, banners: [...kept, ...copies] };
+}
+
 // --- hud.json <-> banners ---------------------------------------------------------------------------------------
 
 type Entry = Record<string, unknown>;
@@ -156,7 +198,7 @@ export function bannersFromHud(hud: unknown): Banner[] {
       return { id, anim, items: Array.isArray(e.items) ? (e.items as Item[]) : [],
         ...(typeof e.style === "string" && e.style !== "default" ? { style: e.style } : {}),
         ...(e.on && e.on !== "legs" ? { on: e.on as BannerOn } : {}),
-        ...(Array.isArray(e.kinds) && e.kinds.length ? { kinds: e.kinds as StopKind[] } : {}), ...(validShape(e.shape) ? { shape: e.shape } : {}), ...(validPaint(e.paint) ? { paint: e.paint } : {}), ...clampBox({ x: x / board.w, y: y / board.h, w: w / board.w, h: h / board.h }) };
+        ...(Array.isArray(e.kinds) && e.kinds.length ? { kinds: e.kinds as StopKind[] } : {}), ...(validShape(e.shape) ? { shape: e.shape } : {}), ...(validPaint(e.paint) ? { paint: e.paint } : {}), ...(validDecor(e.decor) ? { decor: e.decor } : {}), ...clampBox({ x: x / board.w, y: y / board.h, w: w / board.w, h: h / board.h }) };
     });
 }
 
@@ -227,7 +269,7 @@ export function hudWithBanners(hud: Record<string, unknown>, banners: Banner[]):
     layout[b.id] = {
       anchor: "top-left", x: Math.round(b.x * board.w), y: Math.round(b.y * board.h),
       w: Math.round(b.w * board.w), h: Math.round(b.h * board.h), scale: 1,
-      ...(b.anim !== "none" ? { anim: b.anim } : {}), ...(b.style && b.style !== "default" ? { style: b.style } : {}), ...(b.on && b.on !== "legs" ? { on: b.on } : {}), ...(b.kinds?.length ? { kinds: b.kinds } : {}), ...(b.shape ? { shape: b.shape } : {}), ...(b.paint ? { paint: b.paint } : {}), items: b.items,
+      ...(b.anim !== "none" ? { anim: b.anim } : {}), ...(b.style && b.style !== "default" ? { style: b.style } : {}), ...(b.on && b.on !== "legs" ? { on: b.on } : {}), ...(b.kinds?.length ? { kinds: b.kinds } : {}), ...(b.shape ? { shape: b.shape } : {}), ...(b.paint ? { paint: b.paint } : {}), ...(b.decor ? { decor: b.decor } : {}), items: b.items,
     };
   }
   return { ...hud, layout };
