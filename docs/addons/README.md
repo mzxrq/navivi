@@ -134,7 +134,7 @@ The app installs it with the `addon_install` action (`python main.py addon_insta
 
 ## Publishing to the catalog
 
-Settings > Add-ons > Browse lists what `index.json` on `main` of `github.com/mzxrq/navivi-addons` names. Only the Navivi team publishes.
+Settings > Add-ons > Browse lists what `index.json` on `main` of `github.com/AnpTeam/navivi-addons` names. Only the Navivi team publishes.
 
 1. Pack the add-on with `pack.py` (above).
 2. Get its hash: `certutil -hashfile <file> SHA256`.
@@ -145,7 +145,7 @@ Settings > Add-ons > Browse lists what `index.json` on `main` of `github.com/mzx
 {"addons": [{
   "id": "seaside-theme", "name": {"en": "Seaside", "ja": "海辺"}, "description": {"en": "...", "ja": "..."},
   "kind": "theme", "version": "1.0.0", "api": 1,
-  "url": "https://github.com/mzxrq/navivi-addons/releases/download/seaside-theme-1.0.0/seaside-theme.nvaddon",
+  "url": "https://github.com/AnpTeam/navivi-addons/releases/download/seaside-theme-1.0.0/seaside-theme.nvaddon",
   "sha256": "..."
 }]}
 ```

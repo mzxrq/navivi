@@ -14,8 +14,8 @@ from services.addons.install import MAX_BYTES
 from services.addons.manifest import _ID, DATA_KINDS, SUPPORTED_API, ManifestError
 from services.addons.registry import Found
 
-INDEX_URL = "https://raw.githubusercontent.com/mzxrq/navivi-addons/main/index.json"
-RELEASES = "https://github.com/mzxrq/navivi-addons/releases/download/"
+INDEX_URL = "https://raw.githubusercontent.com/AnpTeam/navivi-addons/main/index.json"
+RELEASES = "https://github.com/AnpTeam/navivi-addons/releases/download/"
 INDEX_BYTES = 1024 * 1024
 TIMEOUT = 10
 

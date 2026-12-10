@@ -29,14 +29,14 @@ a download, not a store.
 
 ### Catalog repo
 
-A public repo, `mzxrq/navivi-addons`, apart from the app (my call: add-on releases stay out of the app's releases).
+A public repo, `AnpTeam/navivi-addons`, apart from the app (my call: add-on releases stay out of the app's releases).
 It holds `index.json` on `main`, and each `.nvaddon` (built with `docs/addons/pack.py`) as a release asset.
 
 ```json
 {"addons": [{
   "id": "seaside-theme", "name": {"en": "Seaside", "ja": "海辺"}, "description": {"en": "...", "ja": "..."},
   "kind": "theme", "version": "1.0.0", "api": 1,
-  "url": "https://github.com/mzxrq/navivi-addons/releases/download/seaside-theme-1.0.0/seaside-theme.nvaddon",
+  "url": "https://github.com/AnpTeam/navivi-addons/releases/download/seaside-theme-1.0.0/seaside-theme.nvaddon",
   "sha256": "..."
 }]}
 ```

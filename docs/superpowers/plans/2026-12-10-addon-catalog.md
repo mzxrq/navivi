@@ -4,7 +4,7 @@
 
 **Goal:** Browse, install and update team-published add-ons from Settings > Add-ons.
 
-**Architecture:** A static `index.json` in `mzxrq/navivi-addons` lists `.nvaddon` release files. A new Python module reads it,
+**Architecture:** A static `index.json` in `AnpTeam/navivi-addons` lists `.nvaddon` release files. A new Python module reads it,
 downloads and hash-checks a file, and hands it to the existing `install()`. The React tab only ever sends an add-on id.
 
 **Tech Stack:** Python standard library (`urllib`, `hashlib`), pytest, React + Lingui, one Rust string list.
@@ -14,8 +14,8 @@ are listed now, with no index signature.
 
 ## Global Constraints
 
-- Index: `https://raw.githubusercontent.com/mzxrq/navivi-addons/main/index.json`; timeout 10 s; at most 1 MB.
-- Download address in the index must start with `https://github.com/mzxrq/navivi-addons/releases/download/`.
+- Index: `https://raw.githubusercontent.com/AnpTeam/navivi-addons/main/index.json`; timeout 10 s; at most 1 MB.
+- Download address in the index must start with `https://github.com/AnpTeam/navivi-addons/releases/download/`.
   Redirects are expected and not checked; the sha256 guards the file.
 - Download stops at `install.MAX_BYTES`.
 - The frontend sends only `id` and `confirmCode`, never an address or hash.
@@ -292,5 +292,5 @@ Imports to add: `zipfile`, `from services.addons.loader import enabled_ids`.
 
 ## After the tasks (needs the user)
 
-Creating the public repo `mzxrq/navivi-addons` with an `index.json` is outward-facing: ask first. Until then the install
+Creating the public repo `AnpTeam/navivi-addons` with an `index.json` is outward-facing: ask first. Until then the install
 path is proven only by tests; do one real install from the live repo once it exists.
