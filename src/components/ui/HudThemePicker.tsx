@@ -1,5 +1,6 @@
 import { t } from "@lingui/core/macro";
 import { useEffect, useState } from "react";
+import { useAddons } from "../../hooks/useAddons";
 import { db } from "../../services/db";
 import { ColorSwatches, hexToRgb, rgbToHex } from "./ColorSwatches";
 import { ComboBox } from "./ComboBox";
@@ -24,7 +25,7 @@ const fields = () => ({
 });
 
 /** What the project file carries for the picked theme: Python reads job_config, never the app's database. */
-export function hudForTheme(hud: Record<string, unknown> | undefined, pick: "light" | "dark" | number, customs: Customs) {
+export function hudForTheme(hud: Record<string, unknown> | undefined, pick: string | number, customs: Customs) {
   const { custom: _c, palette: _p, ...rest } = hud ?? {};
   if (typeof pick === "string") return { ...rest, theme: pick };
   const c = customs.find((x) => x.id === pick);
@@ -33,14 +34,23 @@ export function hudForTheme(hud: Record<string, unknown> | undefined, pick: "lig
 
 interface Props { hud?: Record<string, unknown>; theme: "light" | "dark"; onChange: (patch: Record<string, unknown>) => void }
 
-/** Light (white base), Dark (black base) and Custom 1-6, whose colors are the user's and shared by every project. */
+/** The list entry a project's settings stand for: a custom theme's number, "light", "dark" or a theme add-on's id. */
+export function pickedTheme(hud: Record<string, unknown> | undefined, theme: "light" | "dark"): string | number {
+  if (typeof hud?.custom === "number") return hud.custom;
+  const id = hud?.theme;
+  if (typeof id === "string" && !["light", "dark", "auto", "classic"].includes(id)) return id;
+  return (id ?? theme) === "dark" ? "dark" : "light";
+}
+
+/** Light (white base), Dark (black base), installed theme add-ons and Custom 1-6, whose colors are the user's and shared by every project. */
 export function HudThemePicker({ hud, theme, onChange }: Props) {
   const [customs, setCustoms] = useState<Customs>(() => Array.from({ length: START_COUNT }, (_, i) => blank(i + 1)));
   useEffect(() => { db.appSettings.get<Customs>(KEY).then((v) => { if (Array.isArray(v) && v.length) setCustoms(v); }).catch(() => {}); }, []);
 
-  const picked: "light" | "dark" | number = typeof hud?.custom === "number" ? hud.custom : (hud?.theme ?? theme) === "dark" ? "dark" : "light";
-  const pick = (next: "light" | "dark" | number, all = customs) => {
-    const base = typeof next === "string" ? next : all.find((x) => x.id === next)?.base ?? "light";
+  const addons = useAddons("theme");
+  const picked = pickedTheme(hud, theme);
+  const pick = (next: string | number, all = customs) => {
+    const base = typeof next === "number" ? all.find((x) => x.id === next)?.base ?? "light" : next === "dark" ? "dark" : "light";
     onChange({ hud: hudForTheme(hud, next, all), theme: base });
   };
   const save = (all: Customs) => {
@@ -67,7 +77,14 @@ export function HudThemePicker({ hud, theme, onChange }: Props) {
     const n = c.name.trim() || `Custom ${c.id}`;
     return taken.includes(n) || customs.some((o) => o.id < c.id && o.name.trim() === n) ? `${n} (${c.id})` : n;
   };
-  const names: [string, "light" | "dark" | number][] = [[t`Light`, "light"], [t`Dark`, "dark"], ...customs.map((c) => [shown(c), c.id] as [string, number])];
+  // Installed themes, plus whatever the project already names (a built-in set by hand, or one since removed).
+  const ids = addons.filter((a) => !a.builtin && a.id !== "light" && a.id !== "dark").map((a) => a.id);
+  if (typeof picked === "string" && !["light", "dark", ...ids].includes(picked)) ids.push(picked);
+  const names: [string, string | number][] = [[t`Light`, "light"], [t`Dark`, "dark"], ...customs.map((c) => [shown(c), c.id] as [string, number])];
+  for (const id of ids) {
+    const name = addons.find((a) => a.id === id)?.name ?? id;
+    names.push([names.some(([n]) => n === name) ? `${name} (${id})` : name, id]);
+  }
   const ADD = t`+ New theme`;
   const bases: [string, Base][] = [[t`White base`, "light"], [t`Black base`, "dark"]];
   const nameOf = <T,>(list: [string, T][], v: T) => list.find(([, id]) => id === v)?.[0] ?? "";
