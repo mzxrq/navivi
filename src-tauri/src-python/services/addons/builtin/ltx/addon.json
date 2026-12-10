@@ -1,0 +1,11 @@
+{
+  "id": "ltx",
+  "name": "AI camera move (LTX)",
+  "version": "1.0.0",
+  "api": 1,
+  "kind": "clip-effect",
+  "entry": "main:LtxEffect",
+  "settings": {
+    "move": {"type": "text", "default": "walkin", "label": "Camera move"}
+  }
+}
