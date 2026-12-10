@@ -4,7 +4,7 @@ import { Trans } from "@lingui/react/macro";
 import { useEffect, useState } from "react";
 import type { Addon } from "../../../hooks/useAddons";
 import { callSidecar } from "../../../services/sidecar";
-import { Row, secondaryButton, Section } from "../SettingsParts";
+import { Row, secondaryButton } from "../SettingsParts";
 
 type Entry = {
   id: string;
@@ -33,13 +33,13 @@ export function AddonCatalog({ installed, busy, error, onInstall }: Props) {
     return () => void (live = false);
   }, [installed, i18n.locale]);
 
-  if (!list) return null;
+  if (!list) return <p className="text-[13px] text-zinc-400"><Trans>Loading…</Trans></p>;
   const { entries } = list;
   // until the list is re-read, an "Install" button may be for what was just installed
   const stale = list.of !== installed;
 
   return (
-    <Section title={t`Browse`}>
+    <div className="rounded-xl border border-zinc-200 dark:border-white/10 divide-y divide-zinc-100 dark:divide-white/5">
       {error && (
         <p key={error} ref={reveal} className="px-4 py-3 text-[12px] text-red-500 break-words">
           {error}
@@ -67,6 +67,6 @@ export function AddonCatalog({ installed, busy, error, onInstall }: Props) {
           )}
         </Row>
       ))}
-    </Section>
+    </div>
   );
 }

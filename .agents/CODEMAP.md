@@ -509,7 +509,7 @@ Every leg after the first opens on the leg before's last camera (`<prefix>endvie
 - A scene list may put Finale after Outro on purpose; only Intro (right before Overview) and Sub course (last) are fixed. `scene_list` takes the editor's unsaved `settings` so the default shown matches the switches on screen.
 - `hooks/useAddons.ts`: one cached `addons_list` per language; `reloadAddons()` clears it and every mounted `useAddons` asks again. `addon_install` / `addon_remove` / `addon_enable` / `addon_catalog` / `addon_install_catalog` run on the utility slot (`READ_ONLY_MODES` here, `UTILITY_MODES` in `commands/python.rs`), so they never cancel a running job.
 - `components/ui/settings/AddonsTab.tsx` (install, remove, switch on, settings), `components/ui/AddonSettingsForm.tsx` (a form from an add-on's settings schema), `components/view/SceneListEditor.tsx` (Project settings > Video parts; a scene added back goes to its usual place).
-- Browse: `services/addons/catalog.py` reads the online index and downloads (address and hash only from the index); `components/ui/settings/AddonCatalog.tsx` shows it, and `AddonsTab.tsx`'s `install` asks about code for both it and "Install from file".
+- Marketplace (a dialog in Settings > Add-ons): `services/addons/catalog.py` reads the online index and downloads (address and hash only from the index); `components/ui/settings/AddonCatalog.tsx` shows it, and `AddonsTab.tsx`'s `install` asks about code for both it and "Install from file".
 
 ## Page layout (`features/page/`, 2026-12-09; plan: docs/superpowers/plans/2026-12-09-page-layout.md)
 

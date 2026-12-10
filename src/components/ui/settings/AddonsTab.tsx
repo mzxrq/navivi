@@ -6,7 +6,7 @@ import { type Addon, type AddonProblem, loadAddons, problems as lastProblems, re
 import { call } from "../../../services/backend";
 import { callSidecar } from "../../../services/sidecar";
 import { Dialog, dialogButton } from "../Dialog";
-import { AlertTriangle, FolderOpen, Plus, Trash2 } from "../icons";
+import { AlertTriangle, FolderOpen, Plus, Store, Trash2 } from "../icons";
 import { Row, secondaryButton, Section } from "../SettingsParts";
 import { Switch } from "../Switch";
 import { Tip } from "../Tip";
@@ -29,10 +29,11 @@ const kindName = (kind: string) =>
 export function AddonsTab() {
   const [addons, setAddons] = useState<Addon[]>([]);
   const [problems, setProblems] = useState<AddonProblem[]>([]);
-  // the mode says where a failure shows: a catalog install reports inside Browse, everything else at the top
+  // the mode says where a failure shows: a catalog install reports inside the open marketplace, everything else at the top
   const [error, setError] = useState({ mode: "", text: "" });
   // one install at a time: there is a single confirm dialog
   const [busy, setBusy] = useState(false);
+  const [market, setMarket] = useState(false);
   const [removing, setRemoving] = useState<Addon>();
   const [needsConfirm, setNeedsConfirm] = useState<(go: boolean) => void>();
 
@@ -90,6 +91,10 @@ export function AddonsTab() {
           <Trans>Add-ons add voices, looks and tools. Install only ones you trust.</Trans>
         </p>
         <div className="flex items-center gap-2 shrink-0">
+          <button type="button" onClick={() => setMarket(true)} className={secondaryButton}>
+            <Store className="w-3.5 h-3.5" />
+            <Trans>Marketplace</Trans>
+          </button>
           <button type="button" onClick={() => void call("open_in_explorer", { path: userDir }).catch(() => undefined)} className={secondaryButton}>
             <FolderOpen className="w-3.5 h-3.5" />
             <Trans>Browse installed</Trans>
@@ -101,7 +106,7 @@ export function AddonsTab() {
         </div>
       </div>
 
-      {error.text && error.mode !== "addon_install_catalog" && <p className="text-[12px] text-red-500 break-words">{error.text}</p>}
+      {error.text && !(market && error.mode === "addon_install_catalog") && <p className="text-[12px] text-red-500 break-words">{error.text}</p>}
 
       {!addons.length && !problems.length && (
         <p className="text-[13px] text-zinc-400"><Trans>No add-ons installed.</Trans></p>
@@ -159,12 +164,25 @@ export function AddonsTab() {
         </Section>
       )}
 
-      <AddonCatalog
-        installed={addons}
-        busy={busy}
-        error={error.mode === "addon_install_catalog" ? error.text : ""}
-        onInstall={(id) => void exclusive(() => install("addon_install_catalog", { id }))}
-      />
+      {market && (
+        <Dialog
+          title={t`Marketplace`}
+          width="w-[34rem]"
+          onClose={() => setMarket(false)}
+          footer={
+            <button type="button" className={dialogButton.secondary} onClick={() => setMarket(false)}>
+              <Trans>Close</Trans>
+            </button>
+          }
+        >
+          <AddonCatalog
+            installed={addons}
+            busy={busy}
+            error={error.mode === "addon_install_catalog" ? error.text : ""}
+            onInstall={(id) => void exclusive(() => install("addon_install_catalog", { id }))}
+          />
+        </Dialog>
+      )}
 
       {removing && (
         <Dialog

@@ -134,7 +134,7 @@ The app installs it with the `addon_install` action (`python main.py addon_insta
 
 ## Publishing to the catalog
 
-Settings > Add-ons > Browse lists what `index.json` on `main` of `github.com/AnpTeam/navivi-addons` names. Only the Navivi team publishes.
+Settings > Add-ons > Marketplace lists what `index.json` on `main` of `github.com/AnpTeam/navivi-addons` names. Only the Navivi team publishes.
 
 1. Pack the add-on with `pack.py` (above).
 2. Get its hash: `certutil -hashfile <file> SHA256`.

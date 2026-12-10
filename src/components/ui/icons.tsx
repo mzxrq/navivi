@@ -129,6 +129,7 @@ export {
 } from "lucide-react";
 export {
   ArrowLeft,
+  Store,
   ArrowUp,
   ArrowDown,
   MoveUpRight,
