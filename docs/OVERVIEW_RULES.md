@@ -381,7 +381,7 @@ Open questions:
 
 ### 8.13 "Cards stay up" as a project toggle
 
-What exists: the toggle is already in the project's video look settings (`src/components/ui/VideoLookSettings.tsx:208-210`, label "Cards stay up", setting `overview_cards_stay`, default on). It is shown for every style, but the code only uses it for Walk the route. `_cards_stay()` (`spatial_renderer/popups.py:2851-2853`) is `style == "walk" AND overview_cards_stay`, so in Route map and Whole route first the switch does nothing.
+What exists: the toggle is already in the project's video look settings (`src/components/ui/settings/VideoLookSettings.tsx:208-210`, label "Cards stay up", setting `overview_cards_stay`, default on). It is shown for every style, but the code only uses it for Walk the route. `_cards_stay()` (`spatial_renderer/popups.py:2851-2853`) is `style == "walk" AND overview_cards_stay`, so in Route map and Whole route first the switch does nothing.
 
 Plan:
 - The switch stays a project setting in the same place.
@@ -616,7 +616,7 @@ def test_unset_or_unknown_style_is_walk():
 
 **Settings (all default true, per project):** `auto_cue_n`, `auto_cue_go`, `auto_cue_start`, `auto_cue_extras`, `auto_cue_closed`, `auto_cue_scene`. `auto_overview_cues` stays the master.
 
-**Files:** `localization/overview_cues.py`, `videopipeline/narration_step.py` (`add_overview_cues`, `CueStore`), `src/components/ui/VoiceSettings.tsx` ("Timing cues" section), `src/types/index.ts`, `tests/test_overview_cues.py`, `tests/components/ui/VoiceSettings.test.tsx`.
+**Files:** `localization/overview_cues.py`, `videopipeline/narration_step.py` (`add_overview_cues`, `CueStore`), `src/components/ui/settings/VoiceSettings.tsx` ("Timing cues" section), `src/types/index.ts`, `tests/test_overview_cues.py`, `tests/components/ui/VoiceSettings.test.tsx`.
 
 **Interfaces (produces):** `auto_tag_overview(script, labels, skip: frozenset[str] = frozenset())`, with kinds `"n" "go" "start" "extras" "closed"`. `CueStore.put_text` / `cued_text` also store and compare the skip set, because a stored tagged script is reused today.
 
@@ -639,7 +639,7 @@ def test_unset_or_unknown_style_is_walk():
 
 #### Task 20: One spot and one size for cards (8.18)
 
-**Files:** `spatial_renderer/popups.py` (`_layout_ring_cards`, `_hud_card` / `_card_box_beside_badge`, the pill badge recap), `spatial_renderer/overview.py` (`_ov_layout_stay_cards`, `_ov_write_recap_preview`), `overview_animation.py`, `course.py` (`_course_pass_cards`), `tuning.py` (`OVERVIEW_CARD_MAX_SCALE`), `videopipeline/render_look.py`, `src/components/ui/VideoLookSettings.tsx`, `src/types/index.ts`.
+**Files:** `spatial_renderer/popups.py` (`_layout_ring_cards`, `_hud_card` / `_card_box_beside_badge`, the pill badge recap), `spatial_renderer/overview.py` (`_ov_layout_stay_cards`, `_ov_write_recap_preview`), `overview_animation.py`, `course.py` (`_course_pass_cards`), `tuning.py` (`OVERVIEW_CARD_MAX_SCALE`), `videopipeline/render_look.py`, `src/components/ui/settings/VideoLookSettings.tsx`, `src/types/index.ts`.
 
 - [x] One layout pass before the first frame returns each covered place's box and the shared scale; the walk and the recap both read it.
 - [x] Tests: every covered card has the same size; each card's box on the frame it appears equals its box on the recap frame; 24 places do not overlap; 5 places come out larger than 24; the scale never passes the maximum.

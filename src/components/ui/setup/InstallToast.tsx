@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
-import { useInstalls } from "../../hooks/useInstalls";
-import { cancelInstall, dismissInstall, type InstallJob } from "../../services/installs";
-import { AlertCircle, CheckCircle2, Loader2, X } from "./icons";
-import { Dialog, dialogButton } from "./Dialog";
+import { useInstalls } from "../../../hooks/useInstalls";
+import { cancelInstall, dismissInstall, type InstallJob } from "../../../services/installs";
+import { AlertCircle, CheckCircle2, Loader2, X } from "../icons";
+import { Dialog, dialogButton } from "../Dialog";
 
 const DONE_VISIBLE_MS = 5000;
 

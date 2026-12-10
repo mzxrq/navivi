@@ -8,17 +8,17 @@ const sidecar = vi.hoisted(() => ({ callSidecarInstall: vi.fn(), callSidecarShar
 const ollama = vi.hoisted(() => ({ getOllamaState: vi.fn() }));
 const setup = vi.hoisted(() => ({ installVcRuntime: vi.fn() }));
 const online = vi.hoisted(() => ({ hasApiKey: vi.fn() }));
-vi.mock("../../../src/services/sidecar", () => sidecar);
-vi.mock("../../../src/services/ollamaApi", () => ollama);
-vi.mock("../../../src/services/ai/online", () => online);
-vi.mock("../../../src/services/setup", () => setup);
-vi.mock("../../../src/hooks/useWorkspace", () => ({ useWorkspace: () => ({ settings: { ai_features_enabled: true }, updateSettings: vi.fn(), setIsDirty: vi.fn() }) }));
-vi.mock("../../../src/components/ui/OnlineAiSettings", () => ({ ProviderPicker: ({ children }: { children?: React.ReactNode }) => <>{children}</>, OnlineProviderSettings: () => null }));
+vi.mock("../../../../src/services/sidecar", () => sidecar);
+vi.mock("../../../../src/services/ollamaApi", () => ollama);
+vi.mock("../../../../src/services/ai/online", () => online);
+vi.mock("../../../../src/services/setup", () => setup);
+vi.mock("../../../../src/hooks/useWorkspace", () => ({ useWorkspace: () => ({ settings: { ai_features_enabled: true }, updateSettings: vi.fn(), setIsDirty: vi.fn() }) }));
+vi.mock("../../../../src/components/ui/settings/OnlineAiSettings", () => ({ ProviderPicker: ({ children }: { children?: React.ReactNode }) => <>{children}</>, OnlineProviderSettings: () => null }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(() => Promise.resolve(() => {})) }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(() => Promise.resolve()) }));
 
-import { getInstalls, resetInstalls } from "../../../src/services/installs";
-import { ComponentsChecklist } from "../../../src/components/ui/ComponentsChecklist";
+import { getInstalls, resetInstalls } from "../../../../src/services/installs";
+import { ComponentsChecklist } from "../../../../src/components/ui/setup/ComponentsChecklist";
 
 i18n.load("en", {});
 i18n.activate("en");

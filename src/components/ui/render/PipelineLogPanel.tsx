@@ -9,14 +9,14 @@ import {
   Loader2,
   SquareTerminal,
   XCircle,
-} from "./icons";
+} from "../icons";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   PipelineLine,
   PipelineLogState,
   PipelineStage,
   pipelineLogToText,
-} from "../../utils/pipelineLog";
+} from "../../../utils/pipelineLog";
 
 type LogView = "simple" | "details";
 const VIEW_STORAGE_KEY = "navivi_pipeline_log_view";

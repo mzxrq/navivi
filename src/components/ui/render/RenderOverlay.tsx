@@ -1,15 +1,15 @@
 import { createPortal } from "react-dom";
 import { PipelineLogPanel } from "./PipelineLogPanel";
 import { ReviewStep } from "./ReviewStep";
-import { useRenderSession } from "../../hooks/useRenderSession";
-import { BackgroundPill } from "./render/BackgroundPill";
-import { OnHoldPill } from "./render/OnHoldPill";
-import { WizardHeader } from "./render/WizardHeader";
-import { GeneratingView } from "./render/GeneratingView";
-import { ExportingView } from "./render/ExportingView";
-import { FinishedView } from "./render/FinishedView";
-import { ReviewFooter } from "./render/ReviewFooter";
-import { ErrorFooter } from "./render/ErrorFooter";
+import { useRenderSession } from "../../../hooks/useRenderSession";
+import { BackgroundPill } from "./BackgroundPill";
+import { OnHoldPill } from "./OnHoldPill";
+import { WizardHeader } from "./WizardHeader";
+import { GeneratingView } from "./GeneratingView";
+import { ExportingView } from "./ExportingView";
+import { FinishedView } from "./FinishedView";
+import { ReviewFooter } from "./ReviewFooter";
+import { ErrorFooter } from "./ErrorFooter";
 
 export function RenderOverlay() {
   const session = useRenderSession();

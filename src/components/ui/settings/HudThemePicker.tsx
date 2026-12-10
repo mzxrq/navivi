@@ -1,10 +1,10 @@
 import { t } from "@lingui/core/macro";
 import { useEffect, useState } from "react";
-import { useAddons } from "../../hooks/useAddons";
-import { db } from "../../services/db";
-import { ColorSwatches, hexToRgb, rgbToHex } from "./ColorSwatches";
-import { ComboBox } from "./ComboBox";
-import { Row, inputClass } from "./SettingsParts";
+import { useAddons } from "../../../hooks/useAddons";
+import { db } from "../../../services/db";
+import { ColorSwatches, hexToRgb, rgbToHex } from "../ColorSwatches";
+import { ComboBox } from "../ComboBox";
+import { Row, inputClass } from "../SettingsParts";
 
 type Base = "light" | "dark";
 export interface CustomTheme { id: number; name: string; base: Base; colors: Record<string, string>; mode_colors: Record<string, string> }

@@ -296,24 +296,24 @@ Read this as "if a user says *X* is broken, open *these* files". "Py" means `src
 | Brief (what the user wants) and replies | `services/assistant/brief.ts`, `converse.ts` |
 | Build a project (find places, geocode, photos, scripts) | `services/assistant/buildProject.ts`, `services/geocode.ts` |
 | Chat saved in the project | `services/assistant/chatStore.ts` (`<project>/assistant.json`) |
-| Providers: Ollama, OpenRouter (sign-in), Anthropic, OpenAI, Gemini, any OpenAI-compatible server | `services/ai/providers.ts`, `online.ts`, `openrouterAuth.ts`, `components/ui/OnlineAiSettings.tsx`; Rust `oauth.rs`, `secrets.rs` |
+| Providers: Ollama, OpenRouter (sign-in), Anthropic, OpenAI, Gemini, any OpenAI-compatible server | `services/ai/providers.ts`, `online.ts`, `openrouterAuth.ts`, `components/ui/settings/OnlineAiSettings.tsx`; Rust `oauth.rs`, `secrets.rs` |
 
 ### Voices and subtitles
 
 | Feature | Frontend | Python |
 |---|---|---|
-| Three voice engines (Natural = Irodori, Balanced = Qwen3, Fast = Kokoro), voice library, cloning, preview, speed | `components/ui/VoiceSettings.tsx` | `services/tts/*`, `services/cli/voice_commands.py`, `tts_commands.py` |
-| Set up an engine with one button | `components/ui/ComponentsChecklist.tsx` (Settings > Setup) | `services/tts/{kokoro,qwen3,irodori}_setup.py` |
+| Three voice engines (Natural = Irodori, Balanced = Qwen3, Fast = Kokoro), voice library, cloning, preview, speed | `components/ui/settings/VoiceSettings.tsx` | `services/tts/*`, `services/cli/voice_commands.py`, `tts_commands.py` |
+| Set up an engine with one button | `components/ui/setup/ComponentsChecklist.tsx` (Settings > Setup) | `services/tts/{kokoro,qwen3,irodori}_setup.py` |
 | Subtitles from narration; look (font, size, colour, box, opacity) | `AppSettings.tsx` (Video tab), `components/ui/Caption*.tsx`, `SubtitleSample.tsx`, `utils/subtitleLook.ts` | `localization/subtitle.py`, `caption_box.py`, `fonts.py`, `google_fonts.py` |
-| Google Fonts download | `components/ui/FontDownloadDialog.tsx` | CLI `google_fonts_catalog`, `install_google_font` |
+| Google Fonts download | `components/ui/setup/FontDownloadDialog.tsx` | CLI `google_fonts_catalog`, `install_google_font` |
 
 ### Generating and reviewing
 
 | Feature | Frontend | Python |
 |---|---|---|
 | Generate dialog (summary, estimate, existing-assets list) | `features/map/components/GenerateDialog.tsx`, `services/assetCleanup.ts`, `hooks/useRenderEstimate.ts` | `services/render_estimate.py`, CLI `estimate` |
-| Progress window, live log | `components/ui/RenderOverlay.tsx`, `PipelineLogPanel.tsx`, `utils/pipelineLog.ts` | `services/logger/progress.py`, `videopipeline/pipeline.py` |
-| Review step (redo clip / redo voice, edit text, fix pronunciation) | `components/ui/ReviewStep.tsx` | |
+| Progress window, live log | `components/ui/render/RenderOverlay.tsx`, `PipelineLogPanel.tsx`, `utils/pipelineLog.ts` | `services/logger/progress.py`, `videopipeline/pipeline.py` |
+| Review step (redo clip / redo voice, edit text, fix pronunciation) | `components/ui/render/ReviewStep.tsx` | |
 | Route animation (3D, pydeck in headless Chromium) | | `vdoprocessing/route2vdo.py`, `pydeckrecorder/*`, `videopipeline/render_step.py` |
 | Photo clips (moving: ComfyUI Wan 2.2 / LTX-Video; fallback: a depth-parallax move over the photo) | | `vdoprocessing/img2vdo.py`, `comfyui_i2v_client.py`, `ltx_keyframed.py`, `parallax_generator.py` (the fallback), `slow_move.py`, `shot_builder.py` |
 | Intro and outro cards | | `introclip.py`, `outrocard.py` |
@@ -336,7 +336,7 @@ Read this as "if a user says *X* is broken, open *these* files". "Py" means `src
 | Frameless window, menu, undo/redo, map/timeline switch | `components/ui/TitleBar.tsx` |
 | Status bar (stats, saved state, History, System log) | `components/ui/StatusBar.tsx` |
 | Splash window and reveal | `splash.html`, `utils/splash.ts`, Rust `app_ready` |
-| First-run setup dialog (installed app only) | `components/ui/SetupGate.tsx`, `services/setup.ts`; Rust `runtime.rs` |
+| First-run setup dialog (installed app only) | `components/ui/setup/SetupGate.tsx`, `services/setup.ts`; Rust `runtime.rs` |
 | Settings (General, Appearance, API keys, Video, Voice, Pronunciation, AI models, Setup, About) | `components/ui/AppSettings.tsx`, `AboutPanel.tsx`, `VoiceSettings.tsx`, `OnlineAiSettings.tsx`, `ComponentsChecklist.tsx` |
 | English and Japanese UI | `src/i18n.ts`, `src/locales/*`, Lingui macros |
 | Toasts, error screen | `components/ui/Toast.tsx`, `ErrorBoundary.tsx` |

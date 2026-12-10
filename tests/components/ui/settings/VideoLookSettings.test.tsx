@@ -3,8 +3,8 @@ import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ProjectSettings } from "../../../src/types";
-import { VideoLookSettings } from "../../../src/components/ui/VideoLookSettings";
+import type { ProjectSettings } from "../../../../src/types";
+import { VideoLookSettings } from "../../../../src/components/ui/settings/VideoLookSettings";
 
 i18n.load("en", {});
 i18n.activate("en");

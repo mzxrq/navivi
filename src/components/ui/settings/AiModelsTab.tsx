@@ -9,7 +9,7 @@ import { DEFAULT_LOCAL_MODEL } from "../../../services/ai/engine";
 import { isOnlineProvider, type OnlineProvider } from "../../../services/ai/providers";
 import { modelFit } from "../../../utils/modelFit";
 import { AlertTriangle, CheckCircle2, ExternalLink, X } from "../icons";
-import { OnlineProviderSettings, ProviderPicker } from "../OnlineAiSettings";
+import { OnlineProviderSettings, ProviderPicker } from "./OnlineAiSettings";
 import { Row, secondaryButton, Section } from "../SettingsParts";
 import { Select } from "../Select";
 import { call } from "../../../services/backend";

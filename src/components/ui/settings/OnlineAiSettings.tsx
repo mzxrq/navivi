@@ -1,25 +1,25 @@
 import { useEffect, useState } from "react";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
-import { useWorkspace } from "../../hooks/useWorkspace";
-import { aiEngine, isOnlineEngine } from "../../services/ai/engine";
-import { deleteApiKey, saveApiKey } from "../../services/ai/keys";
+import { useWorkspace } from "../../../hooks/useWorkspace";
+import { aiEngine, isOnlineEngine } from "../../../services/ai/engine";
+import { deleteApiKey, saveApiKey } from "../../../services/ai/keys";
 import {
   cancelSignIn,
   signInWithOpenRouter,
-} from "../../services/ai/openrouterAuth";
+} from "../../../services/ai/openrouterAuth";
 import {
   hasApiKey,
   listOnlineModels,
   testOnline,
-} from "../../services/ai/online";
+} from "../../../services/ai/online";
 import {
   isOnlineProvider,
   ONLINE_PROVIDERS,
   PROVIDERS,
   type AiProviderId,
   type OnlineProvider,
-} from "../../services/ai/providers";
+} from "../../../services/ai/providers";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -27,18 +27,18 @@ import {
   Loader2,
   RefreshCw,
   Trash2,
-} from "./icons";
-import { ComboBox } from "./ComboBox";
+} from "../icons";
+import { ComboBox } from "../ComboBox";
 import {
   inputClass,
   Row,
   secondaryButton,
   primaryButton,
   Section,
-} from "./SettingsParts";
-import { Select } from "./Select";
-import { Switch } from "./Switch";
-import { call } from "../../services/backend";
+} from "../SettingsParts";
+import { Select } from "../Select";
+import { Switch } from "../Switch";
+import { call } from "../../../services/backend";
 
 type Check =
   | { state: "idle" }

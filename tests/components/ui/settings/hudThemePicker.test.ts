@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hudForTheme, pickedTheme } from "../src/components/ui/HudThemePicker";
+import { hudForTheme, pickedTheme } from "../../../../src/components/ui/settings/HudThemePicker";
 
 describe("banner theme choice", () => {
   it("keeps a picked theme add-on", () => {

@@ -3,17 +3,17 @@ import { convertFileSrc } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
-import { useWorkspace } from "../../hooks/useWorkspace";
-import { useInstalls } from "../../hooks/useInstalls";
-import { startInstall } from "../../services/installs";
-import { callSidecar, callSidecarShared } from "../../services/sidecar";
-import { Loader2, Play, Plus, Trash2, Volume2 } from "./icons";
-import { useAddons } from "../../hooks/useAddons";
+import { useWorkspace } from "../../../hooks/useWorkspace";
+import { useInstalls } from "../../../hooks/useInstalls";
+import { startInstall } from "../../../services/installs";
+import { callSidecar, callSidecarShared } from "../../../services/sidecar";
+import { Loader2, Play, Plus, Trash2, Volume2 } from "../icons";
+import { useAddons } from "../../../hooks/useAddons";
 import { AddonSettingsForm } from "./AddonSettingsForm";
-import { Segmented } from "./Segmented";
-import { Slider } from "./Slider";
-import { Switch } from "./Switch";
-import { DEFAULT_TTS_CAPTION, TTS_SPEED_RANGE, formatBytes, ttsCaptionPresets } from "./voiceOptions";
+import { Segmented } from "../Segmented";
+import { Slider } from "../Slider";
+import { Switch } from "../Switch";
+import { DEFAULT_TTS_CAPTION, TTS_SPEED_RANGE, formatBytes, ttsCaptionPresets } from "../voiceOptions";
 
 interface Voice {
   id: string;

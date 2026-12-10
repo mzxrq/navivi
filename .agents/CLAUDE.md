@@ -58,7 +58,7 @@ Edge (`playwright.config.ts`, no browser download), reusing a dev server on :142
 - `services/fileSystem.ts` — project save/load (and the one import point); `services/projectfs/` holds `gpx.ts`, `paths.ts` (including `writeFileSafely`), `timeline.ts` and `routeCache.ts`.
 - `services/versionHistory.ts` — persistent snapshots in `<project>/.history/` (max 30).
 - `services/ollamaApi.ts` — script/prompt generation via Ollama (`127.0.0.1:11434`) through `@tauri-apps/plugin-http`.
-- `features/map|editor` — feature folders; `components/ui` — shared chrome (TitleBar, StatusBar, AppSettings, RenderOverlay…).
+- `features/map|editor` — feature folders; `components/ui` — shared chrome (TitleBar, StatusBar, AppSettings…), with `settings/`, `render/` (render overlay) and `setup/` (first run, components, installs) subfolders.
 - Render screen: `hooks/useRenderSession.ts` holds the run (events, review, redo, export); `RenderOverlay.tsx` only picks a view from `components/ui/render/`.
 - `types/index.ts` — `Waypoint`, `ProjectSettings`, `ProjectMetadata`, `TimelineData` (segments + subtitle cues, defined in `features/editor/model.ts`).
 - `config/constants.ts` — `appConfig`, `fileSystem` names, `mapDefaults`, default settings, map styles.
