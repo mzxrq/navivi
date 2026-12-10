@@ -141,6 +141,7 @@ scripts/.cache/
 setup/target/
 setup/dist/
 setup/payload.zip
+setup/payload.txz
 setup/stage/
 
 # Claude Code local settings (the project memory file is shared)

@@ -1,5 +1,5 @@
 // Navivi's own installer and uninstaller: one small exe with a WebView2 window (ui/index.html). The app and its tools are
-// appended to it as a zip (see payload.rs); `--silent` skips the window for scripts and tests.
+// appended to it as a tar.xz (see payload.rs); `--silent` skips the window for scripts and tests.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod install;
@@ -74,10 +74,8 @@ fn log_line(path: &Option<PathBuf>, line: &str) {
     }
 }
 
-fn uncompressed_mb(payload: &Payload) -> u64 {
-    let Ok(mut archive) = payload.archive() else { return 0 };
-    let bytes: u64 = (0..archive.len()).filter_map(|i| archive.by_index_raw(i).ok().map(|e| e.size())).sum();
-    bytes / 1_048_576 + 1
+fn uncompressed_mb(manifest: &payload::Manifest) -> u64 {
+    manifest.size / 1_048_576 + 1
 }
 
 fn fail_box(text: &str) {
@@ -238,11 +236,11 @@ fn run_window(payload: Option<Payload>, uninstall: bool, default_dir: PathBuf, o
                     let running = if uninstall { false } else { !system::running_instances(&handler_dir).is_empty() };
                     let (version, name, size_mb) = match &payload {
                         Some(p) => {
-                            let manifest = p.archive().ok().and_then(|mut a| payload::read_manifest(&mut a).ok());
+                            let manifest = payload::read_manifest(p).ok();
                             (
                                 manifest.as_ref().map(|m| m.version.clone()).unwrap_or_default(),
                                 manifest.as_ref().map(|m| m.name.clone()).unwrap_or_else(|| "Navivi".into()),
-                                uncompressed_mb(p),
+                                manifest.as_ref().map(uncompressed_mb).unwrap_or(0),
                             )
                         }
                         None => (String::new(), "Navivi".into(), 0),

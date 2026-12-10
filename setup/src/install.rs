@@ -129,8 +129,7 @@ pub fn check_dir_with(dir: &Path, protected: &[PathBuf]) -> Result<(), DirProble
 
 pub fn install(opts: &Options, payload: &Payload, mut emit: impl FnMut(Event)) -> Result<Manifest, String> {
     check_dir(&opts.dir).map_err(|p| p.english().to_string())?;
-    let mut archive = payload.archive()?;
-    let manifest = payload::read_manifest(&mut archive)?;
+    let manifest = payload::read_manifest(payload)?;
 
     emit(Event::Step { name: "closing" });
     let running = system::running_instances(&opts.dir);
@@ -147,10 +146,10 @@ pub fn install(opts: &Options, payload: &Payload, mut emit: impl FnMut(Event)) -
     // The list goes down before the first file does: old plus new, so a copy that stops half way (a locked file, a full disk)
     // leaves an install the uninstaller can still remove completely.
     let old_list = fs::read_to_string(opts.dir.join(FILE_LIST)).unwrap_or_default();
-    let planned = payload::planned_names(&mut archive)?;
+    let planned = payload::planned_names(&manifest)?;
     fs::write(opts.dir.join(FILE_LIST), merged_list(&old_list, &planned)).map_err(|e| format!("{}: {e}", opts.dir.display()))?;
     let mut last_pct = -1.0;
-    let written = payload::extract(&mut archive, &opts.dir, |done, total, file| {
+    let written = payload::extract(payload, &manifest, &opts.dir, |done, total, file| {
         let pct = if total == 0 { 100.0 } else { (done as f64 / total as f64 * 1000.0).round() / 10.0 };
         if pct != last_pct {
             last_pct = pct;

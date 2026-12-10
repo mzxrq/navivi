@@ -1,7 +1,7 @@
 // Builds Navivi's own setup program: setup/dist/Navivi-Setup-<version>.exe
 //   1. the app (`tauri build --no-bundle`), unless --skip-app reuses src-tauri/target/release/navivi.exe
 //   2. the tools and code (scripts/stage-installer.mjs)
-//   3. a zip of navivi.exe + src-python + tools, the payload
+//   3. a tar.xz of tools + navivi.exe + src-python, the payload (scripts/pack_payload.py)
 //   4. the setup program (setup/, Rust + WebView2), with the payload and a footer appended (see setup/src/payload.rs)
 // Run with: npm run build:setup   (add -- --skip-app to repackage without rebuilding the app)
 import { needsVcRuntime } from "./pe-imports.mjs";
@@ -76,13 +76,10 @@ signFile(join(stage, "navivi.exe"));
 cpSync(join(tauriDir, "installer-staging", "src-python"), join(stage, "src-python"), { recursive: true });
 cpSync(join(tauriDir, "installer-staging", "tools"), join(stage, "tools"), { recursive: true });
 writeFileSync(join(stage, ".navivi-install.json"), JSON.stringify({ name: "Navivi", version, exe: "navivi.exe" }));
-const zip = join(setupDir, "payload.zip");
-rmSync(zip, { force: true });
-// Windows' own bsdtar writes zip files; a GNU tar earlier on PATH (Git Bash) cannot.
-const tar = process.platform === "win32" ? join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe") : "tar";
-// Named one by one so the entries have no "./" in front.
-run(tar, ["-a", "-cf", zip, "-C", stage, "navivi.exe", "src-python", "tools", ".navivi-install.json"]);
-console.log(`  payload.zip ${mb(zip)}`);
+const payload = join(setupDir, "payload.txz");
+rmSync(payload, { force: true });
+run("python", ["scripts/pack_payload.py", stage, payload]);
+console.log(`  payload.txz ${mb(payload)}`);
 
 console.log(`\n[4/4] The setup program`);
 // cwd must be setup/: cargo reads .cargo/config.toml (static C runtime) from the working directory, not from --manifest-path.
@@ -93,8 +90,8 @@ mkdirSync(dist, { recursive: true });
 const out = join(dist, `Navivi-Setup-${version}.exe`);
 const footer = Buffer.alloc(16);
 footer.write("NAVIVIPL", 0, "latin1");
-footer.writeBigUInt64LE(BigInt(statSync(zip).size), 8);
-writeFileSync(out, Buffer.concat([readFileSync(plain), readFileSync(zip), footer]));
+footer.writeBigUInt64LE(BigInt(statSync(payload).size), 8);
+writeFileSync(out, Buffer.concat([readFileSync(plain), readFileSync(payload), footer]));
 signFile(out);
 rmSync(stage, { recursive: true, force: true });
 console.log(`\nBuilt ${out} (${mb(out)}; the setup program alone is ${mb(plain)})`);
