@@ -796,7 +796,6 @@ There are **two installers**. Use the first; the second is kept as a fallback.
 - `navivi.exe`: the app, built with `tauri build --no-bundle`.
 - `src-python/`: the pipeline code and assets, plus `requirements-runtime.txt`. **No** tests, data, `bin/`, `.env` or `.venv`.
 - `tools/`: `ffmpeg.exe` and `ffprobe.exe` (gyan.dev essentials, has `libass` and `xfade`), `gpsbabel` (CLI only), and `uv.exe`.
-- The bundled stock voices (`scripts/stock-voices.json`; only those with `verified: true`, with a `CREDITS.txt`).
 
 **Not inside, on purpose:** Python (made on first run with `uv venv --python 3.12`, so the installer stays small), the voice engines, ComfyUI, Ollama, and your API keys.
 
@@ -822,9 +821,8 @@ There are **two installers**. Use the first; the second is kept as a fallback.
    - `src-tauri/tauri.conf.json` → `"version"` (the installer file name comes from this one)
    - `src-tauri/Cargo.toml` → `version`
    - `setup/Cargo.toml` → `version`
-4. **Update credits** if you added bundled voices: `scripts/stock-voices.json` (set `verified: true` only after checking the license allows redistributing the audio).
-5. **Run the checks:** `npm run typecheck && npm test`, and `python -m pytest -q` in `src-tauri/src-python`.
-6. **Build:**
+4. **Run the checks:** `npm run typecheck && npm test`, and `python -m pytest -q` in `src-tauri/src-python`.
+5. **Build:**
 
    ```bash
    npm run build:setup
@@ -837,8 +835,8 @@ There are **two installers**. Use the first; the second is kept as a fallback.
    2. stages code and tools (`scripts/stage-installer.mjs` → `src-tauri/installer-staging/`);
    3. zips `navivi.exe + src-python + tools + .navivi-install.json` into `setup/payload.zip` with Windows' own `tar.exe`;
    4. builds the setup program (`setup/`) and appends `[zip][footer "NAVIVIPL" + zip length]` to it → `setup/dist/Navivi-Setup-<version>.exe`.
-7. **Test it without touching your own install** (next section).
-8. **Hand it out.** Remember it is not code-signed: Windows SmartScreen will warn ("More info" > "Run anyway").
+6. **Test it without touching your own install** (next section).
+7. **Hand it out.** Remember it is not code-signed: Windows SmartScreen will warn ("More info" > "Run anyway").
 
 ### 15.3 Test the installer safely
 

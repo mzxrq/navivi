@@ -3,7 +3,6 @@ import { getVersion } from "@tauri-apps/api/app";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { appConfig } from "../../config/constants";
-import stockVoices from "../../../scripts/stock-voices.json";
 import { MODEL_CREDITS } from "../../config/credits";
 import { Check, Copy, ExternalLink } from "./icons";
 import { Row, secondaryButton, Section } from "./SettingsParts";
@@ -52,8 +51,6 @@ export function AboutPanel() {
       console.error(error);
     }
   };
-
-  const credits = stockVoices.voices.filter((v) => v.verified && v.credit);
 
   return (
     <div className="space-y-5">
@@ -130,16 +127,6 @@ export function AboutPanel() {
           </Row>
         ))}
       </Section>
-
-      {credits.length > 0 && (
-        <Section title={t`Voices that come with Navivi`}>
-          {credits.map((v) => (
-            <Row key={v.id} title={v.id} description={v.credit}>
-              <span />
-            </Row>
-          ))}
-        </Section>
-      )}
     </div>
   );
 }
