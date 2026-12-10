@@ -9,8 +9,8 @@ import pytest
 
 from services import tuning
 from services.tts import phrase_cache, voices
-from services.tts import clients
-from services.tts.ttsengine import IrodoriTTSClient, TTSConfig, ensure_reference_latent, tts_config_from_settings
+from services.tts.ttsengine import TTSConfig, tts_config_from_settings
+from tests.voice_packages import IrodoriTTSClient, irodori
 
 
 @pytest.fixture
@@ -90,7 +90,7 @@ class TestCallApi:
             return b"AUDIO-" + payload["input"].encode("utf-8")
 
         monkeypatch.setattr(IrodoriTTSClient, "_post_speech", post)
-        monkeypatch.setattr(clients, "ensure_reference_latent", lambda voice: None)
+        monkeypatch.setattr(irodori, "ensure_reference_latent", lambda voice: None)
         c = IrodoriTTSClient(output_dir=tmp_path / "out", config=TTSConfig(voice="alice", quality="fast"))
         c.sent = sent
         return c
@@ -111,10 +111,10 @@ class TestCallApi:
 
     def test_the_saved_latent_is_sent_but_is_not_part_of_the_cache_key(self, client, monkeypatch, tmp_path):
         first = tmp_path / "a.pt"
-        monkeypatch.setattr(clients, "ensure_reference_latent", lambda voice: first)
+        monkeypatch.setattr(irodori, "ensure_reference_latent", lambda voice: first)
         asyncio.run(client.call_api("一"))
         assert client.sent[0]["irodori"] == {"num_steps": 16, "ref_latent": str(first)}
-        monkeypatch.setattr(clients, "ensure_reference_latent", lambda voice: tmp_path / "b.pt")
+        monkeypatch.setattr(irodori, "ensure_reference_latent", lambda voice: tmp_path / "b.pt")
         asyncio.run(client.call_api("一"))  # same line, the latent file moved: still a cache hit
         assert len(client.sent) == 1
 
@@ -122,10 +122,10 @@ class TestCallApi:
 class TestReferenceLatent:
     def test_without_the_server_python_it_quietly_returns_nothing(self, voice_lib, monkeypatch, tmp_path):
         monkeypatch.setattr(IrodoriTTSClient, "_SERVER_VENV_PYTHON", tmp_path / "missing" / "python.exe")
-        assert ensure_reference_latent("alice") is None
+        assert irodori.ensure_reference_latent("alice") is None
 
     def test_an_unknown_voice_returns_nothing(self, voice_lib):
-        assert ensure_reference_latent("nobody") is None
+        assert irodori.ensure_reference_latent("nobody") is None
 
     def test_an_existing_latent_is_reused_without_running_anything(self, voice_lib, monkeypatch, tmp_path):
         fake_python = tmp_path / "python.exe"
@@ -140,13 +140,13 @@ class TestReferenceLatent:
             raise AssertionError("must not run the encoder again")
 
         monkeypatch.setattr(subprocess, "run", boom)
-        assert ensure_reference_latent("alice") == latent
+        assert irodori.ensure_reference_latent("alice") == latent
 
     def test_a_failing_encoder_falls_back_and_is_not_retried(self, voice_lib, monkeypatch, tmp_path):
         fake_python = tmp_path / "python.exe"
         fake_python.write_bytes(b"")
         monkeypatch.setattr(IrodoriTTSClient, "_SERVER_VENV_PYTHON", fake_python)
-        monkeypatch.setattr(clients, "_latent_failures", set())
+        monkeypatch.setattr(irodori, "_latent_failures", set())
         calls = []
 
         def fail(*a, **k):
@@ -154,6 +154,6 @@ class TestReferenceLatent:
             return type("R", (), {"returncode": 1, "stderr": "boom"})()
 
         monkeypatch.setattr(subprocess, "run", fail)
-        assert ensure_reference_latent("alice") is None
-        assert ensure_reference_latent("alice") is None
+        assert irodori.ensure_reference_latent("alice") is None
+        assert irodori.ensure_reference_latent("alice") is None
         assert len(calls) == 1

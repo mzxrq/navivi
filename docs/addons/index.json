@@ -15,6 +15,70 @@
       "api": 1,
       "url": "https://github.com/mzxrq/navivi/releases/download/sample-plum-1.0.0/sample-plum.nvaddon",
       "sha256": "b7c5de4aaea25376be2e0e03bae9bcf10f456f5f358d0bd42a83ea85a8b0f407"
+    },
+    {
+      "id": "irodori",
+      "name": {
+        "en": "Natural voice (Irodori)",
+        "ja": "自然な音声（Irodori）"
+      },
+      "description": {
+        "en": "The most natural narration voice; clones a voice from a recording. Set it up after installing: about 3 GB, slow without a graphics card.",
+        "ja": "最も自然なナレーション音声。録音から声を再現できます。インストール後にセットアップが必要です（約3GB、グラフィックカードがないと時間がかかります）。"
+      },
+      "kind": "voice",
+      "version": "1.0.0",
+      "api": 1,
+      "url": "https://github.com/mzxrq/navivi/releases/download/irodori-1.0.0/irodori.nvaddon",
+      "sha256": "b6a28ae5ba8767d65016a3a709ad848c58fe833bb28485ab3b7c4338a92cabbf"
+    },
+    {
+      "id": "qwen3",
+      "name": {
+        "en": "Balanced voice (Qwen3-TTS)",
+        "ja": "バランス音声（Qwen3-TTS）"
+      },
+      "description": {
+        "en": "Clones a voice from a recording, faster than the natural voice. Set it up after installing: about 4 GB.",
+        "ja": "録音から声を再現し、自然な音声より高速です。インストール後にセットアップが必要です（約4GB）。"
+      },
+      "kind": "voice",
+      "version": "1.0.0",
+      "api": 1,
+      "url": "https://github.com/mzxrq/navivi/releases/download/qwen3-1.0.0/qwen3.nvaddon",
+      "sha256": "1e0a61d1a1b72abcaac62193ae236902f4c675e5ff03b85ec968608d47772bb3"
+    },
+    {
+      "id": "wan",
+      "name": {
+        "en": "AI video (Wan)",
+        "ja": "AI動画（Wan）"
+      },
+      "description": {
+        "en": "Turns photos into moving clips with Wan 2.2. Needs ComfyUI and an NVIDIA graphics card.",
+        "ja": "Wan 2.2で写真を動画にします。ComfyUIとNVIDIAのグラフィックカードが必要です。"
+      },
+      "kind": "clip-effect",
+      "version": "1.0.0",
+      "api": 1,
+      "url": "https://github.com/mzxrq/navivi/releases/download/wan-1.0.0/wan.nvaddon",
+      "sha256": "0fb96c4d7db1ec5227c7f49f69d127a3f8c0e7527f8fde53c28ed576b8b4585f"
+    },
+    {
+      "id": "ltx",
+      "name": {
+        "en": "AI camera move (LTX)",
+        "ja": "AIカメラワーク（LTX）"
+      },
+      "description": {
+        "en": "Camera moves from a photo with LTX-Video. Needs ComfyUI and an NVIDIA graphics card.",
+        "ja": "LTX-Videoで写真にカメラワークを付けます。ComfyUIとNVIDIAのグラフィックカードが必要です。"
+      },
+      "kind": "clip-effect",
+      "version": "1.0.0",
+      "api": 1,
+      "url": "https://github.com/mzxrq/navivi/releases/download/ltx-1.0.0/ltx.nvaddon",
+      "sha256": "ad3b78e4da5bda071dc786b12b93f09bd2242b1637b41d4f4138a65815cc2252"
     }
   ]
 }

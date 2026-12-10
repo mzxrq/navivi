@@ -9,8 +9,9 @@ from services import tuning
 from services.cli import voice_commands
 from services.tts import clients, phrase_cache, ttsengine, voices
 from services.tts.ttsengine import (
-    IrodoriTTSClient, KokoroTTSClient, Qwen3TTSClient, _atempo_filter, apply_speed, make_tts_client, tts_config_from_settings,
+    KokoroTTSClient, _atempo_filter, apply_speed, make_tts_client, tts_config_from_settings,
 )
+from tests.voice_packages import IrodoriTTSClient, Qwen3TTSClient, irodori as irodori_pkg, qwen3
 
 
 @pytest.fixture
@@ -34,10 +35,6 @@ def voice_lib(tmp_path):
 
 
 class TestConfig:
-    def test_irodori_is_the_default(self, voice_lib):
-        config = tts_config_from_settings({"tts": {"voice": "alice"}})
-        assert (config.engine, config.voice) == ("irodori", "alice")
-
     def test_kokoro_uses_its_own_voice_setting_and_defaults_to_tebukuro(self):
         config = tts_config_from_settings({"tts": {"engine": "kokoro", "voice": "alice"}})
         assert (config.engine, config.voice, config.model, config.caption) == ("kokoro", "jf_tebukuro", "kokoro", None)
@@ -50,7 +47,7 @@ class TestConfig:
         assert tts_config_from_settings(settings).voice == "jf_alpha"
 
     def test_unknown_engine_or_voice_falls_back(self, voice_lib):
-        assert tts_config_from_settings({"tts": {"engine": "nope", "voice": "alice"}}).engine == "irodori"
+        assert tts_config_from_settings({"tts": {"engine": "nope", "voice": "alice"}}).engine == "kokoro"
         assert tts_config_from_settings({"tts": {"engine": "kokoro", "kokoro_voice": "zz"}}).voice == tuning.KOKORO_VOICE
 
     def test_speed_applies_to_both(self):
@@ -139,7 +136,7 @@ class TestKokoroClient:
 
     def test_its_lines_never_collide_with_irodoris_in_the_cache(self, client, tmp_path, voice_lib, monkeypatch):
         irodori = make_tts_client({"tts": {"voice": "alice"}}, tmp_path / "i")
-        monkeypatch.setattr(clients, "ensure_reference_latent", lambda voice: None)
+        monkeypatch.setattr(irodori_pkg, "ensure_reference_latent", lambda voice: None)
         hits = []
 
         async def post(self, payload):
@@ -186,7 +183,7 @@ class TestVoiceActions:
         assert seen == {"type": "KokoroTTSClient", "voice": "jf_nezumi", "speed": 1.1, "filename": "kokoro_jf_nezumi.wav"}
 
     def test_an_irodori_preview_still_needs_the_voice_file(self, voice_lib):
-        result = voice_commands.run_voice_action("tts_voice_preview", {"voice": "nobody"})
+        result = voice_commands.run_voice_action("tts_voice_preview", {"engine": "irodori", "voice": "nobody"})
         assert result["success"] is False and "nobody" in result["error"]
 
 
@@ -237,8 +234,8 @@ class TestQwen3Client:
 
         cooldowns = []
         monkeypatch.setattr(Qwen3TTSClient, "_post_speech", post)
-        monkeypatch.setattr(clients, "apply_speed", lambda audio, speed: audio + f"@{speed}".encode())
-        monkeypatch.setattr(clients, "wait_for_gpu_cooldown", lambda reason="": cooldowns.append(reason) or 0.0)
+        monkeypatch.setattr(qwen3, "apply_speed", lambda audio, speed: audio + f"@{speed}".encode())
+        monkeypatch.setattr(qwen3, "wait_for_gpu_cooldown", lambda reason="": cooldowns.append(reason) or 0.0)
         c = make_tts_client({"tts": {"engine": "qwen3", "voice": "alice", "speed": 1.25}}, tmp_path / "out")
         c.sent = sent
         c.cooldowns = cooldowns
@@ -293,7 +290,7 @@ class TestQwen3Client:
         assert len(client.sent) == 3
 
     def test_its_cache_entries_are_not_irodoris_or_kokoros(self, client, tmp_path, voice_lib, monkeypatch):
-        monkeypatch.setattr(clients, "ensure_reference_latent", lambda voice: None)
+        monkeypatch.setattr(irodori_pkg, "ensure_reference_latent", lambda voice: None)
 
         async def post(self, payload):
             return b"IRODORI"
@@ -370,9 +367,9 @@ class TestSpeed:
 class TestQwen3Actions:
     def test_engines_reports_whether_it_is_set_up(self, monkeypatch):
         monkeypatch.setattr(Qwen3TTSClient, "is_ready", classmethod(lambda cls: True))
-        assert voice_commands.run_voice_action("tts_engines", {})["qwen3"] == {"ready": True}
+        assert voice_commands.run_voice_action("tts_engines", {})["qwen3"] == {"installed": True, "ready": True}
         monkeypatch.setattr(Qwen3TTSClient, "is_ready", classmethod(lambda cls: False))
-        assert voice_commands.run_voice_action("tts_engines", {})["qwen3"] == {"ready": False}
+        assert voice_commands.run_voice_action("tts_engines", {})["qwen3"] == {"installed": True, "ready": False}
 
     def test_the_setup_action_is_routed(self):
         assert "tts_install_qwen3" in voice_commands.VOICE_ACTIONS
@@ -412,7 +409,7 @@ class TestQwen3Actions:
 class TestQwen3ServerScript:
     @staticmethod
     def source():
-        return clients.Qwen3TTSClient.server_script().read_text(encoding="utf-8")
+        return Qwen3TTSClient.server_script().read_text(encoding="utf-8")
 
     def test_it_has_no_navivi_imports_so_its_venv_can_run_it(self):
         assert "from services" not in self.source() and "import services" not in self.source()
@@ -430,7 +427,7 @@ class TestQwen3ServerScript:
 def _load_qwen3_server():
     import importlib.util
 
-    spec = importlib.util.spec_from_file_location("qwen3_server_under_test", clients.Qwen3TTSClient.server_script())
+    spec = importlib.util.spec_from_file_location("qwen3_server_under_test", Qwen3TTSClient.server_script())
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)  # only stdlib imports at the top: torch and qwen_tts load later, inside the functions
     return module
@@ -508,7 +505,7 @@ def test_a_hung_voice_server_times_out_instead_of_freezing_the_render(tmp_path, 
     server = HTTPServer(("127.0.0.1", 0), Slow)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     monkeypatch.setattr(tuning, "TTS_REQUEST_TIMEOUT_SECONDS", 0.3)
-    client = ttsengine.IrodoriTTSClient(output_dir=tmp_path, base_url=f"http://127.0.0.1:{server.server_port}/v1/audio/speech")
+    client = IrodoriTTSClient(output_dir=tmp_path, base_url=f"http://127.0.0.1:{server.server_port}/v1/audio/speech")
     try:
         with pytest.raises(httpx.ReadTimeout):
             asyncio.run(client._post_speech({"input": "x"}))

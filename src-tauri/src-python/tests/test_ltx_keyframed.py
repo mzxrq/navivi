@@ -9,9 +9,10 @@ import pytest
 
 from services import tuning
 from services.config.job_config import JobConfigManager
-from services.vdoprocessing import img2vdo, ltx_keyframed, parallax_generator
+from services.vdoprocessing import img2vdo, parallax_generator
 from services.vdoprocessing.camera_pan import normalize_camera_pan
 from services.vdoprocessing.clips import parallax as parallax_clip
+from tests.voice_packages import ltx as ltx_keyframed
 from services.vdoprocessing.img2vdo import AttractionVideoGenerator
 
 

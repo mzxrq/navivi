@@ -40,6 +40,17 @@ def effects() -> list:
     return [still, addon, parallax, jump_cut, ltx, shots, wan]
 
 
+def package_missing(preset: str) -> bool:
+    """Whether `preset` (normalized) is an AI move whose add-on is not installed and on. The photo then counts as
+    CPU-only: same fallback and its own clip key, so installing the add-on later makes the AI clip."""
+    from services.addons import packaged
+    from services.vdoprocessing.camera_pan import STILL_PRESET, is_addon
+
+    if preset in (STILL_PRESET, *tuning.ATTRACTION_JUMP_CUT_PRESETS) or is_addon(preset):
+        return False
+    return packaged.installed("ltx" if preset in tuning.ATTRACTION_LTX_PRESETS else "wan") is None
+
+
 def render(request: Request) -> Optional[str]:
     for effect in effects():
         if effect.handles(request):

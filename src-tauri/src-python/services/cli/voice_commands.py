@@ -43,14 +43,15 @@ def engines(_payload: Dict[str, Any]) -> Dict[str, Any]:
     """What the Voice tab needs to offer the fast engine: whether it is set up and the voices it has."""
     from services import system_runtime, tuning
     from services.engine_setup import pick_backend
-    from services.tts.ttsengine import IrodoriTTSClient, KokoroTTSClient, Qwen3TTSClient
+    from services.addons.packaged import installed
+    from services.tts.ttsengine import KokoroTTSClient
     from services.vdoprocessing import comfyui_setup
 
     return {
         "success": True,
         "vc_runtime": system_runtime.vc_runtime_installed(),
-        "irodori": {"ready": IrodoriTTSClient.is_ready()},
-        "qwen3": {"ready": Qwen3TTSClient.is_ready()},
+        "irodori": _packaged(installed("irodori")),
+        "qwen3": _packaged(installed("qwen3")),
         "comfyui": {"ready": comfyui_setup.is_ready(), "nvidia": pick_backend() == "cu128"},
         "kokoro": {
             "ready": KokoroTTSClient.is_ready(),
@@ -80,16 +81,26 @@ def install_kokoro(_payload: Dict[str, Any]) -> Dict[str, Any]:
     return run()
 
 
-def install_irodori(_payload: Dict[str, Any]) -> Dict[str, Any]:
-    from services.addons.builtin.irodori.irodori_setup import install_irodori as run
+def _packaged(client: Any) -> Dict[str, bool]:
+    return {"installed": client is not None, "ready": client is not None and client.is_ready()}
 
-    return run()
+
+def _install_packaged(engine: str) -> Dict[str, Any]:
+    from services.tts.errors import TTSNotReady
+    from services.tts.ttsengine import engine_class
+
+    try:
+        return engine_class(engine).install()
+    except TTSNotReady as error:
+        return {"success": False, "error": str(error)}
+
+
+def install_irodori(_payload: Dict[str, Any]) -> Dict[str, Any]:
+    return _install_packaged("irodori")
 
 
 def install_qwen3(_payload: Dict[str, Any]) -> Dict[str, Any]:
-    from services.addons.builtin.qwen3.qwen3_setup import install_qwen3 as run
-
-    return run()
+    return _install_packaged("qwen3")
 
 
 def install_comfyui(_payload: Dict[str, Any]) -> Dict[str, Any]:
@@ -103,11 +114,12 @@ def voice_preview(payload: Dict[str, Any]) -> Dict[str, Any]:
     `new_take`: skip the phrase cache, so every press is a fresh take."""
     import hashlib
 
+    from services import tuning
     from services.tts.ttsengine import make_tts_client
 
     tts = payload.get("tts") if isinstance(payload.get("tts"), dict) else None
     if tts is None:
-        engine = str(payload.get("engine") or "irodori")
+        engine = str(payload.get("engine") or tuning.TTS_ENGINE_DEFAULT)
         voice = str(payload.get("voice") or "").strip()
         if engine != "kokoro" and not voices.voice_exists(voice):
             raise FileNotFoundError(f"Voice '{voice}' was not found.")

@@ -9,14 +9,17 @@ from pathlib import Path
 import pytest
 
 from services import addons, tuning
-from services.addons import loader
+from services.addons import loader, packaged
 from services.addons.manifest import ManifestError, read_manifest
 from services.tts import clients
+from services.tts.errors import TTSNotReady
 from services.tts.tts_config import addon_voice_ids, tts_config_from_settings
 from services.vdoprocessing.videopipeline.audio_step import _client_fingerprint
 from tests.addons.test_manifest import make
+from tests.voice_packages import PACKAGES
 
 REAL_BUILTIN = Path(addons.__file__).parent / "builtin"
+REAL_INSTALLED = packaged.installed  # before conftest replaces it
 ROBOT = """
 from pathlib import Path
 
@@ -62,17 +65,16 @@ def _robot(home, render_version=1, entry="main:Robot"):
     (home / loader.ENABLED_FILE).write_text(json.dumps({"enabled": ["robot"]}), encoding="utf-8")
 
 
-def test_the_three_builtin_voices_are_listed_and_match_the_engine_list(monkeypatch):
+def test_kokoro_is_the_only_built_in_voice_and_the_default(monkeypatch):
     monkeypatch.setattr(addons, "BUILTIN_DIR", REAL_BUILTIN)
     found = {i: m for i, m in addons.found().addons.items() if m.kind == "voice"}
-    assert sorted(found) == sorted(tuning.TTS_ENGINES)
-    for ident, manifest in found.items():  # listed ones are the real clients
-        assert loader.load(manifest) is {"irodori": clients.IrodoriTTSClient, "qwen3": clients.Qwen3TTSClient,
-                                         "kokoro": clients.KokoroTTSClient}[ident]
+    assert sorted(found) == ["kokoro"] and loader.load(found["kokoro"]) is clients.KokoroTTSClient
+    assert tts_config_from_settings({}).engine == "irodori"  # an older project, never re-voiced
+    assert tts_config_from_settings({"tts": {"engine": "nope"}}).engine == "kokoro" == tuning.TTS_ENGINE_DEFAULT
     assert addon_voice_ids() == []  # built-ins are not "add-on voices"
 
 
-def test_a_user_folder_cannot_take_over_a_builtin_voice_or_its_server(home, monkeypatch):
+def test_a_user_folder_cannot_take_over_the_builtin_voice_or_its_server(home, monkeypatch):
     monkeypatch.setattr(addons, "BUILTIN_DIR", REAL_BUILTIN)
     folder = make(home, "kokoro", {"id": "kokoro", "name": "K", "version": "1.0.0", "api": 1, "kind": "voice",
                                    "entry": "main:Robot"})
@@ -80,9 +82,24 @@ def test_a_user_folder_cannot_take_over_a_builtin_voice_or_its_server(home, monk
 
     found = addons.found()
     assert str(folder) in found.problems and found.addons["kokoro"].folder == REAL_BUILTIN / "kokoro"
-    for client in (clients.KokoroTTSClient, clients.Qwen3TTSClient):
-        assert client.server_script() == REAL_BUILTIN / client._ENGINE / client._SERVER_SCRIPT
-        assert client.server_script().is_file()
+    assert clients.KokoroTTSClient.server_script() == REAL_BUILTIN / "kokoro" / "kokoro_server.py"
+
+
+@pytest.mark.parametrize("engine", ["irodori", "qwen3"])
+def test_a_packaged_voice_installs_switches_on_and_runs_from_its_own_folder(home, tmp_path, monkeypatch, engine):
+    """The real lookup, not the conftest stand-in."""
+    monkeypatch.setattr(packaged, "installed", REAL_INSTALLED)
+    with pytest.raises(TTSNotReady, match="Settings > Add-ons"):
+        clients.make_tts_client({"tts": {"engine": engine}}, tmp_path / "a")
+    monkeypatch.delitem(sys.modules, f"navivi_addon_{engine}.main", raising=False)  # load the installed copy, not the repo's
+    shutil.copytree(PACKAGES / engine, home / engine, ignore=shutil.ignore_patterns("__pycache__"))
+    with pytest.raises(TTSNotReady):  # installed but not switched on
+        clients.make_tts_client({"tts": {"engine": engine}}, tmp_path / "b")
+    (home / loader.ENABLED_FILE).write_text(json.dumps({"enabled": [engine]}), encoding="utf-8")
+    client = clients.make_tts_client({"tts": {"engine": engine}}, tmp_path / "c")
+    assert client._ENGINE == engine
+    if engine == "qwen3":
+        assert client.server_script() == home / engine / "qwen3_server.py" and client.server_script().is_file()
 
 
 def test_an_enabled_voice_addon_is_built_with_its_checked_settings(home, tmp_path):

@@ -1658,7 +1658,7 @@ TTS_BASE_STEPS = 40
 # "irodori": natural, clones a voice, slow on a CPU. "qwen3": clones too, ~6.5 s compute per second of audio.
 # "kokoro": fixed voices, 1-4 s a line. settings.tts.engine picks one (part of the voice fingerprint).
 TTS_ENGINES = ("irodori", "qwen3", "kokoro")
-TTS_ENGINE_DEFAULT = "irodori"
+TTS_ENGINE_DEFAULT = "kokoro"
 KOKORO_PORT = 8089
 KOKORO_VOICE = "jf_tebukuro"
 # id -> label (jf_/jm_ Japanese, af_/am_ US English, bf_/bm_ UK English).

@@ -5,7 +5,9 @@ import types
 
 import pytest
 
-from services.addons.builtin.qwen3 import qwen3_server
+from tests.voice_packages import server_module
+
+qwen3_server = server_module()
 
 
 @pytest.fixture

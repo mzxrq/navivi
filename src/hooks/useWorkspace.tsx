@@ -62,6 +62,7 @@ const GLOBAL_AI_KEY = "ai_settings";
 const DefaultSettings: ProjectSettings = {
   hud: { theme: "light" }, // a new project starts with the plain themed look, so banners can be added
   ...defaultProjectSettings,
+  tts: { engine: "kokoro" }, // the built-in voice; a project without the key predates it and means Irodori
   start_coords: mapDefaults.startCoords,
 };
 

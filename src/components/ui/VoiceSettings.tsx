@@ -70,15 +70,17 @@ export function VoiceTab() {
   const [kokoro, setKokoro] = useState<KokoroInfo | null>(null);
   const [qwen3Ready, setQwen3Ready] = useState<boolean | null>(null);
   const [irodoriReady, setIrodoriReady] = useState<boolean | null>(null);
+  const [notInstalled, setNotInstalled] = useState<string[]>([]);
   const [previewId, setPreviewId] = useState<string | null>(null);
   const [message, setMessage] = useState<{ tone: "error" | "info"; text: string } | null>(null);
   const [adding, setAdding] = useState<{ path: string; id: string; exists?: boolean } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
-  const engine = settings.tts?.engine ?? "irodori";
+  const engine = settings.tts?.engine ?? "irodori" /* a project older than the engine key */;
   // Voice add-ons the user installed and enabled; the three built-in engines keep their own setup screens.
-  const addonVoices = useAddons("voice").filter((a) => !a.builtin);
+  // irodori and qwen3 are add-ons too, but have their own segments and setup screens here
+  const addonVoices = useAddons("voice").filter((a) => !a.builtin && a.id !== "irodori" && a.id !== "qwen3");
   const addonEngine = addonVoices.find((a) => a.id === engine);
   const kokoroVoice = settings.tts?.kokoro_voice ?? kokoro?.default_voice ?? "jf_tebukuro";
   const selected = settings.tts?.voice ?? DEFAULT_VOICE;
@@ -95,7 +97,7 @@ export function VoiceTab() {
     // One after the other: the app runs one Python call at a time and a new call kills the running one.
     const res = await callSidecarShared<{ voices: Voice[]; voices_dir: string }>("tts_voices_list");
     const engines = res.success
-      ? await callSidecarShared<{ kokoro: KokoroInfo; qwen3: { ready: boolean }; irodori: { ready: boolean } }>("tts_engines")
+      ? await callSidecarShared<{ kokoro: KokoroInfo; qwen3: { ready: boolean; installed: boolean }; irodori: { ready: boolean; installed: boolean } }>("tts_engines")
       : null;
     const cacheInfo = engines?.success ? await callSidecarShared<CacheInfo>("tts_cache_info") : null;
     setBusy(null);
@@ -104,6 +106,7 @@ export function VoiceTab() {
       setKokoro(engines.kokoro);
       setQwen3Ready(engines.qwen3.ready);
       setIrodoriReady(engines.irodori.ready);
+      setNotInstalled((["irodori", "qwen3"] as const).filter((e) => !engines[e].installed));
     }
     if (res.success) {
       setVoices(res.voices);
@@ -393,7 +396,13 @@ export function VoiceTab() {
         </section>
       )}
 
-      {engine === "irodori" && irodoriReady === false && (
+      {notInstalled.includes(engine) && (
+        <p className="rounded-xl border border-zinc-200 dark:border-white/10 p-3 text-[12px] leading-relaxed text-zinc-500 dark:text-zinc-400">
+          <Trans>This voice is an add-on. Install it and switch it on in Settings &gt; Add-ons, or choose another voice.</Trans>
+        </p>
+      )}
+
+      {engine === "irodori" && !notInstalled.includes(engine) && irodoriReady === false && (
         <section>
           <h4 className="mb-2 px-0.5 text-[12px] font-semibold text-zinc-500 dark:text-zinc-400"><Trans>Irodori-TTS setup</Trans></h4>
           <div className="rounded-xl border border-zinc-200 dark:border-white/10 p-3 space-y-2.5">
@@ -411,7 +420,7 @@ export function VoiceTab() {
         </section>
       )}
 
-      {engine === "qwen3" && qwen3Ready === false && (
+      {engine === "qwen3" && !notInstalled.includes(engine) && qwen3Ready === false && (
         <section>
           <h4 className="mb-2 px-0.5 text-[12px] font-semibold text-zinc-500 dark:text-zinc-400"><Trans>Qwen3-TTS setup</Trans></h4>
           <div className="rounded-xl border border-zinc-200 dark:border-white/10 p-3 space-y-2.5">

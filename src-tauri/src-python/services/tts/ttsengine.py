@@ -5,18 +5,16 @@
 - ffmpeg_tools.py: FFmpegManager (binary resolution, probing) and the narration speed filter
 - audio_processor.py: AudioProcessor (pause analysis, silence, concatenation)
 - server_client.py: starting, sharing and stopping a local TTS server subprocess
-- clients.py: the Irodori, Qwen3 and Kokoro clients and make_tts_client
+- clients.py: the shared voice client, Kokoro and make_tts_client (Irodori and Qwen3 are add-on packages)
 
 Code that moved looks its own names up in its new module, so a test that replaces one (cut_off_ratio,
-ensure_reference_latent, apply_speed, ...) patches it there, not here.
+apply_speed, ...) patches it there, not here.
 """
 
 from services.tts.audio_processor import AudioProcessor
 from services.tts.clients import (
-    IrodoriTTSClient,
     KokoroTTSClient,
-    Qwen3TTSClient,
-    ensure_reference_latent,
+    engine_class,
     make_tts_client,
     qwen3_device,
     qwen3_language,
@@ -29,14 +27,12 @@ from services.tts.tts_config import TTSConfig, tts_config_from_settings
 __all__ = [
     "AudioProcessor",
     "FFmpegManager",
-    "IrodoriTTSClient",
     "KokoroTTSClient",
-    "Qwen3TTSClient",
     "TTSConfig",
     "_atempo_filter",
     "apply_speed",
     "chunk_limits",
-    "ensure_reference_latent",
+    "engine_class",
     "make_tts_client",
     "qwen3_device",
     "qwen3_language",
