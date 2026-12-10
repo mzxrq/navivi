@@ -75,6 +75,29 @@ class Clip:
 
 
 @dataclass
+class Track:
+    """What a track file holds."""
+
+    points: list  # [(lat, lon, elevation in metres or None, ISO time or None)] in travel order
+    waypoints: list = field(default_factory=list)  # the file's named places: [{"lat", "lon", "name"}]
+
+
+class ImportContext(Context, Protocol):
+    def tool(self, name: str) -> Optional[Path]:
+        """A program the app ships ("gpsbabel"); None when the name is unknown or the program is not there."""
+
+
+@runtime_checkable
+class Importer(Protocol):
+    """Reads one kind of track file. The class named by `entry` is called with no arguments."""
+
+    extensions: tuple[str, ...]  # lower case, with the dot
+
+    def read(self, path: Path, ctx: ImportContext) -> Track:
+        """The track in the file; raises when it cannot be read."""
+
+
+@dataclass
 class ScenePlan:
     """What a scene says before it renders: cheap to make, so the run can list its scenes and skip the unused ones."""
 

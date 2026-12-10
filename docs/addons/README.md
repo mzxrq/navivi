@@ -16,7 +16,7 @@ Navivi finds it on start-up and offers it where the built-in ones are offered. T
 | `storyboard` | the beats and flags of an overview style | no | [data.md](data.md#storyboard) | works end to end |
 | `component` | an item a user can put in a HUD banner | no | [data.md](data.md#component) | works end to end |
 | `script-writer` | writes the narration script | yes | - | **planned**: the kind is accepted in `addon.json`, nothing uses it |
-| `importer` | reads another track format | yes | - | **planned**: same |
+| `importer` | reads another track format | yes | - | only the built-in GPS reader; **third-party importers are not used yet** |
 
 A *data* add-on holds only files (JSON, HTML, SVG) and can never run code. A *code* add-on is a Python program on the user's computer.
 

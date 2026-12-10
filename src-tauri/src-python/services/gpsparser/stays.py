@@ -17,7 +17,7 @@ from typing import Any, Dict, List
 import numpy as np
 import pandas as pd
 
-from services.gpsparser.gpsparser import GPSParser
+from services.gpsparser.gpsparser import GPS_BABEL_PATH, GPSParser
 
 DEFAULT_RADIUS_M = 50.0
 DEFAULT_MIN_STAY_SEC = 300.0
@@ -103,16 +103,22 @@ class _ImportConfig:
         self.data = {"input_file": str(input_file)}
 
 
-def import_track(input_file: str, radius_m: float = DEFAULT_RADIUS_M,
-                 min_stay_sec: float = DEFAULT_MIN_STAY_SEC) -> Dict[str, Any]:
+def read_file(input_file: str, gps_babel_path=GPS_BABEL_PATH):
+    """The file's cleaned route (a DataFrame), its named waypoints, and whether its times are real ones."""
     path = Path(input_file)
     if not path.exists():
         raise FileNotFoundError(f"GPS file not found: {path}")
 
     with tempfile.TemporaryDirectory(prefix="navivi_gps_") as work_dir:
-        parser = GPSParser(job_config=_ImportConfig(path, Path(work_dir)))
+        parser = GPSParser(gps_babel_path, job_config=_ImportConfig(path, Path(work_dir)))
         route = parser.clean_data()["route"].reset_index(drop=True)
         waypoints = _named_waypoints(parser, path, parser.detect_format(str(path)))
+    return route, waypoints, parser.has_real_time
+
+
+def import_track(input_file: str, radius_m: float = DEFAULT_RADIUS_M,
+                 min_stay_sec: float = DEFAULT_MIN_STAY_SEC) -> Dict[str, Any]:
+    route, waypoints, has_time = read_file(input_file)
 
     lat = route["latitude"].to_numpy(dtype=float)
     lon = route["longitude"].to_numpy(dtype=float)
@@ -121,7 +127,7 @@ def import_track(input_file: str, radius_m: float = DEFAULT_RADIUS_M,
               for la, lo, e in zip(lat, lon, ele if ele is not None else [None] * len(lat))]
 
     stays: List[Dict[str, Any]] = []
-    if parser.has_real_time and len(route) > 1:
+    if has_time and len(route) > 1:
         times = pd.to_datetime(route["timestamp"])
         t0 = times.iloc[0]
         start_sec = (times - t0).dt.total_seconds().to_numpy()
@@ -136,4 +142,4 @@ def import_track(input_file: str, radius_m: float = DEFAULT_RADIUS_M,
                 "duration_sec": round(stay["end_sec"] - stay["start_sec"]),
             })
 
-    return {"points": points, "waypoints": waypoints, "stays": stays, "has_time": parser.has_real_time}
+    return {"points": points, "waypoints": waypoints, "stays": stays, "has_time": has_time}
