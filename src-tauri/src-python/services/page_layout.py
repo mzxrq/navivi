@@ -5,7 +5,7 @@ one after another.
 """
 import copy
 
-from services import shapes
+from services import paint, shapes
 
 SECTION_KINDS = ("pic", "leg_video")
 FITS = ("cover", "contain")
@@ -46,6 +46,8 @@ def _validate_sections(sections):
             raise ValueError(f"{where}: fit must be one of {FITS}")
         if "shape" in s and shapes.problem(s["shape"]):
             raise ValueError(f"{where}: {shapes.problem(s['shape'])}")
+        if "paint" in s and paint.problem(s["paint"]):
+            raise ValueError(f"{where}: {paint.problem(s['paint'])}")
         for k in ("x", "y", "w", "h"):
             if isinstance(s.get(k), bool) or not isinstance(s.get(k), (int, float)):
                 raise ValueError(f"{where}: {k} must be a number")
@@ -69,6 +71,8 @@ def validate_layout(layout):
         if not isinstance(page, dict):
             raise ValueError(f"pages.{name} must be an object")
         _validate_sections(page.get("sections", []))
+        if "background" in page and paint.fill_problem(page["background"]):
+            raise ValueError(f"pages.{name}.background: {paint.fill_problem(page['background'])}")
     return layout
 
 
@@ -96,3 +100,8 @@ def sections_for(config, page):
     if "pages" in layout:
         return layout["pages"].get(page, {}).get("sections", [])
     return layout.get("sections", [])
+
+
+def background_for(config, page):
+    """The fill behind one page's sections, or None (black)."""
+    return layout_from_config(config).get("pages", {}).get(page, {}).get("background")

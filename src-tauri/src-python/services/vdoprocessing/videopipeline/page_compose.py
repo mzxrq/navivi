@@ -21,9 +21,9 @@ from typing import Optional
 
 from PIL import Image, ImageDraw
 
-from services import runtime_paths, shapes
+from services import paint, runtime_paths
 from services.logger.logger import setup_logger
-from services.page_layout import sections_for
+from services.page_layout import background_for, sections_for
 
 logger = setup_logger(__name__)
 _LEG_NUMBER = re.compile(r"02_waypoint_(\d+)_")
@@ -87,14 +87,6 @@ def _fit(index: str, box: tuple, fit: str, label: str) -> str:
     return f"[{index}]scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},setsar=1[{label}]"
 
 
-def _mask(shape: dict, box: tuple, out: Path) -> Path:
-    """A gray picture of `box` size, white inside the shape: drawn 4x and scaled down for smooth edges."""
-    mask = Image.new("L", (box[0] * 4, box[1] * 4), 0)
-    ImageDraw.Draw(mask).polygon(shapes.outline(shape, *mask.size), fill=255)
-    mask.resize(box, Image.LANCZOS).save(out)
-    return out
-
-
 def _leg_banners(path: str) -> Optional[dict]:
     """The user-made banners a leg wrote beside its clip (themed_leg.write_banners) with the seconds into the leg this
     file starts at (a leg cut at a stop-by is several files), or None."""
@@ -146,7 +138,7 @@ def _banner_list(banner: dict, trace: dict, folder: Path, offset: float, fps: fl
 
 
 def _compose_one(clips: list, sections: list, index: int, own: Optional[dict], holds: dict, out: Path,
-                 banners: Optional[dict] = None) -> None:
+                 banners: Optional[dict] = None, background: Optional[dict] = None) -> None:
     main = clips[index].path
     _, height, fps, seconds = _probe(main)
     width = _even(height * 16 / 9)  # the page is the 16:9 frame, whatever shape the clip itself has (a leg made for its half is tall)
@@ -154,6 +146,9 @@ def _compose_one(clips: list, sections: list, index: int, own: Optional[dict], h
     stills.mkdir(parents=True, exist_ok=True)
     inputs = ["-f", "lavfi", "-i", f"color=c=black:s={width}x{height}:r={fps:g}", "-i", main]
     graph, last, n = [], "0:v", 2
+    if background and own is not None:
+        plate = paint.background(background, (width, height), stills / "background.png")
+        inputs[:4] = ["-loop", "1", "-framerate", f"{fps:g}", "-i", str(plate)]
     if own is None:  # no section for this clip: it stays full frame, its banners still go over it
         graph, last = ["[1:v]setsar=1[base]"], "base"
     for step, section in enumerate(sorted(sections, key=lambda s: s.get("z", 0)) if own is not None else []):
@@ -174,9 +169,21 @@ def _compose_one(clips: list, sections: list, index: int, own: Optional[dict], h
             source, n = f"{n}:v", n + 1
         graph.append(_fit(source, box, section.get("fit", "cover"), f"s{step}"))
         picture = f"s{step}"
-        if section.get("shape"):
-            mask = _mask(section["shape"], box, stills / f"{section['id']}_mask.png")
-            inputs += ["-loop", "1", "-framerate", f"{fps:g}", "-i", str(mask)]
+        shape, look, factor = section.get("shape"), section.get("paint") or {}, height / 1080
+        if look.get("shadow"):
+            png, pad = paint.shadow(shape, box, factor, stills / f"{section['id']}_shadow.png")
+            inputs += ["-loop", "1", "-framerate", f"{fps:g}", "-i", str(png)]
+            graph.append(f"[{last}][{n}:v]overlay={pos[0] - pad}:{pos[1] - pad}:shortest=0[d{step}]")
+            last, n = f"d{step}", n + 1
+        top = paint.over(look, shape, box, factor, stills / f"{section['id']}_over.png")
+        if top:
+            inputs += ["-loop", "1", "-framerate", f"{fps:g}", "-i", str(top)]
+            graph.append(f"[{picture}][{n}:v]overlay=0:0:shortest=0[t{step}]")
+            picture, n = f"t{step}", n + 1
+        if shape:
+            png = stills / f"{section['id']}_mask.png"
+            paint.mask(shape, box).save(png)
+            inputs += ["-loop", "1", "-framerate", f"{fps:g}", "-i", str(png)]
             graph += [f"[{n}:v]format=gray[m{step}]", f"[{picture}]format=rgba[a{step}]", f"[a{step}][m{step}]alphamerge[c{step}]"]
             picture, n = f"c{step}", n + 1
         graph.append(f"[{last}][{picture}]overlay={pos[0]}:{pos[1]}:shortest=0[o{step}]")
@@ -221,12 +228,14 @@ def _leg_photo(config: dict, project_dir: str, clip_path: str) -> Optional[str]:
     return None
 
 
-def _key(clips: list, sections: list, index: int, holds: dict, banners: Optional[dict] = None) -> str:
+def _key(clips: list, sections: list, index: int, holds: dict, banners: Optional[dict] = None, background: Optional[dict] = None) -> str:
     def stamp(path):
         stat = Path(path).stat()
         return f"{path}:{stat.st_size}:{stat.st_mtime_ns}"
     parts = [str(COMPOSE_VERSION), json.dumps(sections, sort_keys=True), stamp(clips[index].path)]
     parts += [f"{k}:{stamp(v)}" if isinstance(v, str) else f"{k}:{stamp(clips[v[0]].path)}:{v[1]}" if v else f"{k}:none" for k, v in sorted(holds.items())]
+    if background:
+        parts.append(json.dumps(background, sort_keys=True))
     if banners:
         parts.append(json.dumps(banners["banners"], sort_keys=True) + f"|{banners['offset']:.3f}")
         parts.append(stamp(banners["folder"] / f"02_waypoint_{int(_LEG_NUMBER.search(Path(clips[index].path).name).group(1)):02d}_banners.json"))
@@ -262,10 +271,11 @@ def compose(clips: list, project_dir: str, config: Optional[dict] = None) -> lis
                 if section["kind"] == "pic" and section is not own and holds.get(section["id"]) is None:
                     holds = {**holds, section["id"]: _leg_photo(config, project_dir, clips[index].path)}
         banners = _leg_banners(clips[index].path) if clips[index].kind == "route" and by_page["leg"] else None
-        target = folder / f"{Path(clips[index].path).stem}_{_key(clips, sections, index, holds, banners)}.mp4"
+        fill = background_for(config, PAGE_OF_KIND[clips[index].kind])
+        target = folder / f"{Path(clips[index].path).stem}_{_key(clips, sections, index, holds, banners, **({"background": fill} if fill else {}))}.mp4"
         try:
             if not target.is_file():
-                _compose_one(clips, sections, index, own, holds, target, banners)
+                _compose_one(clips, sections, index, own, holds, target, banners, **({"background": fill} if fill else {}))
             out[index] = replace(clips[index], path=str(target))
         except (OSError, subprocess.SubprocessError, ValueError, KeyError) as error:
             logger.warning("Page layout: %s stays full frame (%s).", Path(clips[index].path).name, error)

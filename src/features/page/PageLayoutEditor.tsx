@@ -19,7 +19,9 @@ import { ShapeControls } from "./ShapeControls";
 import { ShapeHandles } from "./ShapeHandles";
 import { ShapeOutline } from "./ShapeOutline";
 import { Shape } from "./shapes";
-import { TEMPLATE_EXT, pageFromTemplate, templateText, kindChoice, kindOptions, kindsOf, StopKind, Banner, BannerAnim, BannerOn, Box, Fit, builtinShown, compassFromHud, ghostCardsFromHud, hudWithBuiltin, hudWithCompass, ON_OF_PAGE, PAGES, Page, PageId, Section, SectionKind, SectionPage, SIDE_BY_SIDE, bannersFromHud, clampBox, hudWithBanners, isShared, layoutFromPages, newId, onPage, pageSections, snapBox } from "./pageModel";
+import { FillControls, PaintControls } from "./PaintControls";
+import { fillCss, Paint } from "./paint";
+import { TEMPLATE_EXT, pageFromTemplate, templateText, kindChoice, kindOptions, kindsOf, StopKind, Banner, BannerAnim, BannerOn, Box, Fit, builtinShown, compassFromHud, ghostCardsFromHud, hudWithBuiltin, hudWithCompass, ON_OF_PAGE, PAGES, Page, PageId, Section, SectionKind, SectionPage, SIDE_BY_SIDE, bannersFromHud, clampBox, hudWithBanners, isShared, layoutFromPages, newId, onPage, pageBackgrounds, pageSections, snapBox } from "./pageModel";
 
 const W = 760;
 const H = (W * 9) / 16;
@@ -60,7 +62,7 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
   }, []);
 
   useEffect(() => {
-    reset({ sections: pageSections(settings.layout), banners: hud ? bannersFromHud(hud) : [], compass: hud ? compassFromHud(hud) : null });
+    reset({ sections: pageSections(settings.layout), banners: hud ? bannersFromHud(hud) : [], compass: hud ? compassFromHud(hud) : null, background: pageBackgrounds(settings.layout) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -129,7 +131,7 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
   const compassChanged = JSON.stringify(state.compass) !== JSON.stringify(hud ? compassFromHud(hud) : null);
   const save = async () => {
     try {
-      updateSettings({ layout: layoutFromPages(state.sections), ...(hud ? { hud: hudWithBanners(compassChanged ? hudWithCompass(hudWithBuiltin(hud, showBuiltin), state.compass) : hudWithBuiltin(hud, showBuiltin), state.banners) } : {}) });
+      updateSettings({ layout: layoutFromPages(state.sections, state.background), ...(hud ? { hud: hudWithBanners(compassChanged ? hudWithCompass(hudWithBuiltin(hud, showBuiltin), state.compass) : hudWithBuiltin(hud, showBuiltin), state.banners) } : {}) });
       onClose();
     } catch (e) {
       setError(String(e));
@@ -150,11 +152,12 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const box = (b: Box & { id: string; shape?: Shape }, tone: string, label: string, z: number, onOpen?: () => void, fixed = false) => {
+  const box = (b: Box & { id: string; shape?: Shape; paint?: Paint }, tone: string, label: string, z: number, onOpen?: () => void, fixed = false) => {
     const shape = (selected === b.id && dragged) || b.shape;
     const w = b.w * W, h = b.h * H;
     // a shaped box is drawn by its outline; the dashed rectangle only shows what is being moved and resized
-    const look = shape
+    const drawn = !!(shape || b.paint);
+    const look = drawn
       ? `border border-dashed border-zinc-400/60 ${tone.split(" ").filter((c) => c.includes("text-")).join(" ")}`
       : `border-2 rounded-md ${tone} ${selected === b.id ? "ring-2 ring-navi" : ""}`;
     return (
@@ -173,8 +176,8 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
         onResizeStop={(_e, _dir, ref, _delta, pos) => place(b.id, { x: pos.x / W, y: pos.y / H, w: ref.offsetWidth / W, h: ref.offsetHeight / H }, "resize")}
         className={`flex items-center justify-center text-[12px] font-medium select-none ${look}`}
       >
-        {shape && <ShapeOutline shape={shape} w={w} h={h} />}
-        <span onDoubleClick={onOpen} className="relative size-full flex items-center justify-center">{label}</span>
+        {drawn && <ShapeOutline shape={shape} paint={b.paint} w={w} h={h} scale={H / 1080} />}
+        <span onDoubleClick={onOpen} className="relative size-full flex items-center justify-center" style={b.paint?.fill ? { textShadow: "0 0 3px #fff, 0 0 3px #fff" } : undefined}>{label}</span>
         {shape && selected === b.id && <ShapeHandles shape={shape} w={w} h={h} onPreview={setDragged} onCommit={(s) => change(b.id, { shape: s })} />}
       </Rnd>
     );
@@ -184,6 +187,7 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
     <div className="fixed inset-x-0 top-10 bottom-7 z-99999 flex bg-white dark:bg-zinc-900 animate-in fade-in duration-150">
       <div className="flex-1 flex items-center justify-center bg-zinc-100 dark:bg-zinc-950/60" onMouseDown={(e) => e.target === e.currentTarget && setSelected(null)}>
         <div className="relative bg-white dark:bg-zinc-800 shadow-lg overflow-hidden" style={{ width: W, height: H }} data-testid="page-frame">
+          {canSection && sectionsHere.length > 0 && state.background?.[tab as SectionPage] && <div className="absolute inset-0 pointer-events-none" style={{ background: fillCss(state.background[tab as SectionPage]!) }} />}
           {thumb && <img src={thumb} alt="" draggable={false} className="absolute inset-0 size-full object-cover opacity-40 pointer-events-none" onError={(e) => { e.currentTarget.style.display = "none"; }} />}
           <span className="absolute left-3 bottom-2 px-1.5 py-0.5 rounded bg-white/80 dark:bg-zinc-900/70 text-[11px] text-zinc-500 pointer-events-none select-none"><Trans>The video area. Boxes show where things go.</Trans></span>
           {ghosts.map((g) => (
@@ -242,6 +246,10 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
           </div>
         )}
         {(section || banner) && <ShapeControls shape={(section ?? banner)!.shape} onChange={(shape) => change(selected!, { shape })} />}
+        {(section || banner) && <PaintControls kind={section ? "section" : "banner"} paint={(section ?? banner)!.paint} onChange={(paint) => change(selected!, { paint })} />}
+        {canSection && sectionsHere.length > 0 && (
+          <FillControls label={t`Page background`} fallback="#000000" fill={state.background?.[tab as SectionPage]} onChange={(fill) => set((p) => ({ ...p, background: { ...p.background, [tab]: fill } }))} />
+        )}
         {selected && (
           <button type="button" className={addButton} onClick={remove}><Trash2 className="size-4" /><Trans>Delete</Trans></button>
         )}

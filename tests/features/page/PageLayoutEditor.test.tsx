@@ -261,3 +261,17 @@ describe("shapes", () => {
     expect((await saved()).shape.points[0]).toEqual([0.51, 0]);
   });
 });
+
+describe("paint", () => {
+  it("saves a section's tint and the page background", async () => {
+    open();
+    fireEvent.click(screen.getByText("Pictures section"));
+    fireEvent.click(screen.getByRole("switch", { name: "Tint" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Page background" }));
+    fireEvent.click(screen.getByText("Save"));
+    await waitFor(() => expect(workspace.updateSettings).toHaveBeenCalled());
+    const { leg } = workspace.updateSettings.mock.calls[0][0].layout.pages;
+    expect(leg.sections[0].paint.tint).toEqual({ color: "#000000", from: "bottom", size: 0.4, strength: 0.6 });
+    expect(leg.background).toEqual({ color: "#000000" });
+  });
+});

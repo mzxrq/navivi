@@ -10,7 +10,7 @@ import math
 from pathlib import Path
 from typing import Dict, NamedTuple, Optional, Tuple
 
-from services import addons, shapes
+from services import addons, paint, shapes
 from services.hudtheme import components, model, styles
 from services.logger.logger import setup_logger
 
@@ -38,6 +38,7 @@ class Entry(NamedTuple):
     on: str = "legs"  # where a user-made banner shows: "legs" (the walking legs), "stops" (the attraction clips) or "both"
     kinds: tuple = ()  # the kinds of stop it shows for (STOP_KINDS); empty = every kind
     shape: Optional[dict] = None  # a user-made banner's outline (services/shapes.py); None = rectangle
+    paint: Optional[dict] = None  # a user-made banner's own fill, outline and shadow (services/paint.py)
 
 
 # Frame heights of the artboards the x / y numbers are in.
@@ -129,6 +130,8 @@ def _field(name: str, key: str, value):
     if key == "kinds" and _kinds(value) is not None:
         return _kinds(value)
     if key == "shape" and shapes.problem(value) is None:
+        return value
+    if key == "paint" and paint.problem(value) is None:
         return value
     if key == "items":
         found = _items(name, value)

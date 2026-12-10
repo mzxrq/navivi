@@ -1,5 +1,6 @@
 import { t } from "@lingui/core/macro";
 import { Shape, validShape } from "./shapes";
+import { Fill, Paint, validFill, validPaint } from "./paint";
 // The page (docs/superpowers/plans/2026-12-09-page-layout.md): sections on the 16:9 frame (job_config `layout`) and the
 // user-made banners (hud.json `custom…` cards). Everything here is in fractions of the frame; Python's rules are
 // services/page_layout.py (sections) and services/hudtheme/layout.py (banners).
@@ -9,7 +10,7 @@ export type Fit = "cover" | "contain";
 export type BannerAnim = "none" | "fade" | "slide";
 
 export interface Box { x: number; y: number; w: number; h: number }
-export interface Section extends Box { id: string; kind: SectionKind; z: number; fit?: Fit; shape?: Shape }
+export interface Section extends Box { id: string; kind: SectionKind; z: number; fit?: Fit; shape?: Shape; paint?: Paint }
 export type ItemType = "text" | "stop_number" | "mode_icon" | "counter" | "picture";
 // A text item can show a stop's own words instead of typed ones.
 export type TextSource = "place_name" | "recent_place" | "route_script" | "attraction_script" | "description" | "photo_credit";
@@ -30,14 +31,14 @@ export const kindOptions = (): { value: StopKind | "all"; label: string }[] => [
   { value: "all", label: t`Every stop` }, { value: "normal", label: t`Normal stops` },
   { value: "stopby", label: t`Stop-bys` }, { value: "closed", label: t`Closed places` }];
 export type BannerOn = "legs" | "stops" | "both" | "overview" | "ending" | "all"; // which clips show it ("both" = legs and stops)
-export interface Banner extends Box { id: string; anim: BannerAnim; items: Item[]; style?: string; on?: BannerOn; kinds?: StopKind[]; shape?: Shape }
+export interface Banner extends Box { id: string; anim: BannerAnim; items: Item[]; style?: string; on?: BannerOn; kinds?: StopKind[]; shape?: Shape; paint?: Paint }
 export interface PageLayout { sections: Section[] }
 // The pages of the video that have their own layout: sections only where the clip is composed (legs, stops); banners on all four.
 export type PageId = "overview" | "leg" | "stop" | "ending";
 export type SectionPage = "leg" | "stop";
 export const PAGES: PageId[] = ["overview", "leg", "stop", "ending"];
 export const SECTION_PAGES: SectionPage[] = ["leg", "stop"];
-export interface Page { sections: Record<SectionPage, Section[]>; banners: Banner[]; compass: Box | null }
+export interface Page { sections: Record<SectionPage, Section[]>; banners: Banner[]; compass: Box | null; background?: Partial<Record<SectionPage, Fill>> }
 
 const SHOWS_ON: Record<PageId, BannerOn[]> = { overview: ["overview", "all"], leg: ["legs", "both", "all"], stop: ["stops", "both", "all"], ending: ["ending", "all"] };
 export const ON_OF_PAGE: Record<PageId, BannerOn> = { overview: "overview", leg: "legs", stop: "stops", ending: "ending" };
@@ -47,16 +48,24 @@ export const onPage = (b: Banner, page: PageId) => SHOWS_ON[page].includes(b.on 
 export const isShared = (b: Banner) => b.on === "both" || b.on === "all";
 
 /** The page's sections from the project's `layout`: `pages` first, else the older flat `sections` served both pages. */
-export function pageSections(layout: { pages?: Partial<Record<SectionPage, { sections: Section[] }>>; sections?: Section[] } | undefined): Record<SectionPage, Section[]> {
+export function pageSections(layout: { pages?: Partial<Record<SectionPage, { sections: Section[]; background?: Fill }>>; sections?: Section[] } | undefined): Record<SectionPage, Section[]> {
   // a shape the video would refuse (an imported or hand-edited one) is dropped: it would fail the whole render
-  const clean = (sections: Section[] = []) => sections.map((s) => { const { shape, ...rest } = s; return validShape(shape) ? s : rest; });
+  const clean = (sections: Section[] = []) => sections.map((s) => {
+    const { shape, paint, ...rest } = s;
+    return { ...rest, ...(validShape(shape) ? { shape } : {}), ...(validPaint(paint) ? { paint } : {}) };
+  });
   if (layout?.pages) return { leg: clean(layout.pages.leg?.sections), stop: clean(layout.pages.stop?.sections) };
   return { leg: clean(layout?.sections), stop: clean(layout?.sections) };
 }
 /** The `layout` to save: only pages that have sections; undefined when none do. */
-export function layoutFromPages(sections: Record<SectionPage, Section[]>) {
-  const pages = Object.fromEntries(SECTION_PAGES.filter((p) => sections[p].length).map((p) => [p, { sections: sections[p] }]));
+export function layoutFromPages(sections: Record<SectionPage, Section[]>, background: Page["background"] = {}) {
+  const pages = Object.fromEntries(SECTION_PAGES.filter((p) => sections[p].length).map((p) => [p, { sections: sections[p], ...(background[p] ? { background: background[p] } : {}) }]));
   return Object.keys(pages).length ? { pages } : undefined;
+}
+
+/** The saved background fill of each page that has one. */
+export function pageBackgrounds(layout: Parameters<typeof pageSections>[0]): NonNullable<Page["background"]> {
+  return Object.fromEntries(SECTION_PAGES.flatMap((p) => { const fill = layout?.pages?.[p]?.background; return validFill(fill) ? [[p, fill]] : []; }));
 }
 
 export const MIN_SIZE = 0.02;
@@ -147,7 +156,7 @@ export function bannersFromHud(hud: unknown): Banner[] {
       return { id, anim, items: Array.isArray(e.items) ? (e.items as Item[]) : [],
         ...(typeof e.style === "string" && e.style !== "default" ? { style: e.style } : {}),
         ...(e.on && e.on !== "legs" ? { on: e.on as BannerOn } : {}),
-        ...(Array.isArray(e.kinds) && e.kinds.length ? { kinds: e.kinds as StopKind[] } : {}), ...(validShape(e.shape) ? { shape: e.shape } : {}), ...clampBox({ x: x / board.w, y: y / board.h, w: w / board.w, h: h / board.h }) };
+        ...(Array.isArray(e.kinds) && e.kinds.length ? { kinds: e.kinds as StopKind[] } : {}), ...(validShape(e.shape) ? { shape: e.shape } : {}), ...(validPaint(e.paint) ? { paint: e.paint } : {}), ...clampBox({ x: x / board.w, y: y / board.h, w: w / board.w, h: h / board.h }) };
     });
 }
 
@@ -218,7 +227,7 @@ export function hudWithBanners(hud: Record<string, unknown>, banners: Banner[]):
     layout[b.id] = {
       anchor: "top-left", x: Math.round(b.x * board.w), y: Math.round(b.y * board.h),
       w: Math.round(b.w * board.w), h: Math.round(b.h * board.h), scale: 1,
-      ...(b.anim !== "none" ? { anim: b.anim } : {}), ...(b.style && b.style !== "default" ? { style: b.style } : {}), ...(b.on && b.on !== "legs" ? { on: b.on } : {}), ...(b.kinds?.length ? { kinds: b.kinds } : {}), ...(b.shape ? { shape: b.shape } : {}), items: b.items,
+      ...(b.anim !== "none" ? { anim: b.anim } : {}), ...(b.style && b.style !== "default" ? { style: b.style } : {}), ...(b.on && b.on !== "legs" ? { on: b.on } : {}), ...(b.kinds?.length ? { kinds: b.kinds } : {}), ...(b.shape ? { shape: b.shape } : {}), ...(b.paint ? { paint: b.paint } : {}), items: b.items,
     };
   }
   return { ...hud, layout };
@@ -231,7 +240,7 @@ export const TEMPLATE_EXT = "navilayout.json";
 /** The page as a template file's text. It carries layout only: not the project's theme, colors or text. */
 export function templateText(page: Page): string {
   const hud = hudWithBanners(page.compass ? hudWithCompass({}, page.compass) : {}, page.banners);
-  return JSON.stringify({ format: TEMPLATE_FORMAT, version: 1, layout: layoutFromPages(page.sections) ?? {}, hud: { layout: hud.layout } }, null, 2);
+  return JSON.stringify({ format: TEMPLATE_FORMAT, version: 1, layout: layoutFromPages(page.sections, page.background) ?? {}, hud: { layout: hud.layout } }, null, 2);
 }
 
 /** A template file's text as a page, or the reason it is not one. */
@@ -241,5 +250,5 @@ export function pageFromTemplate(text: string): Page | string {
   if (!data || data.format !== TEMPLATE_FORMAT) return "This file is not a page layout.";
   if (typeof data.version !== "number" || data.version > 1) return "This page layout is from a newer version of Navivi.";
   const hud = { layout: data.hud?.layout && typeof data.hud.layout === "object" ? data.hud.layout : {} };
-  return { sections: pageSections(data.layout), banners: bannersFromHud(hud), compass: compassFromHud(hud) };
+  return { sections: pageSections(data.layout), background: pageBackgrounds(data.layout), banners: bannersFromHud(hud), compass: compassFromHud(hud) };
 }

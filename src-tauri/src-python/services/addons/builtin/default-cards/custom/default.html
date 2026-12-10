@@ -3,9 +3,9 @@
 {% set size = "width:" ~ width|g ~ "px;height:" ~ height|g ~ "px" %}
 {% if outline %}
 {# A shaped banner: clipping .card itself would cut its shadow off, so the panel inside is clipped and .card casts the shadow of what is left. #}
-<div class="card" style="{{ size }};border:3px solid transparent;border-radius:0;background:none;box-shadow:none;overflow:visible;filter:drop-shadow(0 5px 8px rgba(16,48,78,0.28));color:{{ theme.text }}">
-<div style="left:-3px;top:-3px;{{ size }};box-sizing:border-box;border:3px solid transparent;background:{{ theme.panel }};clip-path:polygon({% for x, y in outline %}{{ x|g }}px {{ y|g }}px{{ "" if loop.last else "," }}{% endfor %})">
-<svg width="{{ width|g }}" height="{{ height|g }}" style="position:absolute;left:-3px;top:-3px"><polygon points="{% for x, y in outline %}{{ x|g }},{{ y|g }} {% endfor %}" fill="none" stroke="{{ theme.edge }}" stroke-width="6"/></svg>
+<div class="card" style="{{ size }};border:3px solid transparent;border-radius:0;background:none;box-shadow:none;overflow:visible;{% if shadow %}filter:drop-shadow(0 5px 8px rgba(16,48,78,0.28));{% endif %}color:{{ text }}">
+<div style="left:-3px;top:-3px;{{ size }};box-sizing:border-box;border:3px solid transparent;background:{{ background }};clip-path:polygon({% for x, y in outline %}{{ x|g }}px {{ y|g }}px{{ "" if loop.last else "," }}{% endfor %})">
+<svg width="{{ width|g }}" height="{{ height|g }}" style="position:absolute;left:-3px;top:-3px"><polygon points="{% for x, y in outline %}{{ x|g }},{{ y|g }} {% endfor %}" fill="none" stroke="{{ edge }}" stroke-width="{{ edge_width|g }}"/></svg>
 {% else %}
 <div class="card" style="{{ size }};border:3px solid {{ theme.edge }};border-radius:16px;background:{{ theme.panel }};color:{{ theme.text }}">
 {% endif %}
