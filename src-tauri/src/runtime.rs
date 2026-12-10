@@ -120,7 +120,25 @@ pub fn hide_window(cmd: &mut Command) -> &mut Command {
 
 impl Runtime {
     pub fn python_ready(&self) -> bool {
-        !self.installed || self.python.exists()
+        !self.installed || (self.python.exists() && !self.requirements_changed())
+    }
+
+    /// Where the requirements the venv was last installed from are kept.
+    fn installed_requirements(&self) -> Option<PathBuf> {
+        Some(self.venv_dir.as_ref()?.parent()?.join("requirements.installed.txt"))
+    }
+
+    /// An update shipped different requirements than the venv has, so setup has to run again.
+    pub fn requirements_changed(&self) -> bool {
+        let Some(wanted) = self.requirements.as_ref().and_then(|p| std::fs::read(p).ok()) else { return false };
+        self.installed_requirements().and_then(|p| std::fs::read(p).ok()) != Some(wanted)
+    }
+
+    fn remember_requirements(&self) -> std::io::Result<()> {
+        if let (Some(from), Some(to)) = (&self.requirements, self.installed_requirements()) {
+            std::fs::copy(from, to)?;
+        }
+        Ok(())
     }
 
     /// `python main.py` ready to take its arguments, with the folders the pipeline asks for (see runtime_paths.py).
@@ -183,6 +201,8 @@ pub struct RuntimeStatus {
     pub venv_dir: Option<String>,
     /// The Visual C++ runtime that GPSBabel and PyTorch load (a clean Windows PC lacks it).
     pub vc_runtime: bool,
+    /// There is a venv, but an app update changed what it needs.
+    pub outdated: bool,
 }
 
 /// True when the three runtime DLLs are in System32; always true off Windows.
@@ -204,6 +224,7 @@ pub fn runtime_status() -> RuntimeStatus {
         uv_found: uv.exists() || Command::new(&uv).arg("--version").output().is_ok(),
         venv_dir: rt.venv_dir.as_ref().map(|p| p.display().to_string()),
         vc_runtime: vc_runtime_present(),
+        outdated: rt.installed && rt.python.exists() && rt.requirements_changed(),
     }
 }
 
@@ -328,7 +349,12 @@ fn install_blocking(app: &AppHandle) -> Result<(), String> {
     let mut cmd = Command::new(&rt.python);
     // Every launch is headless, which uses the shell build; the full browser would be ~450 MB the app never opens.
     cmd.args(["-m", "playwright", "install", "--only-shell", "chromium"]);
-    run_logged(app, cmd, title)
+    run_logged(app, cmd, title)?;
+    rt.remember_requirements().map_err(|e| format!("{title}: {e}"))
+}
+
+pub(crate) fn installing() -> bool {
+    INSTALLING.load(Ordering::SeqCst)
 }
 
 /// Makes the pipeline's Python (from uv's own Python 3.12) and installs what the media tools need, with progress events
@@ -398,6 +424,25 @@ mod tests {
         assert!(steps[0].1.last().unwrap().ends_with("venv"));
         assert_eq!(steps[1].1[..3], ["pip", "install", "--python"]);
         assert!(steps[1].1.last().unwrap().ends_with("requirements-runtime.txt"));
+    }
+
+    #[test]
+    fn an_update_with_new_requirements_asks_for_setup_again() {
+        let dir = std::env::temp_dir().join(format!("navivi-requirements-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let mut rt = resolve(&installed_layout());
+        rt.venv_dir = Some(dir.join("venv"));
+        rt.requirements = Some(dir.join("requirements-runtime.txt"));
+        rt.python = dir.join("python.exe");
+        std::fs::write(&rt.python, "").unwrap();
+        std::fs::write(dir.join("requirements-runtime.txt"), "a==1").unwrap();
+        assert!(!rt.python_ready(), "never recorded: sync once");
+        rt.remember_requirements().unwrap();
+        assert!(rt.python_ready());
+        std::fs::write(dir.join("requirements-runtime.txt"), "a==2").unwrap();
+        assert!(rt.requirements_changed() && !rt.python_ready());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

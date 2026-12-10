@@ -234,6 +234,19 @@ pub fn spawn_detached(exe: &Path, args: &[&str], cwd: Option<&Path>) {
     let _ = cmd.spawn();
 }
 
+/// Blocks until the process `pid` has ended, or `limit` passes. A pid that cannot be opened has already ended.
+pub fn wait_for_exit(pid: u32, limit: std::time::Duration) {
+    use windows_sys::Win32::Foundation::CloseHandle;
+    use windows_sys::Win32::System::Threading::{OpenProcess, WaitForSingleObject, PROCESS_SYNCHRONIZE};
+    unsafe {
+        let handle = OpenProcess(PROCESS_SYNCHRONIZE, 0, pid);
+        if !handle.is_null() {
+            WaitForSingleObject(handle, limit.as_millis() as u32);
+            CloseHandle(handle);
+        }
+    }
+}
+
 /// Deletes `path` (a file or folder) a moment after this process has exited.
 pub fn delete_after_exit(path: &Path) {
     let p = path.display().to_string();
@@ -268,6 +281,15 @@ mod tests {
         assert!(same_folder(r"c:\users\U\appdata\local\navivi\", dir));
         assert!(!same_folder(r"C:\Users\u\AppData\Local\Programs\Navivi", dir));
         assert!(!same_folder("", dir));
+    }
+
+    #[test]
+    fn waiting_for_a_pid_lasts_until_that_process_ends() {
+        let mut child = Command::new("ping").args(["-n", "3", "127.0.0.1"]).stdout(Stdio::null()).spawn().unwrap();
+        let started = std::time::Instant::now();
+        wait_for_exit(child.id(), std::time::Duration::from_secs(20));
+        assert!(started.elapsed() >= std::time::Duration::from_millis(1500));
+        assert!(child.try_wait().unwrap().is_some());
     }
 
     #[test]

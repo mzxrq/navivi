@@ -21,6 +21,9 @@ import { Tip } from "./Tip";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { SaveAs } from "./SaveAs";
 import { UnsavedChanges } from "./UnsavedChanges";
+import { UpdateDialog } from "./UpdateDialog";
+import { useUpdate } from "../../hooks/useUpdate";
+import { checkForUpdate, closeUpdateDialog, installUpdate, isOffered, openUpdateDialog } from "../../services/updater";
 import { useFileActions } from "../../hooks/useFileActions";
 import { call } from "../../services/backend";
 import { emitAppEvent } from "../../utils/appEvents";
@@ -63,9 +66,16 @@ export function TitleBar() {
   const [showSaveAs, setShowSaveAs] = useState(false);
   const [saveMode, setSaveMode] = useState<"initial" | "duplicate">("initial");
   const [pendingNavigation, setPendingNavigation] = useState<
-    "title_screen" | "new_project" | "close" | "open_file" | "open_folder" | null
+    "title_screen" | "new_project" | "close" | "open_file" | "open_folder" | "update" | null
   >(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const update = useUpdate();
+
+  // A few seconds in, so it never competes with startup.
+  useEffect(() => {
+    const timer = setTimeout(() => void checkForUpdate(), 5000);
+    return () => clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -137,7 +147,9 @@ export function TitleBar() {
 
   // What the unsaved-changes dialog was guarding, once the user has saved or chosen to discard.
   const finishPending = async (target: NonNullable<typeof pendingNavigation>) => {
-    if (target === "close") {
+    if (target === "update") {
+      await installUpdate();
+    } else if (target === "close") {
       try {
         await getCurrentWindow().destroy();
       } catch (e) {
@@ -148,6 +160,16 @@ export function TitleBar() {
     } else {
       await openProject(target === "open_folder");
     }
+  };
+
+  const restartToUpdate = () => {
+    if (currentView === "editor" && isDirty) {
+      closeUpdateDialog();
+      setShowAppSettings(false);
+      setPendingNavigation("update");
+      return;
+    }
+    void installUpdate();
   };
 
   const handleWindow = async (action: "minimize" | "maximize" | "close") => {
@@ -463,6 +485,16 @@ export function TitleBar() {
             </button>
           )}
 
+          {isOffered(update) && (
+            <button
+              type="button"
+              onClick={openUpdateDialog}
+              className="h-6 px-2.5 mr-1 rounded-md text-[12px] font-medium text-navi bg-navi/10 hover:bg-navi/20 transition-colors"
+            >
+              <Trans>Update</Trans>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => setShowAppSettings(true)}
@@ -510,13 +542,16 @@ export function TitleBar() {
         onSubmit={submitSaveAs}
       />
 
+      <UpdateDialog onRestart={restartToUpdate} />
+
       <UnsavedChanges
         isOpen={pendingNavigation !== null}
         projectName={metadata.project_name}
         onCancel={() => setPendingNavigation(null)}
         onDiscard={async () => {
-          setIsDirty(false);
           const target = pendingNavigation;
+          // An update that fails to start leaves the app open, so the project stays dirty.
+          if (target !== "update") setIsDirty(false);
           setPendingNavigation(null);
           if (target) await finishPending(target);
         }}

@@ -8,6 +8,8 @@ import { MODEL_CREDITS } from "../../config/credits";
 import { Check, Copy, ExternalLink } from "./icons";
 import { Row, secondaryButton, Section } from "./SettingsParts";
 import { call } from "../../services/backend";
+import { useUpdate } from "../../hooks/useUpdate";
+import { checkForUpdate, openUpdateDialog } from "../../services/updater";
 
 const REPO = "https://github.com/mzxrq/navivi";
 
@@ -24,6 +26,17 @@ function LinkButton({ url, label }: { url: string; label: string }) {
 export function AboutPanel() {
   const [version, setVersion] = useState(appConfig.version);
   const [copied, setCopied] = useState(false);
+  const { info, phase, error } = useUpdate();
+  const latest = info?.latestVersion ?? "";
+  const updateStatus = error
+    ? t`Could not check for updates: ${error}`
+    : !info
+      ? t`Checks once a day.`
+      : !info.supported
+        ? t`This copy cannot update itself. Run a newer setup program instead.`
+        : info.available
+          ? info.notes || t`A new version is available.`
+          : t`Navivi is up to date.`;
 
   useEffect(() => {
     getVersion().then((v) => v && setVersion(v)).catch(() => {});
@@ -56,6 +69,20 @@ export function AboutPanel() {
           </p>
         </div>
       </div>
+
+      <Section title={t`Updates`}>
+        <Row title={`${t`Version ${version}`}`} description={updateStatus}>
+          {info?.available ? (
+            <button type="button" className={secondaryButton} onClick={openUpdateDialog}>
+              <Trans>Update to v{latest}</Trans>
+            </button>
+          ) : (
+            <button type="button" className={secondaryButton} disabled={phase === "checking"} onClick={() => void checkForUpdate(true)}>
+              {phase === "checking" ? <Trans>Checking…</Trans> : <Trans>Check for updates</Trans>}
+            </button>
+          )}
+        </Row>
+      </Section>
 
       <Section title={t`Project`}>
         <Row title={t`Source code`} description={REPO.replace("https://", "")}>

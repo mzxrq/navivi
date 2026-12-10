@@ -252,7 +252,7 @@ Rebuilt as a clip sequence, matching what the Python exporter can do (concat of 
   custom NSIS `template`; not done.
 - MSIX "custom App Installer UX" (`MSIXAppInstallerData.xml`: accent/background color, font, logo, buttons) was considered and does not apply: it only styles MSIX packages, which Tauri v2 cannot build
   and which must be signed with a trusted certificate to install on other PCs. A fully custom look needs either a custom NSIS template (native controls, limited) or our own small Tauri/React setup app.
-- Not done: code signing, auto-update, a smaller ffmpeg (two 100 MB exes), an Ollama installer.
+- Not done: code signing, a smaller ffmpeg (two 100 MB exes), an Ollama installer.
 
 ## Custom setup program (2026-10-05, replaces the NSIS look)
 
@@ -277,6 +277,14 @@ Rebuilt as a clip sequence, matching what the Python exporter can do (concat of 
 - Testing without touching the screen: run the exe with `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=N`, connect Playwright `connectOverCDP`, call `paint()` / `window.__emit(...)` or click page buttons;
   `--silent --dir <temp>` for install and uninstall. Needs WebView2 (shipped with Windows 11; a message with the download link appears if missing). Not done: code signing (SmartScreen will warn), updating over a running copy
   beyond closing it, the NSIS build (`build:installer`) is kept as a fallback.
+
+## In-app update (2026-12-10, `docs/navivi_in_app_update_plan.md`)
+
+- Rust `commands/updater.rs`: `check_for_update` / `download_update` / `install_update` (none takes a URL or path). Manifest `docs/updates/latest.json` on `main` (not `/releases/latest`: add-on releases take that), installer on release `vX.Y.Z` of mzxrq/navivi. Checks: URL prefix, SHA-256, minisign signature from `tauri signer` whose trusted comment names the same version. Only an installed app with `.navivi-files.txt` (our setup program) and a non-empty `src-tauri/update-key.pub` updates itself.
+- Handover: the setup runs `--silent --no-shortcuts --wait-pid <pid> --dir <install> --log %LOCALAPPDATA%\navivi\logs\update.log`; silent mode already relaunches, and with `--wait-pid` a failed install restarts the old app. Downloads in `%LOCALAPPDATA%\navivi\updates` are deleted at the next start.
+- After an update `runtime.rs` compares `requirements-runtime.txt` with `runtime/requirements.installed.txt`; a difference makes `python_ready` false and `SetupGate` runs the (idempotent) setup again, titled "Finish the update".
+- Frontend: `services/updater.ts` (+ `hooks/useUpdate.ts`) holds the state; the title bar "Update" button, Settings > About and `UpdateDialog.tsx` (rendered by `TitleBar`, which asks about unsaved changes first). Automatic check 5 s after start, at most daily unless an update is on offer.
+- **Releasing**: once, `npx tauri signer generate -w <safe place>` and copy the `.pub` into `src-tauri/update-key.pub` (losing the private key strands installed copies). Each time: bump `version` in `tauri.conf.json`, set `NAVIVI_UPDATE_KEY` (key path), `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` and `NAVIVI_UPDATE_NOTES`, `npm run build:setup`, create release `v<version>` with the exe, **then** commit and push `latest.json`.
 
 ## Online AI for scripts (2026-10-05)
 

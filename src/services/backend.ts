@@ -4,6 +4,7 @@ import type {
   ProjectSettings, ProjectVersion,
 } from "../types";
 import type { RuntimeStatus } from "./setup";
+import type { UpdateInfo } from "./updater";
 
 type RouteCache = Record<string, [number, number][]>;
 type SidecarArgs = { action: string; payload: string };
@@ -37,6 +38,9 @@ export interface Commands {
   runtime_install: [void, void];
   runtime_cancel: [void, void];
   install_vc_runtime: [void, void];
+  check_for_update: [void, UpdateInfo];
+  download_update: [void, void];
+  install_update: [void, void];
 
   project_upsert: [{ input: DbProjectInput }, DbProject];
   project_get: [{ id: string }, DbProject | null];
