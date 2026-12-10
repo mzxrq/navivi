@@ -53,7 +53,8 @@ def _built_in_looks(tmp_path_factory):
     from services import addons
 
     folder = tmp_path_factory.mktemp("built-in-looks")
-    for source in sorted(addons.BUILTIN_DIR.iterdir()):
+    team = Path(__file__).resolve().parents[3] / "addons"  # sea and draft are add-ons now; tests use them as the user would
+    for source in [*sorted(addons.BUILTIN_DIR.iterdir()), team / "sea", team / "mine"]:
         try:
             kind = json.loads((source / "addon.json").read_text(encoding="utf-8")).get("kind")
         except (OSError, ValueError):

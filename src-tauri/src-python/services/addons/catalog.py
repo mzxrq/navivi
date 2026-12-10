@@ -67,7 +67,7 @@ def download(addon_id: str, folder: Path) -> Path:
     entry = next((e for e in entries() if e["id"] == addon_id), None)
     if entry is None:
         raise ManifestError(f"{addon_id}: not in the add-on list")
-    target, digest, size = folder / f"{addon_id}.nvaddon", hashlib.sha256(), 0
+    target, digest, size = folder / f"{addon_id}.nvv.addon", hashlib.sha256(), 0
     try:
         with _open(entry["url"]) as reply, open(target, "wb") as out:
             while chunk := reply.read(1024 * 1024):

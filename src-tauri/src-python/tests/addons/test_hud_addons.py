@@ -24,7 +24,7 @@ def addons_dir(tmp_path, monkeypatch):
 
 def _theme_addon(root, ident="harbor"):
     folder = make(root, ident, {"id": ident, "name": "Harbor", "version": "1.0.0", "api": 1, "kind": "theme"})
-    for part in (Path(addons.__file__).parent / "builtin" / "sea").iterdir():
+    for part in (Path(__file__).resolve().parents[4] / "addons" / "sea").iterdir():
         if part.name != "addon.json":
             shutil.copy(part, folder / part.name)
     return folder

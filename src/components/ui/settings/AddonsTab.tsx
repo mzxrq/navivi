@@ -73,7 +73,7 @@ export function AddonsTab() {
 
   const pick = () =>
     exclusive(async () => {
-      const path = await open({ multiple: false, filters: [{ name: t`Navivi add-on`, extensions: ["nvaddon"] }] });
+      const path = await open({ multiple: false, filters: [{ name: t`Navivi add-on`, extensions: ["nvv.addon"] }] });
       if (typeof path === "string") await install("addon_install", { path });
     });
 
