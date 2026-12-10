@@ -235,3 +235,29 @@ describe("hints", () => {
     expect(frame().textContent).not.toContain("Next stop"); // with sections the leg video carries no cards
   });
 });
+
+describe("shapes", () => {
+  const saved = async () => {
+    fireEvent.click(screen.getByText("Save"));
+    await waitFor(() => expect(workspace.updateSettings).toHaveBeenCalled());
+    return workspace.updateSettings.mock.calls[0][0].hud.layout.custom1;
+  };
+  const banner = () => {
+    workspace.settings = { hud: { theme: "sea" } };
+    open();
+    fireEvent.click(screen.getByText("Banner", { selector: "button" }));
+  };
+
+  it("gives a banner the picked shape", async () => {
+    banner();
+    fireEvent.click(screen.getByRole("button", { name: "Circle" }));
+    expect((await saved()).shape).toEqual({ kind: "ellipse" });
+  });
+
+  it("moves one corner of a polygon with the arrow keys", async () => {
+    banner();
+    fireEvent.click(screen.getByRole("button", { name: "Polygon" }));
+    fireEvent.keyDown(screen.getByRole("button", { name: "Corner 1" }), { key: "ArrowRight" });
+    expect((await saved()).shape.points[0]).toEqual([0.51, 0]);
+  });
+});

@@ -4,6 +4,7 @@ clips are made again (docs/superpowers/plans/2026-12-09-addon-phase7-builtins.md
 tree before the move; if it fails after a deliberate change to a design file, update it and say why.
 Re-recorded 2026-12-11: sea and mine moved out of the built-in folder into addons/ (they are add-ons now), so the built-in
 list the fingerprint hashes changed for every theme, light and dark included.
+Re-recorded 2026-12-11: the custom banner template draws shaped banners (a built-in design file changed).
 Updated for #71: card text, icons and the compass letter follow the theme, and Light's gold is dark."""
 
 import shutil
@@ -15,10 +16,10 @@ from services import addons
 from services.hudtheme import layout
 
 RECORDED = {
-    "dark": "7f83813c02f64f28",
-    "light": "14a7d2422ebf7754",
-    "mine": "7e6bec49f0111c26",
-    "sea": "20cdc43e54acc87b"
+    "dark": "06740b9bc61ac12f",
+    "light": "558e57f747f1ee14",
+    "mine": "70e3228116f15169",
+    "sea": "dfb386858b38d606"
 }
 
 

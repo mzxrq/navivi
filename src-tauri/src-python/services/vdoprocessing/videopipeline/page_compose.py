@@ -19,7 +19,9 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Optional
 
-from services import runtime_paths
+from PIL import Image, ImageDraw
+
+from services import runtime_paths, shapes
 from services.logger.logger import setup_logger
 from services.page_layout import sections_for
 
@@ -83,6 +85,14 @@ def _fit(index: str, box: tuple, fit: str, label: str) -> str:
         return (f"[{index}]scale={w}:{h}:force_original_aspect_ratio=decrease,"
                 f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1[{label}]")
     return f"[{index}]scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},setsar=1[{label}]"
+
+
+def _mask(shape: dict, box: tuple, out: Path) -> Path:
+    """A gray picture of `box` size, white inside the shape: drawn 4x and scaled down for smooth edges."""
+    mask = Image.new("L", (box[0] * 4, box[1] * 4), 0)
+    ImageDraw.Draw(mask).polygon(shapes.outline(shape, *mask.size), fill=255)
+    mask.resize(box, Image.LANCZOS).save(out)
+    return out
 
 
 def _leg_banners(path: str) -> Optional[dict]:
@@ -163,7 +173,13 @@ def _compose_one(clips: list, sections: list, index: int, own: Optional[dict], h
             inputs += ["-loop", "1", "-framerate", f"{fps:g}", "-i", str(png)]
             source, n = f"{n}:v", n + 1
         graph.append(_fit(source, box, section.get("fit", "cover"), f"s{step}"))
-        graph.append(f"[{last}][s{step}]overlay={pos[0]}:{pos[1]}:shortest=0[o{step}]")
+        picture = f"s{step}"
+        if section.get("shape"):
+            mask = _mask(section["shape"], box, stills / f"{section['id']}_mask.png")
+            inputs += ["-loop", "1", "-framerate", f"{fps:g}", "-i", str(mask)]
+            graph += [f"[{n}:v]format=gray[m{step}]", f"[{picture}]format=rgba[a{step}]", f"[a{step}][m{step}]alphamerge[c{step}]"]
+            picture, n = f"c{step}", n + 1
+        graph.append(f"[{last}][{picture}]overlay={pos[0]}:{pos[1]}:shortest=0[o{step}]")
         last = f"o{step}"
     for k, banner in enumerate(banners["banners"] if banners else []):
         from services.vdoprocessing.vdoexporter import banner_anim

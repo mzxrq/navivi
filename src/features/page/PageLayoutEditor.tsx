@@ -15,6 +15,10 @@ import { callSidecar } from "../../services/sidecar";
 import { useHistory } from "../../hooks/useHistory";
 import { useWorkspace } from "../../hooks/useWorkspace";
 import { BannerItemsEditor } from "./BannerItemsEditor";
+import { ShapeControls } from "./ShapeControls";
+import { ShapeHandles } from "./ShapeHandles";
+import { ShapeOutline } from "./ShapeOutline";
+import { Shape } from "./shapes";
 import { TEMPLATE_EXT, pageFromTemplate, templateText, kindChoice, kindOptions, kindsOf, StopKind, Banner, BannerAnim, BannerOn, Box, Fit, builtinShown, compassFromHud, ghostCardsFromHud, hudWithBuiltin, hudWithCompass, ON_OF_PAGE, PAGES, Page, PageId, Section, SectionKind, SectionPage, SIDE_BY_SIDE, bannersFromHud, clampBox, hudWithBanners, isShared, layoutFromPages, newId, onPage, pageSections, snapBox } from "./pageModel";
 
 const W = 760;
@@ -44,6 +48,7 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
   const [editing, setEditing] = useState<string | null>(null); // the banner whose items are open
   const [confirming, setConfirming] = useState(false); // "discard your changes?" is open
   const [styles, setStyles] = useState<string[]>(["default"]);
+  const [dragged, setDragged] = useState<Shape | null>(null); // the selected box's shape while a corner is dragged
   const { state, set, reset } = page;
 
   useEffect(() => {
@@ -145,24 +150,35 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const box = (b: Box & { id: string }, tone: string, label: string, z: number, onOpen?: () => void, fixed = false) => (
-    <Rnd
-      key={b.id}
-      bounds="parent"
-      size={{ width: b.w * W, height: b.h * H }}
-      position={{ x: b.x * W, y: b.y * H }}
-      minWidth={0.02 * W}
-      minHeight={0.02 * H}
-      enableResizing={!fixed}
-      style={{ zIndex: z }}
-      onMouseDown={() => setSelected(b.id)}
-      onDragStop={(_e, d) => place(b.id, { ...b, x: d.x / W, y: d.y / H }, "move")}
-      onResizeStop={(_e, _dir, ref, _delta, pos) => place(b.id, { x: pos.x / W, y: pos.y / H, w: ref.offsetWidth / W, h: ref.offsetHeight / H }, "resize")}
-      className={`border-2 rounded-md flex items-center justify-center text-[12px] font-medium select-none ${tone} ${selected === b.id ? "ring-2 ring-navi" : ""}`}
-    >
-      <span onDoubleClick={onOpen} className="size-full flex items-center justify-center">{label}</span>
-    </Rnd>
-  );
+  const box = (b: Box & { id: string; shape?: Shape }, tone: string, label: string, z: number, onOpen?: () => void, fixed = false) => {
+    const shape = (selected === b.id && dragged) || b.shape;
+    const w = b.w * W, h = b.h * H;
+    // a shaped box is drawn by its outline; the dashed rectangle only shows what is being moved and resized
+    const look = shape
+      ? `border border-dashed border-zinc-400/60 ${tone.split(" ").filter((c) => c.includes("text-")).join(" ")}`
+      : `border-2 rounded-md ${tone} ${selected === b.id ? "ring-2 ring-navi" : ""}`;
+    return (
+      <Rnd
+        key={b.id}
+        bounds="parent"
+        size={{ width: w, height: h }}
+        position={{ x: b.x * W, y: b.y * H }}
+        minWidth={0.02 * W}
+        minHeight={0.02 * H}
+        enableResizing={!fixed}
+        cancel=".shape-handle"
+        style={{ zIndex: z }}
+        onMouseDown={() => setSelected(b.id)}
+        onDragStop={(_e, d) => place(b.id, { ...b, x: d.x / W, y: d.y / H }, "move")}
+        onResizeStop={(_e, _dir, ref, _delta, pos) => place(b.id, { x: pos.x / W, y: pos.y / H, w: ref.offsetWidth / W, h: ref.offsetHeight / H }, "resize")}
+        className={`flex items-center justify-center text-[12px] font-medium select-none ${look}`}
+      >
+        {shape && <ShapeOutline shape={shape} w={w} h={h} />}
+        <span onDoubleClick={onOpen} className="relative size-full flex items-center justify-center">{label}</span>
+        {shape && selected === b.id && <ShapeHandles shape={shape} w={w} h={h} onPreview={setDragged} onCommit={(s) => change(b.id, { shape: s })} />}
+      </Rnd>
+    );
+  };
 
   return createPortal(
     <div className="fixed inset-x-0 top-10 bottom-7 z-99999 flex bg-white dark:bg-zinc-900 animate-in fade-in duration-150">
@@ -225,6 +241,7 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
             <button type="button" className={addButton} onClick={() => setEditing(banner.id)}><Trans>Edit items</Trans></button>
           </div>
         )}
+        {(section || banner) && <ShapeControls shape={(section ?? banner)!.shape} onChange={(shape) => change(selected!, { shape })} />}
         {selected && (
           <button type="button" className={addButton} onClick={remove}><Trash2 className="size-4" /><Trans>Delete</Trans></button>
         )}

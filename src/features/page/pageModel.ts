@@ -1,4 +1,5 @@
 import { t } from "@lingui/core/macro";
+import { Shape, validShape } from "./shapes";
 // The page (docs/superpowers/plans/2026-12-09-page-layout.md): sections on the 16:9 frame (job_config `layout`) and the
 // user-made banners (hud.json `custom…` cards). Everything here is in fractions of the frame; Python's rules are
 // services/page_layout.py (sections) and services/hudtheme/layout.py (banners).
@@ -8,7 +9,7 @@ export type Fit = "cover" | "contain";
 export type BannerAnim = "none" | "fade" | "slide";
 
 export interface Box { x: number; y: number; w: number; h: number }
-export interface Section extends Box { id: string; kind: SectionKind; z: number; fit?: Fit }
+export interface Section extends Box { id: string; kind: SectionKind; z: number; fit?: Fit; shape?: Shape }
 export type ItemType = "text" | "stop_number" | "mode_icon" | "counter" | "picture";
 // A text item can show a stop's own words instead of typed ones.
 export type TextSource = "place_name" | "recent_place" | "route_script" | "attraction_script" | "description" | "photo_credit";
@@ -29,7 +30,7 @@ export const kindOptions = (): { value: StopKind | "all"; label: string }[] => [
   { value: "all", label: t`Every stop` }, { value: "normal", label: t`Normal stops` },
   { value: "stopby", label: t`Stop-bys` }, { value: "closed", label: t`Closed places` }];
 export type BannerOn = "legs" | "stops" | "both" | "overview" | "ending" | "all"; // which clips show it ("both" = legs and stops)
-export interface Banner extends Box { id: string; anim: BannerAnim; items: Item[]; style?: string; on?: BannerOn; kinds?: StopKind[] }
+export interface Banner extends Box { id: string; anim: BannerAnim; items: Item[]; style?: string; on?: BannerOn; kinds?: StopKind[]; shape?: Shape }
 export interface PageLayout { sections: Section[] }
 // The pages of the video that have their own layout: sections only where the clip is composed (legs, stops); banners on all four.
 export type PageId = "overview" | "leg" | "stop" | "ending";
@@ -47,8 +48,10 @@ export const isShared = (b: Banner) => b.on === "both" || b.on === "all";
 
 /** The page's sections from the project's `layout`: `pages` first, else the older flat `sections` served both pages. */
 export function pageSections(layout: { pages?: Partial<Record<SectionPage, { sections: Section[] }>>; sections?: Section[] } | undefined): Record<SectionPage, Section[]> {
-  if (layout?.pages) return { leg: layout.pages.leg?.sections ?? [], stop: layout.pages.stop?.sections ?? [] };
-  return { leg: layout?.sections ?? [], stop: layout?.sections ?? [] };
+  // a shape the video would refuse (an imported or hand-edited one) is dropped: it would fail the whole render
+  const clean = (sections: Section[] = []) => sections.map((s) => { const { shape, ...rest } = s; return validShape(shape) ? s : rest; });
+  if (layout?.pages) return { leg: clean(layout.pages.leg?.sections), stop: clean(layout.pages.stop?.sections) };
+  return { leg: clean(layout?.sections), stop: clean(layout?.sections) };
 }
 /** The `layout` to save: only pages that have sections; undefined when none do. */
 export function layoutFromPages(sections: Record<SectionPage, Section[]>) {
@@ -144,7 +147,7 @@ export function bannersFromHud(hud: unknown): Banner[] {
       return { id, anim, items: Array.isArray(e.items) ? (e.items as Item[]) : [],
         ...(typeof e.style === "string" && e.style !== "default" ? { style: e.style } : {}),
         ...(e.on && e.on !== "legs" ? { on: e.on as BannerOn } : {}),
-        ...(Array.isArray(e.kinds) && e.kinds.length ? { kinds: e.kinds as StopKind[] } : {}), ...clampBox({ x: x / board.w, y: y / board.h, w: w / board.w, h: h / board.h }) };
+        ...(Array.isArray(e.kinds) && e.kinds.length ? { kinds: e.kinds as StopKind[] } : {}), ...(validShape(e.shape) ? { shape: e.shape } : {}), ...clampBox({ x: x / board.w, y: y / board.h, w: w / board.w, h: h / board.h }) };
     });
 }
 
@@ -215,7 +218,7 @@ export function hudWithBanners(hud: Record<string, unknown>, banners: Banner[]):
     layout[b.id] = {
       anchor: "top-left", x: Math.round(b.x * board.w), y: Math.round(b.y * board.h),
       w: Math.round(b.w * board.w), h: Math.round(b.h * board.h), scale: 1,
-      ...(b.anim !== "none" ? { anim: b.anim } : {}), ...(b.style && b.style !== "default" ? { style: b.style } : {}), ...(b.on && b.on !== "legs" ? { on: b.on } : {}), ...(b.kinds?.length ? { kinds: b.kinds } : {}), items: b.items,
+      ...(b.anim !== "none" ? { anim: b.anim } : {}), ...(b.style && b.style !== "default" ? { style: b.style } : {}), ...(b.on && b.on !== "legs" ? { on: b.on } : {}), ...(b.kinds?.length ? { kinds: b.kinds } : {}), ...(b.shape ? { shape: b.shape } : {}), items: b.items,
     };
   }
   return { ...hud, layout };

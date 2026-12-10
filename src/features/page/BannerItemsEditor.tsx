@@ -8,6 +8,7 @@ import { Select } from "../../components/ui/Select";
 import { AddonSettingsForm } from "../../components/ui/settings/AddonSettingsForm";
 import { callSidecar } from "../../services/sidecar";
 import { kindChoice, kindOptions, kindsOf, StopKind, ARTBOARD, Banner, COUNTER_SOURCES, ComponentInfo, CounterSource, ITEM_TYPES, Item, ItemType, TEXT_SOURCES, TextSource, newComponentItem, newItem, snapBox } from "./pageModel";
+import { ShapeOutline } from "./ShapeOutline";
 
 const CANVAS_W = 560;
 const addButton =
@@ -102,7 +103,7 @@ export function BannerItemsEditor({ banner, onDone, onClose }: { banner: Banner;
         ))}
       </div>
       <div className="flex justify-center rounded-lg bg-zinc-100 dark:bg-zinc-950/60 p-3 overflow-auto" onMouseDown={(e) => e.target === e.currentTarget && setSelected(null)}>
-        <div className="relative rounded-lg border-2 border-navi bg-navi/10 shrink-0" style={{ width: W, height: H }} data-testid="banner-canvas">
+        <div className={`relative shrink-0 bg-navi/10 ${banner.shape ? "" : "rounded-lg border-2 border-navi"}`} style={{ width: W, height: H }} data-testid="banner-canvas">
           {items.map((it, at) => (
             <Rnd
               key={at}
@@ -119,6 +120,7 @@ export function BannerItemsEditor({ banner, onDone, onClose }: { banner: Banner;
               {label(it, parts)}
             </Rnd>
           ))}
+          {banner.shape && <div className="absolute inset-0 z-10 pointer-events-none text-navi"><ShapeOutline shape={banner.shape} w={W} h={H} dimOutside /></div>}
         </div>
       </div>
       {item && selected !== null && (

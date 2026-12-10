@@ -11,6 +11,7 @@ from typing import Dict, NamedTuple, Optional, Sequence, Tuple
 
 from markupsafe import Markup
 
+from services import shapes
 from services import video_text
 from services.hudtheme import components, model, styles
 from services.mapfetcher.graphicengine.summary_format import _fmt_distance
@@ -192,5 +193,7 @@ def custom_card(theme: Dict, entry, values: Dict, style: str = styles.DEFAULT) -
         if kind == "picture" and not values.get("photo") or kind == "stop_number" and not text:
             continue
         shown.append({**item, "source": item.get("source") or "", "text": text, "icon": icon, "html": html, "scene": Markup(values.get("photo") or "")})
-    return _card("custom", style, theme, int(entry.w or 276), int(entry.h or 80), items=shown,
+    width, height = int(entry.w or 276), int(entry.h or 80)
+    return _card("custom", style, theme, width, height, items=shown,
+                 outline=shapes.outline(entry.shape, width, height) if entry.shape else None,
                  scene_w=model._SCENE_SIZE[0], scene_h=model._SCENE_SIZE[1])

@@ -192,3 +192,21 @@ def test_the_compass_picture_follows_the_heading_at_each_moment_the_short_way_ro
 
     names = [line.split("/")[-1].rstrip("'") for line in listing.read_text().splitlines() if line.startswith("file")]
     assert names[:3] == ["e.png", "n.png", "w5.png"]  # 5 degrees is nearer north than 355 is; 350 is nearer 355
+
+
+@pytest.mark.skipif(not (shutil.which("ffmpeg") and shutil.which("ffprobe")), reason="needs ffmpeg")
+@pytest.mark.parametrize("shape, corner_cut", [({"kind": "ellipse"}, True),
+    ({"kind": "polygon", "points": [[0, 0], [1, 1], [1, 0], [0, 1]]}, False),  # bow-tie: only has to render
+    ({"kind": "polygon", "points": [[0, 0], [0.5, 0.5], [1, 1]]}, False)])  # flat: only has to render
+def test_a_shaped_section_shows_black_outside_its_shape(tmp_path, shape, corner_cut):
+    clip = tmp_path / "pic.mp4"
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "color=c=red:s=320x180:r=10:d=1",
+                    "-pix_fmt", "yuv420p", str(clip)], check=True)
+    clips = [Clip(path=str(clip), kind="attraction", duration=1.0)]
+    layout = side_by_side()
+    plain = page_compose.compose(clips, str(tmp_path), {"layout": layout})[0].path
+    layout["sections"][0]["shape"] = shape
+    out = page_compose.compose(clips, str(tmp_path), {"layout": layout})[0].path
+    assert out not in (str(clip), plain)
+    if corner_cut:
+        assert _pixel(tmp_path, out, 0, (3, 3))[0] < 40 and _pixel(tmp_path, out, 0, (80, 90))[0] > 200

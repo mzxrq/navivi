@@ -5,6 +5,8 @@ one after another.
 """
 import copy
 
+from services import shapes
+
 SECTION_KINDS = ("pic", "leg_video")
 FITS = ("cover", "contain")
 SECTION_PAGES = ("leg", "stop")  # the pages that can hold sections; overview and ending take banners only
@@ -42,6 +44,8 @@ def _validate_sections(sections):
             raise ValueError(f"{where}: kind must be one of {SECTION_KINDS}")
         if s.get("fit", "cover") not in FITS:
             raise ValueError(f"{where}: fit must be one of {FITS}")
+        if "shape" in s and shapes.problem(s["shape"]):
+            raise ValueError(f"{where}: {shapes.problem(s['shape'])}")
         for k in ("x", "y", "w", "h"):
             if isinstance(s.get(k), bool) or not isinstance(s.get(k), (int, float)):
                 raise ValueError(f"{where}: {k} must be a number")
