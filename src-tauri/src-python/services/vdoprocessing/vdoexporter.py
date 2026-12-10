@@ -49,6 +49,7 @@ from services.localization.subtitle import SubtitleStyle
 from services.localization.caption_box import box_event_text, build_box, text_position_tag
 from services.localization.text_style import TextStyle, wrap_text
 from services.logger.logger import setup_logger
+from services.logger.progress import warn_user
 
 # The editor preview's caption: white text on a 60% black box, low in the frame.
 # settings.caption_style overrides it per project.
@@ -936,6 +937,8 @@ class VideoExporter:
         own video length, so trimming would only ever cut video short.
         """
         has_audio = bool(audio_path and Path(audio_path).exists())
+        if audio_path and not has_audio:
+            warn_user("voice", Path(audio_path).name)
         tmp_out = tmp_dir / f"seg_{index:04d}{video_path.suffix or '.mp4'}"
 
         hold_extra = VideoExporter._hold_extra_seconds(
@@ -1287,10 +1290,14 @@ class VideoExporter:
     @staticmethod
     def _mix_unlinked_audio(ffmpeg_cmd: str, timeline_data: dict, output_path: str, tmp_dir: Path) -> None:
         """Narration the editor unlinked from its clip, each mixed in at its own timeline time."""
-        items = [
+        heard = [
             x for x in timeline_data.get("unlinked_audio") or []
-            if x.get("path") and Path(x["path"]).exists() and float(x.get("volume", 1.0)) > 0.001
+            if x.get("path") and float(x.get("volume", 1.0)) > 0.001
         ]
+        items = [x for x in heard if Path(x["path"]).exists()]
+        for x in heard:
+            if x not in items:
+                warn_user("voice", Path(x["path"]).name)
         if not items:
             return
         cmd = [ffmpeg_cmd, "-y", *tuning.ffmpeg_log_args(), "-i", str(output_path)]
@@ -1311,6 +1318,7 @@ class VideoExporter:
             _replace_with_retry(str(mixed), str(output_path))
         else:
             logger.warning("unlinked narration skipped: %s", result.stderr[-400:])
+            warn_user("voice")
 
     @staticmethod
     def _finish_timeline_output(
@@ -1343,6 +1351,9 @@ class VideoExporter:
                 _replace_with_retry(str(mixed), str(output_path))
             else:
                 logger.warning("music bed skipped: %s", result.stderr[-400:])
+                warn_user("music")
+        elif music_path:
+            warn_user("music", Path(music_path).name)
 
         cues = VideoExporter._burn_cues(timeline_data)
         # Text-track items (e.g. the intro title) burn even when subtitles are off.
@@ -1364,6 +1375,7 @@ class VideoExporter:
                 _replace_with_retry(str(burned), str(output_path))
             except Exception as exc:  # the stitched video is still good without them
                 logger.warning("subtitle burn skipped: %s", exc)
+                warn_user("subtitles")
 
     @staticmethod
     def cues_to_srt(cues: list) -> str:

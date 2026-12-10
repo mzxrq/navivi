@@ -1,11 +1,10 @@
 """Unit tests for the pure/self-contained helpers in
 services/vdoprocessing/introclip.py (geometry math, timestamp/ASS formatting,
-random image selection). Ffmpeg/subprocess-driven paths (generate_intro_clip,
+image selection). Ffmpeg/subprocess-driven paths (generate_intro_clip,
 _crossfade_chain, _render_zoom_in) are integration-level and out of scope
 here — they're exercised via the `intro` CLI mode instead.
 """
 
-import random
 
 import pytest
 
@@ -101,9 +100,9 @@ class TestWriteTitleAss:
         assert rf"\pos({introclip.tuning.INTRO_WIDTH // 2},{introclip.tuning.INTRO_HEIGHT // 2})" in lines[0]
 
 
-class TestPickRandomImages:
+class TestPickImages:
     def test_no_images_returns_empty(self):
-        assert introclip._pick_random_images([{"label": "a"}], count=3) == []
+        assert introclip._pick_images([{"label": "a"}], count=3) == []
 
     def test_dedupes_shared_images_across_waypoints(self):
         waypoints = [
@@ -111,35 +110,27 @@ class TestPickRandomImages:
             {"popup_image": "same.jpg"},
             {"popup_image": "different.jpg"},
         ]
-        picked = introclip._pick_random_images(waypoints, count=10)
+        picked = introclip._pick_images(waypoints, count=10)
         assert sorted(picked) == ["different.jpg", "same.jpg"]
 
     def test_respects_requested_count(self):
         waypoints = [{"popup_image": f"img{i}.jpg"} for i in range(10)]
-        picked = introclip._pick_random_images(waypoints, count=3)
+        picked = introclip._pick_images(waypoints, count=3)
         assert len(picked) == 3
 
     def test_handles_list_valued_popup_image(self):
         waypoints = [{"popup_image": ["a.jpg", "b.jpg"]}]
-        picked = introclip._pick_random_images(waypoints, count=10)
+        picked = introclip._pick_images(waypoints, count=10)
         assert sorted(picked) == ["a.jpg", "b.jpg"]
 
     def test_skips_falsy_entries(self):
         waypoints = [{"popup_image": None}, {"popup_image": ""}, {"popup_image": "x.jpg"}]
-        picked = introclip._pick_random_images(waypoints, count=10)
+        picked = introclip._pick_images(waypoints, count=10)
         assert picked == ["x.jpg"]
 
-    def test_is_randomized_not_always_first_n(self, monkeypatch):
-        calls = []
-
-        def fake_sample(population, k):
-            calls.append((list(population), k))
-            return list(population)[:k]
-
-        monkeypatch.setattr(random, "sample", fake_sample)
+    def test_takes_the_first_ones_in_route_order(self):
         waypoints = [{"popup_image": f"img{i}.jpg"} for i in range(5)]
-        introclip._pick_random_images(waypoints, count=2)
-        assert calls == [([f"img{i}.jpg" for i in range(5)], 2)]
+        assert introclip._pick_images(waypoints, count=2) == ["img0.jpg", "img1.jpg"]
 
 
 class TestStyledIntro:

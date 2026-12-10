@@ -13,7 +13,7 @@ import { exportOptionsFrom } from "../features/editor/model";
 import type { TimelineData } from "../features/editor/model";
 import { refreshRouteClip, refreshStopMedia } from "../services/stopRegen";
 import { splitOpening } from "../utils/overviewScript";
-import { appendPipelineOutput, appendSystemMessage, emptyPipelineLog } from "../utils/pipelineLog";
+import { addWarning, appendPipelineOutput, appendSystemMessage, emptyPipelineLog, RenderWarning } from "../utils/pipelineLog";
 import { PronunciationFix, ReviewEdits, ReviewRow, ReviewSelection } from "../components/ui/render/ReviewStep";
 import { db } from "../services/db";
 import { runStage } from "../services/sidecar";
@@ -80,8 +80,9 @@ export function useRenderSession() {
   const redoneVoices = useRef<ReviewRow[]>([]);
   // A full generation shrunk to the corner while the timeline editor shows the last built version.
   const previewRun = useRef(false);
-  const live =useRef({ timeline, settings, canUndoTimeline, background: isBackgroundRender, collapsed: isRenderCollapsed });
-  live.current = { timeline, settings, canUndoTimeline, background: isBackgroundRender, collapsed: isRenderCollapsed };
+  const live =useRef({ timeline, settings, canUndoTimeline, background: isBackgroundRender, collapsed: isRenderCollapsed, warned: false });
+  live.current = { timeline, settings, canUndoTimeline, background: isBackgroundRender, collapsed: isRenderCollapsed, warned: pipelineLog.warnings.length > 0 };
+  const [exportWarnings, setExportWarnings] = useState<RenderWarning[]>([]);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
 
   // Audio Regeneration State
@@ -576,6 +577,7 @@ export function useRenderSession() {
     setStatus("success");
     if (!now.collapsed) setIsBackgroundRender(false);
     showToast(kept ? t`The redone clips are ready. Your timeline edits were kept.` : t`The redone clips are ready to check.`, "success");
+    if (now.warned) showToast(t`Something was left out. Check the warnings on the review screen.`, "warning");
   };
 
   const redoInTheBackground = async (voiceRows: ReviewRow[], videoRows: ReviewRow[]) => {
@@ -635,10 +637,12 @@ export function useRenderSession() {
         "info",
       );
 
+      setExportWarnings([]);
+      const unlisten = await listen<string>("export-warning", (e) => setExportWarnings((list) => addWarning(list, e.payload)));
       // timeline.json is the one the pipeline just wrote (video + narration per clip); re-saving it from editor state would drop the audio.
       const exported = await call("export_video", {
         projectDir: metadata.directory_path,
-      });
+      }).finally(unlisten);
 
       // Play success chime
       try {
@@ -768,7 +772,7 @@ export function useRenderSession() {
   };
 
   return {
-    activeAudioId, autoLoadTimeline, backgroundLabel, currentView, edits, elapsedSeconds, exportedVideoPath,
+    activeAudioId, autoLoadTimeline, backgroundLabel, currentView, edits, elapsedSeconds, exportedVideoPath, exportWarnings,
     generationSessionInfo, handleCancel, handleOpenExplorer, handlePlay, handleRedo, handleResumeGeneration,
     handleStitchAndExport, hardwareSpec, isBackgroundRender, isLogOpen, isQuickExportDone, isRedoing,
     isRenderCollapsed, isRendering, live, metadata, pickedClips, pickedVoices, pipelineLog, previewRun, progress,

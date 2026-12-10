@@ -4,23 +4,17 @@ The backend lets users pick a narration voice per project, clone a new voice by 
 
 ## Calling it
 
-Use the existing `run_python_blueprint` command, which returns one line of JSON on stdout:
+Use `callSidecar` (`src/services/sidecar.ts`), which picks the Rust command and parses the one line of JSON:
 
 ```ts
-import { invoke } from "@tauri-apps/api/core";
-
-async function voiceAction<T>(action: string, payload: object = {}): Promise<T> {
-  const res = await invoke<string>("run_python_blueprint", {
-    action,
-    payload: JSON.stringify(payload),
-  });
-  return JSON.parse(res);
-}
+const res = await callSidecar<{ voices: Voice[] }>("tts_voices_list");
 ```
 
-Every response has `success: boolean`. On failure it is `{ success: false, error: string }`, a message you can show the user as-is. The process still exits normally, so `invoke` does not throw on these errors.
+Every reply has `success: boolean`. On failure it is `{ success: false, error: string }`, a message you can show the user as-is. `callSidecar` never throws.
 
-> ⚠️ `run_python_blueprint` kills any blueprint process that is already running when a new one starts. Disable the voice buttons while a call is in flight, or a Preview can kill an Upload (and the other way round).
+The read-only modes (`tts_voices_list`, `tts_voice_preview`, `tts_engines`, `tts_cache_info`, listed in `READ_ONLY_MODES`) go through `run_python_utility` and run on their own. The others go through `run_python_blueprint`, which runs one process at a time.
+
+> ⚠️ `run_python_blueprint` kills any blueprint process that is already running when a new one starts. Disable the voice buttons while an upload or delete is in flight.
 
 ## Actions
 

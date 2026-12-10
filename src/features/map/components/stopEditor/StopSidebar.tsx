@@ -123,7 +123,7 @@ export function StopSidebar({ wp, isEndpoint, confirmDelete, setConfirmDelete }:
         </OptionRow>
 
         {!!wp.images?.length && (
-          <OptionRow title={t`Photo card`} description={t`Boxed keeps the photo in a card with its caption; full photo fills the frame.`}>
+          <OptionRow title={t`Photo card`} description={t`The look of this stop's photo card on the overview: boxed keeps a caption, full photo fills the card. At the end of a leg the photo opens full screen either way.`}>
             <Segmented<"pip" | "cover">
               compact
               value={wp.imageDisplay === "cover" ? "cover" : "pip"}

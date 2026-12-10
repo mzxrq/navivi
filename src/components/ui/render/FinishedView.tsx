@@ -2,12 +2,15 @@ import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { CheckCircle, Film, Folder } from "../icons";
 import type { RenderSession } from "../../../hooks/useRenderSession";
+import { RenderWarnings } from "./RenderWarnings";
 
 /** Step 4: the export is done. */
 export function FinishedView({ session }: { session: RenderSession }) {
   const {
     handleOpenExplorer, isQuickExportDone, exportedVideoPath, setIsRendering, setEditorMode, metadata, autoLoadTimeline,
+    pipelineLog, exportWarnings,
   } = session;
+  const warnings = [...pipelineLog.warnings, ...exportWarnings];
 
   return (
     <div className="flex-1 flex flex-col items-center justify-center text-center animate-in zoom-in-95 duration-500 py-10 short:py-5 px-5 sm:px-6">
@@ -24,6 +27,8 @@ export function FinishedView({ session }: { session: RenderSession }) {
           ? t`All media was automatically generated, stitched, and exported to your project folder without stopping for manual review`
           : t`Assets accepted and stitched into your final deliverable video`}
       </p>
+
+      {warnings.length > 0 && <div className="mb-4 w-full flex justify-center"><RenderWarnings warnings={warnings} /></div>}
 
       {isQuickExportDone && (
         <div className="bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 rounded-xl p-3 max-w-md text-left mb-6">

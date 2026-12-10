@@ -15,7 +15,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 from services import tuning
 from services.localization.cue_alignment import measured_cue_times
 from services.localization.cues import clean_text, strip_cues
-from services.logger.progress import tracker
+from services.logger.progress import tracker, warn_user
 from services.tts.errors import TTSNotReady
 from services.projectfiles import write_json_atomic
 
@@ -932,6 +932,7 @@ class _VoiceRun:
             )
         except Exception as exc:
             logger.error("Overview narration TTS failed (%s). Leaving overview clip silent.", exc)
+            warn_user("voice", "overview")
             overview_clip = None
         if overview_clip:
             self.overview_audio_path = overview_clip["audio_path"]
@@ -951,6 +952,7 @@ class _VoiceRun:
             )
         except Exception as exc:
             logger.error("Finale narration TTS failed (%s). The finale stays silent.", exc)
+            warn_user("voice", "finale")
 
     def _silent_leg(self) -> None:
         self.audio_durations.append(0.0)
@@ -980,6 +982,7 @@ class _VoiceRun:
                 return await make()
             except Exception as retry_exc:
                 logger.error("TTS retry failed for %s (%s). Skipping audio.", label, retry_exc)
+                warn_user("voice", label)
                 return None
 
     async def _speak_legs(self) -> None:
@@ -1047,6 +1050,7 @@ class _VoiceRun:
                     "Attraction narration TTS failed for '%s' (%s). Leaving that clip silent.",
                     label, exc,
                 )
+                warn_user("voice", label)
                 clip = None
 
             if clip:
@@ -1107,6 +1111,7 @@ def generate_audio(
             "from services.tts.ttsengine. %s",
             e,
         )
+        warn_user("voice")
         return _no_audio_data()
     except Exception as e:
         # exc_info=True (not just "%s", e) because some exceptions on this
@@ -1118,6 +1123,7 @@ def generate_audio(
             "Step 2 failed: TTS Audio generation encountered an error: %s: %s",
             type(e).__name__, e, exc_info=True,
         )
+        warn_user("voice")
         run.pad_to_waypoints()
         return run.result()
 

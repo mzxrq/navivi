@@ -6,7 +6,7 @@ import { Folder, Loader2, Plus, Search, Sparkles, Trash2, Video } from "../../..
 import { openContextMenu, separator } from "../../../../components/ui/menuItems";
 import { useWorkspace } from "../../../../hooks/useWorkspace";
 import type { Waypoint } from "../../../../types";
-import { creditLine, shortCredit, sourceHost, videoCredit, withCredit } from "../../../../utils/photoCredits";
+import { creditLine, photoPans, shortCredit, sourceHost, videoCredit, withCredit } from "../../../../utils/photoCredits";
 import { useCameraMotions } from "./useCameraMotions";
 import { MAX_IMAGES, type usePhotoActions } from "./usePhotoActions";
 import { call } from "../../../../services/backend";
@@ -19,7 +19,7 @@ export function PhotosTab({ wp, photos }: { wp: Waypoint; photos: ReturnType<typ
   const [dropImage, setDropImage] = useState<number | null>(null);
 
   const wpImages = wp.images || [];
-  const imagePans = wp.imagePans || [];
+  const imagePans = photoPans(wp);
   const imageAi = wp.imageAi || [];
   // "AI photo clips" on: every photo goes through ComfyUI anyway, so there is nothing to pick.
   const pickAiPerPhoto = (settings.photo_clip_engine ?? "ai") !== "ai";
@@ -43,7 +43,8 @@ export function PhotosTab({ wp, photos }: { wp: Waypoint; photos: ReturnType<typ
                         </div>
                         <div className="flex flex-wrap gap-3">
                           {wpImages.map((img, idx) => {
-                            const currentPan = imagePans[idx] || "none";
+                            // A saved "panright" is the same move as the menu's "pan-right".
+                            const currentPan = imagePans[idx].replace(/^pan(?=[a-z])/, "pan-");
                             return (
                               <div
                                 key={`${img}-${idx}`}

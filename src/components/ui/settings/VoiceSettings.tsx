@@ -38,7 +38,7 @@ interface KokoroInfo {
 
 const ENGINE_NAME = { irodori: "Irodori-TTS", qwen3: "Qwen3-TTS", kokoro: "Kokoro-82M" } as const;
 
-const DEFAULT_VOICE = "test1";
+const DEFAULT_VOICE = "jvs004"; // the renderer's own default (tuning.TTS_VOICE)
 const fallback = DEFAULT_VOICE;
 const DEFAULT_SPEED = 1.25;
 const DEFAULT_QUALITY = "best";

@@ -125,14 +125,14 @@ export function CaptionStyleFields({
         </div>,
         t`Size in pixels on a 1080p frame`,
       )}
-      {row("color", t`Text colour`, <ColorPicker label={t`Text colour`} value={style.color} onChange={(color) => onChange({ color })} />)}
+      {row("color", t`Text color`, <ColorPicker label={t`Text color`} value={style.color} onChange={(color) => onChange({ color })} />)}
       {caption && row("box", t`Background box`, <Switch checked={style.background} onChange={(v) => onChange({ background: v })} label={t`Background box`} />)}
       {style.background ? (
         <>
           {row(
             "box-color",
-            t`Box colour`,
-            <ColorPicker label={t`Box colour`} value={style.background_color} onChange={(background_color) => onChange({ background_color })} />,
+            t`Box color`,
+            <ColorPicker label={t`Box color`} value={style.background_color} onChange={(background_color) => onChange({ background_color })} />,
           )}
           {row(
             "box-opacity",
@@ -167,7 +167,7 @@ export function CaptionStyleFields({
           t`Outline`,
           <div className="flex items-center gap-2 w-full">
             <ColorPicker
-              label={t`Outline colour`}
+              label={t`Outline color`}
               value={style.outline_color}
               onChange={(outline_color) => onChange({ outline_color })}
               className="flex-1 min-w-0"
@@ -176,7 +176,7 @@ export function CaptionStyleFields({
               <IntInput value={style.outline_width} min={0} max={20} onCommit={(v) => onChange({ outline_width: v })} />
             </div>
           </div>,
-          t`Colour, and width in pixels (0 = none)`,
+          t`Color, and width in pixels (0 = none)`,
         )
       )}
       {row(

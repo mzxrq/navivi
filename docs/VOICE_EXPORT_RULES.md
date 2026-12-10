@@ -72,8 +72,8 @@ Made in this order: overview, finale, walking videos, attraction videos.
 
 ## 6. Rules that do not match, and risks
 
-1. **A failed mix does not fail the export.** If adding the separately timed voice, the music or the subtitles fails, you get a video without it and only a log line.
-2. **Some failed voice clips do not stop a render.** The film can have silent parts.
+1. **A failed mix does not fail the export.** You get a video without the separately timed voice, the music or the subtitles, and the app lists it as a warning on the finish screen.
+2. **Some failed voice clips do not stop a render.** The film can have silent parts; the app lists them as warnings on the review and finish screens.
 3. **Music stays at one volume** under speech.
 
 ## 7. Decisions for the redesign

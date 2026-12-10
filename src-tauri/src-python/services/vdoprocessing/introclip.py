@@ -1,4 +1,4 @@
-"""Intro clip generator: picks several random waypoint popup images, renders
+"""Intro clip generator: picks waypoint popup images in route order, renders
 a slow Ken Burns zoom-in over each, crossfades them into one slideshow, and
 burns the project's name centered on top — used as the first clip in a
 project's video.
@@ -18,7 +18,6 @@ from __future__ import annotations
 import json
 import math
 import re
-import random
 import shutil
 import subprocess
 import uuid
@@ -456,11 +455,8 @@ def _write_title_ass(
     return ass_path
 
 
-def _pick_random_images(waypoints: List[Dict[str, Any]], count: int) -> List[str]:
-    """Collects every distinct popup image across all waypoints and samples
-    up to `count` of them at random (fresh pick every call) — deduped so a
-    handful of waypoints sharing the same photo doesn't repeat it in the
-    slideshow."""
+def _pick_images(waypoints: List[Dict[str, Any]], count: int) -> List[str]:
+    """The first `count` distinct popup images in route order, so a re-render shows the same slideshow."""
     seen = set()
     candidates: List[str] = []
     for wp in waypoints:
@@ -470,9 +466,7 @@ def _pick_random_images(waypoints: List[Dict[str, Any]], count: int) -> List[str
             if img and img not in seen:
                 seen.add(img)
                 candidates.append(img)
-    if not candidates:
-        return []
-    return random.sample(candidates, k=min(count, len(candidates)))
+    return candidates[:count]
 
 
 def _write_logo_badge(video_dir: Path, run_id: str) -> Optional[Path]:
@@ -548,7 +542,7 @@ def generate_intro_clip(
     photo_cuts: Optional[List[Tuple[float, str]]] = None,
     photo_motion: bool = True,
 ) -> Optional[str]:
-    """Picks up to INTRO_IMAGE_COUNT random, distinct waypoint popup images
+    """Picks up to INTRO_IMAGE_COUNT distinct waypoint popup images
     (a fresh pick every call), renders a slow zoom-in over each, crossfades
     them into one slideshow, and burns project_name centered on top with a
     fade in/out at the very start/end. Returns the output path, or None
@@ -618,7 +612,7 @@ def _plan_intro_clips(
 ) -> Optional[Tuple[List[str], List[float]]]:
     """(photos, seconds per clip) for the slideshow, or None (logged) when there is no photo to use."""
     count = tuning.INTRO_MAX_IMAGE_COUNT if duration_sec else tuning.INTRO_IMAGE_COUNT
-    image_paths = _pick_random_images(waypoints, count)
+    image_paths = _pick_images(waypoints, count)
     if not image_paths:
         logger.warning("No waypoint popup images available — cannot build an intro yet.")
         return None
