@@ -2,7 +2,7 @@ import pytest
 
 from services.localization import japanese_words as jw
 
-pytestmark = pytest.mark.skipif(jw._tagger() is None, reason="fugashi/unidic-lite not installed")
+pytestmark = pytest.mark.skipif(jw.get_tagger() is None, reason="fugashi/unidic-lite not installed")
 
 
 def words(text):

@@ -69,9 +69,9 @@ def _truncate_to_width(
 
 def _word_edges(text: str) -> List[int]:
     """Where one word ends and the next starts (葛城|一言主|神社), so a wrapped name never leaves one character alone."""
-    from services.localization.japanese_words import _tagger
+    from services.localization.japanese_words import get_tagger
 
-    tagger = _tagger()
+    tagger = get_tagger()
     if tagger is None:
         return []
     edges, pos = [], 0

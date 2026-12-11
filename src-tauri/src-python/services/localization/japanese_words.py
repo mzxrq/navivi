@@ -38,7 +38,7 @@ def to_katakana(text: str) -> str:
 
 
 @lru_cache(maxsize=1)
-def _tagger():
+def get_tagger():
     try:
         import fugashi
 
@@ -54,7 +54,7 @@ def _kakasi():
     return pykakasi.kakasi()
 
 
-def _kakasi_reading(text: str) -> str:
+def kakasi_reading(text: str) -> str:
     return "".join(item["hira"] for item in _kakasi().convert(text))
 
 
@@ -82,13 +82,13 @@ def _group_reading(group) -> str:
     kana = [getattr(t.feature, "kana", None) for t in group]
     if all(kana) and all(k != "*" for k in kana):
         return to_hiragana("".join(kana))
-    return _kakasi_reading("".join(t.surface for t in group))
+    return kakasi_reading("".join(t.surface for t in group))
 
 
 def phrases(text: str) -> List[str]:
     """`text` cut where a line may break: between words (葛城 stays whole), never before a particle, a suffix,
     a lone kanji or a closing mark. Text without Japanese comes back whole: its spaces already do that."""
-    tagger = _tagger()
+    tagger = get_tagger()
     if tagger is None or not any("ぁ" <= c <= "ヿ" or _is_kanji(c) for c in text):
         return [text]
     out: List[str] = []
@@ -107,7 +107,7 @@ def phrases(text: str) -> List[str]:
 
 def analyze_words(text: str) -> List[Dict[str, str]]:
     """Kanji-bearing words of `text` in order of first appearance, each as {"word", "reading"}."""
-    tagger = _tagger()
+    tagger = get_tagger()
     if not text or tagger is None:
         return _fallback_words(text or "")
 
@@ -159,7 +159,7 @@ def analyze_place_words(text: str, names: Iterable[str] = ()) -> List[Dict[str, 
         if name in text and has_kanji(name) and name not in seen:
             seen.add(name)
             words.append({"word": name, "reading": _name_reading(name)})
-    tagger = _tagger()
+    tagger = get_tagger()
     if text and tagger is not None:
         proper = {t.surface for t in tagger(text) if _is_place(t)}
         for entry in analyze_words(text):
@@ -188,7 +188,7 @@ def _name_reading(name: str) -> str:
 
 def _context_readings(text: str) -> Dict[tuple, str]:
     """(start, end) -> reading for each run of whole tokens between separators, as the analyser read them in `text`."""
-    tagger = _tagger()
+    tagger = get_tagger()
     if tagger is None:
         return {}
     spans: Dict[tuple, str] = {}
@@ -245,7 +245,7 @@ _PRON_FIXES = {"歩": "ホ"}
 def spoken_kana(text: str) -> str:
     """`text` with every kanji word replaced by how it is said, in katakana (漂う -> タダヨウ, 空間 -> クーカン), so an engine that
     guesses kanji readings speaks each syllable as written. A counter after a number keeps its kanji (1分 is いっぷん, not 1フン)."""
-    tagger = _tagger()
+    tagger = get_tagger()
     if not text or tagger is None:
         return text
     out, pos = [], 0
@@ -269,10 +269,10 @@ def reading_of(word: str) -> Optional[str]:
     """The reading of one word or phrase, as written."""
     if not word:
         return None
-    tagger = _tagger()
+    tagger = get_tagger()
     if tagger is not None:
         tokens = [t for t in tagger(word) if t.surface.strip()]
         kana = [getattr(t.feature, "kana", None) for t in tokens]
         if tokens and all(kana) and all(k != "*" for k in kana):
             return to_hiragana("".join(kana))
-    return _kakasi_reading(word)
+    return kakasi_reading(word)

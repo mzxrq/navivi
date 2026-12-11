@@ -38,10 +38,10 @@ def _reading_with_origin(text: str) -> Tuple[str, List[int]]:
     from services.tts.name_check import _plain
 
     reading, origin = "", []
-    tagger = japanese_words._tagger()
+    tagger = japanese_words.get_tagger()
     if tagger is None:
         for i, ch in enumerate(text):
-            for c in _plain(japanese_words._kakasi_reading(ch) if ch.strip() else ""):
+            for c in _plain(japanese_words.kakasi_reading(ch) if ch.strip() else ""):
                 reading += c
                 origin.append(i)
         return reading, origin
@@ -69,7 +69,7 @@ def _segments(audio_path: Path) -> Optional[List[Tuple[float, float, str]]]:
         pass
     from services.tts import name_check
 
-    model = name_check._model()
+    model = name_check.load_model()
     if model is None:
         return None
     # Word timestamps crash ctranslate2 here; sentence-sized segments are enough.
