@@ -125,6 +125,14 @@ def test_broken_logo_file_warns_and_keeps_the_captions(project, tmp_path, capsys
 
 
 @needs_ffmpeg
+def test_an_oversized_logo_warns_instead_of_failing_the_export(project, tmp_path, capsys, monkeypatch):
+    monkeypatch.setattr(Image, "MAX_IMAGE_PIXELS", 100)  # the 40x20 logo is now past twice the limit
+    out = tmp_path / "out.mp4"
+    VideoExporter.concat_from_timeline(_timeline([_clip(tmp_path / "a.mp4")], logo=_logo(project)), str(out))
+    assert out.exists() and '"logo"' in capsys.readouterr().err
+
+
+@needs_ffmpeg
 def test_a_tall_logo_stays_on_the_frame(project, tmp_path):
     Image.new("RGBA", (10, 200), (255, 0, 0, 255)).save(project / "assets" / "image" / "mark.png")
     out = tmp_path / "out.mp4"

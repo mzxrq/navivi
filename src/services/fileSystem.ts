@@ -171,6 +171,15 @@ export const saveProjectData = async (
 
   const imageNames = await importAssets(imageAssetsDir, waypoints.flatMap((wp) => [...(wp.images ?? []), ...(wp.customMarker ? [wp.customMarker] : [])]), photoFileNames(waypoints));
   const videoNames = await importAssets(userVideoDir, waypoints.flatMap((wp) => wp.videos ?? []));
+  // The logo's path is relative to the project, so a save under a new folder brings the picture along.
+  let logo = settings?.logo;
+  if (logo && metadata.directory_path && metadata.directory_path !== projectDir) {
+    const source = await join(metadata.directory_path, logo.file);
+    if (await exists(source)) {
+      const name = (await importAssets(imageAssetsDir, [source])).get(source)!;
+      logo = { ...logo, file: "assets/image/" + name };
+    }
+  }
 
   let processedWaypoints = await Promise.all(
     waypoints.map((w) => resolveAnchor(w, waypoints)).map(async (wp) => {
@@ -295,7 +304,7 @@ export const saveProjectData = async (
   // The map keys are app-wide; neither the database row nor job_config.json (and so no shared archive) gets them.
   // The video's map follows the editor's style unless the person chose one: the render reads the id from the file.
   const videoStyle = resolveVideoStyle(settings ?? {});
-  const withVideoStyle = { ...settings, follow_editor_map_style: videoStyle.follow, mapbox_style_id: videoStyle.id };
+  const withVideoStyle = { ...settings, ...(logo ? { logo } : {}), follow_editor_map_style: videoStyle.follow, mapbox_style_id: videoStyle.id };
   const savedSettings = stripApiKeys(await db.settings.put(row.id, stripApiKeys(withVideoStyle)));
   // An older project's hud.json now lives in settings.hud (loadProjectData read it): set the file aside so the two cannot disagree.
   const oldHud = await join(projectDir, "hud.json");
