@@ -20,7 +20,7 @@ from services.vdoprocessing.route2vdo import RouteAnimator
 from services.vdoprocessing.spatial_renderer import SpatialRenderer
 from services.config.job_config import JobConfigManager
 from services import tuning
-from services.mapfetcher.graphicengine.pinimage import marker_for
+from services.mapfetcher.graphicengine.pinimage import marker_for, preload_pins
 
 from .animator_config import build_animator_config
 from .leg_sequence import build_leg_sequence, inject_waypoint_popups
@@ -481,7 +481,9 @@ def render_route_video(
 
     settings = project_config.get("settings", {})
     # The user's own pin pictures (customMarker / routeMarker); empty -> every pin stays the built-in teardrop.
-    route_marker = marker_for({}, settings, str(Path(project_config_path).parent))
+    marker_base = str(Path(project_config_path).parent)
+    route_marker = marker_for({}, settings, marker_base)
+    preload_pins([route_marker, *(marker_for(wp, settings, marker_base) for wp in project_config.get("waypoints") or [])])
     ctx = _RenderCtx(
         project_config, config_path, job_config_mgr, project_config_path, output_video_dir, map_output_path,
         render_mode, force, overview_stale, overview_audio_duration, overview_cue_times, leg_index, leg_file,
