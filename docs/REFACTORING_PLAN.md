@@ -1,7 +1,9 @@
 # Navivi refactoring plan
 
 Date: 2026-11-26. Status: **Phase 0 written (2026-12-04); golden frames not yet confirmed on CI.** Phase 1 done as
-the dictionary-boundary version (2026-12-05, see its section); Phase 2 not started.
+the dictionary-boundary version (2026-12-05, see its section); Phase 2 done 2026-12-06. Phase 3 partly done (checked
+2026-12-11): the stage code moved out into `pydeckrecorder/leg_*.py` and `_record_leg` is 126 lines, but
+`render_residential_leg_pydeck` is still 288, so the "done when" below is not met.
 
 This is the roadmap. Each phase gets its own detailed task plan (`docs/superpowers/plans/`) just before it starts,
 because the code will have moved by then.
