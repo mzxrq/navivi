@@ -44,9 +44,9 @@ describe("ScriptInput cue buttons", () => {
 
   it("offers start, arrive and end, each with a tooltip", () => {
     show();
-    expect(screen.getByRole("button", { name: /walk starts moving/ }).textContent).toBe("{start}");
-    expect(screen.getByRole("button", { name: /nearly at the stop/ }).textContent).toBe("{arrive}");
-    expect(screen.getByRole("button", { name: /stop is reached/ }).textContent).toBe("{end}");
+    expect(screen.getByRole("button", { name: /walk starts moving/ }).textContent).toBe("start");
+    expect(screen.getByRole("button", { name: /nearly at the stop/ }).textContent).toBe("arrive");
+    expect(screen.getByRole("button", { name: /stop is reached/ }).textContent).toBe("end");
   });
 
   it("inserts at the caret and saves the script with the tag in it", () => {
@@ -56,6 +56,25 @@ describe("ScriptInput cue buttons", () => {
     expect(box.value).toBe("こん{start}にちは");
     fireEvent.blur(box);
     expect(onChange).toHaveBeenCalledWith("こん{start}にちは");
+  });
+
+  it("offers a photo cue only when a stop has a photo", () => {
+    show({ cues: ["photo"] });
+    expect(screen.queryByRole("button", { name: /photo shows in the intro/ })).toBeNull();
+    cleanup();
+    const { box } = show({ cues: ["photo"], photoNames: ["加太駅"] });
+    box.setSelectionRange(0, 0);
+    fireEvent.click(screen.getByRole("button", { name: /photo shows in the intro/ }));
+    expect(box.value).toBe("{photo:加太駅}こんにちは");
+  });
+
+  it("groups the tray by kind, and a placed piece carries its group's color", () => {
+    show({ value: "{slow}あ{/slow}{at 50%}", cues: ["start", "slow", "fast"] });
+    expect(screen.getByText("Walk").parentElement!.textContent).toBe("Walkstart");
+    expect(screen.getByText("Pace").parentElement!.textContent).toBe("Paceslowfast");
+    expect(screen.queryByText("Timing")).toBeNull(); // no empty group
+    expect(screen.getByRole("button", { name: "/slow" }).dataset.group).toBe("pace");
+    expect(screen.getByRole("button", { name: "at 50%" }).dataset.group).toBe("timing");
   });
 
   it("hides the buttons while the script is being written", () => {

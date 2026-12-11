@@ -77,7 +77,7 @@ msgstr "見つからなかった場所: {0}。"
 #~ msgid "({regenQueued} waiting)"
 #~ msgstr "（あと {regenQueued} 件）"
 
-#: src/components/ui/render/ReviewStep.tsx:280
+#: src/components/ui/render/ReviewStep.tsx:313
 msgid "(Empty script)"
 msgstr "(未入力)"
 
@@ -92,7 +92,7 @@ msgid "{0} (Return)"
 msgstr "{0} (復路)"
 
 #. placeholder {0}: localPrompt.length
-#: src/components/ui/ScriptInput.tsx:294
+#: src/components/ui/ScriptInput.tsx:257
 msgid "{0} characters"
 msgstr "{0} 文字"
 
@@ -293,11 +293,11 @@ msgstr "{stopCount}地点"
 msgid "{stopCount} stops · {stopByCount} stop-by"
 msgstr "{stopCount}地点 · 経由地{stopByCount}"
 
-#: src/features/map/components/OverviewNarration.tsx:226
+#: src/features/map/components/OverviewNarration.tsx:241
 msgid "{tag} is before \"{said}\", but stop {n} is \"{expected}\""
 msgstr "{tag} の後が「{said}」ですが、{n} 番目の地点は「{expected}」です"
 
-#: src/features/map/components/OverviewNarration.tsx:226
+#: src/features/map/components/OverviewNarration.tsx:241
 msgid "{tag}: there is no stop {n}"
 msgstr "{tag}：{n} 番目の地点はありません"
 
@@ -486,7 +486,7 @@ msgstr "残り{0}"
 #~ msgstr "読み上げは約{seconds}秒(目標{0}秒、許容{range}秒)"
 
 #. placeholder {0}: limits.target_seconds
-#: src/features/map/components/OverviewNarration.tsx:144
+#: src/features/map/components/OverviewNarration.tsx:159
 msgid "About {seconds} s spoken (aim {0} s)"
 msgstr "読み上げは約{seconds}秒(目標{0}秒)"
 
@@ -560,7 +560,7 @@ msgstr "承認して書き出す"
 msgid "Active model"
 msgstr "使用するモデル"
 
-#: src/components/ui/render/ReviewStep.tsx:102
+#: src/components/ui/render/ReviewStep.tsx:105
 #: src/features/map/components/DrawBar.tsx:255
 #: src/features/page/PageLayoutEditor.tsx:324
 msgid "Add"
@@ -638,7 +638,7 @@ msgstr "点を追加"
 msgid "Add return stop"
 msgstr "戻りの地点を追加"
 
-#: src/features/map/components/OverviewNarration.tsx:85
+#: src/features/map/components/OverviewNarration.tsx:100
 msgid "Add some stops first; there is nothing to describe yet."
 msgstr "先に地点を追加してください。まだ説明する内容がありません。"
 
@@ -844,20 +844,20 @@ msgstr "すべてのナレーションの文"
 msgid "All narration sentences..."
 msgstr "すべてのナレーションの文..."
 
-#: src/components/ui/render/ReviewStep.tsx:110
+#: src/components/ui/render/ReviewStep.tsx:113
 msgid "all projects"
 msgstr "すべてのプロジェクト"
 
-#: src/components/ui/render/ReviewStep.tsx:98
+#: src/components/ui/render/ReviewStep.tsx:101
 #: src/components/ui/settings/PronunciationTab.tsx:57
 msgid "All projects"
 msgstr "すべてのプロジェクト"
 
-#: src/components/ui/render/ReviewStep.tsx:175
+#: src/components/ui/render/ReviewStep.tsx:210
 msgid "All video clips"
 msgstr "すべての動画クリップ"
 
-#: src/components/ui/render/ReviewStep.tsx:178
+#: src/components/ui/render/ReviewStep.tsx:213
 msgid "All voices"
 msgstr "すべての音声"
 
@@ -904,7 +904,7 @@ msgstr "アニメーション"
 msgid "Anything you leave alone renders the way it always has."
 msgstr "そのままにした項目は、これまでどおりにレンダリングされます。"
 
-#: src/components/ui/render/ReviewStep.tsx:162
+#: src/components/ui/render/ReviewStep.tsx:197
 msgid "Anything you redo is made in the background while you work in the timeline editor. Turn that off below to change a clip's photo, script or route first."
 msgstr "やり直したものは、タイムラインエディタで作業している間にバックグラウンドで作られます。クリップの写真、台本、ルートを先に変えたいときは、下でオフにしてください。"
 
@@ -964,7 +964,7 @@ msgstr "同じ種類のタイトルすべてに適用"
 msgid "Are you sure you want to remove <0>{0}</0> from your recent list? The original files will remain on your computer."
 msgstr "本当に <0>{0}</0> を最近のプロジェクトから削除しますか？元のファイルはコンピュータ上に残ります。"
 
-#: src/features/map/components/stopEditor/ScriptsTab.tsx:46
+#: src/features/map/components/stopEditor/ScriptsTab.tsx:39
 msgid "Arriving Script"
 msgstr "到着時のスクリプト"
 
@@ -1010,7 +1010,7 @@ msgstr "ファイルを添付"
 msgid "Attraction script"
 msgstr "観光地のスクリプト"
 
-#: src/features/map/components/stopEditor/ScriptsTab.tsx:56
+#: src/features/map/components/stopEditor/ScriptsTab.tsx:49
 msgid "Attraction Script"
 msgstr "見どころスクリプト"
 
@@ -1073,11 +1073,11 @@ msgstr "自動スキップ (クイックエクスポート)"
 msgid "Auto-stitched Video"
 msgstr "自動結合された動画"
 
-#: src/features/map/components/OverviewNarration.tsx:242
+#: src/features/map/components/OverviewNarration.tsx:257
 msgid "Auto-write"
 msgstr "自動作成"
 
-#: src/components/ui/ScriptInput.tsx:266
+#: src/components/ui/ScriptInput.tsx:226
 msgid "Auto-Write"
 msgstr "自動作成"
 
@@ -1280,7 +1280,7 @@ msgstr "インストール済みを開く"
 msgid "Build Assets"
 msgstr "アセットを構築"
 
-#: src/features/map/components/OverviewNarration.tsx:249
+#: src/features/map/components/OverviewNarration.tsx:264
 msgid "Built from the route facts alone, with no AI model"
 msgstr "AIモデルを使わず、ルートの情報だけから作成します"
 
@@ -1321,7 +1321,7 @@ msgstr "カメラアングル"
 msgid "Camera tilt"
 msgstr "カメラの傾き"
 
-#: src/components/ui/ScriptInput.tsx:256
+#: src/components/ui/ScriptInput.tsx:216
 msgid "cancel"
 msgstr "キャンセル"
 
@@ -1349,7 +1349,7 @@ msgstr "キャンセル"
 #: src/features/editor/ExportDialog.tsx:117
 #: src/features/editor/VoicePiecesDialog.tsx:119
 #: src/features/map/components/GenerateDialog.tsx:130
-#: src/features/map/components/OverviewNarration.tsx:292
+#: src/features/map/components/OverviewNarration.tsx:307
 #: src/features/map/components/Sidebar.tsx:264
 #: src/features/map/components/stopEditor/StopSidebar.tsx:206
 #: src/features/page/BannerItemsEditor.tsx:88
@@ -1443,7 +1443,7 @@ msgstr "位置を確認"
 msgid "Check the {toCheck} marked locations before adding; the others were matched by name."
 msgstr "追加する前に、印のついた{toCheck}件の位置を確認してください。ほかは名前で照合しました。"
 
-#: src/components/ui/render/ReviewStep.tsx:152
+#: src/components/ui/render/ReviewStep.tsx:187
 msgid "Check the results"
 msgstr "結果を確認"
 
@@ -1535,7 +1535,7 @@ msgid "Clean map before the card"
 msgstr "カードの前にきれいな地図を表示"
 
 #: src/components/ui/NewProject.tsx:317
-#: src/components/ui/render/ReviewStep.tsx:182
+#: src/components/ui/render/ReviewStep.tsx:217
 #: src/components/ui/settings/AiModelsTab.tsx:275
 #: src/components/ui/settings/AiModelsTab.tsx:277
 #: src/components/ui/settings/VoiceSettings.tsx:635
@@ -1985,7 +1985,7 @@ msgstr "カウンター"
 msgid "Counters roll over the leg; with the page layout on they show where the leg starts."
 msgstr "カウンターは区間の進みに合わせて変わります。ページのレイアウトを使うときは区間の始まりの値を表示します。"
 
-#: src/features/map/components/OverviewNarration.tsx:181
+#: src/features/map/components/OverviewNarration.tsx:80
 msgid "Course introduction"
 msgstr "コースの紹介"
 
@@ -2059,7 +2059,7 @@ msgstr "切り抜く"
 msgid "Crop area"
 msgstr "切り抜く範囲"
 
-#: src/components/ui/ScriptInput.tsx:22
+#: src/components/ui/ScriptInput.tsx:24
 msgid "Cross-checking building data..."
 msgstr "建物のデータを照合しています..."
 
@@ -2134,6 +2134,8 @@ msgstr "デフォルトの移動手段"
 msgid "default-routing-mode-detail"
 msgstr "ポイントを配置する際のデフォルトの経路検索"
 
+#: src/components/ui/CuePopover.tsx:99
+#: src/components/ui/CuePopover.tsx:99
 #: src/components/ui/settings/VoiceSettings.tsx:488
 #: src/components/ui/settings/VoiceSettings.tsx:500
 #: src/features/editor/Inspector.tsx:653
@@ -2245,7 +2247,7 @@ msgstr "詳細"
 msgid "Detect"
 msgstr "自動取得"
 
-#: src/components/ui/ScriptInput.tsx:20
+#: src/components/ui/ScriptInput.tsx:22
 msgid "Detecting context..."
 msgstr "コンテキストを検出中..."
 
@@ -2346,7 +2348,7 @@ msgstr "ドリーイン"
 msgid "Dolly Out"
 msgstr "ドリーアウト"
 
-#: src/components/ui/render/ReviewStep.tsx:276
+#: src/components/ui/render/ReviewStep.tsx:309
 msgid "Don't redo this voice"
 msgstr "この音声はやり直さない"
 
@@ -2405,7 +2407,7 @@ msgstr "ダウンロード"
 msgid "Downloading"
 msgstr "ダウンロード中"
 
-#: src/components/ui/ScriptInput.tsx:23
+#: src/components/ui/ScriptInput.tsx:25
 msgid "Drafting narration..."
 msgstr "ナレーションの草稿を作成中..."
 
@@ -2611,7 +2613,7 @@ msgstr "エンディング"
 msgid "Ending card"
 msgstr "エンディングカード"
 
-#: src/features/map/components/stopEditor/ScriptsTab.tsx:90
+#: src/features/map/components/stopEditor/ScriptsTab.tsx:84
 msgid "Ending narration"
 msgstr "エンディングのナレーション"
 
@@ -2904,11 +2906,11 @@ msgstr "高速レンダリングモード"
 msgid "Ferry"
 msgstr "フェリー"
 
-#: src/features/map/components/OverviewNarration.tsx:262
+#: src/features/map/components/OverviewNarration.tsx:277
 msgid "Fetch the overview map image to check how the route is framed"
 msgstr "全体マップの画像を取得して、ルートの収まり方を確認します"
 
-#: src/features/map/components/OverviewNarration.tsx:264
+#: src/features/map/components/OverviewNarration.tsx:279
 msgid "Fetching..."
 msgstr "取得しています..."
 
@@ -3246,7 +3248,7 @@ msgstr "向き（度）"
 msgid "Heading (letter)"
 msgstr "向き（文字）"
 
-#: src/features/map/components/OverviewNarration.tsx:255
+#: src/features/map/components/OverviewNarration.tsx:270
 msgid "Hear it"
 msgstr "聞いてみる"
 
@@ -3425,67 +3427,95 @@ msgstr "増やす"
 msgid "Initializing pipeline..."
 msgstr "パイプラインを初期化しています..."
 
-#: src/components/ui/ScriptInput.tsx:40
+#: src/components/ui/cueTags.ts:14
 msgid "Insert a cue: like '{view wait}', but the walker slows down as it comes to the street view"
 msgstr "キューを挿入: '{view wait}' と同じですが、ストリートビューに近づくにつれてゆっくり歩きます"
 
-#: src/components/ui/ScriptInput.tsx:36
+#: src/components/ui/cueTags.ts:31
+msgid "Insert a cue: that stop's photo shows in the intro from here"
+msgstr "合図を挿入：この地点の写真が、ここからイントロに表示されます"
+
+#: src/components/ui/cueTags.ts:10
 msgid "Insert a cue: the description of that stop ends here and the overview moves on"
 msgstr "キューを挿入: ここでその地点の説明が終わり、全体表示が次へ進みます"
 
-#: src/components/ui/ScriptInput.tsx:42
+#: src/components/ui/cueTags.ts:28
+msgid "Insert a cue: the intro cuts to its next scene here"
+msgstr "合図を挿入：ここでイントロが次の場面に切り替わります"
+
+#: src/components/ui/cueTags.ts:29
+msgid "Insert a cue: the intro heading appears here"
+msgstr "合図を挿入：ここでイントロの見出しが表示されます"
+
+#: src/components/ui/cueTags.ts:30
+msgid "Insert a cue: the intro heading fades out here"
+msgstr "合図を挿入：ここでイントロの見出しが消えます"
+
+#: src/components/ui/cueTags.ts:16
 msgid "Insert a cue: the next automatic turn photo pops up here"
 msgstr "キューを挿入: ここで次の曲がり角の自動写真を表示"
 
-#: src/components/ui/ScriptInput.tsx:37
+#: src/components/ui/cueTags.ts:11
 msgid "Insert a cue: the next photo comes in here"
 msgstr "キューを挿入: ここで次の写真に切り替わります"
 
-#: src/components/ui/ScriptInput.tsx:38
+#: src/components/ui/cueTags.ts:12
 msgid "Insert a cue: the next street view photo pops up here"
 msgstr "キューを挿入: ここで次のストリートビュー写真を表示"
 
-#: src/components/ui/ScriptInput.tsx:35
+#: src/components/ui/cueTags.ts:9
 msgid "Insert a cue: the overview stops at the next numbered stop here, while the voice describes it"
 msgstr "キューを挿入: 音声が説明している間、全体表示がここで次の番号の地点に止まります"
 
-#: src/components/ui/ScriptInput.tsx:34
+#: src/components/ui/cueTags.ts:26
+msgid "Insert a cue: the places that can't be visited appear here"
+msgstr "合図を挿入：ここで訪れることができない場所が表示されます"
+
+#: src/components/ui/cueTags.ts:25
+msgid "Insert a cue: the sentence about the total distance ends here"
+msgstr "合図を挿入：全行程の距離を伝える文がここで終わります"
+
+#: src/components/ui/cueTags.ts:8
 msgid "Insert a cue: the stop is reached at this point"
 msgstr "キューを挿入: この位置で地点に到着します"
 
-#: src/components/ui/ScriptInput.tsx:41
+#: src/components/ui/cueTags.ts:27
+msgid "Insert a cue: the stop-bys appear on the map here"
+msgstr "合図を挿入：ここで立ち寄り地点が地図に表示されます"
+
+#: src/components/ui/cueTags.ts:15
 msgid "Insert a cue: the street view photo goes away here (without it: at the end of the sentence)"
 msgstr "キューを挿入: ここでストリートビュー写真を消す（ない場合は文の終わりで消えます）"
 
-#: src/components/ui/ScriptInput.tsx:44
+#: src/components/ui/cueTags.ts:18
 msgid "Insert a cue: the turn photo goes away here (without it: at the end of the sentence)"
 msgstr "キューを挿入: ここで曲がり角の写真を消す（ない場合は文の終わりで消えます）"
 
-#: src/components/ui/ScriptInput.tsx:33
+#: src/components/ui/cueTags.ts:7
 msgid "Insert a cue: the walk is nearly at the stop at this point"
 msgstr "キューを挿入: この位置で地点の手前まで来ます"
 
-#: src/components/ui/ScriptInput.tsx:32
+#: src/components/ui/cueTags.ts:6
 msgid "Insert a cue: the walk starts moving at this point"
 msgstr "キューを挿入: この位置で歩き始めます"
 
-#: src/components/ui/ScriptInput.tsx:48
+#: src/components/ui/cueTags.ts:22
 msgid "Insert a cue: the walker keeps walking 6 s after the voice ends and arrives then (change the number; replaces {end})"
 msgstr "キューを挿入: 音声が終わった後も6秒歩き続け、そこで到着します（数字は変更可。{end} の代わり）"
 
-#: src/components/ui/ScriptInput.tsx:50
+#: src/components/ui/cueTags.ts:24
 msgid "Insert a cue: the walker must be 50% of the way to this stop here (change the number)"
 msgstr "キューを挿入: ここでこの停留地までの道のりの50%の地点にいる必要があります（数字は変更可）"
 
-#: src/components/ui/ScriptInput.tsx:49
+#: src/components/ui/cueTags.ts:23
 msgid "Insert a cue: the walker must be at the leg's 1st turn here, rushing if it must (change the number)"
 msgstr "キューを挿入: ここでこのレグの1番目の曲がり角にいる必要があります。必要なら急ぎます（数字は変更可）"
 
-#: src/components/ui/ScriptInput.tsx:39
+#: src/components/ui/cueTags.ts:13
 msgid "Insert a cue: the walker stops at the next street view and its photo pops up here, until {/view}"
 msgstr "キューを挿入: ここで次のストリートビューで歩行を止めて写真を表示（{/view} まで）"
 
-#: src/components/ui/ScriptInput.tsx:43
+#: src/components/ui/cueTags.ts:17
 msgid "Insert a cue: the walker stops at the next turn photo and it pops up here, until {/turn}"
 msgstr "キューを挿入: ここで次の曲がり角で歩行を止めて写真を表示（{/turn} まで）"
 
@@ -3543,6 +3573,7 @@ msgstr "インストール中…"
 msgid "Interface"
 msgstr "インターフェース"
 
+#: src/components/ui/cueTags.ts:69
 #: src/components/view/SceneListEditor.tsx:14
 #: src/features/editor/EditorView.tsx:59
 #: src/features/map/components/OverviewPanel.tsx:112
@@ -3707,7 +3738,7 @@ msgstr "レイヤー"
 msgid "Layout template"
 msgstr "レイアウトテンプレート"
 
-#: src/features/map/components/OverviewNarration.tsx:193
+#: src/features/map/components/OverviewNarration.tsx:205
 msgid "Leave blank and it's written from your stops."
 msgstr "空欄のままなら、地点の情報から自動で書かれます。"
 
@@ -3723,7 +3754,7 @@ msgstr "各地点を出発する"
 msgid "Leave empty to hide this line"
 msgstr "空欄にするとこの行を表示しません"
 
-#: src/features/map/components/OverviewNarration.tsx:174
+#: src/features/map/components/OverviewNarration.tsx:189
 msgid "Leave it blank and it is written for you when you make the video. To draft it now, press Auto-write (AI model) or Write without AI (a template filled from the route facts), then edit it. Once you edit it, it is never replaced."
 msgstr "空欄のままにすると、動画の作成時に自動で書かれます。今すぐ下書きするには、「自動作成」(AIモデル)または「AIなしで作成」(ルート情報から作るテンプレート)を押し、必要に応じて編集してください。一度編集すると、自動で置き換えられることはありません。"
 
@@ -3854,7 +3885,7 @@ msgstr "聞く（押すたびに新しい読み）"
 msgid "Listen to each one, tick the ones to redo. The others keep their voice. Lock a good one to keep it even when everything is made again."
 msgstr "1文ずつ聞いて、録り直す文にチェックを入れてください。ほかの文は今の声のままです。良い文はロックすると、全部作り直しても残ります。"
 
-#: src/components/ui/render/ReviewStep.tsx:239
+#: src/components/ui/render/ReviewStep.tsx:274
 msgid "Listen to the narration"
 msgstr "ナレーションを聞く"
 
@@ -4098,6 +4129,7 @@ msgstr "このクリップを作り直しています。数分かかることが
 msgid "Making this stop again..."
 msgstr "この地点を作り直しています..."
 
+#: src/components/ui/cueTags.ts:68
 #: src/components/ui/settings/AppearanceTab.tsx:130
 #: src/components/ui/TitleBar.tsx:449
 msgid "Map"
@@ -4188,7 +4220,7 @@ msgstr "分"
 msgid "Minimize"
 msgstr "最小化"
 
-#: src/components/ui/render/ReviewStep.tsx:77
+#: src/components/ui/render/ReviewStep.tsx:80
 msgid "Misread a word? Say how it should sound. It goes into the pronunciation dictionary and the voice is made again."
 msgstr "読み間違いはありますか? 正しい読み方を入力すると発音辞書に追加され、音声が作り直されます。"
 
@@ -4347,7 +4379,7 @@ msgstr "ナレーションの品質"
 msgid "Narration speed"
 msgstr "ナレーションの速度"
 
-#: src/components/ui/render/ReviewStep.tsx:254
+#: src/components/ui/render/ReviewStep.tsx:146
 msgid "Narration text"
 msgstr "ナレーションのテキスト"
 
@@ -4437,6 +4469,10 @@ msgstr "新しい字幕"
 #: src/features/page/LayoutTemplates.tsx:75
 msgid "New template name"
 msgstr "新しいテンプレート名"
+
+#: src/components/ui/CuePopover.tsx:92
+msgid "Next one"
+msgstr "次のもの"
 
 #: src/features/editor/VoicePiecesDialog.tsx:165
 #: src/features/editor/VoicePiecesDialog.tsx:165
@@ -4663,7 +4699,7 @@ msgstr "追加できるアドオンはまだありません。"
 #~ msgid "Nothing to install. Add a key from OpenRouter, Anthropic, OpenAI, Google Gemini or another provider in Settings > AI models (turn on AI features in General first)."
 #~ msgstr "インストールは不要です。設定 > AIモデルで、OpenRouter、Anthropic、OpenAI、Google Gemini などのキーを追加してください（先に「一般」でAI機能をオンにします）。"
 
-#: src/components/ui/render/ReviewStep.tsx:190
+#: src/components/ui/render/ReviewStep.tsx:225
 msgid "Nothing to review yet."
 msgstr "確認できるものがまだありません。"
 
@@ -4820,7 +4856,7 @@ msgstr "この写真の出典ページを開く"
 #~ msgid "Open the photo's page on Wikimedia Commons"
 #~ msgstr "Wikimedia Commons の写真のページを開く"
 
-#: src/features/map/components/OverviewNarration.tsx:181
+#: src/features/map/components/OverviewNarration.tsx:80
 msgid "Opening"
 msgstr "オープニング"
 
@@ -4904,8 +4940,8 @@ msgstr "出力"
 msgid "Outro"
 msgstr "アウトロ"
 
-#: src/features/map/components/stopEditor/ScriptsTab.tsx:108
-#: src/features/map/components/stopEditor/ScriptsTab.tsx:115
+#: src/features/map/components/stopEditor/ScriptsTab.tsx:102
+#: src/features/map/components/stopEditor/ScriptsTab.tsx:109
 msgid "Outro description"
 msgstr "アウトロの説明文"
 
@@ -4931,11 +4967,11 @@ msgstr "オーバービューとアウトロ"
 msgid "Overview map"
 msgstr "全体マップ"
 
-#: src/features/map/components/OverviewNarration.tsx:298
+#: src/features/map/components/OverviewNarration.tsx:313
 msgid "Overview map framing"
 msgstr "全体マップの表示範囲"
 
-#: src/features/map/components/OverviewNarration.tsx:160
+#: src/features/map/components/OverviewNarration.tsx:175
 msgid "Overview narration"
 msgstr "全体ナレーション"
 
@@ -4943,6 +4979,10 @@ msgstr "全体ナレーション"
 #: src/components/ui/settings/VideoLookSettings.tsx:152
 msgid "Overview speed"
 msgstr "全体表示の速度"
+
+#: src/components/ui/cueTags.ts:65
+msgid "Pace"
+msgstr "ペース"
 
 #: src/components/ui/settings/ProjectTab.tsx:11
 #: src/components/ui/settings/VideoLookSettings.tsx:150
@@ -5026,6 +5066,10 @@ msgstr "パーセント。大きいほど縁が柔らかくぼけます"
 msgid "Permit note"
 msgstr "許可の注意書き"
 
+#: src/components/ui/CuePopover.tsx:95
+msgid "Photo"
+msgstr "写真"
+
 #: src/components/ui/VideoLookSettings.tsx:218
 #: src/components/ui/VideoLookSettings.tsx:219
 #~ msgid "Photo area height"
@@ -5065,10 +5109,15 @@ msgstr "写真のクレジット（Wikimedia Commons）。動画を公開する�
 msgid "Photo credits typed in the stop editor appear here after Generate"
 msgstr "地点エディターで入力した写真のクレジットは、生成後にここに表示されます"
 
+#: src/components/ui/CuePopover.tsx:96
+msgid "Photo number"
+msgstr "写真の番号"
+
 #: src/components/ui/render/PipelineLogPanel.tsx:43
 msgid "Photo upscale"
 msgstr "写真のアップスケール"
 
+#: src/components/ui/cueTags.ts:67
 #: src/features/map/components/WaypointEditor.tsx:107
 msgid "Photos"
 msgstr "写真"
@@ -5188,7 +5237,7 @@ msgstr "地点名"
 msgid "Play"
 msgstr "再生"
 
-#: src/components/ui/render/ReviewStep.tsx:155
+#: src/components/ui/render/ReviewStep.tsx:190
 msgid "Play anything you want to check. Mark what you want redone, then choose Redo selected. If it all looks right, accept and export. Turn on Fast render and Export automatically in the generate dialog to skip this check."
 msgstr "確認したいものを再生し、やり直したいものにチェックを付けて「選択をやり直す」を押してください。問題なければ承認して書き出します。生成ダイアログで「高速レンダリング」と「自動で書き出す」をオンにすると、この確認を省略できます。"
 
@@ -5196,7 +5245,7 @@ msgstr "確認したいものを再生し、やり直したいものにチェッ
 msgid "Playing the original recording. Set up this voice engine to hear it read your text."
 msgstr "元の録音を再生しています。この音声エンジンをセットアップすると、入力した文章を読み上げる音声を聞けます。"
 
-#: src/components/ui/render/ReviewStep.tsx:239
+#: src/components/ui/render/ReviewStep.tsx:274
 msgid "Playing..."
 msgstr "再生中..."
 
@@ -5209,7 +5258,7 @@ msgstr "点 {0}"
 msgid "Points with impossible coordinates were skipped: {dropped}"
 msgstr "ありえない座標の地点を除外しました：{dropped}件"
 
-#: src/components/ui/ScriptInput.tsx:24
+#: src/components/ui/ScriptInput.tsx:26
 msgid "Polishing voiceover tone..."
 msgstr "ナレーションのトーンを調整中..."
 
@@ -5251,7 +5300,7 @@ msgstr "プレビュー"
 msgid "Preview {0}"
 msgstr "{0}を試聴"
 
-#: src/features/map/components/OverviewNarration.tsx:264
+#: src/features/map/components/OverviewNarration.tsx:279
 msgid "Preview framing"
 msgstr "プレビューの表示範囲"
 
@@ -5441,7 +5490,7 @@ msgstr "各地点に到着する"
 #~ msgid "Read in the overview after the stop-bys, as the reason this place can't be visited."
 #~ msgstr "概要動画で、立ち寄りスポットの後に、この場所を訪れられない理由として読み上げられます。"
 
-#: src/components/ui/render/ReviewStep.tsx:88
+#: src/components/ui/render/ReviewStep.tsx:91
 msgid "Reading"
 msgstr "読み"
 
@@ -5449,7 +5498,7 @@ msgstr "読み"
 msgid "Reading (e.g. かだ)"
 msgstr "読み方 (例: かだ)"
 
-#: src/components/ui/render/ReviewStep.tsx:85
+#: src/components/ui/render/ReviewStep.tsx:88
 msgid "Reading (e.g. さんだんべき)"
 msgstr "読み(例: さんだんべき)"
 
@@ -5474,7 +5523,7 @@ msgstr "プロジェクトファイルを読み込み中..."
 msgid "Reading the document..."
 msgstr "ドキュメントを読み込み中..."
 
-#: src/features/map/components/OverviewNarration.tsx:255
+#: src/features/map/components/OverviewNarration.tsx:270
 msgid "Reading..."
 msgstr "読み上げています..."
 
@@ -5523,7 +5572,7 @@ msgstr "赤"
 msgid "Redo"
 msgstr "やり直す"
 
-#: src/components/ui/render/ReviewStep.tsx:223
+#: src/components/ui/render/ReviewStep.tsx:258
 msgid "Redo clip"
 msgstr "クリップをやり直す"
 
@@ -5540,15 +5589,15 @@ msgstr "バックグラウンドでやり直す"
 msgid "Redo selected"
 msgstr "選択をやり直す"
 
-#: src/components/ui/render/ReviewStep.tsx:242
+#: src/components/ui/render/ReviewStep.tsx:277
 msgid "Redo voice"
 msgstr "音声をやり直す"
 
-#: src/components/ui/render/ReviewStep.tsx:165
+#: src/components/ui/render/ReviewStep.tsx:200
 msgid "Redoing a video clip opens the map editor with that stop selected, so you can change its photo, script or route first."
 msgstr "動画クリップをやり直すと、その地点を選択した状態でマップエディタが開きます。先に写真、台本、ルートを変更できます。"
 
-#: src/components/ui/render/ReviewStep.tsx:164
+#: src/components/ui/render/ReviewStep.tsx:199
 msgid "Redoing a video clip opens the timeline editor on this computer."
 msgstr "このPCでは、動画クリップをやり直すとタイムラインエディタが開きます。"
 
@@ -5569,7 +5618,7 @@ msgstr "モデル一覧を更新"
 msgid "Reload Application"
 msgstr "アプリを再読み込み"
 
-#: src/components/ui/render/ReviewStep.tsx:111
+#: src/components/ui/render/ReviewStep.tsx:114
 #: src/components/ui/settings/AddonsTab.tsx:139
 #: src/components/ui/settings/AddonsTab.tsx:144
 #: src/components/ui/settings/AddonsTab.tsx:205
@@ -5700,7 +5749,7 @@ msgstr "ルート動画をレンダリング中{prog}..."
 msgid "renderTerminalMessage"
 msgstr "Python生成パイプラインを開始しています..."
 
-#: src/features/map/components/OverviewNarration.tsx:289
+#: src/features/map/components/OverviewNarration.tsx:304
 #: src/features/page/LayoutTemplates.tsx:84
 msgid "Replace"
 msgstr "置き換える"
@@ -5968,7 +6017,7 @@ msgid "Saturation and brightness"
 msgstr "彩度と明度"
 
 #: src/components/ui/SaveAs.tsx:114
-#: src/components/ui/ScriptInput.tsx:337
+#: src/components/ui/ScriptInput.tsx:287
 #: src/components/ui/settings/OnlineAiSettings.tsx:272
 #: src/components/ui/StatusBar.tsx:323
 #: src/components/ui/UnsavedChanges.tsx:38
@@ -5980,7 +6029,7 @@ msgstr "保存"
 msgid "Save .srt"
 msgstr ".srtを保存"
 
-#: src/components/ui/ScriptInput.tsx:329
+#: src/components/ui/ScriptInput.tsx:279
 msgid "Save (Ctrl+Enter)"
 msgstr "保存 (Ctrl+Enter)"
 
@@ -6028,7 +6077,7 @@ msgstr "先にプロジェクトを保存してください"
 msgid "Save the project first to preview it."
 msgstr "プレビューするには先にプロジェクトを保存してください。"
 
-#: src/features/map/components/OverviewNarration.tsx:235
+#: src/features/map/components/OverviewNarration.tsx:250
 msgid "Save the project first to write or hear the narration."
 msgstr "ナレーションを作成または再生するには、先にプロジェクトを保存してください。"
 
@@ -6040,7 +6089,7 @@ msgstr "先にプロジェクトを保存してください。"
 msgid "Save the project to enable version history"
 msgstr "バージョン履歴を有効にするにはプロジェクトを保存してください"
 
-#: src/components/ui/ScriptInput.tsx:337
+#: src/components/ui/ScriptInput.tsx:287
 #: src/components/ui/StatusBar.tsx:264
 msgid "Saved"
 msgstr "保存済み"
@@ -6057,8 +6106,8 @@ msgstr "この PC にのみ保存され、プロジェクトや共有ファイ�
 msgid "Saved with the project"
 msgstr "プロジェクトに保存されます"
 
-#: src/components/ui/ScriptInput.tsx:319
-#: src/components/ui/ScriptInput.tsx:320
+#: src/components/ui/ScriptInput.tsx:269
+#: src/components/ui/ScriptInput.tsx:270
 msgid "Scan script for all Kanji and add to Dictionary"
 msgstr "スクリプト内にあるすべての漢字をスキャンし辞書に追加する"
 
@@ -6074,7 +6123,7 @@ msgstr "シーン"
 msgid "Scrapbook"
 msgstr "スクラップブック"
 
-#: src/components/ui/ScriptInput.tsx:224
+#: src/components/ui/ScriptInput.tsx:184
 msgid "Script"
 msgstr "スクリプト"
 
@@ -6120,7 +6169,7 @@ msgstr "語や読みを検索"
 msgid "search-location"
 msgstr "場所を検索..."
 
-#: src/components/ui/ScriptInput.tsx:21
+#: src/components/ui/ScriptInput.tsx:23
 msgid "Searching..."
 msgstr "検索中..."
 
@@ -6132,6 +6181,10 @@ msgstr "秒"
 #: src/features/page/PaintControls.tsx:40
 msgid "Second color"
 msgstr "2色目"
+
+#: src/components/ui/CuePopover.tsx:91
+msgid "Seconds"
+msgstr "秒数"
 
 #: src/components/view/ProjectSettingsModal.tsx:296
 #~ msgid "Seconds a leg dissolves into the clip that follows it. 0 is a hard cut."
@@ -6178,7 +6231,7 @@ msgstr ""
 #~ msgid "Select which model to use for narration synthesis, only downloaded models are shown"
 #~ msgstr "ナレーション合成に使用するモデルを選択します。ダウンロード済みのモデルのみが表示されます"
 
-#: src/components/ui/render/ReviewStep.tsx:172
+#: src/components/ui/render/ReviewStep.tsx:207
 msgid "Select:"
 msgstr "選択:"
 
@@ -6380,7 +6433,7 @@ msgstr "この写真が映っている間、動画に表示されます"
 msgid "Shown on several pages: moving it moves it everywhere."
 msgstr "複数のページに表示されます。動かすとすべてのページで動きます。"
 
-#: src/features/map/components/stopEditor/ScriptsTab.tsx:111
+#: src/features/map/components/stopEditor/ScriptsTab.tsx:105
 msgid "Shown under this place's photo in the themed outro. The box grows with the text, up to about 7 lines."
 msgstr "テーマ付きアウトロで、この場所の写真の下に表示されます。枠は文章に合わせて伸び、約7行まで入ります。"
 
@@ -6537,7 +6590,7 @@ msgstr "ナレーションの一部がないため、動画に無音の部分が
 msgid "Some photos could not be converted and were skipped."
 msgstr "変換できなかった写真はスキップしました。"
 
-#: src/features/map/components/OverviewNarration.tsx:220
+#: src/features/map/components/OverviewNarration.tsx:235
 msgid "Some stop numbers don't match the stops, so the map lands on the wrong places:"
 msgstr "地点番号が実際の地点と合っていないため、地図の動きがずれます："
 
@@ -6574,15 +6627,15 @@ msgstr "台本を単語に分け、ナレーション用の読みを付けます
 msgid "Spoken lines are kept so a repeated line is not spoken again. Narration already in your projects is not touched."
 msgstr "読み上げた行は保存され、同じ行を再び読み上げることはありません。すでにプロジェクトにあるナレーションには影響しません。"
 
-#: src/features/map/components/OverviewNarration.tsx:197
+#: src/features/map/components/OverviewNarration.tsx:212
 msgid "Spoken over the opening photos, before the map appears. Auto-write starts the script with it."
 msgstr "地図が出る前、冒頭の写真に重ねて読み上げます。自動作成の原稿はこの文から始まります。"
 
-#: src/features/map/components/stopEditor/ScriptsTab.tsx:57
+#: src/features/map/components/stopEditor/ScriptsTab.tsx:50
 msgid "Spoken over this stop's photos once you arrive."
 msgstr "到着後、この地点の写真に合わせて読み上げます。"
 
-#: src/features/map/components/stopEditor/ScriptsTab.tsx:93
+#: src/features/map/components/stopEditor/ScriptsTab.tsx:87
 msgid "Spoken while the camera pulls back from this last stop to the whole route, before the outro."
 msgstr "アウトロの前に、この最後の地点からルート全体へカメラが引いていく間に読み上げます。"
 
@@ -6590,7 +6643,7 @@ msgstr "アウトロの前に、この最後の地点からルート全体へカ
 #~ msgid "Spoken while the camera pulls back. The clip gets longer to fit it. Leave empty for none."
 #~ msgstr "カメラが引いていく間に読み上げます。長さに合わせてクリップが長くなります。空欄ならナレーションなし。"
 
-#: src/features/map/components/stopEditor/ScriptsTab.tsx:47
+#: src/features/map/components/stopEditor/ScriptsTab.tsx:40
 msgid "Spoken while the route travels to this stop."
 msgstr "この地点へ向かう間に読み上げます。"
 
@@ -6598,7 +6651,7 @@ msgstr "この地点へ向かう間に読み上げます。"
 msgid "Stacked"
 msgstr "縦並び"
 
-#: src/components/ui/ScriptInput.tsx:47
+#: src/components/ui/cueTags.ts:21
 msgid "Stand still while the voice says the selected words, then walk on"
 msgstr "選んだ言葉を話している間は立ち止まり、そのあと歩き出す"
 
@@ -6710,6 +6763,7 @@ msgstr "書き出しを中止"
 msgid "Stop maps"
 msgstr "立ち寄り地の地図"
 
+#: src/components/ui/CuePopover.tsx:89
 #: src/features/page/BannerItemsEditor.tsx:21
 msgid "Stop number"
 msgstr "地点の番号"
@@ -6753,6 +6807,7 @@ msgstr "中止しました。"
 msgid "stops"
 msgstr "地点"
 
+#: src/components/ui/cueTags.ts:64
 #: src/components/ui/ExportCsvDialog.tsx:76
 #: src/features/assistant/AssistantChat.tsx:19
 msgid "Stops"
@@ -6779,6 +6834,7 @@ msgstr "徒歩区間の曲がり角ごとの街並み写真"
 msgid "Street photos at turns"
 msgstr "曲がり角の街並み写真"
 
+#: src/components/ui/CuePopover.tsx:92
 #: src/features/map/components/WaypointItem.tsx:213
 #: src/features/map/hooks/useStopMenus.ts:254
 msgid "Street view"
@@ -7086,7 +7142,7 @@ msgstr "オーバービューとエンディングにはバナーのみ置けま
 #~ msgid "The overview script is edited in the Intro panel on the map. You can still fix pronunciations here."
 #~ msgstr "全体の台本はマップ上のイントロパネルで編集します。ここでは発音の修正のみ行えます。"
 
-#: src/components/ui/render/ReviewStep.tsx:258
+#: src/components/ui/render/ReviewStep.tsx:291
 msgid "The overview script is edited in the Overview narration section at the top of the map sidebar. You can still fix pronunciations here."
 msgstr "全体の台本は、マップサイドバー上部の「全体ナレーション」で編集します。読み方の修正はここでもできます。"
 
@@ -7193,7 +7249,7 @@ msgstr "テーマ名"
 msgid "Themes"
 msgstr "テーマ"
 
-#: src/features/map/components/OverviewNarration.tsx:109
+#: src/features/map/components/OverviewNarration.tsx:124
 msgid "There is no overview narration to read yet."
 msgstr "読み上げる全体ナレーションはまだありません。"
 
@@ -7271,11 +7327,11 @@ msgstr "このPCには Microsoft の Visual C++ ランタイムがありませ�
 msgid "This photo doesn't say where it came from. Drop it into Google Lens to search for it."
 msgstr "この写真には出典の情報がありません。Google レンズにドロップして検索してください。"
 
-#: src/components/ui/render/ReviewStep.tsx:110
+#: src/components/ui/render/ReviewStep.tsx:113
 msgid "this project"
 msgstr "このプロジェクト"
 
-#: src/components/ui/render/ReviewStep.tsx:97
+#: src/components/ui/render/ReviewStep.tsx:100
 #: src/components/ui/settings/GeneralTab.tsx:72
 #: src/components/ui/settings/PronunciationTab.tsx:56
 msgid "This project"
@@ -7309,7 +7365,7 @@ msgstr "このプロジェクトはクラシックな外観のため、バナー
 msgid "This project uses the classic look, so it has no compass card."
 msgstr "このプロジェクトはクラシックな見た目のため、コンパスカードはありません。"
 
-#: src/features/map/components/OverviewNarration.tsx:280
+#: src/features/map/components/OverviewNarration.tsx:295
 msgid "This replaces the script you wrote."
 msgstr "ご自身で書いた台本が置き換えられます。"
 
@@ -7353,7 +7409,7 @@ msgstr "この音声はアドオンです。上の独自の設定でナレーシ
 msgid "Three scenes from the attraction videos (or photos): your two lines, then the route name. The overview voice starts here."
 msgstr "見どころ動画（または写真）の3シーン：あなたの2つの言葉、そしてルート名。概要ナレーションはここから始まります。"
 
-#: src/features/map/components/OverviewNarration.tsx:278
+#: src/features/map/components/OverviewNarration.tsx:293
 msgid "Throw away your script? The video will write its own when you make it."
 msgstr "台本を破棄しますか？ 動画を作るときに、新しい台本が自動で作成されます。"
 
@@ -7386,6 +7442,7 @@ msgstr "時間を取得できません"
 msgid "Timeline"
 msgstr "タイムライン"
 
+#: src/components/ui/cueTags.ts:66
 #: src/features/editor/Inspector.tsx:611
 #: src/features/editor/Inspector.tsx:669
 msgid "Timing"
@@ -7517,6 +7574,10 @@ msgstr "再試行"
 msgid "TTS Pronunciation Dictionary"
 msgstr "TTS 発音辞書"
 
+#: src/components/ui/CuePopover.tsx:90
+msgid "Turn (3) or percent (50%)"
+msgstr "曲がり角（3）か割合（50%）"
+
 #: src/features/map/components/MapLayers/HeatmapLegend.tsx:57
 msgid "Turn on 3D terrain"
 msgstr "3D地形をオンにする"
@@ -7568,7 +7629,7 @@ msgstr "経由地や GPS の記録から、ナレーション付きのシネマ�
 #~ msgid "Two lines"
 #~ msgstr "2行で表示"
 
-#: src/components/ui/ScriptInput.tsx:287
+#: src/components/ui/ScriptInput.tsx:250
 msgid "Type a prompt or write your own script..."
 msgstr "プロンプトを入力するか、独自のスクリプトを作成してください"
 
@@ -7696,8 +7757,8 @@ msgstr "1人の話し声を5〜20秒、音楽や雑音なしでアップロー�
 msgid "Upscales photos before they are shown. Needs a GPU and takes longer."
 msgstr "表示する前に写真を高解像度化します。GPU が必要で、時間がかかります。"
 
-#: src/features/map/components/OverviewNarration.tsx:269
-#: src/features/map/components/OverviewNarration.tsx:289
+#: src/features/map/components/OverviewNarration.tsx:284
+#: src/features/map/components/OverviewNarration.tsx:304
 msgid "Use automatic"
 msgstr "自動を使う"
 
@@ -7858,12 +7919,12 @@ msgstr "音声エンジン"
 msgid "Voice name"
 msgstr "ボイス名"
 
-#: src/features/map/components/OverviewNarration.tsx:172
+#: src/features/map/components/OverviewNarration.tsx:187
 msgid "Voice-over for the route map at the start"
 msgstr "冒頭のルート地図のナレーション"
 
-#: src/features/map/components/OverviewNarration.tsx:143
-#: src/features/map/components/OverviewNarration.tsx:213
+#: src/features/map/components/OverviewNarration.tsx:158
+#: src/features/map/components/OverviewNarration.tsx:228
 msgid "Voice: {voiceSeconds} s"
 msgstr "音声: {voiceSeconds}秒"
 
@@ -7905,6 +7966,7 @@ msgstr "パイプラインを待機中..."
 msgid "Waiting for the browser…"
 msgstr "ブラウザーでの操作を待っています…"
 
+#: src/components/ui/cueTags.ts:63
 #: src/components/ui/NewProject.tsx:182
 #: src/features/map/hooks/useStopMenus.ts:43
 msgid "Walk"
@@ -7914,7 +7976,7 @@ msgstr "徒歩"
 msgid "Walk Back"
 msgstr "後ろへ歩く"
 
-#: src/components/ui/ScriptInput.tsx:46
+#: src/components/ui/cueTags.ts:20
 msgid "Walk faster while the voice says the selected words (the rest of the walk makes up the time)"
 msgstr "選んだ言葉を話している間は速く歩く（残りの歩きで時間を合わせます）"
 
@@ -7922,7 +7984,7 @@ msgstr "選んだ言葉を話している間は速く歩く（残りの歩きで
 msgid "Walk In"
 msgstr "ウォークイン"
 
-#: src/components/ui/ScriptInput.tsx:45
+#: src/components/ui/cueTags.ts:19
 msgid "Walk slower while the voice says the selected words (the rest of the walk makes up the time)"
 msgstr "選んだ言葉を話している間はゆっくり歩く（残りの歩きで時間を合わせます）"
 
@@ -8005,7 +8067,7 @@ msgstr "スクリプトを書く場所です。インターネット上のプロ
 msgid "Where the map opens before your import is placed"
 msgstr "読み込んだデータを配置する前に地図を開く場所"
 
-#: src/components/ui/render/ReviewStep.tsx:94
+#: src/components/ui/render/ReviewStep.tsx:97
 msgid "Where to save"
 msgstr "保存先"
 
@@ -8034,11 +8096,11 @@ msgstr "アウトロの前にルート全体"
 msgid "Whole route first"
 msgstr "ルート全体から"
 
-#: src/features/map/components/stopEditor/ScriptsTab.tsx:37
+#: src/features/map/components/stopEditor/ScriptsTab.tsx:30
 msgid "Why it's closed"
 msgstr "訪問できない理由"
 
-#: src/features/map/components/stopEditor/ScriptsTab.tsx:38
+#: src/features/map/components/stopEditor/ScriptsTab.tsx:31
 msgid "Why this place can't be visited. Read in the overview after the stop-bys, and in its photo clip before the leg that passes it."
 msgstr "この場所を訪れられない理由です。概要動画の立ち寄りスポットの後と、この場所の近くを通る区間の前に流れる写真クリップで読み上げられます。"
 
@@ -8060,11 +8122,11 @@ msgstr "高低差を含む距離: {0} km"
 msgid "Without them it shows briefly as the walker passes."
 msgstr "キューがない場合は、通り過ぎるときに少しだけ表示されます。"
 
-#: src/components/ui/render/ReviewStep.tsx:80
+#: src/components/ui/render/ReviewStep.tsx:83
 msgid "Word"
 msgstr "単語"
 
-#: src/components/ui/render/ReviewStep.tsx:80
+#: src/components/ui/render/ReviewStep.tsx:83
 msgid "Word (e.g. 三段壁)"
 msgstr "単語(例: 三段壁)"
 
@@ -8088,7 +8150,7 @@ msgstr "ここにある単語はすべてのプロジェクトに適用されま
 msgid "Works"
 msgstr "動作しています"
 
-#: src/features/map/components/OverviewNarration.tsx:251
+#: src/features/map/components/OverviewNarration.tsx:266
 msgid "Write without AI"
 msgstr "AIなしで作成"
 
@@ -8108,13 +8170,13 @@ msgstr "台本を作成中（{done} / {total}）{label}"
 #~ msgid "Writing scripts with AI..."
 #~ msgstr "スクリプトを作成中..."
 
-#: src/features/map/components/OverviewNarration.tsx:242
-#: src/features/map/components/OverviewNarration.tsx:251
+#: src/features/map/components/OverviewNarration.tsx:257
+#: src/features/map/components/OverviewNarration.tsx:266
 msgid "Writing..."
 msgstr "作成しています..."
 
-#: src/features/map/components/OverviewNarration.tsx:138
-#: src/features/map/components/OverviewNarration.tsx:183
+#: src/features/map/components/OverviewNarration.tsx:153
+#: src/features/map/components/OverviewNarration.tsx:196
 msgid "Written automatically"
 msgstr "自動で作成されます"
 
@@ -8122,7 +8184,7 @@ msgstr "自動で作成されます"
 msgid "Written automatically when empty"
 msgstr "空欄なら自動で作成"
 
-#: src/features/map/components/OverviewNarration.tsx:136
+#: src/features/map/components/OverviewNarration.tsx:151
 msgid "Written automatically when you make the video"
 msgstr "動画を作るときに自動で作成されます"
 
@@ -8160,7 +8222,7 @@ msgstr "前回の版を表示しています。完了すると新しい版の確
 msgid "Your own image is also drawn as the pin in the video; the built-in icons show on the map only."
 msgstr "ご自身の画像は動画内のピンとしても描画されます。内蔵のアイコンは地図上にのみ表示されます。"
 
-#: src/features/map/components/OverviewNarration.tsx:139
+#: src/features/map/components/OverviewNarration.tsx:154
 msgid "Your own script"
 msgstr "ご自身の台本"
 

@@ -1,20 +1,13 @@
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { dialogInput } from "../../../../components/ui/Dialog";
-import { type CueTag, ScriptInput } from "../../../../components/ui/ScriptInput";
+import { legCues } from "../../../../components/ui/cueTags";
+import { ScriptInput } from "../../../../components/ui/ScriptInput";
 import { useWorkspace } from "../../../../hooks/useWorkspace";
 import type { Waypoint } from "../../../../types";
 import { inSubCourse } from "../../../../utils/courses";
 import { usesScrollOutro } from "../../../../utils/videoLook";
 import type { useStopScripts } from "./useStopScripts";
-
-export function legCues(streetViews: boolean, turnPhotos: boolean): CueTag[] {
-  return [
-    "start", "arrive", "end", "slow", "fast", "stop", "walk on 6", "at 1", "at 50%",
-    ...(streetViews ? (["view", "view wait", "view wait slow", "/view"] as CueTag[]) : []),
-    ...(turnPhotos ? (["turn", "turn wait", "/turn"] as CueTag[]) : []),
-  ];
-}
 
 interface ScriptsTabProps {
   wp: Waypoint;
@@ -79,6 +72,7 @@ export function ScriptsTab({ wp, isClosed, isDest, isStreetView, visited, routeD
             onGenerate={(prompt) => handleGenerateScript(section.type, prompt)}
             aiEnabled={!!settings.ai_features_enabled || (routeDirections && section.type === "arriving")}
             promptOptional={routeDirections && section.type === "arriving"}
+            streetViewNames={waypoints.filter((w) => w.isStreetView).map((w) => w.name)}
             // Over the photos, a {next} picks when the next one comes in; the walk's cues mean nothing there.
             cues={section.type === "attraction" ? ((wp.images?.length ?? 0) > 1 ? ["next"] : []) : legCues(waypoints.some((w) => w.isStreetView), !!settings.street_photos_at_turns)}
           />

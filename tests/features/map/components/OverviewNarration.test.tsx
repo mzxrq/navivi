@@ -102,8 +102,8 @@ describe("overview narration section", () => {
     expect(workspace.updateMetadata).toHaveBeenLastCalledWith(
       expect.objectContaining({ overview_narration: expect.stringMatching(/^ようこそ。\{start\}/), overview_narration_is_auto: false }),
     );
-    expect(screen.getByRole("button", { name: /overview stops at the next numbered stop/ }).textContent).toBe("{n}");
-    expect(screen.getByRole("button", { name: /description of that stop ends/ }).textContent).toBe("{go}");
+    expect(screen.getByRole("button", { name: /overview stops at the next numbered stop/ }).textContent).toBe("n");
+    expect(screen.getByRole("button", { name: /description of that stop ends/ }).textContent).toBe("go");
   });
 
   it("splits a course script: the opening in the introduction box, the rest below, one script on save", async () => {
@@ -116,7 +116,7 @@ describe("overview narration section", () => {
     const [introBox, scriptBox] = screen.getAllByRole("textbox") as HTMLTextAreaElement[];
     expect(introBox.value).toBe(opening);
     expect(scriptBox.value).toBe(rest);
-    expect(screen.getByText("Written automatically", { selector: "label span" })).toBeTruthy();
+    expect(screen.getByText("Written automatically", { selector: "span.text-zinc-400" })).toBeTruthy();
 
     fireEvent.change(introBox, { target: { value: "新しい紹介。" } });
     expect(workspace.updateSettings).toHaveBeenCalledWith({ overview_intro: "新しい紹介。" });

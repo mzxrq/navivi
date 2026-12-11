@@ -165,3 +165,52 @@ body {
 @keyframes shimmer {
   100% { transform: translateX(150%) skewX(-12deg); }
 }
+
+/* Cue pieces (CueTextarea). In the text they sit inside the width of their {tag}, so nothing may add width. */
+.cue-piece {
+  --cue: var(--accent-base);
+}
+.cue-piece[data-group="walk"],
+.cue-piece[data-group="stops"] {
+  --cue: #4287f5;
+}
+.cue-piece[data-group="pace"] {
+  --cue: #d97706;
+}
+.cue-piece[data-group="timing"],
+.cue-piece[data-group="map"],
+.cue-piece[data-group="intro"] {
+  --cue: #7c3aed;
+}
+.cue-piece[data-group="photos"] {
+  --cue: #059669;
+}
+.cue-placed {
+  border-radius: 4px;
+  box-decoration-break: clone;
+  background: color-mix(in srgb, var(--cue) 13%, #fff);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cue) 35%, #fff);
+  color: color-mix(in srgb, var(--cue) 70%, #000);
+}
+.dark .cue-placed {
+  background: color-mix(in srgb, var(--cue) 28%, #09090b);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cue) 55%, #09090b);
+  color: color-mix(in srgb, var(--cue) 35%, #fff);
+}
+.cue-dot {
+  background: var(--cue);
+}
+/* Where a dragged piece will land. Zero width, so the text does not shift. */
+.cue-drop {
+  position: relative;
+}
+.cue-drop::after {
+  content: "";
+  position: absolute;
+  left: -1.5px;
+  top: -2px;
+  width: 3px;
+  height: 1.5em;
+  border-radius: 2px;
+  background: var(--accent-base);
+}

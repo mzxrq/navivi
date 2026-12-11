@@ -5,6 +5,7 @@ describe("overview script length", () => {
   it("does not count cue tags as spoken", () => {
     expect(spokenChars("{start}あいう{1}えお{go}{end}")).toBe(5);
     expect(spokenChars("{unknown}")).toBe(9);
+    expect(spokenChars("{view wait}あ{/view}{next}{at 50%}")).toBe(1);
   });
 
   it("estimates seconds from the voice speed", () => {

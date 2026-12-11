@@ -1,0 +1,7 @@
+{
+  "cues": ["start", "arrive", "end", "distance", "route", "extras", "closed", "permit", "scene", "next",
+    "slow", "/slow", "fast", "/fast", "stop", "/stop", "at 3", "at 50%", "at 12.5%", "walk on 6", "walk on 2.5",
+    "view", "/view", "view wait", "view wait slow", "view:灯台", "view wait:灯台", "view wait slow:灯台",
+    "turn", "turn wait", "/turn", "open", "close", "photo:友ヶ島", "photo:加太#3", "goPre2", "go", "1", "12"],
+  "not_cues": ["unknown", "n", "at", "at 1.5", "walk on", "photo:", "view:", "view:a{b", "/go", "Start", " end", "walk on x"]
+}
