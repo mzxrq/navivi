@@ -45,7 +45,7 @@ export type PageId = "overview" | "leg" | "stop" | "ending";
 export type SectionPage = "leg" | "stop";
 export const PAGES: PageId[] = ["overview", "leg", "stop", "ending"];
 export const SECTION_PAGES: SectionPage[] = ["leg", "stop"];
-export interface Page { sections: Record<SectionPage, Section[]>; banners: Banner[]; compass: Box | null; background?: Partial<Record<SectionPage, Fill>> }
+export interface Page { sections: Record<SectionPage, Section[]>; banners: Banner[]; compass: Box | null; background?: Partial<Record<SectionPage, Fill>>; hidden?: string[]; template?: string }
 
 const SHOWS_ON: Record<PageId, BannerOn[]> = { overview: ["overview", "all"], leg: ["legs", "both", "all"], stop: ["stops", "both", "all"], ending: ["ending", "all"] };
 export const ON_OF_PAGE: Record<PageId, BannerOn> = { overview: "overview", leg: "legs", stop: "stops", ending: "ending" };
@@ -288,7 +288,8 @@ export const TEMPLATE_EXT = "navilayout.json";
 
 /** The page as a template file's text. It carries layout only: not the project's theme, colors or text. */
 export function templateText(page: Page): string {
-  const hud = hudWithBanners(page.compass ? hudWithCompass({}, page.compass) : {}, page.banners);
+  const off = Object.fromEntries((page.hidden ?? []).map((id) => [id, { show: false }]));
+  const hud = hudWithBanners(page.compass ? hudWithCompass({ layout: off }, page.compass) : { layout: off }, page.banners);
   return JSON.stringify({ format: TEMPLATE_FORMAT, version: 1, layout: layoutFromPages(page.sections, page.background) ?? {}, hud: { layout: hud.layout } }, null, 2);
 }
 
@@ -299,7 +300,21 @@ export function pageFromTemplate(text: string): Page | string {
   if (!data || data.format !== TEMPLATE_FORMAT) return "This file is not a page layout.";
   if (typeof data.version !== "number" || data.version > 1) return "This page layout is from a newer version of Navivi.";
   const hud = { layout: data.hud?.layout && typeof data.hud.layout === "object" ? data.hud.layout : {} };
-  return { sections: pageSections(data.layout), background: pageBackgrounds(data.layout), banners: bannersFromHud(hud), compass: compassFromHud(hud) };
+  const hidden = hiddenCards(hud);
+  return { sections: pageSections(data.layout), background: pageBackgrounds(data.layout), banners: bannersFromHud(hud), compass: compassFromHud(hud), ...(hidden.length ? { hidden } : {}) };
+}
+
+/** The theme's own cards a hud turns off (the banners and the compass have their own place on the page). */
+export const hiddenCards = (hud: unknown): string[] =>
+  Object.entries((hud as { layout?: Record<string, Entry> } | null)?.layout ?? {})
+    .filter(([id, e]) => !id.startsWith(CUSTOM_PREFIX) && id !== "compass" && e?.show === false)
+    .map(([id]) => id)
+    .sort();
+
+export function hudWithHidden(hud: Record<string, unknown>, ids: string[]): Record<string, unknown> {
+  const layout = { ...((hud.layout as Record<string, Entry>) ?? {}) };
+  for (const id of ids) layout[id] = { ...layout[id], show: false };
+  return { ...hud, layout };
 }
 
 /** `hud` with a theme add-on's template laid in: its banners, and the cards it replaces hidden. Left as it is when the

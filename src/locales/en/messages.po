@@ -143,7 +143,7 @@ msgstr "{0} min"
 
 #. placeholder {0}: formatBytes(cache.bytes)
 #. placeholder {1}: formatBytes(cache.max_bytes)
-#: src/components/ui/settings/VoiceSettings.tsx:624
+#: src/components/ui/settings/VoiceSettings.tsx:626
 msgid "{0} of {1}"
 msgstr "{0} of {1}"
 
@@ -398,7 +398,7 @@ msgstr "A calm 5 minute video of the pilgrimage route in the PDF I attach, for v
 msgid "A day trip around Shirahama in Wakayama, Japanese narration, about 3 minutes"
 msgstr "A day trip around Shirahama in Wakayama, Japanese narration, about 3 minutes"
 
-#: src/components/ui/settings/VoiceSettings.tsx:663
+#: src/components/ui/settings/VoiceSettings.tsx:665
 msgid "A fast draft takes about half the time per line and sounds a little rougher. Use it while you are checking a project and switch to Best for the final render. Narration you already have is kept; use Redo voice in the review step to remake it with this setting."
 msgstr "A fast draft takes about half the time per line and sounds a little rougher. Use it while you are checking a project and switch to Best for the final render. Narration you already have is kept; use Redo voice in the review step to remake it with this setting."
 
@@ -430,7 +430,7 @@ msgstr "A place that can't be visited any more"
 msgid "A relaxed walking video that follows the GPX track I attach, with English narration, about 4 minutes"
 msgstr "A relaxed walking video that follows the GPX track I attach, with English narration, about 4 minutes"
 
-#: src/components/ui/settings/VoiceSettings.tsx:580
+#: src/components/ui/settings/VoiceSettings.tsx:582
 msgid "A short description of the way the natural voice speaks, written in Japanese. Leave it empty for no style. Changing it regenerates the narration the next time you generate."
 msgstr "A short description of the way the natural voice speaks, written in Japanese. Leave it empty for no style. Changing it regenerates the narration the next time you generate."
 
@@ -446,6 +446,10 @@ msgstr "A street view is a photo card in the walk that passes it, to show the wa
 msgid "A taller box pushes the outro's content down by the same amount when you export; a shorter one pulls it up."
 msgstr "A taller box pushes the outro's content down by the same amount when you export; a shorter one pulls it up."
 
+#: src/features/page/LayoutTemplates.tsx:79
+msgid "A theme already uses this name."
+msgstr "A theme already uses this name."
+
 #: src/components/ui/settings/LogoSettings.tsx:39
 msgid "A transparent PNG drawn on every frame of the exported video."
 msgstr "A transparent PNG drawn on every frame of the exported video."
@@ -454,7 +458,7 @@ msgstr "A transparent PNG drawn on every frame of the exported video."
 msgid "A voice clip is missing, so that part is silent: {name}"
 msgstr "A voice clip is missing, so that part is silent: {name}"
 
-#: src/components/ui/settings/VoiceSettings.tsx:703
+#: src/components/ui/settings/VoiceSettings.tsx:705
 msgid "A voice with this name already exists."
 msgstr "A voice with this name already exists."
 
@@ -558,7 +562,7 @@ msgstr "Active model"
 
 #: src/components/ui/render/ReviewStep.tsx:102
 #: src/features/map/components/DrawBar.tsx:255
-#: src/features/page/PageLayoutEditor.tsx:295
+#: src/features/page/PageLayoutEditor.tsx:324
 msgid "Add"
 msgstr "Add"
 
@@ -578,7 +582,7 @@ msgstr "Add a video first, then import subtitles"
 msgid "Add a video to start"
 msgstr "Add a video to start"
 
-#: src/components/ui/settings/VoiceSettings.tsx:673
+#: src/components/ui/settings/VoiceSettings.tsx:675
 msgid "Add a voice"
 msgstr "Add a voice"
 
@@ -599,7 +603,7 @@ msgstr "Add as start"
 msgid "Add at least two stops to draw a path between them."
 msgstr "Add at least two stops to draw a path between them."
 
-#: src/components/ui/settings/VoiceSettings.tsx:385
+#: src/components/ui/settings/VoiceSettings.tsx:387
 msgid "Add English voices"
 msgstr "Add English voices"
 
@@ -699,7 +703,7 @@ msgstr "Add via point here"
 msgid "Add video"
 msgstr "Add video"
 
-#: src/components/ui/settings/VoiceSettings.tsx:697
+#: src/components/ui/settings/VoiceSettings.tsx:699
 msgid "Add voice"
 msgstr "Add voice"
 
@@ -742,7 +746,7 @@ msgstr "Added {0} stops to the project."
 msgid "Added to the queue. It starts when the one before it is done."
 msgstr "Added to the queue. It starts when the one before it is done."
 
-#: src/components/ui/settings/VoiceSettings.tsx:385
+#: src/components/ui/settings/VoiceSettings.tsx:387
 msgid "Adding…"
 msgstr "Adding…"
 
@@ -820,7 +824,7 @@ msgstr "Align top"
 #: src/components/ui/settings/AddonCatalog.tsx:70
 #: src/features/editor/MusicPicker.tsx:133
 #: src/features/editor/VoicePiecesDialog.tsx:157
-#: src/features/page/PageLayoutEditor.tsx:280
+#: src/features/page/PageLayoutEditor.tsx:309
 msgid "All"
 msgstr "All"
 
@@ -986,7 +990,7 @@ msgstr "At {stopName}"
 #~ msgid "At a stop with no attraction script"
 #~ msgstr "At a stop with no attraction script"
 
-#: src/features/page/PageLayoutEditor.tsx:366
+#: src/features/page/PageLayoutEditor.tsx:396
 msgid "At once"
 msgstr "At once"
 
@@ -1107,7 +1111,7 @@ msgstr "Background box"
 msgid "Background music"
 msgstr "Background music"
 
-#: src/components/ui/settings/VoiceSettings.tsx:658
+#: src/components/ui/settings/VoiceSettings.tsx:660
 msgid "Balanced"
 msgstr "Balanced"
 
@@ -1132,13 +1136,13 @@ msgstr "Balanced"
 #~ msgstr "Balanced voice setup"
 
 #: src/components/ui/settings/HudThemePicker.tsx:24
-#: src/features/page/PageLayoutEditor.tsx:151
-#: src/features/page/PageLayoutEditor.tsx:299
-#: src/features/page/PageLayoutEditor.tsx:334
+#: src/features/page/PageLayoutEditor.tsx:156
+#: src/features/page/PageLayoutEditor.tsx:328
+#: src/features/page/PageLayoutEditor.tsx:364
 msgid "Banner"
 msgstr "Banner"
 
-#: src/features/page/PageLayoutEditor.tsx:365
+#: src/features/page/PageLayoutEditor.tsx:395
 msgid "Banner comes in"
 msgstr "Banner comes in"
 
@@ -1171,7 +1175,7 @@ msgstr "Base maps and place names."
 msgid "Based on your earlier renders on this PC. Unchanged clips are reused, so it may finish sooner."
 msgstr "Based on your earlier renders on this PC. Unchanged clips are reused, so it may finish sooner."
 
-#: src/components/ui/settings/VoiceSettings.tsx:659
+#: src/components/ui/settings/VoiceSettings.tsx:661
 msgid "Best"
 msgstr "Best"
 
@@ -1256,11 +1260,11 @@ msgstr "Boxed"
 #~ msgid "Boxed keeps the photo in a card with its caption; full photo fills the frame."
 #~ msgstr "Boxed keeps the photo in a card with its caption; full photo fills the frame."
 
-#: src/features/page/PageLayoutEditor.tsx:284
+#: src/features/page/PageLayoutEditor.tsx:313
 msgid "Boxes"
 msgstr "Boxes"
 
-#: src/features/page/PageLayoutEditor.tsx:272
+#: src/features/page/PageLayoutEditor.tsx:301
 msgid "Bring forward"
 msgstr "Bring forward"
 
@@ -1288,8 +1292,8 @@ msgstr "Built from the route facts alone, with no AI model"
 msgid "Built-in"
 msgstr "Built-in"
 
-#: src/features/page/PageLayoutEditor.tsx:392
-#: src/features/page/PageLayoutEditor.tsx:393
+#: src/features/page/PageLayoutEditor.tsx:422
+#: src/features/page/PageLayoutEditor.tsx:423
 msgid "Built-in leg cards"
 msgstr "Built-in leg cards"
 
@@ -1332,9 +1336,9 @@ msgstr "Cancel"
 #: src/components/ui/settings/AddonsTab.tsx:194
 #: src/components/ui/settings/AddonsTab.tsx:223
 #: src/components/ui/settings/OnlineAiSettings.tsx:249
-#: src/components/ui/settings/VoiceSettings.tsx:489
-#: src/components/ui/settings/VoiceSettings.tsx:636
-#: src/components/ui/settings/VoiceSettings.tsx:701
+#: src/components/ui/settings/VoiceSettings.tsx:491
+#: src/components/ui/settings/VoiceSettings.tsx:638
+#: src/components/ui/settings/VoiceSettings.tsx:703
 #: src/components/ui/setup/ComponentsChecklist.tsx:301
 #: src/components/ui/setup/SetupGate.tsx:129
 #: src/components/ui/UnsavedChanges.tsx:35
@@ -1350,7 +1354,7 @@ msgstr "Cancel"
 #: src/features/map/components/stopEditor/StopSidebar.tsx:206
 #: src/features/page/BannerItemsEditor.tsx:88
 #: src/features/page/CropDialog.tsx:42
-#: src/features/page/PageLayoutEditor.tsx:289
+#: src/features/page/PageLayoutEditor.tsx:318
 msgid "Cancel"
 msgstr "Cancel"
 
@@ -1448,7 +1452,7 @@ msgid "Check what you need. Only one voice is required; everything else is optio
 msgstr "Check what you need. Only one voice is required; everything else is optional and can be added later."
 
 #: src/components/ui/AboutPanel.tsx:78
-#: src/components/ui/settings/VoiceSettings.tsx:624
+#: src/components/ui/settings/VoiceSettings.tsx:626
 #: src/components/ui/setup/ComponentsChecklist.tsx:229
 msgid "Checking…"
 msgstr "Checking…"
@@ -1470,7 +1474,7 @@ msgstr "Choose a leg"
 msgid "Choose a model"
 msgstr "Choose a model"
 
-#: src/components/ui/settings/VoiceSettings.tsx:708
+#: src/components/ui/settings/VoiceSettings.tsx:710
 msgid "Choose a recording…"
 msgstr "Choose a recording…"
 
@@ -1478,7 +1482,7 @@ msgstr "Choose a recording…"
 msgid "Choose crop area"
 msgstr "Choose crop area"
 
-#: src/features/page/PageLayoutEditor.tsx:358
+#: src/features/page/PageLayoutEditor.tsx:388
 msgid "Choose crop area…"
 msgstr "Choose crop area…"
 
@@ -1534,7 +1538,7 @@ msgstr "Clean map before the card"
 #: src/components/ui/render/ReviewStep.tsx:182
 #: src/components/ui/settings/AiModelsTab.tsx:275
 #: src/components/ui/settings/AiModelsTab.tsx:277
-#: src/components/ui/settings/VoiceSettings.tsx:633
+#: src/components/ui/settings/VoiceSettings.tsx:635
 #: src/components/ui/StatusBar.tsx:402
 #: src/features/map/components/DrawBar.tsx:415
 #: src/features/map/components/Sidebar.tsx:274
@@ -1549,7 +1553,7 @@ msgstr "Clear all"
 msgid "Clear All Notifications"
 msgstr "Clear All Notifications"
 
-#: src/components/ui/settings/VoiceSettings.tsx:641
+#: src/components/ui/settings/VoiceSettings.tsx:643
 msgid "Clear cache"
 msgstr "Clear cache"
 
@@ -1667,7 +1671,7 @@ msgstr "Close"
 #: src/features/map/components/stopEditor/StopHeader.tsx:139
 #: src/features/map/components/WaypointItem.tsx:213
 #: src/features/map/hooks/useStopMenus.ts:253
-#: src/features/page/PageLayoutEditor.tsx:280
+#: src/features/page/PageLayoutEditor.tsx:309
 msgid "Closed"
 msgstr "Closed"
 
@@ -1725,9 +1729,9 @@ msgstr "Columns"
 msgid "Combining all route segments, narration voiceovers, and transitions into your completed master navigation video."
 msgstr "Combining all route segments, narration voiceovers, and transitions into your completed master navigation video."
 
-#: src/features/page/PageLayoutEditor.tsx:150
-#: src/features/page/PageLayoutEditor.tsx:300
-#: src/features/page/PageLayoutEditor.tsx:333
+#: src/features/page/PageLayoutEditor.tsx:155
+#: src/features/page/PageLayoutEditor.tsx:329
+#: src/features/page/PageLayoutEditor.tsx:363
 msgid "Compass"
 msgstr "Compass"
 
@@ -1822,11 +1826,11 @@ msgstr "Copy Message"
 msgid "Copy path from"
 msgstr "Copy path from"
 
-#: src/features/page/PageLayoutEditor.tsx:311
+#: src/features/page/PageLayoutEditor.tsx:340
 msgid "Copy to Leg page"
 msgstr "Copy to Leg page"
 
-#: src/features/page/PageLayoutEditor.tsx:311
+#: src/features/page/PageLayoutEditor.tsx:340
 msgid "Copy to Stop page"
 msgstr "Copy to Stop page"
 
@@ -1985,7 +1989,7 @@ msgstr "Counters roll over the leg; with the page layout on they show where the 
 msgid "Course introduction"
 msgstr "Course introduction"
 
-#: src/features/page/PageLayoutEditor.tsx:368
+#: src/features/page/PageLayoutEditor.tsx:398
 msgid "Course overview"
 msgstr "Course overview"
 
@@ -2047,7 +2051,7 @@ msgstr "Credit corner"
 msgid "Credit: {0}"
 msgstr "Credit: {0}"
 
-#: src/features/page/PageLayoutEditor.tsx:357
+#: src/features/page/PageLayoutEditor.tsx:387
 msgid "Crop"
 msgstr "Crop"
 
@@ -2130,20 +2134,20 @@ msgstr "Default travel mode"
 msgid "default-routing-mode-detail"
 msgstr "Sets the default pathfinding engine when placing waypoints"
 
-#: src/components/ui/settings/VoiceSettings.tsx:486
-#: src/components/ui/settings/VoiceSettings.tsx:498
+#: src/components/ui/settings/VoiceSettings.tsx:488
+#: src/components/ui/settings/VoiceSettings.tsx:500
 #: src/features/editor/Inspector.tsx:653
 #: src/features/editor/Inspector.tsx:687
 #: src/features/map/components/DrawBar.tsx:412
 #: src/features/map/components/stopEditor/StopSidebar.tsx:213
 #: src/features/page/BannerItemsEditor.tsx:169
-#: src/features/page/PageLayoutEditor.tsx:347
-#: src/features/page/PageLayoutEditor.tsx:347
+#: src/features/page/PageLayoutEditor.tsx:377
+#: src/features/page/PageLayoutEditor.tsx:377
 msgid "Delete"
 msgstr "Delete"
 
 #. placeholder {0}: v.id
-#: src/components/ui/settings/VoiceSettings.tsx:498
+#: src/components/ui/settings/VoiceSettings.tsx:500
 msgid "Delete {0}"
 msgstr "Delete {0}"
 
@@ -2204,7 +2208,7 @@ msgstr "Deleted 1 old file. It will be made again."
 msgid "Describe a trip and I will set up the stops and scripts for you. Attach an itinerary if you have one."
 msgstr "Describe a trip and I will set up the stops and scripts for you. Attach an itinerary if you have one."
 
-#: src/components/ui/settings/VoiceSettings.tsx:575
+#: src/components/ui/settings/VoiceSettings.tsx:577
 msgid "Describe how the voice should speak"
 msgstr "Describe how the voice should speak"
 
@@ -2258,11 +2262,11 @@ msgid "Direct"
 msgstr "Direct"
 
 #: src/components/ui/render/OnHoldPill.tsx:58
-#: src/features/page/PageLayoutEditor.tsx:413
+#: src/features/page/PageLayoutEditor.tsx:443
 msgid "Discard"
 msgstr "Discard"
 
-#: src/features/page/PageLayoutEditor.tsx:408
+#: src/features/page/PageLayoutEditor.tsx:438
 msgid "Discard your changes?"
 msgstr "Discard your changes?"
 
@@ -2298,7 +2302,7 @@ msgid "Distance from top"
 msgstr "Distance from top"
 
 #: src/features/page/BannerItemsEditor.tsx:29
-#: src/features/page/PageLayoutEditor.tsx:329
+#: src/features/page/PageLayoutEditor.tsx:359
 msgid "Distance left"
 msgstr "Distance left"
 
@@ -2470,8 +2474,8 @@ msgstr "Drop photos or GPS files to plot route"
 msgid "Duplicate"
 msgstr "Duplicate"
 
-#: src/features/page/PageLayoutEditor.tsx:346
-#: src/features/page/PageLayoutEditor.tsx:346
+#: src/features/page/PageLayoutEditor.tsx:376
+#: src/features/page/PageLayoutEditor.tsx:376
 msgid "Duplicate banner"
 msgstr "Duplicate banner"
 
@@ -2513,7 +2517,7 @@ msgstr "Each stop's card stays on the map once it pops up. Off: cards close as t
 msgid "Edit"
 msgstr "Edit"
 
-#: src/features/page/PageLayoutEditor.tsx:363
+#: src/features/page/PageLayoutEditor.tsx:393
 msgid "Edit items"
 msgstr "Edit items"
 
@@ -2598,8 +2602,8 @@ msgstr "End at the main destination"
 msgid "End pin"
 msgstr "End pin"
 
-#: src/features/page/PageLayoutEditor.tsx:47
-#: src/features/page/PageLayoutEditor.tsx:368
+#: src/features/page/PageLayoutEditor.tsx:48
+#: src/features/page/PageLayoutEditor.tsx:398
 msgid "Ending"
 msgstr "Ending"
 
@@ -2672,7 +2676,7 @@ msgstr "Estimating…"
 msgid "Every caption with its start and end time in the video"
 msgstr "Every caption with its start and end time in the video"
 
-#: src/features/page/PageLayoutEditor.tsx:368
+#: src/features/page/PageLayoutEditor.tsx:398
 msgid "Every clip"
 msgstr "Every clip"
 
@@ -2737,7 +2741,7 @@ msgstr "Export for sharing"
 msgid "Export for sharing..."
 msgstr "Export for sharing..."
 
-#: src/features/page/PageLayoutEditor.tsx:315
+#: src/features/page/PageLayoutEditor.tsx:345
 msgid "Export layout file…"
 msgstr "Export layout file…"
 
@@ -2758,7 +2762,7 @@ msgid "Extracting waypoints from GPS data..."
 msgstr "Extracting waypoints from GPS data..."
 
 #: src/features/editor/Inspector.tsx:320
-#: src/features/page/PageLayoutEditor.tsx:366
+#: src/features/page/PageLayoutEditor.tsx:396
 msgid "Fade"
 msgstr "Fade"
 
@@ -2863,7 +2867,7 @@ msgstr "Failed to save settings"
 msgid "Failed to update project"
 msgstr "Failed to update project"
 
-#: src/components/ui/settings/VoiceSettings.tsx:657
+#: src/components/ui/settings/VoiceSettings.tsx:659
 msgid "Fast draft"
 msgstr "Fast draft"
 
@@ -2965,7 +2969,7 @@ msgstr "Finished"
 msgid "Finished with warnings"
 msgstr "Finished with warnings"
 
-#: src/features/page/PageLayoutEditor.tsx:357
+#: src/features/page/PageLayoutEditor.tsx:387
 msgid "Fit inside"
 msgstr "Fit inside"
 
@@ -3057,6 +3061,10 @@ msgstr "From an itinerary"
 msgid "From narration"
 msgstr "From narration"
 
+#: src/features/page/LayoutTemplates.tsx:71
+msgid "From themes"
+msgstr "From themes"
+
 #: src/features/map/components/stopEditor/StopSidebar.tsx:133
 msgid "Full photo"
 msgstr "Full photo"
@@ -3116,11 +3124,11 @@ msgstr "Generating in the background"
 msgid "Generating Subtitles{prog}..."
 msgstr "Generating Subtitles{prog}..."
 
-#: src/components/ui/settings/VoiceSettings.tsx:510
+#: src/components/ui/settings/VoiceSettings.tsx:512
 msgid "Generating the sample. The first one can take a minute or more while the voice model loads."
 msgstr "Generating the sample. The first one can take a minute or more while the voice model loads."
 
-#: src/components/ui/settings/VoiceSettings.tsx:393
+#: src/components/ui/settings/VoiceSettings.tsx:395
 msgid "Generating the sample. The first one takes about 20 seconds while the voice model loads."
 msgstr "Generating the sample. The first one takes about 20 seconds while the voice model loads."
 
@@ -3354,11 +3362,11 @@ msgstr "Import document..."
 msgid "Import GPX..."
 msgstr "Import GPX..."
 
-#: src/features/page/PageLayoutEditor.tsx:383
+#: src/features/page/PageLayoutEditor.tsx:413
 msgid "Import HTML decoration…"
 msgstr "Import HTML decoration…"
 
-#: src/features/page/PageLayoutEditor.tsx:314
+#: src/features/page/PageLayoutEditor.tsx:344
 msgid "Import layout file…"
 msgstr "Import layout file…"
 
@@ -3554,15 +3562,15 @@ msgstr "Intro card size"
 msgid "Introduction for the overview video"
 msgstr "Introduction for the overview video"
 
-#: src/components/ui/settings/VoiceSettings.tsx:317
+#: src/components/ui/settings/VoiceSettings.tsx:319
 msgid "Irodori-TTS can clone a voice from a recording and sounds the most natural, but takes about half a minute per line on a PC without a graphics card."
 msgstr "Irodori-TTS can clone a voice from a recording and sounds the most natural, but takes about half a minute per line on a PC without a graphics card."
 
-#: src/components/ui/settings/VoiceSettings.tsx:410
+#: src/components/ui/settings/VoiceSettings.tsx:412
 msgid "Irodori-TTS needs a one-time setup: a separate Python environment and the model files (about 3 GB, more with a graphics card). It takes several minutes and needs an internet connection. It continues in the background if you close this window."
 msgstr "Irodori-TTS needs a one-time setup: a separate Python environment and the model files (about 3 GB, more with a graphics card). It takes several minutes and needs an internet connection. It continues in the background if you close this window."
 
-#: src/components/ui/settings/VoiceSettings.tsx:407
+#: src/components/ui/settings/VoiceSettings.tsx:409
 msgid "Irodori-TTS setup"
 msgstr "Irodori-TTS setup"
 
@@ -3594,9 +3602,13 @@ msgstr "Keep all"
 msgid "Keep as written"
 msgstr "Keep as written"
 
-#: src/features/page/PageLayoutEditor.tsx:412
+#: src/features/page/PageLayoutEditor.tsx:442
 msgid "Keep editing"
 msgstr "Keep editing"
+
+#: src/features/page/LayoutTemplates.tsx:83
+msgid "Keep it"
+msgstr "Keep it"
 
 #: src/features/map/components/WaypointVideos.tsx:90
 msgid "Keep its sound"
@@ -3635,11 +3647,11 @@ msgstr "Key saved"
 #~ msgid "Kokoro-82M has a few built-in Japanese voices and takes a few seconds per line. It sounds a little flatter and cannot clone a voice."
 #~ msgstr "Kokoro-82M has a few built-in Japanese voices and takes a few seconds per line. It sounds a little flatter and cannot clone a voice."
 
-#: src/components/ui/settings/VoiceSettings.tsx:327
+#: src/components/ui/settings/VoiceSettings.tsx:329
 msgid "Kokoro-82M has a few built-in voices, Japanese and English, and takes a few seconds per line. It sounds a little flatter and cannot clone a voice."
 msgstr "Kokoro-82M has a few built-in voices, Japanese and English, and takes a few seconds per line. It sounds a little flatter and cannot clone a voice."
 
-#: src/components/ui/settings/VoiceSettings.tsx:341
+#: src/components/ui/settings/VoiceSettings.tsx:343
 msgid "Kokoro-82M needs a one-time setup: a small separate Python environment and the model files (about 2 GB in all). It takes a few minutes and needs an internet connection. It continues in the background if you close this window."
 msgstr "Kokoro-82M needs a one-time setup: a small separate Python environment and the model files (about 2 GB in all). It takes a few minutes and needs an internet connection. It continues in the background if you close this window."
 
@@ -3690,6 +3702,11 @@ msgstr "Layer Manager"
 msgid "Layers"
 msgstr "Layers"
 
+#: src/features/page/LayoutTemplates.tsx:69
+#: src/features/page/LayoutTemplates.tsx:70
+msgid "Layout template"
+msgstr "Layout template"
+
 #: src/features/map/components/OverviewNarration.tsx:193
 msgid "Leave blank and it's written from your stops."
 msgstr "Leave blank and it's written from your stops."
@@ -3720,7 +3737,7 @@ msgstr "Leave this stop out"
 msgid "Left"
 msgstr "Left"
 
-#: src/features/page/PageLayoutEditor.tsx:47
+#: src/features/page/PageLayoutEditor.tsx:48
 msgid "Leg"
 msgstr "Leg"
 
@@ -3728,11 +3745,11 @@ msgstr "Leg"
 msgid "Leg {n}: {fromName} → {toName}"
 msgstr "Leg {n}: {fromName} → {toName}"
 
-#: src/features/page/PageLayoutEditor.tsx:368
+#: src/features/page/PageLayoutEditor.tsx:398
 msgid "Leg and stop clips"
 msgstr "Leg and stop clips"
 
-#: src/features/page/PageLayoutEditor.tsx:368
+#: src/features/page/PageLayoutEditor.tsx:398
 msgid "Leg clips"
 msgstr "Leg clips"
 
@@ -3744,12 +3761,12 @@ msgstr "Leg distance"
 msgid "Leg time"
 msgstr "Leg time"
 
-#: src/features/page/PageLayoutEditor.tsx:46
-#: src/features/page/PageLayoutEditor.tsx:355
+#: src/features/page/PageLayoutEditor.tsx:47
+#: src/features/page/PageLayoutEditor.tsx:385
 msgid "Leg video"
 msgstr "Leg video"
 
-#: src/features/page/PageLayoutEditor.tsx:298
+#: src/features/page/PageLayoutEditor.tsx:327
 msgid "Leg video section"
 msgstr "Leg video section"
 
@@ -3849,7 +3866,7 @@ msgstr "Listen to the narration"
 msgid "Loading the font list…"
 msgstr "Loading the font list…"
 
-#: src/components/ui/settings/VoiceSettings.tsx:454
+#: src/components/ui/settings/VoiceSettings.tsx:456
 msgid "Loading voices…"
 msgstr "Loading voices…"
 
@@ -4326,11 +4343,11 @@ msgstr "Narration language"
 #~ msgid "Narration over the whole route"
 #~ msgstr "Narration over the whole route"
 
-#: src/components/ui/settings/VoiceSettings.tsx:651
+#: src/components/ui/settings/VoiceSettings.tsx:653
 msgid "Narration quality"
 msgstr "Narration quality"
 
-#: src/components/ui/settings/VoiceSettings.tsx:528
+#: src/components/ui/settings/VoiceSettings.tsx:530
 msgid "Narration speed"
 msgstr "Narration speed"
 
@@ -4394,6 +4411,10 @@ msgstr "Needs an NVIDIA graphics card"
 msgid "Needs at least two stops on the route"
 msgstr "Needs at least two stops on the route"
 
+#: src/features/page/LayoutTemplates.tsx:75
+msgid "New name"
+msgstr "New name"
+
 #. placeholder {0}: selectedAnchorIdx + 1
 #: src/features/map/components/DrawBar.tsx:393
 msgid "New points go after point {0}. Click it again to add at the end."
@@ -4417,12 +4438,16 @@ msgstr "New stops go to the sub course"
 msgid "New subtitle"
 msgstr "New subtitle"
 
+#: src/features/page/LayoutTemplates.tsx:75
+msgid "New template name"
+msgstr "New template name"
+
 #: src/features/editor/VoicePiecesDialog.tsx:165
 #: src/features/editor/VoicePiecesDialog.tsx:165
 msgid "Next page"
 msgstr "Next page"
 
-#: src/features/page/PageLayoutEditor.tsx:329
+#: src/features/page/PageLayoutEditor.tsx:359
 msgid "Next stop"
 msgstr "Next stop"
 
@@ -4430,7 +4455,7 @@ msgstr "Next stop"
 msgid "Next stop name"
 msgstr "Next stop name"
 
-#: src/features/page/PageLayoutEditor.tsx:392
+#: src/features/page/PageLayoutEditor.tsx:422
 msgid "Next stop, distance left, leg distance and compass. Off: only your banners show."
 msgstr "Next stop, distance left, leg distance and compass. Off: only your banners show."
 
@@ -4585,7 +4610,7 @@ msgstr "None"
 msgid "None of these photos has a location. Photos saved from websites or chat apps usually don't."
 msgstr "None of these photos has a location. Photos saved from websites or chat apps usually don't."
 
-#: src/features/page/PageLayoutEditor.tsx:280
+#: src/features/page/PageLayoutEditor.tsx:309
 msgid "Normal"
 msgstr "Normal"
 
@@ -4898,7 +4923,7 @@ msgstr "Outro style"
 
 #: src/components/ui/settings/VideoLookSettings.tsx:198
 #: src/features/editor/EditorView.tsx:59
-#: src/features/page/PageLayoutEditor.tsx:47
+#: src/features/page/PageLayoutEditor.tsx:48
 msgid "Overview"
 msgstr "Overview"
 
@@ -4928,15 +4953,15 @@ msgstr "Overview speed"
 msgid "Pace and camera"
 msgstr "Pace and camera"
 
-#: src/features/page/PageLayoutEditor.tsx:399
+#: src/features/page/PageLayoutEditor.tsx:429
 msgid "Page background"
 msgstr "Page background"
 
 #: src/components/ui/settings/ProjectTab.tsx:15
 #: src/features/page/PageLayoutButton.tsx:12
-#: src/features/page/PageLayoutEditor.tsx:174
-#: src/features/page/PageLayoutEditor.tsx:187
-#: src/features/page/PageLayoutEditor.tsx:277
+#: src/features/page/PageLayoutEditor.tsx:199
+#: src/features/page/PageLayoutEditor.tsx:212
+#: src/features/page/PageLayoutEditor.tsx:306
 msgid "Page layout"
 msgstr "Page layout"
 
@@ -5101,16 +5126,16 @@ msgstr "pick the street view with that name instead of the next one passed."
 msgid "Picture"
 msgstr "Picture"
 
-#: src/features/page/PageLayoutEditor.tsx:46
-#: src/features/page/PageLayoutEditor.tsx:355
+#: src/features/page/PageLayoutEditor.tsx:47
+#: src/features/page/PageLayoutEditor.tsx:385
 msgid "Pictures"
 msgstr "Pictures"
 
-#: src/features/page/PageLayoutEditor.tsx:301
+#: src/features/page/PageLayoutEditor.tsx:330
 msgid "Pictures beside leg video"
 msgstr "Pictures beside leg video"
 
-#: src/features/page/PageLayoutEditor.tsx:297
+#: src/features/page/PageLayoutEditor.tsx:326
 msgid "Pictures section"
 msgstr "Pictures section"
 
@@ -5143,13 +5168,13 @@ msgstr "Pixels on a 1080p frame"
 msgid "Place"
 msgstr "Place"
 
-#: src/components/ui/settings/VoiceSettings.tsx:611
-#: src/components/ui/settings/VoiceSettings.tsx:614
+#: src/components/ui/settings/VoiceSettings.tsx:613
+#: src/components/ui/settings/VoiceSettings.tsx:616
 msgid "Place cues in each stop's narration"
 msgstr "Place cues in each stop's narration"
 
-#: src/components/ui/settings/VoiceSettings.tsx:594
-#: src/components/ui/settings/VoiceSettings.tsx:597
+#: src/components/ui/settings/VoiceSettings.tsx:596
+#: src/components/ui/settings/VoiceSettings.tsx:599
 msgid "Place cues in the overview narration"
 msgstr "Place cues in the overview narration"
 
@@ -5217,16 +5242,16 @@ msgstr "Position and size (% of the frame)"
 msgid "Pre-configured sample project"
 msgstr "Pre-configured sample project"
 
-#: src/components/ui/settings/VoiceSettings.tsx:370
-#: src/components/ui/settings/VoiceSettings.tsx:494
-#: src/features/page/PageLayoutEditor.tsx:284
+#: src/components/ui/settings/VoiceSettings.tsx:372
+#: src/components/ui/settings/VoiceSettings.tsx:496
+#: src/features/page/PageLayoutEditor.tsx:313
 msgid "Preview"
 msgstr "Preview"
 
 #. placeholder {0}: label(v)
 #. placeholder {0}: v.label
-#: src/components/ui/settings/VoiceSettings.tsx:370
-#: src/components/ui/settings/VoiceSettings.tsx:494
+#: src/components/ui/settings/VoiceSettings.tsx:372
+#: src/components/ui/settings/VoiceSettings.tsx:496
 msgid "Preview {0}"
 msgstr "Preview {0}"
 
@@ -5396,15 +5421,15 @@ msgstr "Stitching videos together and exporting..."
 msgid "Quiet text"
 msgstr "Quiet text"
 
-#: src/components/ui/settings/VoiceSettings.tsx:322
+#: src/components/ui/settings/VoiceSettings.tsx:324
 msgid "Qwen3-TTS also clones a voice from a recording, in less than half the time. It sounds a little less natural and can occasionally change the intonation of a short line. It uses about 3 GB of memory while it runs."
 msgstr "Qwen3-TTS also clones a voice from a recording, in less than half the time. It sounds a little less natural and can occasionally change the intonation of a short line. It uses about 3 GB of memory while it runs."
 
-#: src/components/ui/settings/VoiceSettings.tsx:428
+#: src/components/ui/settings/VoiceSettings.tsx:430
 msgid "Qwen3-TTS needs a one-time setup: a separate Python environment and the model files (about 4 GB in all). It takes several minutes and needs an internet connection. It continues in the background if you close this window."
 msgstr "Qwen3-TTS needs a one-time setup: a separate Python environment and the model files (about 4 GB in all). It takes several minutes and needs an internet connection. It continues in the background if you close this window."
 
-#: src/components/ui/settings/VoiceSettings.tsx:425
+#: src/components/ui/settings/VoiceSettings.tsx:427
 msgid "Qwen3-TTS setup"
 msgstr "Qwen3-TTS setup"
 
@@ -5497,8 +5522,8 @@ msgstr "Red"
 
 #: src/components/ui/TitleBar.tsx:415
 #: src/components/ui/TitleBar.tsx:419
-#: src/features/page/PageLayoutEditor.tsx:287
-#: src/features/page/PageLayoutEditor.tsx:287
+#: src/features/page/PageLayoutEditor.tsx:316
+#: src/features/page/PageLayoutEditor.tsx:316
 msgid "Redo"
 msgstr "Redo"
 
@@ -5591,7 +5616,7 @@ msgstr "Remove from List"
 msgid "Remove from queue"
 msgstr "Remove from queue"
 
-#: src/features/page/PageLayoutEditor.tsx:384
+#: src/features/page/PageLayoutEditor.tsx:414
 msgid "Remove HTML decoration"
 msgstr "Remove HTML decoration"
 
@@ -5680,16 +5705,21 @@ msgid "renderTerminalMessage"
 msgstr "Starting Python generation pipeline..."
 
 #: src/features/map/components/OverviewNarration.tsx:289
+#: src/features/page/LayoutTemplates.tsx:84
 msgid "Replace"
 msgstr "Replace"
 
-#: src/components/ui/settings/VoiceSettings.tsx:693
+#: src/components/ui/settings/VoiceSettings.tsx:695
 msgid "Replace existing voice"
 msgstr "Replace existing voice"
 
 #: src/hooks/useAssistant.tsx:235
 msgid "Replace the stops in this project with the new ones?"
 msgstr "Replace the stops in this project with the new ones?"
+
+#: src/features/page/LayoutTemplates.tsx:81
+msgid "Replace this template?"
+msgstr "Replace this template?"
 
 #: src/components/ui/AboutPanel.tsx:88
 msgid "Report a problem"
@@ -5708,15 +5738,15 @@ msgstr "Required for map rendering and 3D terrain"
 #~ msgstr "Requires Ollama"
 
 #: src/components/ui/settings/VideoLookSettings.tsx:45
-#: src/components/ui/settings/VoiceSettings.tsx:533
-#: src/components/ui/settings/VoiceSettings.tsx:549
+#: src/components/ui/settings/VoiceSettings.tsx:535
+#: src/components/ui/settings/VoiceSettings.tsx:551
 #: src/components/view/ProjectSettingsModal.tsx:399
 #: src/features/map/components/stopEditor/StopSidebar.tsx:185
 #: src/features/page/CropDialog.tsx:41
 msgid "Reset"
 msgstr "Reset"
 
-#: src/components/ui/settings/VoiceSettings.tsx:546
+#: src/components/ui/settings/VoiceSettings.tsx:548
 msgid "Reset speaking style"
 msgstr "Reset speaking style"
 
@@ -5946,7 +5976,7 @@ msgstr "Saturation and brightness"
 #: src/components/ui/settings/OnlineAiSettings.tsx:272
 #: src/components/ui/StatusBar.tsx:323
 #: src/components/ui/UnsavedChanges.tsx:38
-#: src/features/page/PageLayoutEditor.tsx:290
+#: src/features/page/PageLayoutEditor.tsx:319
 msgid "Save"
 msgstr "Save"
 
@@ -5961,6 +5991,10 @@ msgstr "Save (Ctrl+Enter)"
 #: src/components/ui/StatusBar.tsx:341
 msgid "Save a version to create a restore point"
 msgstr "Save a version to create a restore point"
+
+#: src/features/page/LayoutTemplates.tsx:77
+msgid "Save as new"
+msgstr "Save as new"
 
 #: src/components/ui/TitleBar.tsx:294
 msgid "Save As..."
@@ -5994,7 +6028,7 @@ msgstr "Save the project before creating a version"
 msgid "Save the project first"
 msgstr "Save the project first"
 
-#: src/features/page/PageLayoutEditor.tsx:321
+#: src/features/page/PageLayoutEditor.tsx:351
 msgid "Save the project first to preview it."
 msgstr "Save the project first to preview it."
 
@@ -6119,7 +6153,7 @@ msgstr "Seconds the overview holds after the totals card comes in on the voice."
 msgid "Seconds the overview shows the bare map first."
 msgstr "Seconds the overview shows the bare map first."
 
-#: src/features/page/PageLayoutEditor.tsx:354
+#: src/features/page/PageLayoutEditor.tsx:384
 msgid "Section"
 msgstr "Section"
 
@@ -6140,7 +6174,7 @@ msgstr "Select a recent route or create a new workspace to begin"
 msgid "Select all"
 msgstr "Select all"
 
-#: src/features/page/PageLayoutEditor.tsx:389
+#: src/features/page/PageLayoutEditor.tsx:419
 msgid "Select something on the page, or add it from the left."
 msgstr "Select something on the page, or add it from the left."
 
@@ -6161,7 +6195,7 @@ msgstr "Selected to redo: clips {pickedClips}, voices {pickedVoices}"
 msgid "Send"
 msgstr "Send"
 
-#: src/features/page/PageLayoutEditor.tsx:272
+#: src/features/page/PageLayoutEditor.tsx:301
 msgid "Send back"
 msgstr "Send back"
 
@@ -6210,11 +6244,11 @@ msgstr "Set up at least one voice, or the video has no narration."
 #~ msgid "Set up fast voice"
 #~ msgstr "Set up fast voice"
 
-#: src/components/ui/settings/VoiceSettings.tsx:417
+#: src/components/ui/settings/VoiceSettings.tsx:419
 msgid "Set up Irodori-TTS"
 msgstr "Set up Irodori-TTS"
 
-#: src/components/ui/settings/VoiceSettings.tsx:348
+#: src/components/ui/settings/VoiceSettings.tsx:350
 msgid "Set up Kokoro-82M"
 msgstr "Set up Kokoro-82M"
 
@@ -6226,7 +6260,7 @@ msgstr "Set up Kokoro-82M"
 msgid "Set up Navivi"
 msgstr "Set up Navivi"
 
-#: src/components/ui/settings/VoiceSettings.tsx:435
+#: src/components/ui/settings/VoiceSettings.tsx:437
 msgid "Set up Qwen3-TTS"
 msgstr "Set up Qwen3-TTS"
 
@@ -6235,9 +6269,9 @@ msgstr "Set up Qwen3-TTS"
 msgid "Setting up {0}"
 msgstr "Setting up {0}"
 
-#: src/components/ui/settings/VoiceSettings.tsx:348
-#: src/components/ui/settings/VoiceSettings.tsx:417
-#: src/components/ui/settings/VoiceSettings.tsx:435
+#: src/components/ui/settings/VoiceSettings.tsx:350
+#: src/components/ui/settings/VoiceSettings.tsx:419
+#: src/components/ui/settings/VoiceSettings.tsx:437
 msgid "Setting up…"
 msgstr "Setting up…"
 
@@ -6346,7 +6380,7 @@ msgstr "Show Video"
 msgid "Shown in the video while this photo is on screen"
 msgstr "Shown in the video while this photo is on screen"
 
-#: src/features/page/PageLayoutEditor.tsx:364
+#: src/features/page/PageLayoutEditor.tsx:394
 msgid "Shown on several pages: moving it moves it everywhere."
 msgstr "Shown on several pages: moving it moves it everywhere."
 
@@ -6365,13 +6399,13 @@ msgstr "Shows"
 
 #: src/features/page/BannerItemsEditor.tsx:164
 #: src/features/page/BannerItemsEditor.tsx:165
-#: src/features/page/PageLayoutEditor.tsx:369
-#: src/features/page/PageLayoutEditor.tsx:370
+#: src/features/page/PageLayoutEditor.tsx:399
+#: src/features/page/PageLayoutEditor.tsx:400
 msgid "Shows for"
 msgstr "Shows for"
 
-#: src/features/page/PageLayoutEditor.tsx:367
-#: src/features/page/PageLayoutEditor.tsx:368
+#: src/features/page/PageLayoutEditor.tsx:397
+#: src/features/page/PageLayoutEditor.tsx:398
 msgid "Shows on"
 msgstr "Shows on"
 
@@ -6451,7 +6485,7 @@ msgid "Slanted"
 msgstr "Slanted"
 
 #: src/components/ui/settings/VideoLookSettings.tsx:175
-#: src/features/page/PageLayoutEditor.tsx:366
+#: src/features/page/PageLayoutEditor.tsx:396
 msgid "Slide"
 msgstr "Slide"
 
@@ -6527,12 +6561,12 @@ msgstr "Source code"
 msgid "Space above"
 msgstr "Space above"
 
-#: src/components/ui/settings/VoiceSettings.tsx:541
-#: src/components/ui/settings/VoiceSettings.tsx:576
+#: src/components/ui/settings/VoiceSettings.tsx:543
+#: src/components/ui/settings/VoiceSettings.tsx:578
 msgid "Speaking style"
 msgstr "Speaking style"
 
-#: src/components/ui/settings/VoiceSettings.tsx:518
+#: src/components/ui/settings/VoiceSettings.tsx:520
 msgid "Speed"
 msgstr "Speed"
 
@@ -6540,7 +6574,7 @@ msgstr "Speed"
 msgid "Splits the scripts into words and reads them for the voice."
 msgstr "Splits the scripts into words and reads them for the voice."
 
-#: src/components/ui/settings/VoiceSettings.tsx:627
+#: src/components/ui/settings/VoiceSettings.tsx:629
 msgid "Spoken lines are kept so a repeated line is not spoken again. Narration already in your projects is not touched."
 msgstr "Spoken lines are kept so a repeated line is not spoken again. Narration already in your projects is not touched."
 
@@ -6649,7 +6683,7 @@ msgstr "Stitching Videos & Finalizing Export..."
 #: src/features/map/components/MapToolbar.tsx:88
 #: src/features/map/components/stopEditor/StopHeader.tsx:135
 #: src/features/map/hooks/useStopMenus.ts:251
-#: src/features/page/PageLayoutEditor.tsx:47
+#: src/features/page/PageLayoutEditor.tsx:48
 #: src/hooks/useRenderSession.ts:367
 msgid "Stop"
 msgstr "Stop"
@@ -6668,7 +6702,7 @@ msgstr "Stop {0}"
 msgid "Stop By"
 msgstr "Stop By"
 
-#: src/features/page/PageLayoutEditor.tsx:368
+#: src/features/page/PageLayoutEditor.tsx:398
 msgid "Stop clips"
 msgstr "Stop clips"
 
@@ -6696,7 +6730,7 @@ msgstr "Stop type"
 #: src/features/map/components/stopEditor/StopHeader.tsx:136
 #: src/features/map/components/WaypointItem.tsx:213
 #: src/features/map/hooks/useStopMenus.ts:252
-#: src/features/page/PageLayoutEditor.tsx:280
+#: src/features/page/PageLayoutEditor.tsx:309
 msgid "Stop-by"
 msgstr "Stop-by"
 
@@ -6771,8 +6805,8 @@ msgstr "Strength"
 #: src/features/editor/Inspector.tsx:230
 #: src/features/editor/Inspector.tsx:263
 #: src/features/map/components/OverviewPanel.tsx:151
-#: src/features/page/PageLayoutEditor.tsx:373
-#: src/features/page/PageLayoutEditor.tsx:374
+#: src/features/page/PageLayoutEditor.tsx:403
+#: src/features/page/PageLayoutEditor.tsx:404
 msgid "Style"
 msgstr "Style"
 
@@ -6941,11 +6975,11 @@ msgstr "The clips are drawn at 1080p, so a larger size enlarges them: the file i
 msgid "The closing close-up of the first stop."
 msgstr "The closing close-up of the first stop."
 
-#: src/features/page/PageLayoutEditor.tsx:300
+#: src/features/page/PageLayoutEditor.tsx:329
 msgid "The compass belongs to the leg page."
 msgstr "The compass belongs to the leg page."
 
-#: src/features/page/PageLayoutEditor.tsx:300
+#: src/features/page/PageLayoutEditor.tsx:329
 msgid "The compass is already on this page."
 msgstr "The compass is already on this page."
 
@@ -7046,9 +7080,9 @@ msgstr "The new version is ready. Read the translation, then generate it."
 msgid "The order of the video. A part you switch off elsewhere (intro, finale, outro) stays out even when listed."
 msgstr "The order of the video. A part you switch off elsewhere (intro, finale, outro) stays out even when listed."
 
-#: src/features/page/PageLayoutEditor.tsx:297
-#: src/features/page/PageLayoutEditor.tsx:298
-#: src/features/page/PageLayoutEditor.tsx:301
+#: src/features/page/PageLayoutEditor.tsx:326
+#: src/features/page/PageLayoutEditor.tsx:327
+#: src/features/page/PageLayoutEditor.tsx:330
 msgid "The overview and ending take banners only."
 msgstr "The overview and ending take banners only."
 
@@ -7060,11 +7094,11 @@ msgstr "The overview and ending take banners only."
 msgid "The overview script is edited in the Overview narration section at the top of the map sidebar. You can still fix pronunciations here."
 msgstr "The overview script is edited in the Overview narration section at the top of the map sidebar. You can still fix pronunciations here."
 
-#: src/components/ui/settings/VoiceSettings.tsx:595
+#: src/components/ui/settings/VoiceSettings.tsx:597
 msgid "The overview stops at each stop while the voice describes it, then moves on."
 msgstr "The overview stops at each stop while the voice describes it, then moves on."
 
-#: src/features/page/PageLayoutEditor.tsx:409
+#: src/features/page/PageLayoutEditor.tsx:439
 msgid "The page layout has edits that are not saved yet."
 msgstr "The page layout has edits that are not saved yet."
 
@@ -7109,7 +7143,7 @@ msgstr "The start and destination are always included."
 msgid "The subtitles are ready."
 msgstr "The subtitles are ready."
 
-#: src/features/page/PageLayoutEditor.tsx:326
+#: src/features/page/PageLayoutEditor.tsx:356
 msgid "The video area. Boxes show where things go."
 msgstr "The video area. Boxes show where things go."
 
@@ -7141,7 +7175,7 @@ msgstr "The voice reads every narration in this project. Changing the voice or t
 #~ msgid "The voice-over of the whole-route map shot at the start. Leave it blank and it is written for you when you make the video; once you edit it, it is never replaced."
 #~ msgstr "The voice-over of the whole-route map shot at the start. Leave it blank and it is written for you when you make the video; once you edit it, it is never replaced."
 
-#: src/components/ui/settings/VoiceSettings.tsx:612
+#: src/components/ui/settings/VoiceSettings.tsx:614
 msgid "The walk reaches the stop by the time its name is spoken. Cues you type yourself always win."
 msgstr "The walk reaches the stop by the time its name is spoken. Cues you type yourself always win."
 
@@ -7207,11 +7241,11 @@ msgstr "This copy cannot update itself. Run a newer setup program instead."
 #~ msgid "This downloads about 30 GB and can take an hour or more. Stay on this tab; a stopped download continues where it left off."
 #~ msgstr "This downloads about 30 GB and can take an hour or more. Stay on this tab; a stopped download continues where it left off."
 
-#: src/features/page/PageLayoutEditor.tsx:165
+#: src/features/page/PageLayoutEditor.tsx:170
 msgid "This HTML file is too big for a banner (100 KB at most)."
 msgstr "This HTML file is too big for a banner (100 KB at most)."
 
-#: src/features/page/PageLayoutEditor.tsx:329
+#: src/features/page/PageLayoutEditor.tsx:359
 msgid "This leg"
 msgstr "This leg"
 
@@ -7225,7 +7259,7 @@ msgstr "This model cannot read photos. Scripts for stops with photos are written
 msgid "This model is about {0} GB and this PC has {1} GB of memory, so it loads slowly and writes only a word or two a second. A 3-4B model is much faster here."
 msgstr "This model is about {0} GB and this PC has {1} GB of memory, so it loads slowly and writes only a word or two a second. A 3-4B model is much faster here."
 
-#: src/features/page/PageLayoutEditor.tsx:301
+#: src/features/page/PageLayoutEditor.tsx:330
 msgid "This page already has sections. Delete them to start from this layout."
 msgstr "This page already has sections. Delete them to start from this layout."
 
@@ -7271,11 +7305,11 @@ msgstr "This project is still an archive file. Open it once, then export."
 msgid "This project is still an archive file. Open it once, then make a version of it."
 msgstr "This project is still an archive file. Open it once, then make a version of it."
 
-#: src/features/page/PageLayoutEditor.tsx:299
+#: src/features/page/PageLayoutEditor.tsx:328
 msgid "This project uses the classic look, so it has no banners."
 msgstr "This project uses the classic look, so it has no banners."
 
-#: src/features/page/PageLayoutEditor.tsx:300
+#: src/features/page/PageLayoutEditor.tsx:329
 msgid "This project uses the classic look, so it has no compass card."
 msgstr "This project uses the classic look, so it has no compass card."
 
@@ -7311,15 +7345,15 @@ msgstr "This version needs newer media tools"
 #~ msgid "This voice can also speak English, for a project made in English. Adding the English voices downloads a small language file and four voices (about 100 MB)."
 #~ msgstr "This voice can also speak English, for a project made in English. Adding the English voices downloads a small language file and four voices (about 100 MB)."
 
-#: src/components/ui/settings/VoiceSettings.tsx:379
+#: src/components/ui/settings/VoiceSettings.tsx:381
 msgid "This voice can also speak English. The English voices are needed to make an English version of a project (in the project list menu). Adding them downloads a small language file and four voices."
 msgstr "This voice can also speak English. The English voices are needed to make an English version of a project (in the project list menu). Adding them downloads a small language file and four voices."
 
-#: src/components/ui/settings/VoiceSettings.tsx:401
+#: src/components/ui/settings/VoiceSettings.tsx:403
 msgid "This voice is an add-on. Install it and switch it on in Settings > Add-ons, or choose another voice."
 msgstr "This voice is an add-on. Install it and switch it on in Settings > Add-ons, or choose another voice."
 
-#: src/components/ui/settings/VoiceSettings.tsx:315
+#: src/components/ui/settings/VoiceSettings.tsx:317
 msgid "This voice is an add-on. It speaks the narration with its own settings above; the voice library below does not apply to it."
 msgstr "This voice is an add-on. It speaks the narration with its own settings above; the voice library below does not apply to it."
 
@@ -7365,7 +7399,7 @@ msgstr "Timeline"
 msgid "Timing"
 msgstr "Timing"
 
-#: src/components/ui/settings/VoiceSettings.tsx:590
+#: src/components/ui/settings/VoiceSettings.tsx:592
 msgid "Timing cues"
 msgstr "Timing cues"
 
@@ -7573,8 +7607,8 @@ msgstr "Underline"
 
 #: src/components/ui/TitleBar.tsx:405
 #: src/components/ui/TitleBar.tsx:409
-#: src/features/page/PageLayoutEditor.tsx:286
-#: src/features/page/PageLayoutEditor.tsx:286
+#: src/features/page/PageLayoutEditor.tsx:315
+#: src/features/page/PageLayoutEditor.tsx:315
 msgid "Undo"
 msgstr "Undo"
 
@@ -7665,7 +7699,7 @@ msgstr "Updates"
 msgid "Uphill"
 msgstr "Uphill"
 
-#: src/components/ui/settings/VoiceSettings.tsx:676
+#: src/components/ui/settings/VoiceSettings.tsx:678
 msgid "Upload 5–20 seconds of clear speech from one person, with no music or background noise."
 msgstr "Upload 5–20 seconds of clear speech from one person, with no music or background noise."
 
@@ -7712,7 +7746,7 @@ msgstr "Use your own footage for this stop. Each video takes the place of one ph
 #~ msgid "Used as the default when exporting"
 #~ msgstr "Used as the default when exporting"
 
-#: src/components/ui/settings/VoiceSettings.tsx:484
+#: src/components/ui/settings/VoiceSettings.tsx:486
 msgid "Used by all projects."
 msgstr "Used by all projects."
 
@@ -7789,15 +7823,15 @@ msgstr "View in Timeline"
 msgid "Visited pin"
 msgstr "Visited pin"
 
-#: src/components/ui/settings/VoiceSettings.tsx:337
-#: src/components/ui/settings/VoiceSettings.tsx:445
+#: src/components/ui/settings/VoiceSettings.tsx:339
+#: src/components/ui/settings/VoiceSettings.tsx:447
 #: src/features/editor/EditorView.tsx:58
 #: src/features/editor/EditorView.tsx:386
 #: src/features/map/components/stopEditor/StopHeader.tsx:52
 msgid "Voice"
 msgstr "Voice"
 
-#: src/components/ui/settings/VoiceSettings.tsx:449
+#: src/components/ui/settings/VoiceSettings.tsx:451
 msgid "Voice \"{selected}\" is missing, using {fallback}"
 msgstr "Voice \"{selected}\" is missing, using {fallback}"
 
@@ -7823,7 +7857,7 @@ msgstr "Voice and subtitles"
 msgid "Voice and walking clip"
 msgstr "Voice and walking clip"
 
-#: src/components/ui/settings/VoiceSettings.tsx:620
+#: src/components/ui/settings/VoiceSettings.tsx:622
 msgid "Voice cache"
 msgstr "Voice cache"
 
@@ -7831,8 +7865,8 @@ msgstr "Voice cache"
 msgid "Voice engine"
 msgstr "Voice engine"
 
-#: src/components/ui/settings/VoiceSettings.tsx:685
-#: src/components/ui/settings/VoiceSettings.tsx:686
+#: src/components/ui/settings/VoiceSettings.tsx:687
+#: src/components/ui/settings/VoiceSettings.tsx:688
 msgid "Voice name"
 msgstr "Voice name"
 
@@ -7963,7 +7997,7 @@ msgstr "What the video's map looks like. Default keeps the look the video always
 #~ msgid "When a sentence doesn't fit on one line. Applies the next time the video is generated."
 #~ msgstr "When a sentence doesn't fit on one line. Applies the next time the video is generated."
 
-#: src/features/page/PageLayoutEditor.tsx:356
+#: src/features/page/PageLayoutEditor.tsx:386
 msgid "When the shapes differ"
 msgstr "When the shapes differ"
 
@@ -8112,6 +8146,10 @@ msgstr "Written from the document's own course details. Clear it to leave the in
 msgid "Yes, make everything again"
 msgstr "Yes, make everything again"
 
+#: src/features/page/LayoutTemplates.tsx:81
+msgid "You already have a template with this name."
+msgstr "You already have a template with this name."
+
 #: src/components/ui/setup/SetupGate.tsx:70
 msgid "You can do this later in Settings > Setup"
 msgstr "You can do this later in Settings > Setup"
@@ -8145,6 +8183,10 @@ msgstr "Your Project Name Here"
 #: src/features/assistant/AssistantChat.tsx:128
 msgid "Your trip"
 msgstr "Your trip"
+
+#: src/features/page/LayoutTemplates.tsx:71
+msgid "Yours"
+msgstr "Yours"
 
 #: src/features/editor/EditorView.tsx:522
 #: src/features/editor/EditorView.tsx:524

@@ -13,6 +13,9 @@ const sidecar = vi.hoisted(() => ({
 }));
 const dialog = vi.hoisted(() => ({ open: vi.fn(), save: vi.fn() }));
 const fs = vi.hoisted(() => ({ readTextFile: vi.fn(), writeTextFile: vi.fn() }));
+const store = vi.hoisted(() => ({ get: vi.fn(async (): Promise<unknown> => null), set: vi.fn(async () => {}) }));
+vi.mock("../../../src/services/db", () => ({ db: { appSettings: store } }));
+vi.mock("../../../src/hooks/useAddons", () => ({ useAddons: () => [] }));
 vi.mock("@tauri-apps/plugin-dialog", () => dialog);
 vi.mock("@tauri-apps/plugin-fs", () => fs);
 vi.mock("../../../src/services/sidecar", () => sidecar);
@@ -73,6 +76,39 @@ describe("PageLayoutEditor", () => {
     expect(frame().textContent).toContain("Pictures");
     fireEvent.click(screen.getByRole("button", { name: "Stop" }));
     expect(frame().textContent).toContain("Pictures");
+  });
+
+  it("saves edits over the user's own template, and leaves it alone after save as new", async () => {
+    const stored = () => (store.set.mock.calls[store.set.mock.calls.length - 1] as any)[1] as { name: string; text: string }[];
+    open();
+    fireEvent.click(screen.getByText("Pictures section"));
+    fireEvent.change(screen.getByLabelText("New template name"), { target: { value: "Mine" } });
+    fireEvent.click(screen.getByText("Save as new"));
+    await waitFor(() => expect(store.set).toHaveBeenCalledTimes(1));
+    expect(stored().map((o) => o.name)).toEqual(["Mine"]);
+
+    fireEvent.click(screen.getByText("Leg video section"));
+    fireEvent.click(screen.getByText("Save"));
+    await waitFor(() => expect(workspace.updateSettings).toHaveBeenCalled());
+    expect(stored()).toHaveLength(1);
+    expect(stored()[0].text).toContain("leg_video");
+  });
+
+  it("still saves over that template after the editor is reopened on the same layout", async () => {
+    workspace.settings = { hud: { theme: "sea" } };
+    open();
+    fireEvent.click(screen.getByText("Banner", { selector: "button" }));
+    fireEvent.change(screen.getByLabelText("New template name"), { target: { value: "Mine" } });
+    fireEvent.click(screen.getByText("Save as new"));
+    fireEvent.click(screen.getByText("Save"));
+    await waitFor(() => expect(workspace.updateSettings).toHaveBeenCalled());
+    const [saved] = (store.set.mock.calls[store.set.mock.calls.length - 1] as any)[1];
+
+    cleanup();
+    store.get.mockResolvedValueOnce([saved]);
+    workspace.settings = workspace.updateSettings.mock.calls[0][0];
+    open();
+    await waitFor(() => expect((screen.getByRole("combobox", { name: "Layout template" }) as HTMLInputElement).value).toBe("Mine"));
   });
 
   it("undoes an edit", async () => {
