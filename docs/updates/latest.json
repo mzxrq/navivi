@@ -1,0 +1,13 @@
+{
+  "version": "1.0.0",
+  "pub_date": "2026-12-11T04:36:51.313Z",
+  "notes": "First release.",
+  "platforms": {
+    "windows-x86_64": {
+      "url": "https://github.com/mzxrq/navivi/releases/download/v1.0.0/Navivi-Setup-1.0.0.exe",
+      "sha256": "a63c19c99eb16888665ff668cd51fa6f932ee5e942f485c483173f8a93bc432a",
+      "size": 73903580,
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSdGR1WVpvTkNWREtjYUlPZmMxZWtYMHVUV1h5SWRyekcwMU1yZi8rVTg5Y01JVklGamJsUTNnVUhiSFFBTi94dUJCdVc1eTJ3UHpQL0h6Nml6dmN4K0ZvMDlqcGxyaVFzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2OTYzODExCWZpbGU6TmF2aXZpLVNldHVwLTEuMC4wLmV4ZQl2ZXJzaW9uOjEuMC4wCmE1K0hVMUQrYlA5MDN0clRMVjk3QU1mTnA5c00xWlZ0VllQMThlUDBpNGRmcC8weEpkNFZRcWVkUUdzbGtRdXFrV2dRRkhpY0Q5NS9oV1NUWXpCRkJnPT0K"
+    }
+  }
+}
