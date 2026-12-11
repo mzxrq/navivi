@@ -15,7 +15,7 @@ import { SOURCE_EXTENSIONS, isSupportedDocument, readSource } from "../services/
 import { call } from "../services/backend";
 
 export function useFileActions() {
-  const { setRoutePoints, waypoints, setWaypoints, setIsDirty } = useWorkspace();
+  const { setRoutePoints, setWaypoints, setIsDirty } = useWorkspace();
   const { showToast, setAutoDirectorData, currentView } = useUI();
 
   // Imports add to the open project: without one (Project Manager) they would land in an invisible workspace.
@@ -100,7 +100,7 @@ export function useFileActions() {
         // Sort chronologically
         photoPoints.sort((a, b) => a.date.getTime() - b.date.getTime());
 
-        const newWaypoints = [...waypoints];
+        const newWaypoints: any[] = [];
         for (const pt of photoPoints) {
           const newId = Math.random().toString(36).substring(7);
           let placeName = `Photo ${pt.date.toLocaleTimeString()}`;
@@ -122,7 +122,7 @@ export function useFileActions() {
             timestamp: pt.date.toISOString(),
           });
         }
-        setWaypoints(newWaypoints);
+        setWaypoints((current) => [...current, ...newWaypoints]);
         setIsDirty(true);
         showToast(t`Imported ${photoPoints.length} photos and generated route.`, "success");
         const skipped = imageCount - photoPoints.length;
@@ -184,7 +184,7 @@ export function useFileActions() {
     try {
       const selectedPath = filePath || await open({
         multiple: false,
-        filters: [{ name: t`GPS/Text Files`, extensions: ["json", "gpx", "fit", "tcx", "kml", "txt", "md"] }],
+        filters: [{ name: t`GPS/Text Files`, extensions: ["gpx", "fit", "tcx", "kml", "txt", "md"] }],
       });
 
       if (typeof selectedPath !== "string") return;
@@ -217,6 +217,13 @@ export function useFileActions() {
 
       const parser = new DOMParser();
       const xmlDoc = parser.parseFromString(fileContent, "text/xml");
+      if (xmlDoc.getElementsByTagName("parsererror").length > 0) throw new Error("The file is not valid GPX.");
+      let dropped = 0;
+      const onEarth = (lat: number, lon: number) => {
+        const ok = Math.abs(lat) <= 90 && Math.abs(lon) <= 180; // false for NaN too
+        if (!ok) dropped++;
+        return ok;
+      };
       let trackPoints = xmlDoc.getElementsByTagName("trkpt");
       if (trackPoints.length === 0) trackPoints = xmlDoc.getElementsByTagName("rtept");
       const points: number[][] = [];
@@ -237,7 +244,7 @@ export function useFileActions() {
           }
         }
 
-        if (Number.isFinite(lat) && Number.isFinite(lon)) {
+        if (onEarth(lat, lon)) {
           if (ele !== undefined) {
             points.push([lat, lon, ele]);
           } else {
@@ -260,7 +267,7 @@ export function useFileActions() {
         const lat = parseFloat(latAttr);
         const lon = parseFloat(lonAttr);
         const name = wptNodes[i].getElementsByTagName("name")[0]?.textContent || "";
-        if (Number.isFinite(lat) && Number.isFinite(lon)) {
+        if (onEarth(lat, lon)) {
           parsedWpts.push({ lat, lon, name });
         }
       }
@@ -313,15 +320,18 @@ export function useFileActions() {
         };
       });
 
+      if (newNaviviWaypoints.length === 0) throw new Error("The file has no usable points.");
+      if (dropped > 0) showToast(t`Points with impossible coordinates were skipped: ${dropped}`, "warning");
       if (newNaviviWaypoints.length > 0) {
-        setWaypoints([...waypoints, ...newNaviviWaypoints]);
+        setWaypoints((current) => [...current, ...newNaviviWaypoints]);
         setIsDirty(true);
       }
 
       showToast(t`Imported ${newNaviviWaypoints.length} waypoints successfully`, "success");
     } catch (error) {
       console.error("Failed to import route:", error);
-      showToast(t`Failed to parse file`, "error");
+      // A refused desktop command (GPSBabel missing, say) is a plain string that says why.
+      showToast(typeof error === "string" ? error : t`Failed to parse file`, "error");
     }
   };
 

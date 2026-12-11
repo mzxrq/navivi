@@ -45,7 +45,7 @@
         { "path": "**/id_rsa*" }, { "path": "**/id_ed25519*" }, { "path": "**/*.pem" }, { "path": "**/*.pfx" }, { "path": "**/*.kdbx" },
         { "path": "$DATA/Microsoft/Credentials/**" }, { "path": "$DATA/Microsoft/Protect/**" }, { "path": "$LOCALDATA/Microsoft/Credentials/**" },
         { "path": "$LOCALDATA/Google/**" }, { "path": "$LOCALDATA/Microsoft/Edge/**" }, { "path": "$LOCALDATA/BraveSoftware/**" }, { "path": "$LOCALDATA/Vivaldi/**" },
-        { "path": "$DATA/Mozilla/**" }, { "path": "$DATA/Opera Software/**" },
+        { "path": "$DATA/Microsoft/Windows/Start Menu/**" }, { "path": "$DATA/Mozilla/**" }, { "path": "$DATA/Opera Software/**" },
         { "path": "$APPDATA/**" }, { "path": "$APPLOCALDATA/EBWebView/**" }
       ]
     }

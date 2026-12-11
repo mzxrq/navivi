@@ -49,7 +49,7 @@
             "**/id_rsa*", "**/id_ed25519*", "**/*.pem", "**/*.pfx", "**/*.kdbx",
             "$DATA/Microsoft/Credentials/**", "$DATA/Microsoft/Protect/**", "$LOCALDATA/Microsoft/Credentials/**",
             "$LOCALDATA/Google/**", "$LOCALDATA/Microsoft/Edge/**", "$LOCALDATA/BraveSoftware/**", "$LOCALDATA/Vivaldi/**",
-            "$DATA/Mozilla/**", "$DATA/Opera Software/**",
+            "$DATA/Microsoft/Windows/Start Menu/**", "$DATA/Mozilla/**", "$DATA/Opera Software/**",
             "$APPDATA/**", "$APPLOCALDATA/EBWebView/**"
           ]
         }

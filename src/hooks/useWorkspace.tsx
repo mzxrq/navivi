@@ -1,4 +1,7 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { join } from "@tauri-apps/api/path";
+import { copyFile } from "@tauri-apps/plugin-fs";
+import { t } from "@lingui/core/macro";
 import {
   createContext,
   useContext,
@@ -424,12 +427,14 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         freshThumbnail,
       );
 
-      await saveTimelineManifest(result.projectDir, result.projName, timeline, settings.caption_style, exportOptionsFrom(settings));
+      const timelineSaved = await saveTimelineManifest(result.projectDir, result.projName, timeline, settings.caption_style, exportOptionsFrom(settings));
       // The assistant keeps its chat in the project folder: a first save or a Save As tells it where the chat now lives.
       emitAppEvent("project-saved", { dir: result.projectDir, saveAs: !!asDuplicate });
 
       // Functional: text typed while the save ran (title, narration) must not be put back to what it was when the save began.
       setMetadata((current) => withSaved(current, result));
+      // Thrown only now: a retry has to know the folder this save used, or it makes another copy.
+      if (!timelineSaved) throw new Error(t`Could not save the timeline`);
       if (dirtyRevisionRef.current === saveRevision) {
         isDirtyRef.current = false;
         setIsDirtyState(false);
@@ -593,6 +598,13 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       console.error("Failed to load timeline:", error);
       loaded = getDefaultTimeline();
+      // The damaged file is kept aside: the next save writes over it.
+      const file = await join(projectDir, "timeline.json");
+      const kept = await copyFile(file, `${file}.bak`).then(() => true, (e) => {
+        console.error("Could not back up timeline.json:", e);
+        return false;
+      });
+      showToast(kept ? t`Could not read the saved timeline. A copy was kept as timeline.json.bak.` : t`Could not read the saved timeline.`, "error");
     }
     resetTimelineHistory(loaded);
     return loaded;

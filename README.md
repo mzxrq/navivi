@@ -28,7 +28,7 @@ Optional local services, started on demand: **Ollama** (scripts), **Irodori TTS*
 
 ## Getting started
 
-You need Node.js 18+, Rust, Python 3.12+ and FFmpeg (on your PATH or in `src-tauri/src-python/bin`). Ollama and ComfyUI are optional.
+You need Node.js 18+, Rust, Python 3.12+, FFmpeg (on your PATH or in `src-tauri/src-python/bin`) and GPSBabel (on your PATH, installed in Program Files, or copied into `src-tauri/src-python/bin/GPSBabel`). Ollama and ComfyUI are optional.
 
 ```bash
 # 1. Python dependencies for the sidecar

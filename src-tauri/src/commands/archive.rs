@@ -13,7 +13,15 @@ pub async fn unzip_project(source_file: String, dest_dir: String) -> Result<(), 
     })
 }
 
+/// Far above any real project with its rendered video; stops a crafted file from filling the disk.
+const MAX_UNPACKED: u64 = 50 * 1024 * 1024 * 1024;
+
 fn unzip_into(source_file: &str, dest_dir: &str) -> Result<(), String> {
+    unzip_within(source_file, dest_dir, MAX_UNPACKED)
+}
+
+fn unzip_within(source_file: &str, dest_dir: &str, limit: u64) -> Result<(), String> {
+    let mut left = limit;
     let file = fs::File::open(source_file).map_err(|e| e.to_string())?;
     let mut archive = ZipArchive::new(file).map_err(|e| e.to_string())?;
 
@@ -33,7 +41,9 @@ fn unzip_into(source_file: &str, dest_dir: &str) -> Result<(), String> {
                 }
             }
             let mut outfile = fs::File::create(&outpath).map_err(|e| e.to_string())?;
-            std::io::copy(&mut file, &mut outfile).map_err(|e| e.to_string())?;
+            // Counted as written: the sizes a zip declares can lie.
+            let written = std::io::copy(&mut std::io::Read::take(&mut file, left + 1), &mut outfile).map_err(|e| e.to_string())?;
+            left = left.checked_sub(written).ok_or("The project file is too large to unpack.")?;
         }
     }
     Ok(())
@@ -59,6 +69,7 @@ mod tests {
         unzip_into(source.to_str().unwrap(), dest.to_str().unwrap()).unwrap();
         assert!(dest.join("assets/empty").is_dir());
         assert_eq!(fs::read_to_string(dest.join("assets/image/加太.txt")).unwrap(), "ok");
+        assert!(unzip_within(source.to_str().unwrap(), root.join("small").to_str().unwrap(), 1).is_err());
         fs::remove_dir_all(&root).unwrap();
     }
 }

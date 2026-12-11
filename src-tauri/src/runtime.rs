@@ -181,6 +181,9 @@ impl Runtime {
             candidates.push(tools.join("gpsbabel").join(name));
         }
         candidates.push(self.bin_dir.clone().unwrap_or_else(|| PathBuf::from("src-python/bin")).join("GPSBabel").join(name));
+        // GPSBabel's Windows installer does not add itself to PATH.
+        let installed = ["ProgramFiles(x86)", "ProgramFiles"].iter().filter_map(|v| std::env::var_os(v));
+        candidates.extend(installed.map(|root| PathBuf::from(root).join("GPSBabel").join(name)));
         candidates.into_iter().find(|p| p.exists()).unwrap_or_else(|| PathBuf::from("gpsbabel"))
     }
 

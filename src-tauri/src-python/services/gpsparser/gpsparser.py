@@ -149,6 +149,8 @@ class GPSParser:
                 errors="replace",
                 timeout=self.TIMEOUT_SECONDS,
             )
+        except FileNotFoundError:
+            raise FileNotFoundError(f"GPSBabel was not found at {command[0]}. Install GPSBabel, or copy it into src-python/bin/GPSBabel.") from None
         except subprocess.TimeoutExpired:
             logger.error(f"GPSBabel conversion timed out for file: {input_file}")
             raise TimeoutError(f"GPSBabel conversion timed out for file: {input_file}")
@@ -193,6 +195,9 @@ class GPSParser:
         })
 
         dataframe = dataframe.dropna(subset=["latitude", "longitude"])
+        # GPSBabel keeps impossible values, and writes unreadable text as exactly 0, 0.
+        lat, lon = dataframe["latitude"], dataframe["longitude"]
+        dataframe = dataframe[(lat.abs() <= 90) & (lon.abs() <= 180) & ~((lat == 0) & (lon == 0))].copy()
 
         if "date" in dataframe.columns and "time" in dataframe.columns:
             dataframe["timestamp"] = pd.to_datetime(dataframe["date"] + " " + dataframe["time"], errors="coerce")

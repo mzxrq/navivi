@@ -50,6 +50,9 @@ def test_ffmpeg_prefers_the_installers_copy_then_bin_then_path(monkeypatch, tmp_
 
 
 def test_gpsbabel_falls_back_to_where_it_is_expected(monkeypatch, tmp_path):
+    monkeypatch.setattr(runtime_paths.shutil, "which", lambda name: None)  # this computer's own GPSBabel stays out
+    monkeypatch.delenv("ProgramFiles(x86)", raising=False)
+    monkeypatch.delenv("ProgramFiles", raising=False)
     exe = runtime_paths.EXE
     monkeypatch.setenv("NAVIVI_BIN_DIR", str(tmp_path / "bin"))
     monkeypatch.setenv("NAVIVI_TOOLS_DIR", str(tmp_path / "tools"))

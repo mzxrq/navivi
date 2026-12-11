@@ -84,7 +84,7 @@ Rust commands (`commands/`: `python.rs`, `render.rs`, `files.rs`, `archive.rs`, 
   `render-log` / `render-error` events per line, then `render-finish` = `Success | Failed | Cancelled`. `cancel_render` stops it.
 - `export_video({ projectDir })` → `main.py render_timeline <projectDir>/timeline.json`, emits `render-complete`.
 - `export_project_archive` / `unzip_project` (`.nvv` archives), `copy_asset_file`, `open_in_explorer`,
-  `convert_gps_to_gpx` (needs `gpsbabel` on PATH), `wake_up_ollama`.
+  `convert_gps_to_gpx` (needs GPSBabel: `bin/GPSBabel`, PATH or Program Files), `wake_up_ollama`.
 - Python always prints a JSON result to stdout — on failure too (`{"success": false, "error", "traceback"}`, exit 1).
   Keep that contract when adding modes; progress text goes to stderr.
 

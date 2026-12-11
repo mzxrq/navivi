@@ -1,6 +1,6 @@
 import { docsDir } from "../utils/docsDir";
 import { join, basename, dirname } from "@tauri-apps/api/path";
-import { writeFile, mkdir, exists, readTextFile, readDir, rename, BaseDirectory, open as fsOpen } from "@tauri-apps/plugin-fs";
+import { writeFile, mkdir, exists, readTextFile, readDir, rename, remove, BaseDirectory, open as fsOpen } from "@tauri-apps/plugin-fs";
 import { open as dialogOpen } from "@tauri-apps/plugin-dialog";
 import { appConfig, fileSystem, GLOBAL_DICTIONARY_KEY, resolveVideoStyle } from "../config/constants";
 import { buildAssetManifest } from "../utils/manifestBuilder";
@@ -460,6 +460,7 @@ export const loadProjectData = async (forcePath?: string, isFolder = false) => {
 
   // 2. If it's a file: handle as ZIP archive or standalone JSON
   if (!isDirectory) {
+    let unpacked = "";
     try {
       // Attempt to unzip it into a Workspace folder (in case it is a single-file ZIP archive)
       const workspaceDir = await freeWorkspaceDir(docsPath, await basename(selectedPath, `.${fileSystem.extensions.project}`));
@@ -467,13 +468,17 @@ export const loadProjectData = async (forcePath?: string, isFolder = false) => {
       await call("unzip_project", { sourceFile: selectedPath, destDir: workspaceDir });
 
       // If we reach here, it was a valid ZIP project file!
+      unpacked = workspaceDir;
       projectDir = workspaceDir;
 
       fileContent = await readProjectFile(workspaceDir, (await readDir(workspaceDir)).map((e) => e.name ?? ""));
     } catch (err) {
-      // Unzip failed, so it must be a legacy uncompressed JSON file
-      projectDir = await dirname(selectedPath);
+      // A zip with no project in it: remove what was just unpacked into its own new folder.
+      if (unpacked) await remove(unpacked, { recursive: true }).catch(() => {});
+      // Not a zip: a legacy uncompressed JSON file. A damaged zip keeps its own error.
       fileContent = await readTextFile(selectedPath);
+      if (!fileContent.trimStart().startsWith("{")) throw new Error(`This is not a readable Navivi project: ${err instanceof Error ? err.message : err}`);
+      projectDir = await dirname(selectedPath);
     }
   }
 
@@ -485,11 +490,11 @@ export const loadProjectData = async (forcePath?: string, isFolder = false) => {
     if (oldHud) data.settings = { ...data.settings, hud: oldHud };
   }
 
-  if (data.thumbnail_path && !data.thumbnail_path.match(/^[a-zA-Z]:\\/) && !data.thumbnail_path.startsWith('/')) {
+  if (data.thumbnail_path && !isAbsolutePath(data.thumbnail_path)) {
     data.thumbnail_path = await join(projectDir, data.thumbnail_path);
   }
 
-  if (data.source_files?.gps_route && !data.source_files.gps_route.match(/^[a-zA-Z]:\\/) && !data.source_files.gps_route.startsWith('/')) {
+  if (data.source_files?.gps_route && !isAbsolutePath(data.source_files.gps_route)) {
     data.source_files.gps_route = await join(projectDir, data.source_files.gps_route);
   }
 
@@ -504,18 +509,18 @@ export const loadProjectData = async (forcePath?: string, isFolder = false) => {
 
   if (data.waypoints) {
     for (const wp of data.waypoints) {
-      if (wp.customMarker && !wp.customMarker.match(/^[a-zA-Z]:\\/) && !wp.customMarker.startsWith('/')) {
+      if (wp.customMarker && !isAbsolutePath(wp.customMarker)) {
         wp.customMarker = await join(projectDir, wp.customMarker);
       }
-      if (wp.audioUrl && !wp.audioUrl.match(/^[a-zA-Z]:\\/) && !wp.audioUrl.startsWith('/')) {
+      if (wp.audioUrl && !isAbsolutePath(wp.audioUrl)) {
         wp.audioUrl = await join(projectDir, wp.audioUrl);
       }
-      if (wp.videoUrl && !wp.videoUrl.match(/^[a-zA-Z]:\\/) && !wp.videoUrl.startsWith('/')) {
+      if (wp.videoUrl && !isAbsolutePath(wp.videoUrl)) {
         wp.videoUrl = await join(projectDir, wp.videoUrl);
       }
       if (wp.images) {
         for (let i = 0; i < wp.images.length; i++) {
-          if (wp.images[i] && !wp.images[i].match(/^[a-zA-Z]:\\/) && !wp.images[i].startsWith('/')) {
+          if (wp.images[i] && !isAbsolutePath(wp.images[i])) {
             wp.images[i] = await join(projectDir, wp.images[i]);
           }
         }
@@ -527,14 +532,14 @@ export const loadProjectData = async (forcePath?: string, isFolder = false) => {
       }
       if (wp.videos) {
         for (let i = 0; i < wp.videos.length; i++) {
-          if (wp.videos[i] && !wp.videos[i].match(/^[a-zA-Z]:\\/) && !wp.videos[i].startsWith('/')) {
+          if (wp.videos[i] && !isAbsolutePath(wp.videos[i])) {
             wp.videos[i] = await join(projectDir, wp.videos[i]);
           }
         }
       }
       if (wp.popup_image) {
         for (let i = 0; i < wp.popup_image.length; i++) {
-          if (wp.popup_image[i] && !wp.popup_image[i].match(/^[a-zA-Z]:\\/) && !wp.popup_image[i].startsWith('/')) {
+          if (wp.popup_image[i] && !isAbsolutePath(wp.popup_image[i])) {
             wp.popup_image[i] = await join(projectDir, wp.popup_image[i]);
           }
         }

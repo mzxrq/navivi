@@ -19,8 +19,6 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Optional
 
-from PIL import Image, ImageDraw
-
 from services import paint, runtime_paths
 from services.logger.logger import setup_logger
 from services.page_layout import background_for, sections_for

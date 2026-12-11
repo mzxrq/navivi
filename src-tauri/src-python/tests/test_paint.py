@@ -3,7 +3,6 @@ import subprocess
 
 import pytest
 
-from services import paint
 from services.addon_sdk import Clip
 from services.hudtheme import cards, layout, model
 from services.page_layout import side_by_side, validate_layout

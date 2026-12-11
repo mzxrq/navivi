@@ -72,8 +72,15 @@ def gpsbabel_exe() -> Path:
         _from_tools("gpsbabel", f"gpsbabel{EXE}"),
         bin_dir() / "GPSBabel" / f"gpsbabel{EXE}",
     ])
-    system = None if os.name == "nt" else shutil.which("gpsbabel")  # a dependency of the .deb
-    return found or (Path(system) if system else bin_dir() / "GPSBabel" / f"gpsbabel{EXE}")
+    if found:
+        return found
+    system = shutil.which("gpsbabel")  # a dependency of the .deb; on Windows, the user's own install
+    if system:
+        return Path(system)
+    # GPSBabel's Windows installer does not add itself to PATH.
+    roots = [os.environ.get(name) for name in ("ProgramFiles(x86)", "ProgramFiles")] if os.name == "nt" else []
+    installed = _first_existing(Path(root) / "GPSBabel" / f"gpsbabel{EXE}" for root in roots if root)
+    return installed or bin_dir() / "GPSBabel" / f"gpsbabel{EXE}"
 
 
 def uv_exe() -> Optional[str]:

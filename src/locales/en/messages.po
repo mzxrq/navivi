@@ -1911,7 +1911,11 @@ msgstr "Could not read the document."
 msgid "Could not read the file: {0}"
 msgstr "Could not read the file: {0}"
 
-#: src/hooks/useWorkspace.tsx:603
+#: src/hooks/useWorkspace.tsx:607
+msgid "Could not read the saved timeline."
+msgstr "Could not read the saved timeline."
+
+#: src/hooks/useWorkspace.tsx:607
 msgid "Could not read the saved timeline. A copy was kept as timeline.json.bak."
 msgstr "Could not read the saved timeline. A copy was kept as timeline.json.bak."
 
@@ -1934,7 +1938,7 @@ msgid "Could not save the lock: {0}"
 msgstr "Could not save the lock: {0}"
 
 #: src/features/editor/ExportDialog.tsx:56
-#: src/hooks/useWorkspace.tsx:431
+#: src/hooks/useWorkspace.tsx:437
 msgid "Could not save the timeline"
 msgstr "Could not save the timeline"
 

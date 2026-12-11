@@ -135,7 +135,10 @@ pub async fn convert_gps_to_gpx(input_path: String, input_format: String) -> Res
         .arg("-F")
         .arg("-")
         .output()
-        .map_err(|e| e.to_string())?;
+        .map_err(|e| match e.kind() {
+            std::io::ErrorKind::NotFound => "GPSBabel was not found. Install it, or copy it into src-python/bin/GPSBabel.".to_string(),
+            _ => e.to_string(),
+        })?;
 
     if output.status.success() {
         Ok(String::from_utf8_lossy(&output.stdout).into_owned())

@@ -55,3 +55,22 @@ def test_short_wander_between_two_halves_of_a_stay_merges():
     stays = detect_stays(lat, lon, start, end, radius_m=50, min_stay_sec=300)
     assert len(stays) == 1
     assert stays[0]["end_sec"] - stays[0]["start_sec"] >= 800
+
+
+def test_impossible_and_unreadable_coordinates_are_dropped(tmp_path):
+    from services.gpsparser.gpsparser import GPSParser
+
+    csv = tmp_path / "t.csv"
+    csv.write_text("Latitude,Longitude\n999,999\n0,0\n34,135\n0,135\n", encoding="utf-8")
+    points = GPSParser._read_points(csv)
+    assert points[["latitude", "longitude"]].values.tolist() == [[34, 135], [0, 135]]
+
+
+def test_a_missing_gpsbabel_is_named(tmp_path):
+    import pytest
+
+    from services.gpsparser.gpsparser import GPSParser
+
+    parser = GPSParser(str(tmp_path / "gpsbabel.exe"), job_config=object())
+    with pytest.raises(FileNotFoundError, match="GPSBabel was not found"):
+        parser._run_gpsbabel([parser.gps_babel_path], tmp_path / "a.gpx")
