@@ -1281,7 +1281,9 @@ class VideoExporter:
         # Percent of the export each step takes, from a timed real export (clips ~25%,
         # crossfades ~22%, music ~1%, subtitle burn ~50%), so the bar moves at an even pace.
         report = on_progress or (lambda _pct: None)
-        burning = bool(VideoExporter._burn_cues(timeline_data) or timeline_data.get("logo"))
+        # checked up front, so an unusable logo reserves no progress for a burn and warns once
+        timeline_data = {**timeline_data, "logo": _usable_logo(timeline_data.get("logo"))}
+        burning = bool(VideoExporter._burn_cues(timeline_data) or timeline_data["logo"])
         mux_end, join_end, music_end = (26.0, 49.0, 50.0) if burning else (53.0, 97.0, 99.0)
         report(0.0)
         try:
@@ -1408,13 +1410,19 @@ class VideoExporter:
                     tmp_dir / "subtitles.ass", texts=texts,
                 )
             burned = tmp_dir / "with_subtitles.mp4"
-            try:
-                VideoExporter.burn_subtitles(
-                    str(output_path), str(ass) if ass else None, str(burned), on_progress=on_progress,
-                    pictures=pictures, logo=logo)
-                _replace_with_retry(str(burned), str(output_path))
-            except Exception as exc:  # the stitched video is still good without them
-                logger.warning("subtitle burn skipped: %s", exc)
+            # a logo Pillow reads but FFmpeg rejects must not take the captions with it: try again without it
+            for mark in ([logo, None] if logo and (ass or pictures) else [logo]):
+                try:
+                    VideoExporter.burn_subtitles(
+                        str(output_path), str(ass) if ass else None, str(burned), on_progress=on_progress,
+                        pictures=pictures, logo=mark)
+                    _replace_with_retry(str(burned), str(output_path))
+                    if logo and not mark:
+                        warn_user("logo")
+                    break
+                except Exception as exc:  # the stitched video is still good without them
+                    logger.warning("subtitle burn skipped: %s", exc)
+            else:
                 if ass:
                     warn_user("subtitles")
                 if logo:

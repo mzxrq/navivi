@@ -38,18 +38,17 @@ export function LogoSettings() {
     <Section title={t`Video logo`}>
       <Row title={t`Logo picture`} description={t`A transparent PNG drawn on every frame of the exported video.`}>
         <div className="flex items-center gap-2">
-          {logo && <img src={convertFileSrc(`${dir}/${logo.file}`)} alt="" className="h-8 max-w-24 object-contain" />}
-          <span title={dir ? undefined : t`Save the project first.`}>
-            <button type="button" className={secondaryButton} disabled={!dir} onClick={choose}><Trans>Choose file…</Trans></button>
-          </span>
-          {logo && <button type="button" className={secondaryButton} onClick={() => updateProject({ logo: undefined })}><Trans>Remove</Trans></button>}
+          {logo && <img src={convertFileSrc(`${dir}/${logo.file}`)} alt={logo.file.split("/").pop()} className="h-8 max-w-24 object-contain" />}
+          <button type="button" className={secondaryButton} disabled={!dir} aria-describedby={dir ? undefined : "logo-needs-save"} onClick={choose}><Trans>Choose file…</Trans></button>
+          {logo && <button type="button" className={secondaryButton} aria-label={t`Remove logo`} onClick={() => updateProject({ logo: undefined })}><Trans>Remove</Trans></button>}
         </div>
       </Row>
+      {!dir && <p id="logo-needs-save" className="px-1 text-[12px] text-zinc-500 dark:text-zinc-400"><Trans>Save the project first.</Trans></p>}
       {failed && <p role="alert" className="px-1 text-[12px] text-red-500"><Trans>The picture could not be copied into the project.</Trans></p>}
       {logo && (
         <>
           <Row title={t`Corner`} stacked>
-            <Segmented<VideoLogo["corner"]> compact value={logo.corner} onChange={(corner) => change({ corner })} options={[
+            <Segmented<VideoLogo["corner"]> compact label={t`Corner`} value={logo.corner} onChange={(corner) => change({ corner })} options={[
               { id: "top-left", label: t`Top left` }, { id: "top-right", label: t`Top right` },
               { id: "bottom-left", label: t`Bottom left` }, { id: "bottom-right", label: t`Bottom right` },
             ]} />

@@ -1222,11 +1222,11 @@ msgstr "Border Width"
 msgid "Bottom"
 msgstr "Bottom"
 
-#: src/components/ui/settings/LogoSettings.tsx:54
+#: src/components/ui/settings/LogoSettings.tsx:53
 msgid "Bottom left"
 msgstr "Bottom left"
 
-#: src/components/ui/settings/LogoSettings.tsx:54
+#: src/components/ui/settings/LogoSettings.tsx:53
 msgid "Bottom right"
 msgstr "Bottom right"
 
@@ -1483,7 +1483,7 @@ msgid "Choose crop area…"
 msgstr "Choose crop area…"
 
 #: src/components/ui/settings/AppearanceTab.tsx:194
-#: src/components/ui/settings/LogoSettings.tsx:43
+#: src/components/ui/settings/LogoSettings.tsx:42
 #: src/components/view/ProjectSettingsModal.tsx:391
 msgid "Choose file…"
 msgstr "Choose file…"
@@ -1834,6 +1834,7 @@ msgstr "Copy to Stop page"
 msgid "Copying the project…"
 msgstr "Copying the project…"
 
+#: src/components/ui/settings/LogoSettings.tsx:50
 #: src/components/ui/settings/LogoSettings.tsx:51
 msgid "Corner"
 msgstr "Corner"
@@ -5551,7 +5552,7 @@ msgstr "Reload Application"
 #: src/components/ui/settings/AddonsTab.tsx:139
 #: src/components/ui/settings/AddonsTab.tsx:144
 #: src/components/ui/settings/AddonsTab.tsx:205
-#: src/components/ui/settings/LogoSettings.tsx:45
+#: src/components/ui/settings/LogoSettings.tsx:43
 #: src/components/ui/settings/OnlineAiSettings.tsx:226
 #: src/components/ui/settings/PronunciationTab.tsx:289
 #: src/components/ui/settings/PronunciationTab.tsx:290
@@ -5599,6 +5600,10 @@ msgstr "Remove HTML decoration"
 #: src/features/map/components/stopEditor/PhotosTab.tsx:127
 msgid "Remove Image"
 msgstr "Remove Image"
+
+#: src/components/ui/settings/LogoSettings.tsx:43
+msgid "Remove logo"
+msgstr "Remove logo"
 
 #: src/features/editor/EditorView.tsx:459
 #: src/features/editor/Inspector.tsx:715
@@ -5997,7 +6002,7 @@ msgstr "Save the project first to preview it."
 msgid "Save the project first to write or hear the narration."
 msgstr "Save the project first to write or hear the narration."
 
-#: src/components/ui/settings/LogoSettings.tsx:42
+#: src/components/ui/settings/LogoSettings.tsx:46
 msgid "Save the project first."
 msgstr "Save the project first."
 
@@ -6386,8 +6391,8 @@ msgstr "Sign in with OpenRouter"
 msgid "Simple"
 msgstr "Simple"
 
-#: src/components/ui/settings/LogoSettings.tsx:57
-#: src/components/ui/settings/LogoSettings.tsx:59
+#: src/components/ui/settings/LogoSettings.tsx:56
+#: src/components/ui/settings/LogoSettings.tsx:58
 #: src/features/editor/ExportDialog.tsx:147
 msgid "Size"
 msgstr "Size"
@@ -6985,7 +6990,7 @@ msgstr "The last stop's photo shrinks onto its pin and the camera pulls back to 
 msgid "The logo could not be added. The video has no logo."
 msgstr "The logo could not be added. The video has no logo."
 
-#: src/components/ui/settings/LogoSettings.tsx:57
+#: src/components/ui/settings/LogoSettings.tsx:56
 msgid "The logo's width, as a share of the video's width."
 msgstr "The logo's width, as a share of the video's width."
 
@@ -7067,7 +7072,7 @@ msgstr "The page layout has edits that are not saved yet."
 msgid "The photo clip is ready."
 msgstr "The photo clip is ready."
 
-#: src/components/ui/settings/LogoSettings.tsx:48
+#: src/components/ui/settings/LogoSettings.tsx:47
 msgid "The picture could not be copied into the project."
 msgstr "The picture could not be copied into the project."
 
@@ -7426,11 +7431,11 @@ msgstr "Tone"
 msgid "Top"
 msgstr "Top"
 
-#: src/components/ui/settings/LogoSettings.tsx:53
+#: src/components/ui/settings/LogoSettings.tsx:52
 msgid "Top left"
 msgstr "Top left"
 
-#: src/components/ui/settings/LogoSettings.tsx:53
+#: src/components/ui/settings/LogoSettings.tsx:52
 msgid "Top right"
 msgstr "Top right"
 
