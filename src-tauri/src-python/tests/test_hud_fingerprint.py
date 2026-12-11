@@ -17,10 +17,10 @@ from services import addons
 from services.hudtheme import layout
 
 RECORDED = {
-    "dark": "d35ae60d061cb171",
-    "light": "f8d1d2fd81960334",
-    "mine": "3805a6f7ae302307",
-    "sea": "9db63ace92268a5e"
+    "dark": "373915cd7d12a59d",
+    "light": "363e0de860491fbf",
+    "mine": "b902b5399c4dd0bf",
+    "sea": "e7fbd51450e3a594"
 }
 
 
