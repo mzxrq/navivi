@@ -562,7 +562,7 @@ msgstr "使用するモデル"
 
 #: src/components/ui/render/ReviewStep.tsx:105
 #: src/features/map/components/DrawBar.tsx:255
-#: src/features/page/PageLayoutEditor.tsx:324
+#: src/features/page/PageLayoutEditor.tsx:327
 msgid "Add"
 msgstr "追加"
 
@@ -824,7 +824,7 @@ msgstr "上揃え"
 #: src/components/ui/settings/AddonCatalog.tsx:70
 #: src/features/editor/MusicPicker.tsx:133
 #: src/features/editor/VoicePiecesDialog.tsx:157
-#: src/features/page/PageLayoutEditor.tsx:309
+#: src/features/page/PageLayoutEditor.tsx:312
 msgid "All"
 msgstr "すべて"
 
@@ -990,7 +990,7 @@ msgstr "{stopName}"
 #~ msgid "At a stop with no attraction script"
 #~ msgstr "観光スクリプトのない地点"
 
-#: src/features/page/PageLayoutEditor.tsx:396
+#: src/features/page/PageLayoutEditor.tsx:399
 msgid "At once"
 msgstr "すぐに"
 
@@ -1006,7 +1006,7 @@ msgstr "旅程表（PDF、Word、テキスト）、GPX の記録、写真を添�
 msgid "Attach files"
 msgstr "ファイルを添付"
 
-#: src/features/page/BannerItemsEditor.tsx:51
+#: src/features/page/BannerItemsEditor.tsx:54
 msgid "Attraction script"
 msgstr "観光地のスクリプト"
 
@@ -1102,6 +1102,10 @@ msgstr "戻る"
 msgid "Back to start"
 msgstr "最初に戻る"
 
+#: src/features/page/ItemStyleControls.tsx:38
+msgid "Background"
+msgstr "背景"
+
 #: src/components/ui/CaptionStyleFields.tsx:129
 #: src/components/ui/CaptionStyleFields.tsx:129
 msgid "Background box"
@@ -1137,12 +1141,12 @@ msgstr "標準"
 
 #: src/components/ui/settings/HudThemePicker.tsx:24
 #: src/features/page/PageLayoutEditor.tsx:156
-#: src/features/page/PageLayoutEditor.tsx:328
-#: src/features/page/PageLayoutEditor.tsx:364
+#: src/features/page/PageLayoutEditor.tsx:331
+#: src/features/page/PageLayoutEditor.tsx:367
 msgid "Banner"
 msgstr "バナー"
 
-#: src/features/page/PageLayoutEditor.tsx:395
+#: src/features/page/PageLayoutEditor.tsx:398
 msgid "Banner comes in"
 msgstr "バナーの出方"
 
@@ -1150,7 +1154,7 @@ msgstr "バナーの出方"
 msgid "Banner components"
 msgstr "バナーの部品"
 
-#: src/features/page/BannerItemsEditor.tsx:82
+#: src/features/page/BannerItemsEditor.tsx:108
 msgid "Banner items"
 msgstr "バナーの中身"
 
@@ -1187,6 +1191,11 @@ msgstr "徒歩区間のつなぎ"
 msgid "Black"
 msgstr "黒"
 
+#: src/features/page/ItemStyleControls.tsx:27
+msgctxt "font weight"
+msgid "Black"
+msgstr "極太"
+
 #: src/components/ui/settings/HudThemePicker.tsx:92
 msgid "Black base"
 msgstr "黒ベース"
@@ -1200,6 +1209,7 @@ msgid "Blue"
 msgstr "青"
 
 #: src/components/ui/CaptionStyleFields.tsx:120
+#: src/features/page/ItemStyleControls.tsx:27
 msgid "Bold"
 msgstr "太字"
 
@@ -1260,11 +1270,11 @@ msgstr "カード型"
 #~ msgid "Boxed keeps the photo in a card with its caption; full photo fills the frame."
 #~ msgstr "カード型は写真をキャプション付きのカードに収めます。全面表示は写真を画面いっぱいに表示します。"
 
-#: src/features/page/PageLayoutEditor.tsx:313
+#: src/features/page/PageLayoutEditor.tsx:316
 msgid "Boxes"
 msgstr "配置"
 
-#: src/features/page/PageLayoutEditor.tsx:301
+#: src/features/page/PageLayoutEditor.tsx:304
 msgid "Bring forward"
 msgstr "前面へ移動"
 
@@ -1292,8 +1302,8 @@ msgstr "AIモデルを使わず、ルートの情報だけから作成します"
 msgid "Built-in"
 msgstr "内蔵"
 
-#: src/features/page/PageLayoutEditor.tsx:422
-#: src/features/page/PageLayoutEditor.tsx:423
+#: src/features/page/PageLayoutEditor.tsx:425
+#: src/features/page/PageLayoutEditor.tsx:426
 msgid "Built-in leg cards"
 msgstr "標準のレッグカード"
 
@@ -1352,9 +1362,9 @@ msgstr "キャンセル"
 #: src/features/map/components/OverviewNarration.tsx:307
 #: src/features/map/components/Sidebar.tsx:264
 #: src/features/map/components/stopEditor/StopSidebar.tsx:206
-#: src/features/page/BannerItemsEditor.tsx:88
+#: src/features/page/BannerItemsEditor.tsx:114
 #: src/features/page/CropDialog.tsx:42
-#: src/features/page/PageLayoutEditor.tsx:318
+#: src/features/page/PageLayoutEditor.tsx:321
 msgid "Cancel"
 msgstr "キャンセル"
 
@@ -1482,7 +1492,7 @@ msgstr "録音ファイルを選択…"
 msgid "Choose crop area"
 msgstr "切り抜く範囲を選ぶ"
 
-#: src/features/page/PageLayoutEditor.tsx:388
+#: src/features/page/PageLayoutEditor.tsx:391
 msgid "Choose crop area…"
 msgstr "切り抜く範囲を選ぶ…"
 
@@ -1671,11 +1681,11 @@ msgstr "閉じる"
 #: src/features/map/components/stopEditor/StopHeader.tsx:139
 #: src/features/map/components/WaypointItem.tsx:213
 #: src/features/map/hooks/useStopMenus.ts:253
-#: src/features/page/PageLayoutEditor.tsx:309
+#: src/features/page/PageLayoutEditor.tsx:312
 msgid "Closed"
 msgstr "立入不可"
 
-#: src/features/page/pageModel.ts:39
+#: src/features/page/pageModel.ts:55
 msgid "Closed places"
 msgstr "閉鎖中の場所"
 
@@ -1689,6 +1699,7 @@ msgid "Collapse"
 msgstr "折りたたむ"
 
 #: src/features/editor/Inspector.tsx:362
+#: src/features/page/ItemStyleControls.tsx:34
 #: src/features/page/PaintControls.tsx:38
 msgid "Color"
 msgstr "色"
@@ -1730,8 +1741,8 @@ msgid "Combining all route segments, narration voiceovers, and transitions into 
 msgstr "すべてのルートセグメント、ナレーション音声、トランジションを結合し、最終的なマスターナビ動画を生成しています"
 
 #: src/features/page/PageLayoutEditor.tsx:155
-#: src/features/page/PageLayoutEditor.tsx:329
-#: src/features/page/PageLayoutEditor.tsx:363
+#: src/features/page/PageLayoutEditor.tsx:332
+#: src/features/page/PageLayoutEditor.tsx:366
 msgid "Compass"
 msgstr "コンパス"
 
@@ -1826,11 +1837,11 @@ msgstr "メッセージをコピー"
 msgid "Copy path from"
 msgstr "経路をコピー"
 
-#: src/features/page/PageLayoutEditor.tsx:340
+#: src/features/page/PageLayoutEditor.tsx:343
 msgid "Copy to Leg page"
 msgstr "区間ページにコピー"
 
-#: src/features/page/PageLayoutEditor.tsx:340
+#: src/features/page/PageLayoutEditor.tsx:343
 msgid "Copy to Stop page"
 msgstr "地点ページにコピー"
 
@@ -1977,11 +1988,11 @@ msgstr "この単語を読み上げられませんでした: {0}"
 msgid "Couldn't look up a place name for this location."
 msgstr "この場所の地名を取得できませんでした。"
 
-#: src/features/page/BannerItemsEditor.tsx:20
+#: src/features/page/BannerItemsEditor.tsx:23
 msgid "Counter"
 msgstr "カウンター"
 
-#: src/features/page/BannerItemsEditor.tsx:83
+#: src/features/page/BannerItemsEditor.tsx:109
 msgid "Counters roll over the leg; with the page layout on they show where the leg starts."
 msgstr "カウンターは区間の進みに合わせて変わります。ページのレイアウトを使うときは区間の始まりの値を表示します。"
 
@@ -1989,7 +2000,7 @@ msgstr "カウンターは区間の進みに合わせて変わります。ペー
 msgid "Course introduction"
 msgstr "コースの紹介"
 
-#: src/features/page/PageLayoutEditor.tsx:398
+#: src/features/page/PageLayoutEditor.tsx:401
 msgid "Course overview"
 msgstr "コース全体マップ"
 
@@ -2051,7 +2062,7 @@ msgstr "クレジットの位置"
 msgid "Credit: {0}"
 msgstr "クレジット: {0}"
 
-#: src/features/page/PageLayoutEditor.tsx:387
+#: src/features/page/PageLayoutEditor.tsx:390
 msgid "Crop"
 msgstr "切り抜く"
 
@@ -2109,6 +2120,7 @@ msgid "Decrease"
 msgstr "減らす"
 
 #: src/components/view/ProjectSettingsModal.tsx:195
+#: src/features/page/ItemStyleControls.tsx:27
 msgid "Default"
 msgstr "標準"
 
@@ -2142,9 +2154,9 @@ msgstr "ポイントを配置する際のデフォルトの経路検索"
 #: src/features/editor/Inspector.tsx:687
 #: src/features/map/components/DrawBar.tsx:412
 #: src/features/map/components/stopEditor/StopSidebar.tsx:213
-#: src/features/page/BannerItemsEditor.tsx:169
-#: src/features/page/PageLayoutEditor.tsx:377
-#: src/features/page/PageLayoutEditor.tsx:377
+#: src/features/page/BannerItemsEditor.tsx:206
+#: src/features/page/PageLayoutEditor.tsx:380
+#: src/features/page/PageLayoutEditor.tsx:380
 msgid "Delete"
 msgstr "削除"
 
@@ -2264,11 +2276,11 @@ msgid "Direct"
 msgstr "直線"
 
 #: src/components/ui/render/OnHoldPill.tsx:58
-#: src/features/page/PageLayoutEditor.tsx:443
+#: src/features/page/PageLayoutEditor.tsx:446
 msgid "Discard"
 msgstr "破棄"
 
-#: src/features/page/PageLayoutEditor.tsx:438
+#: src/features/page/PageLayoutEditor.tsx:441
 msgid "Discard your changes?"
 msgstr "変更を破棄しますか？"
 
@@ -2303,12 +2315,12 @@ msgstr "右端からの距離"
 msgid "Distance from top"
 msgstr "上端からの距離"
 
-#: src/features/page/BannerItemsEditor.tsx:29
-#: src/features/page/PageLayoutEditor.tsx:359
+#: src/features/page/BannerItemsEditor.tsx:32
+#: src/features/page/PageLayoutEditor.tsx:362
 msgid "Distance left"
 msgstr "残りの距離"
 
-#: src/features/page/BannerItemsEditor.tsx:30
+#: src/features/page/BannerItemsEditor.tsx:33
 msgid "Distance walked"
 msgstr "歩いた距離"
 
@@ -2364,7 +2376,7 @@ msgstr "保存しない"
 #: src/features/map/components/DrawBar.tsx:383
 #: src/features/map/components/MapArea.tsx:625
 #: src/features/map/components/Sidebar.tsx:293
-#: src/features/page/BannerItemsEditor.tsx:89
+#: src/features/page/BannerItemsEditor.tsx:115
 #: src/features/page/CropDialog.tsx:43
 msgid "Done"
 msgstr "完了"
@@ -2476,8 +2488,8 @@ msgstr "写真またはGPSファイルをドロップしてルートを作成"
 msgid "Duplicate"
 msgstr "複製"
 
-#: src/features/page/PageLayoutEditor.tsx:376
-#: src/features/page/PageLayoutEditor.tsx:376
+#: src/features/page/PageLayoutEditor.tsx:379
+#: src/features/page/PageLayoutEditor.tsx:379
 msgid "Duplicate banner"
 msgstr "バナーを複製"
 
@@ -2519,7 +2531,7 @@ msgstr "各地点のカードは一度出たら地図に残ります。オフに
 msgid "Edit"
 msgstr "編集"
 
-#: src/features/page/PageLayoutEditor.tsx:393
+#: src/features/page/PageLayoutEditor.tsx:396
 msgid "Edit items"
 msgstr "中身を編集"
 
@@ -2557,7 +2569,7 @@ msgstr "マップ上のポイントを編集しています"
 msgid "Editor view"
 msgstr "エディター表示"
 
-#: src/features/page/BannerItemsEditor.tsx:33
+#: src/features/page/BannerItemsEditor.tsx:36
 msgid "Elevation"
 msgstr "標高"
 
@@ -2571,7 +2583,7 @@ msgstr "標高ヒートマップ"
 msgid "Elevation profile"
 msgstr "標高プロファイル"
 
-#: src/features/page/BannerItemsEditor.tsx:42
+#: src/features/page/BannerItemsEditor.tsx:45
 msgid "Elevation profile (for charts)"
 msgstr "標高プロファイル（グラフ用）"
 
@@ -2605,7 +2617,7 @@ msgid "End pin"
 msgstr "終点のピン"
 
 #: src/features/page/PageLayoutEditor.tsx:48
-#: src/features/page/PageLayoutEditor.tsx:398
+#: src/features/page/PageLayoutEditor.tsx:401
 msgid "Ending"
 msgstr "エンディング"
 
@@ -2678,11 +2690,11 @@ msgstr "見積もり中…"
 msgid "Every caption with its start and end time in the video"
 msgstr "すべての字幕と、動画内での開始・終了時刻"
 
-#: src/features/page/PageLayoutEditor.tsx:398
+#: src/features/page/PageLayoutEditor.tsx:401
 msgid "Every clip"
 msgstr "すべてのクリップ"
 
-#: src/features/page/pageModel.ts:38
+#: src/features/page/pageModel.ts:54
 msgid "Every stop"
 msgstr "すべての地点"
 
@@ -2743,7 +2755,7 @@ msgstr "共有用に書き出し"
 msgid "Export for sharing..."
 msgstr "共有用に書き出し..."
 
-#: src/features/page/PageLayoutEditor.tsx:345
+#: src/features/page/PageLayoutEditor.tsx:348
 msgid "Export layout file…"
 msgstr "レイアウトファイルをエクスポート…"
 
@@ -2764,7 +2776,7 @@ msgid "Extracting waypoints from GPS data..."
 msgstr "GPSデータからポイントを抽出しています..."
 
 #: src/features/editor/Inspector.tsx:320
-#: src/features/page/PageLayoutEditor.tsx:396
+#: src/features/page/PageLayoutEditor.tsx:399
 msgid "Fade"
 msgstr "フェード"
 
@@ -2971,7 +2983,7 @@ msgstr "完了しました"
 msgid "Finished with warnings"
 msgstr "警告ありで完了しました"
 
-#: src/features/page/PageLayoutEditor.tsx:387
+#: src/features/page/PageLayoutEditor.tsx:390
 msgid "Fit inside"
 msgstr "枠に収める"
 
@@ -3240,11 +3252,11 @@ msgstr "ハードウェアモード"
 msgid "Has its own style"
 msgstr "個別のスタイルあり"
 
-#: src/features/page/BannerItemsEditor.tsx:41
+#: src/features/page/BannerItemsEditor.tsx:44
 msgid "Heading (degrees)"
 msgstr "向き（度）"
 
-#: src/features/page/BannerItemsEditor.tsx:40
+#: src/features/page/BannerItemsEditor.tsx:43
 msgid "Heading (letter)"
 msgstr "向き（文字）"
 
@@ -3364,11 +3376,11 @@ msgstr "ドキュメントを読み込む..."
 msgid "Import GPX..."
 msgstr "GPXをインポート..."
 
-#: src/features/page/PageLayoutEditor.tsx:413
+#: src/features/page/PageLayoutEditor.tsx:416
 msgid "Import HTML decoration…"
 msgstr "HTML装飾を読み込む…"
 
-#: src/features/page/PageLayoutEditor.tsx:344
+#: src/features/page/PageLayoutEditor.tsx:347
 msgid "Import layout file…"
 msgstr "レイアウトファイルをインポート…"
 
@@ -3633,7 +3645,7 @@ msgstr "すべて残す"
 msgid "Keep as written"
 msgstr "表記のまま読む"
 
-#: src/features/page/PageLayoutEditor.tsx:442
+#: src/features/page/PageLayoutEditor.tsx:445
 msgid "Keep editing"
 msgstr "編集を続ける"
 
@@ -3776,28 +3788,28 @@ msgstr "区間"
 msgid "Leg {n}: {fromName} → {toName}"
 msgstr "区間{n}: {fromName} → {toName}"
 
-#: src/features/page/PageLayoutEditor.tsx:398
+#: src/features/page/PageLayoutEditor.tsx:401
 msgid "Leg and stop clips"
 msgstr "区間とスポットのクリップ"
 
-#: src/features/page/PageLayoutEditor.tsx:398
+#: src/features/page/PageLayoutEditor.tsx:401
 msgid "Leg clips"
 msgstr "区間の動画"
 
-#: src/features/page/BannerItemsEditor.tsx:34
+#: src/features/page/BannerItemsEditor.tsx:37
 msgid "Leg distance"
 msgstr "区間距離"
 
-#: src/features/page/BannerItemsEditor.tsx:35
+#: src/features/page/BannerItemsEditor.tsx:38
 msgid "Leg time"
 msgstr "所要時間"
 
 #: src/features/page/PageLayoutEditor.tsx:47
-#: src/features/page/PageLayoutEditor.tsx:385
+#: src/features/page/PageLayoutEditor.tsx:388
 msgid "Leg video"
 msgstr "区間の動画"
 
-#: src/features/page/PageLayoutEditor.tsx:327
+#: src/features/page/PageLayoutEditor.tsx:330
 msgid "Leg video section"
 msgstr "区間の動画のエリア"
 
@@ -4479,19 +4491,19 @@ msgstr "次のもの"
 msgid "Next page"
 msgstr "次のページ"
 
-#: src/features/page/PageLayoutEditor.tsx:359
+#: src/features/page/PageLayoutEditor.tsx:362
 msgid "Next stop"
 msgstr "次の目的地"
 
-#: src/features/page/BannerItemsEditor.tsx:36
+#: src/features/page/BannerItemsEditor.tsx:39
 msgid "Next stop name"
 msgstr "次の地点の名前"
 
-#: src/features/page/PageLayoutEditor.tsx:422
+#: src/features/page/PageLayoutEditor.tsx:425
 msgid "Next stop, distance left, leg distance and compass. Off: only your banners show."
 msgstr "次の地点、残り距離、区間距離、コンパス。オフにすると自分のバナーだけが表示されます。"
 
-#: src/features/page/BannerItemsEditor.tsx:151
+#: src/features/page/BannerItemsEditor.tsx:188
 msgid "Next stop's number"
 msgstr "次の地点の番号"
 
@@ -4642,11 +4654,11 @@ msgstr "なし"
 msgid "None of these photos has a location. Photos saved from websites or chat apps usually don't."
 msgstr "これらの写真には位置情報がありません。Webサイトやチャットアプリから保存した写真には、通常ありません。"
 
-#: src/features/page/PageLayoutEditor.tsx:309
+#: src/features/page/PageLayoutEditor.tsx:312
 msgid "Normal"
 msgstr "通常"
 
-#: src/features/page/pageModel.ts:38
+#: src/features/page/pageModel.ts:54
 msgid "Normal stops"
 msgstr "通常の地点"
 
@@ -4989,7 +5001,7 @@ msgstr "ペース"
 msgid "Pace and camera"
 msgstr "ペースとカメラ"
 
-#: src/features/page/PageLayoutEditor.tsx:429
+#: src/features/page/PageLayoutEditor.tsx:432
 msgid "Page background"
 msgstr "ページの背景"
 
@@ -4997,7 +5009,7 @@ msgstr "ページの背景"
 #: src/features/page/PageLayoutButton.tsx:12
 #: src/features/page/PageLayoutEditor.tsx:199
 #: src/features/page/PageLayoutEditor.tsx:212
-#: src/features/page/PageLayoutEditor.tsx:306
+#: src/features/page/PageLayoutEditor.tsx:309
 msgid "Page layout"
 msgstr "ページのレイアウト"
 
@@ -5093,7 +5105,7 @@ msgstr "写真クリップ"
 
 #: src/features/map/components/stopEditor/PhotosTab.tsx:144
 #: src/features/map/components/stopEditor/PhotosTab.tsx:146
-#: src/features/page/BannerItemsEditor.tsx:53
+#: src/features/page/BannerItemsEditor.tsx:56
 msgid "Photo credit"
 msgstr "写真のクレジット"
 
@@ -5167,20 +5179,20 @@ msgstr "描く区間を選ぶか、リストで地点を選択してください
 msgid "pick the street view with that name instead of the next one passed."
 msgstr "で、次に通るストリートビューではなく、その名前のストリートビューを出します。"
 
-#: src/features/page/BannerItemsEditor.tsx:23
+#: src/features/page/BannerItemsEditor.tsx:26
 msgid "Picture"
 msgstr "写真"
 
 #: src/features/page/PageLayoutEditor.tsx:47
-#: src/features/page/PageLayoutEditor.tsx:385
+#: src/features/page/PageLayoutEditor.tsx:388
 msgid "Pictures"
 msgstr "写真"
 
-#: src/features/page/PageLayoutEditor.tsx:330
+#: src/features/page/PageLayoutEditor.tsx:333
 msgid "Pictures beside leg video"
 msgstr "写真を区間の動画の横に並べる"
 
-#: src/features/page/PageLayoutEditor.tsx:326
+#: src/features/page/PageLayoutEditor.tsx:329
 msgid "Pictures section"
 msgstr "写真のエリア"
 
@@ -5223,11 +5235,11 @@ msgstr "各地点のナレーションにキューを入れる"
 msgid "Place cues in the overview narration"
 msgstr "全体ナレーションにキューを入れる"
 
-#: src/features/page/BannerItemsEditor.tsx:52
+#: src/features/page/BannerItemsEditor.tsx:55
 msgid "Place description"
 msgstr "場所の説明"
 
-#: src/features/page/BannerItemsEditor.tsx:48
+#: src/features/page/BannerItemsEditor.tsx:51
 msgid "Place name"
 msgstr "地点名"
 
@@ -5289,7 +5301,7 @@ msgstr "事前構成済みのサンプルプロジェクト"
 
 #: src/components/ui/settings/VoiceSettings.tsx:372
 #: src/components/ui/settings/VoiceSettings.tsx:496
-#: src/features/page/PageLayoutEditor.tsx:313
+#: src/features/page/PageLayoutEditor.tsx:316
 msgid "Preview"
 msgstr "プレビュー"
 
@@ -5309,15 +5321,15 @@ msgstr "プレビューの表示範囲"
 msgid "Previous page"
 msgstr "前のページ"
 
-#: src/features/page/BannerItemsEditor.tsx:37
+#: src/features/page/BannerItemsEditor.tsx:40
 msgid "Previous stop name"
 msgstr "前の地点の名前"
 
-#: src/features/page/BannerItemsEditor.tsx:151
+#: src/features/page/BannerItemsEditor.tsx:188
 msgid "Previous stop's number"
 msgstr "前の地点の番号"
 
-#: src/features/page/BannerItemsEditor.tsx:39
+#: src/features/page/BannerItemsEditor.tsx:42
 msgid "Progress (%)"
 msgstr "進捗（%）"
 
@@ -5549,7 +5561,7 @@ msgstr "作成の準備ができました"
 msgid "Recent"
 msgstr "最近のプロジェクト"
 
-#: src/features/page/BannerItemsEditor.tsx:49
+#: src/features/page/BannerItemsEditor.tsx:52
 msgid "Recent place name"
 msgstr "直前の場所の名前"
 
@@ -5567,8 +5579,8 @@ msgstr "赤"
 
 #: src/components/ui/TitleBar.tsx:415
 #: src/components/ui/TitleBar.tsx:419
-#: src/features/page/PageLayoutEditor.tsx:316
-#: src/features/page/PageLayoutEditor.tsx:316
+#: src/features/page/PageLayoutEditor.tsx:319
+#: src/features/page/PageLayoutEditor.tsx:319
 msgid "Redo"
 msgstr "やり直す"
 
@@ -5661,7 +5673,7 @@ msgstr "リストから削除"
 msgid "Remove from queue"
 msgstr "順番待ちから外す"
 
-#: src/features/page/PageLayoutEditor.tsx:414
+#: src/features/page/PageLayoutEditor.tsx:417
 msgid "Remove HTML decoration"
 msgstr "HTML装飾を削除"
 
@@ -5796,6 +5808,7 @@ msgid "Reset speaking style"
 msgstr "話し方をリセット"
 
 #: src/features/editor/Inspector.tsx:343
+#: src/features/page/ItemStyleControls.tsx:42
 msgid "Reset style"
 msgstr "スタイルをリセット"
 
@@ -5948,7 +5961,7 @@ msgstr "ルートのみ。ナレーションと写真クリップを省略しま
 msgid "Route overview"
 msgstr "ルート全体"
 
-#: src/features/page/BannerItemsEditor.tsx:50
+#: src/features/page/BannerItemsEditor.tsx:53
 msgid "Route script (arriving narration)"
 msgstr "ルートのスクリプト（到着ナレーション）"
 
@@ -6021,7 +6034,7 @@ msgstr "彩度と明度"
 #: src/components/ui/settings/OnlineAiSettings.tsx:272
 #: src/components/ui/StatusBar.tsx:323
 #: src/components/ui/UnsavedChanges.tsx:38
-#: src/features/page/PageLayoutEditor.tsx:319
+#: src/features/page/PageLayoutEditor.tsx:322
 msgid "Save"
 msgstr "保存"
 
@@ -6073,7 +6086,7 @@ msgstr "バージョンを作成する前にプロジェクトを保存してく
 msgid "Save the project first"
 msgstr "先にプロジェクトを保存してください"
 
-#: src/features/page/PageLayoutEditor.tsx:351
+#: src/features/page/PageLayoutEditor.tsx:354
 msgid "Save the project first to preview it."
 msgstr "プレビューするには先にプロジェクトを保存してください。"
 
@@ -6202,7 +6215,7 @@ msgstr "音声に合わせて合計カードが表示された後、概要を表
 msgid "Seconds the overview shows the bare map first."
 msgstr "全体表示で最初に地図だけを見せる秒数です。"
 
-#: src/features/page/PageLayoutEditor.tsx:384
+#: src/features/page/PageLayoutEditor.tsx:387
 msgid "Section"
 msgstr "エリア"
 
@@ -6223,7 +6236,11 @@ msgstr "最近のルートを選択するか、新しいワークスペースを
 msgid "Select all"
 msgstr "すべて選択"
 
-#: src/features/page/PageLayoutEditor.tsx:419
+#: src/features/page/BannerItemsEditor.tsx:215
+msgid "Select an item to change its look"
+msgstr "項目を選ぶと見た目を変更できます"
+
+#: src/features/page/PageLayoutEditor.tsx:422
 msgid "Select something on the page, or add it from the left."
 msgstr ""
 
@@ -6244,7 +6261,7 @@ msgstr "やり直し対象: クリップ{pickedClips}件、音声{pickedVoices}�
 msgid "Send"
 msgstr "送信"
 
-#: src/features/page/PageLayoutEditor.tsx:301
+#: src/features/page/PageLayoutEditor.tsx:304
 msgid "Send back"
 msgstr "背面へ移動"
 
@@ -6429,7 +6446,7 @@ msgstr "動画を表示"
 msgid "Shown in the video while this photo is on screen"
 msgstr "この写真が映っている間、動画に表示されます"
 
-#: src/features/page/PageLayoutEditor.tsx:394
+#: src/features/page/PageLayoutEditor.tsx:397
 msgid "Shown on several pages: moving it moves it everywhere."
 msgstr "複数のページに表示されます。動かすとすべてのページで動きます。"
 
@@ -6437,24 +6454,24 @@ msgstr "複数のページに表示されます。動かすとすべてのペー
 msgid "Shown under this place's photo in the themed outro. The box grows with the text, up to about 7 lines."
 msgstr "テーマ付きアウトロで、この場所の写真の下に表示されます。枠は文章に合わせて伸び、約7行まで入ります。"
 
-#: src/features/page/BannerItemsEditor.tsx:131
-#: src/features/page/BannerItemsEditor.tsx:132
-#: src/features/page/BannerItemsEditor.tsx:144
-#: src/features/page/BannerItemsEditor.tsx:145
-#: src/features/page/BannerItemsEditor.tsx:150
-#: src/features/page/BannerItemsEditor.tsx:151
+#: src/features/page/BannerItemsEditor.tsx:168
+#: src/features/page/BannerItemsEditor.tsx:169
+#: src/features/page/BannerItemsEditor.tsx:181
+#: src/features/page/BannerItemsEditor.tsx:182
+#: src/features/page/BannerItemsEditor.tsx:187
+#: src/features/page/BannerItemsEditor.tsx:188
 msgid "Shows"
 msgstr "表示する値"
 
-#: src/features/page/BannerItemsEditor.tsx:164
-#: src/features/page/BannerItemsEditor.tsx:165
-#: src/features/page/PageLayoutEditor.tsx:399
-#: src/features/page/PageLayoutEditor.tsx:400
+#: src/features/page/BannerItemsEditor.tsx:201
+#: src/features/page/BannerItemsEditor.tsx:202
+#: src/features/page/PageLayoutEditor.tsx:402
+#: src/features/page/PageLayoutEditor.tsx:403
 msgid "Shows for"
 msgstr "表示する地点"
 
-#: src/features/page/PageLayoutEditor.tsx:397
-#: src/features/page/PageLayoutEditor.tsx:398
+#: src/features/page/PageLayoutEditor.tsx:400
+#: src/features/page/PageLayoutEditor.tsx:401
 msgid "Shows on"
 msgstr "表示する場所"
 
@@ -6477,6 +6494,8 @@ msgstr "シンプル"
 #: src/components/ui/settings/LogoSettings.tsx:56
 #: src/components/ui/settings/LogoSettings.tsx:58
 #: src/features/editor/ExportDialog.tsx:147
+#: src/features/page/ItemStyleControls.tsx:22
+#: src/features/page/ItemStyleControls.tsx:23
 msgid "Size"
 msgstr "サイズ"
 
@@ -6534,7 +6553,7 @@ msgid "Slanted"
 msgstr "斜め"
 
 #: src/components/ui/settings/VideoLookSettings.tsx:175
-#: src/features/page/PageLayoutEditor.tsx:396
+#: src/features/page/PageLayoutEditor.tsx:399
 msgid "Slide"
 msgstr "スライド"
 
@@ -6751,7 +6770,7 @@ msgstr "地点 {0}"
 msgid "Stop By"
 msgstr "経由地"
 
-#: src/features/page/PageLayoutEditor.tsx:398
+#: src/features/page/PageLayoutEditor.tsx:401
 msgid "Stop clips"
 msgstr "地点の動画"
 
@@ -6764,7 +6783,7 @@ msgid "Stop maps"
 msgstr "立ち寄り地の地図"
 
 #: src/components/ui/CuePopover.tsx:89
-#: src/features/page/BannerItemsEditor.tsx:21
+#: src/features/page/BannerItemsEditor.tsx:24
 msgid "Stop number"
 msgstr "地点の番号"
 
@@ -6780,7 +6799,7 @@ msgstr "地点の種類"
 #: src/features/map/components/stopEditor/StopHeader.tsx:136
 #: src/features/map/components/WaypointItem.tsx:213
 #: src/features/map/hooks/useStopMenus.ts:252
-#: src/features/page/PageLayoutEditor.tsx:309
+#: src/features/page/PageLayoutEditor.tsx:312
 msgid "Stop-by"
 msgstr "経由地"
 
@@ -6788,7 +6807,7 @@ msgstr "経由地"
 msgid "Stop-by pin"
 msgstr "立ち寄りのピン"
 
-#: src/features/page/pageModel.ts:39
+#: src/features/page/pageModel.ts:55
 msgid "Stop-bys"
 msgstr "立ち寄り地点"
 
@@ -6817,7 +6836,7 @@ msgstr "地点数"
 msgid "Stops containing custom images or AI scripts"
 msgstr "カスタム画像またはスクリプトを含む地点"
 
-#: src/features/page/BannerItemsEditor.tsx:32
+#: src/features/page/BannerItemsEditor.tsx:35
 msgid "Stops passed"
 msgstr "通過した地点の数"
 
@@ -6857,8 +6876,8 @@ msgstr "濃さ"
 #: src/features/editor/Inspector.tsx:230
 #: src/features/editor/Inspector.tsx:263
 #: src/features/map/components/OverviewPanel.tsx:151
-#: src/features/page/PageLayoutEditor.tsx:403
-#: src/features/page/PageLayoutEditor.tsx:404
+#: src/features/page/PageLayoutEditor.tsx:406
+#: src/features/page/PageLayoutEditor.tsx:407
 msgid "Style"
 msgstr "スタイル"
 
@@ -6973,13 +6992,15 @@ msgstr "接続をテスト"
 
 #: src/components/ui/settings/HudThemePicker.tsx:24
 #: src/features/editor/Inspector.tsx:299
-#: src/features/page/BannerItemsEditor.tsx:19
-#: src/features/page/BannerItemsEditor.tsx:136
+#: src/features/page/BannerItemsEditor.tsx:22
+#: src/features/page/BannerItemsEditor.tsx:173
 msgid "Text"
 msgstr "テキスト"
 
 #: src/components/ui/CaptionStyleFields.tsx:128
 #: src/components/ui/CaptionStyleFields.tsx:128
+#: src/features/page/ItemStyleControls.tsx:31
+#: src/features/page/ItemStyleControls.tsx:32
 msgid "Text color"
 msgstr "文字の色"
 
@@ -7027,11 +7048,11 @@ msgstr "クリップは1080pで描画されるため、サイズを大きくす�
 msgid "The closing close-up of the first stop."
 msgstr "最初の地点の最後のクローズアップです。"
 
-#: src/features/page/PageLayoutEditor.tsx:329
+#: src/features/page/PageLayoutEditor.tsx:332
 msgid "The compass belongs to the leg page."
 msgstr "コンパスは区間ページにあります。"
 
-#: src/features/page/PageLayoutEditor.tsx:329
+#: src/features/page/PageLayoutEditor.tsx:332
 msgid "The compass is already on this page."
 msgstr "コンパスはすでにこのページにあります。"
 
@@ -7132,9 +7153,9 @@ msgstr "新しいバージョンができました。翻訳を確認してから
 msgid "The order of the video. A part you switch off elsewhere (intro, finale, outro) stays out even when listed."
 msgstr "動画の順番です。ほかの設定でオフにしたパート(イントロ、フィナーレ、アウトロ)は、一覧にあっても含まれません。"
 
-#: src/features/page/PageLayoutEditor.tsx:326
-#: src/features/page/PageLayoutEditor.tsx:327
+#: src/features/page/PageLayoutEditor.tsx:329
 #: src/features/page/PageLayoutEditor.tsx:330
+#: src/features/page/PageLayoutEditor.tsx:333
 msgid "The overview and ending take banners only."
 msgstr "オーバービューとエンディングにはバナーのみ置けます。"
 
@@ -7150,7 +7171,7 @@ msgstr "全体の台本は、マップサイドバー上部の「全体ナレー
 msgid "The overview stops at each stop while the voice describes it, then moves on."
 msgstr "音声が各地点を説明している間、全体表示はその地点で止まり、そのあと次へ進みます。"
 
-#: src/features/page/PageLayoutEditor.tsx:439
+#: src/features/page/PageLayoutEditor.tsx:442
 msgid "The page layout has edits that are not saved yet."
 msgstr "ページレイアウトに保存されていない編集があります。"
 
@@ -7195,7 +7216,7 @@ msgstr "出発地と目的地は常に含まれます。"
 msgid "The subtitles are ready."
 msgstr "字幕ができました。"
 
-#: src/features/page/PageLayoutEditor.tsx:356
+#: src/features/page/PageLayoutEditor.tsx:359
 msgid "The video area. Boxes show where things go."
 msgstr "動画エリア。枠は配置の位置を示します。"
 
@@ -7297,7 +7318,7 @@ msgstr "このコピーは自動で更新できません。新しいセットア
 msgid "This HTML file is too big for a banner (100 KB at most)."
 msgstr "このHTMLファイルはバナーには大きすぎます（100 KBまで）。"
 
-#: src/features/page/PageLayoutEditor.tsx:359
+#: src/features/page/PageLayoutEditor.tsx:362
 msgid "This leg"
 msgstr "この区間"
 
@@ -7311,7 +7332,7 @@ msgstr "このモデルは写真を読み取れません。写真のある立ち
 msgid "This model is about {0} GB and this PC has {1} GB of memory, so it loads slowly and writes only a word or two a second. A 3-4B model is much faster here."
 msgstr "このモデルは約 {0} GB で、このPCのメモリは {1} GB です。読み込みが遅く、1秒に1〜2語しか書けません。3〜4Bクラスのモデルのほうがずっと速く動きます。"
 
-#: src/features/page/PageLayoutEditor.tsx:330
+#: src/features/page/PageLayoutEditor.tsx:333
 msgid "This page already has sections. Delete them to start from this layout."
 msgstr "このページにはすでにセクションがあります。このレイアウトにするには先に削除してください。"
 
@@ -7357,11 +7378,11 @@ msgstr "このプロジェクトはまだアーカイブファイルのままで
 msgid "This project is still an archive file. Open it once, then make a version of it."
 msgstr "このプロジェクトはまだアーカイブファイルです。一度開いてから、言語バージョンを作成してください。"
 
-#: src/features/page/PageLayoutEditor.tsx:328
+#: src/features/page/PageLayoutEditor.tsx:331
 msgid "This project uses the classic look, so it has no banners."
 msgstr "このプロジェクトはクラシックな外観のため、バナーはありません。"
 
-#: src/features/page/PageLayoutEditor.tsx:329
+#: src/features/page/PageLayoutEditor.tsx:332
 msgid "This project uses the classic look, so it has no compass card."
 msgstr "このプロジェクトはクラシックな見た目のため、コンパスカードはありません。"
 
@@ -7413,7 +7434,7 @@ msgstr "見どころ動画（または写真）の3シーン：あなたの2つ�
 msgid "Throw away your script? The video will write its own when you make it."
 msgstr "台本を破棄しますか？ 動画を作るときに、新しい台本が自動で作成されます。"
 
-#: src/features/page/BannerItemsEditor.tsx:38
+#: src/features/page/BannerItemsEditor.tsx:41
 msgid "Time elapsed"
 msgstr "経過時間"
 
@@ -7425,7 +7446,7 @@ msgstr "この区間は標高を取得できないため、時間に登りは含
 #~ msgid "Time ignores climb: no elevation recorded for this leg"
 #~ msgstr "この区間は標高が記録されていないため、時間に登りは含まれていません"
 
-#: src/features/page/BannerItemsEditor.tsx:31
+#: src/features/page/BannerItemsEditor.tsx:34
 msgid "Time left"
 msgstr "残り時間"
 
@@ -7552,7 +7573,7 @@ msgstr "トランジション"
 msgid "Translating {0} of {1}…"
 msgstr "翻訳中 {0} / {1}…"
 
-#: src/features/page/BannerItemsEditor.tsx:22
+#: src/features/page/BannerItemsEditor.tsx:25
 msgid "Travel mode icon"
 msgstr "移動手段のアイコン"
 
@@ -7641,7 +7662,7 @@ msgstr "秒数、または 1:15 や 1m15s のような時間を入力します"
 msgid "Type the words here"
 msgstr "ここに文字を入力"
 
-#: src/features/page/BannerItemsEditor.tsx:47
+#: src/features/page/BannerItemsEditor.tsx:50
 msgid "Typed text"
 msgstr "入力したテキスト"
 
@@ -7656,8 +7677,8 @@ msgstr "下線"
 
 #: src/components/ui/TitleBar.tsx:405
 #: src/components/ui/TitleBar.tsx:409
-#: src/features/page/PageLayoutEditor.tsx:315
-#: src/features/page/PageLayoutEditor.tsx:315
+#: src/features/page/PageLayoutEditor.tsx:318
+#: src/features/page/PageLayoutEditor.tsx:318
 msgid "Undo"
 msgstr "元に戻す"
 
@@ -8035,6 +8056,11 @@ msgstr "ポイント {0}"
 msgid "Waypoint {idx}"
 msgstr "ポイント {idx}"
 
+#: src/features/page/ItemStyleControls.tsx:26
+#: src/features/page/ItemStyleControls.tsx:27
+msgid "Weight"
+msgstr "太さ"
+
 #: src/components/ui/setup/SetupGate.tsx:66
 msgid "What else do you want to set up?"
 msgstr "ほかに何をセットアップしますか？"
@@ -8047,7 +8073,7 @@ msgstr "動画の地図の見た目です。「標準」では、これまでの
 #~ msgid "When a sentence doesn't fit on one line. Applies the next time the video is generated."
 #~ msgstr "1行に収まらない文の表示方法。次に動画を生成したときに反映されます。"
 
-#: src/features/page/PageLayoutEditor.tsx:386
+#: src/features/page/PageLayoutEditor.tsx:389
 msgid "When the shapes differ"
 msgstr "形が合わないとき"
 

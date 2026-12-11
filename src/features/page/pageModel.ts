@@ -24,7 +24,23 @@ export type TextSource = "place_name" | "recent_place" | "route_script" | "attra
 export type CounterSource = "distance_walked" | "distance_left" | "time_left" | "elevation" | "stop_count" | "leg_distance" | "leg_time" | "next_stop" | "prev_stop" | "time_elapsed" | "progress" | "heading" | "heading_degrees" | "elevation_points";
 // An item's box is in fractions of its banner.
 export type ComponentType = `component:${string}`;
-export interface Item extends Box { type: ItemType | ComponentType; text?: string; source?: CounterSource | TextSource; which?: "next" | "prev"; kinds?: StopKind[]; settings?: Record<string, unknown> }
+// An item's own look (Python: hudtheme/layout.py _style). `size` scales the automatic text size.
+export interface ItemStyle { size?: number; weight?: 700 | 900; color?: string; fill?: Fill; shape?: Shape }
+export interface Item extends Box { type: ItemType | ComponentType; text?: string; source?: CounterSource | TextSource; which?: "next" | "prev"; kinds?: StopKind[]; settings?: Record<string, unknown>; style?: ItemStyle }
+const STYLE_KEYS: Record<keyof ItemStyle, (v: unknown) => boolean> = {
+  size: (v) => typeof v === "number" && v >= 0.5 && v <= 2,
+  weight: (v) => v === 700 || v === 900,
+  color: (v) => typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v),
+  fill: validFill,
+  shape: validShape,
+};
+/** The item without the style values the video would refuse (an imported or hand-edited layout). */
+function cleanStyle(item: Item): Item {
+  const { style, ...rest } = item ?? ({} as Item);
+  const kept = Object.entries(style && typeof style === "object" && !Array.isArray(style) ? style : {})
+    .filter(([k, v]) => STYLE_KEYS[k as keyof ItemStyle]?.(v));
+  return kept.length ? { ...rest, style: Object.fromEntries(kept) } : (rest as Item);
+}
 // A "component" add-on's entry (services/hudtheme/components.py): its default size is in fractions of the banner.
 export interface ComponentInfo { id: string; name: string; label: string; width: number; height: number; settings: Record<string, import("../../hooks/useAddons").AddonSetting> }
 
@@ -93,6 +109,9 @@ export const SIDE_BY_SIDE: Section[] = [
   { id: "pic", kind: "pic", x: 0, y: 0, w: 0.5, h: 1, z: 0, fit: "cover" },
   { id: "leg", kind: "leg_video", x: 0.5, y: 0, w: 0.5, h: 1, z: 0, fit: "cover" },
 ];
+
+/** The items that draw text of their own, so size, weight and color apply. */
+export const hasText = (type: Item["type"]) => type === "text" || type === "counter" || type === "stop_number";
 
 export const ITEM_TYPES: ItemType[] = ["text", "counter", "stop_number", "mode_icon", "picture"];
 export const TEXT_SOURCES: TextSource[] = ["place_name", "recent_place", "route_script", "attraction_script", "description", "photo_credit"];
@@ -202,7 +221,7 @@ export function bannersFromHud(hud: unknown): Banner[] {
       const x = horizontal === "right" ? board.w - w - dx : horizontal === "center" ? (board.w - w) / 2 + dx : dx;
       const y = vertical === "bottom" ? board.h - h - dy : vertical === "middle" ? (board.h - h) / 2 + dy : dy;
       const anim = e.anim === "fade" || e.anim === "slide" ? e.anim : "none";
-      return { id, anim, items: Array.isArray(e.items) ? (e.items as Item[]) : [],
+      return { id, anim, items: Array.isArray(e.items) ? (e.items as Item[]).map(cleanStyle) : [],
         ...(typeof e.style === "string" && e.style !== "default" ? { style: e.style } : {}),
         ...(e.on && e.on !== "legs" ? { on: e.on as BannerOn } : {}),
         ...(Array.isArray(e.kinds) && e.kinds.length ? { kinds: e.kinds as StopKind[] } : {}), ...(validShape(e.shape) ? { shape: e.shape } : {}), ...(validPaint(e.paint) ? { paint: e.paint } : {}), ...(validDecor(e.decor) ? { decor: e.decor } : {}), ...clampBox({ x: x / board.w, y: y / board.h, w: w / board.w, h: h / board.h }) };
