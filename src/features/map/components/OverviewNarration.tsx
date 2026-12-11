@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { ChevronDown, Mic, PencilSparkles, Play, Undo2 } from "../../../components/ui/icons";
 import { ScriptInput } from "../../../components/ui/ScriptInput";
+import { type CueEditor, CueTextarea, CueTray } from "../../../components/ui/CueTextarea";
+import type { CueTag } from "../../../components/ui/cueTags";
 import { InfoTip } from "../../../components/ui/SettingsParts";
 import { useUI } from "../../../hooks/useUI";
 import { useWorkspace } from "../../../hooks/useWorkspace";
@@ -71,6 +73,19 @@ export function OverviewNarration() {
       overview_narration_source_ids: undefined,
     });
     setVoiceSeconds(null);
+  };
+
+  const openingEditor = useRef<CueEditor>(null);
+  const openingText = hasText || !course ? opening : intro;
+  const openingLabel = course ? t`Course introduction` : t`Opening`;
+  // {scene} only cuts in the text-led intros.
+  const textLed = settings.intro_style === "cinematic" || settings.intro_style === "documentary";
+  const openingCues: CueTag[] = ["open", "close", "photo", ...(textLed ? (["scene"] as CueTag[]) : [])];
+  const photoNames = waypoints.filter((w) => w.images?.length).map((w) => w.name);
+  const setOpening = (value: string) => {
+    if (course) updateSettings({ overview_intro: value });
+    if (!course) setText(joinOpening(value, body));
+    else if (hasText) updateMetadata({ overview_narration: joinOpening(value, body) });
   };
 
   const failed = (error: string) => showToast(error, "error");
@@ -175,28 +190,28 @@ export function OverviewNarration() {
             />
           </div>
 
-          <label className="block space-y-1">
+          <div className="space-y-1">
             <span className="flex items-baseline justify-between gap-2 text-[11px]">
-              <span className="font-medium text-zinc-700 dark:text-zinc-300">
-                {course ? <Trans>Course introduction</Trans> : <Trans>Opening</Trans>}
-              </span>
+              <span className="font-medium text-zinc-700 dark:text-zinc-300">{openingLabel}</span>
               {autoIntro && <span className="text-zinc-400">{t`Written automatically`}</span>}
             </span>
-            <textarea
-              value={hasText || !course ? opening : intro}
-              onChange={(e) => {
-                if (course) updateSettings({ overview_intro: e.target.value });
-                if (!course) setText(joinOpening(e.target.value, body));
-                else if (hasText) updateMetadata({ overview_narration: joinOpening(e.target.value, body) });
-              }}
+            <CueTextarea
+              ref={openingEditor}
+              value={openingText}
+              onChange={setOpening}
+              photoNames={photoNames}
               rows={3}
+              aria-label={openingLabel}
               placeholder={t`Leave blank and it's written from your stops.`}
               className="w-full resize-y rounded-md border border-zinc-200 dark:border-white/10 bg-white dark:bg-zinc-900 px-2 py-1.5 text-[13px] leading-relaxed text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:outline-none focus:border-navi"
             />
+            <div className="flex flex-wrap gap-1">
+              <CueTray cues={openingCues} editor={openingEditor} text={openingText} photoNames={photoNames} />
+            </div>
             <span className="block text-[11px] text-zinc-500">
               <Trans>Spoken over the opening photos, before the map appears. Auto-write starts the script with it.</Trans>
             </span>
-          </label>
+          </div>
 
           <ScriptInput
             value={body}
@@ -204,7 +219,7 @@ export function OverviewNarration() {
             onGenerate={() => undefined}
             isGenerating={false}
             showLabel={false}
-            cues={["n", "go", "end"]}
+            cues={["n", "go", "end", "distance", "closed", ...(course ? (["extras"] as CueTag[]) : [])]}
           />
 
           {readout && (

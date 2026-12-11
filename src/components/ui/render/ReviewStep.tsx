@@ -1,7 +1,10 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { Select } from "../Select";
+import { type CueEditor, CueTextarea, CueTray } from "../CueTextarea";
+import { type CueTag, legCues } from "../cueTags";
+import { useWorkspace } from "../../../hooks/useWorkspace";
 import { Check, Film, Mic, PlayCircle, Plus, RotateCcw, Trash2, X } from "../icons";
 
 export type ReviewKind = "overview" | "leg" | "attraction" | "other";
@@ -114,6 +117,38 @@ function PronunciationFixer({ fixes, onChange, disabled }: { fixes: Pronunciatio
             </li>
           ))}
         </ul>
+      )}
+    </div>
+  );
+}
+
+/** The script a voice is redone from, with the cues its kind of clip understands. */
+function NarrationBox({ row, value, busy, onChange }: { row: ReviewRow; value: string; busy: boolean; onChange: (text: string) => void }) {
+  const { waypoints, settings } = useWorkspace();
+  const editor = useRef<CueEditor>(null);
+  const streetViewNames = waypoints.filter((w) => w.isStreetView).map((w) => w.name);
+  const cues: CueTag[] =
+    row.kind === "leg"
+      ? legCues(streetViewNames.length > 0, !!settings.street_photos_at_turns)
+      : row.kind === "attraction" && (waypoints[row.wpIndex ?? -1]?.images?.length ?? 0) > 1
+        ? ["next"]
+        : [];
+  return (
+    <div className="space-y-1.5">
+      <CueTextarea
+        ref={editor}
+        value={value}
+        disabled={busy}
+        readOnly={row.kind === "overview"}
+        onChange={onChange}
+        streetViewNames={streetViewNames}
+        className="w-full min-h-20 resize-y rounded-lg p-3 text-[13px] leading-relaxed text-zinc-800 dark:text-zinc-100 bg-white dark:bg-zinc-950/40 border border-zinc-200 dark:border-white/10 outline-none focus:border-navi focus:ring-2 focus:ring-navi/20"
+        aria-label={t`Narration text`}
+      />
+      {cues.length > 0 && !busy && (
+        <div className="flex flex-wrap gap-1">
+          <CueTray cues={cues} editor={editor} text={value} />
+        </div>
       )}
     </div>
   );
@@ -245,13 +280,11 @@ export function ReviewStep({ rows, selection, onSelection, edits, onEdits, playi
 
                       {sel.voice && edit ? (
                         <div className="space-y-3">
-                          <textarea
+                          <NarrationBox
+                            row={row}
                             value={edit.text}
-                            disabled={busy}
-                            readOnly={row.kind === "overview"}
-                            onChange={(e) => onEdits({ ...edits, [row.id]: { ...edit, text: e.target.value } })}
-                            className="w-full min-h-20 resize-y rounded-lg p-3 text-[13px] leading-relaxed text-zinc-800 dark:text-zinc-100 bg-white dark:bg-zinc-950/40 border border-zinc-200 dark:border-white/10 outline-none focus:border-navi focus:ring-2 focus:ring-navi/20"
-                            aria-label={t`Narration text`}
+                            busy={busy}
+                            onChange={(text) => onEdits({ ...edits, [row.id]: { ...edit, text } })}
                           />
                           {row.kind === "overview" && (
                             <p className="text-[11px] text-zinc-400">

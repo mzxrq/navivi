@@ -1,12 +1,11 @@
-// Mirrors services/localization/cues.CUE_RE: tags are never spoken.
-const CUE = /\{(start|arrive|end|distance|route|extras|closed|permit|scene|open|close|\/?slow|\/?fast|\/?stop|walk on \d+(?:\.\d+)?|photo:[^{}]+|goPre\d+|go|\d+)\}/g;
+import { cueRegex } from "./cues";
 
 export interface OverviewLength {
   chars_per_second: number;
   target_seconds: number;
 }
 
-export const spokenChars = (text: string) => text.replace(CUE, "").length;
+export const spokenChars = (text: string) => text.replace(cueRegex(), "").length;
 
 export const estimateSeconds = (text: string, charsPerSecond: number) =>
   charsPerSecond > 0 ? Math.round((spokenChars(text) / charsPerSecond) * 10) / 10 : 0;
@@ -46,7 +45,7 @@ export function cueNameMismatches(text: string, names: string[]): { n: number; s
   const out: { n: number; said: string; expected: string }[] = [];
   for (const m of text.matchAll(/\{(\d+)\}/g)) {
     const n = Number(m[1]);
-    const after = text.slice((m.index ?? 0) + m[0].length, (m.index ?? 0) + m[0].length + 40).replace(CUE, "").trimStart();
+    const after = text.slice((m.index ?? 0) + m[0].length, (m.index ?? 0) + m[0].length + 40).replace(cueRegex(), "").trimStart();
     const expected = names[n - 1] ?? "";
     const core = expected.replace(/[（(].*?[)）]/g, "").trim();
     const variants = [expected, core, ...NAME_SUFFIXES.filter((x) => core.endsWith(x) && core.length - x.length >= 2).map((x) => core.slice(0, -x.length))];

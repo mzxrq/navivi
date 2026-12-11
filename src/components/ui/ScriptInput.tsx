@@ -13,7 +13,9 @@ import { callSidecar } from "../../services/sidecar";
 import { warmUpModel } from "../../services/ollamaApi";
 import { aiEngine } from "../../services/ai/engine";
 import { useWorkspace } from "../../hooks/useWorkspace";
-import { nextStopNumber } from "../../utils/overviewScript";
+import { insertCue } from "../../utils/cues";
+import { type CueEditor, CueTextarea, CueTray } from "./CueTextarea";
+import type { CueTag } from "./cueTags";
 import { sameWord } from "../../utils/autoReadings";
 
 const getThinkingSteps = () => [
@@ -24,44 +26,7 @@ const getThinkingSteps = () => [
   t`Polishing voiceover tone...`,
 ];
 
-export type CueTag = "start" | "arrive" | "end" | "n" | "go" | "next" | "view" | "view wait" | "view wait slow" | "/view" | "turn" | "turn wait" | "/turn" | "slow" | "fast" | "stop" | "walk on 6" | "at 1" | "at 50%";
-
-const PAIRED = new Set(["slow", "fast", "stop"]); // inserted as {tag}…{/tag} around the selection
-
-const getCueHints = (): Record<CueTag, string> => ({
-  start: t`Insert a cue: the walk starts moving at this point`,
-  arrive: t`Insert a cue: the walk is nearly at the stop at this point`,
-  end: t`Insert a cue: the stop is reached at this point`,
-  n: t`Insert a cue: the overview stops at the next numbered stop here, while the voice describes it`,
-  go: t`Insert a cue: the description of that stop ends here and the overview moves on`,
-  next: t`Insert a cue: the next photo comes in here`,
-  view: t`Insert a cue: the next street view photo pops up here`,
-  "view wait": t`Insert a cue: the walker stops at the next street view and its photo pops up here, until {/view}`,
-  "view wait slow": t`Insert a cue: like '{view wait}', but the walker slows down as it comes to the street view`,
-  "/view": t`Insert a cue: the street view photo goes away here (without it: at the end of the sentence)`,
-  turn: t`Insert a cue: the next automatic turn photo pops up here`,
-  "turn wait": t`Insert a cue: the walker stops at the next turn photo and it pops up here, until {/turn}`,
-  "/turn": t`Insert a cue: the turn photo goes away here (without it: at the end of the sentence)`,
-  slow: t`Walk slower while the voice says the selected words (the rest of the walk makes up the time)`,
-  fast: t`Walk faster while the voice says the selected words (the rest of the walk makes up the time)`,
-  stop: t`Stand still while the voice says the selected words, then walk on`,
-  "walk on 6": t`Insert a cue: the walker keeps walking 6 s after the voice ends and arrives then (change the number; replaces {end})`,
-  "at 1": t`Insert a cue: the walker must be at the leg's 1st turn here, rushing if it must (change the number)`,
-  "at 50%": t`Insert a cue: the walker must be 50% of the way to this stop here (change the number)`,
-});
-
-/** The text with {tag} put at the caret (or over the selection), plus where the caret goes afterwards. */
-export function insertCue(text: string, tag: string, from: number, to: number): { text: string; caret: number } {
-  const start = Math.max(0, Math.min(from, text.length));
-  const end = Math.max(start, Math.min(to, text.length));
-  const marker = `{${tag}}`;
-  if (PAIRED.has(tag)) {
-    const inside = text.slice(start, end);
-    return { text: text.slice(0, start) + marker + inside + `{/${tag}}` + text.slice(end), caret: start + marker.length + inside.length };
-  }
-  return { text: text.slice(0, start) + marker + text.slice(end), caret: start + marker.length };
-}
-
+export { insertCue };
 interface ScriptInputProps {
   value: string;
   onChange: (v: string) => void;
@@ -74,6 +39,9 @@ interface ScriptInputProps {
   cues?: CueTag[];
   // Auto-Write needs no prompt (the text comes from elsewhere, e.g. the route).
   promptOptional?: boolean;
+  // What a street view or photo piece can be pointed at.
+  streetViewNames?: string[];
+  photoNames?: string[];
 }
 
 export function ScriptInput({
@@ -87,12 +55,14 @@ export function ScriptInput({
   showLabel = true,
   cues = ["start", "arrive", "end"],
   promptOptional = false,
+  streetViewNames,
+  photoNames,
 }: ScriptInputProps) {
   const [localPrompt, setLocalPrompt] = useState(value);
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const language = "English";
   const { settings, updateSettings, setIsDirty } = useWorkspace();
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const editor = useRef<CueEditor>(null);
 
   // Sync internal state when prop changes externally (e.g. generation finishes)
   useEffect(() => {
@@ -190,7 +160,7 @@ export function ScriptInput({
       updateSettings({ pronunciation_dictionary: dictionary });
       setIsDirty(true);
     }
-    textareaRef.current?.focus();
+    editor.current?.el?.focus();
   };
 
   const commit = () => {
@@ -198,16 +168,6 @@ export function ScriptInput({
     const cleaned = extractPronunciation(localPrompt);
     onChange(cleaned);
     setLocalPrompt(cleaned);
-  };
-
-  const addCue = (tag: CueTag) => {
-    const el = textareaRef.current;
-    const next = insertCue(localPrompt, tag === "n" ? String(nextStopNumber(localPrompt)) : tag, el?.selectionStart ?? localPrompt.length, el?.selectionEnd ?? localPrompt.length);
-    setLocalPrompt(next.text);
-    requestAnimationFrame(() => {
-      el?.focus();
-      el?.setSelectionRange(next.caret, next.caret);
-    });
   };
 
   const handleSaveClick = (e: React.MouseEvent) => {
@@ -271,10 +231,13 @@ export function ScriptInput({
       )}
 
       <div className="flex flex-col w-full min-h-28 rounded-lg overflow-hidden border border-zinc-200 dark:border-white/10 bg-white dark:bg-zinc-950 group focus-within:border-navi focus-within:ring-2 focus-within:ring-navi/20 transition-colors">
-        <textarea
-          ref={textareaRef}
+        <CueTextarea
+          ref={editor}
+          streetViewNames={streetViewNames}
+          photoNames={photoNames}
+          wrapperClassName="flex-1"
           value={localPrompt}
-          onChange={(e) => setLocalPrompt(e.target.value)}
+          onChange={setLocalPrompt}
           onBlur={commit}
           onKeyDown={(e) => {
             if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
@@ -293,20 +256,7 @@ export function ScriptInput({
             <span className="text-[11px] text-zinc-400 dark:text-zinc-500 tabular-nums mr-1 shrink-0">
               {localPrompt.length > 0 ? t`${localPrompt.length} characters` : ""}
             </span>
-            {!isGenerating &&
-              cues.map((tag) => (
-                <button
-                  key={tag}
-                  type="button"
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => addCue(tag)}
-                  title={getCueHints()[tag]}
-                  aria-label={getCueHints()[tag]}
-                  className="h-5 px-1.5 rounded-md whitespace-nowrap text-[10px] text-zinc-500 hover:text-navi hover:bg-navi/10 transition-colors"
-                >
-                  {`{${tag}}`}
-                </button>
-              ))}
+            {!isGenerating && <CueTray cues={cues} editor={editor} text={localPrompt} photoNames={photoNames} />}
           </div>
 
           {!isGenerating && (

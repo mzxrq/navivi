@@ -77,7 +77,7 @@ msgstr " I could not find: {0}."
 #~ msgid "({regenQueued} waiting)"
 #~ msgstr "({regenQueued} waiting)"
 
-#: src/components/ui/render/ReviewStep.tsx:280
+#: src/components/ui/render/ReviewStep.tsx:313
 msgid "(Empty script)"
 msgstr "(Empty script)"
 
@@ -92,7 +92,7 @@ msgid "{0} (Return)"
 msgstr "{0} (Return)"
 
 #. placeholder {0}: localPrompt.length
-#: src/components/ui/ScriptInput.tsx:294
+#: src/components/ui/ScriptInput.tsx:257
 msgid "{0} characters"
 msgstr "{0} characters"
 
@@ -293,11 +293,11 @@ msgstr "{stopCount} stops"
 msgid "{stopCount} stops · {stopByCount} stop-by"
 msgstr "{stopCount} stops · {stopByCount} stop-by"
 
-#: src/features/map/components/OverviewNarration.tsx:226
+#: src/features/map/components/OverviewNarration.tsx:241
 msgid "{tag} is before \"{said}\", but stop {n} is \"{expected}\""
 msgstr "{tag} is before \"{said}\", but stop {n} is \"{expected}\""
 
-#: src/features/map/components/OverviewNarration.tsx:226
+#: src/features/map/components/OverviewNarration.tsx:241
 msgid "{tag}: there is no stop {n}"
 msgstr "{tag}: there is no stop {n}"
 
@@ -486,7 +486,7 @@ msgstr "About {0} left"
 #~ msgstr "About {seconds} s spoken (aim {0} s, allowed {range} s)"
 
 #. placeholder {0}: limits.target_seconds
-#: src/features/map/components/OverviewNarration.tsx:144
+#: src/features/map/components/OverviewNarration.tsx:159
 msgid "About {seconds} s spoken (aim {0} s)"
 msgstr "About {seconds} s spoken (aim {0} s)"
 
@@ -560,7 +560,7 @@ msgstr "Accept and export"
 msgid "Active model"
 msgstr "Active model"
 
-#: src/components/ui/render/ReviewStep.tsx:102
+#: src/components/ui/render/ReviewStep.tsx:105
 #: src/features/map/components/DrawBar.tsx:255
 #: src/features/page/PageLayoutEditor.tsx:324
 msgid "Add"
@@ -638,7 +638,7 @@ msgstr "Add points"
 msgid "Add return stop"
 msgstr "Add return stop"
 
-#: src/features/map/components/OverviewNarration.tsx:85
+#: src/features/map/components/OverviewNarration.tsx:100
 msgid "Add some stops first; there is nothing to describe yet."
 msgstr "Add some stops first; there is nothing to describe yet."
 
@@ -844,20 +844,20 @@ msgstr "All narration sentences"
 msgid "All narration sentences..."
 msgstr "All narration sentences..."
 
-#: src/components/ui/render/ReviewStep.tsx:110
+#: src/components/ui/render/ReviewStep.tsx:113
 msgid "all projects"
 msgstr "all projects"
 
-#: src/components/ui/render/ReviewStep.tsx:98
+#: src/components/ui/render/ReviewStep.tsx:101
 #: src/components/ui/settings/PronunciationTab.tsx:57
 msgid "All projects"
 msgstr "All projects"
 
-#: src/components/ui/render/ReviewStep.tsx:175
+#: src/components/ui/render/ReviewStep.tsx:210
 msgid "All video clips"
 msgstr "All video clips"
 
-#: src/components/ui/render/ReviewStep.tsx:178
+#: src/components/ui/render/ReviewStep.tsx:213
 msgid "All voices"
 msgstr "All voices"
 
@@ -904,7 +904,7 @@ msgstr "Animation"
 msgid "Anything you leave alone renders the way it always has."
 msgstr "Anything you leave alone renders the way it always has."
 
-#: src/components/ui/render/ReviewStep.tsx:162
+#: src/components/ui/render/ReviewStep.tsx:197
 msgid "Anything you redo is made in the background while you work in the timeline editor. Turn that off below to change a clip's photo, script or route first."
 msgstr "Anything you redo is made in the background while you work in the timeline editor. Turn that off below to change a clip's photo, script or route first."
 
@@ -964,7 +964,7 @@ msgstr "Apply to all titles like this"
 msgid "Are you sure you want to remove <0>{0}</0> from your recent list? The original files will remain on your computer."
 msgstr "Are you sure you want to remove <0>{0}</0> from your recent list? The original files will remain on your computer."
 
-#: src/features/map/components/stopEditor/ScriptsTab.tsx:46
+#: src/features/map/components/stopEditor/ScriptsTab.tsx:39
 msgid "Arriving Script"
 msgstr "Arriving Script"
 
@@ -1010,7 +1010,7 @@ msgstr "Attach files"
 msgid "Attraction script"
 msgstr "Attraction script"
 
-#: src/features/map/components/stopEditor/ScriptsTab.tsx:56
+#: src/features/map/components/stopEditor/ScriptsTab.tsx:49
 msgid "Attraction Script"
 msgstr "Attraction Script"
 
@@ -1073,11 +1073,11 @@ msgstr "Auto-skipped (Quick Export)"
 msgid "Auto-stitched Video"
 msgstr "Auto-stitched Video"
 
-#: src/features/map/components/OverviewNarration.tsx:242
+#: src/features/map/components/OverviewNarration.tsx:257
 msgid "Auto-write"
 msgstr "Auto-write"
 
-#: src/components/ui/ScriptInput.tsx:266
+#: src/components/ui/ScriptInput.tsx:226
 msgid "Auto-Write"
 msgstr "Auto-Write"
 
@@ -1280,7 +1280,7 @@ msgstr "Browse installed"
 msgid "Build Assets"
 msgstr "Build Assets"
 
-#: src/features/map/components/OverviewNarration.tsx:249
+#: src/features/map/components/OverviewNarration.tsx:264
 msgid "Built from the route facts alone, with no AI model"
 msgstr "Built from the route facts alone, with no AI model"
 
@@ -1321,7 +1321,7 @@ msgstr "Camera Angle"
 msgid "Camera tilt"
 msgstr "Camera tilt"
 
-#: src/components/ui/ScriptInput.tsx:256
+#: src/components/ui/ScriptInput.tsx:216
 msgid "cancel"
 msgstr "Cancel"
 
@@ -1349,7 +1349,7 @@ msgstr "Cancel"
 #: src/features/editor/ExportDialog.tsx:117
 #: src/features/editor/VoicePiecesDialog.tsx:119
 #: src/features/map/components/GenerateDialog.tsx:130
-#: src/features/map/components/OverviewNarration.tsx:292
+#: src/features/map/components/OverviewNarration.tsx:307
 #: src/features/map/components/Sidebar.tsx:264
 #: src/features/map/components/stopEditor/StopSidebar.tsx:206
 #: src/features/page/BannerItemsEditor.tsx:88
@@ -1443,7 +1443,7 @@ msgstr "Check location"
 msgid "Check the {toCheck} marked locations before adding; the others were matched by name."
 msgstr "Check the {toCheck} marked locations before adding; the others were matched by name."
 
-#: src/components/ui/render/ReviewStep.tsx:152
+#: src/components/ui/render/ReviewStep.tsx:187
 msgid "Check the results"
 msgstr "Check the results"
 
@@ -1535,7 +1535,7 @@ msgid "Clean map before the card"
 msgstr "Clean map before the card"
 
 #: src/components/ui/NewProject.tsx:317
-#: src/components/ui/render/ReviewStep.tsx:182
+#: src/components/ui/render/ReviewStep.tsx:217
 #: src/components/ui/settings/AiModelsTab.tsx:275
 #: src/components/ui/settings/AiModelsTab.tsx:277
 #: src/components/ui/settings/VoiceSettings.tsx:635
@@ -1985,7 +1985,7 @@ msgstr "Counter"
 msgid "Counters roll over the leg; with the page layout on they show where the leg starts."
 msgstr "Counters roll over the leg; with the page layout on they show where the leg starts."
 
-#: src/features/map/components/OverviewNarration.tsx:181
+#: src/features/map/components/OverviewNarration.tsx:80
 msgid "Course introduction"
 msgstr "Course introduction"
 
@@ -2059,7 +2059,7 @@ msgstr "Crop"
 msgid "Crop area"
 msgstr "Crop area"
 
-#: src/components/ui/ScriptInput.tsx:22
+#: src/components/ui/ScriptInput.tsx:24
 msgid "Cross-checking building data..."
 msgstr "Cross-checking building data..."
 
@@ -2134,6 +2134,8 @@ msgstr "Default travel mode"
 msgid "default-routing-mode-detail"
 msgstr "Sets the default pathfinding engine when placing waypoints"
 
+#: src/components/ui/CuePopover.tsx:99
+#: src/components/ui/CuePopover.tsx:99
 #: src/components/ui/settings/VoiceSettings.tsx:488
 #: src/components/ui/settings/VoiceSettings.tsx:500
 #: src/features/editor/Inspector.tsx:653
@@ -2245,7 +2247,7 @@ msgstr "Details"
 msgid "Detect"
 msgstr "Detect"
 
-#: src/components/ui/ScriptInput.tsx:20
+#: src/components/ui/ScriptInput.tsx:22
 msgid "Detecting context..."
 msgstr "Detecting context..."
 
@@ -2346,7 +2348,7 @@ msgstr "Dolly In"
 msgid "Dolly Out"
 msgstr "Dolly Out"
 
-#: src/components/ui/render/ReviewStep.tsx:276
+#: src/components/ui/render/ReviewStep.tsx:309
 msgid "Don't redo this voice"
 msgstr "Don't redo this voice"
 
@@ -2405,7 +2407,7 @@ msgstr "Download"
 msgid "Downloading"
 msgstr "Downloading"
 
-#: src/components/ui/ScriptInput.tsx:23
+#: src/components/ui/ScriptInput.tsx:25
 msgid "Drafting narration..."
 msgstr "Drafting narration..."
 
@@ -2611,7 +2613,7 @@ msgstr "Ending"
 msgid "Ending card"
 msgstr "Ending card"
 
-#: src/features/map/components/stopEditor/ScriptsTab.tsx:90
+#: src/features/map/components/stopEditor/ScriptsTab.tsx:84
 msgid "Ending narration"
 msgstr "Ending narration"
 
@@ -2904,11 +2906,11 @@ msgstr "Fast render mode"
 msgid "Ferry"
 msgstr "Ferry"
 
-#: src/features/map/components/OverviewNarration.tsx:262
+#: src/features/map/components/OverviewNarration.tsx:277
 msgid "Fetch the overview map image to check how the route is framed"
 msgstr "Fetch the overview map image to check how the route is framed"
 
-#: src/features/map/components/OverviewNarration.tsx:264
+#: src/features/map/components/OverviewNarration.tsx:279
 msgid "Fetching..."
 msgstr "Fetching..."
 
@@ -3246,7 +3248,7 @@ msgstr "Heading (degrees)"
 msgid "Heading (letter)"
 msgstr "Heading (letter)"
 
-#: src/features/map/components/OverviewNarration.tsx:255
+#: src/features/map/components/OverviewNarration.tsx:270
 msgid "Hear it"
 msgstr "Hear it"
 
@@ -3425,67 +3427,95 @@ msgstr "Increase"
 msgid "Initializing pipeline..."
 msgstr "Initializing pipeline..."
 
-#: src/components/ui/ScriptInput.tsx:40
+#: src/components/ui/cueTags.ts:14
 msgid "Insert a cue: like '{view wait}', but the walker slows down as it comes to the street view"
 msgstr "Insert a cue: like '{view wait}', but the walker slows down as it comes to the street view"
 
-#: src/components/ui/ScriptInput.tsx:36
+#: src/components/ui/cueTags.ts:31
+msgid "Insert a cue: that stop's photo shows in the intro from here"
+msgstr "Insert a cue: that stop's photo shows in the intro from here"
+
+#: src/components/ui/cueTags.ts:10
 msgid "Insert a cue: the description of that stop ends here and the overview moves on"
 msgstr "Insert a cue: the description of that stop ends here and the overview moves on"
 
-#: src/components/ui/ScriptInput.tsx:42
+#: src/components/ui/cueTags.ts:28
+msgid "Insert a cue: the intro cuts to its next scene here"
+msgstr "Insert a cue: the intro cuts to its next scene here"
+
+#: src/components/ui/cueTags.ts:29
+msgid "Insert a cue: the intro heading appears here"
+msgstr "Insert a cue: the intro heading appears here"
+
+#: src/components/ui/cueTags.ts:30
+msgid "Insert a cue: the intro heading fades out here"
+msgstr "Insert a cue: the intro heading fades out here"
+
+#: src/components/ui/cueTags.ts:16
 msgid "Insert a cue: the next automatic turn photo pops up here"
 msgstr "Insert a cue: the next automatic turn photo pops up here"
 
-#: src/components/ui/ScriptInput.tsx:37
+#: src/components/ui/cueTags.ts:11
 msgid "Insert a cue: the next photo comes in here"
 msgstr "Insert a cue: the next photo comes in here"
 
-#: src/components/ui/ScriptInput.tsx:38
+#: src/components/ui/cueTags.ts:12
 msgid "Insert a cue: the next street view photo pops up here"
 msgstr "Insert a cue: the next street view photo pops up here"
 
-#: src/components/ui/ScriptInput.tsx:35
+#: src/components/ui/cueTags.ts:9
 msgid "Insert a cue: the overview stops at the next numbered stop here, while the voice describes it"
 msgstr "Insert a cue: the overview stops at the next numbered stop here, while the voice describes it"
 
-#: src/components/ui/ScriptInput.tsx:34
+#: src/components/ui/cueTags.ts:26
+msgid "Insert a cue: the places that can't be visited appear here"
+msgstr "Insert a cue: the places that can't be visited appear here"
+
+#: src/components/ui/cueTags.ts:25
+msgid "Insert a cue: the sentence about the total distance ends here"
+msgstr "Insert a cue: the sentence about the total distance ends here"
+
+#: src/components/ui/cueTags.ts:8
 msgid "Insert a cue: the stop is reached at this point"
 msgstr "Insert a cue: the stop is reached at this point"
 
-#: src/components/ui/ScriptInput.tsx:41
+#: src/components/ui/cueTags.ts:27
+msgid "Insert a cue: the stop-bys appear on the map here"
+msgstr "Insert a cue: the stop-bys appear on the map here"
+
+#: src/components/ui/cueTags.ts:15
 msgid "Insert a cue: the street view photo goes away here (without it: at the end of the sentence)"
 msgstr "Insert a cue: the street view photo goes away here (without it: at the end of the sentence)"
 
-#: src/components/ui/ScriptInput.tsx:44
+#: src/components/ui/cueTags.ts:18
 msgid "Insert a cue: the turn photo goes away here (without it: at the end of the sentence)"
 msgstr "Insert a cue: the turn photo goes away here (without it: at the end of the sentence)"
 
-#: src/components/ui/ScriptInput.tsx:33
+#: src/components/ui/cueTags.ts:7
 msgid "Insert a cue: the walk is nearly at the stop at this point"
 msgstr "Insert a cue: the walk is nearly at the stop at this point"
 
-#: src/components/ui/ScriptInput.tsx:32
+#: src/components/ui/cueTags.ts:6
 msgid "Insert a cue: the walk starts moving at this point"
 msgstr "Insert a cue: the walk starts moving at this point"
 
-#: src/components/ui/ScriptInput.tsx:48
+#: src/components/ui/cueTags.ts:22
 msgid "Insert a cue: the walker keeps walking 6 s after the voice ends and arrives then (change the number; replaces {end})"
 msgstr "Insert a cue: the walker keeps walking 6 s after the voice ends and arrives then (change the number; replaces {end})"
 
-#: src/components/ui/ScriptInput.tsx:50
+#: src/components/ui/cueTags.ts:24
 msgid "Insert a cue: the walker must be 50% of the way to this stop here (change the number)"
 msgstr "Insert a cue: the walker must be 50% of the way to this stop here (change the number)"
 
-#: src/components/ui/ScriptInput.tsx:49
+#: src/components/ui/cueTags.ts:23
 msgid "Insert a cue: the walker must be at the leg's 1st turn here, rushing if it must (change the number)"
 msgstr "Insert a cue: the walker must be at the leg's 1st turn here, rushing if it must (change the number)"
 
-#: src/components/ui/ScriptInput.tsx:39
+#: src/components/ui/cueTags.ts:13
 msgid "Insert a cue: the walker stops at the next street view and its photo pops up here, until {/view}"
 msgstr "Insert a cue: the walker stops at the next street view and its photo pops up here, until {/view}"
 
-#: src/components/ui/ScriptInput.tsx:43
+#: src/components/ui/cueTags.ts:17
 msgid "Insert a cue: the walker stops at the next turn photo and it pops up here, until {/turn}"
 msgstr "Insert a cue: the walker stops at the next turn photo and it pops up here, until {/turn}"
 
@@ -3543,6 +3573,7 @@ msgstr "Installing…"
 msgid "Interface"
 msgstr "Interface"
 
+#: src/components/ui/cueTags.ts:69
 #: src/components/view/SceneListEditor.tsx:14
 #: src/features/editor/EditorView.tsx:59
 #: src/features/map/components/OverviewPanel.tsx:112
@@ -3707,7 +3738,7 @@ msgstr "Layers"
 msgid "Layout template"
 msgstr "Layout template"
 
-#: src/features/map/components/OverviewNarration.tsx:193
+#: src/features/map/components/OverviewNarration.tsx:205
 msgid "Leave blank and it's written from your stops."
 msgstr "Leave blank and it's written from your stops."
 
@@ -3723,7 +3754,7 @@ msgstr "Leave each stop"
 msgid "Leave empty to hide this line"
 msgstr "Leave empty to hide this line"
 
-#: src/features/map/components/OverviewNarration.tsx:174
+#: src/features/map/components/OverviewNarration.tsx:189
 msgid "Leave it blank and it is written for you when you make the video. To draft it now, press Auto-write (AI model) or Write without AI (a template filled from the route facts), then edit it. Once you edit it, it is never replaced."
 msgstr "Leave it blank and it is written for you when you make the video. To draft it now, press Auto-write (AI model) or Write without AI (a template filled from the route facts), then edit it. Once you edit it, it is never replaced."
 
@@ -3858,7 +3889,7 @@ msgstr "Listen (a new take each time)"
 msgid "Listen to each one, tick the ones to redo. The others keep their voice. Lock a good one to keep it even when everything is made again."
 msgstr "Listen to each one, tick the ones to redo. The others keep their voice. Lock a good one to keep it even when everything is made again."
 
-#: src/components/ui/render/ReviewStep.tsx:239
+#: src/components/ui/render/ReviewStep.tsx:274
 msgid "Listen to the narration"
 msgstr "Listen to the narration"
 
@@ -4102,6 +4133,7 @@ msgstr "Making this clip again. This can take a few minutes."
 msgid "Making this stop again..."
 msgstr "Making this stop again..."
 
+#: src/components/ui/cueTags.ts:68
 #: src/components/ui/settings/AppearanceTab.tsx:130
 #: src/components/ui/TitleBar.tsx:449
 msgid "Map"
@@ -4192,7 +4224,7 @@ msgstr "min"
 msgid "Minimize"
 msgstr "Minimize"
 
-#: src/components/ui/render/ReviewStep.tsx:77
+#: src/components/ui/render/ReviewStep.tsx:80
 msgid "Misread a word? Say how it should sound. It goes into the pronunciation dictionary and the voice is made again."
 msgstr "Misread a word? Say how it should sound. It goes into the pronunciation dictionary and the voice is made again."
 
@@ -4351,7 +4383,7 @@ msgstr "Narration quality"
 msgid "Narration speed"
 msgstr "Narration speed"
 
-#: src/components/ui/render/ReviewStep.tsx:254
+#: src/components/ui/render/ReviewStep.tsx:146
 msgid "Narration text"
 msgstr "Narration text"
 
@@ -4441,6 +4473,10 @@ msgstr "New subtitle"
 #: src/features/page/LayoutTemplates.tsx:75
 msgid "New template name"
 msgstr "New template name"
+
+#: src/components/ui/CuePopover.tsx:92
+msgid "Next one"
+msgstr "Next one"
 
 #: src/features/editor/VoicePiecesDialog.tsx:165
 #: src/features/editor/VoicePiecesDialog.tsx:165
@@ -4667,7 +4703,7 @@ msgstr "Nothing to add yet."
 #~ msgid "Nothing to install. Add a key from OpenRouter, Anthropic, OpenAI, Google Gemini or another provider in Settings > AI models (turn on AI features in General first)."
 #~ msgstr "Nothing to install. Add a key from OpenRouter, Anthropic, OpenAI, Google Gemini or another provider in Settings > AI models (turn on AI features in General first)."
 
-#: src/components/ui/render/ReviewStep.tsx:190
+#: src/components/ui/render/ReviewStep.tsx:225
 msgid "Nothing to review yet."
 msgstr "Nothing to review yet."
 
@@ -4824,7 +4860,7 @@ msgstr "Open the page this photo came from"
 #~ msgid "Open the photo's page on Wikimedia Commons"
 #~ msgstr "Open the photo's page on Wikimedia Commons"
 
-#: src/features/map/components/OverviewNarration.tsx:181
+#: src/features/map/components/OverviewNarration.tsx:80
 msgid "Opening"
 msgstr "Opening"
 
@@ -4908,8 +4944,8 @@ msgstr "Output"
 msgid "Outro"
 msgstr "Outro"
 
-#: src/features/map/components/stopEditor/ScriptsTab.tsx:108
-#: src/features/map/components/stopEditor/ScriptsTab.tsx:115
+#: src/features/map/components/stopEditor/ScriptsTab.tsx:102
+#: src/features/map/components/stopEditor/ScriptsTab.tsx:109
 msgid "Outro description"
 msgstr "Outro description"
 
@@ -4935,11 +4971,11 @@ msgstr "Overview and outro"
 msgid "Overview map"
 msgstr "Overview map"
 
-#: src/features/map/components/OverviewNarration.tsx:298
+#: src/features/map/components/OverviewNarration.tsx:313
 msgid "Overview map framing"
 msgstr "Overview map framing"
 
-#: src/features/map/components/OverviewNarration.tsx:160
+#: src/features/map/components/OverviewNarration.tsx:175
 msgid "Overview narration"
 msgstr "Overview narration"
 
@@ -4947,6 +4983,10 @@ msgstr "Overview narration"
 #: src/components/ui/settings/VideoLookSettings.tsx:152
 msgid "Overview speed"
 msgstr "Overview speed"
+
+#: src/components/ui/cueTags.ts:65
+msgid "Pace"
+msgstr "Pace"
 
 #: src/components/ui/settings/ProjectTab.tsx:11
 #: src/components/ui/settings/VideoLookSettings.tsx:150
@@ -5030,6 +5070,10 @@ msgstr "Percent; higher gives a softer, feathered edge"
 msgid "Permit note"
 msgstr "Permit note"
 
+#: src/components/ui/CuePopover.tsx:95
+msgid "Photo"
+msgstr "Photo"
+
 #: src/components/ui/VideoLookSettings.tsx:218
 #: src/components/ui/VideoLookSettings.tsx:219
 #~ msgid "Photo area height"
@@ -5069,10 +5113,15 @@ msgstr "Photo credits (Wikimedia Commons), to include where you publish the vide
 msgid "Photo credits typed in the stop editor appear here after Generate"
 msgstr "Photo credits typed in the stop editor appear here after Generate"
 
+#: src/components/ui/CuePopover.tsx:96
+msgid "Photo number"
+msgstr "Photo number"
+
 #: src/components/ui/render/PipelineLogPanel.tsx:43
 msgid "Photo upscale"
 msgstr "Photo upscale"
 
+#: src/components/ui/cueTags.ts:67
 #: src/features/map/components/WaypointEditor.tsx:107
 msgid "Photos"
 msgstr "Photos"
@@ -5192,7 +5241,7 @@ msgstr "Place name"
 msgid "Play"
 msgstr "Play"
 
-#: src/components/ui/render/ReviewStep.tsx:155
+#: src/components/ui/render/ReviewStep.tsx:190
 msgid "Play anything you want to check. Mark what you want redone, then choose Redo selected. If it all looks right, accept and export. Turn on Fast render and Export automatically in the generate dialog to skip this check."
 msgstr "Play anything you want to check. Mark what you want redone, then choose Redo selected. If it all looks right, accept and export. Turn on Fast render and Export automatically in the generate dialog to skip this check."
 
@@ -5200,7 +5249,7 @@ msgstr "Play anything you want to check. Mark what you want redone, then choose 
 msgid "Playing the original recording. Set up this voice engine to hear it read your text."
 msgstr "Playing the original recording. Set up this voice engine to hear it read your text."
 
-#: src/components/ui/render/ReviewStep.tsx:239
+#: src/components/ui/render/ReviewStep.tsx:274
 msgid "Playing..."
 msgstr "Playing..."
 
@@ -5213,7 +5262,7 @@ msgstr "Point {0}"
 msgid "Points with impossible coordinates were skipped: {dropped}"
 msgstr "Points with impossible coordinates were skipped: {dropped}"
 
-#: src/components/ui/ScriptInput.tsx:24
+#: src/components/ui/ScriptInput.tsx:26
 msgid "Polishing voiceover tone..."
 msgstr "Polishing voiceover tone..."
 
@@ -5255,7 +5304,7 @@ msgstr "Preview"
 msgid "Preview {0}"
 msgstr "Preview {0}"
 
-#: src/features/map/components/OverviewNarration.tsx:264
+#: src/features/map/components/OverviewNarration.tsx:279
 msgid "Preview framing"
 msgstr "Preview framing"
 
@@ -5445,7 +5494,7 @@ msgstr "Reach each stop"
 #~ msgid "Read in the overview after the stop-bys, as the reason this place can't be visited."
 #~ msgstr "Read in the overview after the stop-bys, as the reason this place can't be visited."
 
-#: src/components/ui/render/ReviewStep.tsx:88
+#: src/components/ui/render/ReviewStep.tsx:91
 msgid "Reading"
 msgstr "Reading"
 
@@ -5453,7 +5502,7 @@ msgstr "Reading"
 msgid "Reading (e.g. かだ)"
 msgstr "Reading (e.g. かだ)"
 
-#: src/components/ui/render/ReviewStep.tsx:85
+#: src/components/ui/render/ReviewStep.tsx:88
 msgid "Reading (e.g. さんだんべき)"
 msgstr "Reading (e.g. さんだんべき)"
 
@@ -5478,7 +5527,7 @@ msgstr "Reading Project File..."
 msgid "Reading the document..."
 msgstr "Reading the document..."
 
-#: src/features/map/components/OverviewNarration.tsx:255
+#: src/features/map/components/OverviewNarration.tsx:270
 msgid "Reading..."
 msgstr "Reading..."
 
@@ -5527,7 +5576,7 @@ msgstr "Red"
 msgid "Redo"
 msgstr "Redo"
 
-#: src/components/ui/render/ReviewStep.tsx:223
+#: src/components/ui/render/ReviewStep.tsx:258
 msgid "Redo clip"
 msgstr "Redo clip"
 
@@ -5544,15 +5593,15 @@ msgstr "Redo in the background"
 msgid "Redo selected"
 msgstr "Redo selected"
 
-#: src/components/ui/render/ReviewStep.tsx:242
+#: src/components/ui/render/ReviewStep.tsx:277
 msgid "Redo voice"
 msgstr "Redo voice"
 
-#: src/components/ui/render/ReviewStep.tsx:165
+#: src/components/ui/render/ReviewStep.tsx:200
 msgid "Redoing a video clip opens the map editor with that stop selected, so you can change its photo, script or route first."
 msgstr "Redoing a video clip opens the map editor with that stop selected, so you can change its photo, script or route first."
 
-#: src/components/ui/render/ReviewStep.tsx:164
+#: src/components/ui/render/ReviewStep.tsx:199
 msgid "Redoing a video clip opens the timeline editor on this computer."
 msgstr "Redoing a video clip opens the timeline editor on this computer."
 
@@ -5573,7 +5622,7 @@ msgstr "Refresh the model list"
 msgid "Reload Application"
 msgstr "Reload Application"
 
-#: src/components/ui/render/ReviewStep.tsx:111
+#: src/components/ui/render/ReviewStep.tsx:114
 #: src/components/ui/settings/AddonsTab.tsx:139
 #: src/components/ui/settings/AddonsTab.tsx:144
 #: src/components/ui/settings/AddonsTab.tsx:205
@@ -5704,7 +5753,7 @@ msgstr "Rendering Route Video{prog}..."
 msgid "renderTerminalMessage"
 msgstr "Starting Python generation pipeline..."
 
-#: src/features/map/components/OverviewNarration.tsx:289
+#: src/features/map/components/OverviewNarration.tsx:304
 #: src/features/page/LayoutTemplates.tsx:84
 msgid "Replace"
 msgstr "Replace"
@@ -5972,7 +6021,7 @@ msgid "Saturation and brightness"
 msgstr "Saturation and brightness"
 
 #: src/components/ui/SaveAs.tsx:114
-#: src/components/ui/ScriptInput.tsx:337
+#: src/components/ui/ScriptInput.tsx:287
 #: src/components/ui/settings/OnlineAiSettings.tsx:272
 #: src/components/ui/StatusBar.tsx:323
 #: src/components/ui/UnsavedChanges.tsx:38
@@ -5984,7 +6033,7 @@ msgstr "Save"
 msgid "Save .srt"
 msgstr "Save .srt"
 
-#: src/components/ui/ScriptInput.tsx:329
+#: src/components/ui/ScriptInput.tsx:279
 msgid "Save (Ctrl+Enter)"
 msgstr "Save (Ctrl+Enter)"
 
@@ -6032,7 +6081,7 @@ msgstr "Save the project first"
 msgid "Save the project first to preview it."
 msgstr "Save the project first to preview it."
 
-#: src/features/map/components/OverviewNarration.tsx:235
+#: src/features/map/components/OverviewNarration.tsx:250
 msgid "Save the project first to write or hear the narration."
 msgstr "Save the project first to write or hear the narration."
 
@@ -6044,7 +6093,7 @@ msgstr "Save the project first."
 msgid "Save the project to enable version history"
 msgstr "Save the project to enable version history"
 
-#: src/components/ui/ScriptInput.tsx:337
+#: src/components/ui/ScriptInput.tsx:287
 #: src/components/ui/StatusBar.tsx:264
 msgid "Saved"
 msgstr "Saved"
@@ -6061,8 +6110,8 @@ msgstr "Saved on this PC only, never inside projects or shared files"
 msgid "Saved with the project"
 msgstr "Saved with the project"
 
-#: src/components/ui/ScriptInput.tsx:319
-#: src/components/ui/ScriptInput.tsx:320
+#: src/components/ui/ScriptInput.tsx:269
+#: src/components/ui/ScriptInput.tsx:270
 msgid "Scan script for all Kanji and add to Dictionary"
 msgstr "Scan script for all Kanji and add to Dictionary"
 
@@ -6078,7 +6127,7 @@ msgstr "Scenes"
 msgid "Scrapbook"
 msgstr "Scrapbook"
 
-#: src/components/ui/ScriptInput.tsx:224
+#: src/components/ui/ScriptInput.tsx:184
 msgid "Script"
 msgstr "Script"
 
@@ -6124,7 +6173,7 @@ msgstr "Search words or readings"
 msgid "search-location"
 msgstr "Search Location"
 
-#: src/components/ui/ScriptInput.tsx:21
+#: src/components/ui/ScriptInput.tsx:23
 msgid "Searching..."
 msgstr "Searching..."
 
@@ -6136,6 +6185,10 @@ msgstr "sec"
 #: src/features/page/PaintControls.tsx:40
 msgid "Second color"
 msgstr "Second color"
+
+#: src/components/ui/CuePopover.tsx:91
+msgid "Seconds"
+msgstr "Seconds"
 
 #: src/components/view/ProjectSettingsModal.tsx:296
 #~ msgid "Seconds a leg dissolves into the clip that follows it. 0 is a hard cut."
@@ -6182,7 +6235,7 @@ msgstr "Select something on the page, or add it from the left."
 #~ msgid "Select which model to use for narration synthesis, only downloaded models are shown"
 #~ msgstr "Select which model to use for narration synthesis, only downloaded models are shown"
 
-#: src/components/ui/render/ReviewStep.tsx:172
+#: src/components/ui/render/ReviewStep.tsx:207
 msgid "Select:"
 msgstr "Select:"
 
@@ -6384,7 +6437,7 @@ msgstr "Shown in the video while this photo is on screen"
 msgid "Shown on several pages: moving it moves it everywhere."
 msgstr "Shown on several pages: moving it moves it everywhere."
 
-#: src/features/map/components/stopEditor/ScriptsTab.tsx:111
+#: src/features/map/components/stopEditor/ScriptsTab.tsx:105
 msgid "Shown under this place's photo in the themed outro. The box grows with the text, up to about 7 lines."
 msgstr "Shown under this place's photo in the themed outro. The box grows with the text, up to about 7 lines."
 
@@ -6541,7 +6594,7 @@ msgstr "Some narration is missing, so parts of the video are silent."
 msgid "Some photos could not be converted and were skipped."
 msgstr "Some photos could not be converted and were skipped."
 
-#: src/features/map/components/OverviewNarration.tsx:220
+#: src/features/map/components/OverviewNarration.tsx:235
 msgid "Some stop numbers don't match the stops, so the map lands on the wrong places:"
 msgstr "Some stop numbers don't match the stops, so the map lands on the wrong places:"
 
@@ -6578,15 +6631,15 @@ msgstr "Splits the scripts into words and reads them for the voice."
 msgid "Spoken lines are kept so a repeated line is not spoken again. Narration already in your projects is not touched."
 msgstr "Spoken lines are kept so a repeated line is not spoken again. Narration already in your projects is not touched."
 
-#: src/features/map/components/OverviewNarration.tsx:197
+#: src/features/map/components/OverviewNarration.tsx:212
 msgid "Spoken over the opening photos, before the map appears. Auto-write starts the script with it."
 msgstr "Spoken over the opening photos, before the map appears. Auto-write starts the script with it."
 
-#: src/features/map/components/stopEditor/ScriptsTab.tsx:57
+#: src/features/map/components/stopEditor/ScriptsTab.tsx:50
 msgid "Spoken over this stop's photos once you arrive."
 msgstr "Spoken over this stop's photos once you arrive."
 
-#: src/features/map/components/stopEditor/ScriptsTab.tsx:93
+#: src/features/map/components/stopEditor/ScriptsTab.tsx:87
 msgid "Spoken while the camera pulls back from this last stop to the whole route, before the outro."
 msgstr "Spoken while the camera pulls back from this last stop to the whole route, before the outro."
 
@@ -6594,7 +6647,7 @@ msgstr "Spoken while the camera pulls back from this last stop to the whole rout
 #~ msgid "Spoken while the camera pulls back. The clip gets longer to fit it. Leave empty for none."
 #~ msgstr "Spoken while the camera pulls back. The clip gets longer to fit it. Leave empty for none."
 
-#: src/features/map/components/stopEditor/ScriptsTab.tsx:47
+#: src/features/map/components/stopEditor/ScriptsTab.tsx:40
 msgid "Spoken while the route travels to this stop."
 msgstr "Spoken while the route travels to this stop."
 
@@ -6602,7 +6655,7 @@ msgstr "Spoken while the route travels to this stop."
 msgid "Stacked"
 msgstr "Stacked"
 
-#: src/components/ui/ScriptInput.tsx:47
+#: src/components/ui/cueTags.ts:21
 msgid "Stand still while the voice says the selected words, then walk on"
 msgstr "Stand still while the voice says the selected words, then walk on"
 
@@ -6714,6 +6767,7 @@ msgstr "Stop export"
 msgid "Stop maps"
 msgstr "Stop maps"
 
+#: src/components/ui/CuePopover.tsx:89
 #: src/features/page/BannerItemsEditor.tsx:21
 msgid "Stop number"
 msgstr "Stop number"
@@ -6757,6 +6811,7 @@ msgstr "Stopped."
 msgid "stops"
 msgstr "stops"
 
+#: src/components/ui/cueTags.ts:64
 #: src/components/ui/ExportCsvDialog.tsx:76
 #: src/features/assistant/AssistantChat.tsx:19
 msgid "Stops"
@@ -6783,6 +6838,7 @@ msgstr "Street photos at each turn of a walking leg"
 msgid "Street photos at turns"
 msgstr "Street photos at turns"
 
+#: src/components/ui/CuePopover.tsx:92
 #: src/features/map/components/WaypointItem.tsx:213
 #: src/features/map/hooks/useStopMenus.ts:254
 msgid "Street view"
@@ -7090,7 +7146,7 @@ msgstr "The overview and ending take banners only."
 #~ msgid "The overview script is edited in the Intro panel on the map. You can still fix pronunciations here."
 #~ msgstr "The overview script is edited in the Intro panel on the map. You can still fix pronunciations here."
 
-#: src/components/ui/render/ReviewStep.tsx:258
+#: src/components/ui/render/ReviewStep.tsx:291
 msgid "The overview script is edited in the Overview narration section at the top of the map sidebar. You can still fix pronunciations here."
 msgstr "The overview script is edited in the Overview narration section at the top of the map sidebar. You can still fix pronunciations here."
 
@@ -7197,7 +7253,7 @@ msgstr "Theme name"
 msgid "Themes"
 msgstr "Themes"
 
-#: src/features/map/components/OverviewNarration.tsx:109
+#: src/features/map/components/OverviewNarration.tsx:124
 msgid "There is no overview narration to read yet."
 msgstr "There is no overview narration to read yet."
 
@@ -7275,11 +7331,11 @@ msgstr "This PC does not have Microsoft's Visual C++ runtime. Without it, Navivi
 msgid "This photo doesn't say where it came from. Drop it into Google Lens to search for it."
 msgstr "This photo doesn't say where it came from. Drop it into Google Lens to search for it."
 
-#: src/components/ui/render/ReviewStep.tsx:110
+#: src/components/ui/render/ReviewStep.tsx:113
 msgid "this project"
 msgstr "this project"
 
-#: src/components/ui/render/ReviewStep.tsx:97
+#: src/components/ui/render/ReviewStep.tsx:100
 #: src/components/ui/settings/GeneralTab.tsx:72
 #: src/components/ui/settings/PronunciationTab.tsx:56
 msgid "This project"
@@ -7313,7 +7369,7 @@ msgstr "This project uses the classic look, so it has no banners."
 msgid "This project uses the classic look, so it has no compass card."
 msgstr "This project uses the classic look, so it has no compass card."
 
-#: src/features/map/components/OverviewNarration.tsx:280
+#: src/features/map/components/OverviewNarration.tsx:295
 msgid "This replaces the script you wrote."
 msgstr "This replaces the script you wrote."
 
@@ -7361,7 +7417,7 @@ msgstr "This voice is an add-on. It speaks the narration with its own settings a
 msgid "Three scenes from the attraction videos (or photos): your two lines, then the route name. The overview voice starts here."
 msgstr "Three scenes from the attraction videos (or photos): your two lines, then the route name. The overview voice starts here."
 
-#: src/features/map/components/OverviewNarration.tsx:278
+#: src/features/map/components/OverviewNarration.tsx:293
 msgid "Throw away your script? The video will write its own when you make it."
 msgstr "Throw away your script? The video will write its own when you make it."
 
@@ -7394,6 +7450,7 @@ msgstr "Time unavailable"
 msgid "Timeline"
 msgstr "Timeline"
 
+#: src/components/ui/cueTags.ts:66
 #: src/features/editor/Inspector.tsx:611
 #: src/features/editor/Inspector.tsx:669
 msgid "Timing"
@@ -7525,6 +7582,10 @@ msgstr "Try again"
 msgid "TTS Pronunciation Dictionary"
 msgstr "TTS Pronunciation Dictionary"
 
+#: src/components/ui/CuePopover.tsx:90
+msgid "Turn (3) or percent (50%)"
+msgstr "Turn (3) or percent (50%)"
+
 #: src/features/map/components/MapLayers/HeatmapLegend.tsx:57
 msgid "Turn on 3D terrain"
 msgstr "Turn on 3D terrain"
@@ -7580,7 +7641,7 @@ msgstr "Turns waypoints and GPS tracks into narrated, cinematic map-route travel
 #~ msgid "Two quiet scenes from the attraction videos (or photos) with your lines. No voice; the title stays on the outro."
 #~ msgstr "Two quiet scenes from the attraction videos (or photos) with your lines. No voice; the title stays on the outro."
 
-#: src/components/ui/ScriptInput.tsx:287
+#: src/components/ui/ScriptInput.tsx:250
 msgid "Type a prompt or write your own script..."
 msgstr "Type a prompt or write your own script..."
 
@@ -7708,8 +7769,8 @@ msgstr "Upload 5–20 seconds of clear speech from one person, with no music or 
 msgid "Upscales photos before they are shown. Needs a GPU and takes longer."
 msgstr "Upscales photos before they are shown. Needs a GPU and takes longer."
 
-#: src/features/map/components/OverviewNarration.tsx:269
-#: src/features/map/components/OverviewNarration.tsx:289
+#: src/features/map/components/OverviewNarration.tsx:284
+#: src/features/map/components/OverviewNarration.tsx:304
 msgid "Use automatic"
 msgstr "Use automatic"
 
@@ -7870,12 +7931,12 @@ msgstr "Voice engine"
 msgid "Voice name"
 msgstr "Voice name"
 
-#: src/features/map/components/OverviewNarration.tsx:172
+#: src/features/map/components/OverviewNarration.tsx:187
 msgid "Voice-over for the route map at the start"
 msgstr "Voice-over for the route map at the start"
 
-#: src/features/map/components/OverviewNarration.tsx:143
-#: src/features/map/components/OverviewNarration.tsx:213
+#: src/features/map/components/OverviewNarration.tsx:158
+#: src/features/map/components/OverviewNarration.tsx:228
 msgid "Voice: {voiceSeconds} s"
 msgstr "Voice: {voiceSeconds} s"
 
@@ -7917,6 +7978,7 @@ msgstr "Waiting for pipeline..."
 msgid "Waiting for the browser…"
 msgstr "Waiting for the browser…"
 
+#: src/components/ui/cueTags.ts:63
 #: src/components/ui/NewProject.tsx:182
 #: src/features/map/hooks/useStopMenus.ts:43
 msgid "Walk"
@@ -7926,7 +7988,7 @@ msgstr "Walk"
 msgid "Walk Back"
 msgstr "Walk Back"
 
-#: src/components/ui/ScriptInput.tsx:46
+#: src/components/ui/cueTags.ts:20
 msgid "Walk faster while the voice says the selected words (the rest of the walk makes up the time)"
 msgstr "Walk faster while the voice says the selected words (the rest of the walk makes up the time)"
 
@@ -7934,7 +7996,7 @@ msgstr "Walk faster while the voice says the selected words (the rest of the wal
 msgid "Walk In"
 msgstr "Walk In"
 
-#: src/components/ui/ScriptInput.tsx:45
+#: src/components/ui/cueTags.ts:19
 msgid "Walk slower while the voice says the selected words (the rest of the walk makes up the time)"
 msgstr "Walk slower while the voice says the selected words (the rest of the walk makes up the time)"
 
@@ -8017,7 +8079,7 @@ msgstr "Where scripts are written. A provider on the internet is usually faster 
 msgid "Where the map opens before your import is placed"
 msgstr "Where the map opens before your import is placed"
 
-#: src/components/ui/render/ReviewStep.tsx:94
+#: src/components/ui/render/ReviewStep.tsx:97
 msgid "Where to save"
 msgstr "Where to save"
 
@@ -8046,11 +8108,11 @@ msgstr "Whole route before the outro"
 msgid "Whole route first"
 msgstr "Whole route first"
 
-#: src/features/map/components/stopEditor/ScriptsTab.tsx:37
+#: src/features/map/components/stopEditor/ScriptsTab.tsx:30
 msgid "Why it's closed"
 msgstr "Why it's closed"
 
-#: src/features/map/components/stopEditor/ScriptsTab.tsx:38
+#: src/features/map/components/stopEditor/ScriptsTab.tsx:31
 msgid "Why this place can't be visited. Read in the overview after the stop-bys, and in its photo clip before the leg that passes it."
 msgstr "Why this place can't be visited. Read in the overview after the stop-bys, and in its photo clip before the leg that passes it."
 
@@ -8072,11 +8134,11 @@ msgstr "With height change: {0} km"
 msgid "Without them it shows briefly as the walker passes."
 msgstr "Without them it shows briefly as the walker passes."
 
-#: src/components/ui/render/ReviewStep.tsx:80
+#: src/components/ui/render/ReviewStep.tsx:83
 msgid "Word"
 msgstr "Word"
 
-#: src/components/ui/render/ReviewStep.tsx:80
+#: src/components/ui/render/ReviewStep.tsx:83
 msgid "Word (e.g. 三段壁)"
 msgstr "Word (e.g. 三段壁)"
 
@@ -8100,7 +8162,7 @@ msgstr "Words here apply to every project. A project's own entry for the same wo
 msgid "Works"
 msgstr "Works"
 
-#: src/features/map/components/OverviewNarration.tsx:251
+#: src/features/map/components/OverviewNarration.tsx:266
 msgid "Write without AI"
 msgstr "Write without AI"
 
@@ -8120,13 +8182,13 @@ msgstr "Writing scripts ({done} of {total}) {label}"
 #~ msgid "Writing scripts with AI..."
 #~ msgstr "Writing scripts with AI..."
 
-#: src/features/map/components/OverviewNarration.tsx:242
-#: src/features/map/components/OverviewNarration.tsx:251
+#: src/features/map/components/OverviewNarration.tsx:257
+#: src/features/map/components/OverviewNarration.tsx:266
 msgid "Writing..."
 msgstr "Writing..."
 
-#: src/features/map/components/OverviewNarration.tsx:138
-#: src/features/map/components/OverviewNarration.tsx:183
+#: src/features/map/components/OverviewNarration.tsx:153
+#: src/features/map/components/OverviewNarration.tsx:196
 msgid "Written automatically"
 msgstr "Written automatically"
 
@@ -8134,7 +8196,7 @@ msgstr "Written automatically"
 msgid "Written automatically when empty"
 msgstr "Written automatically when empty"
 
-#: src/features/map/components/OverviewNarration.tsx:136
+#: src/features/map/components/OverviewNarration.tsx:151
 msgid "Written automatically when you make the video"
 msgstr "Written automatically when you make the video"
 
@@ -8172,7 +8234,7 @@ msgstr "You're watching the last version. The new one opens for review when it f
 msgid "Your own image is also drawn as the pin in the video; the built-in icons show on the map only."
 msgstr "Your own image is also drawn as the pin in the video; the built-in icons show on the map only."
 
-#: src/features/map/components/OverviewNarration.tsx:139
+#: src/features/map/components/OverviewNarration.tsx:154
 msgid "Your own script"
 msgstr "Your own script"
 
