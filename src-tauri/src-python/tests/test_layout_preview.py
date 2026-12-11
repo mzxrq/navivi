@@ -102,3 +102,15 @@ def test_a_crop_out_of_range_is_refused(crop):
     section = {"id": "a", "kind": "pic", "x": 0, "y": 0, "w": 1, "h": 1, "crop": crop}
     with pytest.raises(ValueError, match="crop"):
         validate_layout({"sections": [section]})
+
+
+@pytest.mark.skipif(not (shutil.which("ffmpeg") and shutil.which("ffprobe")), reason="needs ffmpeg")
+def test_a_leg_map_set_to_fit_inside_fills_its_half_as_the_render_does(tmp_path):
+    section = {"id": "leg", "kind": "leg_video", "x": 0.5, "y": 0, "w": 0.5, "h": 1, "z": 0, "fit": "contain"}
+
+    reply = run_scene_action("layout_preview", {"job_config": str(tmp_path / "job_config.json"), "page": "leg",
+                                                "layout": {"pages": {"leg": {"sections": [section]}}}})
+
+    assert reply["success"], reply
+    image = Image.open(io.BytesIO(base64.b64decode(reply["image"].split(",", 1)[1]))).convert("RGB")
+    assert min(image.getpixel((720, 20))) > 200 and min(image.getpixel((720, 520))) > 200  # no black bars
