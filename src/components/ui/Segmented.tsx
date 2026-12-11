@@ -8,11 +8,13 @@ interface SegmentedProps<T extends string> {
   compact?: boolean;
   iconOnly?: boolean;
   className?: string;
+  /** The group's accessible name. */
+  label?: string;
 }
 
-export function Segmented<T extends string>({ value, onChange, options, compact, iconOnly, className = "" }: SegmentedProps<T>) {
+export function Segmented<T extends string>({ value, onChange, options, compact, iconOnly, className = "", label }: SegmentedProps<T>) {
   return (
-    <div role="group" className={`flex p-0.5 rounded-lg bg-zinc-100 dark:bg-white/5 ${className}`}>
+    <div role="group" aria-label={label} className={`flex p-0.5 rounded-lg bg-zinc-100 dark:bg-white/5 ${className}`}>
       {options.map((option) => (
         <button
           key={option.id}

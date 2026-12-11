@@ -1222,11 +1222,11 @@ msgstr "境界線の幅"
 msgid "Bottom"
 msgstr "下"
 
-#: src/components/ui/settings/LogoSettings.tsx:54
+#: src/components/ui/settings/LogoSettings.tsx:53
 msgid "Bottom left"
 msgstr "左下"
 
-#: src/components/ui/settings/LogoSettings.tsx:54
+#: src/components/ui/settings/LogoSettings.tsx:53
 msgid "Bottom right"
 msgstr "右下"
 
@@ -1483,7 +1483,7 @@ msgid "Choose crop area…"
 msgstr "切り抜く範囲を選ぶ…"
 
 #: src/components/ui/settings/AppearanceTab.tsx:194
-#: src/components/ui/settings/LogoSettings.tsx:43
+#: src/components/ui/settings/LogoSettings.tsx:42
 #: src/components/view/ProjectSettingsModal.tsx:391
 msgid "Choose file…"
 msgstr "ファイルを選択…"
@@ -1834,6 +1834,7 @@ msgstr "地点ページにコピー"
 msgid "Copying the project…"
 msgstr "プロジェクトをコピーしています…"
 
+#: src/components/ui/settings/LogoSettings.tsx:50
 #: src/components/ui/settings/LogoSettings.tsx:51
 msgid "Corner"
 msgstr "位置"
@@ -5547,7 +5548,7 @@ msgstr "アプリを再読み込み"
 #: src/components/ui/settings/AddonsTab.tsx:139
 #: src/components/ui/settings/AddonsTab.tsx:144
 #: src/components/ui/settings/AddonsTab.tsx:205
-#: src/components/ui/settings/LogoSettings.tsx:45
+#: src/components/ui/settings/LogoSettings.tsx:43
 #: src/components/ui/settings/OnlineAiSettings.tsx:226
 #: src/components/ui/settings/PronunciationTab.tsx:289
 #: src/components/ui/settings/PronunciationTab.tsx:290
@@ -5595,6 +5596,10 @@ msgstr "HTML装飾を削除"
 #: src/features/map/components/stopEditor/PhotosTab.tsx:127
 msgid "Remove Image"
 msgstr "画像を削除"
+
+#: src/components/ui/settings/LogoSettings.tsx:43
+msgid "Remove logo"
+msgstr "ロゴを削除"
 
 #: src/features/editor/EditorView.tsx:459
 #: src/features/editor/Inspector.tsx:715
@@ -5993,7 +5998,7 @@ msgstr "プレビューするには先にプロジェクトを保存してくだ
 msgid "Save the project first to write or hear the narration."
 msgstr "ナレーションを作成または再生するには、先にプロジェクトを保存してください。"
 
-#: src/components/ui/settings/LogoSettings.tsx:42
+#: src/components/ui/settings/LogoSettings.tsx:46
 msgid "Save the project first."
 msgstr "先にプロジェクトを保存してください。"
 
@@ -6382,8 +6387,8 @@ msgstr "OpenRouter でサインイン"
 msgid "Simple"
 msgstr "シンプル"
 
-#: src/components/ui/settings/LogoSettings.tsx:57
-#: src/components/ui/settings/LogoSettings.tsx:59
+#: src/components/ui/settings/LogoSettings.tsx:56
+#: src/components/ui/settings/LogoSettings.tsx:58
 #: src/features/editor/ExportDialog.tsx:147
 msgid "Size"
 msgstr "サイズ"
@@ -6981,7 +6986,7 @@ msgstr "最後の地点の写真がピンへ縮み、カメラが引いてルー
 msgid "The logo could not be added. The video has no logo."
 msgstr "ロゴを追加できませんでした。動画にロゴは入っていません。"
 
-#: src/components/ui/settings/LogoSettings.tsx:57
+#: src/components/ui/settings/LogoSettings.tsx:56
 msgid "The logo's width, as a share of the video's width."
 msgstr "動画の幅に対するロゴの幅の割合です。"
 
@@ -7063,7 +7068,7 @@ msgstr "ページレイアウトに保存されていない編集があります
 msgid "The photo clip is ready."
 msgstr "写真クリップができました。"
 
-#: src/components/ui/settings/LogoSettings.tsx:48
+#: src/components/ui/settings/LogoSettings.tsx:47
 msgid "The picture could not be copied into the project."
 msgstr "画像をプロジェクトにコピーできませんでした。"
 
@@ -7418,11 +7423,11 @@ msgstr "トーン"
 msgid "Top"
 msgstr "上"
 
-#: src/components/ui/settings/LogoSettings.tsx:53
+#: src/components/ui/settings/LogoSettings.tsx:52
 msgid "Top left"
 msgstr "左上"
 
-#: src/components/ui/settings/LogoSettings.tsx:53
+#: src/components/ui/settings/LogoSettings.tsx:52
 msgid "Top right"
 msgstr "右上"
 

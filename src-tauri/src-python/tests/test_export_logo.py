@@ -4,6 +4,7 @@ import subprocess
 import pytest
 from PIL import Image
 
+from services.vdoprocessing import vdoexporter
 from services.vdoprocessing.vdoexporter import VideoExporter, logo_overlay
 from services.vdoprocessing.videopipeline import render_from_timeline
 
@@ -130,6 +131,30 @@ def test_an_oversized_logo_warns_instead_of_failing_the_export(project, tmp_path
     out = tmp_path / "out.mp4"
     VideoExporter.concat_from_timeline(_timeline([_clip(tmp_path / "a.mp4")], logo=_logo(project)), str(out))
     assert out.exists() and '"logo"' in capsys.readouterr().err
+
+
+@needs_ffmpeg
+def test_an_unusable_logo_does_not_reserve_progress_for_a_burn(project, tmp_path):
+    logo = {**_logo(project), "file": str(project / "gone.png")}
+    seen = []
+    VideoExporter.concat_from_timeline(
+        _timeline([_clip(tmp_path / "a.mp4")], logo=logo), str(tmp_path / "out.mp4"), on_progress=seen.append)
+    assert max(p for p in seen if p < 100) >= 90
+
+
+@needs_ffmpeg
+def test_a_logo_ffmpeg_rejects_keeps_the_captions(project, tmp_path, capsys, monkeypatch):
+    monkeypatch.setattr(vdoexporter, "_logo_chain", lambda *args: "nosuchfilter[v]")
+    out = tmp_path / "out.mp4"
+    burned = []
+    real = VideoExporter.burn_subtitles
+    monkeypatch.setattr(VideoExporter, "burn_subtitles",
+                        lambda *a, **k: burned.append((a[1], k.get("logo"))) or real(*a, **k))
+    VideoExporter.concat_from_timeline(
+        _timeline([_clip(tmp_path / "a.mp4")], logo=_logo(project), burn_subtitles=True), str(out))
+    err = capsys.readouterr().err
+    assert out.exists() and '"logo"' in err and '"subtitles"' not in err
+    assert burned[-1][0] and burned[-1][1] is None  # the captions went on again, without the logo
 
 
 @needs_ffmpeg
