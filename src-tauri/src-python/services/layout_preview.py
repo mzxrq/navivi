@@ -14,7 +14,7 @@ from typing import Any, Dict, Optional
 from PIL import Image, ImageDraw
 
 from services.hudtheme import cards, layout, model, render
-from services.page_layout import background_for, sections_for
+from services.page_layout import background_for, leg_frame, sections_for
 from services.vdoprocessing.videopipeline import page_compose
 
 SIZE = (960, 540)
@@ -59,9 +59,9 @@ def _stand_in_photo(out: Path) -> Path:
     return out
 
 
-def _picture(source: Path, out: Path) -> Path:
-    """`source` (a picture or the first frame of a video) filling the frame."""
-    page_compose._ffmpeg(["-i", str(source), "-vf", "scale=%d:%d:force_original_aspect_ratio=increase,crop=%d:%d" % (*SIZE, *SIZE),
+def _picture(source: Path, out: Path, size: tuple = SIZE) -> Path:
+    """`source` (a picture or the first frame of a video) filling `size`."""
+    page_compose._ffmpeg(["-i", str(source), "-vf", "scale=%d:%d:force_original_aspect_ratio=increase,crop=%d:%d" % (*size, *size),
                           "-frames:v", "1", "-update", "1", str(out)])
     return out
 
@@ -109,7 +109,9 @@ def preview(payload: Dict[str, Any]) -> Dict[str, Any]:
     with tempfile.TemporaryDirectory() as temp:
         folder = Path(temp)
         photo = photo or _stand_in_photo(folder / "stand_in.png")
-        sources = {"leg_video": _picture(legs[0], folder / "leg.png") if legs else _blank_map(folder / "leg.png"),
+        shape = leg_frame(drawn, SIZE[1]) or SIZE  # the render makes the map in its section's shape, so the preview does too
+        leg = legs[0] if legs else _blank_map(folder / "blank.png")
+        sources = {"leg_video": _picture(leg, folder / "leg.png", shape),
                    "pic": _picture(photo, folder / "pic.png")}
         if source in sources:
             return _data_url(sources[source], "png")
