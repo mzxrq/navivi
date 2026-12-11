@@ -247,7 +247,8 @@ describe("timeline.json", () => {
     const manifest: any = toManifest("Trip", timeline([seg("a")]), undefined, exportOptionsFrom({}));
     expect(manifest.burn_subtitles).toBe(true);
     for (const key of ["resolution", "export_height", "fps", "save_srt"]) expect(key in manifest).toBe(false);
-    expect(Object.keys(toManifest("Trip", timeline([seg("a")])))).toEqual(Object.keys(manifest));
+    expect(manifest.logo).toBeNull(); // said out loud, so an export never picks up a removed logo
+    expect(Object.keys(toManifest("Trip", timeline([seg("a")])))).toEqual(Object.keys(manifest).filter((k) => k !== "logo"));
   });
 
   it("moves the outro's content by how far its title box was resized", () => {

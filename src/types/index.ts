@@ -98,7 +98,15 @@ export type SummaryCardStyle = "glass" | "taskbar" | "stacked" | "columns";
 export type LookMode = "walking" | "driving" | "car" | "ferry" | "airplane";
 export type VideoTextLanguage = "auto" | "en" | "ja";
 
+/** The user's own picture over every frame of the export. `file` is relative to the project; `size` is its width in percent of the video's. */
+export interface VideoLogo {
+  file: string;
+  corner: "top-left" | "top-right" | "bottom-left" | "bottom-right";
+  size: number;
+}
+
 export interface ProjectSettings {
+  logo?: VideoLogo;
   scenes?: { use: string }[]; // the video's parts in order (job_config `scenes`); unset = the default list
   layout?: { pages: Partial<Record<"leg" | "stop", { sections: import("../features/page/pageModel").Section[] }>>; sections?: import("../features/page/pageModel").Section[] }; // the page's sections (job_config `layout`); unset = full-frame clips
   hud?: Record<string, unknown>; // the themed look: { theme, layout (card overrides, banners), names, scene } (job_config settings.hud); unset = the classic look

@@ -14,42 +14,42 @@ msgid "Starting..."
 msgstr "Starting..."
 
 #. js-lingui-explicit-id
-#: src/components/ui/settings/AppearanceTab.tsx:35
+#: src/components/ui/settings/AppearanceTab.tsx:36
 msgid "Light"
 msgstr "Light"
 
 #. js-lingui-explicit-id
-#: src/components/ui/settings/AppearanceTab.tsx:36
+#: src/components/ui/settings/AppearanceTab.tsx:37
 msgid "Dark"
 msgstr "Dark"
 
 #. js-lingui-explicit-id
-#: src/components/ui/settings/AppearanceTab.tsx:40
+#: src/components/ui/settings/AppearanceTab.tsx:41
 msgid "System"
 msgstr "System"
 
 #. js-lingui-explicit-id
-#: src/components/ui/settings/AppearanceTab.tsx:81
+#: src/components/ui/settings/AppearanceTab.tsx:82
 msgid "Navi Blue"
 msgstr "Navi Blue"
 
 #. js-lingui-explicit-id
-#: src/components/ui/settings/AppearanceTab.tsx:86
+#: src/components/ui/settings/AppearanceTab.tsx:87
 msgid "Emerald"
 msgstr "Emerald"
 
 #. js-lingui-explicit-id
-#: src/components/ui/settings/AppearanceTab.tsx:91
+#: src/components/ui/settings/AppearanceTab.tsx:92
 msgid "Violet"
 msgstr "Violet"
 
 #. js-lingui-explicit-id
-#: src/components/ui/settings/AppearanceTab.tsx:96
+#: src/components/ui/settings/AppearanceTab.tsx:97
 msgid "Amber"
 msgstr "Amber"
 
 #. js-lingui-explicit-id
-#: src/components/ui/settings/AppearanceTab.tsx:98
+#: src/components/ui/settings/AppearanceTab.tsx:99
 msgid "Rose"
 msgstr "Rose"
 
@@ -446,7 +446,11 @@ msgstr "A street view is a photo card in the walk that passes it, to show the wa
 msgid "A taller box pushes the outro's content down by the same amount when you export; a shorter one pulls it up."
 msgstr "A taller box pushes the outro's content down by the same amount when you export; a shorter one pulls it up."
 
-#: src/components/ui/render/RenderWarnings.tsx:9
+#: src/components/ui/settings/LogoSettings.tsx:39
+msgid "A transparent PNG drawn on every frame of the exported video."
+msgstr "A transparent PNG drawn on every frame of the exported video."
+
+#: src/components/ui/render/RenderWarnings.tsx:10
 msgid "A voice clip is missing, so that part is silent: {name}"
 msgstr "A voice clip is missing, so that part is silent: {name}"
 
@@ -531,7 +535,7 @@ msgstr "About 4 GB · clones a voice"
 msgid "Accent"
 msgstr "Accent"
 
-#: src/components/ui/settings/AppearanceTab.tsx:75
+#: src/components/ui/settings/AppearanceTab.tsx:76
 msgid "Accent color"
 msgstr "Accent color"
 
@@ -1218,6 +1222,14 @@ msgstr "Border Width"
 msgid "Bottom"
 msgstr "Bottom"
 
+#: src/components/ui/settings/LogoSettings.tsx:54
+msgid "Bottom left"
+msgstr "Bottom left"
+
+#: src/components/ui/settings/LogoSettings.tsx:54
+msgid "Bottom right"
+msgstr "Bottom right"
+
 #: src/features/editor/Inspector.tsx:356
 msgid "Box behind"
 msgstr "Box behind"
@@ -1470,7 +1482,8 @@ msgstr "Choose crop area"
 msgid "Choose crop area…"
 msgstr "Choose crop area…"
 
-#: src/components/ui/settings/AppearanceTab.tsx:193
+#: src/components/ui/settings/AppearanceTab.tsx:194
+#: src/components/ui/settings/LogoSettings.tsx:43
 #: src/components/view/ProjectSettingsModal.tsx:391
 msgid "Choose file…"
 msgstr "Choose file…"
@@ -1684,7 +1697,7 @@ msgstr "Color"
 msgid "Color route lines by slope gradient"
 msgstr "Color route lines by slope gradient"
 
-#: src/components/ui/settings/AppearanceTab.tsx:199
+#: src/components/ui/settings/AppearanceTab.tsx:200
 msgid "Color the route by steepness, using the GPX elevation or 3D terrain"
 msgstr "Color the route by steepness, using the GPX elevation or 3D terrain"
 
@@ -1820,6 +1833,10 @@ msgstr "Copy to Stop page"
 #: src/components/view/LanguageVersionDialog.tsx:72
 msgid "Copying the project…"
 msgstr "Copying the project…"
+
+#: src/components/ui/settings/LogoSettings.tsx:51
+msgid "Corner"
+msgstr "Corner"
 
 #: src/features/page/ShapeHandles.tsx:18
 msgid "Corner {number}"
@@ -2053,7 +2070,7 @@ msgstr "CSV exported"
 msgid "Custom Color"
 msgstr "Custom Color"
 
-#: src/components/ui/settings/AppearanceTab.tsx:166
+#: src/components/ui/settings/AppearanceTab.tsx:167
 #: src/features/map/components/MapArea.tsx:762
 #: src/features/map/components/MapArea.tsx:824
 #: src/features/map/components/stopEditor/StopSidebar.tsx:149
@@ -2090,12 +2107,12 @@ msgstr "Decrease"
 msgid "Default"
 msgstr "Default"
 
-#: src/components/ui/settings/AppearanceTab.tsx:132
+#: src/components/ui/settings/AppearanceTab.tsx:133
 #: src/components/view/ProjectSettingsModal.tsx:363
 msgid "Default marker for all waypoints. Can be overridden per-stop."
 msgstr "Default marker for all waypoints. Can be overridden per-stop."
 
-#: src/components/ui/settings/AppearanceTab.tsx:139
+#: src/components/ui/settings/AppearanceTab.tsx:140
 #: src/features/map/components/stopEditor/StopSidebar.tsx:161
 msgid "Default pin"
 msgstr "Default pin"
@@ -2537,8 +2554,8 @@ msgstr "Editor view"
 msgid "Elevation"
 msgstr "Elevation"
 
-#: src/components/ui/settings/AppearanceTab.tsx:198
-#: src/components/ui/settings/AppearanceTab.tsx:204
+#: src/components/ui/settings/AppearanceTab.tsx:199
+#: src/components/ui/settings/AppearanceTab.tsx:205
 msgid "Elevation heatmap"
 msgstr "Elevation heatmap"
 
@@ -2898,7 +2915,7 @@ msgstr "File Path"
 msgid "Fill"
 msgstr "Fill"
 
-#: src/components/ui/render/RenderWarnings.tsx:8
+#: src/components/ui/render/RenderWarnings.tsx:9
 #: src/components/view/SceneListEditor.tsx:17
 msgid "Finale"
 msgstr "Finale"
@@ -2943,7 +2960,7 @@ msgstr "Finish the update"
 msgid "Finished"
 msgstr "Finished"
 
-#: src/components/ui/render/RenderWarnings.tsx:18
+#: src/components/ui/render/RenderWarnings.tsx:19
 msgid "Finished with warnings"
 msgstr "Finished with warnings"
 
@@ -3292,7 +3309,7 @@ msgstr "How much faster the overview plays than the paced route."
 #~ msgid "How much of the page below the title the photos use. Smaller makes the cards smaller."
 #~ msgstr "How much of the page below the title the photos use. Smaller makes the cards smaller."
 
-#: src/components/ui/settings/AppearanceTab.tsx:59
+#: src/components/ui/settings/AppearanceTab.tsx:60
 msgid "How solid the elevation profile and the uphill/downhill key on the map are."
 msgstr "How solid the elevation profile and the uphill/downhill key on the map are."
 
@@ -3513,7 +3530,7 @@ msgstr "Installing Ollama. This takes a few minutes."
 msgid "Installing…"
 msgstr "Installing…"
 
-#: src/components/ui/settings/AppearanceTab.tsx:31
+#: src/components/ui/settings/AppearanceTab.tsx:32
 msgid "Interface"
 msgstr "Interface"
 
@@ -3897,6 +3914,10 @@ msgstr "Lock this take"
 msgid "Log view"
 msgstr "Log view"
 
+#: src/components/ui/settings/LogoSettings.tsx:39
+msgid "Logo picture"
+msgstr "Logo picture"
+
 #: src/components/ui/AppSettings.tsx:1006
 #~ msgid "Long subtitles"
 #~ msgstr "Long subtitles"
@@ -4063,7 +4084,7 @@ msgstr "Making this clip again. This can take a few minutes."
 msgid "Making this stop again..."
 msgstr "Making this stop again..."
 
-#: src/components/ui/settings/AppearanceTab.tsx:129
+#: src/components/ui/settings/AppearanceTab.tsx:130
 #: src/components/ui/TitleBar.tsx:449
 msgid "Map"
 msgstr "Map"
@@ -4081,8 +4102,8 @@ msgstr "Map data"
 msgid "Map label size"
 msgstr "Map label size"
 
-#: src/components/ui/settings/AppearanceTab.tsx:59
-#: src/components/ui/settings/AppearanceTab.tsx:66
+#: src/components/ui/settings/AppearanceTab.tsx:60
+#: src/components/ui/settings/AppearanceTab.tsx:67
 msgid "Map panel opacity"
 msgstr "Map panel opacity"
 
@@ -5530,6 +5551,7 @@ msgstr "Reload Application"
 #: src/components/ui/settings/AddonsTab.tsx:139
 #: src/components/ui/settings/AddonsTab.tsx:144
 #: src/components/ui/settings/AddonsTab.tsx:205
+#: src/components/ui/settings/LogoSettings.tsx:45
 #: src/components/ui/settings/OnlineAiSettings.tsx:226
 #: src/components/ui/settings/PronunciationTab.tsx:289
 #: src/components/ui/settings/PronunciationTab.tsx:290
@@ -5832,7 +5854,7 @@ msgstr "Route Lines Config"
 msgid "Route map"
 msgstr "Route map"
 
-#: src/components/ui/settings/AppearanceTab.tsx:131
+#: src/components/ui/settings/AppearanceTab.tsx:132
 #: src/components/view/ProjectSettingsModal.tsx:360
 msgid "Route marker"
 msgstr "Route marker"
@@ -5841,7 +5863,7 @@ msgstr "Route marker"
 msgid "Route only. Skips voiceover and photo clips."
 msgstr "Route only. Skips voiceover and photo clips."
 
-#: src/components/ui/render/RenderWarnings.tsx:8
+#: src/components/ui/render/RenderWarnings.tsx:9
 #: src/hooks/useRenderSession.ts:347
 msgid "Route overview"
 msgstr "Route overview"
@@ -5974,6 +5996,10 @@ msgstr "Save the project first to preview it."
 #: src/features/map/components/OverviewNarration.tsx:235
 msgid "Save the project first to write or hear the narration."
 msgstr "Save the project first to write or hear the narration."
+
+#: src/components/ui/settings/LogoSettings.tsx:42
+msgid "Save the project first."
+msgstr "Save the project first."
 
 #: src/components/ui/StatusBar.tsx:338
 msgid "Save the project to enable version history"
@@ -6253,7 +6279,7 @@ msgstr "Show"
 msgid "Show a box"
 msgstr "Show a box"
 
-#: src/components/ui/settings/AppearanceTab.tsx:209
+#: src/components/ui/settings/AppearanceTab.tsx:210
 msgid "Show a Mapillary street photo at each turn of a walking leg (needs a Mapillary key)"
 msgstr "Show a Mapillary street photo at each turn of a walking leg (needs a Mapillary key)"
 
@@ -6360,6 +6386,8 @@ msgstr "Sign in with OpenRouter"
 msgid "Simple"
 msgstr "Simple"
 
+#: src/components/ui/settings/LogoSettings.tsx:57
+#: src/components/ui/settings/LogoSettings.tsx:59
 #: src/features/editor/ExportDialog.tsx:147
 msgid "Size"
 msgstr "Size"
@@ -6466,7 +6494,7 @@ msgstr "Soft fill"
 msgid "Some legs are still waiting for terrain data. Move the map over them."
 msgstr "Some legs are still waiting for terrain data. Move the map over them."
 
-#: src/components/ui/render/RenderWarnings.tsx:9
+#: src/components/ui/render/RenderWarnings.tsx:10
 msgid "Some narration is missing, so parts of the video are silent."
 msgstr "Some narration is missing, so parts of the video are silent."
 
@@ -6711,8 +6739,8 @@ msgstr "Storyboards"
 msgid "Street photos at each turn of a walking leg"
 msgstr "Street photos at each turn of a walking leg"
 
-#: src/components/ui/settings/AppearanceTab.tsx:208
-#: src/components/ui/settings/AppearanceTab.tsx:214
+#: src/components/ui/settings/AppearanceTab.tsx:209
+#: src/components/ui/settings/AppearanceTab.tsx:215
 msgid "Street photos at turns"
 msgstr "Street photos at turns"
 
@@ -6783,7 +6811,7 @@ msgstr "Subtitle lines in the timeline"
 msgid "Subtitles"
 msgstr "Subtitles"
 
-#: src/components/ui/render/RenderWarnings.tsx:7
+#: src/components/ui/render/RenderWarnings.tsx:8
 msgid "Subtitles and titles could not be burned into the video."
 msgstr "Subtitles and titles could not be burned into the video."
 
@@ -6953,6 +6981,14 @@ msgstr "The language the AI writes stop scripts in (Auto-Write, imported documen
 msgid "The last stop's photo shrinks onto its pin and the camera pulls back to show the whole route, then the outro starts."
 msgstr "The last stop's photo shrinks onto its pin and the camera pulls back to show the whole route, then the outro starts."
 
+#: src/components/ui/render/RenderWarnings.tsx:7
+msgid "The logo could not be added. The video has no logo."
+msgstr "The logo could not be added. The video has no logo."
+
+#: src/components/ui/settings/LogoSettings.tsx:57
+msgid "The logo's width, as a share of the video's width."
+msgstr "The logo's width, as a share of the video's width."
+
 #: src/features/map/components/stopEditor/StopSidebar.tsx:126
 msgid "The look of this stop's photo card on the overview: boxed keeps a caption, full photo fills the card. At the end of a leg the photo opens full screen either way."
 msgstr "The look of this stop's photo card on the overview: boxed keeps a caption, full photo fills the card. At the end of a leg the photo opens full screen either way."
@@ -7031,6 +7067,10 @@ msgstr "The page layout has edits that are not saved yet."
 msgid "The photo clip is ready."
 msgstr "The photo clip is ready."
 
+#: src/components/ui/settings/LogoSettings.tsx:48
+msgid "The picture could not be copied into the project."
+msgstr "The picture could not be copied into the project."
+
 #: src/components/ui/settings/VideoLookSettings.tsx:227
 msgid "The places-visited clip at the end of the video."
 msgstr "The places-visited clip at the end of the video."
@@ -7104,7 +7144,7 @@ msgstr "The walk reaches the stop by the time its name is spoken. Cues you type 
 msgid "The walking clip is ready."
 msgstr "The walking clip is ready."
 
-#: src/components/ui/settings/AppearanceTab.tsx:32
+#: src/components/ui/settings/AppearanceTab.tsx:33
 msgid "Theme"
 msgstr "Theme"
 
@@ -7385,6 +7425,14 @@ msgstr "Tone"
 #: src/features/page/PaintControls.tsx:54
 msgid "Top"
 msgstr "Top"
+
+#: src/components/ui/settings/LogoSettings.tsx:53
+msgid "Top left"
+msgstr "Top left"
+
+#: src/components/ui/settings/LogoSettings.tsx:53
+msgid "Top right"
+msgstr "Top right"
 
 #: src/components/ui/StatusBar.tsx:242
 msgid "Total individual clips"
@@ -7710,6 +7758,10 @@ msgstr "Video exported"
 #: src/components/ui/render/FinishedView.tsx:23
 msgid "Video Exported Successfully!"
 msgstr "Video Exported Successfully!"
+
+#: src/components/ui/settings/LogoSettings.tsx:38
+msgid "Video logo"
+msgstr "Video logo"
 
 #: src/components/view/SceneListEditor.tsx:81
 msgid "Video parts"
@@ -8072,7 +8124,7 @@ msgstr "You have {0} · {megabytes} MB download"
 msgid "You're watching the last version. The new one opens for review when it finishes."
 msgstr "You're watching the last version. The new one opens for review when it finishes."
 
-#: src/components/ui/settings/AppearanceTab.tsx:132
+#: src/components/ui/settings/AppearanceTab.tsx:133
 #: src/components/view/ProjectSettingsModal.tsx:364
 msgid "Your own image is also drawn as the pin in the video; the built-in icons show on the map only."
 msgstr "Your own image is also drawn as the pin in the video; the built-in icons show on the map only."

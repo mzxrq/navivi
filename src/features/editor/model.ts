@@ -443,6 +443,8 @@ export interface ExportOptions {
   /** Burn the subtitles into the picture; unset burns them. */
   burnSubtitles?: boolean;
   saveSrt?: boolean;
+  /** null = no logo; absent = the export reads the project's setting. */
+  logo?: ProjectSettings["logo"] | null;
 }
 
 export const EXPORT_HEIGHTS: Record<NonNullable<ProjectSettings["default_export_resolution"]>, number> = {
@@ -459,6 +461,7 @@ export function exportOptionsFrom(settings: Partial<ProjectSettings>): ExportOpt
     fps: fps && fps >= 1 && fps <= 120 ? fps : undefined,
     burnSubtitles: settings.export_burn_subtitles,
     saveSrt: settings.export_save_srt,
+    logo: settings.logo ?? null,
   };
 }
 
@@ -525,6 +528,7 @@ export function toManifest(projectName: string, timeline: TimelineData, captionS
     ...(options.height && options.height !== 1080 ? { export_height: options.height } : {}),
     ...(options.fps ? { fps: options.fps } : {}),
     ...(options.saveSrt ? { save_srt: true } : {}),
+    ...(options.logo !== undefined ? { logo: options.logo } : {}),
     // Omitted: the export falls back to the project's saved settings.
     ...(captionStyle ? { caption_style: captionStyle } : {}),
     music: timeline.music ? { path: timeline.music.path, volume: timeline.music.volume, ...(timeline.music.duck ? { duck: true } : {}) } : null,
