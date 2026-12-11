@@ -108,6 +108,8 @@ def unpack_source(archive: bytes, directory: Path) -> None:
             parts = Path(info.filename).parts[1:]
             if not parts or info.is_dir():
                 continue
+            if any(p == ".." or ":" in p or p.startswith(("/", "\\")) for p in parts):
+                raise ValueError(f"The download has a file outside its folder: {info.filename}")
             target = directory.joinpath(*parts)
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(zf.read(info))

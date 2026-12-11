@@ -206,3 +206,13 @@ def test_the_action_is_routed_and_engines_reports_it(monkeypatch):
     monkeypatch.setattr(comfyui_setup, "is_ready", lambda: False)
     monkeypatch.setattr("services.engine_setup.pick_backend", lambda: "cu128")
     assert voice_commands.run_voice_action("tts_engines", {})["comfyui"] == {"ready": False, "nvidia": True}
+
+
+@pytest.mark.parametrize("name", ["../outside.txt", "comfy/../../outside.txt", "C:/outside.txt"])
+def test_a_zip_entry_cannot_leave_the_comfyui_folder(tmp_path, name):
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as zf:
+        zf.writestr(f"ComfyUI-main/{name}", "x")
+    with pytest.raises(ValueError, match="outside"):
+        comfyui_setup.unpack_source(buffer.getvalue(), tmp_path / "comfy")
+    assert not (tmp_path / "outside.txt").exists()
