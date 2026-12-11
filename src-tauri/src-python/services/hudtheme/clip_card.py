@@ -61,7 +61,7 @@ def place_picture(project_dir, name: str, glyph: str, frame: Tuple[int, int]) ->
         unit = FRAME_HEIGHT / layout.LEG_HEIGHT
         scale = unit * entry.scale
         card = cards.place_card(theme, glyph, name, style=entry.style)
-        key = hashlib.sha256(f"{layout.RENDER_VERSION}|{scale}|{card.html}".encode("utf-8")).hexdigest()[:16]
+        key = hashlib.sha256(f"{layout.RENDER_VERSION}|{scale}|{card.font}|{card.html}".encode("utf-8")).hexdigest()[:16]
         path = meta_dir(project_dir) / "hud" / f"place_{key}.png"
         if not path.is_file():  # shortcut: one browser start per new card; batch them if timelines get slow
             _draw(card, scale, path)
@@ -99,7 +99,7 @@ def banner_pictures(project_dir, glyph: str, mode: str, photo: Optional[str], fr
                 continue
             scale = unit * entry.scale
             card = cards.custom_card(theme, entry, {"glyph": glyph, "mode": mode, "photo": scene, "texts": texts or {}, "kind": kind}, style=entry.style)
-            key = hashlib.sha256(f"{layout.RENDER_VERSION}|{scale}|{card.html}".encode("utf-8")).hexdigest()[:16]
+            key = hashlib.sha256(f"{layout.RENDER_VERSION}|{scale}|{card.font}|{card.html}".encode("utf-8")).hexdigest()[:16]
             path = meta_dir(project_dir) / "hud" / f"banner_{key}.png"
             if not path.is_file():
                 _draw(card, scale, path)

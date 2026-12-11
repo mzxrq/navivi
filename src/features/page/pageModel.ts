@@ -301,3 +301,22 @@ export function pageFromTemplate(text: string): Page | string {
   const hud = { layout: data.hud?.layout && typeof data.hud.layout === "object" ? data.hud.layout : {} };
   return { sections: pageSections(data.layout), background: pageBackgrounds(data.layout), banners: bannersFromHud(hud), compass: compassFromHud(hud) };
 }
+
+/** `hud` with a theme add-on's template laid in: its banners, and the cards it replaces hidden. Left as it is when the
+ * project has a banner of its own or the template cannot be read. */
+export function hudWithTemplate(hud: Record<string, unknown>, text: string): Record<string, unknown> {
+  const own = (hud.layout ?? {}) as Record<string, Entry>;
+  if (Object.keys(own).some((id) => id.startsWith(CUSTOM_PREFIX))) return hud;
+  const page = pageFromTemplate(text);
+  if (typeof page === "string") {
+    console.warn("Theme layout not applied:", page);
+    return hud;
+  }
+  const out = hudWithBanners(hud, page.banners);
+  const layout = out.layout as Record<string, Entry>;
+  const cards = (JSON.parse(text).hud?.layout ?? {}) as Record<string, Entry>;
+  for (const [id, entry] of Object.entries(cards)) {
+    if (!id.startsWith(CUSTOM_PREFIX) && entry?.show === false) layout[id] = { ...layout[id], show: false };
+  }
+  return out;
+}

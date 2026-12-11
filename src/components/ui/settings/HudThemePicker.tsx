@@ -1,5 +1,6 @@
 import { t } from "@lingui/core/macro";
 import { useEffect, useState } from "react";
+import { hudWithTemplate } from "../../../features/page/pageModel";
 import { useAddons } from "../../../hooks/useAddons";
 import { db } from "../../../services/db";
 import { ColorSwatches, hexToRgb, rgbToHex } from "../ColorSwatches";
@@ -51,7 +52,9 @@ export function HudThemePicker({ hud, theme, onChange }: Props) {
   const picked = pickedTheme(hud, theme);
   const pick = (next: string | number, all = customs) => {
     const base = typeof next === "number" ? all.find((x) => x.id === next)?.base ?? "light" : next === "dark" ? "dark" : "light";
-    onChange({ hud: hudForTheme(hud, next, all), theme: base });
+    const layout = typeof next === "string" ? addons.find((a) => a.id === next)?.layout : undefined;
+    const picked = hudForTheme(hud, next, all);
+    onChange({ hud: layout ? hudWithTemplate(picked, layout) : picked, theme: base });
   };
   const save = (all: Customs) => {
     setCustoms(all);

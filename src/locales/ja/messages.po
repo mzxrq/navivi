@@ -317,7 +317,7 @@ msgstr "経由点 {viaCount}"
 msgid "{voices} voices"
 msgstr "{voices}件の音声"
 
-#: src/components/ui/settings/HudThemePicker.tsx:88
+#: src/components/ui/settings/HudThemePicker.tsx:91
 msgid "+ New theme"
 msgstr "+ 新しいテーマ"
 
@@ -527,7 +527,7 @@ msgstr "約4 GB · 声のクローン対応"
 #~ msgid "About 4 GB. Clones a voice from a recording in about a third of the natural voice's time. By {0}, {1}."
 #~ msgstr "約4GB。録音から声を複製します。自然な声の約3分の1の時間で作れます。作者: {0}、{1}。"
 
-#: src/components/ui/settings/HudThemePicker.tsx:23
+#: src/components/ui/settings/HudThemePicker.tsx:24
 msgid "Accent"
 msgstr "アクセント"
 
@@ -813,6 +813,7 @@ msgstr "右揃え"
 msgid "Align top"
 msgstr "上揃え"
 
+#: src/components/ui/settings/AddonCatalog.tsx:70
 #: src/features/editor/MusicPicker.tsx:133
 #: src/features/editor/VoicePiecesDialog.tsx:157
 #: src/features/page/PageLayoutEditor.tsx:280
@@ -1126,7 +1127,7 @@ msgstr "標準"
 #~ msgid "Balanced voice setup"
 #~ msgstr "標準の声のセットアップ"
 
-#: src/components/ui/settings/HudThemePicker.tsx:23
+#: src/components/ui/settings/HudThemePicker.tsx:24
 #: src/features/page/PageLayoutEditor.tsx:151
 #: src/features/page/PageLayoutEditor.tsx:299
 #: src/features/page/PageLayoutEditor.tsx:334
@@ -1145,8 +1146,8 @@ msgstr "バナーの部品"
 msgid "Banner items"
 msgstr "バナーの中身"
 
-#: src/components/ui/settings/HudThemePicker.tsx:94
-#: src/components/ui/settings/HudThemePicker.tsx:95
+#: src/components/ui/settings/HudThemePicker.tsx:97
+#: src/components/ui/settings/HudThemePicker.tsx:98
 msgid "Banner theme"
 msgstr "バナーのテーマ"
 
@@ -1178,7 +1179,7 @@ msgstr "徒歩区間のつなぎ"
 msgid "Black"
 msgstr "黒"
 
-#: src/components/ui/settings/HudThemePicker.tsx:89
+#: src/components/ui/settings/HudThemePicker.tsx:92
 msgid "Black base"
 msgstr "黒ベース"
 
@@ -1910,6 +1911,10 @@ msgstr "ドキュメントを読み込めませんでした。"
 msgid "Could not read the file: {0}"
 msgstr "ファイルを読み込めませんでした: {0}"
 
+#: src/hooks/useWorkspace.tsx:603
+msgid "Could not read the saved timeline. A copy was kept as timeline.json.bak."
+msgstr "保存されたタイムラインを読み込めませんでした。コピーは timeline.json.bak に保存しました。"
+
 #. placeholder {0}: err?.message ?? err
 #: src/hooks/useRenderSession.ts:622
 msgid "Could not redo that: {0}"
@@ -1929,6 +1934,7 @@ msgid "Could not save the lock: {0}"
 msgstr "ロックを保存できませんでした: {0}"
 
 #: src/features/editor/ExportDialog.tsx:56
+#: src/hooks/useWorkspace.tsx:431
 msgid "Could not save the timeline"
 msgstr "タイムラインを保存できませんでした"
 
@@ -2062,8 +2068,8 @@ msgstr "切り取り"
 msgid "Cut to next clip"
 msgstr "次のクリップへカット"
 
-#: src/components/ui/settings/HudThemePicker.tsx:74
-#: src/components/ui/settings/HudThemePicker.tsx:83
+#: src/components/ui/settings/HudThemePicker.tsx:77
+#: src/components/ui/settings/HudThemePicker.tsx:86
 #: src/components/view/ProjectSettingsModal.tsx:189
 msgid "Dark"
 msgstr "ダーク"
@@ -2426,7 +2432,7 @@ msgstr "描いたルートのピン"
 msgid "Drive"
 msgstr "車"
 
-#: src/components/ui/settings/HudThemePicker.tsx:24
+#: src/components/ui/settings/HudThemePicker.tsx:25
 #: src/components/ui/settings/VideoLookSettings.tsx:68
 msgid "Driving"
 msgstr "車"
@@ -2552,7 +2558,7 @@ msgid "Enable 3D Terrain"
 msgstr "3D地形を有効にする"
 
 #: src/features/map/components/MapToolbar.tsx:91
-#: src/hooks/useFileActions.ts:288
+#: src/hooks/useFileActions.ts:295
 #: src/hooks/useRenderSession.ts:354
 msgid "End"
 msgstr "終了"
@@ -2725,7 +2731,7 @@ msgstr "書き出し…"
 msgid "exportSuccessToastMsg"
 msgstr "エクスポート処理が正常に完了しました！"
 
-#: src/hooks/useFileActions.ts:252
+#: src/hooks/useFileActions.ts:259
 msgid "Extracting waypoints from GPS data..."
 msgstr "GPSデータからポイントを抽出しています..."
 
@@ -2786,7 +2792,7 @@ msgstr "デモルートを読み込めませんでした"
 msgid "Failed to load project: "
 msgstr "プロジェクトの読み込みに失敗しました"
 
-#: src/hooks/useFileActions.ts:344
+#: src/hooks/useFileActions.ts:354
 msgid "Failed to open file dialog"
 msgstr "ファイルダイアログを開けませんでした"
 
@@ -2794,7 +2800,7 @@ msgstr "ファイルダイアログを開けませんでした"
 msgid "Failed to open file explorer:"
 msgstr "ファイルエクスプローラーを開けませんでした"
 
-#: src/hooks/useFileActions.ts:324
+#: src/hooks/useFileActions.ts:334
 msgid "Failed to parse file"
 msgstr "ファイルの解析に失敗しました"
 
@@ -2866,7 +2872,7 @@ msgstr "高速レンダリングモード"
 #~ msgstr "高速な声は内蔵の日本語の声がいくつかあり、1行あたり数秒で作れます。やや平坦な響きになり、声の複製はできません。"
 
 #: src/components/ui/NewProject.tsx:183
-#: src/components/ui/settings/HudThemePicker.tsx:24
+#: src/components/ui/settings/HudThemePicker.tsx:25
 #: src/components/ui/settings/VideoLookSettings.tsx:69
 #: src/features/map/hooks/useStopMenus.ts:45
 msgid "Ferry"
@@ -2956,7 +2962,7 @@ msgstr "平地換算 {0}"
 msgid "Fly"
 msgstr "飛行"
 
-#: src/components/ui/settings/HudThemePicker.tsx:24
+#: src/components/ui/settings/HudThemePicker.tsx:25
 #: src/components/ui/settings/VideoLookSettings.tsx:70
 msgid "Flying"
 msgstr "飛行"
@@ -3344,7 +3350,7 @@ msgid "Imported {0} photos and generated route."
 msgstr "{0}枚の写真をインポートし、ルートを生成しました。"
 
 #. placeholder {0}: newNaviviWaypoints.length
-#: src/hooks/useFileActions.ts:321
+#: src/hooks/useFileActions.ts:330
 msgid "Imported {0} waypoints successfully"
 msgstr "{0}個のポイントを正常にインポートしました"
 
@@ -3453,7 +3459,7 @@ msgstr "キューを挿入: ここで次のストリートビューで歩行を�
 msgid "Insert a cue: the walker stops at the next turn photo and it pops up here, until {/turn}"
 msgstr "キューを挿入: ここで次の曲がり角で歩行を止めて写真を表示（{/turn} まで）"
 
-#: src/components/ui/settings/AddonCatalog.tsx:88
+#: src/components/ui/settings/AddonCatalog.tsx:98
 #: src/components/ui/settings/AddonsTab.tsx:230
 #: src/components/ui/setup/ComponentsChecklist.tsx:304
 #: src/components/ui/setup/FontDownloadDialog.tsx:125
@@ -3479,7 +3485,7 @@ msgstr "Ollama をインストールしますか?"
 msgid "Install the Microsoft Visual C++ runtime, or GPS files, rendering and the voices will not start."
 msgstr "Microsoft Visual C++ ランタイムをインストールしてください。ないと、GPS ファイルの読み込み、レンダリング、音声が動作しません。"
 
-#: src/components/ui/settings/AddonCatalog.tsx:84
+#: src/components/ui/settings/AddonCatalog.tsx:94
 #: src/components/ui/setup/FontDownloadDialog.tsx:115
 msgid "Installed"
 msgstr "インストール済み"
@@ -3742,8 +3748,8 @@ msgstr "スクリプトを書くときに、モデルが地点の写真（最大
 msgid "Letter spacing"
 msgstr "文字間隔"
 
-#: src/components/ui/settings/HudThemePicker.tsx:74
-#: src/components/ui/settings/HudThemePicker.tsx:83
+#: src/components/ui/settings/HudThemePicker.tsx:77
+#: src/components/ui/settings/HudThemePicker.tsx:86
 #: src/components/view/ProjectSettingsModal.tsx:190
 msgid "Light"
 msgstr "ライト"
@@ -3752,7 +3758,7 @@ msgstr "ライト"
 #~ msgid "Light has a white base, Dark a black one. Custom 1-6 are yours, kept for every project."
 #~ msgstr ""
 
-#: src/components/ui/settings/HudThemePicker.tsx:94
+#: src/components/ui/settings/HudThemePicker.tsx:97
 msgid "Light has a white base, Dark a black one. Custom themes are yours and kept for every project; add more from the list."
 msgstr "ライトは白ベース、ダークは黒ベースです。カスタムテーマは自分用で、どのプロジェクトでも使えます。リストから追加できます。"
 
@@ -3821,7 +3827,7 @@ msgstr "フォント一覧を読み込み中…"
 msgid "Loading voices…"
 msgstr "ボイスを読み込み中…"
 
-#: src/components/ui/settings/AddonCatalog.tsx:39
+#: src/components/ui/settings/AddonCatalog.tsx:46
 #: src/features/editor/MusicPicker.tsx:118
 msgid "Loading…"
 msgstr "読み込み中…"
@@ -3942,7 +3948,7 @@ msgstr "ロースペックモードで実行中です。再生成する前に、
 msgid "Made again"
 msgstr "作り直し済み"
 
-#: src/components/ui/settings/HudThemePicker.tsx:23
+#: src/components/ui/settings/HudThemePicker.tsx:24
 msgid "Main line"
 msgstr "メインの線"
 
@@ -4410,7 +4416,7 @@ msgstr "アクティブなプロジェクトフォルダが見つかりません
 msgid "No add-ons installed."
 msgstr "アドオンはインストールされていません。"
 
-#: src/components/ui/settings/AddonCatalog.tsx:74
+#: src/components/ui/settings/AddonCatalog.tsx:84
 msgid "No add-ons match your search."
 msgstr "検索に一致するアドオンはありません。"
 
@@ -4594,7 +4600,7 @@ msgstr "Navivi 専用のフォルダの外には何もインストールされ�
 msgid "Nothing selected. Accept to export, or mark what to redo."
 msgstr "何も選択されていません。承認して書き出すか、やり直したいものを選んでください。"
 
-#: src/components/ui/settings/AddonCatalog.tsx:70
+#: src/components/ui/settings/AddonCatalog.tsx:80
 msgid "Nothing to add yet."
 msgstr "追加できるアドオンはまだありません。"
 
@@ -4811,6 +4817,10 @@ msgstr "元の音声"
 msgid "Original sound volume"
 msgstr "元の音の音量"
 
+#: src/components/ui/settings/AddonCatalog.tsx:70
+msgid "Other"
+msgstr "その他"
+
 #: src/features/editor/Inspector.tsx:224
 msgid "Other subtitles have their own style. Replace it with this one?"
 msgstr "個別のスタイルを持つ字幕があります。このスタイルで置き換えますか？"
@@ -5012,7 +5022,7 @@ msgstr "写真のアップスケール"
 msgid "Photos"
 msgstr "写真"
 
-#: src/hooks/useFileActions.ts:333
+#: src/hooks/useFileActions.ts:343
 msgid "Photos & Images"
 msgstr "写真と画像"
 
@@ -5143,6 +5153,10 @@ msgstr "再生中..."
 #: src/features/map/components/MapArea.tsx:931
 msgid "Point {0}"
 msgstr "点 {0}"
+
+#: src/hooks/useFileActions.ts:324
+msgid "Points with impossible coordinates were skipped: {dropped}"
+msgstr "ありえない座標の地点を除外しました：{dropped}件"
 
 #: src/components/ui/ScriptInput.tsx:24
 msgid "Polishing voiceover tone..."
@@ -5348,7 +5362,7 @@ msgstr "クイックエクスポート: 動画を自動的に結合してエク�
 msgid "quickExportToastMsg2"
 msgstr "動画を結合してエクスポートしています..."
 
-#: src/components/ui/settings/HudThemePicker.tsx:23
+#: src/components/ui/settings/HudThemePicker.tsx:24
 msgid "Quiet text"
 msgstr "控えめな文字"
 
@@ -6011,8 +6025,8 @@ msgstr "スクロール"
 msgid "Search"
 msgstr "検索"
 
-#: src/components/ui/settings/AddonCatalog.tsx:56
-#: src/components/ui/settings/AddonCatalog.tsx:57
+#: src/components/ui/settings/AddonCatalog.tsx:63
+#: src/components/ui/settings/AddonCatalog.tsx:64
 msgid "Search add-ons"
 msgstr "アドオンを検索"
 
@@ -6436,7 +6450,7 @@ msgstr "なめらかなポイント:クリックで角に"
 msgid "Soft edge"
 msgstr "ぼかしの幅"
 
-#: src/components/ui/settings/HudThemePicker.tsx:23
+#: src/components/ui/settings/HudThemePicker.tsx:24
 msgid "Soft fill"
 msgstr "淡い塗り"
 
@@ -6520,7 +6534,7 @@ msgstr "選んだ言葉を話している間は立ち止まり、そのあと歩
 #: src/features/map/components/MapToolbar.tsx:90
 #: src/features/map/components/stopEditor/StopHeader.tsx:130
 #: src/features/map/hooks/useStopMenus.ts:250
-#: src/hooks/useFileActions.ts:288
+#: src/hooks/useFileActions.ts:295
 #: src/hooks/useRenderSession.ts:353
 msgid "Start"
 msgstr "出発地"
@@ -6535,8 +6549,8 @@ msgid "Start a sub course here"
 msgstr "ここからサブコースを始める"
 
 #: src/components/ui/NewProject.tsx:253
-#: src/components/ui/settings/HudThemePicker.tsx:104
-#: src/components/ui/settings/HudThemePicker.tsx:105
+#: src/components/ui/settings/HudThemePicker.tsx:107
+#: src/components/ui/settings/HudThemePicker.tsx:108
 msgid "Start from"
 msgstr "作成方法"
 
@@ -6605,7 +6619,7 @@ msgid "Stop"
 msgstr "停止"
 
 #. placeholder {0}: i + 1
-#: src/hooks/useFileActions.ts:288
+#: src/hooks/useFileActions.ts:295
 msgid "Stop {0}"
 msgstr "地点 {0}"
 
@@ -6777,7 +6791,7 @@ msgstr "字幕とタイトルを動画に焼き込めませんでした。"
 msgid "Summary card"
 msgstr "サマリーカード"
 
-#: src/components/ui/settings/AddonCatalog.tsx:80
+#: src/components/ui/settings/AddonCatalog.tsx:90
 msgid "Switch it on again after updating."
 msgstr "更新後はもう一度有効にしてください。"
 
@@ -6830,7 +6844,7 @@ msgstr "テスト"
 msgid "Test connection"
 msgstr "接続をテスト"
 
-#: src/components/ui/settings/HudThemePicker.tsx:23
+#: src/components/ui/settings/HudThemePicker.tsx:24
 #: src/features/editor/Inspector.tsx:299
 #: src/features/page/BannerItemsEditor.tsx:19
 #: src/features/page/BannerItemsEditor.tsx:136
@@ -6846,7 +6860,7 @@ msgstr "文字の色"
 msgid "Text opacity"
 msgstr "文字の不透明度"
 
-#: src/components/ui/settings/AddonCatalog.tsx:70
+#: src/components/ui/settings/AddonCatalog.tsx:80
 msgid "The add-on list could not be loaded."
 msgstr "アドオン一覧を読み込めませんでした。"
 
@@ -7086,11 +7100,12 @@ msgstr "歩くクリップができました。"
 msgid "Theme"
 msgstr "テーマ"
 
-#: src/components/ui/settings/HudThemePicker.tsx:100
-#: src/components/ui/settings/HudThemePicker.tsx:101
+#: src/components/ui/settings/HudThemePicker.tsx:103
+#: src/components/ui/settings/HudThemePicker.tsx:104
 msgid "Theme name"
 msgstr "テーマ名"
 
+#: src/components/ui/settings/AddonCatalog.tsx:70
 #: src/components/ui/settings/AddonsTab.tsx:17
 msgid "Themes"
 msgstr "テーマ"
@@ -7555,7 +7570,7 @@ msgstr "無題"
 msgid "Untitled Project"
 msgstr "無題のプロジェクト"
 
-#: src/components/ui/settings/AddonCatalog.tsx:88
+#: src/components/ui/settings/AddonCatalog.tsx:98
 #: src/components/ui/TitleBar.tsx:494
 msgid "Update"
 msgstr "更新"
@@ -7761,6 +7776,7 @@ msgstr "音声: {voiceSeconds}秒"
 msgid "Voiceover"
 msgstr "ナレーション"
 
+#: src/components/ui/settings/AddonCatalog.tsx:70
 #: src/components/ui/settings/AddonsTab.tsx:22
 #: src/components/ui/setup/ComponentsChecklist.tsx:201
 msgid "Voices"
@@ -7827,7 +7843,7 @@ msgstr "ルートを歩く：地図上を歩きながら、各地点で止まっ
 #~ msgid "Walk the route: each stop's card stays on the map once it pops up, instead of fading as the walker moves on."
 #~ msgstr "ルートを歩く: 地点のカードは一度出たら地図に残り、歩き進んでも消えません。"
 
-#: src/components/ui/settings/HudThemePicker.tsx:24
+#: src/components/ui/settings/HudThemePicker.tsx:25
 #: src/components/ui/settings/VideoLookSettings.tsx:67
 msgid "Walking"
 msgstr "徒歩"
@@ -7910,7 +7926,7 @@ msgstr "動画ではどの場所を巡りますか？"
 msgid "White"
 msgstr "白"
 
-#: src/components/ui/settings/HudThemePicker.tsx:89
+#: src/components/ui/settings/HudThemePicker.tsx:92
 msgid "White base"
 msgstr "白ベース"
 
