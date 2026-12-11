@@ -15,11 +15,8 @@ pillow-heif
 opencv-python
 httpx
 requests
-websocket-client
 ollama
-pydantic
 pykakasi
-tqdm
 pydeck
 playwright
 python-dotenv
