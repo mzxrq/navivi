@@ -34,6 +34,14 @@ def _labelled(settings: Dict[str, Any], labels: Any) -> Dict[str, Any]:
     return {k: {**v, "label": labels[k]} if isinstance(labels.get(k), str) else v for k, v in settings.items()}
 
 
+def _theme_layout(folder: Path) -> Dict[str, str]:
+    """{"layout": a theme's page layout template}, or nothing when it has none that can be read."""
+    try:
+        return {"layout": (folder / "layout.navilayout.json").read_text(encoding="utf-8-sig")}
+    except (OSError, UnicodeDecodeError):
+        return {}
+
+
 def addons_list(payload: Dict[str, Any]) -> Dict[str, Any]:
     """Every add-on found, with its settings schema (for a generated form), and every folder that could not be read
     with the reason. `builtin` add-ons ship with the app; the rest were installed by the user. With {"lang": "ja"} an
@@ -51,6 +59,7 @@ def addons_list(payload: Dict[str, Any]) -> Dict[str, Any]:
                 "id": m.id, "name": tr[m.id].get("name") if isinstance(tr[m.id].get("name"), str) else m.name, "version": m.version, "kind": m.kind, "runsCode": m.runs_code,
                 "renderVersion": m.render_version, "settings": _labelled(m.settings, tr[m.id].get("settings")), "folder": str(m.folder),
                 "builtin": addons.BUILTIN_DIR in m.folder.parents,
+                **(_theme_layout(m.folder) if m.kind == "theme" else {}),
                 # What the app may offer: data add-ons need no switch, a code add-on runs only once the user enabled it.
                 "enabled": not m.runs_code or addons.BUILTIN_DIR in m.folder.parents or m.id in on,
             }

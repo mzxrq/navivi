@@ -1,0 +1,78 @@
+{
+  "colors": {
+    "ink": "#221D1B",
+    "accent": "#CC6256",
+    "gold": "#A64A3F",
+    "pattern_dark": "#DDD6CE",
+    "pale": "#F0ECE5",
+    "pattern_pale": "#DDD6CE",
+    "muted": "#5E5450",
+    "soft": "#D6D6D6",
+    "primary": "#221D1B",
+    "start": "#4F8F5B",
+    "end": "#9646AA",
+    "hill": "#9A9A9A",
+    "water": "#BDBDBD",
+    "sky": "#EDEDED",
+    "sunset": "#EDEDED",
+    "paper": "#FAF8F5",
+    "clock": "#F2A93B",
+    "panel": "#FAF8F5",
+    "closed": "#B93C37",
+    "edge": "#FFFFFF",
+    "label": "#FFFFFF",
+    "line": "#221D1B",
+    "walker": "#1A1A1A",
+    "icon": "#1A1A1A",
+    "road": "#6B6B6B"
+  },
+  "mode_colors": {
+    "walking": "#1E6FC8",
+    "ferry": "#C73E24",
+    "driving": "#B25E09",
+    "airplane": "#6A4CB8"
+  },
+  "dark": {
+    "colors": {
+      "ink": "#221D1B",
+      "accent": "#CC6256",
+      "gold": "#A64A3F",
+      "pattern_dark": "#DDD6CE",
+      "pale": "#F0ECE5",
+      "pattern_pale": "#DDD6CE",
+      "muted": "#5E5450",
+      "soft": "#D6D6D6",
+      "primary": "#221D1B",
+      "start": "#4F8F5B",
+      "end": "#9646AA",
+      "hill": "#9A9A9A",
+      "water": "#BDBDBD",
+      "sky": "#EDEDED",
+      "sunset": "#EDEDED",
+      "paper": "#FAF8F5",
+      "clock": "#F2A93B",
+      "panel": "#FAF8F5",
+      "closed": "#B93C37",
+      "edge": "#FFFFFF",
+      "label": "#FFFFFF",
+      "line": "#221D1B",
+      "walker": "#1A1A1A",
+      "icon": "#1A1A1A",
+      "road": "#6B6B6B"
+    },
+    "mode_colors": {
+      "walking": "#1E6FC8",
+      "ferry": "#C73E24",
+      "driving": "#B25E09",
+      "airplane": "#6A4CB8"
+    }
+  },
+  "layout": {
+    "modes": {
+      "anchor": "top-right",
+      "x": 16,
+      "y": 14
+    }
+  },
+  "font": "fonts/NotoSansJP.ttf"
+}

@@ -22,6 +22,7 @@ class Card(NamedTuple):
     html: str
     width: int  # at least this; a `.grow` card gets bigger with long text
     height: int
+    font: str = ""  # the theme's own font file, "" for the bundled one
 
 
 def _card(kind: str, style: str, theme: Dict, width: int, height: int, **data) -> Card:
@@ -35,7 +36,7 @@ def _card(kind: str, style: str, theme: Dict, width: int, height: int, **data) -
 
     shared = {"theme": theme, "scene": Markup(theme["scene"]), "backdrop": Markup(theme["backdrop"]), "pattern": pattern,
               "pin": lambda glyph: model.pin_color(theme, glyph), "width": width, "height": height}
-    return Card(styles.render(kind, style, {**shared, **data}), width, height)
+    return Card(styles.render(kind, style, {**shared, **data}), width, height, theme.get("font", ""))
 
 
 def _walker(colour: str) -> Markup:

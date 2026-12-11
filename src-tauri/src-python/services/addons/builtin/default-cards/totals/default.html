@@ -28,7 +28,7 @@
 {% endfor %}
 </div>
 {% else %}
-<div class="card units-14" style="width:{{ width }}px;height:76px;border:3px solid {{ theme.edge }};border-radius:{{ "24px 16px 16px 24px" if pictured else "16px" }};{{ "background:%s;"|format(theme.panel) if not pictured }}color:#fff">
+<div class="card units-14" style="width:{{ width }}px;height:76px;border:3px solid {{ theme.edge }};border-radius:{{ "24px 16px 16px 24px" if pictured else "16px" }};{{ "background:%s;"|format(theme.panel) if not pictured }}color:{{ theme.text }}">
 {% if pictured %}
 <svg width="372" height="76" viewBox="0 0 372 76">{{ scene }}<path d="M96 0Q110 9.5 96 19T96 38T96 57T96 76H372V0Z" fill="{{ theme.panel }}"/><path d="M96 0Q110 9.5 96 19T96 38T96 57T96 76" fill="none" stroke="{{ theme.edge }}" stroke-width="3"/></svg>
 {% endif %}

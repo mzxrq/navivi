@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { hudForTheme, pickedTheme } from "../../../../src/components/ui/settings/HudThemePicker";
+import { hudWithTemplate } from "../../../../src/features/page/pageModel";
 
 describe("banner theme choice", () => {
   it("keeps a picked theme add-on", () => {
@@ -12,5 +13,28 @@ describe("banner theme choice", () => {
     expect(pickedTheme({ theme: "auto" }, "dark")).toBe("light");
     expect(pickedTheme(undefined, "dark")).toBe("dark");
     expect(pickedTheme({ theme: "light", custom: 2 }, "light")).toBe(2);
+  });
+});
+
+describe("theme layout template", () => {
+  const template = JSON.stringify({ format: "navivi-page-layout", version: 1, layout: {}, hud: { layout: {
+    custom1: { anchor: "top-left", x: 16, y: 14, w: 300, h: 80, items: [] },
+    next: { show: false },
+  } } });
+
+  it("adds the template's banners and hides the cards it replaces", () => {
+    const out = hudWithTemplate({ theme: "kada", layout: { next: { scale: 2 } } }, template) as { layout: Record<string, object> };
+    expect(out.layout.custom1).toMatchObject({ x: 16, y: 14, w: 300, h: 80 });
+    expect(out.layout.next).toEqual({ scale: 2, show: false });
+  });
+
+  it("leaves a project with its own banner alone", () => {
+    const hud = { theme: "kada", layout: { custom9: { items: [] } } };
+    expect(hudWithTemplate(hud, template)).toBe(hud);
+  });
+
+  it("ignores a broken template", () => {
+    const hud = { theme: "kada" };
+    expect(hudWithTemplate(hud, "{")).toBe(hud);
   });
 });

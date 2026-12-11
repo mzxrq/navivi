@@ -94,3 +94,13 @@ def test_removing_an_addon_switches_its_id_off_so_a_new_one_under_that_id_starts
 
     assert addon_commands.run_addon_action("addon_remove", {"id": "robot"})["success"]
     assert json.loads((tmp_path / "enabled.json").read_text(encoding="utf-8"))["enabled"] == ["other"]
+
+
+def test_a_theme_sends_its_layout_template(tmp_path, monkeypatch):
+    monkeypatch.setenv("NAVIVI_ADDONS_DIR", str(tmp_path))
+    folder = make(tmp_path, THEME["id"], THEME)
+    (folder / "layout.navilayout.json").write_text('{"format": "navivi-page-layout"}', encoding="utf-8")
+    make(tmp_path, "plain", {**THEME, "id": "plain"})
+    found = {a["id"]: a for a in addon_commands.addons_list({})["addons"]}
+    assert found[THEME["id"]]["layout"] == '{"format": "navivi-page-layout"}'
+    assert "layout" not in found["plain"]

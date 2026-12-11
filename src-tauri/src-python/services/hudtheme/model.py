@@ -149,6 +149,18 @@ def _hexes(found) -> Dict[str, str]:
             if isinstance(k, str) and isinstance(v, str) and re.fullmatch(r"#[0-9A-Fa-f]{6}", v)}
 
 
+def _theme_font(folder: Path, name) -> str:
+    """theme.json "font" as an absolute path: a .ttf / .otf inside the theme's folder, else ""."""
+    if name is None:
+        return ""
+    if isinstance(name, str):
+        path = (folder / name).resolve()
+        if path.suffix.lower() in (".ttf", ".otf") and path.is_file() and path.is_relative_to(folder.resolve()):
+            return str(path)
+    logger.warning("theme.json in %s: font %r cannot be used; keeping the default.", folder, name)
+    return ""
+
+
 def load_theme(theme_id: str, dark: bool = False, scene: Optional[str] = None, palette: Optional[Dict] = None) -> Dict:
     """A theme's colors and artwork; `dark` lays its "dark" colors over them (the project's light/dark setting).
     `scene` names a picture to show instead of the theme's own, with its pattern and outro backdrop if it has them.
@@ -158,6 +170,7 @@ def load_theme(theme_id: str, dark: bool = False, scene: Optional[str] = None, p
         raise FileNotFoundError(f"no theme '{theme_id}' (have {', '.join(theme_ids())})")
     data = json.loads((folder / "theme.json").read_text(encoding="utf-8"))
     layout = data.get("layout") or {}
+    font = _theme_font(folder, data.get("font"))
     if dark:
         night = data["dark"]
         data = {"colors": {**data["colors"], **night["colors"]}, "mode_colors": night["mode_colors"]}
@@ -173,7 +186,7 @@ def load_theme(theme_id: str, dark: bool = False, scene: Optional[str] = None, p
             "closed": data["colors"]["closed"]}
     return {
         "id": f"{theme_id}-dark" if dark else theme_id, "dark": dark, **data["colors"], "text": _text_on(data["colors"]["panel"]), **_on_panel(data["colors"]),
-        "mode_colors": data["mode_colors"], "pins": pins, "layout": layout,
+        "mode_colors": data["mode_colors"], "pins": pins, "layout": layout, "font": font,
         "scene": _named_scene(scene)
         or (folder / ("scene_dark.svg" if dark else "scene.svg")).read_text(encoding="utf-8"),
         "pattern": _scene_art("pattern", scene) or (folder / "pattern.svg").read_text(encoding="utf-8"),

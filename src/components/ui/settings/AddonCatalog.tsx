@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import type { Addon } from "../../../hooks/useAddons";
 import { callSidecar } from "../../../services/sidecar";
 import { Search } from "../icons";
+import { Segmented } from "../Segmented";
 import { inputClass, Row, secondaryButton } from "../SettingsParts";
 
 type Entry = {
@@ -12,9 +13,14 @@ type Entry = {
   name: string;
   description: string;
   version: string;
+  kind: string;
   runsCode: boolean;
   state: "install" | "installed" | "update";
 };
+
+type Group = "all" | "voice" | "theme" | "other";
+// Card styles and components change the look, so they sit with themes.
+const groupOf = (kind: string): Group => (kind === "voice" ? "voice" : ["theme", "card-style", "component"].includes(kind) ? "theme" : "other");
 
 const reveal = (el: HTMLElement | null) => el?.scrollIntoView?.({ block: "nearest" });
 
@@ -26,6 +32,7 @@ export function AddonCatalog({ installed, busy, error, onInstall }: Props) {
   const [list, setList] = useState<{ of: Addon[]; entries: Entry[] | null }>();
 
   const [query, setQuery] = useState("");
+  const [group, setGroup] = useState<Group>("all");
 
   useEffect(() => {
     let live = true;
@@ -41,7 +48,7 @@ export function AddonCatalog({ installed, busy, error, onInstall }: Props) {
   // until the list is re-read, an "Install" button may be for what was just installed
   const stale = list.of !== installed;
   const wanted = query.trim().toLowerCase();
-  const shown = entries?.filter((e) => `${e.name} ${e.description} ${e.id}`.toLowerCase().includes(wanted));
+  const shown = entries?.filter((e) => (group === "all" || groupOf(e.kind) === group) && `${e.name} ${e.description} ${e.id}`.toLowerCase().includes(wanted));
 
   return (
     <div className="space-y-2">
@@ -58,6 +65,9 @@ export function AddonCatalog({ installed, busy, error, onInstall }: Props) {
             className={`${inputClass} w-full pl-8`}
           />
         </div>
+      )}
+      {!!entries?.length && (
+        <Segmented value={group} onChange={setGroup} options={[{ id: "all", label: t`All` }, { id: "voice", label: t`Voices` }, { id: "theme", label: t`Themes` }, { id: "other", label: t`Other` }]} />
       )}
       <div className="rounded-xl border border-zinc-200 dark:border-white/10 divide-y divide-zinc-100 dark:divide-white/5">
         {error && (

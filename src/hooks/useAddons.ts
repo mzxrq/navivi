@@ -13,6 +13,7 @@ export interface Addon {
   runsCode: boolean;
   settings: Record<string, AddonSetting>;
   builtin: boolean;
+  layout?: string; // a theme's page layout template (layout.navilayout.json)
   // A code add-on runs only once the user switched it on; what the editors offer is the enabled ones.
   enabled: boolean;
 }

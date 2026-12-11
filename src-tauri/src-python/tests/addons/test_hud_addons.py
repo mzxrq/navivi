@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from services import addons, video_text
+from services import video_text
 from services.hudtheme import cards, layout, model, styles
 from tests.addons.test_manifest import make
 
@@ -107,3 +107,25 @@ def test_an_addon_changes_the_fingerprint_and_none_leaves_it_alone(addons_dir, t
     assert with_addon != before and layout.fingerprint(tmp_path) != with_addon
     shutil.rmtree(folder)
     assert layout.fingerprint(tmp_path) == before
+
+
+def _with_font(folder, value):
+    data = json.loads((folder / "theme.json").read_text(encoding="utf-8"))
+    (folder / "theme.json").write_text(json.dumps({**data, "font": value}), encoding="utf-8")
+
+
+def test_a_theme_font_reaches_its_cards(addons_dir):
+    folder = _theme_addon(addons_dir)
+    (folder / "fonts").mkdir()
+    shutil.copy(Path(__file__).parents[2] / "assets/fonts/LINESeedJP-Bold.ttf", folder / "fonts/own.ttf")
+    _with_font(folder, "fonts/own.ttf")
+    theme = model.load_theme("harbor")
+    assert theme["font"] == str((folder / "fonts/own.ttf").resolve())
+    assert cards.place_card(theme, "1", "Kada").font == theme["font"]
+
+
+@pytest.mark.parametrize("value", ["../outside.ttf", "fonts/missing.ttf", "theme.json", 5])
+def test_a_bad_theme_font_is_ignored(addons_dir, value):
+    _with_font(_theme_addon(addons_dir), value)
+    (addons_dir / "outside.ttf").write_bytes(b"x")
+    assert model.load_theme("harbor")["font"] == ""

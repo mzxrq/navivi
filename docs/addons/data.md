@@ -22,6 +22,8 @@ my-theme/
 - `mode_colors`: `walking ferry driving airplane`.
 - `dark`: `{"colors": {...}, "mode_colors": {...}}` laid over the above when the project is dark.
 - `layout` (optional): the theme's own default card positions (see `docs/themed-card-styles.md`).
+- `font` (optional): a `.ttf` / `.otf` inside the folder, used by every card of the theme (map name pills keep the app's font).
+- `layout.navilayout.json` (optional file): a Page layout template, copied into a project the first time the theme is picked there with no banners of its own.
 
 A folder without `theme.json` is not a theme. A theme add-on with a built-in id (`sea`, `mine`) replaces it. A project picks it with `"theme": "<id>"` in its `hud.json`.
 The simplest way to start is to copy `services/addons/builtin/sea/` and change the colors; `tests/addons/test_hud_addons.py` does exactly that.
