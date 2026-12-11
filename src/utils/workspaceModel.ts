@@ -103,6 +103,7 @@ export function waypointsFromProject(data: any): Waypoint[] {
     videos: wp.videos || [],
     videoSound: wp.videoSound || [],
     imagePans: wp.imagePans || wp.camera_pans || [],
+    imageAi: wp.imageAi || [],
     imageCredits: wp.imageCredits || undefined,
     imageDisplay: wp.image_display || "pip",
     overviewHighlight: typeof wp.overviewHighlight === "boolean" ? wp.overviewHighlight : undefined,
