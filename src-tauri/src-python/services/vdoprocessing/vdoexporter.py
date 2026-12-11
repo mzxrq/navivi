@@ -359,7 +359,7 @@ def _usable_logo(logo) -> Optional[dict]:
     try:
         with Image.open(logo["file"]) as image:
             image.verify()
-    except (OSError, SyntaxError, ValueError) as exc:
+    except (OSError, SyntaxError, ValueError, Image.DecompressionBombError) as exc:
         logger.warning("logo skipped: %s", exc)
         warn_user("logo", Path(str(logo["file"])).name)
         return None
