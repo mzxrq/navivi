@@ -70,7 +70,7 @@ export function VoiceTab() {
   const [kokoro, setKokoro] = useState<KokoroInfo | null>(null);
   const [qwen3Ready, setQwen3Ready] = useState<boolean | null>(null);
   const [irodoriReady, setIrodoriReady] = useState<boolean | null>(null);
-  const [notInstalled, setNotInstalled] = useState<string[]>([]);
+  const [notInstalled, setNotInstalled] = useState<string[] | null>(null); // null until checked
   const [previewId, setPreviewId] = useState<string | null>(null);
   const [message, setMessage] = useState<{ tone: "error" | "info"; text: string } | null>(null);
   const [adding, setAdding] = useState<{ path: string; id: string; exists?: boolean } | null>(null);
@@ -297,8 +297,10 @@ export function VoiceTab() {
               save({ engine: e, ...(e === "qwen3" && selected === "none" ? { voice: voices?.find((v) => !v.builtin)?.id ?? DEFAULT_VOICE } : {}) })
             }
             options={[
-              { id: "irodori", label: ENGINE_NAME.irodori },
-              { id: "qwen3", label: ENGINE_NAME.qwen3 },
+              // a missing add-on engine is listed only while the project still names it, so the notice below has a subject
+              ...(["irodori", "qwen3"] as const)
+                .filter((e) => e === engine || (notInstalled && !notInstalled.includes(e)))
+                .map((e) => ({ id: e, label: ENGINE_NAME[e] })),
               { id: "kokoro", label: ENGINE_NAME.kokoro },
               ...addonVoices.map((a) => ({ id: a.id, label: a.name })),
             ]}
@@ -396,13 +398,13 @@ export function VoiceTab() {
         </section>
       )}
 
-      {notInstalled.includes(engine) && (
+      {notInstalled?.includes(engine) && (
         <p className="rounded-xl border border-zinc-200 dark:border-white/10 p-3 text-[12px] leading-relaxed text-zinc-500 dark:text-zinc-400">
           <Trans>This voice is an add-on. Install it and switch it on in Settings &gt; Add-ons, or choose another voice.</Trans>
         </p>
       )}
 
-      {engine === "irodori" && !notInstalled.includes(engine) && irodoriReady === false && (
+      {engine === "irodori" && !notInstalled?.includes(engine) && irodoriReady === false && (
         <section>
           <h4 className="mb-2 px-0.5 text-[12px] font-semibold text-zinc-500 dark:text-zinc-400"><Trans>Irodori-TTS setup</Trans></h4>
           <div className="rounded-xl border border-zinc-200 dark:border-white/10 p-3 space-y-2.5">
@@ -420,7 +422,7 @@ export function VoiceTab() {
         </section>
       )}
 
-      {engine === "qwen3" && !notInstalled.includes(engine) && qwen3Ready === false && (
+      {engine === "qwen3" && !notInstalled?.includes(engine) && qwen3Ready === false && (
         <section>
           <h4 className="mb-2 px-0.5 text-[12px] font-semibold text-zinc-500 dark:text-zinc-400"><Trans>Qwen3-TTS setup</Trans></h4>
           <div className="rounded-xl border border-zinc-200 dark:border-white/10 p-3 space-y-2.5">
