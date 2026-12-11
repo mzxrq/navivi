@@ -8,6 +8,7 @@ import pyproj
 
 from services.logger.logger import setup_logger
 from services import tuning
+from services.projectfiles import output_is_valid  # noqa: F401 - the steps take it from here
 
 # Standardized logger — writes to logs/app.log AND stderr, matching
 # every other service module in this codebase.
@@ -52,17 +53,6 @@ def attraction_videos_enabled(settings: dict) -> bool:
 def has_attraction_media(waypoint) -> bool:
     """A photo to animate, or the user's own videos, for the stop's attraction clip."""
     return isinstance(waypoint, dict) and bool(waypoint.get("popup_image") or waypoint.get("videos"))
-
-
-def output_is_valid(path, min_bytes: int = 1024) -> bool:
-    """Checkpoint helper: True only if `path` exists and is above
-    `min_bytes` — guards against treating a zero-byte/truncated file left
-    behind by a killed process as a finished, skippable output."""
-    try:
-        p = Path(path)
-        return p.is_file() and p.stat().st_size >= min_bytes
-    except OSError:
-        return False
 
 
 def safe_label(label, fallback: str) -> str:

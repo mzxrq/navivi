@@ -18,6 +18,17 @@ from services import tuning
 from .helpers import logger
 
 
+_EARTH_RADIUS_M = 6378137.0
+
+
+def _merc_y(lat: float) -> float:
+    return math.log(math.tan(math.pi / 4 + math.radians(lat) / 2)) * _EARTH_RADIUS_M
+
+
+def _merc_lat(y: float) -> float:
+    return math.degrees(2 * math.atan(math.exp(y / _EARTH_RADIUS_M)) - math.pi / 2)
+
+
 def _crowd_padding(padding: float, stops: int) -> float:
     """Widens `padding` for a route with many stops: each one wants a card
     or a pill badge in clear space, and the span alone doesn't know how many
@@ -59,26 +70,19 @@ def _reserve_overview_bands(
 ) -> dict:
     """Grows `bbox` to the frame's aspect (Web Mercator) so the route fits between
     a top band of `top_px` and a bottom band of `bottom_px`, centered in that gap."""
-    R = 6378137.0
     w, h = frame_size
     usable_h = max(1.0, h - top_px - bottom_px)
 
-    def merc_y(lat):
-        return math.log(math.tan(math.pi / 4 + math.radians(lat) / 2)) * R
-
-    def merc_lat(y):
-        return math.degrees(2 * math.atan(math.exp(y / R)) - math.pi / 2)
-
-    y_min, y_max = merc_y(bbox["min_lat"]), merc_y(bbox["max_lat"])
-    x_span = math.radians(bbox["max_lon"] - bbox["min_lon"]) * R
+    y_min, y_max = _merc_y(bbox["min_lat"]), _merc_y(bbox["max_lat"])
+    x_span = math.radians(bbox["max_lon"] - bbox["min_lon"]) * _EARTH_RADIUS_M
     scale = max(x_span / w, (y_max - y_min) / usable_h)
 
     top_y = y_max + top_px * scale + (usable_h * scale - (y_max - y_min)) / 2
-    half_lon = math.degrees(w * scale / R) / 2
+    half_lon = math.degrees(w * scale / _EARTH_RADIUS_M) / 2
     mid_lon = (bbox["min_lon"] + bbox["max_lon"]) / 2
     return {
-        "min_lat": merc_lat(top_y - h * scale),
-        "max_lat": merc_lat(top_y),
+        "min_lat": _merc_lat(top_y - h * scale),
+        "max_lat": _merc_lat(top_y),
         "min_lon": mid_lon - half_lon,
         "max_lon": mid_lon + half_lon,
     }
@@ -87,18 +91,11 @@ def _reserve_overview_bands(
 def _widen(bbox: dict, factor: float) -> dict:
     """`bbox` scaled by `factor` about its centre in Web Mercator, so the old box is the middle of the new
     frame (the course video's opening zoom crops back to it)."""
-    R = 6378137.0
 
-    def merc_y(lat):
-        return math.log(math.tan(math.pi / 4 + math.radians(lat) / 2)) * R
-
-    def merc_lat(y):
-        return math.degrees(2 * math.atan(math.exp(y / R)) - math.pi / 2)
-
-    y0, y1 = merc_y(bbox["min_lat"]), merc_y(bbox["max_lat"])
+    y0, y1 = _merc_y(bbox["min_lat"]), _merc_y(bbox["max_lat"])
     cy, half_y = (y0 + y1) / 2, (y1 - y0) * factor / 2
     cx, half_x = (bbox["min_lon"] + bbox["max_lon"]) / 2, (bbox["max_lon"] - bbox["min_lon"]) * factor / 2
-    return {"min_lat": merc_lat(cy - half_y), "max_lat": merc_lat(cy + half_y),
+    return {"min_lat": _merc_lat(cy - half_y), "max_lat": _merc_lat(cy + half_y),
             "min_lon": cx - half_x, "max_lon": cx + half_x}
 
 

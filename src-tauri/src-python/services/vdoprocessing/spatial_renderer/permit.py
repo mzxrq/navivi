@@ -10,14 +10,10 @@ from services import tuning, video_text
 from services.mapfetcher.graphicengine.glyphs import drawable
 
 from .notice_callouts import _free_spot
+from services.easing import smoothstep as _ease
 
 Point = Tuple[float, float]
 Box = Tuple[float, float, float, float]
-
-
-def _ease(u: float) -> float:
-    u = min(1.0, max(0.0, u))
-    return u * u * (3 - 2 * u)
 
 
 def _wrap(draw, text: str, font, width: float) -> List[str]:

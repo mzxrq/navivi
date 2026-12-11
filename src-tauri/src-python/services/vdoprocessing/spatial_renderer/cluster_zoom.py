@@ -16,11 +16,7 @@ from .base import logger
 from services.vdoprocessing.overview_model import ABSENT, CardSpot, Place
 
 from .card_spots import place_cards
-
-
-def smoothstep(t: float) -> float:
-    t = min(1.0, max(0.0, t))
-    return t * t * (3 - 2 * t)
+from services.easing import smoothstep
 
 
 def pin_width(graphics) -> float:

@@ -10,18 +10,7 @@ from services import video_text
 from services.vdoprocessing.route_inputs import photo_inputs_hash, route_inputs_hash
 from services.vdoprocessing.storyboard import for_config as storyboard_for
 from .base import logger
-
-
-def _output_is_valid(path, min_bytes: int = 1024) -> bool:
-    """Local copy of videopipeline/helpers.py's output_is_valid — this
-    package can't import that module (videopipeline/__init__.py eagerly
-    imports render_step.py, which imports spatial_renderer, so the reverse
-    import would be circular; see helpers.py's own PIPELINE_LABELS note)."""
-    try:
-        p = Path(path)
-        return p.is_file() and p.stat().st_size >= min_bytes
-    except OSError:
-        return False
+from services.projectfiles import output_is_valid as _output_is_valid, read_json_object as _read_overview_inputs
 
 
 # Bump when the overview's rendering code changes what it draws, so
@@ -117,14 +106,6 @@ def _overview_fingerprint_parts(config: Dict, job_config: Optional[Dict], bg_pat
         else:
             parts[f"job_config.{key}"] = _fingerprint_hash(value)[:16]
     return parts
-
-
-def _read_overview_inputs(path: Path) -> Dict:
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-        return data if isinstance(data, dict) else {}
-    except (OSError, ValueError):
-        return {}
 
 
 def _checkpoint_reusable(

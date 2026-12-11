@@ -21,6 +21,7 @@ from urllib.parse import urlsplit
 import httpx
 
 from services.logger.logger import setup_logger
+from services.processes import kill_process_tree as _kill_process_tree, pidfile_pid
 
 logger = setup_logger("TTSEngine")
 
@@ -28,20 +29,6 @@ DEFAULT_SERVER_PORT = 8088
 HEALTH_TIMEOUT_SECONDS = 3.0
 PID_LOOKUP_TIMEOUT_SECONDS = 5
 PID_COMMAND_LINE_TIMEOUT_SECONDS = 15
-
-
-def _kill_process_tree(pid: int) -> None:
-    """Same approach as idle_watchdog.py's _kill — /T also takes down the
-    child process(es) a server subprocess may have spawned, not just the
-    immediate PID."""
-    if os.name == "nt":
-        subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True)
-    else:
-        import signal
-        try:
-            os.kill(pid, signal.SIGTERM)
-        except ProcessLookupError:
-            pass
 
 
 def _detached_popen_kwargs() -> Dict[str, Any]:
@@ -131,10 +118,7 @@ class _LocalServerClient:
 
     @classmethod
     def _pidfile_pid(cls) -> Optional[int]:
-        try:
-            return int(cls._PIDFILE.read_text().strip())
-        except (OSError, ValueError):
-            return None
+        return pidfile_pid(cls._PIDFILE)
 
     @staticmethod
     def _pid_command_line(pid: int) -> Optional[str]:

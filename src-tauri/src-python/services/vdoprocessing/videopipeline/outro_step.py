@@ -199,8 +199,8 @@ def outro_text_item(project_config_path: str) -> Optional[dict]:
             from services.localization.route_brief import load_brief
 
             has_route = bool(load_brief(str(config_path)).get("legs"))
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.info("No route figures for the outro (%s).", exc)
     color = h["header_color"] or "#%02X%02X%02X" % tuning.OUTRO_BG_COLOR
     height = round(float(h["header_height"] or header_height_1080(h, has_route)))
     # `base`: the height the video was laid out with; the export pushes the content by height - base.

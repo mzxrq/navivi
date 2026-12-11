@@ -41,8 +41,8 @@ class FFmpegManager:
             )
             if candidate.exists():
                 return str(candidate)
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.info("No ffprobe beside ffmpeg (%s).", exc)
         return runtime_paths.ffprobe_exe()
 
     @classmethod

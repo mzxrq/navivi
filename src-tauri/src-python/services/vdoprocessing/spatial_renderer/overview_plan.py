@@ -187,8 +187,8 @@ def _overview_endpoint_labels(out_dir: Path) -> Tuple[str, str]:
                     job_data = json.load(f)
                     start_label = job_data.get("start_point", {}).get("label", start_label)
                     end_label = job_data.get("end_point", {}).get("label", end_label)
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.info("Could not read the start and end names (%s).", exc)
             break
     return start_label, end_label
 

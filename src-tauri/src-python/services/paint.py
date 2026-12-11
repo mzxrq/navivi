@@ -11,6 +11,7 @@ import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 from services import shapes
+from services.shapes import _number
 
 _COLOR = re.compile(r"#[0-9a-fA-F]{6}")
 _EDGES = ("bottom", "top", "left", "right")
@@ -20,10 +21,6 @@ _BOX = {"kind": "polygon", "points": [[0, 0], [1, 0], [1, 1], [0, 1]]}
 
 def _color(value) -> bool:
     return isinstance(value, str) and bool(_COLOR.fullmatch(value))
-
-
-def _number(value, top: float) -> bool:
-    return isinstance(value, (int, float)) and not isinstance(value, bool) and 0 <= value <= top
 
 
 def fill_problem(fill) -> Optional[str]:

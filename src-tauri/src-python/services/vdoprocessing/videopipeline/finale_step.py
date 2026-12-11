@@ -30,6 +30,7 @@ from services.vdoprocessing import storyboard
 from services.vdoprocessing.overview_model import BadgeStyle, CardState, CardStyle, LeaderStyle, Place, known
 
 from .helpers import logger, project_video_dir
+from services.easing import smoothstep as _ease
 
 
 def route_latlon(project_dir: Path) -> List[Tuple[float, float]]:
@@ -46,11 +47,6 @@ def route_latlon(project_dir: Path) -> List[Tuple[float, float]]:
     except OSError:
         return []
     return out
-
-
-def _ease(t: float) -> float:
-    t = min(max(t, 0.0), 1.0)
-    return t * t * (3 - 2 * t)
 
 
 # The route finishes drawing itself this far into the pull-back, leaving the

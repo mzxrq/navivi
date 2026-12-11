@@ -34,6 +34,8 @@ from services.logger.logger import setup_logger
 from services.tts.ttsengine import FFmpegManager
 from services import tuning, video_text
 from services.projectfiles import replace_into
+from services.easing import smoothstep as _ease
+from services.mapfetcher.graphicengine.summary_format import _fmt_distance as _fmt_km
 
 logger = setup_logger("OutroCard")
 
@@ -284,10 +286,6 @@ def _first_image(wp: Dict[str, Any]) -> Optional[str]:
     if isinstance(popup_image, list):
         return popup_image[0] if popup_image else None
     return popup_image
-
-
-def _fmt_km(km: float) -> str:
-    return f"{km * 1000:.0f} m" if km < 1 else f"{km:.1f} km"
 
 
 def _engine():
@@ -1540,11 +1538,6 @@ def _heading_decor(width: int, top: float, k: float, lines: List[Tuple[str, Any,
         x = width / 2 + probe.textlength(text, font=font) / 2 + 28 * k
         img.alpha_composite(seal, (int(min(x, width - seal.width - 8)), int(max(0, cy - seal.height / 2))))
     return img
-
-
-def _ease(t: float) -> float:
-    t = min(max(t, 0.0), 1.0)
-    return t * t * (3 - 2 * t)
 
 
 def _place(canvas: Image.Image, img: Image.Image, cx: float, cy: float, scale: float, alpha: float, angle: float):
