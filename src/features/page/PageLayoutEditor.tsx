@@ -282,7 +282,10 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
         cancel=".shape-handle"
         style={{ zIndex: z, ...(held ? { pointerEvents: "none" } : {}) }} // locked: clicks reach what is under it
         onMouseDown={() => setSelected(b.id)}
-        onDragStop={(_e, d) => place(b.id, { ...b, x: d.x / W, y: d.y / H }, "move")}
+        onDragStop={(_e, d) => {
+          // a plain click must not snap; return nothing, as `false` keeps react-draggable dragging
+          if (Math.abs(d.x - b.x * W) >= 1 || Math.abs(d.y - b.y * H) >= 1) place(b.id, { ...b, x: d.x / W, y: d.y / H }, "move");
+        }}
         onResizeStop={(_e, _dir, ref, _delta, pos) => place(b.id, { x: pos.x / W, y: pos.y / H, w: ref.offsetWidth / W, h: ref.offsetHeight / H }, "resize")}
         className={`flex items-center justify-center text-[12px] font-medium select-none ${look}`}
       >

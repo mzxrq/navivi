@@ -8,9 +8,10 @@ interface DialogProps {
   footer: ReactNode;
   onClose: () => void;
   width?: string;
+  zoom?: boolean; // off for react-rnd content: it measures positions while the dialog is still scaled
 }
 
-export function Dialog({ title, subtitle, children, footer, onClose, width = "w-96" }: DialogProps) {
+export function Dialog({ title, subtitle, children, footer, onClose, width = "w-96", zoom = true }: DialogProps) {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -29,7 +30,7 @@ export function Dialog({ title, subtitle, children, footer, onClose, width = "w-
       <div
         role="dialog"
         aria-modal="true"
-        className={`${width} max-w-full max-h-full flex flex-col rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-white/10 shadow-2xl overflow-hidden animate-in zoom-in-95 duration-150`}
+        className={`${width} max-w-full max-h-full flex flex-col rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-white/10 shadow-2xl overflow-hidden ${zoom ? "animate-in zoom-in-95 duration-150" : ""}`}
       >
         <div className="px-5 pt-5 pb-1">
           <h3 className="text-[14px] font-semibold text-zinc-900 dark:text-zinc-100">{title}</h3>

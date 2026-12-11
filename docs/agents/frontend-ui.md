@@ -33,6 +33,7 @@ Moved out of `.agents/CLAUDE.md`.
   labels (no ALL-CAPS tracking), zinc neutrals, hairline borders, `rounded-md/lg` (no pill buttons), 13px body /
   11px meta, one accent. They dislike Material-ish pills, WordPress-style lists and "AI-ish" sparkle panels.
 - react-rnd windows (WaypointEditor, layers panel): **don't** put `animate-in` / transform classes on them — it fights rnd positioning.
+- Nor put `Rnd` items inside something that scales in (`zoom-in-95`; `Dialog zoom={false}`): they are measured at mount, start a few px off and jump on the first click. And `onDragStop` must not return `false`: the item then stays stuck to the mouse.
 
 ## Screenshot harness and layout
 

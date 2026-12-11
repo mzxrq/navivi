@@ -350,3 +350,52 @@ def test_progress_heading_and_the_profile_are_counter_sources_and_the_builtin_co
         {"type": "stop_number", "which": "prev", "x": 0, "y": 0, "w": .1, "h": .3}]}})["custom1"]
     html = cards.custom_card(model.load_theme("sea"), entry, {"counters": half, "glyph": "E", "prev_glyph": "3"}).html
     assert "<polyline" in html and "<rect" in html and ">3</div>" in html
+
+
+BOX = {"type": "text", "text": "a", "x": 0, "y": 0, "w": 1, "h": 1}
+
+
+def test_a_bad_item_style_key_is_dropped_alone():
+    from services.hudtheme import layout
+
+    good = {"size": 1.5, "weight": 700, "color": "#112233", "fill": {"color": "#FFFFFF"}}
+    (item,) = layout._items("custom1", [{**BOX, "style": {**good, "shape": {"kind": "nope"}}}])
+    assert item["style"] == good
+    for bad in (None, "bold", {"size": 9}, {"size": True}, {"size": float("nan")}, {"weight": 400}, {"weight": True},
+                {"color": "red"}, {"color": "#fff"}, {"fill": {}}):
+        (item,) = layout._items("custom1", [{**BOX, "style": bad}])
+        assert "style" not in item
+
+
+def _styled(item, values=None):
+    from services.hudtheme import cards, layout, model
+
+    entry = layout.merge({"custom1": {"w": 306, "h": 106, "items": [item]}})["custom1"]
+    return cards.custom_card(model.load_theme("sea"), entry, values or {}).html
+
+
+def test_a_banner_item_is_drawn_with_its_style():
+    html = _styled({**BOX, "style": {"size": 2, "weight": 700, "color": "#112233", "fill": {"color": "#445566"},
+                                     "shape": {"kind": "polygon", "points": [[0, 0], [1, 0], [0.5, 1]]}}})
+
+    for part in ("font-size:120px", "font-weight:700", "color:#112233", "background:#445566", "clip-path:polygon("):
+        assert part in html
+
+
+def test_a_filled_stop_number_picks_its_text_color_and_loses_its_ring():
+    html = _styled({**BOX, "type": "stop_number", "style": {
+        "fill": {"color": "#111111"}, "shape": {"kind": "ellipse"}}}, {"glyph": "3"})
+
+    for part in ("background:#111111;", "color:#FFFFFF", "border:0", "border-radius:0", "clip-path:polygon("):
+        assert part in html
+
+
+def test_an_icon_takes_the_background_but_not_the_text_settings():
+    html = _styled({**BOX, "type": "mode_icon", "style": {"size": 2, "weight": 700, "color": "#112233",
+                                                        "fill": {"color": "#111111"}}})
+
+    assert "background:#111111;color:#FFFFFF" in html and "#112233" not in html and "font-weight:700" not in html
+
+
+def test_a_bigger_text_still_shrinks_to_its_box():
+    assert "--grow:2" in _styled({**BOX, "style": {"size": 2}})

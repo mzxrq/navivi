@@ -181,10 +181,7 @@ def _look(theme: Dict, entry, width: int, height: int) -> Dict:
     # a decorated banner is the HTML alone: no panel, edge or shadow unless the paint asks
     background, text = "transparent" if entry.decor else theme["panel"], theme["text"]
     if fill:
-        pairs = zip(*(bytes.fromhex(c[1:]) for c in (fill["color"], fill.get("color2", fill["color"]))))
-        text = model._text_on("#" + "".join(f"{(a + b) // 2:02x}" for a, b in pairs))
-        background =(f"linear-gradient({fill.get('angle', 0) + 90:g}deg,{fill['color']},{fill['color2']})"
-                      if "color2" in fill else fill["color"])
+        background, text = _fill_css(fill)
     stroke = paint.get("stroke")
     return {"outline": shapes.outline(shape, width, height), "background": background, "text": text,
             "edge": stroke["color"] if stroke else theme["edge"],
@@ -194,9 +191,54 @@ def _look(theme: Dict, entry, width: int, height: int) -> Dict:
             "decor": _DECOR_HEAD + entry.decor if entry.decor else None}
 
 
+def _fill_css(fill: Dict) -> Tuple[str, str]:
+    """A fill as a CSS background, and the text color that reads on it (src/features/page/paint.ts textOn)."""
+    pairs = zip(*(bytes.fromhex(c[1:]) for c in (fill["color"], fill.get("color2", fill["color"]))))
+    text = model._text_on("#" + "".join(f"{(a + b) // 2:02x}" for a, b in pairs))
+    if "color2" not in fill:
+        return fill["color"], text
+    return f"linear-gradient({fill.get('angle', 0) + 90:g}deg,{fill['color']},{fill['color2']})", text
+
+
+def _item_css(item: Dict, text: str, width: float, height: float) -> str:
+    """What an item's "style" adds after the template's own CSS, "" for none. `width`, `height`: the item's px."""
+    style, kind = item.get("style"), item["type"]
+    if not style:
+        return ""
+    css, pin = [], min(width, height)
+    fill, shape = style.get("fill"), style.get("shape")
+    if kind in ("text", "counter", "stop_number"):
+        if "size" in style:
+            if kind == "stop_number":
+                auto = pin * 0.45
+            elif item.get("source") in ("route_script", "attraction_script", "description", "photo_credit"):
+                # the template's own `fs` for a script
+                auto = min(max((width * height / (max(len(text), 1) * 1.7)) ** 0.5, 10), height * 0.6)
+            else:
+                auto = height * 0.6
+            css.append(f"font-size:{round(auto * style['size'], 2):g}px;--grow:{style['size']:g}")  # render.py _FIT_JS
+        if "weight" in style:
+            css.append(f"font-weight:{style['weight']:g}")
+    if fill:
+        background, contrast = _fill_css(fill)
+        css.append(f"background:{background}")
+    if kind in ("text", "counter", "stop_number", "mode_icon"):  # the icon is drawn in the text color
+        color = style.get("color") if kind != "mode_icon" else None
+        if color or fill:
+            css.append(f"color:{color or contrast}")
+    box = (pin, pin) if kind == "stop_number" else (width, height)
+    if kind == "stop_number" and (fill or shape):
+        css.append(f"border:0;line-height:{pin:g}px")
+    if shape:
+        points = ",".join(f"{x:g}px {y:g}px" for x, y in shapes.outline(shape, *box))
+        css.append(f"border-radius:0;clip-path:polygon({points})")
+    return "".join(f";{part}" for part in css)
+
+
 def custom_card(theme: Dict, entry, values: Dict, style: str = styles.DEFAULT) -> Card:
     """A user-made banner (layout.Entry with items). `values`: "glyph" (the stop number), "kind" (the stop's kind, model.wp_kind), "mode", "photo" (a
     model.photo_scene), "counters" ({source: text}) and "texts" (waypoint_texts); an item whose value is missing is left out."""
+    width, height = int(entry.w or 276), int(entry.h or 80)
     shown, entry_h, width_px = [], (entry.h or 80) - 6, int(entry.w or 276)
     for item in entry.items:
         if item.get("kinds") and values.get("kind") not in item["kinds"]:
@@ -222,8 +264,8 @@ def custom_card(theme: Dict, entry, values: Dict, style: str = styles.DEFAULT) -
             icon = Markup(icon.replace('width="16" height="16"', f'width="{item["h"] * entry_h:g}" height="{item["h"] * entry_h:g}"', 1))
         if kind == "picture" and not values.get("photo") or kind == "stop_number" and not text:
             continue
-        shown.append({**item, "source": item.get("source") or "", "text": text, "icon": icon, "html": html, "scene": Markup(values.get("photo") or "")})
-    width, height = int(entry.w or 276), int(entry.h or 80)
+        shown.append({**item, "source": item.get("source") or "", "text": text, "icon": icon, "html": html, "scene": Markup(values.get("photo") or ""),
+                      "css": _item_css(item, text, item["w"] * (width - 6), item["h"] * (height - 6))})
     return _card("custom", style, theme, width, height, items=shown,
                  **_look(theme, entry, width, height),
                  scene_w=model._SCENE_SIZE[0], scene_h=model._SCENE_SIZE[1])

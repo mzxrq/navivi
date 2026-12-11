@@ -7,6 +7,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import re
 from pathlib import Path
 from typing import Dict, NamedTuple, Optional, Tuple
 
@@ -87,6 +88,31 @@ def _kinds(value) -> Optional[tuple]:
     return None
 
 
+def _number_in(value, low: float, high: float) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and low <= value <= high
+
+
+# An item's own look; src/features/page/pageModel.ts refuses the same values.
+_STYLE = {
+    "size": lambda v: _number_in(v, 0.5, 2),
+    "weight": lambda v: _number_in(v, 700, 900) and v in (700, 900),
+    "color": lambda v: isinstance(v, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", v) is not None,
+    "fill": lambda v: paint.fill_problem(v) is None,
+    "shape": lambda v: shapes.problem(v) is None,
+}
+
+
+def _style(name: str, value) -> dict:
+    """The usable keys of an item's "style"; a bad one is dropped alone, with a warning."""
+    if not isinstance(value, dict):
+        logger.warning("%s: '%s' has an item style that is not an object; ignored.", FILE_NAME, name)
+        return {}
+    kept = {k: v for k, v in value.items() if k in _STYLE and _STYLE[k](v)}
+    for key in value.keys() - kept.keys():
+        logger.warning("%s: '%s' item style '%s' cannot be %r; ignored.", FILE_NAME, name, key, value[key])
+    return kept
+
+
 def _items(name: str, value) -> Optional[tuple]:
     """A banner's items, each {type, x, y, w, h} (fractions of the banner; counters also need a source), or None when
     `value` is not a list. A bad item is dropped with a warning, the rest stay."""
@@ -108,7 +134,12 @@ def _items(name: str, value) -> Optional[tuple]:
         if ok and not isinstance(item.get("settings", {}), dict):
             ok = False
         if ok:
-            kept.append(dict(item))
+            found = dict(item)
+            if "style" in found:
+                style = _style(name, found.pop("style"))
+                if style:
+                    found["style"] = style
+            kept.append(found)
         else:
             logger.warning("%s: '%s' has a bad item %r; dropped.", FILE_NAME, name, item)
     return tuple(kept)
