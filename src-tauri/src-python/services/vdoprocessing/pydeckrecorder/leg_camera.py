@@ -13,6 +13,12 @@ _EARTH_CIRCUMFERENCE_M = 2 * math.pi * _R
 _TILE_SIZE_PX = 512
 
 
+def _merc_y(lat: float, scale: float) -> float:
+    """Web Mercator y of a latitude, on a world `scale` pixels tall."""
+    sin_lat = max(-0.9999, min(0.9999, math.sin(math.radians(lat))))
+    return (0.5 - math.log((1.0 + sin_lat) / (1.0 - sin_lat)) / (4.0 * math.pi)) * scale
+
+
 def _ease_in_out_cubic(t: float) -> float:
     """Standard ease-in-out cubic (0..1 -> 0..1) -- used to shape the
     top-down/chase-cam transitions (see `topdown_transition_seconds` on
@@ -177,16 +183,12 @@ def _project_lonlat_to_px(
     def merc_x(lon_: float) -> float:
         return (lon_ + 180.0) / 360.0 * scale
 
-    def merc_y(lat_: float) -> float:
-        sin_lat = max(-0.9999, min(0.9999, math.sin(math.radians(lat_))))
-        return (0.5 - math.log((1.0 + sin_lat) / (1.0 - sin_lat)) / (4.0 * math.pi)) * scale
-
     out_w, out_h = output_size
-    center_x, center_y = merc_x(view_lon), merc_y(view_lat)
+    center_x, center_y = merc_x(view_lon), _merc_y(view_lat, scale)
     
     # World point relative to target
     dx = merc_x(lon) - center_x
-    dy = center_y - merc_y(lat)  # Mapbox world Y is positive North (up)
+    dy = center_y - _merc_y(lat, scale)  # Mapbox world Y is positive North (up)
 
     if pitch > 0:
         # Camera distance to target (deck.gl default altitude is 1.5 viewport heights)
@@ -223,17 +225,13 @@ def _recenter_view_for_target_px(
     def merc_x(lon_: float) -> float:
         return (lon_ + 180.0) / 360.0 * scale
 
-    def merc_y(lat_: float) -> float:
-        sin_lat = max(-0.9999, min(0.9999, math.sin(math.radians(lat_))))
-        return (0.5 - math.log((1.0 + sin_lat) / (1.0 - sin_lat)) / (4.0 * math.pi)) * scale
-
     out_w, out_h = output_size
     target_x, target_y = target_px
 
     view_merc_x = merc_x(lon) - target_x + out_w / 2.0
     new_view_lon = view_merc_x / scale * 360.0 - 180.0
 
-    view_merc_y = out_h / 2.0 + merc_y(lat) - target_y
+    view_merc_y = out_h / 2.0 + _merc_y(lat, scale) - target_y
     y_frac = view_merc_y / scale
     sin_lat = max(-0.9999, min(0.9999, math.tanh(math.pi * (1.0 - 2.0 * y_frac))))
     new_view_lat = math.degrees(math.asin(sin_lat))

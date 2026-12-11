@@ -33,6 +33,7 @@ from services.logger.logger import setup_logger
 from services.logger.progress import tracker
 from services import runtime_paths, tuning
 from services.runtime_paths import server_environ
+from services.processes import kill_process_tree as _kill_process_tree, pidfile_pid
 
 logger = setup_logger("ComfyUII2VClient")
 
@@ -121,18 +122,6 @@ class _ServerLogReporter:
                     break
 
 
-
-
-def _kill_process_tree(pid: int) -> None:
-    if os.name == "nt":
-        subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True)
-    else:
-        import signal
-
-        try:
-            os.kill(pid, signal.SIGTERM)
-        except ProcessLookupError:
-            pass
 
 
 # API-format graph (class_type + inputs, keyed by node id) captured from the
@@ -606,10 +595,7 @@ class ComfyUII2VClient:
 
     @classmethod
     def _pidfile_pid(cls) -> Optional[int]:
-        try:
-            return int(cls._PIDFILE.read_text().strip())
-        except (OSError, ValueError):
-            return None
+        return pidfile_pid(cls._PIDFILE)
 
     @staticmethod
     def _pid_command_line(pid: int) -> Optional[str]:

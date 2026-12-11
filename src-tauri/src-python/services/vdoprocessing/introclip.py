@@ -36,17 +36,13 @@ from services.tts.ttsengine import FFmpegManager
 from services.vdoprocessing.outrocard import LOGO_DIR, _load_font, trimmed_logo
 from services import tuning, video_text
 from services.projectfiles import replace_into
+from services.localization.text_style import _bgr as _ass_bgr
 
 logger = setup_logger("IntroClip")
 
 # Centered, bold, larger than a normal subtitle line — this is a title card,
 # not a caption. Keeps the same outline/shadow approach as SubtitleStyle's
 # default so it stays readable over any busy background photo.
-def _ass_bgr(rgb) -> str:
-    r, g, b = rgb
-    return f"{b:02X}{g:02X}{r:02X}"
-
-
 _TITLE_STYLE = SubtitleStyle(
     font_size=tuning.INTRO_TITLE_FONT_SIZE,
     primary_color=f"&H00{_ass_bgr(tuning.INTRO_TITLE_COLOR)}",

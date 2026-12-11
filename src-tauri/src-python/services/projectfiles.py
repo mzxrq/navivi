@@ -114,3 +114,22 @@ def replace_into(tmp: "PathLike", path: "PathLike") -> None:
             if attempt == 4:
                 raise
             time.sleep(0.1 * (attempt + 1))
+
+
+def output_is_valid(path, min_bytes: int = 1024) -> bool:
+    """Checkpoint helper: True only if `path` exists and is at least `min_bytes`, so a zero-byte or truncated
+    file left by a killed process is not taken for a finished output."""
+    try:
+        p = Path(path)
+        return p.is_file() and p.stat().st_size >= min_bytes
+    except OSError:
+        return False
+
+
+def read_json_object(path: Path) -> dict:
+    """A saved JSON object, or {} when the file is missing, broken or not an object."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}

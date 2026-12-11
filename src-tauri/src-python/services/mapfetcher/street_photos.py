@@ -13,6 +13,7 @@ from PIL import Image, ImageDraw, ImageOps
 
 from services.localization.leg_script import TURN_DEG, leg_turns
 from services.logger.logger import setup_logger
+from services.projectfiles import read_json_object as _load_index
 
 logger = setup_logger("StreetPhotos")
 
@@ -90,14 +91,6 @@ def _photo_turns(turns: List[Dict]) -> List[Dict]:
             groups.append([turn])
     sharpest = (max(group, key=lambda t: abs(t["angle"])) for group in groups)
     return [t for t in sharpest if abs(t["angle"]) >= TURN_DEG]
-
-
-def _load_index(path: Path) -> Dict[str, Optional[str]]:
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-        return data if isinstance(data, dict) else {}
-    except (OSError, ValueError):
-        return {}
 
 
 def _save_index(path: Path, index: Dict[str, Optional[str]]) -> None:

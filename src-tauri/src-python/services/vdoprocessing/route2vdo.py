@@ -31,6 +31,7 @@ from services.vdoprocessing.route_inputs import photo_inputs_hash
 from services.vdoprocessing.storyboard import for_config as storyboard_for
 from services.vdoprocessing.storyboard import leg as leg_board
 from services.vdoprocessing.video_frames import clip_end_frames
+from services.projectfiles import output_is_valid as _output_is_valid, read_json_object as _stored_leg_inputs
 
 # Logging configuration
 logger = setup_logger("RouteAnimator")
@@ -43,16 +44,6 @@ DEFAULT_LINE_THICKNESS = 7  # thin traced route (editorial look), not a highway 
 # [NOTE] [Config] 16 is the GraphicsEngine floor (it draws max(16, r) + 3 px); a larger default was clamped to it anyway.
 DEFAULT_MARKER_RADIUS = 16
 DEFAULT_SUMMARY_HOLD_SECONDS = 4.0
-
-def _output_is_valid(path, min_bytes: int = 1024) -> bool:
-    """Checkpoint helper — see spatial_renderer/overview.py's identical
-    copy for why this is duplicated instead of imported from
-    videopipeline/helpers.py (circular import)."""
-    try:
-        p = Path(path)
-        return p.is_file() and p.stat().st_size >= min_bytes
-    except OSError:
-        return False
 
 # Bump when the leg rendering code changes what it draws (v2: stop-by
 # photos always go fullscreen, image_display ignored; v3: legs open on the
@@ -277,14 +268,6 @@ def cut_landmark_ids(mid_markers: List[Dict[str, Any]]) -> List[Optional[str]]:
         and m.get("walk_seconds") is not None
         and isinstance(m.get("popup_image"), str) and os.path.exists(m["popup_image"])
     ]
-
-
-def _stored_leg_inputs(path: Path) -> Dict[str, Any]:
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-        return data if isinstance(data, dict) else {}
-    except (OSError, ValueError):
-        return {}
 
 
 def stash_leg(files: List[Path], variant_dir: Path) -> None:

@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from services.addon_sdk import Clip
+from services.ffconcat import concat_entry
 from services.page_layout import side_by_side
 from services.vdoprocessing.videopipeline import page_compose
 
@@ -192,6 +193,14 @@ def test_the_compass_picture_follows_the_heading_at_each_moment_the_short_way_ro
 
     names = [line.split("/")[-1].rstrip("'") for line in listing.read_text().splitlines() if line.startswith("file")]
     assert names[:3] == ["e.png", "n.png", "w5.png"]  # 5 degrees is nearer north than 355 is; 350 is nearer 355
+
+
+def test_a_quote_in_the_banner_folder_is_escaped_for_ffmpeg(tmp_path):
+    folder = tmp_path / "O'Brien"
+    listing = page_compose._banner_list({"states": {"0": "a.png"}}, {}, folder, 0.0, 1.0, 2.0, tmp_path / "l.txt")
+
+    entry = concat_entry(folder / "a.png")
+    assert listing.read_text(encoding="utf-8") == f"{entry}duration 2.0000\n{entry}"
 
 
 @pytest.mark.skipif(not (shutil.which("ffmpeg") and shutil.which("ffprobe")), reason="needs ffmpeg")

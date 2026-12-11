@@ -244,7 +244,6 @@ pycparser==3.0
 pydantic==2.13.5
     # via
     #   -c requirements-runtime.txt
-    #   -r requirements-runtime.in
     #   ollama
 pydantic-core==2.46.5
     # via
@@ -335,7 +334,6 @@ tokenizers==0.23.2
 tqdm==4.70.1
     # via
     #   -c requirements-runtime.txt
-    #   -r requirements-runtime.in
     #   faster-whisper
     #   huggingface-hub
     #   rapidocr-onnxruntime
@@ -365,10 +363,6 @@ urllib3==2.8.0
     # via
     #   -c requirements-runtime.txt
     #   requests
-websocket-client==1.9.2
-    # via
-    #   -c requirements-runtime.txt
-    #   -r requirements-runtime.in
 wrapt==2.5.0
     # via
     #   -c requirements-runtime.txt

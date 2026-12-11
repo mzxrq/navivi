@@ -2,12 +2,12 @@
 
 import math
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Any, Dict, List, NamedTuple, Optional, Tuple
 import numpy as np
 from services.mapfetcher.mapgeometry import RouteGeometryProcessor
 from services.vdoprocessing.route_inputs import returns_to
 from services.vdoprocessing.vdoexporter import VideoExporter
+from services.projectfiles import output_is_valid as _output_is_valid  # noqa: F401 - waypoints.py takes it from here
 
 
 # ~30 m in degrees: a real GPS/routing match lands far closer; farther means "no match", not a wrong one.
@@ -39,17 +39,6 @@ _LABEL_NUDGE_WEIGHT = 10.0
 
 
 _LABEL_Y_OFFSETS = [0]
-
-
-def _output_is_valid(path, min_bytes: int = 1024) -> bool:
-    """Checkpoint helper — see spatial_renderer/overview.py's identical
-    copy for why this is duplicated instead of imported from
-    videopipeline/helpers.py (circular import)."""
-    try:
-        p = Path(path)
-        return p.is_file() and p.stat().st_size >= min_bytes
-    except OSError:
-        return False
 
 
 def _is_stopby_entry(jw: Dict) -> bool:

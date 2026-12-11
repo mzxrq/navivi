@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Optional
 
 from services import paint, runtime_paths
+from services.ffconcat import concat_entry
 from services.logger.logger import setup_logger
 from services.page_layout import background_for, sections_for
 
@@ -131,9 +132,9 @@ def _banner_list(banner: dict, trace: dict, folder: Path, offset: float, fps: fl
             runs[-1][1] += 1 / fps
         else:
             runs.append([file, 1 / fps])
-    lines = [f"file '{(folder / f).as_posix()}'\nduration {d:.4f}" for f, d in runs]
-    lines.append(f"file '{(folder / runs[-1][0]).as_posix()}'")  # the concat demuxer drops the last duration
-    out.write_text("\n".join(lines), encoding="utf-8")
+    lines = [f"{concat_entry(folder / f)}duration {d:.4f}\n" for f, d in runs]
+    lines.append(concat_entry(folder / runs[-1][0]))  # the concat demuxer drops the last duration
+    out.write_text("".join(lines), encoding="utf-8")
     return out
 
 

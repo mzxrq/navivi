@@ -17,6 +17,9 @@ from pathlib import Path
 from typing import Optional
 
 from services import runtime_paths
+from services.logger.logger import setup_logger
+
+logger = setup_logger("RenderEstimate")
 
 # Same order as pipeline.py's tracker.stage() calls: StageRecorder maps by position.
 STAGES = ("gps", "tts", "subtitles", "upscale", "attraction", "route", "intro")
@@ -69,8 +72,8 @@ def _gpu() -> dict:
         if out:
             name, mem = [p.strip() for p in out[0].split(",")[:2]]
             return {"name": name, "vram_gb": round(float(mem) / 1024, 1)}
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.info("No GPU reading from nvidia-smi (%s).", exc)
     return {"name": None, "vram_gb": 0.0}
 
 
@@ -81,8 +84,8 @@ def hardware_profile() -> dict:
         import psutil
 
         ram = round(psutil.virtual_memory().total / 2**30, 1)
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.info("Could not read the RAM size (%s).", exc)
     gpu = _gpu()
     factor = 1.0
     if not gpu["name"]:
@@ -281,5 +284,5 @@ class StageRecorder:
             path = history_path()
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(json.dumps(history), encoding="utf-8")
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.info("Could not save the render history (%s).", exc)

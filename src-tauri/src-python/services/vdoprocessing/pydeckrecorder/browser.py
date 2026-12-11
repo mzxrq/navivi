@@ -28,8 +28,8 @@ async def open_page(html_path: str, html_dir: str, output_size, **context_option
                 await page.goto(f"http://127.0.0.1:{port}/{rel_path}")
                 try:
                     await page.wait_for_load_state("load", timeout=5000)
-                except Exception:
-                    pass
+                except Exception as exc:
+                    logger.info("The page did not report loaded in time (%s).", exc)
                 await page.wait_for_timeout(SETTLE_MS)
                 yield page, port
             finally:

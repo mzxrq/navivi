@@ -22,6 +22,11 @@ describe("workspace model", () => {
     expect(sub.viaPoints).toBeUndefined();
   });
 
+  it("keeps each photo's AI clip tick", () => {
+    const [stop] = waypointsFromProject({ waypoints: [{ lat: 1, lng: 2, images: ["a.jpg", "b.jpg"], imageAi: [false, true] }] });
+    expect(stop.imageAi).toEqual([false, true]);
+  });
+
   it("reads a project's metadata, with the intro on unless it was turned off", () => {
     const data = { project_id: "p", user_id: "u", created_at: "c" };
     expect(metadataFromProject(data, "Untitled")).toMatchObject({

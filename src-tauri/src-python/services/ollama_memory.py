@@ -26,8 +26,8 @@ def unload_ollama_models(base_url: str = OLLAMA_URL, timeout: float = 3.0) -> li
         try:
             httpx.post(f"{base_url}/api/generate", json={"model": name, "keep_alive": 0}, timeout=timeout)
             unloaded.append(name)
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.info("Could not unload %s from Ollama (%s).", name, exc)
     if unloaded:
         logger.info("Unloaded %s from Ollama to free memory for the render.", ", ".join(unloaded))
     return unloaded

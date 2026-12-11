@@ -51,14 +51,14 @@ pub fn archive_includes(rel: &str, include_rendered: bool) -> bool {
 
 /// The Mapbox token and the OpenRouteService key are app-wide now, but a project saved by an earlier version still has
 /// them in `settings`. An archive made for sharing must never carry them.
-const MAP_KEY_FIELDS: [&str; 2] = ["mapbox_api_key", "ors_api_key"];
+const MAP_KEY_FIELDS: [&str; 3] = ["mapbox_api_key", "ors_api_key", "mapillary_api_key"];
 
 /// `job_config.json`, and the old copies of it that `tidy` moved into `.navivi/legacy`.
 fn may_hold_map_keys(rel: &str) -> bool {
     rel == "job_config.json" || (rel.starts_with(".navivi/legacy/") && rel.ends_with(".json"))
 }
 
-/// The file's bytes with `settings.mapbox_api_key` / `settings.ors_api_key` removed. Anything that is not a JSON
+/// The file's bytes with the `settings` fields in MAP_KEY_FIELDS removed. Anything that is not a JSON
 /// object, or has nothing to remove, comes back byte for byte (so a file is only rewritten when it has to be).
 fn scrub_map_keys(bytes: &[u8]) -> Vec<u8> {
     let Ok(mut value) = serde_json::from_slice::<serde_json::Value>(bytes) else {
@@ -361,7 +361,7 @@ mod tests {
     #[test]
     fn a_shared_archive_never_carries_the_map_keys() {
         let src = scratch();
-        let config = r##"{"project_id":"p","project_name":"京都","settings":{"fps":30,"mapbox_api_key":"pk.secret","ors_api_key":"ors-secret","line_color":"#fff"},"waypoints":[]}"##;
+        let config = r##"{"project_id":"p","project_name":"京都","settings":{"fps":30,"mapbox_api_key":"pk.secret","ors_api_key":"ors-secret","mapillary_api_key":"mly-secret","line_color":"#fff"},"waypoints":[]}"##;
         write(&src.join("job_config.json"), config);
         write(&src.join(".navivi/legacy/Old.nvv.json"), r#"{"settings":{"mapbox_api_key":"pk.old"}}"#);
         write(&src.join(".navivi/routecache.json"), r#"{"settings":{"mapbox_api_key":"not-a-config"}}"#);
@@ -375,6 +375,7 @@ mod tests {
         assert_eq!(shared["project_name"], "京都");
         assert!(shared["settings"].get("mapbox_api_key").is_none());
         assert!(shared["settings"].get("ors_api_key").is_none());
+        assert!(shared["settings"].get("mapillary_api_key").is_none());
         assert!(!read_entry(&out, ".navivi/legacy/Old.nvv.json").contains("pk.old"));
         // Only the project file and its old copies are rewritten.
         assert!(read_entry(&out, ".navivi/routecache.json").contains("not-a-config"));

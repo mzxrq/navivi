@@ -95,8 +95,8 @@ def error_text(response: httpx.Response) -> str:
             return str(err.get("message", ""))
         if isinstance(err, str):
             return err
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.info("The error reply was not JSON (%s).", exc)
     return response.text[:200]
 
 

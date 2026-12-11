@@ -1,9 +1,10 @@
 import { takeForcedRender } from "../services/renderOptions";
+import { setAside, settleAside } from "../utils/setAside";
 import { t } from "@lingui/core/macro";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { join } from "@tauri-apps/api/path";
-import { exists, readDir, readTextFile, remove } from "@tauri-apps/plugin-fs";
+import { exists, readDir, readTextFile } from "@tauri-apps/plugin-fs";
 import { useEffect, useRef, useState } from "react";
 import { useUI } from "./useUI";
 import { useWorkspace } from "./useWorkspace";
@@ -183,12 +184,14 @@ export function useRenderSession() {
       track(await listen<string>(
         "render-finish",
         async (event) => {
+          await settleAside(event.payload === "Success" || event.payload.includes("complete"));
           if (metadata.directory_path) await adoptRenderedOverview(metadata.directory_path);
           if (
             event.payload === "Success" ||
             event.payload.includes("complete")
           ) {
             setProgress(100);
+            setMarkedWaypointIds([]); // kept after a failed run, so the next Resume redoes the same stops
             pushSystemLog(t`renderFinishSuccessMessage`);
 
             if (previewRun.current) {
@@ -227,6 +230,7 @@ export function useRenderSession() {
         if (isSetupRequired(err)) announceSetupRequired();
         if (isVcRuntimeMissing(err)) announceVcRuntimeMissing();
         setStatus("error");
+        void settleAside(false);
         pushSystemLog(t`Failed to invoke Python render: ${err}`, "error");
       });
     };
@@ -235,6 +239,7 @@ export function useRenderSession() {
     setupListeners().catch((err) => {
       if (disposed) return;
       setStatus("error");
+      void settleAside(false);
       pushSystemLog(t`Failed to invoke Python render: ${err}`, "error");
     });
 
@@ -439,13 +444,7 @@ export function useRenderSession() {
     }
     await saveAfterRender();
 
-    for (const row of rows) {
-      try {
-        if (row.voice && (await exists(row.voice.audioPath))) await remove(row.voice.audioPath);
-      } catch (e) {
-        console.warn("Could not remove the old audio:", e);
-      }
-    }
+    for (const row of rows) if (row.voice) await setAside(row.voice.audioPath);
   };
 
   const redoVoices = async (rows: ReviewRow[]) => {
@@ -453,7 +452,13 @@ export function useRenderSession() {
     if (!dir) return;
     await prepareVoices(rows);
     const configPath = `${dir}/job_config.json`;
-    await runStage(configPath, "tts-all");
+    try {
+      await runStage(configPath, "tts-all");
+    } catch (e) {
+      await settleAside(false);
+      throw e;
+    }
+    await settleAside(true);
     try {
       await runStage(configPath, "subtitle-all");
     } catch (e) {
@@ -482,26 +487,14 @@ export function useRenderSession() {
     const dir = metadata.directory_path;
     for (const row of rows) {
       const stale = [row.filePath, row.filePath.replace("_subtitled", ""), row.filePath.replace(/\.mp4$/i, ".src.json"), row.filePath.replace(/\.mp4$/i, ".orig.wav")];
-      for (const path of stale) {
-        try {
-          if (await exists(path)) await remove(path);
-        } catch (e) {
-          console.warn("Could not remove a stale file:", e);
-        }
-      }
+      for (const path of stale) await setAside(path);
     }
     if (dir) {
       for (const manifest of [
         await join(dir, "assets", "video", "route", ".render_manifest.json"),
         await join(dir, "assets", "video", ".render_manifest.json"),
         await join(dir, "video", ".render_manifest.json"),
-      ]) {
-        try {
-          if (await exists(manifest)) await remove(manifest);
-        } catch (e) {
-          console.warn("Could not remove the render manifest:", e);
-        }
-      }
+      ]) await setAside(manifest);
     }
   };
 
@@ -702,8 +695,8 @@ export function useRenderSession() {
             try {
               const entries = await readDir(routeVideoDir);
               for (const entry of entries) {
-                if (entry.name && entry.name.startsWith(prefix)) {
-                  await remove(await join(routeVideoDir, entry.name));
+                if (entry.name && entry.name.startsWith(prefix) && !entry.name.endsWith(".old")) {
+                  await setAside(await join(routeVideoDir, entry.name));
                 }
               }
             } catch (e) {
@@ -714,12 +707,9 @@ export function useRenderSession() {
             routeVideoDir,
             ".render_manifest.json",
           );
-          if (await exists(manifestPath)) {
-            await remove(manifestPath);
-          }
+          await setAside(manifestPath);
         }
       }
-      setMarkedWaypointIds([]);
     }
 
     // 2. Save project configuration before restarting render

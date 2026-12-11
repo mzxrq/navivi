@@ -137,3 +137,10 @@ def test_the_action_is_routed_and_engines_reports_it(monkeypatch):
     assert "tts_install_irodori" in voice_commands.VOICE_ACTIONS
     monkeypatch.setattr(IrodoriTTSClient, "is_ready", classmethod(lambda cls: True))
     assert voice_commands.run_voice_action("tts_engines", {})["irodori"] == {"installed": True, "ready": True}
+
+
+@pytest.mark.parametrize("name", ["../outside.txt", "src/../../outside.txt", "C:/outside.txt"])
+def test_a_zip_entry_cannot_leave_the_engine_folder(tmp_path, name):
+    with pytest.raises(ValueError, match="outside"):
+        irodori_setup.unpack_source(_zip({name: "x"}), tmp_path / "engine")
+    assert not (tmp_path / "outside.txt").exists()
