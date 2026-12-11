@@ -22,7 +22,7 @@ def scene_list(payload: Dict[str, Any]) -> Dict[str, Any]:
     uses = sl.used(scenes)
     return {
         "success": True,
-        "scenes": [{"use": s["use"], "label": _LABELS[s["use"]], "required": s["use"] in sl.REQUIRED, "listed": True}
+        "scenes": [{"use": s["use"], "label": _LABELS[s["use"]], "listed": True}
                    for s in scenes],
         "available": [u for u in sl.ORDER if u not in uses],
         "isDefault": config.get("scenes") is None,

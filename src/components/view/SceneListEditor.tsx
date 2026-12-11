@@ -7,7 +7,6 @@ import { useWorkspace } from "../../hooks/useWorkspace";
 import { callSidecar } from "../../services/sidecar";
 
 const SCENE_IDS = ["navivi.intro", "navivi.overview", "navivi.legs", "navivi.finale", "navivi.outro", "navivi.sub-course"];
-const REQUIRED = ["navivi.overview", "navivi.legs"];
 
 const sceneName = (use: string) => {
   switch (use) {
@@ -102,7 +101,7 @@ export function SceneListEditor() {
             <button type="button" className={iconButton} disabled={i === list.length - 1} onClick={() => move(i, 1)} aria-label={t`Move ${sceneName(use)} down`}>
               <ChevronDown size={15} />
             </button>
-            <button type="button" className={iconButton} disabled={REQUIRED.includes(use)} onClick={() => change(list.filter((u) => u !== use))} aria-label={t`Remove ${sceneName(use)}`}>
+            <button type="button" className={iconButton} disabled={list.length === 1} onClick={() => change(list.filter((u) => u !== use))} aria-label={t`Remove ${sceneName(use)}`}>
               <X size={15} />
             </button>
           </li>

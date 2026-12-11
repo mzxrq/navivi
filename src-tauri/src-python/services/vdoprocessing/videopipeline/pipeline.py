@@ -254,6 +254,8 @@ def _generate_attraction_clips(run: _Run, audio_data: dict) -> list:
 def _narration(run: _Run, audio_data: dict, subtitles: _Subtitles, voice: dict, waypoints: list, attraction_videos: list) -> dict:
     """What the scenes make their finished clips from (`timeline_step.legs_clips`). Made once, after the voice is placed;
     the legs scene adds the leg narration splits and the finish adds the intro and outro texts."""
+    # No overview in the list: its voice, which can start on the intro, and its captions must not appear anywhere.
+    overview = OVERVIEW in run.scenes
     return {
         "audio_paths": audio_data.get("audio_paths"), "subtitle_paths": subtitles.legs,
         "attraction_audio_paths": audio_data.get("attraction_audio_paths"), "attraction_subtitle_paths": subtitles.attractions,
@@ -261,8 +263,9 @@ def _narration(run: _Run, audio_data: dict, subtitles: _Subtitles, voice: dict, 
         # settings.attraction_fade_seconds: the dissolve between two legs joined at a return stop (0 = hard cut).
         "dissolve_seconds": float(run.settings.get("attraction_fade_seconds", 0.8)),
         "place_label_look": run.settings.get("place_label_look"), "photo_credit_look": run.settings.get("photo_credit_look"),
-        "overview_audio_path": audio_data.get("overview_audio_path"), "overview_subtitle_path": subtitles.overview,
-        "overview_audio_offset": voice["overview_lead"], "overview_voice_start": voice["voice_start"],
+        "overview_audio_path": audio_data.get("overview_audio_path") if overview else None,
+        "overview_subtitle_path": subtitles.overview if overview else None,
+        "overview_audio_offset": voice["overview_lead"], "overview_voice_start": voice["voice_start"] if overview else None,
         "intro_path": voice["intro_path"], "intro_audio_path": (voice["intro_voice"] or {}).get("audio_path"),
         "intro_subtitle_path": subtitles.intro if voice["intro_path"] else None,
     }
