@@ -30,8 +30,7 @@ IRODORI_CHECKPOINT = "Aratako/Irodori-TTS-v4.1-Small"
 LATENT_ENCODE_TIMEOUT_SECONDS = 600
 LATENT_HASH_CHARS = 12
 SOURCE_ZIP = "https://github.com/Aratako/Irodori-TTS-Server/archive/refs/heads/main.zip"
-MODEL_REPO = "Aratako/Irodori-TTS-v4-Small"
-PYTHON_VERSION = "3.10"
+PYTHON_VERSION = "3.12"  # the server's requires-python; its source is fetched from `main`, so it can move again
 KEEP = {"voices"}  # the user's own folder inside the project
 
 _latent_failures: set = set()
@@ -248,7 +247,7 @@ def install_irodori(fetch: Optional[Any] = None) -> Dict[str, Any]:
             if not _imports_work(python):
                 raise RuntimeError(system_runtime.import_failure(python, "import irodori_openai_tts, torch", "Irodori-TTS"))
         _run(
-            [str(python), "-c", f"from huggingface_hub import snapshot_download as d; d({MODEL_REPO!r})"],
+            [str(python), "-c", f"from irodori_tts.checkpoint import download_hf_checkpoint as d; d({IRODORI_CHECKPOINT!r})"],
             "downloading the model",
         )
     except (RuntimeError, httpx.HTTPError, zipfile.BadZipFile, OSError) as exc:

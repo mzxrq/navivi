@@ -17,6 +17,10 @@ from typing import Iterable, Optional
 SRC_PYTHON = Path(__file__).resolve().parents[1]
 EXE = ".exe" if os.name == "nt" else ""
 
+# huggingface_hub's symlink probe races between download threads (WinError 1314 without Developer Mode); engines inherit this.
+if os.name == "nt":
+    os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS", "1")
+
 
 def bin_dir() -> Path:
     override = os.environ.get("NAVIVI_BIN_DIR")
