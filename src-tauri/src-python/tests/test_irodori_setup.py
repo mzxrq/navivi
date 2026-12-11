@@ -40,7 +40,6 @@ class TestUnpackSource:
         irodori_setup.unpack_source(_zip(SOURCE), tmp_path / "engine")
         assert (tmp_path / "engine" / "pyproject.toml").exists()
         assert (tmp_path / "engine" / "src" / "irodori_openai_tts" / "__init__.py").exists()
-        assert irodori_setup.source_present(tmp_path / "engine")
 
     def test_a_recorded_voice_is_not_overwritten_but_new_stock_ones_are_added(self, tmp_path):
         engine = tmp_path / "engine"
@@ -82,7 +81,7 @@ class TestInstall:
         monkeypatch.setattr(irodori_setup, "_imports_work", lambda p: True)
         result = irodori_setup.install_irodori(fetch=lambda: _zip(SOURCE))
         assert result == {"success": True, "ready": True}
-        assert irodori_setup.source_present(directory)
+        assert irodori_setup.source_current(directory)
         sync = calls[0][0]
         assert sync[:2] == ["uv", "sync"] and "--extra" in sync and sync[sync.index("--extra") + 1] == "cpu"
         assert sync[sync.index("--project") + 1] == str(directory)
@@ -92,6 +91,7 @@ class TestInstall:
     def test_a_finished_setup_only_checks_the_model(self, engine, monkeypatch):
         directory, python = engine
         irodori_setup.unpack_source(_zip(SOURCE), directory)
+        (directory / irodori_setup.SOURCE_STAMP).write_text(irodori_setup.SOURCE_COMMIT)
         python.parent.mkdir(parents=True, exist_ok=True)
         python.write_text("")
         calls = []
@@ -100,6 +100,18 @@ class TestInstall:
         monkeypatch.setattr(irodori_setup, "fetch_zip", lambda: pytest.fail("the source is already there"))
         assert irodori_setup.install_irodori()["success"] is True
         assert calls == ["downloading the model"]
+
+    def test_a_source_from_another_commit_is_replaced_and_synced_again(self, engine, monkeypatch):
+        directory, python = engine
+        irodori_setup.unpack_source(_zip(SOURCE), directory)
+        python.parent.mkdir(parents=True, exist_ok=True)
+        python.write_text("")
+        assert not IrodoriTTSClient.is_ready()
+        calls = []
+        monkeypatch.setattr(irodori_setup, "_run", lambda cmd, what: calls.append(cmd))
+        monkeypatch.setattr(irodori_setup, "_imports_work", lambda p: True)
+        assert irodori_setup.install_irodori(fetch=lambda: _zip(SOURCE))["success"] is True
+        assert calls[0][1] == "sync" and IrodoriTTSClient.is_ready()
 
     def test_without_uv_the_message_says_so(self, engine, monkeypatch):
         monkeypatch.setattr(irodori_setup, "find_uv", lambda: None)

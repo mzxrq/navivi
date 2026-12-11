@@ -23,14 +23,18 @@ from services.logger.logger import setup_logger
 from services.runtime_paths import server_environ
 from services.tts import phrase_cache
 from services.tts.clients import ServerVoiceClient
+from services.tts.errors import TTSNotReady
 
 logger = setup_logger("Irodori")
 
-IRODORI_CHECKPOINT = "Aratako/Irodori-TTS-v4.1-Small"
+IRODORI_CHECKPOINT = "Aratako/Irodori-TTS-v5-Small"
 LATENT_ENCODE_TIMEOUT_SECONDS = 600
 LATENT_HASH_CHARS = 12
-SOURCE_ZIP = "https://github.com/Aratako/Irodori-TTS-Server/archive/refs/heads/main.zip"
-PYTHON_VERSION = "3.12"  # the server's requires-python; its source is fetched from `main`, so it can move again
+# pinned: upstream's `main` changes the request fields and the checkpoint format without notice
+SOURCE_COMMIT = "274f55f8db3b127b902387a76999efd7006f9f0d"
+SOURCE_ZIP = f"https://github.com/Aratako/Irodori-TTS-Server/archive/{SOURCE_COMMIT}.zip"
+SOURCE_STAMP = ".source_commit"  # written once the pinned source's packages are installed
+PYTHON_VERSION = "3.12"  # the server's requires-python
 KEEP = {"voices"}  # the user's own folder inside the project
 
 _latent_failures: set = set()
@@ -89,6 +93,8 @@ class IrodoriTTSClient(ServerVoiceClient):
 
     def _spawn_server(self, port: int, popen_kwargs: Dict[str, Any]) -> subprocess.Popen:
         """Starts the server process in its own venv, with its model."""
+        if not source_current(self._SERVER_DIR):
+            raise TTSNotReady("The natural voice was updated. Open Settings > Voice and set up Irodori-TTS again.")
         log_path = self._SERVER_DIR / "server.log"
         log_file = open(log_path, "ab")
         # Base device from env or tuning.py
@@ -140,7 +146,7 @@ class IrodoriTTSClient(ServerVoiceClient):
 
     @classmethod
     def is_ready(cls) -> bool:
-        return cls._SERVER_VENV_PYTHON.exists()
+        return cls._SERVER_VENV_PYTHON.exists() and source_current(cls._SERVER_DIR)
 
     @classmethod
     def install(cls) -> Dict[str, Any]:
@@ -163,7 +169,7 @@ class IrodoriTTSClient(ServerVoiceClient):
         payload = self.config.to_payload(tuning.TTS_IRODORI_LEAD_IN + text)
 
         # A line spoken before (in this or any project) is not synthesized again; ~40 s each on a CPU.
-        key = phrase_cache.cache_key(payload, self._voice_sha256())
+        key = phrase_cache.cache_key({**payload, "checkpoint": IRODORI_CHECKPOINT}, self._voice_sha256())
         cached = self._cached_line(key)
         if cached is not None:
             logger.info("TTS line served from the cache (%d characters).", len(text))
@@ -192,8 +198,9 @@ class IrodoriTTSClient(ServerVoiceClient):
 
 # --- setup -----------------------------------------------------------------
 
-def source_present(directory: Path) -> bool:
-    return (directory / "pyproject.toml").exists() and (directory / "src").is_dir()
+def source_current(directory: Path) -> bool:
+    stamp = directory / SOURCE_STAMP
+    return stamp.exists() and stamp.read_text(encoding="utf-8").strip() == SOURCE_COMMIT
 
 
 def fetch_zip(url: str = SOURCE_ZIP) -> bytes:
@@ -232,10 +239,11 @@ def install_irodori(fetch: Optional[Any] = None) -> Dict[str, Any]:
         return {"success": False, "error": needed}
     install_progress.begin(3)
     try:
-        if not source_present(directory):
+        stale = not source_current(directory)
+        if stale:
             install_progress.step("downloading the server source")
             unpack_source((fetch or fetch_zip)(), directory)
-        if not (python.exists() and _imports_work(python)):
+        if stale or not (python.exists() and _imports_work(python)):  # new source needs its own locked packages
             uv = find_uv()
             if not uv:
                 raise RuntimeError("Setting up the natural voice needs uv (https://docs.astral.sh/uv/). Install it, then try again.")
@@ -246,6 +254,7 @@ def install_irodori(fetch: Optional[Any] = None) -> Dict[str, Any]:
             )
             if not _imports_work(python):
                 raise RuntimeError(system_runtime.import_failure(python, "import irodori_openai_tts, torch", "Irodori-TTS"))
+            (directory / SOURCE_STAMP).write_text(SOURCE_COMMIT, encoding="utf-8")
         _run(
             [str(python), "-c", f"from irodori_tts.checkpoint import download_hf_checkpoint as d; d({IRODORI_CHECKPOINT!r})"],
             "downloading the model",

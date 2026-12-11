@@ -106,8 +106,8 @@ def test_legacy_clip_counts_as_old_default(lib, tmp_path, monkeypatch):
 
 
 def test_caption_in_payload_and_settings_override():
-    assert TTSConfig(caption="明るく").to_payload("x")["caption"] == "明るく"
-    assert "caption" not in TTSConfig(caption=None).to_payload("x")
+    assert TTSConfig(caption="明るく").to_payload("x")["irodori"]["style_caption"] == "明るく"
+    assert "style_caption" not in TTSConfig(caption=None).to_payload("x")["irodori"]
     assert tts_config_from_settings({"tts": {"caption": "静かに"}}).caption == "静かに"
     assert tts_config_from_settings({"tts": {"caption": ""}}).caption is None
     assert tts_config_from_settings({}).caption == (tuning.TTS_CAPTION or None)

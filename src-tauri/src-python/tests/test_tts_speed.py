@@ -35,12 +35,12 @@ def cache_dir(tmp_path, monkeypatch):
 
 class TestQualityPresets:
     def test_each_preset_sets_the_sampling_steps(self):
-        assert TTSConfig(quality="fast").to_payload("hi")["irodori"] == {"num_steps": 16}
-        assert TTSConfig(quality="balanced").to_payload("hi")["irodori"] == {"num_steps": 24}
-        assert TTSConfig(quality="best").to_payload("hi")["irodori"] == {"num_steps": 40}
+        assert TTSConfig(quality="fast", caption=None).to_payload("hi")["irodori"] == {"num_steps": 16}
+        assert TTSConfig(quality="balanced", caption=None).to_payload("hi")["irodori"] == {"num_steps": 24}
+        assert TTSConfig(quality="best", caption=None).to_payload("hi")["irodori"] == {"num_steps": 40}
 
     def test_explicit_options_win_over_the_preset(self):
-        payload = TTSConfig(quality="fast", extra_options={"num_steps": 8, "seed": 3}).to_payload("hi")
+        payload = TTSConfig(quality="fast", caption=None, extra_options={"num_steps": 8, "seed": 3}).to_payload("hi")
         assert payload["irodori"] == {"num_steps": 8, "seed": 3}
 
     def test_settings_pick_the_preset_and_a_bad_name_falls_back(self, voice_lib):
@@ -91,7 +91,7 @@ class TestCallApi:
 
         monkeypatch.setattr(IrodoriTTSClient, "_post_speech", post)
         monkeypatch.setattr(irodori, "ensure_reference_latent", lambda voice: None)
-        c = IrodoriTTSClient(output_dir=tmp_path / "out", config=TTSConfig(voice="alice", quality="fast"))
+        c = IrodoriTTSClient(output_dir=tmp_path / "out", config=TTSConfig(voice="alice", quality="fast", caption=None))
         c.sent = sent
         return c
 

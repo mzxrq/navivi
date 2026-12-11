@@ -410,7 +410,7 @@ export function VoiceTab() {
           <div className="rounded-xl border border-zinc-200 dark:border-white/10 p-3 space-y-2.5">
             <p className="text-[12px] leading-relaxed text-zinc-500 dark:text-zinc-400">
               <Trans>
-                Irodori-TTS needs a one-time setup: a separate Python environment and the model files (about 3 GB, more with a graphics card).
+                Irodori-TTS needs a one-time setup: a separate Python environment and the model files (about 6 GB, more with a graphics card).
                 It takes several minutes and needs an internet connection. It continues in the background if you close this window.
               </Trans>
             </p>
