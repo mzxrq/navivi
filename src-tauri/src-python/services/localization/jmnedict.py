@@ -20,7 +20,7 @@ from services.projectfiles import dictionary_cache_dir
 
 logger = setup_logger("JMnedict")
 
-SOURCE_URL = "http://ftp.edrdg.org/pub/Nihongo/JMnedict.xml.gz"
+SOURCE_URL = "https://www.edrdg.org/pub/Nihongo/JMnedict.xml.gz"  # ftp.edrdg.org has no valid certificate
 KEPT_TYPES = {"place name", "railway station", "unclassified name", "organization name"}
 RETRY_AFTER_SECONDS = 24 * 3600  # a failed download is not tried again on every scan
 MIN_PREFIX_CHARS = 2

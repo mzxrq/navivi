@@ -91,3 +91,7 @@ def test_without_the_dictionary_nothing_breaks_and_it_is_not_retried_at_once(tmp
     assert jmnedict.ensure_index(download=offline) is None
     assert jmnedict.ensure_index(download=offline) is None
     assert len(calls) == 1
+
+
+def test_the_dictionary_is_downloaded_over_https():
+    assert jmnedict.SOURCE_URL.startswith("https://")
