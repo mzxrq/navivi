@@ -1,5 +1,5 @@
 """Pydeck-rendered static overview background — an alternative to
-TileDownloader.fetch_overview_image's contextily/Esri raster stitching,
+TileDownloader.fetch_overview_image's raster tile stitching,
 using deck.gl's own Mapbox basemap instead.
 
 Locked to a top-down camera (pitch=0, bearing=0) so the projection stays a
@@ -14,7 +14,7 @@ static-image capture rather than reusing recorder.py's per-frame animation
 path.
 
 Because the deck.gl camera fits the target bbox via a continuous
-(fractional) zoom instead of contextily's fixed integer tile-zoom levels,
+(fractional) zoom instead of the raster path's fixed integer tile-zoom levels,
 the returned image needs no post-crop at all — it's screenshotted directly
 at `output_size` already framing the exact requested bbox."""
 

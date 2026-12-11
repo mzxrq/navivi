@@ -135,7 +135,7 @@ def _project_route_to_pixels(
     img_height_px: int,
 ) -> list[list[float]]:
     """Helper to convert GPS coordinates to pixel space on the map."""
-    # [NOTE] [Map] extent is (west, east, south, north) in Web Mercator meters — unpack order must match contextily's own extent convention or pixels land mirrored/flipped.
+    # [NOTE] [Map] extent is (west, east, south, north) in Web Mercator meters — unpack order must match webtiles.fetch_mosaic's extent convention or pixels land mirrored/flipped.
     w, e, s, n = extent
     merc_x, merc_y = _WGS84_TO_WEBMERCATOR.transform(lons, lats)
     px = (np.asarray(merc_x) - w) / (e - w) * img_width_px

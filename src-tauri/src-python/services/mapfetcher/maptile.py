@@ -9,7 +9,6 @@ Handles downloading map tiles and fetching map images for route visualization.
 import re
 import time
 from pathlib import Path
-import contextily as cx  # type: ignore
 from dotenv import load_dotenv
 from services.projectfiles import tile_cache_dir
 from PIL import Image
@@ -23,6 +22,7 @@ from services.logger.logger import setup_logger
 from services import tuning
 from services.mapfetcher.maplanguage import resolve_map_style, streets_lang
 from services.mapbox_token import resolve_mapbox_token
+from services.mapfetcher.webtiles import fetch_mosaic
 
 # [Utility] Log setup for debugging and monitoring
 logger = setup_logger("MapTile")
@@ -181,18 +181,19 @@ class TileDownloader:
     """Handles downloading map tiles and fetching map images for route visualization."""
 
     # [Final] Constants for map tile downloading and geometry processing
-    PROVIDER = cx.providers.Esri.WorldStreetMap  # type: ignore
+    PROVIDER = {
+        "url": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+    }
+    MAPBOX_PROVIDER = {
+        "url": "https://api.mapbox.com/styles/v1/{id}/tiles/{z}/{x}/{y}{r}?access_token={accessToken}",
+        "tileSize": 512,
+        "max_zoom": 18,
+    }
     MAX_ZOOM_LEVEL = 19
     MAPBOX_DEFAULT_STYLE = "mapbox/streets-v12"
 
-    # contextily's own defaults (wait=0, max_retries=2) retry a rate-limited
-    # tile request twice with NO delay between attempts, then raise — which
-    # our zoom-decrement fallback below would just answer by firing off yet
-    # more requests at a different zoom, immediately, into the same
-    # rate-limited API. Passing an actual wait here makes contextily's
-    # built-in retry (see `_retryer` in contextily.tile) pause before each
-    # retry instead, so a transient 429 has a real chance to clear before
-    # we hit the API again.
+    # A pause between retries, so a rate limit (429) has a chance to clear: without it the zoom-decrement fallback
+    # below fires more requests into the same limit at once.
     TILE_FETCH_WAIT_SECONDS = 1.5
     TILE_FETCH_MAX_RETRIES = 3
 
@@ -206,7 +207,7 @@ class TileDownloader:
         else:
             self.provider = self._build_provider(settings)
 
-        base_path = Path(self.job_config.get("directory_path", "data/caches/contextily"))
+        base_path = Path(self.job_config.get("directory_path", "data/caches/tiles"))
         # settings.tile_cache_dir lets a project point the cache somewhere
         # else (e.g. a cache shared across projects); relative paths are
         # resolved against directory_path so they still land inside the
@@ -222,10 +223,6 @@ class TileDownloader:
         else:
             self.cache_dir = tile_cache_dir().resolve()
         self.cache_dir.mkdir(parents=True, exist_ok=True)
-        # Tiles are cached to disk here keyed by (provider, z, x, y) — every
-        # subsequent fetch of an already-seen tile (any provider, Mapbox
-        # included) is served from disk instead of hitting the network again.
-        cx.set_cache_dir(str(self.cache_dir))
         _evict_stale_tiles(self.cache_dir)
 
     # [Map/Util] Picks Mapbox (higher-resolution, retina-capable tiles) when
@@ -238,7 +235,7 @@ class TileDownloader:
         if not token:
             return self.PROVIDER
 
-        provider = cx.providers.MapBox.copy()  # type: ignore
+        provider = dict(self.MAPBOX_PROVIDER)
         provider["accessToken"] = token
         lang = streets_lang(self.job_config.get("map_language") if self.job_config else None)
         provider["id"] = resolve_map_style(settings, self.MAPBOX_DEFAULT_STYLE, lang, raster=True)
@@ -254,10 +251,7 @@ class TileDownloader:
         )
         return provider
 
-    # [Map/Util] cx.bounds2img wrapper: passes an actual wait/retry budget
-    # (see TILE_FETCH_WAIT_SECONDS above) so a rate-limited response gets a
-    # real backoff instead of contextily's default instant double-retry.
-    # On top of that, this file's own zoom-decrement loop (in
+    # [Map/Util] One mosaic at one zoom. On top of the per-tile retries, this file's own zoom-decrement loop (in
     # fetch_overview_image / fetch_residential_chunk) also backs off for a
     # beat before trying the next zoom specifically when the failure looks
     # rate-limit-shaped (HTTP 429 / "too many requests") — an unavailable
@@ -265,11 +259,9 @@ class TileDownloader:
     # through to the next zoom with no added delay.
     def _bounds2img_safe(self, w, s, e, n, zoom):
         try:
-            return cx.bounds2img(
-                w, s, e, n, ll=True, source=self.provider,
-                zoom=zoom, use_cache=str(self.cache_dir),
-                wait=self.TILE_FETCH_WAIT_SECONDS,
-                max_retries=self.TILE_FETCH_MAX_RETRIES,
+            return fetch_mosaic(
+                self.provider, w, s, e, n, zoom, self.cache_dir,
+                wait=self.TILE_FETCH_WAIT_SECONDS, max_retries=self.TILE_FETCH_MAX_RETRIES,
             )
         except Exception as e:
             if "429" in str(e) or "too many requests" in str(e).lower():
@@ -294,46 +286,18 @@ class TileDownloader:
                 zoom -= 1
         raise RuntimeError(f"Failed to download {what} ({last or 'no zoom level left'}).")
 
-    # [Map/Util] Ensure an output path has a .png extension (cx.bounds2img output is saved as PNG)
+    # [Map/Util] Ensure an output path has a .png extension (the mosaic is saved as PNG)
     @staticmethod
     def _force_png_path(output_filename: str) -> str:
         path = Path(output_filename)
         return str(path) if path.suffix.lower() == ".png" else str(path.with_suffix(".png"))
 
-    # "How many real pixels does this provider deliver for one logical
-    # zoom step" — NOT the same number as the provider dict's own
-    # `tileSize`/`zoomOffset` entries, and NOT simply derivable from them
-    # either: textbook zoomOffset math says a 512px tile fetched at
-    # zoomOffset=-1 covers exactly the same ground per logical zoom as a
-    # standard 256px tile (they cancel out), but empirically contextily's
-    # actual fetched mosaic for this Mapbox provider (tileSize=512,
-    # zoomOffset=-1) comes back ~2x denser than that theoretical 256
-    # baseline predicts, even with NO retina suffix — measured directly by
-    # comparing a fetched mosaic's real meters-per-pixel against the
-    # textbook C/(256*2^zoom) formula at several zoom levels. On TOP of
-    # that base ~2x, a "@2x" retina suffix doubles the pixel count AGAIN
-    # for the same z/x/y address (that part IS the documented, expected
-    # behavior). Net: ~512 effective "tile size" with no retina, ~1024
-    # with it. Getting this wrong under-corrects _optimal_zoom_for_span,
-    # which returns a mosaic far bigger than `output_size` — the
-    # subsequent LANCZOS downsize then crushes small label text into
-    # illegibility (or nothing at all): reproduced directly, raw tiles
-    # fetched at the zoom this method picked had clearly readable
-    # place-name labels, yet the final stitched-and-resized overview PNG
-    # showed none, because the real mosaic was ~4x wider than intended.
+    # Mapbox answers each z/x/y address with a 512px tile (1024px with "@2x") where the zoom math below assumes
+    # 256px. Without the correction the mosaic is far bigger than the output, and the downscale crushes the labels.
     _TILE_SIZE_PX = 256
     _EARTH_CIRCUMFERENCE_M = 2 * math.pi * 6378137.0
-    # Empirically measured (not theoretically derived — see the multi-
-    # paragraph note above): contextily's actual fetched mosaic for THIS
-    # provider shape (tileSize=512, zoomOffset=-1 — cx.providers.MapBox)
-    # comes back 2.537x denser, in real meters-per-pixel, than the
-    # standard 256px-tile formula predicts — confirmed stable across
-    # zoom 12/14/16 (ratio held at 2.537 every time, not a fluke of one
-    # zoom level). Retina "@2x" multiplies pixel count by another 2x on
-    # top of that, independently confirmed the same way (5.073 ≈
-    # 2.537 * 2). Esri's provider (the token-less fallback) has neither
-    # `tileSize` nor `zoomOffset` set — contextily's own plain-256
-    # defaults apply there, so this calibration must NOT be applied to it.
+    # Measured, not derived: meters per pixel of fetched Mapbox mosaics against the 256px formula, stable across
+    # zoom 12/14/16 ("@2x" doubles it again). Esri tiles are plain 256px, so it must not apply to them.
     _MAPBOX_TILESIZE512_RESOLUTION_RATIO = 2.537
 
     # [Map/Util] Pick a tile zoom level proportional to the physical area

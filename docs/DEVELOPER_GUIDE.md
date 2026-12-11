@@ -809,7 +809,6 @@ There are **two installers**. Use the first; the second is kept as a fallback.
 | `pypdf` | `documents.py` (PDF import) | Yes |
 | `fugashi`, `unidic-lite` | `localization/japanese_words.py` (falls back to pykakasi) | Yes |
 | `pykakasi` | `japanese_words.py`, `romaji.py` | Only for projects with no Japanese names |
-| `contextily` | `mapfetcher/maptile.py` (imported at the top) | No: it fetches the map tiles |
 | `playwright` | route legs, themed cards, outro | No |
 
 ### 15.2 Step by step
