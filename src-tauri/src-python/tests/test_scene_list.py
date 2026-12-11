@@ -37,7 +37,8 @@ def test_a_project_can_leave_out_the_intro_the_outro_the_finale_and_the_sub_cour
     ("nope", "a list"),
     ([{"use": "navivi.overview"}, {"use": "navivi.legs"}, {"use": "someone.else"}], r"scenes\[3\].*someone.else"),
     ([{"use": "navivi.legs"}, {"use": "navivi.legs"}], "listed twice"),
-    ([{"use": "navivi.overview"}], "navivi.legs cannot be left out"),
+    ([], "keep at least one part"),
+    ([{"use": "navivi.finale"}], "cannot be the only part"),
     ([{"use": "navivi.intro"}, {"use": "navivi.legs"}, {"use": "navivi.overview"}], "right before navivi.overview"),
     ([{"use": "navivi.sub-course"}, {"use": "navivi.overview"}, {"use": "navivi.legs"}], "has to be last"),
     ([{}, {"use": "navivi.legs"}], r"scenes\[1\]"),
@@ -50,3 +51,22 @@ def test_a_list_that_cannot_run_is_refused_with_the_entry_named(scenes, message)
 def test_the_other_scenes_may_be_put_in_any_order():
     listed = [{"use": "navivi.outro"}, {"use": "navivi.legs"}, {"use": "navivi.overview"}, {"use": "navivi.finale"}]
     assert scenes_of({"scenes": listed}) == listed
+
+
+@pytest.mark.parametrize("uses", [["navivi.overview"], ["navivi.legs"], ["navivi.intro", "navivi.legs"], ["navivi.outro"]])
+def test_no_part_is_mandatory(uses):
+    listed = [{"use": use} for use in uses]
+    assert scenes_of({"scenes": listed}) == listed
+
+
+def test_without_the_overview_its_voice_and_captions_go_nowhere():
+    from types import SimpleNamespace
+
+    from services.vdoprocessing.videopipeline import pipeline
+
+    subtitles = SimpleNamespace(legs=[], attractions=[], overview="o.srt", intro="i.srt")
+    voice = {"intro_path": "intro.mp4", "intro_voice": None, "voice_start": 1.0, "overview_lead": 0.0}
+    for scenes, expected in ((("navivi.overview",), ("o.wav", "o.srt", 1.0)), (("navivi.intro", "navivi.legs"), (None, None, None))):
+        run = SimpleNamespace(settings={}, scenes=scenes)
+        got = pipeline._narration(run, {"overview_audio_path": "o.wav"}, subtitles, voice, [], [])
+        assert (got["overview_audio_path"], got["overview_subtitle_path"], got["overview_voice_start"]) == expected

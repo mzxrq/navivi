@@ -7,7 +7,7 @@ list says); the list says what is part of the video at all.
 
 The order of the list is the order of the video: the timeline places each scene's clips in it (`timeline_step`). Two
 rules stay until narration may start in an earlier scene (`ScenePlan.narration_starts_in_previous`): the intro, if
-listed, comes right before the overview (the overview's voice starts on it), and the sub course, if listed, is last
+listed with the overview, comes right before it (the overview's voice starts on it), and the sub course, if listed, is last
 (it is merged in before the outro).
 shortcut: only the built-in scenes can be listed. Scene add-ons join in Phase 4."""
 
@@ -18,7 +18,6 @@ from services import tuning
 INTRO, OVERVIEW, LEGS = "navivi.intro", "navivi.overview", "navivi.legs"
 FINALE, OUTRO, SUB_COURSE = "navivi.finale", "navivi.outro", "navivi.sub-course"
 ORDER = (INTRO, OVERVIEW, LEGS, FINALE, OUTRO, SUB_COURSE)
-REQUIRED = (OVERVIEW, LEGS)
 
 
 class SceneListError(ValueError):
@@ -53,10 +52,11 @@ def scenes_of(job_config: dict, has_sub_course: bool = False) -> list:
         if use in uses:
             raise SceneListError(f"scenes[{position}]: {use} is listed twice")
         uses.append(use)
-    for need in REQUIRED:
-        if need not in uses:
-            raise SceneListError(f"scenes: {need} cannot be left out yet")
-    if INTRO in uses and uses.index(INTRO) + 1 != uses.index(OVERVIEW):
+    if not uses:
+        raise SceneListError("scenes: keep at least one part")
+    if uses == [FINALE]:  # it is only made along with an outro: the video would be empty
+        raise SceneListError(f"scenes: {FINALE} cannot be the only part (it needs {OUTRO})")
+    if INTRO in uses and OVERVIEW in uses and uses.index(INTRO) + 1 != uses.index(OVERVIEW):
         raise SceneListError(f"scenes: {INTRO} has to come right before {OVERVIEW} (its voice starts on the intro)")
     # Finale after Outro is allowed on purpose (test_the_other_scenes_may_be_put_in_any_order): the user's order is the video's.
     if SUB_COURSE in uses and uses[-1] != SUB_COURSE:
