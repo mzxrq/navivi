@@ -376,3 +376,59 @@ describe("a page per stop kind", () => {
     expect([custom1.x, custom1.y]).toEqual([custom2.x, custom2.y]);
   });
 });
+
+describe("layers and exact position", () => {
+  const addBanner = () => fireEvent.click(screen.getByText("Banner", { selector: "button" }));
+  const saved = async () => {
+    fireEvent.click(screen.getByText("Save"));
+    await waitFor(() => expect(workspace.updateSettings).toHaveBeenCalled());
+    return workspace.updateSettings.mock.calls[0][0];
+  };
+  const rows = () => screen.getAllByRole("listitem").map((li) => li.querySelector("button[aria-pressed]")!.textContent);
+
+  it("lists the page front first, and picks, hides and locks from the list", async () => {
+    workspace.settings = { hud: { theme: "sea" } };
+    open();
+    fireEvent.click(screen.getByText("Pictures section"));
+    addBanner();
+    addBanner();
+    expect(rows()).toEqual(["Compass", "Banner 2", "Banner 1", "Pictures 1"]);
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Hide on the board" })[3]);
+    expect(frame().textContent).not.toContain("Pictures");
+
+    fireEvent.click(screen.getByRole("button", { name: "Banner 1" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Lock" })[2]);
+    fireEvent.keyDown(document.body, { key: "ArrowRight" });
+    fireEvent.keyDown(document.body, { key: "Delete" });
+    const { hud, layout } = await saved();
+    expect(hud.layout.custom1.x).toBe(32); // still at 3%
+    expect(layout.pages.leg.sections).toHaveLength(1); // hiding is for the board only
+  });
+
+  it("types a position and aligns to the frame", async () => {
+    workspace.settings = { hud: { theme: "sea" } };
+    open();
+    addBanner(); // 36% x 13%
+    const x = screen.getByLabelText("X");
+    fireEvent.change(x, { target: { value: "25" } });
+    fireEvent.blur(x);
+    fireEvent.click(screen.getByRole("button", { name: "Align bottom" }));
+    const { custom1 } = (await saved()).hud.layout;
+    expect([custom1.x, custom1.y]).toEqual([267, 522]); // 25% of 1066.67, 87% of 600
+  });
+});
+
+describe("choosing the crop area", () => {
+  it("moves the frame over the picture and saves where it ends up", async () => {
+    open();
+    fireEvent.click(screen.getByText("Pictures section")); // half the frame both ways: same shape as the source
+    fireEvent.click(screen.getByText("Choose crop area…"));
+    fireEvent.click(screen.getByText("Zoom in")); // now smaller than the picture, so it can move
+    fireEvent.keyDown(screen.getByRole("button", { name: "Crop area" }), { key: "ArrowRight" });
+    fireEvent.click(screen.getByText("Done"));
+    fireEvent.click(screen.getByText("Save"));
+    await waitFor(() => expect(workspace.updateSettings).toHaveBeenCalled());
+    expect(workspace.updateSettings.mock.calls[0][0].layout.pages.leg.sections[0].crop).toEqual({ x: 0.55, y: 0.5, zoom: 1.25 });
+  });
+});

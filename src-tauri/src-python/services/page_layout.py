@@ -11,6 +11,7 @@ SECTION_KINDS = ("pic", "leg_video")
 FITS = ("cover", "contain")
 SECTION_PAGES = ("leg", "stop")  # the pages that can hold sections; overview and ending take banners only
 MIN_SIZE = 0.02
+MAX_ZOOM = 4
 _EPS = 1e-9
 
 SIDE_BY_SIDE = {
@@ -29,6 +30,13 @@ def side_by_side():
     return copy.deepcopy(SIDE_BY_SIDE)
 
 
+def _crop_ok(crop):
+    """{x, y: where the kept window sits, 0-1; zoom: 1-MAX_ZOOM}."""
+    return isinstance(crop, dict) and all(
+        not isinstance(crop.get(k), bool) and isinstance(crop.get(k), (int, float)) and low <= crop[k] <= high
+        for k, low, high in (("x", 0, 1), ("y", 0, 1), ("zoom", 1, MAX_ZOOM)))
+
+
 def _validate_sections(sections):
     if not isinstance(sections, list):
         raise ValueError("sections must be a list")
@@ -44,6 +52,8 @@ def _validate_sections(sections):
             raise ValueError(f"{where}: kind must be one of {SECTION_KINDS}")
         if s.get("fit", "cover") not in FITS:
             raise ValueError(f"{where}: fit must be one of {FITS}")
+        if "crop" in s and not _crop_ok(s["crop"]):
+            raise ValueError(f"{where}: crop needs x and y in 0-1 and zoom in 1-{MAX_ZOOM}")
         if "shape" in s and shapes.problem(s["shape"]):
             raise ValueError(f"{where}: {shapes.problem(s['shape'])}")
         if "paint" in s and paint.problem(s["paint"]):

@@ -79,12 +79,14 @@ def _even(value: float) -> int:
     return max(2, int(round(value / 2)) * 2)
 
 
-def _fit(index: str, box: tuple, fit: str, label: str) -> str:
+def _fit(index: str, box: tuple, fit: str, label: str, crop: Optional[dict] = None) -> str:
     w, h = box
     if fit == "contain":
         return (f"[{index}]scale={w}:{h}:force_original_aspect_ratio=decrease,"
                 f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1[{label}]")
-    return f"[{index}]scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},setsar=1[{label}]"
+    zoom, x, y = (crop["zoom"], crop["x"], crop["y"]) if crop else (1, 0.5, 0.5)
+    return (f"[{index}]scale={_even(w * zoom)}:{_even(h * zoom)}:force_original_aspect_ratio=increase,"
+            f"crop={w}:{h}:(iw-ow)*{x:g}:(ih-oh)*{y:g},setsar=1[{label}]")
 
 
 def _leg_banners(path: str) -> Optional[dict]:
@@ -167,7 +169,7 @@ def _compose_one(clips: list, sections: list, index: int, own: Optional[dict], h
                 _still(clips[held[0]].path, held[1], png)
             inputs += ["-loop", "1", "-framerate", f"{fps:g}", "-i", str(png)]
             source, n = f"{n}:v", n + 1
-        graph.append(_fit(source, box, section.get("fit", "cover"), f"s{step}"))
+        graph.append(_fit(source, box, section.get("fit", "cover"), f"s{step}", section.get("crop")))
         picture = f"s{step}"
         shape, look, factor = section.get("shape"), section.get("paint") or {}, height / 1080
         if look.get("shadow"):

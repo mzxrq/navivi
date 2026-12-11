@@ -1,5 +1,6 @@
 """One frame of a page as the video would show it, from the editor's unsaved layout: the same ffmpeg graph
-(page_compose) and the same banner cards, over the project's own footage and sample figures."""
+(page_compose) and the same banner cards, over the project's own footage and sample figures. Before there is
+footage or a photo it draws stand-ins, so a new project previews too."""
 from __future__ import annotations
 
 import base64
@@ -10,7 +11,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Dict, Optional
 
-from PIL import Image
+from PIL import Image, ImageDraw
 
 from services.hudtheme import cards, layout, model, render
 from services.page_layout import background_for, sections_for
@@ -35,10 +36,32 @@ def _first_photo(project: Path, config: dict) -> Optional[Path]:
     return None
 
 
-def _picture(source: Optional[Path], out: Path) -> Path:
-    """`source` (a picture or the first frame of a video) filling the frame; flat gray without one."""
-    inputs = ["-i", str(source)] if source else ["-f", "lavfi", "-i", "color=c=0x8a8f98:s=%dx%d" % SIZE]
-    page_compose._ffmpeg([*inputs, "-vf", "scale=%d:%d:force_original_aspect_ratio=increase,crop=%d:%d" % (*SIZE, *SIZE),
+def _blank_map(out: Path) -> Path:
+    """A map with no place on it: land and a few roads, for a leg that has not been rendered."""
+    image = Image.new("RGB", SIZE, (232, 229, 221))
+    draw = ImageDraw.Draw(image)
+    for road, width in (([(-20, 420), (300, 330), (560, 360), (980, 190)], 16), ([(210, -20), (300, 330), (390, 560)], 10),
+                        ([(640, -20), (560, 360), (700, 560)], 10), ([(-20, 130), (250, 150), (640, 60), (980, 80)], 6)):
+        draw.line(road, fill=(255, 255, 255), width=width, joint="curve")
+    image.save(out)
+    return out
+
+
+def _stand_in_photo(out: Path) -> Path:
+    """A plain landscape, for a project that has no photo yet."""
+    image = Image.new("RGB", SIZE, (170, 206, 232))
+    draw = ImageDraw.Draw(image)
+    draw.ellipse((690, 70, 790, 170), fill=(250, 236, 180))
+    draw.polygon([(-20, 440), (260, 170), (560, 440)], fill=(112, 142, 128))
+    draw.polygon([(280, 440), (640, 220), (980, 440)], fill=(88, 120, 108))
+    draw.rectangle((0, 430, *SIZE), fill=(132, 160, 112))
+    image.save(out)
+    return out
+
+
+def _picture(source: Path, out: Path) -> Path:
+    """`source` (a picture or the first frame of a video) filling the frame."""
+    page_compose._ffmpeg(["-i", str(source), "-vf", "scale=%d:%d:force_original_aspect_ratio=increase,crop=%d:%d" % (*SIZE, *SIZE),
                           "-frames:v", "1", "-update", "1", str(out)])
     return out
 
@@ -67,23 +90,29 @@ def _banners(project: Path, hud: dict, config: dict, page: str, kind: str, photo
     return found
 
 
+def _data_url(file: Path, kind: str) -> Dict[str, Any]:
+    return {"success": True, "image": f"data:image/{kind};base64,{base64.b64encode(file.read_bytes()).decode('ascii')}"}
+
+
 def preview(payload: Dict[str, Any]) -> Dict[str, Any]:
     """{"job_config": path, "page": leg|stop|overview|ending, "layout"?: ..., "hud"?: ..., "kind"?: normal|stopby|closed}: {"image": data URL}."""
     config_path = Path(str(payload.get("job_config") or ""))
-    config = json.loads(config_path.read_text(encoding="utf-8-sig"))
+    config = json.loads(config_path.read_text(encoding="utf-8-sig")) if config_path.is_file() else {}
     project, page = config_path.parent, payload.get("page")
     if page not in _WHERE:
         raise ValueError(f"unknown page {page!r}")
+    source = payload.get("source")  # the picture a section of this kind is cut from, for choosing its crop
     drawn = {"layout": payload.get("layout") or {}, "waypoints": config.get("waypoints")}
     sections = sections_for(drawn, page) if page in ("leg", "stop") else []
     photo = _first_photo(project, config)
-    thumbnail = project / "thumbnail.png"
-    still = thumbnail if thumbnail.is_file() else None
     legs = sorted(project.glob("assets/video/route/02_waypoint_*.mp4"))
     with tempfile.TemporaryDirectory() as temp:
         folder = Path(temp)
-        sources = {"leg_video": _picture(legs[0] if legs else still, folder / "leg.png"),
-                   "pic": _picture(photo or still, folder / "pic.png")}
+        photo = photo or _stand_in_photo(folder / "stand_in.png")
+        sources = {"leg_video": _picture(legs[0], folder / "leg.png") if legs else _blank_map(folder / "leg.png"),
+                   "pic": _picture(photo, folder / "pic.png")}
+        if source in sources:
+            return _data_url(sources[source], "png")
         main_kind = "pic" if page == "stop" else "leg_video"
         own = next((s for s in sections if s["kind"] == main_kind), sections[0] if sections else None)
         clip = folder / "clip.mp4"
@@ -99,5 +128,4 @@ def preview(payload: Dict[str, Any]) -> Dict[str, Any]:
         frame = folder / "frame.jpg"
         subprocess.run([page_compose.runtime_paths.ffmpeg_exe() or "ffmpeg", "-y", "-v", "error", "-i", str(out),
                         "-frames:v", "1", "-q:v", "3", "-update", "1", str(frame)], check=True)
-        data = base64.b64encode(frame.read_bytes()).decode("ascii")
-    return {"success": True, "image": f"data:image/jpeg;base64,{data}"}
+        return _data_url(frame, "jpeg")

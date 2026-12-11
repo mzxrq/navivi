@@ -10,7 +10,14 @@ export type Fit = "cover" | "contain";
 export type BannerAnim = "none" | "fade" | "slide";
 
 export interface Box { x: number; y: number; w: number; h: number }
-export interface Section extends Box { id: string; kind: SectionKind; z: number; fit?: Fit; shape?: Shape; paint?: Paint }
+// Which part of its clip a "cover" section keeps: x, y place the window (0-1), zoom makes it smaller.
+export interface Crop { x: number; y: number; zoom: number }
+export const MAX_ZOOM = 4; // Python: services/page_layout.py
+const validCrop = (c: unknown): c is Crop => {
+  const { x, y, zoom } = (c ?? {}) as Crop;
+  return [x, y].every((v) => typeof v === "number" && v >= 0 && v <= 1) && typeof zoom === "number" && zoom >= 1 && zoom <= MAX_ZOOM;
+};
+export interface Section extends Box { id: string; kind: SectionKind; z: number; fit?: Fit; crop?: Crop; shape?: Shape; paint?: Paint }
 export type ItemType = "text" | "stop_number" | "mode_icon" | "counter" | "picture";
 // A text item can show a stop's own words instead of typed ones.
 export type TextSource = "place_name" | "recent_place" | "route_script" | "attraction_script" | "description" | "photo_credit";
@@ -51,8 +58,8 @@ export const isShared = (b: Banner) => b.on === "both" || b.on === "all";
 export function pageSections(layout: { pages?: Partial<Record<SectionPage, { sections: Section[]; background?: Fill }>>; sections?: Section[] } | undefined): Record<SectionPage, Section[]> {
   // a shape the video would refuse (an imported or hand-edited one) is dropped: it would fail the whole render
   const clean = (sections: Section[] = []) => sections.map((s) => {
-    const { shape, paint, ...rest } = s;
-    return { ...rest, ...(validShape(shape) ? { shape } : {}), ...(validPaint(paint) ? { paint } : {}) };
+    const { shape, paint, crop, ...rest } = s;
+    return { ...rest, ...(validShape(shape) ? { shape } : {}), ...(validPaint(paint) ? { paint } : {}), ...(validCrop(crop) ? { crop } : {}) };
   });
   if (layout?.pages) return { leg: clean(layout.pages.leg?.sections), stop: clean(layout.pages.stop?.sections) };
   return { leg: clean(layout?.sections), stop: clean(layout?.sections) };

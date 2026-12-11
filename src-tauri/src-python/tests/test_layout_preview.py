@@ -7,6 +7,7 @@ import pytest
 from PIL import Image
 
 from services.cli.scene_commands import run_scene_action
+from services.page_layout import validate_layout
 
 
 @pytest.mark.skipif(not (shutil.which("ffmpeg") and shutil.which("ffprobe")), reason="needs ffmpeg")
@@ -52,3 +53,52 @@ def test_the_preview_shows_the_banners_of_the_stop_kind_asked_for(tmp_path):
 
     assert pixel("stopby")[2] > 180 and pixel("stopby")[0] < 60
     assert not (pixel("normal")[2] > 180 and pixel("normal")[0] < 60)
+
+
+@pytest.mark.skipif(not (shutil.which("ffmpeg") and shutil.which("ffprobe")), reason="needs ffmpeg")
+def test_a_project_with_nothing_yet_previews_a_stand_in_photo_beside_a_blank_map(tmp_path):
+    sections = [{"id": "pic", "kind": "pic", "x": 0, "y": 0, "w": 0.5, "h": 1, "z": 0},
+                {"id": "leg", "kind": "leg_video", "x": 0.5, "y": 0, "w": 0.5, "h": 1, "z": 0}]
+
+    reply = run_scene_action("layout_preview", {"job_config": str(tmp_path / "job_config.json"), "page": "leg",
+                                                "layout": {"pages": {"leg": {"sections": sections}}}})
+
+    assert reply["success"], reply
+    image = Image.open(io.BytesIO(base64.b64decode(reply["image"].split(",", 1)[1]))).convert("RGB")
+    sky, land = image.getpixel((40, 40)), image.getpixel((900, 480))
+    assert sky[2] > 200 and sky[0] < 200           # the stand-in landscape
+    assert min(land) > 200                         # the blank map
+
+
+@pytest.mark.skipif(not (shutil.which("ffmpeg") and shutil.which("ffprobe")), reason="needs ffmpeg")
+def test_a_sections_crop_chooses_which_part_of_the_picture_stays_in_frame(tmp_path):
+    photo = Image.new("RGB", (1600, 900), (255, 0, 0))
+    photo.paste((0, 0, 255), (800, 0, 1600, 900))  # red left, blue right
+    photo.save(tmp_path / "photo.png")
+    (tmp_path / "job_config.json").write_text(json.dumps({"waypoints": [{"images": ["photo.png"]}]}), encoding="utf-8")
+
+    def middle(crop):
+        section = {"id": "pic", "kind": "pic", "x": 0, "y": 0, "w": 0.25, "h": 1, "z": 0, **({"crop": crop} if crop else {})}
+        reply = run_scene_action("layout_preview", {"job_config": str(tmp_path / "job_config.json"), "page": "stop",
+                                                    "layout": {"pages": {"stop": {"sections": [section]}}}})
+        assert reply["success"], reply
+        image = Image.open(io.BytesIO(base64.b64decode(reply["image"].split(",", 1)[1]))).convert("RGB")
+        return image.getpixel((120, 270))
+
+    assert middle({"x": 0, "y": 0.5, "zoom": 1})[0] > 200
+    assert middle({"x": 1, "y": 0.5, "zoom": 1})[2] > 200
+
+
+@pytest.mark.skipif(not (shutil.which("ffmpeg") and shutil.which("ffprobe")), reason="needs ffmpeg")
+def test_the_picture_a_section_is_cropped_from_can_be_asked_for(tmp_path):
+    reply = run_scene_action("layout_preview", {"job_config": str(tmp_path / "job_config.json"), "page": "leg",
+                                                "source": "leg_video"})
+    assert reply["success"], reply
+    assert Image.open(io.BytesIO(base64.b64decode(reply["image"].split(",", 1)[1]))).size == (960, 540)
+
+
+@pytest.mark.parametrize("crop", [{"x": 2, "y": 0, "zoom": 1}, {"x": 0, "y": 0, "zoom": 9}, {"x": 0, "y": 0}, "left"])
+def test_a_crop_out_of_range_is_refused(crop):
+    section = {"id": "a", "kind": "pic", "x": 0, "y": 0, "w": 1, "h": 1, "crop": crop}
+    with pytest.raises(ValueError, match="crop"):
+        validate_layout({"sections": [section]})

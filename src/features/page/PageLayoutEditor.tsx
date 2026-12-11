@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { Rnd } from "react-rnd";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
-import { Plus, Redo2, Trash2, Undo2 } from "../../components/ui/icons";
+import { ArrowDown, ArrowUp, Copy, Film, ImageIcon, LayoutGrid, Plus, Redo2, Square, Trash2, Undo2 } from "../../components/ui/icons";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { Dialog, dialogButton } from "../../components/ui/Dialog";
 import { Segmented } from "../../components/ui/Segmented";
@@ -15,7 +15,11 @@ import { callSidecar } from "../../services/sidecar";
 import { useHistory } from "../../hooks/useHistory";
 import { useWorkspace } from "../../hooks/useWorkspace";
 import { BannerItemsEditor } from "./BannerItemsEditor";
+import { CropDialog } from "./CropDialog";
 import { PagePreview } from "./PagePreview";
+import { Tip } from "../../components/ui/Tip";
+import { LayersList } from "./LayersList";
+import { PositionFields } from "./PositionFields";
 import { ShapeControls } from "./ShapeControls";
 import { ShapeHandles } from "./ShapeHandles";
 import { ShapeOutline } from "./ShapeOutline";
@@ -24,12 +28,14 @@ import { FillControls, PaintControls } from "./PaintControls";
 import { fillCss, Paint } from "./paint";
 import { TEMPLATE_EXT, pageFromTemplate, templateText, kindChoice, kindOptions, kindsOf, StopKind, Banner, BannerAnim, BannerOn, Box, Fit, builtinShown, compassFromHud, ghostCardsFromHud, hudWithBuiltin, hudWithCompass, ON_OF_PAGE, PAGES, Page, PageId, Section, SectionKind, SectionPage, SIDE_BY_SIDE, bannersFromHud, clampBox, hudWithBanners, isShared, layoutFromPages, newId, onPage, pageBackgrounds, pageSections, snapBox, ARTBOARD, MAX_DECOR, decorDoc, reorder, copyPage, forKind } from "./pageModel";
 
-const W = 760;
-const H = (W * 9) / 16;
 const iconButton =
   "size-7 flex items-center justify-center rounded-lg text-zinc-500 hover:text-zinc-800 hover:bg-zinc-100 dark:hover:text-zinc-200 dark:hover:bg-white/5 disabled:opacity-30 disabled:pointer-events-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-navi";
+const toolButton = `relative group/tool ${iconButton}`;
+const group = "flex flex-col gap-2 p-3 border-b border-zinc-200 dark:border-white/10";
+const caption = "text-[11px] text-zinc-500";
+const outlined = "h-8 rounded-lg border border-zinc-200 dark:border-white/10 text-[13px] text-zinc-800 dark:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-white/5";
 const addButton =
-  "h-8 w-full px-3 flex items-center gap-2 rounded-lg text-[13px] text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/5 disabled:opacity-40 disabled:pointer-events-none transition-colors";
+  "min-h-8 w-full px-2 py-1 flex items-center gap-2 rounded-lg text-left text-[13px] text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/5 disabled:opacity-40 disabled:pointer-events-none transition-colors";
 
 /** An "Add" row; a disabled one says why on hover (the span takes the hover, a disabled button gets none). */
 function AddRow({ why, onClick, children }: { why?: string | null; onClick: () => void; children: React.ReactNode }) {
@@ -52,10 +58,23 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null); // the banner whose items are open
+  const [cropping, setCropping] = useState(false); // "choose crop area" is open
   const [confirming, setConfirming] = useState(false); // "discard your changes?" is open
   const [styles, setStyles] = useState<string[]>(["default"]);
+  const [hidden, setHidden] = useState(() => new Set<string>()); // board aids only: not saved, the video is unchanged
+  const [locked, setLocked] = useState(() => new Set<string>());
+  const flip = (set: Set<string>, id: string) => new Set(set.has(id) ? [...set].filter((v) => v !== id) : [...set, id]);
   const [dragged, setDragged] = useState<Shape | null>(null); // the selected box's shape while a corner is dragged
   const { state, set, reset } = page;
+  const [W, setW] = useState(760); // the board grows with the window
+  const H = (W * 9) / 16;
+  const stage = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!stage.current || typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(([{ contentRect: r }]) => setW(Math.round(Math.max(320, Math.min(1280, r.width - 48, ((r.height - 48) * 16) / 9)))));
+    watch.observe(stage.current);
+    return () => watch.disconnect();
+  }, []);
 
   useEffect(() => {
     let live = true;
@@ -100,14 +119,14 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
     setSelected(id);
   };
   const remove = () => {
-    if (!selected) return;
+    if (!selected || locked.has(selected)) return;
     set((p) => ({ ...(canSection ? setHere(p, sectionsHere.filter((s) => s.id !== selected)) : p), banners: p.banners.filter((b) => b.id !== selected), compass: selected === "compass" ? null : p.compass }));
     setSelected(null);
   };
 
   const nudge = (dx: number, dy: number) => {
     const b = section ?? banner ?? (selected === "compass" && tab === "leg" ? state.compass : null);
-    if (!b) return false;
+    if (!b || locked.has(selected!) || hidden.has(selected!)) return false;
     const { x, y } = clampBox({ ...b, x: b.x + dx, y: b.y + dy }); // no snapping: it would swallow a 1% step
     if (section || banner) change(selected!, { x, y });
     else set((p) => ({ ...p, compass: { ...p.compass!, x, y } }));
@@ -118,6 +137,25 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
     set((p) => ({ ...p, banners: [...p.banners, { ...b, ...clampBox({ ...b, x: b.x + 0.02, y: b.y + 0.02 }), id, ...(kindView === "all" ? {} : { kinds: [kindView] }) }] }));
     setSelected(id);
   };
+
+  // typed or aligned positions are exact: no snapping
+  const moveTo = (id: string, patch: Partial<Box>) => {
+    const b = section ?? banner;
+    if (b) change(id, clampBox({ ...b, ...patch }));
+    else if (state.compass) set((p) => ({ ...p, compass: clampBox({ ...p.compass!, ...patch }) }));
+  };
+  const picked = section ?? banner ?? (selected === "compass" && tab === "leg" ? state.compass : null);
+  const named = (name: string, id: string) => `${name} ${id.match(/\d+$/)?.[0] ?? ""}`.trim();
+  const layers = [
+    { id: "top", layers: tab === "leg" && state.compass ? [{ id: "compass", name: t`Compass`, fixed: true }] : [] },
+    { id: "banners", layers: bannersHere.map((b) => ({ id: b.id, name: named(t`Banner`, b.id) })).reverse() },
+    { id: "sections", layers: [...sectionsHere].sort((a, b) => a.z - b.z).reverse().map((s) => ({ id: s.id, name: named(kindName(s.kind), s.id) })) },
+  ];
+  const moveLayer = (id: string, by: number) => set((p) => {
+    let next = p;
+    for (let i = 0; i < Math.abs(by); i++) next = reorder(next, tab, id, by > 0 ? 1 : -1, kindView);
+    return next;
+  });
 
   const importDecor = async (id: string) => {
     try {
@@ -173,8 +211,8 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
   };
 
   // One listener for the editor's life, reading the latest state through a ref (several window handlers share Escape).
-  const keys = useRef({ nudge, remove, undo: page.undo, redo: page.redo, onClose: requestClose, editing, confirming });
-  keys.current = { nudge, remove, undo: page.undo, redo: page.redo, onClose: requestClose, editing, confirming };
+  const keys = useRef({ nudge, remove, undo: page.undo, redo: page.redo, onClose: requestClose, editing, confirming: confirming || cropping });
+  keys.current = { nudge, remove, undo: page.undo, redo: page.redo, onClose: requestClose, editing, confirming: confirming || cropping };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (keys.current.editing || keys.current.confirming) return; // a dialog has the keys
@@ -200,6 +238,8 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
     const look = drawn
       ? `border border-dashed border-zinc-400/60 ${tone.split(" ").filter((c) => c.includes("text-")).join(" ")}`
       : `border-2 rounded-md ${tone} ${selected === b.id ? "ring-2 ring-navi" : ""}`;
+    if (hidden.has(b.id)) return null;
+    const held = locked.has(b.id);
     return (
       <Rnd
         key={b.id}
@@ -208,9 +248,10 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
         position={{ x: b.x * W, y: b.y * H }}
         minWidth={0.02 * W}
         minHeight={0.02 * H}
-        enableResizing={!fixed}
+        enableResizing={!fixed && !held}
+        disableDragging={held}
         cancel=".shape-handle"
-        style={{ zIndex: z }}
+        style={{ zIndex: z, ...(held ? { pointerEvents: "none" } : {}) }} // locked: clicks reach what is under it
         onMouseDown={() => setSelected(b.id)}
         onDragStop={(_e, d) => place(b.id, { ...b, x: d.x / W, y: d.y / H }, "move")}
         onResizeStop={(_e, _dir, ref, _delta, pos) => place(b.id, { x: pos.x / W, y: pos.y / H, w: ref.offsetWidth / W, h: ref.offsetHeight / H }, "resize")}
@@ -223,15 +264,58 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
         )}
         {drawn && <ShapeOutline shape={shape} paint={b.paint} w={w} h={h} scale={H / 1080} />}
         <span onDoubleClick={onOpen} className="relative size-full flex items-center justify-center" style={b.paint?.fill ? { textShadow: "0 0 3px #fff, 0 0 3px #fff" } : undefined}>{label}</span>
-        {shape && selected === b.id && <ShapeHandles shape={shape} w={w} h={h} onPreview={setDragged} onCommit={(s) => change(b.id, { shape: s })} />}
+        {shape && selected === b.id && !held && <ShapeHandles shape={shape} w={w} h={h} onPreview={setDragged} onCommit={(s) => change(b.id, { shape: s })} />}
       </Rnd>
     );
   };
 
+  const arrange = ([[1, t`Bring forward`, ArrowUp], [-1, t`Send back`, ArrowDown]] as const);
+
   return createPortal(
-    <div className="fixed inset-x-0 top-10 bottom-7 z-99999 flex bg-white dark:bg-zinc-900 animate-in fade-in duration-150">
-      <div className="flex-1 flex flex-col items-center justify-center gap-3 bg-zinc-100 dark:bg-zinc-950/60" onMouseDown={(e) => e.target === e.currentTarget && setSelected(null)}>
+    <div className="fixed inset-x-0 top-10 bottom-7 z-99999 flex flex-col bg-white dark:bg-zinc-900 animate-in fade-in duration-150">
+      <header className="h-12 shrink-0 flex items-center gap-3 px-3 border-b border-zinc-200 dark:border-white/10">
+        <p className="text-[13px] font-semibold text-zinc-900 dark:text-zinc-100 whitespace-nowrap"><Trans>Page layout</Trans></p>
+        <Segmented<PageId> compact value={tab} onChange={(next) => { setTab(next); setSelected(null); }} options={PAGES.map((p) => ({ id: p, label: pageName(p) }))} />
+        {hud && canSection && (
+          <Segmented<StopKind | "all"> compact value={stopKind} onChange={(k) => { setStopKind(k); setSelected(null); }} options={[{ id: "all", label: t`All` }, { id: "normal", label: t`Normal` }, { id: "stopby", label: t`Stop-by` }, { id: "closed", label: t`Closed` }]} />
+        )}
+        <span className="flex-1" />
+        {error && <p role="alert" className="min-w-0 truncate text-[12px] text-red-500" title={error}>{error}</p>}
         <Segmented<"boxes" | "preview"> compact value={view} onChange={setView} options={[{ id: "boxes", label: t`Boxes` }, { id: "preview", label: t`Preview` }]} />
+        <div className="flex">
+          <button type="button" className={iconButton} title={t`Undo`} aria-label={t`Undo`} disabled={!page.canUndo} onClick={page.undo}><Undo2 className="size-4" /></button>
+          <button type="button" className={iconButton} title={t`Redo`} aria-label={t`Redo`} disabled={!page.canRedo} onClick={page.redo}><Redo2 className="size-4" /></button>
+        </div>
+        <button type="button" className={dialogButton.secondary} onClick={requestClose}><Trans>Cancel</Trans></button>
+        <button type="button" className={dialogButton.primary} onClick={save}><Trans>Save</Trans></button>
+      </header>
+      <div className="flex-1 min-h-0 flex">
+        <aside className="w-56 shrink-0 flex flex-col overflow-y-auto border-r border-zinc-200 dark:border-white/10">
+          <div className={group}>
+            <p className={caption}><Trans>Add</Trans></p>
+            <div>
+              <AddRow why={canSection ? null : t`The overview and ending take banners only.`} onClick={() => addSection("pic")}><ImageIcon className="size-4 text-zinc-400" /><Trans>Pictures section</Trans></AddRow>
+              <AddRow why={canSection ? null : t`The overview and ending take banners only.`} onClick={() => addSection("leg_video")}><Film className="size-4 text-zinc-400" /><Trans>Leg video section</Trans></AddRow>
+              <AddRow why={hud ? null : t`This project uses the classic look, so it has no banners.`} onClick={addBanner}><Square className="size-4 text-zinc-400" /><Trans>Banner</Trans></AddRow>
+              <AddRow why={!hud ? t`This project uses the classic look, so it has no compass card.` : tab !== "leg" ? t`The compass belongs to the leg page.` : state.compass ? t`The compass is already on this page.` : null} onClick={() => { set((p) => ({ ...p, compass: compassFromHud(null) })); setSelected("compass"); }}><Plus className="size-4 text-zinc-400" /><Trans>Compass</Trans></AddRow>
+              <AddRow why={!canSection ? t`The overview and ending take banners only.` : sectionsHere.length > 0 ? t`This page already has sections. Delete them to start from this layout.` : null} onClick={() => { set((p) => setHere(p, SIDE_BY_SIDE)); setSelected(null); }}><LayoutGrid className="size-4 text-zinc-400" /><Trans>Pictures beside leg video</Trans></AddRow>
+            </div>
+          </div>
+          <div className="p-3">
+            <LayersList groups={layers} selected={selected} hidden={hidden} locked={locked} onSelect={setSelected}
+              onHide={(id) => setHidden((v) => flip(v, id))} onLock={(id) => setLocked((v) => flip(v, id))} onMove={moveLayer} />
+          </div>
+          <div className="mt-auto p-3 border-t border-zinc-200 dark:border-white/10">
+            {canSection && (sectionsHere.length > 0 || bannersHere.some((b) => (b.on ?? "legs") === ON_OF_PAGE[tab])) && (
+              <button type="button" className={addButton} onClick={() => set((p) => copyPage(p, tab as SectionPage))}>
+                {tab === "leg" ? <Trans>Copy to Stop page</Trans> : <Trans>Copy to Leg page</Trans>}
+              </button>
+            )}
+            <button type="button" className={addButton} onClick={importTemplate}><Trans>Import layout file…</Trans></button>
+            <button type="button" className={addButton} onClick={exportTemplate}><Trans>Export layout file…</Trans></button>
+          </div>
+        </aside>
+        <main ref={stage} className="flex-1 min-w-0 flex items-center justify-center overflow-hidden bg-zinc-100 dark:bg-zinc-950/60" onMouseDown={(e) => e.target === e.currentTarget && setSelected(null)}>
         {view === "preview" && (metadata.directory_path
           ? <PagePreview dir={metadata.directory_path} page={tab} layout={layoutFromPages(state.sections, state.background) ?? {}} hud={nextHud()} kind={kindView === "all" ? "normal" : kindView} w={W} h={H} />
           : <p className="text-[12px] text-zinc-500"><Trans>Save the project first to preview it.</Trans></p>)}
@@ -250,89 +334,75 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
           {bannersHere.map((b) => box(b, "border-navi bg-navi/20 text-navi", `${t`Banner`}${b.items.length ? ` (${b.items.length})` : ""}`, 1000, () => setEditing(b.id)))}
         </div>
         )}
+        </main>
+        <aside className="w-64 shrink-0 flex flex-col overflow-y-auto border-l border-zinc-200 dark:border-white/10">
+          {picked && (
+            <>
+              <div className="flex items-center gap-0.5 h-11 shrink-0 px-3 border-b border-zinc-200 dark:border-white/10">
+                <p className="flex-1 min-w-0 truncate text-[13px] font-medium text-zinc-900 dark:text-zinc-100">{layers.flatMap((g) => g.layers).find((l) => l.id === selected)?.name}</p>
+                {(section || banner) && arrange.map(([by, label, Icon]) => (
+                  <button key={by} type="button" className={toolButton} aria-label={label} disabled={reorder(state, tab, selected!, by, kindView) === state} onClick={() => set((p) => reorder(p, tab, selected!, by, kindView))}><Icon className="size-4" /><Tip label={label} /></button>
+                ))}
+                {banner && <button type="button" className={toolButton} aria-label={t`Duplicate banner`} onClick={() => duplicate(banner)}><Copy className="size-4" /><Tip label={t`Duplicate banner`} /></button>}
+                <button type="button" className={toolButton} aria-label={t`Delete`} disabled={locked.has(selected!)} onClick={remove}><Trash2 className="size-4" /><Tip label={t`Delete`} align="end" /></button>
+              </div>
+              <div className={group}><PositionFields key={selected} box={picked} sized={selected !== "compass"} disabled={locked.has(selected!)} onChange={(patch) => moveTo(selected!, patch)} /></div>
+            </>
+          )}
+          {section && (
+            <div className={group}>
+              <p className={caption}><Trans>Section</Trans></p>
+              <Segmented<SectionKind> compact value={section.kind} onChange={(kind) => change(section.id, { kind })} options={[{ id: "pic", label: t`Pictures` }, { id: "leg_video", label: t`Leg video` }]} />
+              <p className={caption}><Trans>When the shapes differ</Trans></p>
+              <Segmented<Fit> compact value={section.fit ?? "cover"} onChange={(fit) => change(section.id, { fit })} options={[{ id: "cover", label: t`Crop` }, { id: "contain", label: t`Fit inside` }]} />
+              {(section.fit ?? "cover") === "cover" && <button type="button" className={outlined} onClick={() => setCropping(true)}><Trans>Choose crop area…</Trans></button>}
+            </div>
+          )}
+          {banner && (
+            <div className={group}>
+              <button type="button" className={outlined} onClick={() => setEditing(banner.id)}><Trans>Edit items</Trans></button>
+              {isShared(banner) && <p className={caption}><Trans>Shown on several pages: moving it moves it everywhere.</Trans></p>}
+              <p className={caption}><Trans>Banner comes in</Trans></p>
+              <Segmented<BannerAnim> compact value={banner.anim} onChange={(anim) => change(banner.id, { anim })} options={[{ id: "none", label: t`At once` }, { id: "fade", label: t`Fade` }, { id: "slide", label: t`Slide` }]} />
+              <p className={caption}><Trans>Shows on</Trans></p>
+              <Select<BannerOn> label={t`Shows on`} value={banner.on ?? "legs"} onChange={(on) => change(banner.id, { on })} options={[{ value: "legs", label: t`Leg clips` }, { value: "stops", label: t`Stop clips` }, { value: "both", label: t`Leg and stop clips` }, { value: "overview", label: t`Course overview` }, { value: "ending", label: t`Ending` }, { value: "all", label: t`Every clip` }]} />
+              <p className={caption}><Trans>Shows for</Trans></p>
+              <Select<StopKind | "all"> label={t`Shows for`} value={kindChoice(banner.kinds)} onChange={(k) => { change(banner.id, { kinds: kindsOf(k) }); if (kindView !== "all" && k !== "all") setStopKind(k); }} options={kindOptions()} />
+              {styles.length > 1 && (
+                <>
+                  <p className={caption}><Trans>Style</Trans></p>
+                  <Select<string> label={t`Style`} value={banner.style ?? "default"} onChange={(style) => change(banner.id, { style })} options={styles.map((v) => ({ value: v, label: v }))} />
+                </>
+              )}
+            </div>
+          )}
+          {(section || banner) && <div className={group}><ShapeControls shape={(section ?? banner)!.shape} onChange={(shape) => change(selected!, { shape })} /></div>}
+          {(section || banner) && <div className={group}><PaintControls kind={section ? "section" : "banner"} paint={(section ?? banner)!.paint} onChange={(paint) => change(selected!, { paint })} /></div>}
+          {banner && (
+            <div className={group}>
+              <button type="button" className={addButton} onClick={() => importDecor(banner.id)}><Trans>Import HTML decoration…</Trans></button>
+              {banner.decor && <button type="button" className={addButton} onClick={() => change(banner.id, { decor: undefined })}><Trans>Remove HTML decoration</Trans></button>}
+            </div>
+          )}
+          {!picked && (
+            <>
+              <p className="p-3 text-[12px] text-zinc-500 border-b border-zinc-200 dark:border-white/10"><Trans>Select something on the page, or add it from the left.</Trans></p>
+              {tab === "leg" && hud && sectionsHere.length === 0 && ( // with sections the leg video carries no cards at all
+                <div className="flex items-start justify-between gap-2 p-3 border-b border-zinc-200 dark:border-white/10">
+                  <p className="text-[12px] text-zinc-800 dark:text-zinc-200"><Trans>Built-in leg cards</Trans><span className="block text-[11px] text-zinc-500"><Trans>Next stop, distance left, leg distance and compass. Off: only your banners show.</Trans></span></p>
+                  <Switch checked={showBuiltin} onChange={setShowBuiltin} label={t`Built-in leg cards`} />
+                </div>
+              )}
+            </>
+          )}
+          {canSection && sectionsHere.length > 0 && (!picked || section) && (
+            <div className={group}><FillControls label={t`Page background`} fallback="#000000" fill={state.background?.[tab as SectionPage]} onChange={(fill) => set((p) => ({ ...p, background: { ...p.background, [tab]: fill } }))} /></div>
+          )}
+        </aside>
       </div>
-      <div className="w-64 shrink-0 border-l border-zinc-200 dark:border-white/10 p-3 flex flex-col gap-3 overflow-y-auto">
-        <p className="text-[13px] font-semibold text-zinc-900 dark:text-zinc-100"><Trans>Page layout</Trans></p>
-        <Segmented<PageId> compact value={tab} onChange={(next) => { setTab(next); setSelected(null); }} options={PAGES.map((p) => ({ id: p, label: pageName(p) }))} />
-        {hud && canSection && (
-          <Segmented<StopKind | "all"> compact value={stopKind} onChange={(k) => { setStopKind(k); setSelected(null); }} options={[{ id: "all", label: t`All` }, { id: "normal", label: t`Normal` }, { id: "stopby", label: t`Stop-by` }, { id: "closed", label: t`Closed` }]} />
-        )}
-        <div>
-          <p className="text-[11px] text-zinc-500 mb-1"><Trans>Add</Trans></p>
-          <AddRow why={!canSection ? t`The overview and ending take banners only.` : sectionsHere.length > 0 ? t`This page already has sections. Delete them to start from this layout.` : null} onClick={() => { set((p) => setHere(p, SIDE_BY_SIDE)); setSelected(null); }}><Plus className="size-4" /><Trans>Pictures beside leg video</Trans></AddRow>
-          <AddRow why={canSection ? null : t`The overview and ending take banners only.`} onClick={() => addSection("pic")}><Plus className="size-4" /><Trans>Pictures section</Trans></AddRow>
-          <AddRow why={canSection ? null : t`The overview and ending take banners only.`} onClick={() => addSection("leg_video")}><Plus className="size-4" /><Trans>Leg video section</Trans></AddRow>
-          <AddRow why={hud ? null : t`This project uses the classic look, so it has no banners.`} onClick={addBanner}><Plus className="size-4" /><Trans>Banner</Trans></AddRow>
-          <AddRow why={!hud ? t`This project uses the classic look, so it has no compass card.` : tab !== "leg" ? t`The compass belongs to the leg page.` : state.compass ? t`The compass is already on this page.` : null} onClick={() => { set((p) => ({ ...p, compass: compassFromHud(null) })); setSelected("compass"); }}><Plus className="size-4" /><Trans>Compass</Trans></AddRow>
-          <button type="button" className={addButton} onClick={importTemplate}><Trans>Import layout file…</Trans></button>
-          <button type="button" className={addButton} onClick={exportTemplate}><Trans>Export layout file…</Trans></button>
-        </div>
-        {tab === "leg" && hud && sectionsHere.length === 0 && ( // with sections the leg video carries no cards at all
-          <div className="flex items-start justify-between gap-2">
-            <p className="text-[12px] text-zinc-800 dark:text-zinc-200"><Trans>Built-in leg cards</Trans><span className="block text-[11px] text-zinc-500"><Trans>Next stop, distance left, leg distance and compass. Off: only your banners show.</Trans></span></p>
-            <Switch checked={showBuiltin} onChange={setShowBuiltin} label={t`Built-in leg cards`} />
-          </div>
-        )}
-        {section && (
-          <div className="flex flex-col gap-2">
-            <p className="text-[11px] text-zinc-500"><Trans>Section</Trans></p>
-            <Segmented<SectionKind> compact value={section.kind} onChange={(kind) => change(section.id, { kind })} options={[{ id: "pic", label: t`Pictures` }, { id: "leg_video", label: t`Leg video` }]} />
-            <p className="text-[11px] text-zinc-500"><Trans>When the shapes differ</Trans></p>
-            <Segmented<Fit> compact value={section.fit ?? "cover"} onChange={(fit) => change(section.id, { fit })} options={[{ id: "cover", label: t`Crop` }, { id: "contain", label: t`Fit inside` }]} />
-          </div>
-        )}
-        {banner && (
-          <div className="flex flex-col gap-2">
-            {isShared(banner) && <p className="text-[11px] text-zinc-500"><Trans>Shown on several pages: moving it moves it everywhere.</Trans></p>}
-            <p className="text-[11px] text-zinc-500"><Trans>Banner comes in</Trans></p>
-            <Segmented<BannerAnim> compact value={banner.anim} onChange={(anim) => change(banner.id, { anim })} options={[{ id: "none", label: t`At once` }, { id: "fade", label: t`Fade` }, { id: "slide", label: t`Slide` }]} />
-            <p className="text-[11px] text-zinc-500"><Trans>Shows on</Trans></p>
-            <Select<BannerOn> label={t`Shows on`} value={banner.on ?? "legs"} onChange={(on) => change(banner.id, { on })} options={[{ value: "legs", label: t`Leg clips` }, { value: "stops", label: t`Stop clips` }, { value: "both", label: t`Leg and stop clips` }, { value: "overview", label: t`Course overview` }, { value: "ending", label: t`Ending` }, { value: "all", label: t`Every clip` }]} />
-            <p className="text-[11px] text-zinc-500"><Trans>Shows for</Trans></p>
-            <Select<StopKind | "all"> label={t`Shows for`} value={kindChoice(banner.kinds)} onChange={(k) => { change(banner.id, { kinds: kindsOf(k) }); if (kindView !== "all" && k !== "all") setStopKind(k); }} options={kindOptions()} />
-            {styles.length > 1 && (
-              <>
-                <p className="text-[11px] text-zinc-500"><Trans>Style</Trans></p>
-                <Select<string> label={t`Style`} value={banner.style ?? "default"} onChange={(style) => change(banner.id, { style })} options={styles.map((s) => ({ value: s, label: s }))} />
-              </>
-            )}
-            <button type="button" className={addButton} onClick={() => setEditing(banner.id)}><Trans>Edit items</Trans></button>
-            <button type="button" className={addButton} onClick={() => importDecor(banner.id)}><Trans>Import HTML decoration…</Trans></button>
-            {banner.decor && <button type="button" className={addButton} onClick={() => change(banner.id, { decor: undefined })}><Trans>Remove HTML decoration</Trans></button>}
-          </div>
-        )}
-        {(section || banner) && (
-          <div>
-            {([[1, t`Bring forward`], [-1, t`Send back`]] as const).map(([by, label]) => (
-              <button key={by} type="button" className={addButton} disabled={reorder(state, tab, selected!, by, kindView) === state} onClick={() => set((p) => reorder(p, tab, selected!, by, kindView))}>{label}</button>
-            ))}
-            {banner && <button type="button" className={addButton} onClick={() => duplicate(banner)}><Trans>Duplicate banner</Trans></button>}
-          </div>
-        )}
-        {(section || banner) && <ShapeControls shape={(section ?? banner)!.shape} onChange={(shape) => change(selected!, { shape })} />}
-        {(section || banner) && <PaintControls kind={section ? "section" : "banner"} paint={(section ?? banner)!.paint} onChange={(paint) => change(selected!, { paint })} />}
-        {canSection && sectionsHere.length > 0 && (
-          <FillControls label={t`Page background`} fallback="#000000" fill={state.background?.[tab as SectionPage]} onChange={(fill) => set((p) => ({ ...p, background: { ...p.background, [tab]: fill } }))} />
-        )}
-        {canSection && (sectionsHere.length > 0 || bannersHere.some((b) => (b.on ?? "legs") === ON_OF_PAGE[tab])) && (
-          <button type="button" className={addButton} onClick={() => set((p) => copyPage(p, tab as SectionPage))}>
-            {tab === "leg" ? <Trans>Copy to Stop page</Trans> : <Trans>Copy to Leg page</Trans>}
-          </button>
-        )}
-        {selected && (
-          <button type="button" className={addButton} onClick={remove}><Trash2 className="size-4" /><Trans>Delete</Trans></button>
-        )}
-        <div className="mt-auto flex flex-col gap-2">
-          {error && <p className="text-[12px] text-red-500">{error}</p>}
-          <div className="flex items-center gap-1">
-            <button type="button" className={iconButton} title={t`Undo`} aria-label={t`Undo`} disabled={!page.canUndo} onClick={page.undo}><Undo2 className="size-4" /></button>
-            <button type="button" className={iconButton} title={t`Redo`} aria-label={t`Redo`} disabled={!page.canRedo} onClick={page.redo}><Redo2 className="size-4" /></button>
-            <span className="flex-1" />
-            <button type="button" className={dialogButton.secondary} onClick={requestClose}><Trans>Cancel</Trans></button>
-            <button type="button" className={dialogButton.primary} onClick={save}><Trans>Save</Trans></button>
-          </div>
-        </div>
-      </div>
+      {cropping && section && (
+        <CropDialog dir={metadata.directory_path} page={tab} section={section} onClose={() => setCropping(false)} onDone={(crop) => { change(section.id, { crop }); setCropping(false); }} />
+      )}
       {confirming && (
         <Dialog
           title={t`Discard your changes?`}
