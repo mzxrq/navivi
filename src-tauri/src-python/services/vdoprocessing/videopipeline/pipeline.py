@@ -469,6 +469,16 @@ def _project_caption_style(project_dir: Path) -> dict:
         return {}
 
 
+def _project_logo(project_dir: Path) -> Optional[dict]:
+    """settings.logo from job_config.json beside timeline.json, for a timeline the app did not write one into."""
+    try:
+        config = json.loads((project_dir / "job_config.json").read_text(encoding="utf-8-sig"))
+        logo = (config.get("settings") or {}).get("logo")
+    except (OSError, ValueError, AttributeError):
+        return None
+    return logo if isinstance(logo, dict) else None
+
+
 def render_from_timeline(
     timeline_json_path: str, output_video_path: Optional[str] = None
 ) -> str:
@@ -492,6 +502,11 @@ def render_from_timeline(
     timeline_data.setdefault("burn_subtitles", True)  # the Export dialog may turn it off
     if "caption_style" not in timeline_data:
         timeline_data["caption_style"] = _project_caption_style(project_dir)
+    if "logo" not in timeline_data:  # null means the app says there is none
+        timeline_data["logo"] = _project_logo(project_dir)
+    logo = timeline_data.get("logo")
+    if isinstance(logo, dict) and logo.get("file") and not Path(logo["file"]).is_absolute():
+        logo["file"] = str(project_dir / logo["file"])
     for item in timeline_data.get("texts") or []:
         picture = item.get("picture") or {}
         if picture.get("path") and not Path(picture["path"]).is_absolute():

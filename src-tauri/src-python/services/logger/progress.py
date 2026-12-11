@@ -20,7 +20,7 @@ STAGES_PREFIX = "NAVIVI_STAGES"
 
 def warn_user(code: str, detail: str = "") -> None:
     """Something was left out of a video that still gets made: one `NAVIVI_WARNING {"code", "detail"}` line on
-    stderr, shown on the app's review and finish screens (code: "voice", "music" or "subtitles")."""
+    stderr, shown on the app's review and finish screens (code: "voice", "music", "subtitles" or "logo")."""
     tracker.clear()
     sys.stderr.write(f"NAVIVI_WARNING {json.dumps({'code': code, 'detail': detail}, ensure_ascii=False)}\n")
     sys.stderr.flush()

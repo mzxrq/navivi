@@ -1332,6 +1332,8 @@ INTRO_ZOOM_START = 1.0
 INTRO_ZOOM_END = 0.88
 # Fade to/from black at the start/end of the whole slideshow.
 INTRO_FADE_SECONDS = 0.5
+# The project's own logo (settings.logo), drawn over every frame at export: px from the edges on a 1080-high frame.
+LOGO_MARGIN_PX = 24
 # White "Powered by" badge bottom-right (this file from assets/image/logo, label outro_logo_title; None = no
 # badge). px on the 1920x1080 intro.
 INTRO_LOGO_FILE: Optional[str] = "NDR.png"
