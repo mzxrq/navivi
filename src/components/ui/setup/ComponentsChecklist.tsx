@@ -214,8 +214,8 @@ export function ComponentsChecklist({ onReadyChange }: { onReadyChange?: (voiceR
         {installed.irodori && engineRow(
           "irodori",
           "Irodori-TTS",
-          t`About 3 GB · most natural, clones a voice`,
-          t`More than 3 GB with a graphics card. The most natural, and it clones a voice. Slowest on a PC without a graphics card. By ${MODEL_CREDITS.irodori.by}, ${MODEL_CREDITS.irodori.license}.`,
+          t`About 6 GB · most natural, clones a voice`,
+          t`More than 6 GB with a graphics card. The most natural, and it clones a voice. Slowest on a PC without a graphics card. By ${MODEL_CREDITS.irodori.by}, ${MODEL_CREDITS.irodori.license}.`,
         )}
       </Section>
 

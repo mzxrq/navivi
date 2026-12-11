@@ -501,8 +501,8 @@ msgstr "About 2 GB · fast, built-in voices"
 #~ msgstr "About 2 GB. A few built-in Japanese voices, a few seconds per line. A little flatter, and it cannot clone a voice. By {0}, {1}."
 
 #: src/components/ui/setup/ComponentsChecklist.tsx:217
-msgid "About 3 GB · most natural, clones a voice"
-msgstr "About 3 GB · most natural, clones a voice"
+#~ msgid "About 3 GB · most natural, clones a voice"
+#~ msgstr "About 3 GB · most natural, clones a voice"
 
 #. placeholder {0}: MODEL_CREDITS.irodori.by
 #. placeholder {1}: MODEL_CREDITS.irodori.license
@@ -534,6 +534,10 @@ msgstr "About 4 GB · clones a voice"
 #: src/components/ui/ComponentsChecklist.tsx:181
 #~ msgid "About 4 GB. Clones a voice from a recording in about a third of the natural voice's time. By {0}, {1}."
 #~ msgstr "About 4 GB. Clones a voice from a recording in about a third of the natural voice's time. By {0}, {1}."
+
+#: src/components/ui/setup/ComponentsChecklist.tsx:217
+msgid "About 6 GB · most natural, clones a voice"
+msgstr "About 6 GB · most natural, clones a voice"
 
 #: src/components/ui/settings/HudThemePicker.tsx:24
 msgid "Accent"
@@ -3598,8 +3602,12 @@ msgid "Irodori-TTS can clone a voice from a recording and sounds the most natura
 msgstr "Irodori-TTS can clone a voice from a recording and sounds the most natural, but takes about half a minute per line on a PC without a graphics card."
 
 #: src/components/ui/settings/VoiceSettings.tsx:412
-msgid "Irodori-TTS needs a one-time setup: a separate Python environment and the model files (about 3 GB, more with a graphics card). It takes several minutes and needs an internet connection. It continues in the background if you close this window."
-msgstr "Irodori-TTS needs a one-time setup: a separate Python environment and the model files (about 3 GB, more with a graphics card). It takes several minutes and needs an internet connection. It continues in the background if you close this window."
+#~ msgid "Irodori-TTS needs a one-time setup: a separate Python environment and the model files (about 3 GB, more with a graphics card). It takes several minutes and needs an internet connection. It continues in the background if you close this window."
+#~ msgstr "Irodori-TTS needs a one-time setup: a separate Python environment and the model files (about 3 GB, more with a graphics card). It takes several minutes and needs an internet connection. It continues in the background if you close this window."
+
+#: src/components/ui/settings/VoiceSettings.tsx:412
+msgid "Irodori-TTS needs a one-time setup: a separate Python environment and the model files (about 6 GB, more with a graphics card). It takes several minutes and needs an internet connection. It continues in the background if you close this window."
+msgstr "Irodori-TTS needs a one-time setup: a separate Python environment and the model files (about 6 GB, more with a graphics card). It takes several minutes and needs an internet connection. It continues in the background if you close this window."
 
 #: src/components/ui/settings/VoiceSettings.tsx:409
 msgid "Irodori-TTS setup"
@@ -4273,8 +4281,14 @@ msgstr "More actions"
 #. placeholder {0}: MODEL_CREDITS.irodori.by
 #. placeholder {1}: MODEL_CREDITS.irodori.license
 #: src/components/ui/setup/ComponentsChecklist.tsx:218
-msgid "More than 3 GB with a graphics card. The most natural, and it clones a voice. Slowest on a PC without a graphics card. By {0}, {1}."
-msgstr "More than 3 GB with a graphics card. The most natural, and it clones a voice. Slowest on a PC without a graphics card. By {0}, {1}."
+#~ msgid "More than 3 GB with a graphics card. The most natural, and it clones a voice. Slowest on a PC without a graphics card. By {0}, {1}."
+#~ msgstr "More than 3 GB with a graphics card. The most natural, and it clones a voice. Slowest on a PC without a graphics card. By {0}, {1}."
+
+#. placeholder {0}: MODEL_CREDITS.irodori.by
+#. placeholder {1}: MODEL_CREDITS.irodori.license
+#: src/components/ui/setup/ComponentsChecklist.tsx:218
+msgid "More than 6 GB with a graphics card. The most natural, and it clones a voice. Slowest on a PC without a graphics card. By {0}, {1}."
+msgstr "More than 6 GB with a graphics card. The most natural, and it clones a voice. Slowest on a PC without a graphics card. By {0}, {1}."
 
 #: src/components/view/ProjectSettingsModal.tsx:381
 #~ msgid "More video options…"

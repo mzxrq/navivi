@@ -500,10 +500,6 @@ msgstr "約2 GB · 高速・内蔵音声"
 #~ msgid "About 2 GB. A few built-in Japanese voices, a few seconds per line. A little flatter, and it cannot clone a voice. By {0}, {1}."
 #~ msgstr "約2GB。内蔵の日本語の声がいくつかあり、1行あたり数秒で作れます。やや平坦な響きになり、声の複製はできません。作者: {0}、{1}。"
 
-#: src/components/ui/setup/ComponentsChecklist.tsx:217
-msgid "About 3 GB · most natural, clones a voice"
-msgstr "約3 GB · 最も自然・声のクローン対応"
-
 #. placeholder {0}: MODEL_CREDITS.irodori.by
 #. placeholder {1}: MODEL_CREDITS.irodori.license
 #: src/components/ui/ComponentsChecklist.tsx:182
@@ -534,6 +530,10 @@ msgstr "約4 GB · 声のクローン対応"
 #: src/components/ui/ComponentsChecklist.tsx:181
 #~ msgid "About 4 GB. Clones a voice from a recording in about a third of the natural voice's time. By {0}, {1}."
 #~ msgstr "約4GB。録音から声を複製します。自然な声の約3分の1の時間で作れます。作者: {0}、{1}。"
+
+#: src/components/ui/setup/ComponentsChecklist.tsx:217
+msgid "About 6 GB · most natural, clones a voice"
+msgstr "約6 GB · 最も自然・声のクローン対応"
 
 #: src/components/ui/settings/HudThemePicker.tsx:24
 msgid "Accent"
@@ -3598,8 +3598,8 @@ msgid "Irodori-TTS can clone a voice from a recording and sounds the most natura
 msgstr "Irodori-TTSは録音から声をクローンでき、最も自然に聞こえますが、グラフィックスカードのないPCでは1行あたり約30秒かかります。"
 
 #: src/components/ui/settings/VoiceSettings.tsx:412
-msgid "Irodori-TTS needs a one-time setup: a separate Python environment and the model files (about 3 GB, more with a graphics card). It takes several minutes and needs an internet connection. It continues in the background if you close this window."
-msgstr "Irodori-TTSには1回限りのセットアップが必要です。専用のPython環境とモデルファイル(約3 GB、グラフィックスカードがある場合はさらに増えます)をダウンロードします。数分かかり、インターネット接続が必要です。このウィンドウを閉じてもバックグラウンドで続行されます。"
+msgid "Irodori-TTS needs a one-time setup: a separate Python environment and the model files (about 6 GB, more with a graphics card). It takes several minutes and needs an internet connection. It continues in the background if you close this window."
+msgstr "Irodori-TTSには1回限りのセットアップが必要です。専用のPython環境とモデルファイル(約6 GB、グラフィックスカードがある場合はさらに増えます)をダウンロードします。数分かかり、インターネット接続が必要です。このウィンドウを閉じてもバックグラウンドで続行されます。"
 
 #: src/components/ui/settings/VoiceSettings.tsx:409
 msgid "Irodori-TTS setup"
@@ -4269,8 +4269,8 @@ msgstr "その他の操作"
 #. placeholder {0}: MODEL_CREDITS.irodori.by
 #. placeholder {1}: MODEL_CREDITS.irodori.license
 #: src/components/ui/setup/ComponentsChecklist.tsx:218
-msgid "More than 3 GB with a graphics card. The most natural, and it clones a voice. Slowest on a PC without a graphics card. By {0}, {1}."
-msgstr "グラフィックスカードがある場合は3 GB以上。最も自然で、声のクローンにも対応します。グラフィックスカードのないPCでは最も遅くなります。{0}、{1}。"
+msgid "More than 6 GB with a graphics card. The most natural, and it clones a voice. Slowest on a PC without a graphics card. By {0}, {1}."
+msgstr "グラフィックスカードがある場合は6 GB以上。最も自然で、声のクローンにも対応します。グラフィックスカードのないPCでは最も遅くなります。{0}、{1}。"
 
 #: src/components/view/ProjectSettingsModal.tsx:381
 #~ msgid "More video options…"

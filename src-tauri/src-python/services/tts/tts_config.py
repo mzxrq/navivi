@@ -51,9 +51,8 @@ class TTSConfig:
         }
         if self.response_format:
             payload["response_format"] = self.response_format
-        if self.caption:
-            payload["caption"] = self.caption
-        options = {**tuning.TTS_QUALITY_PRESETS.get(self.quality, {}), **self.extra_options}
+        style = {"style_caption": self.caption} if self.caption else {}
+        options = {**tuning.TTS_QUALITY_PRESETS.get(self.quality, {}), **style, **self.extra_options}
         if options:
             payload["irodori"] = options
         return payload
