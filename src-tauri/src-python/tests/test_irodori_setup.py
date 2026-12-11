@@ -86,7 +86,7 @@ class TestInstall:
         sync = calls[0][0]
         assert sync[:2] == ["uv", "sync"] and "--extra" in sync and sync[sync.index("--extra") + 1] == "cpu"
         assert sync[sync.index("--project") + 1] == str(directory)
-        assert "snapshot_download" in calls[1][0][2] and "Aratako/Irodori-TTS-v4-Small" in calls[1][0][2]
+        assert "download_hf_checkpoint" in calls[1][0][2] and irodori_setup.IRODORI_CHECKPOINT in calls[1][0][2]
         assert IrodoriTTSClient.is_ready()
 
     def test_a_finished_setup_only_checks_the_model(self, engine, monkeypatch):
