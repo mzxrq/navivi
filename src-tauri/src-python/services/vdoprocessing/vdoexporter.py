@@ -41,6 +41,7 @@ import uuid
 
 import cv2
 import numpy as np
+from PIL import Image
 
 from services import runtime_paths, tuning
 from services.ffconcat import concat_entry
@@ -337,6 +338,40 @@ def banner_anim(anim: Optional[str], start: float, x: int, y: int, width: int, h
         return fade, f"{x}:{y}"
     beyond = -height if y + height / 2 < frame_h / 2 else frame_h
     return fade, f"{x}:'{y}+({beyond}-{y})*max(0,1-(t-{start:.3f})/{came:g})'"
+
+
+def logo_overlay(logo: dict, frame_w: int, frame_h: int) -> Tuple[int, str]:
+    """(width in px, overlay position) of the project's logo {"corner", "size": percent of the frame's width}."""
+    try:
+        size = min(25.0, max(3.0, float(logo.get("size", 8))))
+    except (TypeError, ValueError):
+        size = 8.0
+    m = round(tuning.LOGO_MARGIN_PX * frame_h / 1080)
+    places = {"top-left": f"{m}:{m}", "top-right": f"W-w-{m}:{m}",
+              "bottom-left": f"{m}:H-h-{m}", "bottom-right": f"W-w-{m}:H-h-{m}"}
+    return round(frame_w * size / 100), places.get(logo.get("corner"), places["top-right"])
+
+
+def _usable_logo(logo) -> Optional[dict]:
+    """`logo` when its picture can be read; otherwise None, with a warning when one was asked for."""
+    if not isinstance(logo, dict) or not logo.get("file"):
+        return None
+    try:
+        with Image.open(logo["file"]) as image:
+            image.verify()
+    except (OSError, SyntaxError, ValueError) as exc:
+        logger.warning("logo skipped: %s", exc)
+        warn_user("logo", Path(str(logo["file"])).name)
+        return None
+    return logo
+
+
+def _logo_chain(video: str, index: int, logo: dict, frame: Tuple[int, int]) -> str:
+    """Filters laying input `index` (the logo) over `video`, giving [v]. A tall logo is held inside the frame."""
+    width, place = logo_overlay(logo, *frame)
+    room = frame[1] - 2 * round(tuning.LOGO_MARGIN_PX * frame[1] / 1080)
+    return (f"[{index}:v]format=rgba,scale={width}:{room}:force_original_aspect_ratio=decrease[logo];"
+            f"[{video}][logo]overlay={place}[v]")
 
 
 def _overlay_graph(pictures: list, factor: float, subtitle_filter: str) -> str:
@@ -1246,7 +1281,7 @@ class VideoExporter:
         # Percent of the export each step takes, from a timed real export (clips ~25%,
         # crossfades ~22%, music ~1%, subtitle burn ~50%), so the bar moves at an even pace.
         report = on_progress or (lambda _pct: None)
-        burning = bool(VideoExporter._burn_cues(timeline_data))
+        burning = bool(VideoExporter._burn_cues(timeline_data) or timeline_data.get("logo"))
         mux_end, join_end, music_end = (26.0, 49.0, 50.0) if burning else (53.0, 97.0, 99.0)
         report(0.0)
         try:
@@ -1364,19 +1399,26 @@ class VideoExporter:
             if str((x.get("title") or {}).get("text", "")).strip()
             or str((x.get("subtitle") or {}).get("text", "")).strip()
         ]
-        if cues or texts or pictures:
-            ass = write_caption_ass(
-                cues, timeline_data.get("caption_style"), VideoExporter._video_size(Path(output_path)),
-                tmp_dir / "subtitles.ass", texts=texts,
-            )
+        logo = _usable_logo(timeline_data.get("logo"))
+        if cues or texts or pictures or logo:
+            ass = None
+            if cues or texts or pictures:
+                ass = write_caption_ass(
+                    cues, timeline_data.get("caption_style"), VideoExporter._video_size(Path(output_path)),
+                    tmp_dir / "subtitles.ass", texts=texts,
+                )
             burned = tmp_dir / "with_subtitles.mp4"
             try:
                 VideoExporter.burn_subtitles(
-                    str(output_path), str(ass), str(burned), on_progress=on_progress, pictures=pictures)
+                    str(output_path), str(ass) if ass else None, str(burned), on_progress=on_progress,
+                    pictures=pictures, logo=logo)
                 _replace_with_retry(str(burned), str(output_path))
             except Exception as exc:  # the stitched video is still good without them
                 logger.warning("subtitle burn skipped: %s", exc)
-                warn_user("subtitles")
+                if ass:
+                    warn_user("subtitles")
+                if logo:
+                    warn_user("logo")
 
     @staticmethod
     def cues_to_srt(cues: list) -> str:
@@ -1389,21 +1431,23 @@ class VideoExporter:
 
     @staticmethod
     def burn_subtitles(
-        input_video_path: str, subtitle_file_path: str, output_video_path: str,
+        input_video_path: str, subtitle_file_path: Optional[str], output_video_path: str,
         style: Optional[SubtitleStyle] = None,
         on_progress: Optional[Callable[[float], None]] = None,
         pictures: Optional[list] = None,
+        logo: Optional[dict] = None,
     ) -> str:
         """NLE Engine: Burns an .srt or .ass subtitle file permanently into a video track (Cross-Platform Safe).
-        `pictures`: text items drawn as their picture (split_card_texts), laid over under the captions."""
+        `pictures`: text items drawn as their picture (split_card_texts), laid over under the captions.
+        `logo`: the project's logo (see logo_overlay), laid over everything; no subtitle file is needed then."""
         video_path = Path(input_video_path)
-        sub_path = Path(subtitle_file_path)
+        sub_path = Path(subtitle_file_path) if subtitle_file_path else None
 
         if not video_path.exists():
             raise FileNotFoundError(
                 f"Cannot burn subtitles: Video missing {video_path}"
             )
-        if not sub_path.exists():
+        if sub_path is not None and not sub_path.exists():
             raise FileNotFoundError(
                 f"Cannot burn subtitles: Subtitle file missing {sub_path}"
             )
@@ -1413,21 +1457,26 @@ class VideoExporter:
         out_path.parent.mkdir(parents=True, exist_ok=True)
         ffmpeg_cmd = VideoExporter._require_ffmpeg()
 
-        safe_sub_path = filter_path(sub_path)
-        sub_filter = f"subtitles='{safe_sub_path}'"
-        if style:
-            sub_filter = f"subtitles=filename='{safe_sub_path}':force_style='{style.to_force_style()}'"
+        sub_filter = "null"
+        if sub_path is not None:
+            safe_sub_path = filter_path(sub_path)
+            sub_filter = f"subtitles='{safe_sub_path}'"
+            if style:
+                sub_filter = f"subtitles=filename='{safe_sub_path}':force_style='{style.to_force_style()}'"
 
-        if pictures:
-            size = VideoExporter._video_size(video_path)
-            inputs = [arg for item in pictures for arg in ("-i", item["picture"]["path"])]
-            filters = ["-filter_complex", _overlay_graph(pictures, (size[1] if size else 1080) / 1080, sub_filter),
-                       "-map", "[v]", "-map", "0:a?"]
+        if pictures or logo:
+            size = VideoExporter._video_size(video_path) or (1920, 1080)
+            inputs = [arg for item in pictures or [] for arg in ("-i", item["picture"]["path"])]
+            graph = _overlay_graph(pictures, size[1] / 1080, sub_filter) if pictures else f"[0:v]{sub_filter}[v]"
+            if logo:
+                inputs += ["-i", str(logo["file"])]
+                graph = graph[: -len("[v]")] + "[captioned];" + _logo_chain("captioned", len(pictures or []) + 1, logo, size)
+            filters = ["-filter_complex", graph, "-map", "[v]", "-map", "0:a?"]
         else:
             inputs, filters = [], ["-vf", sub_filter]
         # The joined clips differ in their colour tags, and ffmpeg restarts its filters at each change: a card's
-        # one-frame picture is then gone for the rest of the video.
-        keep_filters = ["-reinit_filter", "0"] if pictures else []
+        # one-frame picture (or the logo) is then gone for the rest of the video.
+        keep_filters = ["-reinit_filter", "0"] if pictures or logo else []
 
         cmd = [
             ffmpeg_cmd,
