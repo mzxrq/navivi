@@ -14,42 +14,42 @@ msgid "Starting..."
 msgstr "ダウンロード開始中..."
 
 #. js-lingui-explicit-id
-#: src/components/ui/settings/AppearanceTab.tsx:35
+#: src/components/ui/settings/AppearanceTab.tsx:36
 msgid "Light"
 msgstr "ライト"
 
 #. js-lingui-explicit-id
-#: src/components/ui/settings/AppearanceTab.tsx:36
+#: src/components/ui/settings/AppearanceTab.tsx:37
 msgid "Dark"
 msgstr "ダーク"
 
 #. js-lingui-explicit-id
-#: src/components/ui/settings/AppearanceTab.tsx:40
+#: src/components/ui/settings/AppearanceTab.tsx:41
 msgid "System"
 msgstr "コンピュータと同期"
 
 #. js-lingui-explicit-id
-#: src/components/ui/settings/AppearanceTab.tsx:81
+#: src/components/ui/settings/AppearanceTab.tsx:82
 msgid "Navi Blue"
 msgstr "Navi青色"
 
 #. js-lingui-explicit-id
-#: src/components/ui/settings/AppearanceTab.tsx:86
+#: src/components/ui/settings/AppearanceTab.tsx:87
 msgid "Emerald"
 msgstr "エメラルド色"
 
 #. js-lingui-explicit-id
-#: src/components/ui/settings/AppearanceTab.tsx:91
+#: src/components/ui/settings/AppearanceTab.tsx:92
 msgid "Violet"
 msgstr "紫色"
 
 #. js-lingui-explicit-id
-#: src/components/ui/settings/AppearanceTab.tsx:96
+#: src/components/ui/settings/AppearanceTab.tsx:97
 msgid "Amber"
 msgstr "アンバー色"
 
 #. js-lingui-explicit-id
-#: src/components/ui/settings/AppearanceTab.tsx:98
+#: src/components/ui/settings/AppearanceTab.tsx:99
 msgid "Rose"
 msgstr "ローズ色"
 
@@ -446,7 +446,11 @@ msgstr "ストリートビューは、そばを通る歩きの動画に出る道
 msgid "A taller box pushes the outro's content down by the same amount when you export; a shorter one pulls it up."
 msgstr "ボックスを高くすると、書き出し時にエンドロールの内容が同じ分だけ下がります。低くすると上がります。"
 
-#: src/components/ui/render/RenderWarnings.tsx:9
+#: src/components/ui/settings/LogoSettings.tsx:39
+msgid "A transparent PNG drawn on every frame of the exported video."
+msgstr "書き出した動画のすべてのフレームに表示する透過PNGです。"
+
+#: src/components/ui/render/RenderWarnings.tsx:10
 msgid "A voice clip is missing, so that part is silent: {name}"
 msgstr "音声クリップがないため、この部分は無音です: {name}"
 
@@ -531,7 +535,7 @@ msgstr "約4 GB · 声のクローン対応"
 msgid "Accent"
 msgstr "アクセント"
 
-#: src/components/ui/settings/AppearanceTab.tsx:75
+#: src/components/ui/settings/AppearanceTab.tsx:76
 msgid "Accent color"
 msgstr "アクセントカラー"
 
@@ -1218,6 +1222,14 @@ msgstr "境界線の幅"
 msgid "Bottom"
 msgstr "下"
 
+#: src/components/ui/settings/LogoSettings.tsx:54
+msgid "Bottom left"
+msgstr "左下"
+
+#: src/components/ui/settings/LogoSettings.tsx:54
+msgid "Bottom right"
+msgstr "右下"
+
 #: src/features/editor/Inspector.tsx:356
 msgid "Box behind"
 msgstr "背景ボックス"
@@ -1470,7 +1482,8 @@ msgstr "切り抜く範囲を選ぶ"
 msgid "Choose crop area…"
 msgstr "切り抜く範囲を選ぶ…"
 
-#: src/components/ui/settings/AppearanceTab.tsx:193
+#: src/components/ui/settings/AppearanceTab.tsx:194
+#: src/components/ui/settings/LogoSettings.tsx:43
 #: src/components/view/ProjectSettingsModal.tsx:391
 msgid "Choose file…"
 msgstr "ファイルを選択…"
@@ -1684,7 +1697,7 @@ msgstr "色"
 msgid "Color route lines by slope gradient"
 msgstr "勾配グラデーションでルート線を色付けする"
 
-#: src/components/ui/settings/AppearanceTab.tsx:199
+#: src/components/ui/settings/AppearanceTab.tsx:200
 msgid "Color the route by steepness, using the GPX elevation or 3D terrain"
 msgstr "GPX の標高または3D地形をもとに、勾配に応じてルートを色付けします"
 
@@ -1820,6 +1833,10 @@ msgstr "地点ページにコピー"
 #: src/components/view/LanguageVersionDialog.tsx:72
 msgid "Copying the project…"
 msgstr "プロジェクトをコピーしています…"
+
+#: src/components/ui/settings/LogoSettings.tsx:51
+msgid "Corner"
+msgstr "位置"
 
 #: src/features/page/ShapeHandles.tsx:18
 msgid "Corner {number}"
@@ -2053,7 +2070,7 @@ msgstr "CSVを書き出しました"
 msgid "Custom Color"
 msgstr "カスタムカラー"
 
-#: src/components/ui/settings/AppearanceTab.tsx:166
+#: src/components/ui/settings/AppearanceTab.tsx:167
 #: src/features/map/components/MapArea.tsx:762
 #: src/features/map/components/MapArea.tsx:824
 #: src/features/map/components/stopEditor/StopSidebar.tsx:149
@@ -2090,12 +2107,12 @@ msgstr "減らす"
 msgid "Default"
 msgstr "標準"
 
-#: src/components/ui/settings/AppearanceTab.tsx:132
+#: src/components/ui/settings/AppearanceTab.tsx:133
 #: src/components/view/ProjectSettingsModal.tsx:363
 msgid "Default marker for all waypoints. Can be overridden per-stop."
 msgstr "すべてのポイントのデフォルトマーカーです。ポイントごとに上書きできます"
 
-#: src/components/ui/settings/AppearanceTab.tsx:139
+#: src/components/ui/settings/AppearanceTab.tsx:140
 #: src/features/map/components/stopEditor/StopSidebar.tsx:161
 msgid "Default pin"
 msgstr "標準のピン"
@@ -2537,8 +2554,8 @@ msgstr "エディター表示"
 msgid "Elevation"
 msgstr "標高"
 
-#: src/components/ui/settings/AppearanceTab.tsx:198
-#: src/components/ui/settings/AppearanceTab.tsx:204
+#: src/components/ui/settings/AppearanceTab.tsx:199
+#: src/components/ui/settings/AppearanceTab.tsx:205
 msgid "Elevation heatmap"
 msgstr "標高ヒートマップ"
 
@@ -2898,7 +2915,7 @@ msgstr "ファイルパス"
 msgid "Fill"
 msgstr "塗りつぶし"
 
-#: src/components/ui/render/RenderWarnings.tsx:8
+#: src/components/ui/render/RenderWarnings.tsx:9
 #: src/components/view/SceneListEditor.tsx:17
 msgid "Finale"
 msgstr "フィナーレ"
@@ -2943,7 +2960,7 @@ msgstr "更新を完了する"
 msgid "Finished"
 msgstr "完了しました"
 
-#: src/components/ui/render/RenderWarnings.tsx:18
+#: src/components/ui/render/RenderWarnings.tsx:19
 msgid "Finished with warnings"
 msgstr "警告ありで完了しました"
 
@@ -3292,7 +3309,7 @@ msgstr "全体表示を、通常のペースのルートより何倍速く再生
 #~ msgid "How much of the page below the title the photos use. Smaller makes the cards smaller."
 #~ msgstr "タイトルの下で写真が使う高さです。小さくすると写真カードも小さくなります。"
 
-#: src/components/ui/settings/AppearanceTab.tsx:59
+#: src/components/ui/settings/AppearanceTab.tsx:60
 msgid "How solid the elevation profile and the uphill/downhill key on the map are."
 msgstr "地図上の標高プロファイルと上り/下りの凡例の濃さです。"
 
@@ -3513,7 +3530,7 @@ msgstr "Ollamaをインストール中です。数分かかります。"
 msgid "Installing…"
 msgstr "インストール中…"
 
-#: src/components/ui/settings/AppearanceTab.tsx:31
+#: src/components/ui/settings/AppearanceTab.tsx:32
 msgid "Interface"
 msgstr "インターフェース"
 
@@ -3893,6 +3910,10 @@ msgstr "この読みをロック"
 msgid "Log view"
 msgstr "ログ表示"
 
+#: src/components/ui/settings/LogoSettings.tsx:39
+msgid "Logo picture"
+msgstr "ロゴ画像"
+
 #: src/components/ui/AppSettings.tsx:1006
 #~ msgid "Long subtitles"
 #~ msgstr "長い字幕"
@@ -4059,7 +4080,7 @@ msgstr "このクリップを作り直しています。数分かかることが
 msgid "Making this stop again..."
 msgstr "この地点を作り直しています..."
 
-#: src/components/ui/settings/AppearanceTab.tsx:129
+#: src/components/ui/settings/AppearanceTab.tsx:130
 #: src/components/ui/TitleBar.tsx:449
 msgid "Map"
 msgstr "マップ"
@@ -4077,8 +4098,8 @@ msgstr "地図データ"
 msgid "Map label size"
 msgstr "地図ラベルのサイズ"
 
-#: src/components/ui/settings/AppearanceTab.tsx:59
-#: src/components/ui/settings/AppearanceTab.tsx:66
+#: src/components/ui/settings/AppearanceTab.tsx:60
+#: src/components/ui/settings/AppearanceTab.tsx:67
 msgid "Map panel opacity"
 msgstr "地図パネルの不透明度"
 
@@ -5526,6 +5547,7 @@ msgstr "アプリを再読み込み"
 #: src/components/ui/settings/AddonsTab.tsx:139
 #: src/components/ui/settings/AddonsTab.tsx:144
 #: src/components/ui/settings/AddonsTab.tsx:205
+#: src/components/ui/settings/LogoSettings.tsx:45
 #: src/components/ui/settings/OnlineAiSettings.tsx:226
 #: src/components/ui/settings/PronunciationTab.tsx:289
 #: src/components/ui/settings/PronunciationTab.tsx:290
@@ -5828,7 +5850,7 @@ msgstr "ルート線の設定"
 msgid "Route map"
 msgstr "ルート地図"
 
-#: src/components/ui/settings/AppearanceTab.tsx:131
+#: src/components/ui/settings/AppearanceTab.tsx:132
 #: src/components/view/ProjectSettingsModal.tsx:360
 msgid "Route marker"
 msgstr "ルートマーカー"
@@ -5837,7 +5859,7 @@ msgstr "ルートマーカー"
 msgid "Route only. Skips voiceover and photo clips."
 msgstr "ルートのみ。ナレーションと写真クリップを省略します。"
 
-#: src/components/ui/render/RenderWarnings.tsx:8
+#: src/components/ui/render/RenderWarnings.tsx:9
 #: src/hooks/useRenderSession.ts:347
 msgid "Route overview"
 msgstr "ルート全体"
@@ -5970,6 +5992,10 @@ msgstr "プレビューするには先にプロジェクトを保存してくだ
 #: src/features/map/components/OverviewNarration.tsx:235
 msgid "Save the project first to write or hear the narration."
 msgstr "ナレーションを作成または再生するには、先にプロジェクトを保存してください。"
+
+#: src/components/ui/settings/LogoSettings.tsx:42
+msgid "Save the project first."
+msgstr "先にプロジェクトを保存してください。"
 
 #: src/components/ui/StatusBar.tsx:338
 msgid "Save the project to enable version history"
@@ -6249,7 +6275,7 @@ msgstr "表示"
 msgid "Show a box"
 msgstr "ボックスを表示"
 
-#: src/components/ui/settings/AppearanceTab.tsx:209
+#: src/components/ui/settings/AppearanceTab.tsx:210
 msgid "Show a Mapillary street photo at each turn of a walking leg (needs a Mapillary key)"
 msgstr "徒歩区間の曲がり角ごとに Mapillary の街並み写真を表示します（Mapillary キーが必要）"
 
@@ -6356,6 +6382,8 @@ msgstr "OpenRouter でサインイン"
 msgid "Simple"
 msgstr "シンプル"
 
+#: src/components/ui/settings/LogoSettings.tsx:57
+#: src/components/ui/settings/LogoSettings.tsx:59
 #: src/features/editor/ExportDialog.tsx:147
 msgid "Size"
 msgstr "サイズ"
@@ -6462,7 +6490,7 @@ msgstr "淡い塗り"
 msgid "Some legs are still waiting for terrain data. Move the map over them."
 msgstr "一部の区間は地形データを待っています。地図をその区間の上に移動してください。"
 
-#: src/components/ui/render/RenderWarnings.tsx:9
+#: src/components/ui/render/RenderWarnings.tsx:10
 msgid "Some narration is missing, so parts of the video are silent."
 msgstr "ナレーションの一部がないため、動画に無音の部分があります。"
 
@@ -6707,8 +6735,8 @@ msgstr "ストーリーボード"
 msgid "Street photos at each turn of a walking leg"
 msgstr "徒歩区間の曲がり角ごとの街並み写真"
 
-#: src/components/ui/settings/AppearanceTab.tsx:208
-#: src/components/ui/settings/AppearanceTab.tsx:214
+#: src/components/ui/settings/AppearanceTab.tsx:209
+#: src/components/ui/settings/AppearanceTab.tsx:215
 msgid "Street photos at turns"
 msgstr "曲がり角の街並み写真"
 
@@ -6779,7 +6807,7 @@ msgstr "タイムライン内の字幕行"
 msgid "Subtitles"
 msgstr "字幕"
 
-#: src/components/ui/render/RenderWarnings.tsx:7
+#: src/components/ui/render/RenderWarnings.tsx:8
 msgid "Subtitles and titles could not be burned into the video."
 msgstr "字幕とタイトルを動画に焼き込めませんでした。"
 
@@ -6949,6 +6977,14 @@ msgstr "AIがスポットの台本を書く言語です(自動作成、読み込
 msgid "The last stop's photo shrinks onto its pin and the camera pulls back to show the whole route, then the outro starts."
 msgstr "最後の地点の写真がピンへ縮み、カメラが引いてルート全体を見せてからアウトロが始まります。"
 
+#: src/components/ui/render/RenderWarnings.tsx:7
+msgid "The logo could not be added. The video has no logo."
+msgstr "ロゴを追加できませんでした。動画にロゴは入っていません。"
+
+#: src/components/ui/settings/LogoSettings.tsx:57
+msgid "The logo's width, as a share of the video's width."
+msgstr "動画の幅に対するロゴの幅の割合です。"
+
 #: src/features/map/components/stopEditor/StopSidebar.tsx:126
 msgid "The look of this stop's photo card on the overview: boxed keeps a caption, full photo fills the card. At the end of a leg the photo opens full screen either way."
 msgstr "全体マップでのこの地点の写真カードの見た目です。カード型はキャプションを残し、全面表示は写真をカードいっぱいに表示します。区間の終わりでは、どちらでも写真は全画面で開きます。"
@@ -7027,6 +7063,10 @@ msgstr "ページレイアウトに保存されていない編集があります
 msgid "The photo clip is ready."
 msgstr "写真クリップができました。"
 
+#: src/components/ui/settings/LogoSettings.tsx:48
+msgid "The picture could not be copied into the project."
+msgstr "画像をプロジェクトにコピーできませんでした。"
+
 #: src/components/ui/settings/VideoLookSettings.tsx:227
 msgid "The places-visited clip at the end of the video."
 msgstr "動画の最後に表示される、訪れた場所のクリップです。"
@@ -7100,7 +7140,7 @@ msgstr "地点の名前が読み上げられるころに、歩きがその地点
 msgid "The walking clip is ready."
 msgstr "歩くクリップができました。"
 
-#: src/components/ui/settings/AppearanceTab.tsx:32
+#: src/components/ui/settings/AppearanceTab.tsx:33
 msgid "Theme"
 msgstr "テーマ"
 
@@ -7377,6 +7417,14 @@ msgstr "トーン"
 #: src/features/page/PaintControls.tsx:54
 msgid "Top"
 msgstr "上"
+
+#: src/components/ui/settings/LogoSettings.tsx:53
+msgid "Top left"
+msgstr "左上"
+
+#: src/components/ui/settings/LogoSettings.tsx:53
+msgid "Top right"
+msgstr "右上"
 
 #: src/components/ui/StatusBar.tsx:242
 msgid "Total individual clips"
@@ -7698,6 +7746,10 @@ msgstr "動画を書き出しました"
 #: src/components/ui/render/FinishedView.tsx:23
 msgid "Video Exported Successfully!"
 msgstr "動画のエクスポートに成功しました"
+
+#: src/components/ui/settings/LogoSettings.tsx:38
+msgid "Video logo"
+msgstr "動画ロゴ"
 
 #: src/components/view/SceneListEditor.tsx:81
 msgid "Video parts"
@@ -8060,7 +8112,7 @@ msgstr "現在 {0} · ダウンロード {megabytes} MB"
 msgid "You're watching the last version. The new one opens for review when it finishes."
 msgstr "前回の版を表示しています。完了すると新しい版の確認画面が開きます。"
 
-#: src/components/ui/settings/AppearanceTab.tsx:132
+#: src/components/ui/settings/AppearanceTab.tsx:133
 #: src/components/view/ProjectSettingsModal.tsx:364
 msgid "Your own image is also drawn as the pin in the video; the built-in icons show on the map only."
 msgstr "ご自身の画像は動画内のピンとしても描画されます。内蔵のアイコンは地図上にのみ表示されます。"

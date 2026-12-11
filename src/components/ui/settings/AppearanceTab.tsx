@@ -10,6 +10,7 @@ import { Check, MapPin, Monitor, Moon, Sun } from "../icons";
 import { Row, secondaryButton, Section } from "../SettingsParts";
 import { Slider } from "../Slider";
 import { Switch } from "../Switch";
+import { LogoSettings } from "./LogoSettings";
 import { useUpdateProject } from "./useUpdateProject";
 
 export function AppearanceTab() {
@@ -215,6 +216,8 @@ export function AppearanceTab() {
           />
         </Row>
       </Section>
+
+      <LogoSettings />
     </>
   );
 }

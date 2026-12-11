@@ -4,6 +4,7 @@ import type { RenderWarning } from "../../../utils/pipelineLog";
 
 function message({ code, detail }: RenderWarning) {
   if (code === "music") return t`The music could not be added. The video has no music.`;
+  if (code === "logo") return t`The logo could not be added. The video has no logo.`;
   if (code === "subtitles") return t`Subtitles and titles could not be burned into the video.`;
   const name = detail === "overview" ? t`Route overview` : detail === "finale" ? t`Finale` : detail;
   return name ? t`A voice clip is missing, so that part is silent: ${name}` : t`Some narration is missing, so parts of the video are silent.`;
