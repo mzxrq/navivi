@@ -84,3 +84,18 @@ describe("banner on", () => {
     expect(written.layout.custom2.on).toBeUndefined();
   });
 });
+
+describe("banner item styles", () => {
+  it("keeps a good item style and drops only the bad keys", () => {
+    const style = { size: 1.5, weight: 700 as const, color: "#112233", fill: { color: "#FFFFFF" } };
+    const box = { type: "text", x: 0, y: 0, w: 1, h: 1 };
+    const hud = { layout: { custom1: { items: [{ ...box, style: { ...style, shape: { kind: "nope" } } }, { ...box, style: { size: Number.NaN, weight: 400 } }, { ...box, style: "bold" }] } } };
+    const [banner] = bannersFromHud(hud);
+    expect(banner.items[0].style).toEqual(style);
+    expect("style" in banner.items[1]).toBe(false);
+    expect("style" in banner.items[2]).toBe(false);
+    const out = (hudWithBanners({}, [banner]).layout as any).custom1.items;
+    expect(out[0].style).toEqual(style);
+    expect("style" in out[1]).toBe(false);
+  });
+});

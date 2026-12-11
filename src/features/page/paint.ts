@@ -24,6 +24,12 @@ export function validPaint(p: unknown): p is Paint {
 /** The fill as CSS; the angle is 0 left to right, 90 top to bottom. */
 export const fillCss = (f: Fill) => (f.color2 ? `linear-gradient(${(f.angle ?? 0) + 90}deg, ${f.color}, ${f.color2})` : f.color);
 
+/** The text color that reads on a fill; Python's twin is hudtheme/cards.py _fill_css. */
+export function textOn(f: Fill): string {
+  const [r, g, b] = [1, 3, 5].map((i) => Math.floor((parseInt(f.color.slice(i, i + 2), 16) + parseInt((f.color2 ?? f.color).slice(i, i + 2), 16)) / 2));
+  return 0.299 * r + 0.587 * g + 0.114 * b < 150 ? "#FFFFFF" : "#1A1A1A";
+}
+
 /** `paint` with `patch` laid over it, `undefined` removing a part; undefined when nothing is left. */
 export function patchPaint(paint: Paint | undefined, patch: Paint): Paint | undefined {
   const next = Object.fromEntries(Object.entries({ ...paint, ...patch }).filter(([, v]) => v !== undefined));

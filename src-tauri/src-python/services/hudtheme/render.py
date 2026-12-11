@@ -24,7 +24,8 @@ _FIT_JS = """async () => {
     await Promise.all([...document.fonts].map(f => f.load()));
     for (const el of document.querySelectorAll('.fit')) {
         let size = parseFloat(getComputedStyle(el).fontSize);
-        const min = size * 0.55;
+        // the floor is a share of the automatic size, so an enlarged item ("--grow") can still shrink to its box
+        const min = size * 0.55 / Math.max(1, parseFloat(getComputedStyle(el).getPropertyValue('--grow')) || 1);
         while (el.scrollWidth > el.clientWidth && size > min) { size -= 0.5; el.style.fontSize = size + 'px'; }
     }
     const same = [...document.querySelectorAll('.same')];  // all as small as the one shrunk most
