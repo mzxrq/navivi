@@ -143,7 +143,7 @@ msgstr "{0} 分"
 
 #. placeholder {0}: formatBytes(cache.bytes)
 #. placeholder {1}: formatBytes(cache.max_bytes)
-#: src/components/ui/settings/VoiceSettings.tsx:624
+#: src/components/ui/settings/VoiceSettings.tsx:626
 msgid "{0} of {1}"
 msgstr "{0} / {1}"
 
@@ -398,7 +398,7 @@ msgstr "添付する PDF の巡礼ルートを、訪日外国人向けに落ち�
 msgid "A day trip around Shirahama in Wakayama, Japanese narration, about 3 minutes"
 msgstr "和歌山・白浜を巡る日帰り旅。日本語ナレーションで 3 分ほど"
 
-#: src/components/ui/settings/VoiceSettings.tsx:663
+#: src/components/ui/settings/VoiceSettings.tsx:665
 msgid "A fast draft takes about half the time per line and sounds a little rougher. Use it while you are checking a project and switch to Best for the final render. Narration you already have is kept; use Redo voice in the review step to remake it with this setting."
 msgstr "高速ドラフトは1行あたりの時間が約半分で、音は少し粗くなります。確認中に使い、最終レンダリングでは「最高」に切り替えてください。すでにあるナレーションはそのまま残ります。この設定で作り直すには、確認ステップの「音声をやり直す」を使ってください。"
 
@@ -430,7 +430,7 @@ msgstr "現在は訪れることができない場所"
 msgid "A relaxed walking video that follows the GPX track I attach, with English narration, about 4 minutes"
 msgstr "添付する GPX トラックをたどる、のんびりとした散策動画。英語ナレーションで約 4 分"
 
-#: src/components/ui/settings/VoiceSettings.tsx:580
+#: src/components/ui/settings/VoiceSettings.tsx:582
 msgid "A short description of the way the natural voice speaks, written in Japanese. Leave it empty for no style. Changing it regenerates the narration the next time you generate."
 msgstr "自然な声の話し方を日本語で短く書きます。空欄の場合は話し方の指定なしになります。変更すると、次回の生成時にナレーションが作り直されます。"
 
@@ -446,6 +446,10 @@ msgstr "ストリートビューは、そばを通る歩きの動画に出る道
 msgid "A taller box pushes the outro's content down by the same amount when you export; a shorter one pulls it up."
 msgstr "ボックスを高くすると、書き出し時にエンドロールの内容が同じ分だけ下がります。低くすると上がります。"
 
+#: src/features/page/LayoutTemplates.tsx:79
+msgid "A theme already uses this name."
+msgstr "この名前はテーマで使われています。"
+
 #: src/components/ui/settings/LogoSettings.tsx:39
 msgid "A transparent PNG drawn on every frame of the exported video."
 msgstr "書き出した動画のすべてのフレームに表示する透過PNGです。"
@@ -454,7 +458,7 @@ msgstr "書き出した動画のすべてのフレームに表示する透過PNG
 msgid "A voice clip is missing, so that part is silent: {name}"
 msgstr "音声クリップがないため、この部分は無音です: {name}"
 
-#: src/components/ui/settings/VoiceSettings.tsx:703
+#: src/components/ui/settings/VoiceSettings.tsx:705
 msgid "A voice with this name already exists."
 msgstr "この名前のボイスはすでにあります。"
 
@@ -558,7 +562,7 @@ msgstr "使用するモデル"
 
 #: src/components/ui/render/ReviewStep.tsx:102
 #: src/features/map/components/DrawBar.tsx:255
-#: src/features/page/PageLayoutEditor.tsx:295
+#: src/features/page/PageLayoutEditor.tsx:324
 msgid "Add"
 msgstr "追加"
 
@@ -578,7 +582,7 @@ msgstr "先に動画を追加してから字幕を読み込んでください"
 msgid "Add a video to start"
 msgstr "動画を追加して開始"
 
-#: src/components/ui/settings/VoiceSettings.tsx:673
+#: src/components/ui/settings/VoiceSettings.tsx:675
 msgid "Add a voice"
 msgstr "ボイスを追加"
 
@@ -599,7 +603,7 @@ msgstr "出発地として追加"
 msgid "Add at least two stops to draw a path between them."
 msgstr "経路を描くには地点を2つ以上追加してください。"
 
-#: src/components/ui/settings/VoiceSettings.tsx:385
+#: src/components/ui/settings/VoiceSettings.tsx:387
 msgid "Add English voices"
 msgstr "英語ボイスを追加"
 
@@ -699,7 +703,7 @@ msgstr "ここに中継点を追加"
 msgid "Add video"
 msgstr "動画を追加"
 
-#: src/components/ui/settings/VoiceSettings.tsx:697
+#: src/components/ui/settings/VoiceSettings.tsx:699
 msgid "Add voice"
 msgstr "ボイスを追加"
 
@@ -742,7 +746,7 @@ msgstr "{0}件のスポットをプロジェクトに追加しました。"
 msgid "Added to the queue. It starts when the one before it is done."
 msgstr "順番待ちに追加しました。前の作業が終わると始まります。"
 
-#: src/components/ui/settings/VoiceSettings.tsx:385
+#: src/components/ui/settings/VoiceSettings.tsx:387
 msgid "Adding…"
 msgstr "追加中…"
 
@@ -820,7 +824,7 @@ msgstr "上揃え"
 #: src/components/ui/settings/AddonCatalog.tsx:70
 #: src/features/editor/MusicPicker.tsx:133
 #: src/features/editor/VoicePiecesDialog.tsx:157
-#: src/features/page/PageLayoutEditor.tsx:280
+#: src/features/page/PageLayoutEditor.tsx:309
 msgid "All"
 msgstr "すべて"
 
@@ -986,7 +990,7 @@ msgstr "{stopName}"
 #~ msgid "At a stop with no attraction script"
 #~ msgstr "観光スクリプトのない地点"
 
-#: src/features/page/PageLayoutEditor.tsx:366
+#: src/features/page/PageLayoutEditor.tsx:396
 msgid "At once"
 msgstr "すぐに"
 
@@ -1107,7 +1111,7 @@ msgstr "背景ボックス"
 msgid "Background music"
 msgstr "BGM"
 
-#: src/components/ui/settings/VoiceSettings.tsx:658
+#: src/components/ui/settings/VoiceSettings.tsx:660
 msgid "Balanced"
 msgstr "標準"
 
@@ -1132,13 +1136,13 @@ msgstr "標準"
 #~ msgstr "標準の声のセットアップ"
 
 #: src/components/ui/settings/HudThemePicker.tsx:24
-#: src/features/page/PageLayoutEditor.tsx:151
-#: src/features/page/PageLayoutEditor.tsx:299
-#: src/features/page/PageLayoutEditor.tsx:334
+#: src/features/page/PageLayoutEditor.tsx:156
+#: src/features/page/PageLayoutEditor.tsx:328
+#: src/features/page/PageLayoutEditor.tsx:364
 msgid "Banner"
 msgstr "バナー"
 
-#: src/features/page/PageLayoutEditor.tsx:365
+#: src/features/page/PageLayoutEditor.tsx:395
 msgid "Banner comes in"
 msgstr "バナーの出方"
 
@@ -1171,7 +1175,7 @@ msgstr "ベースマップと地名。"
 msgid "Based on your earlier renders on this PC. Unchanged clips are reused, so it may finish sooner."
 msgstr "このPCでの過去のレンダリングに基づく目安です。変更のないクリップは再利用されるため、早く終わる場合があります。"
 
-#: src/components/ui/settings/VoiceSettings.tsx:659
+#: src/components/ui/settings/VoiceSettings.tsx:661
 msgid "Best"
 msgstr "最高"
 
@@ -1256,11 +1260,11 @@ msgstr "カード型"
 #~ msgid "Boxed keeps the photo in a card with its caption; full photo fills the frame."
 #~ msgstr "カード型は写真をキャプション付きのカードに収めます。全面表示は写真を画面いっぱいに表示します。"
 
-#: src/features/page/PageLayoutEditor.tsx:284
+#: src/features/page/PageLayoutEditor.tsx:313
 msgid "Boxes"
 msgstr "配置"
 
-#: src/features/page/PageLayoutEditor.tsx:272
+#: src/features/page/PageLayoutEditor.tsx:301
 msgid "Bring forward"
 msgstr "前面へ移動"
 
@@ -1288,8 +1292,8 @@ msgstr "AIモデルを使わず、ルートの情報だけから作成します"
 msgid "Built-in"
 msgstr "内蔵"
 
-#: src/features/page/PageLayoutEditor.tsx:392
-#: src/features/page/PageLayoutEditor.tsx:393
+#: src/features/page/PageLayoutEditor.tsx:422
+#: src/features/page/PageLayoutEditor.tsx:423
 msgid "Built-in leg cards"
 msgstr "標準のレッグカード"
 
@@ -1332,9 +1336,9 @@ msgstr "キャンセル"
 #: src/components/ui/settings/AddonsTab.tsx:194
 #: src/components/ui/settings/AddonsTab.tsx:223
 #: src/components/ui/settings/OnlineAiSettings.tsx:249
-#: src/components/ui/settings/VoiceSettings.tsx:489
-#: src/components/ui/settings/VoiceSettings.tsx:636
-#: src/components/ui/settings/VoiceSettings.tsx:701
+#: src/components/ui/settings/VoiceSettings.tsx:491
+#: src/components/ui/settings/VoiceSettings.tsx:638
+#: src/components/ui/settings/VoiceSettings.tsx:703
 #: src/components/ui/setup/ComponentsChecklist.tsx:301
 #: src/components/ui/setup/SetupGate.tsx:129
 #: src/components/ui/UnsavedChanges.tsx:35
@@ -1350,7 +1354,7 @@ msgstr "キャンセル"
 #: src/features/map/components/stopEditor/StopSidebar.tsx:206
 #: src/features/page/BannerItemsEditor.tsx:88
 #: src/features/page/CropDialog.tsx:42
-#: src/features/page/PageLayoutEditor.tsx:289
+#: src/features/page/PageLayoutEditor.tsx:318
 msgid "Cancel"
 msgstr "キャンセル"
 
@@ -1448,7 +1452,7 @@ msgid "Check what you need. Only one voice is required; everything else is optio
 msgstr "必要なものを確認してください。必須なのは声を1つだけで、ほかは任意です。あとから追加できます。"
 
 #: src/components/ui/AboutPanel.tsx:78
-#: src/components/ui/settings/VoiceSettings.tsx:624
+#: src/components/ui/settings/VoiceSettings.tsx:626
 #: src/components/ui/setup/ComponentsChecklist.tsx:229
 msgid "Checking…"
 msgstr "確認中…"
@@ -1470,7 +1474,7 @@ msgstr "区間を選択"
 msgid "Choose a model"
 msgstr "モデルを選択"
 
-#: src/components/ui/settings/VoiceSettings.tsx:708
+#: src/components/ui/settings/VoiceSettings.tsx:710
 msgid "Choose a recording…"
 msgstr "録音ファイルを選択…"
 
@@ -1478,7 +1482,7 @@ msgstr "録音ファイルを選択…"
 msgid "Choose crop area"
 msgstr "切り抜く範囲を選ぶ"
 
-#: src/features/page/PageLayoutEditor.tsx:358
+#: src/features/page/PageLayoutEditor.tsx:388
 msgid "Choose crop area…"
 msgstr "切り抜く範囲を選ぶ…"
 
@@ -1534,7 +1538,7 @@ msgstr "カードの前にきれいな地図を表示"
 #: src/components/ui/render/ReviewStep.tsx:182
 #: src/components/ui/settings/AiModelsTab.tsx:275
 #: src/components/ui/settings/AiModelsTab.tsx:277
-#: src/components/ui/settings/VoiceSettings.tsx:633
+#: src/components/ui/settings/VoiceSettings.tsx:635
 #: src/components/ui/StatusBar.tsx:402
 #: src/features/map/components/DrawBar.tsx:415
 #: src/features/map/components/Sidebar.tsx:274
@@ -1549,7 +1553,7 @@ msgstr "すべて削除"
 msgid "Clear All Notifications"
 msgstr "すべての通知を消去"
 
-#: src/components/ui/settings/VoiceSettings.tsx:641
+#: src/components/ui/settings/VoiceSettings.tsx:643
 msgid "Clear cache"
 msgstr "キャッシュをクリア"
 
@@ -1667,7 +1671,7 @@ msgstr "閉じる"
 #: src/features/map/components/stopEditor/StopHeader.tsx:139
 #: src/features/map/components/WaypointItem.tsx:213
 #: src/features/map/hooks/useStopMenus.ts:253
-#: src/features/page/PageLayoutEditor.tsx:280
+#: src/features/page/PageLayoutEditor.tsx:309
 msgid "Closed"
 msgstr "立入不可"
 
@@ -1725,9 +1729,9 @@ msgstr "列数"
 msgid "Combining all route segments, narration voiceovers, and transitions into your completed master navigation video."
 msgstr "すべてのルートセグメント、ナレーション音声、トランジションを結合し、最終的なマスターナビ動画を生成しています"
 
-#: src/features/page/PageLayoutEditor.tsx:150
-#: src/features/page/PageLayoutEditor.tsx:300
-#: src/features/page/PageLayoutEditor.tsx:333
+#: src/features/page/PageLayoutEditor.tsx:155
+#: src/features/page/PageLayoutEditor.tsx:329
+#: src/features/page/PageLayoutEditor.tsx:363
 msgid "Compass"
 msgstr "コンパス"
 
@@ -1822,11 +1826,11 @@ msgstr "メッセージをコピー"
 msgid "Copy path from"
 msgstr "経路をコピー"
 
-#: src/features/page/PageLayoutEditor.tsx:311
+#: src/features/page/PageLayoutEditor.tsx:340
 msgid "Copy to Leg page"
 msgstr "区間ページにコピー"
 
-#: src/features/page/PageLayoutEditor.tsx:311
+#: src/features/page/PageLayoutEditor.tsx:340
 msgid "Copy to Stop page"
 msgstr "地点ページにコピー"
 
@@ -1985,7 +1989,7 @@ msgstr "カウンターは区間の進みに合わせて変わります。ペー
 msgid "Course introduction"
 msgstr "コースの紹介"
 
-#: src/features/page/PageLayoutEditor.tsx:368
+#: src/features/page/PageLayoutEditor.tsx:398
 msgid "Course overview"
 msgstr "コース全体マップ"
 
@@ -2047,7 +2051,7 @@ msgstr "クレジットの位置"
 msgid "Credit: {0}"
 msgstr "クレジット: {0}"
 
-#: src/features/page/PageLayoutEditor.tsx:357
+#: src/features/page/PageLayoutEditor.tsx:387
 msgid "Crop"
 msgstr "切り抜く"
 
@@ -2130,20 +2134,20 @@ msgstr "デフォルトの移動手段"
 msgid "default-routing-mode-detail"
 msgstr "ポイントを配置する際のデフォルトの経路検索"
 
-#: src/components/ui/settings/VoiceSettings.tsx:486
-#: src/components/ui/settings/VoiceSettings.tsx:498
+#: src/components/ui/settings/VoiceSettings.tsx:488
+#: src/components/ui/settings/VoiceSettings.tsx:500
 #: src/features/editor/Inspector.tsx:653
 #: src/features/editor/Inspector.tsx:687
 #: src/features/map/components/DrawBar.tsx:412
 #: src/features/map/components/stopEditor/StopSidebar.tsx:213
 #: src/features/page/BannerItemsEditor.tsx:169
-#: src/features/page/PageLayoutEditor.tsx:347
-#: src/features/page/PageLayoutEditor.tsx:347
+#: src/features/page/PageLayoutEditor.tsx:377
+#: src/features/page/PageLayoutEditor.tsx:377
 msgid "Delete"
 msgstr "削除"
 
 #. placeholder {0}: v.id
-#: src/components/ui/settings/VoiceSettings.tsx:498
+#: src/components/ui/settings/VoiceSettings.tsx:500
 msgid "Delete {0}"
 msgstr "{0}を削除"
 
@@ -2204,7 +2208,7 @@ msgstr "古いファイルを1件削除しました。あらためて作成さ�
 msgid "Describe a trip and I will set up the stops and scripts for you. Attach an itinerary if you have one."
 msgstr "旅の内容を伝えてください。立ち寄り先と台本を用意します。旅程表があれば添付してください。"
 
-#: src/components/ui/settings/VoiceSettings.tsx:575
+#: src/components/ui/settings/VoiceSettings.tsx:577
 msgid "Describe how the voice should speak"
 msgstr "声の話し方を指定してください"
 
@@ -2258,11 +2262,11 @@ msgid "Direct"
 msgstr "直線"
 
 #: src/components/ui/render/OnHoldPill.tsx:58
-#: src/features/page/PageLayoutEditor.tsx:413
+#: src/features/page/PageLayoutEditor.tsx:443
 msgid "Discard"
 msgstr "破棄"
 
-#: src/features/page/PageLayoutEditor.tsx:408
+#: src/features/page/PageLayoutEditor.tsx:438
 msgid "Discard your changes?"
 msgstr "変更を破棄しますか？"
 
@@ -2298,7 +2302,7 @@ msgid "Distance from top"
 msgstr "上端からの距離"
 
 #: src/features/page/BannerItemsEditor.tsx:29
-#: src/features/page/PageLayoutEditor.tsx:329
+#: src/features/page/PageLayoutEditor.tsx:359
 msgid "Distance left"
 msgstr "残りの距離"
 
@@ -2470,8 +2474,8 @@ msgstr "写真またはGPSファイルをドロップしてルートを作成"
 msgid "Duplicate"
 msgstr "複製"
 
-#: src/features/page/PageLayoutEditor.tsx:346
-#: src/features/page/PageLayoutEditor.tsx:346
+#: src/features/page/PageLayoutEditor.tsx:376
+#: src/features/page/PageLayoutEditor.tsx:376
 msgid "Duplicate banner"
 msgstr "バナーを複製"
 
@@ -2513,7 +2517,7 @@ msgstr "各地点のカードは一度出たら地図に残ります。オフに
 msgid "Edit"
 msgstr "編集"
 
-#: src/features/page/PageLayoutEditor.tsx:363
+#: src/features/page/PageLayoutEditor.tsx:393
 msgid "Edit items"
 msgstr "中身を編集"
 
@@ -2598,8 +2602,8 @@ msgstr "メインの目的地で終わる"
 msgid "End pin"
 msgstr "終点のピン"
 
-#: src/features/page/PageLayoutEditor.tsx:47
-#: src/features/page/PageLayoutEditor.tsx:368
+#: src/features/page/PageLayoutEditor.tsx:48
+#: src/features/page/PageLayoutEditor.tsx:398
 msgid "Ending"
 msgstr "エンディング"
 
@@ -2672,7 +2676,7 @@ msgstr "見積もり中…"
 msgid "Every caption with its start and end time in the video"
 msgstr "すべての字幕と、動画内での開始・終了時刻"
 
-#: src/features/page/PageLayoutEditor.tsx:368
+#: src/features/page/PageLayoutEditor.tsx:398
 msgid "Every clip"
 msgstr "すべてのクリップ"
 
@@ -2737,7 +2741,7 @@ msgstr "共有用に書き出し"
 msgid "Export for sharing..."
 msgstr "共有用に書き出し..."
 
-#: src/features/page/PageLayoutEditor.tsx:315
+#: src/features/page/PageLayoutEditor.tsx:345
 msgid "Export layout file…"
 msgstr "レイアウトファイルをエクスポート…"
 
@@ -2758,7 +2762,7 @@ msgid "Extracting waypoints from GPS data..."
 msgstr "GPSデータからポイントを抽出しています..."
 
 #: src/features/editor/Inspector.tsx:320
-#: src/features/page/PageLayoutEditor.tsx:366
+#: src/features/page/PageLayoutEditor.tsx:396
 msgid "Fade"
 msgstr "フェード"
 
@@ -2863,7 +2867,7 @@ msgstr "設定の保存に失敗しました"
 msgid "Failed to update project"
 msgstr "プロジェクトの更新に失敗しました"
 
-#: src/components/ui/settings/VoiceSettings.tsx:657
+#: src/components/ui/settings/VoiceSettings.tsx:659
 msgid "Fast draft"
 msgstr "高速ドラフト"
 
@@ -2965,7 +2969,7 @@ msgstr "完了しました"
 msgid "Finished with warnings"
 msgstr "警告ありで完了しました"
 
-#: src/features/page/PageLayoutEditor.tsx:357
+#: src/features/page/PageLayoutEditor.tsx:387
 msgid "Fit inside"
 msgstr "枠に収める"
 
@@ -3057,6 +3061,10 @@ msgstr "旅程表から作る"
 msgid "From narration"
 msgstr "ナレーションから"
 
+#: src/features/page/LayoutTemplates.tsx:71
+msgid "From themes"
+msgstr "テーマから"
+
 #: src/features/map/components/stopEditor/StopSidebar.tsx:133
 msgid "Full photo"
 msgstr "全面表示"
@@ -3116,11 +3124,11 @@ msgstr "バックグラウンドで生成中"
 msgid "Generating Subtitles{prog}..."
 msgstr "字幕を生成中{prog}..."
 
-#: src/components/ui/settings/VoiceSettings.tsx:510
+#: src/components/ui/settings/VoiceSettings.tsx:512
 msgid "Generating the sample. The first one can take a minute or more while the voice model loads."
 msgstr "サンプルを生成しています。初回は音声モデルの読み込みで1分以上かかることがあります。"
 
-#: src/components/ui/settings/VoiceSettings.tsx:393
+#: src/components/ui/settings/VoiceSettings.tsx:395
 msgid "Generating the sample. The first one takes about 20 seconds while the voice model loads."
 msgstr "サンプルを生成しています。最初の1回は音声モデルの読み込みのため約20秒かかります。"
 
@@ -3354,11 +3362,11 @@ msgstr "ドキュメントを読み込む..."
 msgid "Import GPX..."
 msgstr "GPXをインポート..."
 
-#: src/features/page/PageLayoutEditor.tsx:383
+#: src/features/page/PageLayoutEditor.tsx:413
 msgid "Import HTML decoration…"
 msgstr "HTML装飾を読み込む…"
 
-#: src/features/page/PageLayoutEditor.tsx:314
+#: src/features/page/PageLayoutEditor.tsx:344
 msgid "Import layout file…"
 msgstr "レイアウトファイルをインポート…"
 
@@ -3554,15 +3562,15 @@ msgstr "イントロカードのサイズ"
 msgid "Introduction for the overview video"
 msgstr "全体ルート動画の紹介文"
 
-#: src/components/ui/settings/VoiceSettings.tsx:317
+#: src/components/ui/settings/VoiceSettings.tsx:319
 msgid "Irodori-TTS can clone a voice from a recording and sounds the most natural, but takes about half a minute per line on a PC without a graphics card."
 msgstr "Irodori-TTSは録音から声をクローンでき、最も自然に聞こえますが、グラフィックスカードのないPCでは1行あたり約30秒かかります。"
 
-#: src/components/ui/settings/VoiceSettings.tsx:410
+#: src/components/ui/settings/VoiceSettings.tsx:412
 msgid "Irodori-TTS needs a one-time setup: a separate Python environment and the model files (about 3 GB, more with a graphics card). It takes several minutes and needs an internet connection. It continues in the background if you close this window."
 msgstr "Irodori-TTSには1回限りのセットアップが必要です。専用のPython環境とモデルファイル(約3 GB、グラフィックスカードがある場合はさらに増えます)をダウンロードします。数分かかり、インターネット接続が必要です。このウィンドウを閉じてもバックグラウンドで続行されます。"
 
-#: src/components/ui/settings/VoiceSettings.tsx:407
+#: src/components/ui/settings/VoiceSettings.tsx:409
 msgid "Irodori-TTS setup"
 msgstr "Irodori-TTSのセットアップ"
 
@@ -3594,9 +3602,13 @@ msgstr "すべて残す"
 msgid "Keep as written"
 msgstr "表記のまま読む"
 
-#: src/features/page/PageLayoutEditor.tsx:412
+#: src/features/page/PageLayoutEditor.tsx:442
 msgid "Keep editing"
 msgstr "編集を続ける"
+
+#: src/features/page/LayoutTemplates.tsx:83
+msgid "Keep it"
+msgstr "そのままにする"
 
 #: src/features/map/components/WaypointVideos.tsx:90
 msgid "Keep its sound"
@@ -3635,11 +3647,11 @@ msgstr "キーを保存しました"
 #~ msgid "Kokoro-82M has a few built-in Japanese voices and takes a few seconds per line. It sounds a little flatter and cannot clone a voice."
 #~ msgstr "Kokoro-82Mには日本語の内蔵音声が数種類あり、1行あたり数秒で生成できます。やや平坦な読み上げで、声のクローンはできません。"
 
-#: src/components/ui/settings/VoiceSettings.tsx:327
+#: src/components/ui/settings/VoiceSettings.tsx:329
 msgid "Kokoro-82M has a few built-in voices, Japanese and English, and takes a few seconds per line. It sounds a little flatter and cannot clone a voice."
 msgstr "Kokoro-82M には日本語と英語の内蔵ボイスが数種類あり、1行あたり数秒で生成できます。やや平坦な声で、声のクローンはできません。"
 
-#: src/components/ui/settings/VoiceSettings.tsx:341
+#: src/components/ui/settings/VoiceSettings.tsx:343
 msgid "Kokoro-82M needs a one-time setup: a small separate Python environment and the model files (about 2 GB in all). It takes a few minutes and needs an internet connection. It continues in the background if you close this window."
 msgstr "Kokoro-82Mには1回限りのセットアップが必要です。小さな専用のPython環境とモデルファイル(合計約2 GB)をダウンロードします。数分かかり、インターネット接続が必要です。このウィンドウを閉じてもバックグラウンドで続行されます。"
 
@@ -3690,6 +3702,11 @@ msgstr "レイヤーマネージャー"
 msgid "Layers"
 msgstr "レイヤー"
 
+#: src/features/page/LayoutTemplates.tsx:69
+#: src/features/page/LayoutTemplates.tsx:70
+msgid "Layout template"
+msgstr "レイアウトテンプレート"
+
 #: src/features/map/components/OverviewNarration.tsx:193
 msgid "Leave blank and it's written from your stops."
 msgstr "空欄のままなら、地点の情報から自動で書かれます。"
@@ -3720,7 +3737,7 @@ msgstr "このスポットを除外"
 msgid "Left"
 msgstr "左"
 
-#: src/features/page/PageLayoutEditor.tsx:47
+#: src/features/page/PageLayoutEditor.tsx:48
 msgid "Leg"
 msgstr "区間"
 
@@ -3728,11 +3745,11 @@ msgstr "区間"
 msgid "Leg {n}: {fromName} → {toName}"
 msgstr "区間{n}: {fromName} → {toName}"
 
-#: src/features/page/PageLayoutEditor.tsx:368
+#: src/features/page/PageLayoutEditor.tsx:398
 msgid "Leg and stop clips"
 msgstr "区間とスポットのクリップ"
 
-#: src/features/page/PageLayoutEditor.tsx:368
+#: src/features/page/PageLayoutEditor.tsx:398
 msgid "Leg clips"
 msgstr "区間の動画"
 
@@ -3744,12 +3761,12 @@ msgstr "区間距離"
 msgid "Leg time"
 msgstr "所要時間"
 
-#: src/features/page/PageLayoutEditor.tsx:46
-#: src/features/page/PageLayoutEditor.tsx:355
+#: src/features/page/PageLayoutEditor.tsx:47
+#: src/features/page/PageLayoutEditor.tsx:385
 msgid "Leg video"
 msgstr "区間の動画"
 
-#: src/features/page/PageLayoutEditor.tsx:298
+#: src/features/page/PageLayoutEditor.tsx:327
 msgid "Leg video section"
 msgstr "区間の動画のエリア"
 
@@ -3845,7 +3862,7 @@ msgstr "ナレーションを聞く"
 msgid "Loading the font list…"
 msgstr "フォント一覧を読み込み中…"
 
-#: src/components/ui/settings/VoiceSettings.tsx:454
+#: src/components/ui/settings/VoiceSettings.tsx:456
 msgid "Loading voices…"
 msgstr "ボイスを読み込み中…"
 
@@ -4322,11 +4339,11 @@ msgstr "ナレーションの言語"
 #~ msgid "Narration over the whole route"
 #~ msgstr "ルート全体のナレーション"
 
-#: src/components/ui/settings/VoiceSettings.tsx:651
+#: src/components/ui/settings/VoiceSettings.tsx:653
 msgid "Narration quality"
 msgstr "ナレーションの品質"
 
-#: src/components/ui/settings/VoiceSettings.tsx:528
+#: src/components/ui/settings/VoiceSettings.tsx:530
 msgid "Narration speed"
 msgstr "ナレーションの速度"
 
@@ -4390,6 +4407,10 @@ msgstr "NVIDIAのグラフィックスカードが必要です"
 msgid "Needs at least two stops on the route"
 msgstr "ルート上に2つ以上の地点が必要です"
 
+#: src/features/page/LayoutTemplates.tsx:75
+msgid "New name"
+msgstr "新しい名前"
+
 #. placeholder {0}: selectedAnchorIdx + 1
 #: src/features/map/components/DrawBar.tsx:393
 msgid "New points go after point {0}. Click it again to add at the end."
@@ -4413,12 +4434,16 @@ msgstr "新しい地点はサブコースに入ります"
 msgid "New subtitle"
 msgstr "新しい字幕"
 
+#: src/features/page/LayoutTemplates.tsx:75
+msgid "New template name"
+msgstr "新しいテンプレート名"
+
 #: src/features/editor/VoicePiecesDialog.tsx:165
 #: src/features/editor/VoicePiecesDialog.tsx:165
 msgid "Next page"
 msgstr "次のページ"
 
-#: src/features/page/PageLayoutEditor.tsx:329
+#: src/features/page/PageLayoutEditor.tsx:359
 msgid "Next stop"
 msgstr "次の目的地"
 
@@ -4426,7 +4451,7 @@ msgstr "次の目的地"
 msgid "Next stop name"
 msgstr "次の地点の名前"
 
-#: src/features/page/PageLayoutEditor.tsx:392
+#: src/features/page/PageLayoutEditor.tsx:422
 msgid "Next stop, distance left, leg distance and compass. Off: only your banners show."
 msgstr "次の地点、残り距離、区間距離、コンパス。オフにすると自分のバナーだけが表示されます。"
 
@@ -4581,7 +4606,7 @@ msgstr "なし"
 msgid "None of these photos has a location. Photos saved from websites or chat apps usually don't."
 msgstr "これらの写真には位置情報がありません。Webサイトやチャットアプリから保存した写真には、通常ありません。"
 
-#: src/features/page/PageLayoutEditor.tsx:280
+#: src/features/page/PageLayoutEditor.tsx:309
 msgid "Normal"
 msgstr "通常"
 
@@ -4894,7 +4919,7 @@ msgstr "アウトロのスタイル"
 
 #: src/components/ui/settings/VideoLookSettings.tsx:198
 #: src/features/editor/EditorView.tsx:59
-#: src/features/page/PageLayoutEditor.tsx:47
+#: src/features/page/PageLayoutEditor.tsx:48
 msgid "Overview"
 msgstr "全体"
 
@@ -4924,15 +4949,15 @@ msgstr "全体表示の速度"
 msgid "Pace and camera"
 msgstr "ペースとカメラ"
 
-#: src/features/page/PageLayoutEditor.tsx:399
+#: src/features/page/PageLayoutEditor.tsx:429
 msgid "Page background"
 msgstr "ページの背景"
 
 #: src/components/ui/settings/ProjectTab.tsx:15
 #: src/features/page/PageLayoutButton.tsx:12
-#: src/features/page/PageLayoutEditor.tsx:174
-#: src/features/page/PageLayoutEditor.tsx:187
-#: src/features/page/PageLayoutEditor.tsx:277
+#: src/features/page/PageLayoutEditor.tsx:199
+#: src/features/page/PageLayoutEditor.tsx:212
+#: src/features/page/PageLayoutEditor.tsx:306
 msgid "Page layout"
 msgstr "ページのレイアウト"
 
@@ -5097,16 +5122,16 @@ msgstr "で、次に通るストリートビューではなく、その名前の
 msgid "Picture"
 msgstr "写真"
 
-#: src/features/page/PageLayoutEditor.tsx:46
-#: src/features/page/PageLayoutEditor.tsx:355
+#: src/features/page/PageLayoutEditor.tsx:47
+#: src/features/page/PageLayoutEditor.tsx:385
 msgid "Pictures"
 msgstr "写真"
 
-#: src/features/page/PageLayoutEditor.tsx:301
+#: src/features/page/PageLayoutEditor.tsx:330
 msgid "Pictures beside leg video"
 msgstr "写真を区間の動画の横に並べる"
 
-#: src/features/page/PageLayoutEditor.tsx:297
+#: src/features/page/PageLayoutEditor.tsx:326
 msgid "Pictures section"
 msgstr "写真のエリア"
 
@@ -5139,13 +5164,13 @@ msgstr "1080p フレーム上のピクセル"
 msgid "Place"
 msgstr "配置"
 
-#: src/components/ui/settings/VoiceSettings.tsx:611
-#: src/components/ui/settings/VoiceSettings.tsx:614
+#: src/components/ui/settings/VoiceSettings.tsx:613
+#: src/components/ui/settings/VoiceSettings.tsx:616
 msgid "Place cues in each stop's narration"
 msgstr "各地点のナレーションにキューを入れる"
 
-#: src/components/ui/settings/VoiceSettings.tsx:594
-#: src/components/ui/settings/VoiceSettings.tsx:597
+#: src/components/ui/settings/VoiceSettings.tsx:596
+#: src/components/ui/settings/VoiceSettings.tsx:599
 msgid "Place cues in the overview narration"
 msgstr "全体ナレーションにキューを入れる"
 
@@ -5213,16 +5238,16 @@ msgstr "位置とサイズ（画面の%）"
 msgid "Pre-configured sample project"
 msgstr "事前構成済みのサンプルプロジェクト"
 
-#: src/components/ui/settings/VoiceSettings.tsx:370
-#: src/components/ui/settings/VoiceSettings.tsx:494
-#: src/features/page/PageLayoutEditor.tsx:284
+#: src/components/ui/settings/VoiceSettings.tsx:372
+#: src/components/ui/settings/VoiceSettings.tsx:496
+#: src/features/page/PageLayoutEditor.tsx:313
 msgid "Preview"
 msgstr "プレビュー"
 
 #. placeholder {0}: label(v)
 #. placeholder {0}: v.label
-#: src/components/ui/settings/VoiceSettings.tsx:370
-#: src/components/ui/settings/VoiceSettings.tsx:494
+#: src/components/ui/settings/VoiceSettings.tsx:372
+#: src/components/ui/settings/VoiceSettings.tsx:496
 msgid "Preview {0}"
 msgstr "{0}を試聴"
 
@@ -5392,15 +5417,15 @@ msgstr "動画を結合してエクスポートしています..."
 msgid "Quiet text"
 msgstr "控えめな文字"
 
-#: src/components/ui/settings/VoiceSettings.tsx:322
+#: src/components/ui/settings/VoiceSettings.tsx:324
 msgid "Qwen3-TTS also clones a voice from a recording, in less than half the time. It sounds a little less natural and can occasionally change the intonation of a short line. It uses about 3 GB of memory while it runs."
 msgstr "Qwen3-TTSも録音から声をクローンでき、半分以下の時間で生成できます。自然さはやや劣り、短い行ではイントネーションが変わることがあります。動作中は約3 GBのメモリを使用します。"
 
-#: src/components/ui/settings/VoiceSettings.tsx:428
+#: src/components/ui/settings/VoiceSettings.tsx:430
 msgid "Qwen3-TTS needs a one-time setup: a separate Python environment and the model files (about 4 GB in all). It takes several minutes and needs an internet connection. It continues in the background if you close this window."
 msgstr "Qwen3-TTSには1回限りのセットアップが必要です。専用のPython環境とモデルファイル(合計約4 GB)をダウンロードします。数分かかり、インターネット接続が必要です。このウィンドウを閉じてもバックグラウンドで続行されます。"
 
-#: src/components/ui/settings/VoiceSettings.tsx:425
+#: src/components/ui/settings/VoiceSettings.tsx:427
 msgid "Qwen3-TTS setup"
 msgstr "Qwen3-TTSのセットアップ"
 
@@ -5493,8 +5518,8 @@ msgstr "赤"
 
 #: src/components/ui/TitleBar.tsx:415
 #: src/components/ui/TitleBar.tsx:419
-#: src/features/page/PageLayoutEditor.tsx:287
-#: src/features/page/PageLayoutEditor.tsx:287
+#: src/features/page/PageLayoutEditor.tsx:316
+#: src/features/page/PageLayoutEditor.tsx:316
 msgid "Redo"
 msgstr "やり直す"
 
@@ -5587,7 +5612,7 @@ msgstr "リストから削除"
 msgid "Remove from queue"
 msgstr "順番待ちから外す"
 
-#: src/features/page/PageLayoutEditor.tsx:384
+#: src/features/page/PageLayoutEditor.tsx:414
 msgid "Remove HTML decoration"
 msgstr "HTML装飾を削除"
 
@@ -5676,16 +5701,21 @@ msgid "renderTerminalMessage"
 msgstr "Python生成パイプラインを開始しています..."
 
 #: src/features/map/components/OverviewNarration.tsx:289
+#: src/features/page/LayoutTemplates.tsx:84
 msgid "Replace"
 msgstr "置き換える"
 
-#: src/components/ui/settings/VoiceSettings.tsx:693
+#: src/components/ui/settings/VoiceSettings.tsx:695
 msgid "Replace existing voice"
 msgstr "既存のボイスを置き換える"
 
 #: src/hooks/useAssistant.tsx:235
 msgid "Replace the stops in this project with the new ones?"
 msgstr "このプロジェクトの立ち寄り先を新しいものに置き換えますか？"
+
+#: src/features/page/LayoutTemplates.tsx:81
+msgid "Replace this template?"
+msgstr "このテンプレートを置き換えますか？"
 
 #: src/components/ui/AboutPanel.tsx:88
 msgid "Report a problem"
@@ -5704,15 +5734,15 @@ msgstr "マップのレンダリングや3D地形で必要です"
 #~ msgstr "Ollamaが必要"
 
 #: src/components/ui/settings/VideoLookSettings.tsx:45
-#: src/components/ui/settings/VoiceSettings.tsx:533
-#: src/components/ui/settings/VoiceSettings.tsx:549
+#: src/components/ui/settings/VoiceSettings.tsx:535
+#: src/components/ui/settings/VoiceSettings.tsx:551
 #: src/components/view/ProjectSettingsModal.tsx:399
 #: src/features/map/components/stopEditor/StopSidebar.tsx:185
 #: src/features/page/CropDialog.tsx:41
 msgid "Reset"
 msgstr "リセット"
 
-#: src/components/ui/settings/VoiceSettings.tsx:546
+#: src/components/ui/settings/VoiceSettings.tsx:548
 msgid "Reset speaking style"
 msgstr "話し方をリセット"
 
@@ -5942,7 +5972,7 @@ msgstr "彩度と明度"
 #: src/components/ui/settings/OnlineAiSettings.tsx:272
 #: src/components/ui/StatusBar.tsx:323
 #: src/components/ui/UnsavedChanges.tsx:38
-#: src/features/page/PageLayoutEditor.tsx:290
+#: src/features/page/PageLayoutEditor.tsx:319
 msgid "Save"
 msgstr "保存"
 
@@ -5957,6 +5987,10 @@ msgstr "保存 (Ctrl+Enter)"
 #: src/components/ui/StatusBar.tsx:341
 msgid "Save a version to create a restore point"
 msgstr "バージョンを保存して復元ポイントを作成"
+
+#: src/features/page/LayoutTemplates.tsx:77
+msgid "Save as new"
+msgstr "新規保存"
 
 #: src/components/ui/TitleBar.tsx:294
 msgid "Save As..."
@@ -5990,7 +6024,7 @@ msgstr "バージョンを作成する前にプロジェクトを保存してく
 msgid "Save the project first"
 msgstr "先にプロジェクトを保存してください"
 
-#: src/features/page/PageLayoutEditor.tsx:321
+#: src/features/page/PageLayoutEditor.tsx:351
 msgid "Save the project first to preview it."
 msgstr "プレビューするには先にプロジェクトを保存してください。"
 
@@ -6115,7 +6149,7 @@ msgstr "音声に合わせて合計カードが表示された後、概要を表
 msgid "Seconds the overview shows the bare map first."
 msgstr "全体表示で最初に地図だけを見せる秒数です。"
 
-#: src/features/page/PageLayoutEditor.tsx:354
+#: src/features/page/PageLayoutEditor.tsx:384
 msgid "Section"
 msgstr "エリア"
 
@@ -6136,7 +6170,7 @@ msgstr "最近のルートを選択するか、新しいワークスペースを
 msgid "Select all"
 msgstr "すべて選択"
 
-#: src/features/page/PageLayoutEditor.tsx:389
+#: src/features/page/PageLayoutEditor.tsx:419
 msgid "Select something on the page, or add it from the left."
 msgstr ""
 
@@ -6157,7 +6191,7 @@ msgstr "やり直し対象: クリップ{pickedClips}件、音声{pickedVoices}�
 msgid "Send"
 msgstr "送信"
 
-#: src/features/page/PageLayoutEditor.tsx:272
+#: src/features/page/PageLayoutEditor.tsx:301
 msgid "Send back"
 msgstr "背面へ移動"
 
@@ -6206,11 +6240,11 @@ msgstr "声を1つ以上セットアップしてください。ないと動画�
 #~ msgid "Set up fast voice"
 #~ msgstr "高速な声をセットアップ"
 
-#: src/components/ui/settings/VoiceSettings.tsx:417
+#: src/components/ui/settings/VoiceSettings.tsx:419
 msgid "Set up Irodori-TTS"
 msgstr "Irodori-TTSをセットアップ"
 
-#: src/components/ui/settings/VoiceSettings.tsx:348
+#: src/components/ui/settings/VoiceSettings.tsx:350
 msgid "Set up Kokoro-82M"
 msgstr "Kokoro-82Mをセットアップ"
 
@@ -6222,7 +6256,7 @@ msgstr "Kokoro-82Mをセットアップ"
 msgid "Set up Navivi"
 msgstr "Navivi のセットアップ"
 
-#: src/components/ui/settings/VoiceSettings.tsx:435
+#: src/components/ui/settings/VoiceSettings.tsx:437
 msgid "Set up Qwen3-TTS"
 msgstr "Qwen3-TTSをセットアップ"
 
@@ -6231,9 +6265,9 @@ msgstr "Qwen3-TTSをセットアップ"
 msgid "Setting up {0}"
 msgstr "{0} をセットアップ中"
 
-#: src/components/ui/settings/VoiceSettings.tsx:348
-#: src/components/ui/settings/VoiceSettings.tsx:417
-#: src/components/ui/settings/VoiceSettings.tsx:435
+#: src/components/ui/settings/VoiceSettings.tsx:350
+#: src/components/ui/settings/VoiceSettings.tsx:419
+#: src/components/ui/settings/VoiceSettings.tsx:437
 msgid "Setting up…"
 msgstr "セットアップ中…"
 
@@ -6342,7 +6376,7 @@ msgstr "動画を表示"
 msgid "Shown in the video while this photo is on screen"
 msgstr "この写真が映っている間、動画に表示されます"
 
-#: src/features/page/PageLayoutEditor.tsx:364
+#: src/features/page/PageLayoutEditor.tsx:394
 msgid "Shown on several pages: moving it moves it everywhere."
 msgstr "複数のページに表示されます。動かすとすべてのページで動きます。"
 
@@ -6361,13 +6395,13 @@ msgstr "表示する値"
 
 #: src/features/page/BannerItemsEditor.tsx:164
 #: src/features/page/BannerItemsEditor.tsx:165
-#: src/features/page/PageLayoutEditor.tsx:369
-#: src/features/page/PageLayoutEditor.tsx:370
+#: src/features/page/PageLayoutEditor.tsx:399
+#: src/features/page/PageLayoutEditor.tsx:400
 msgid "Shows for"
 msgstr "表示する地点"
 
-#: src/features/page/PageLayoutEditor.tsx:367
-#: src/features/page/PageLayoutEditor.tsx:368
+#: src/features/page/PageLayoutEditor.tsx:397
+#: src/features/page/PageLayoutEditor.tsx:398
 msgid "Shows on"
 msgstr "表示する場所"
 
@@ -6447,7 +6481,7 @@ msgid "Slanted"
 msgstr "斜め"
 
 #: src/components/ui/settings/VideoLookSettings.tsx:175
-#: src/features/page/PageLayoutEditor.tsx:366
+#: src/features/page/PageLayoutEditor.tsx:396
 msgid "Slide"
 msgstr "スライド"
 
@@ -6523,12 +6557,12 @@ msgstr "ソースコード"
 msgid "Space above"
 msgstr "上の余白"
 
-#: src/components/ui/settings/VoiceSettings.tsx:541
-#: src/components/ui/settings/VoiceSettings.tsx:576
+#: src/components/ui/settings/VoiceSettings.tsx:543
+#: src/components/ui/settings/VoiceSettings.tsx:578
 msgid "Speaking style"
 msgstr "話し方"
 
-#: src/components/ui/settings/VoiceSettings.tsx:518
+#: src/components/ui/settings/VoiceSettings.tsx:520
 msgid "Speed"
 msgstr "速度"
 
@@ -6536,7 +6570,7 @@ msgstr "速度"
 msgid "Splits the scripts into words and reads them for the voice."
 msgstr "台本を単語に分け、ナレーション用の読みを付けます。"
 
-#: src/components/ui/settings/VoiceSettings.tsx:627
+#: src/components/ui/settings/VoiceSettings.tsx:629
 msgid "Spoken lines are kept so a repeated line is not spoken again. Narration already in your projects is not touched."
 msgstr "読み上げた行は保存され、同じ行を再び読み上げることはありません。すでにプロジェクトにあるナレーションには影響しません。"
 
@@ -6645,7 +6679,7 @@ msgstr "動画を結合し、エクスポートを確定しています．．．
 #: src/features/map/components/MapToolbar.tsx:88
 #: src/features/map/components/stopEditor/StopHeader.tsx:135
 #: src/features/map/hooks/useStopMenus.ts:251
-#: src/features/page/PageLayoutEditor.tsx:47
+#: src/features/page/PageLayoutEditor.tsx:48
 #: src/hooks/useRenderSession.ts:367
 msgid "Stop"
 msgstr "地点"
@@ -6664,7 +6698,7 @@ msgstr "地点 {0}"
 msgid "Stop By"
 msgstr "経由地"
 
-#: src/features/page/PageLayoutEditor.tsx:368
+#: src/features/page/PageLayoutEditor.tsx:398
 msgid "Stop clips"
 msgstr "地点の動画"
 
@@ -6692,7 +6726,7 @@ msgstr "地点の種類"
 #: src/features/map/components/stopEditor/StopHeader.tsx:136
 #: src/features/map/components/WaypointItem.tsx:213
 #: src/features/map/hooks/useStopMenus.ts:252
-#: src/features/page/PageLayoutEditor.tsx:280
+#: src/features/page/PageLayoutEditor.tsx:309
 msgid "Stop-by"
 msgstr "経由地"
 
@@ -6767,8 +6801,8 @@ msgstr "濃さ"
 #: src/features/editor/Inspector.tsx:230
 #: src/features/editor/Inspector.tsx:263
 #: src/features/map/components/OverviewPanel.tsx:151
-#: src/features/page/PageLayoutEditor.tsx:373
-#: src/features/page/PageLayoutEditor.tsx:374
+#: src/features/page/PageLayoutEditor.tsx:403
+#: src/features/page/PageLayoutEditor.tsx:404
 msgid "Style"
 msgstr "スタイル"
 
@@ -6937,11 +6971,11 @@ msgstr "クリップは1080pで描画されるため、サイズを大きくす�
 msgid "The closing close-up of the first stop."
 msgstr "最初の地点の最後のクローズアップです。"
 
-#: src/features/page/PageLayoutEditor.tsx:300
+#: src/features/page/PageLayoutEditor.tsx:329
 msgid "The compass belongs to the leg page."
 msgstr "コンパスは区間ページにあります。"
 
-#: src/features/page/PageLayoutEditor.tsx:300
+#: src/features/page/PageLayoutEditor.tsx:329
 msgid "The compass is already on this page."
 msgstr "コンパスはすでにこのページにあります。"
 
@@ -7042,9 +7076,9 @@ msgstr "新しいバージョンができました。翻訳を確認してから
 msgid "The order of the video. A part you switch off elsewhere (intro, finale, outro) stays out even when listed."
 msgstr "動画の順番です。ほかの設定でオフにしたパート(イントロ、フィナーレ、アウトロ)は、一覧にあっても含まれません。"
 
-#: src/features/page/PageLayoutEditor.tsx:297
-#: src/features/page/PageLayoutEditor.tsx:298
-#: src/features/page/PageLayoutEditor.tsx:301
+#: src/features/page/PageLayoutEditor.tsx:326
+#: src/features/page/PageLayoutEditor.tsx:327
+#: src/features/page/PageLayoutEditor.tsx:330
 msgid "The overview and ending take banners only."
 msgstr "オーバービューとエンディングにはバナーのみ置けます。"
 
@@ -7056,11 +7090,11 @@ msgstr "オーバービューとエンディングにはバナーのみ置けま
 msgid "The overview script is edited in the Overview narration section at the top of the map sidebar. You can still fix pronunciations here."
 msgstr "全体の台本は、マップサイドバー上部の「全体ナレーション」で編集します。読み方の修正はここでもできます。"
 
-#: src/components/ui/settings/VoiceSettings.tsx:595
+#: src/components/ui/settings/VoiceSettings.tsx:597
 msgid "The overview stops at each stop while the voice describes it, then moves on."
 msgstr "音声が各地点を説明している間、全体表示はその地点で止まり、そのあと次へ進みます。"
 
-#: src/features/page/PageLayoutEditor.tsx:409
+#: src/features/page/PageLayoutEditor.tsx:439
 msgid "The page layout has edits that are not saved yet."
 msgstr "ページレイアウトに保存されていない編集があります。"
 
@@ -7105,7 +7139,7 @@ msgstr "出発地と目的地は常に含まれます。"
 msgid "The subtitles are ready."
 msgstr "字幕ができました。"
 
-#: src/features/page/PageLayoutEditor.tsx:326
+#: src/features/page/PageLayoutEditor.tsx:356
 msgid "The video area. Boxes show where things go."
 msgstr "動画エリア。枠は配置の位置を示します。"
 
@@ -7137,7 +7171,7 @@ msgstr "このプロジェクトのすべてのナレーションをこのボイ
 #~ msgid "The voice-over of the whole-route map shot at the start. Leave it blank and it is written for you when you make the video; once you edit it, it is never replaced."
 #~ msgstr "冒頭のルート全体の地図ショットのナレーションです。空欄のままにすると、動画を作るときに自動で作成されます。一度編集すると、置き換えられることはありません。"
 
-#: src/components/ui/settings/VoiceSettings.tsx:612
+#: src/components/ui/settings/VoiceSettings.tsx:614
 msgid "The walk reaches the stop by the time its name is spoken. Cues you type yourself always win."
 msgstr "地点の名前が読み上げられるころに、歩きがその地点に到着します。ご自身で入力したキューが常に優先されます。"
 
@@ -7203,11 +7237,11 @@ msgstr "このコピーは自動で更新できません。新しいセットア
 #~ msgid "This downloads about 30 GB and can take an hour or more. Stay on this tab; a stopped download continues where it left off."
 #~ msgstr "約30GBをダウンロードするため、1時間以上かかることがあります。このタブを開いたままにしてください。中断してもダウンロードは続きから再開します。"
 
-#: src/features/page/PageLayoutEditor.tsx:165
+#: src/features/page/PageLayoutEditor.tsx:170
 msgid "This HTML file is too big for a banner (100 KB at most)."
 msgstr "このHTMLファイルはバナーには大きすぎます（100 KBまで）。"
 
-#: src/features/page/PageLayoutEditor.tsx:329
+#: src/features/page/PageLayoutEditor.tsx:359
 msgid "This leg"
 msgstr "この区間"
 
@@ -7221,7 +7255,7 @@ msgstr "このモデルは写真を読み取れません。写真のある立ち
 msgid "This model is about {0} GB and this PC has {1} GB of memory, so it loads slowly and writes only a word or two a second. A 3-4B model is much faster here."
 msgstr "このモデルは約 {0} GB で、このPCのメモリは {1} GB です。読み込みが遅く、1秒に1〜2語しか書けません。3〜4Bクラスのモデルのほうがずっと速く動きます。"
 
-#: src/features/page/PageLayoutEditor.tsx:301
+#: src/features/page/PageLayoutEditor.tsx:330
 msgid "This page already has sections. Delete them to start from this layout."
 msgstr "このページにはすでにセクションがあります。このレイアウトにするには先に削除してください。"
 
@@ -7267,11 +7301,11 @@ msgstr "このプロジェクトはまだアーカイブファイルのままで
 msgid "This project is still an archive file. Open it once, then make a version of it."
 msgstr "このプロジェクトはまだアーカイブファイルです。一度開いてから、言語バージョンを作成してください。"
 
-#: src/features/page/PageLayoutEditor.tsx:299
+#: src/features/page/PageLayoutEditor.tsx:328
 msgid "This project uses the classic look, so it has no banners."
 msgstr "このプロジェクトはクラシックな外観のため、バナーはありません。"
 
-#: src/features/page/PageLayoutEditor.tsx:300
+#: src/features/page/PageLayoutEditor.tsx:329
 msgid "This project uses the classic look, so it has no compass card."
 msgstr "このプロジェクトはクラシックな見た目のため、コンパスカードはありません。"
 
@@ -7303,15 +7337,15 @@ msgstr "このバージョンはもう利用できません"
 msgid "This version needs newer media tools"
 msgstr "このバージョンには新しいメディアツールが必要です"
 
-#: src/components/ui/settings/VoiceSettings.tsx:379
+#: src/components/ui/settings/VoiceSettings.tsx:381
 msgid "This voice can also speak English. The English voices are needed to make an English version of a project (in the project list menu). Adding them downloads a small language file and four voices."
 msgstr "このボイスは英語でも話せます。プロジェクトの英語版を作る（プロジェクト一覧のメニュー）には英語ボイスが必要です。追加すると、小さな言語ファイルと4つのボイスをダウンロードします。"
 
-#: src/components/ui/settings/VoiceSettings.tsx:401
+#: src/components/ui/settings/VoiceSettings.tsx:403
 msgid "This voice is an add-on. Install it and switch it on in Settings > Add-ons, or choose another voice."
 msgstr "この音声はアドオンです。「設定」>「アドオン」でインストールして有効にするか、別の音声を選んでください。"
 
-#: src/components/ui/settings/VoiceSettings.tsx:315
+#: src/components/ui/settings/VoiceSettings.tsx:317
 msgid "This voice is an add-on. It speaks the narration with its own settings above; the voice library below does not apply to it."
 msgstr "この音声はアドオンです。上の独自の設定でナレーションを読み上げます。下の音声ライブラリは適用されません。"
 
@@ -7357,7 +7391,7 @@ msgstr "タイムライン"
 msgid "Timing"
 msgstr "タイミング"
 
-#: src/components/ui/settings/VoiceSettings.tsx:590
+#: src/components/ui/settings/VoiceSettings.tsx:592
 msgid "Timing cues"
 msgstr "タイミングのキュー"
 
@@ -7561,8 +7595,8 @@ msgstr "下線"
 
 #: src/components/ui/TitleBar.tsx:405
 #: src/components/ui/TitleBar.tsx:409
-#: src/features/page/PageLayoutEditor.tsx:286
-#: src/features/page/PageLayoutEditor.tsx:286
+#: src/features/page/PageLayoutEditor.tsx:315
+#: src/features/page/PageLayoutEditor.tsx:315
 msgid "Undo"
 msgstr "元に戻す"
 
@@ -7653,7 +7687,7 @@ msgstr "アップデート"
 msgid "Uphill"
 msgstr "上り"
 
-#: src/components/ui/settings/VoiceSettings.tsx:676
+#: src/components/ui/settings/VoiceSettings.tsx:678
 msgid "Upload 5–20 seconds of clear speech from one person, with no music or background noise."
 msgstr "1人の話し声を5〜20秒、音楽や雑音なしでアップロードしてください。"
 
@@ -7700,7 +7734,7 @@ msgstr "この地点にご自身の映像を使います。映像1本が先頭�
 #~ msgid "Used as the default when exporting"
 #~ msgstr "書き出し時の初期設定になります"
 
-#: src/components/ui/settings/VoiceSettings.tsx:484
+#: src/components/ui/settings/VoiceSettings.tsx:486
 msgid "Used by all projects."
 msgstr "すべてのプロジェクトで使われます。"
 
@@ -7777,15 +7811,15 @@ msgstr "タイムラインで表示"
 msgid "Visited pin"
 msgstr "訪問済みのピン"
 
-#: src/components/ui/settings/VoiceSettings.tsx:337
-#: src/components/ui/settings/VoiceSettings.tsx:445
+#: src/components/ui/settings/VoiceSettings.tsx:339
+#: src/components/ui/settings/VoiceSettings.tsx:447
 #: src/features/editor/EditorView.tsx:58
 #: src/features/editor/EditorView.tsx:386
 #: src/features/map/components/stopEditor/StopHeader.tsx:52
 msgid "Voice"
 msgstr "ボイス"
 
-#: src/components/ui/settings/VoiceSettings.tsx:449
+#: src/components/ui/settings/VoiceSettings.tsx:451
 msgid "Voice \"{selected}\" is missing, using {fallback}"
 msgstr "ボイス「{selected}」が見つからないため{fallback}を使用します"
 
@@ -7811,7 +7845,7 @@ msgstr "音声と字幕"
 msgid "Voice and walking clip"
 msgstr "音声と歩くクリップ"
 
-#: src/components/ui/settings/VoiceSettings.tsx:620
+#: src/components/ui/settings/VoiceSettings.tsx:622
 msgid "Voice cache"
 msgstr "音声キャッシュ"
 
@@ -7819,8 +7853,8 @@ msgstr "音声キャッシュ"
 msgid "Voice engine"
 msgstr "音声エンジン"
 
-#: src/components/ui/settings/VoiceSettings.tsx:685
-#: src/components/ui/settings/VoiceSettings.tsx:686
+#: src/components/ui/settings/VoiceSettings.tsx:687
+#: src/components/ui/settings/VoiceSettings.tsx:688
 msgid "Voice name"
 msgstr "ボイス名"
 
@@ -7951,7 +7985,7 @@ msgstr "動画の地図の見た目です。「標準」では、これまでの
 #~ msgid "When a sentence doesn't fit on one line. Applies the next time the video is generated."
 #~ msgstr "1行に収まらない文の表示方法。次に動画を生成したときに反映されます。"
 
-#: src/features/page/PageLayoutEditor.tsx:356
+#: src/features/page/PageLayoutEditor.tsx:386
 msgid "When the shapes differ"
 msgstr "形が合わないとき"
 
@@ -8100,6 +8134,10 @@ msgstr "ドキュメントに書かれたコースの情報から作成しまし
 msgid "Yes, make everything again"
 msgstr "はい、すべて作り直す"
 
+#: src/features/page/LayoutTemplates.tsx:81
+msgid "You already have a template with this name."
+msgstr "同じ名前のテンプレートがすでにあります。"
+
 #: src/components/ui/setup/SetupGate.tsx:70
 msgid "You can do this later in Settings > Setup"
 msgstr "あとから 設定 > セットアップ でも行えます"
@@ -8133,6 +8171,10 @@ msgstr "ここにプロジェクト名を入力"
 #: src/features/assistant/AssistantChat.tsx:128
 msgid "Your trip"
 msgstr "あなたの旅"
+
+#: src/features/page/LayoutTemplates.tsx:71
+msgid "Yours"
+msgstr "自分のテンプレート"
 
 #: src/features/editor/EditorView.tsx:522
 #: src/features/editor/EditorView.tsx:524

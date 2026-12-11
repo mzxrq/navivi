@@ -17,6 +17,7 @@ import { useWorkspace } from "../../hooks/useWorkspace";
 import { BannerItemsEditor } from "./BannerItemsEditor";
 import { CropDialog } from "./CropDialog";
 import { PagePreview } from "./PagePreview";
+import { forProject, LayoutTemplates, Template, useLayoutTemplates } from "./LayoutTemplates";
 import { Tip } from "../../components/ui/Tip";
 import { LayersList } from "./LayersList";
 import { PositionFields } from "./PositionFields";
@@ -26,7 +27,7 @@ import { ShapeOutline } from "./ShapeOutline";
 import { outline, Shape } from "./shapes";
 import { FillControls, PaintControls } from "./PaintControls";
 import { fillCss, Paint } from "./paint";
-import { TEMPLATE_EXT, pageFromTemplate, templateText, kindChoice, kindOptions, kindsOf, StopKind, Banner, BannerAnim, BannerOn, Box, Fit, builtinShown, compassFromHud, ghostCardsFromHud, hudWithBuiltin, hudWithCompass, ON_OF_PAGE, PAGES, Page, PageId, Section, SectionKind, SectionPage, SIDE_BY_SIDE, bannersFromHud, clampBox, hudWithBanners, isShared, layoutFromPages, newId, onPage, pageBackgrounds, pageSections, snapBox, ARTBOARD, MAX_DECOR, decorDoc, reorder, copyPage, forKind } from "./pageModel";
+import { TEMPLATE_EXT, hiddenCards, hudWithHidden, pageFromTemplate, templateText, kindChoice, kindOptions, kindsOf, StopKind, Banner, BannerAnim, BannerOn, Box, Fit, builtinShown, compassFromHud, ghostCardsFromHud, hudWithBuiltin, hudWithCompass, ON_OF_PAGE, PAGES, Page, PageId, Section, SectionKind, SectionPage, SIDE_BY_SIDE, bannersFromHud, clampBox, hudWithBanners, isShared, layoutFromPages, newId, onPage, pageBackgrounds, pageSections, snapBox, ARTBOARD, MAX_DECOR, decorDoc, reorder, copyPage, forKind } from "./pageModel";
 
 const iconButton =
   "size-7 flex items-center justify-center rounded-lg text-zinc-500 hover:text-zinc-800 hover:bg-zinc-100 dark:hover:text-zinc-200 dark:hover:bg-white/5 disabled:opacity-30 disabled:pointer-events-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-navi";
@@ -60,6 +61,8 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
   const [editing, setEditing] = useState<string | null>(null); // the banner whose items are open
   const [cropping, setCropping] = useState(false); // "choose crop area" is open
   const [confirming, setConfirming] = useState(false); // "discard your changes?" is open
+  const [opened, setOpened] = useState<Page | null>(null);
+  const [savedAs, setSavedAs] = useState<string | null>(null); // "save as new": outside history, so undo cannot point back at the original
   const [styles, setStyles] = useState<string[]>(["default"]);
   const [hidden, setHidden] = useState(() => new Set<string>()); // board aids only: not saved, the video is unchanged
   const [locked, setLocked] = useState(() => new Set<string>());
@@ -85,7 +88,9 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
   }, []);
 
   useEffect(() => {
-    reset({ sections: pageSections(settings.layout), banners: hud ? bannersFromHud(hud) : [], compass: hud ? compassFromHud(hud) : null, background: pageBackgrounds(settings.layout) });
+    const first: Page = { sections: pageSections(settings.layout), banners: hud ? bannersFromHud(hud) : [], compass: hud ? compassFromHud(hud) : null, background: pageBackgrounds(settings.layout) };
+    reset(first);
+    setOpened({ ...first, hidden: hiddenCards(hud) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -169,15 +174,35 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
       setError(String(e));
     }
   };
+  const apply = (found: Page, template: string) => {
+    set(() => ({ ...forProject(found, !!hud), template }));
+    setSavedAs(null);
+    setSelected(null);
+    setError(null);
+  };
+  const pickTemplate = (picked: Template) => {
+    const found = pageFromTemplate(picked.text);
+    if (typeof found === "string") setError(found);
+    else apply(found, picked.name);
+  };
+  const saveAsTemplate = async (name: string) => {
+    try {
+      await templates.write(name, current());
+      setSavedAs(name);
+      setError(null);
+    } catch (e) {
+      setError(String(e));
+    }
+  };
   const importTemplate = async () => {
     try {
       const picked = await open({ filters: [{ name: t`Page layout`, extensions: ["json"] }] });
       if (typeof picked !== "string") return;
       const found = pageFromTemplate(await readTextFile(picked));
       if (typeof found === "string") return setError(found);
-      set(() => (hud ? found : { ...found, banners: [], compass: null })); // a classic project has no banners
-      setSelected(null);
-      setError(null);
+      const name = templates.free(picked.split(/[\\/]/).pop()!.replace(/(\.navilayout)?\.json$/i, ""));
+      apply(found, name);
+      await templates.write(name, found);
     } catch (e) {
       setError(String(e));
     }
@@ -185,7 +210,7 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
   const exportTemplate = async () => {
     try {
       const dest = await saveDialog({ defaultPath: `layout.${TEMPLATE_EXT}`, filters: [{ name: t`Page layout`, extensions: ["json"] }] });
-      if (dest) await writeTextFile(dest, templateText(state));
+      if (dest) await writeTextFile(dest, templateText(current()));
     } catch (e) {
       setError(String(e));
     }
@@ -199,9 +224,13 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
 
   const compassChanged = JSON.stringify(state.compass) !== JSON.stringify(hud ? compassFromHud(hud) : null);
   // what Save writes, and what the preview draws before it
-  const nextHud = () => (hud ? hudWithBanners(compassChanged ? hudWithCompass(hudWithBuiltin(hud, showBuiltin), state.compass) : hudWithBuiltin(hud, showBuiltin), state.banners) : null);
+  const nextHud = () => (hud ? hudWithHidden(hudWithBanners(compassChanged ? hudWithCompass(hudWithBuiltin(hud, showBuiltin), state.compass) : hudWithBuiltin(hud, showBuiltin), state.banners), state.hidden ?? []) : null);
+  const current = (): Page => ({ ...state, hidden: hiddenCards(nextHud()) }); // the page as a template keeps it
+  const templates = useLayoutTemplates(opened, !!hud);
+  const linked = savedAs ?? state.template ?? templates.openedAs ?? "";
   const save = async () => {
     try {
+      if (dirty && templates.own.some((o) => o.name === linked)) await templates.write(linked, current()); // their own: edits save over it
       const edited = nextHud();
       updateSettings({ layout: layoutFromPages(state.sections, state.background), ...(edited ? { hud: edited } : {}) });
       onClose();
@@ -311,6 +340,7 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
                 {tab === "leg" ? <Trans>Copy to Stop page</Trans> : <Trans>Copy to Leg page</Trans>}
               </button>
             )}
+            <LayoutTemplates templates={templates} value={linked} onPick={pickTemplate} onSaveNew={saveAsTemplate} />
             <button type="button" className={addButton} onClick={importTemplate}><Trans>Import layout file…</Trans></button>
             <button type="button" className={addButton} onClick={exportTemplate}><Trans>Export layout file…</Trans></button>
           </div>
