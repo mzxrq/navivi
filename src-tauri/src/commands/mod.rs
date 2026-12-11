@@ -19,6 +19,7 @@ pub(crate) fn kill_tracked_children(state: &BlueprintState) {
         }
     }
     render::kill_export();
+    python::kill_utilities();
     let ollama = system::OLLAMA_PID.swap(0, Ordering::SeqCst);
     if ollama != 0 {
         runtime::kill_pid_tree(ollama);

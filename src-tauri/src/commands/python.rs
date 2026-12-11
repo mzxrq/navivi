@@ -226,17 +226,37 @@ pub async fn run_python_utility(action: String, payload: String) -> Result<Strin
     let mut cmd = python_command(false)?;
     cmd.arg(&action);
     add_payload(&mut cmd, &payload);
-    let out = tauri::async_runtime::spawn_blocking(move || {
-        let mut child = cmd.stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().map_err(|e| e.to_string())?;
-        send_payload(&mut child, &payload)?;
-        child.wait_with_output().map_err(|e| e.to_string())
-    })
-    .await
-    .map_err(|e| e.to_string())??;
+    let out = tauri::async_runtime::spawn_blocking(move || run_listed(cmd, &payload))
+        .await
+        .map_err(|e| e.to_string())??;
     if out.status.success() {
         Ok(String::from_utf8_lossy(&out.stdout).into_owned())
     } else {
         Err(failure_text(&String::from_utf8_lossy(&out.stdout), &String::from_utf8_lossy(&out.stderr)))
+    }
+}
+
+// The utility runs still going. They run side by side, so they have no slot, but quitting the app must end them too.
+static UTILITY_PIDS: Mutex<Vec<u32>> = Mutex::new(Vec::new());
+
+fn utility_pids() -> std::sync::MutexGuard<'static, Vec<u32>> {
+    UTILITY_PIDS.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+/// Runs a utility to its end, listed for `kill_utilities` while it runs.
+fn run_listed(mut cmd: Command, payload: &str) -> Result<std::process::Output, String> {
+    let mut child = cmd.stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().map_err(|e| e.to_string())?;
+    let pid = child.id();
+    utility_pids().push(pid);
+    let out = send_payload(&mut child, payload).and_then(|_| child.wait_with_output().map_err(|e| e.to_string()));
+    utility_pids().retain(|p| *p != pid);
+    out
+}
+
+pub(crate) fn kill_utilities() {
+    let pids: Vec<u32> = utility_pids().drain(..).collect();
+    for pid in pids {
+        runtime::kill_pid_tree(pid);
     }
 }
 
@@ -269,5 +289,22 @@ mod tests {
         assert_eq!(failure_text("{\"success\": false, \"error\": \"bad\"}\n", ""), "{\"success\": false, \"error\": \"bad\"}");
         assert_eq!(failure_text("", "Traceback ..."), "Traceback ...");
         assert_eq!(failure_text(" ", " "), "Process terminated");
+    }
+
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn quitting_ends_a_running_utility_and_what_it_started() {
+        // powershell under cmd holds the output pipes, so the run only returns early if the whole tree dies.
+        let mut cmd = Command::new("cmd");
+        cmd.args(["/C", "powershell -NoProfile -Command Start-Sleep 20"]);
+        let started = std::time::Instant::now();
+        let run = thread::spawn(move || run_listed(cmd, ""));
+        thread::sleep(std::time::Duration::from_millis(2000));
+
+        kill_utilities();
+
+        assert!(!run.join().unwrap().unwrap().status.success());
+        assert!(started.elapsed().as_secs() < 12, "the utility was left running");
+        assert!(utility_pids().is_empty());
     }
 }
