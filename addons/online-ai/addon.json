@@ -1,0 +1,8 @@
+{
+  "id": "online-ai",
+  "name": "Online AI script writer",
+  "version": "1.0.0",
+  "api": 1,
+  "kind": "script-writer",
+  "entry": "main:OnlineWriter"
+}

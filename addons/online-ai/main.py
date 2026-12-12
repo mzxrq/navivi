@@ -1,4 +1,7 @@
-"""Overview narration written by an online model instead of the local Ollama one.
+"""The online script writer add-on (Anthropic, OpenAI, Gemini, OpenRouter, any OpenAI-compatible server).
+services/localization/script_engine finds it through the add-on registry and uses the local Ollama model when it is missing or not switched on.
+
+Overview narration written by an online model instead of the local Ollama one.
 
 Mirrors the frontend's src/services/ai/providers.ts, but without streaming or photos: the pipeline only needs the
 finished text of a short prompt. The key comes from the environment (NAVIVI_AI_KEY_<PROVIDER>, set by the Rust shell
@@ -163,3 +166,19 @@ def online_generate(
                 http.close()
 
     return _generate
+
+
+class OnlineWriter:
+    """`generator(project_settings)` is what script_engine calls: the project's own picks (settings.ai_provider ...) choose
+    the model, so the class has no settings of its own. `write` is the ScriptWriter form for the same project-less use."""
+
+    def generator(self, settings: Optional[dict]):
+        """(generate, "provider:model") when the project picked an online provider, else None."""
+        target = target_from_settings(settings)
+        return (online_generate(*target), f"{target[0]}:{target[1]}") if target else None
+
+    def write(self, prompt: str, max_chars: int, ctx) -> Optional[str]:
+        provider = str(ctx.settings.get("provider", "openai"))
+        found = target_from_settings({"ai_provider": provider, "ai_online_models": {provider: ctx.settings.get("model", "")},
+                                      "ai_online_base_url": ctx.settings.get("baseUrl", "")})
+        return online_generate(*found)(prompt, max_chars) if found else None

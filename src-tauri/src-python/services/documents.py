@@ -314,7 +314,7 @@ def _pdf_text(path: Path) -> tuple[str, int]:
     try:
         from pypdf import PdfReader
     except ImportError as exc:
-        raise ValueError("Reading PDFs needs the pypdf package, which is not installed.") from exc
+        raise ValueError("Reading PDFs needs the \"Photo and document helpers\" add-on. Install it in Settings > Add-ons.") from exc
     try:
         reader = PdfReader(str(path))
         if reader.is_encrypted and not reader.decrypt(""):

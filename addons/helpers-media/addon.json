@@ -1,0 +1,9 @@
+{
+  "id": "helpers-media",
+  "name": "Photo and document helpers",
+  "version": "1.0.0",
+  "api": 1,
+  "kind": "helper",
+  "entry": "main:MediaHelpers",
+  "python_deps": ["pillow-heif>=0.18", "pypdf>=4"]
+}

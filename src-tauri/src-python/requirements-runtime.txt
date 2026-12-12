@@ -52,8 +52,6 @@ fonttools==4.66.1
     # via matplotlib
 fsspec==2026.9.0
     # via huggingface-hub
-fugashi==1.5.2
-    # via -r requirements-runtime.in
 geographiclib==2.1
     # via geopy
 geopy==2.5.0
@@ -130,10 +128,7 @@ pillow==13.0.0
     #   -r requirements-runtime.in
     #   contextily
     #   matplotlib
-    #   pillow-heif
     #   rapidocr-onnxruntime
-pillow-heif==1.8.0
-    # via -r requirements-runtime.in
 playwright==1.63.0
     # via -r requirements-runtime.in
 protobuf==7.36.2
@@ -156,8 +151,6 @@ pyparsing==3.3.3
     # via
     #   matplotlib
     #   rasterio
-pypdf==6.21.4
-    # via -r requirements-runtime.in
 pyproj==3.8.0
     # via -r requirements-runtime.in
 python-dateutil==2.9.0.post0
@@ -206,8 +199,6 @@ typing-inspection==0.4.4
     # via pydantic
 tzdata==2026.5
     # via pandas
-unidic-lite==1.0.8
-    # via -r requirements-runtime.in
 urllib3==2.8.0
     # via requests
 wrapt==2.5.0

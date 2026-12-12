@@ -17,7 +17,7 @@ IrodoriTTSClient = package("irodori")
 Qwen3TTSClient = package("qwen3")
 irodori = __import__("sys").modules[IrodoriTTSClient.__module__]
 qwen3 = __import__("sys").modules[Qwen3TTSClient.__module__]
-CLASSES = {"irodori": IrodoriTTSClient, "qwen3": Qwen3TTSClient, "wan": package("wan"), "ltx": package("ltx")}
+CLASSES = {"online-ai": package("online-ai"), "irodori": IrodoriTTSClient, "qwen3": Qwen3TTSClient, "wan": package("wan"), "ltx": package("ltx")}
 ltx = __import__("sys").modules[CLASSES["ltx"].__module__]
 
 
