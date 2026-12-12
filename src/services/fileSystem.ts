@@ -204,6 +204,7 @@ export const saveProjectData = async (
       }
 
       return {
+        ...wp.extra,
         id: wp.id,
         lat: wp.lat,
         lng: wp.lng,

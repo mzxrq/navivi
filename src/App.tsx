@@ -6,24 +6,31 @@ import { RenderOverlay } from "./components/ui/render/RenderOverlay";
 import { ProjectManager } from "./components/view/ProjectManager";
 import { NewProject } from "./components/ui/NewProject";
 import { AppSettings } from "./components/ui/AppSettings";
-import { AssistantPanel } from "./features/assistant/AssistantPanel";
 import { SetupGate } from "./components/ui/setup/SetupGate";
 import { VcRuntimeGate } from "./components/ui/setup/VcRuntimeGate";
 import { Toast } from "./components/ui/Toast";
 import { InstallToast } from "./components/ui/setup/InstallToast";
+import { lazy, Suspense, useEffect } from "react";
+import { pruneImports } from "./services/pruneImports";
 import { useUI } from "./hooks/useUI";
+import { useAssistant } from "./hooks/useAssistant";
 import "./App.css";
 import { StatusBar } from "./components/ui/StatusBar";
 import { ContextMenu } from "./components/ui/ContextMenu";
 import { useAutoSave } from "./hooks/useAutoSave";
 import { useAutoFurigana } from "./hooks/useAutoFurigana";
-import { AutoDirectorModal } from "./components/ui/AutoDirectorModal";
 import { ExportProjectDialog } from "./components/ui/ExportProjectDialog";
 import { ExportCsvDialog } from "./components/ui/ExportCsvDialog";
 
+// Loaded when first opened, so Vite keeps them out of the main bundle.
+const AssistantPanel = lazy(() => import("./features/assistant/AssistantPanel").then((m) => ({ default: m.AssistantPanel })));
+const AutoDirectorModal = lazy(() => import("./components/ui/AutoDirectorModal").then((m) => ({ default: m.AutoDirectorModal })));
+
 export default function App() {
-  const { currentView, editorMode } = useUI();
+  const { currentView, editorMode, autoDirectorData } = useUI();
+  const { panelOpen } = useAssistant();
   useAutoSave();
+  useEffect(() => void pruneImports(), []);
   useAutoFurigana();
 
   return (
@@ -61,12 +68,14 @@ export default function App() {
         </div>
       )}
 
-      <AssistantPanel />
+      <Suspense fallback={null}>
+        {panelOpen && <AssistantPanel />}
+        {autoDirectorData && <AutoDirectorModal />}
+      </Suspense>
       <ContextMenu />
       <Toast />
       <InstallToast />
       {currentView === "editor" && <StatusBar />}
-      <AutoDirectorModal />
       <ExportProjectDialog />
       <ExportCsvDialog />
     </div>

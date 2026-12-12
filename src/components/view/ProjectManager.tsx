@@ -1,4 +1,4 @@
-import { useState, MouseEvent } from "react";
+import { useState, MouseEvent, lazy, Suspense } from "react";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { readTextFile, readDir } from "@tauri-apps/plugin-fs";
 import { join, dirname } from "@tauri-apps/api/path";
@@ -32,7 +32,7 @@ import { duplicateProject, listRecents, removeRecent, renameRecent } from "../..
 import { runStage } from "../../services/sidecar";
 import { MenuEntry, openContextMenu, separator } from "../ui/menuItems";
 import { Dialog, dialogButton, dialogInput } from "../ui/Dialog";
-import { LanguageVersionDialog } from "./LanguageVersionDialog";
+const LanguageVersionDialog = lazy(() => import("./LanguageVersionDialog").then((m) => ({ default: m.LanguageVersionDialog })));
 import { call } from "../../services/backend";
 import { emitAppEvent } from "../../utils/appEvents";
 
@@ -667,6 +667,7 @@ export function ProjectManager() {
         )}
 
         {modalState.type === "version" && modalState.project && (
+          <Suspense fallback={null}>
           <LanguageVersionDialog
             project={modalState.project}
             onClose={closeModal}
@@ -682,6 +683,7 @@ export function ProjectManager() {
               closeModal();
             }}
           />
+          </Suspense>
         )}
 
         {(modalState.type === "rename" || modalState.type === "duplicate") &&

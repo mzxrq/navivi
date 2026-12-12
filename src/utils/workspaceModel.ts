@@ -71,6 +71,21 @@ export function metadataFromProject(data: any, defaultName: string): ProjectMeta
 }
 
 /** job_config's stops (main, then sub course) as the editor's. A field not listed here is not kept. */
+// Every key waypointsFromProject reads or saveProjectData writes; any other key of a saved stop is kept in `extra`.
+const KNOWN_WAYPOINT_KEYS = new Set([
+  "course", "branchOf", "id", "lat", "lng", "label", "name", "routeMode", "customRoute", "customRouteEle", "drawStyle",
+  "customRouteCurve", "lineColor", "viaPoints", "curveOffset", "timestamp", "customMarker", "isStopBy", "connectToRoute",
+  "isStreetView", "inaccessible", "permitNote", "skipAssetGeneration", "lockNarrationAudio", "pauseAtWaypoint", "images",
+  "popup_image", "videos", "videoSound", "imagePans", "camera_pans", "imageAi", "imageCredits", "image_display",
+  "overviewHighlight", "narration", "arrivingNarration", "attractionNarration", "outroDescription", "audioUrl", "videoUrl",
+  "legAscentM", "legAscentKey",
+]);
+
+const extraFields = (wp: any) => {
+  const extra = Object.fromEntries(Object.entries(wp).filter(([key]) => !KNOWN_WAYPOINT_KEYS.has(key)));
+  return Object.keys(extra).length ? extra : undefined;
+};
+
 export function waypointsFromProject(data: any): Waypoint[] {
   const sub = (data.sub_course?.waypoints ?? []).map((wp: any) => ({ ...wp, course: "sub" }));
   return [...data.waypoints, ...sub].map((wp: any) => ({
@@ -113,6 +128,7 @@ export function waypointsFromProject(data: any): Waypoint[] {
     outroDescription: wp.outroDescription || undefined,
     audioUrl: wp.audioUrl,
     videoUrl: wp.videoUrl,
+    extra: extraFields(wp),
   }));
 }
 

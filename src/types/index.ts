@@ -58,6 +58,7 @@ export interface Waypoint {
   timestamp?: string;
   course?: "sub"; // a sub course stop (utils/courses.ts)
   branchOf?: string; // a sub course anchor: the main stop it stands for
+  extra?: Record<string, unknown>; // fields of the saved stop this version does not know (a newer one wrote them); saved back as they were
 }
 
 export interface RouteSegment {
