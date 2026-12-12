@@ -69,3 +69,16 @@ def test_project_values_outside_the_schema_are_ignored(tmp_path):
     assert settings_for(manifest, {"seconds": True, "on": False}) == {"seconds": 6, "on": False}
     assert settings_for(manifest, {"seconds": 9, "on": False}) == {"seconds": 9, "on": False}
     assert settings_for(manifest, None) == {"seconds": 6, "on": True}
+
+
+@pytest.mark.parametrize("deps", ["pypdf", ["-r evil.txt"], ["git+https://x/y"], ["../pkg"], ["a; rm"], [1]])
+def test_bad_python_deps_are_refused(tmp_path, deps):
+    with pytest.raises(ManifestError, match="python_deps"):
+        read_manifest(make(tmp_path, "robot", {**VOICE, "python_deps": deps}))
+
+
+def test_deps_and_browser_are_read_for_a_code_addon_only(tmp_path):
+    found = read_manifest(make(tmp_path, "robot", {**VOICE, "python_deps": ["pypdf>=4,<7", "pillow-heif[x]==1.*"], "requires_browser": True}))
+    assert found.python_deps == ("pypdf>=4,<7", "pillow-heif[x]==1.*") and found.requires_browser
+    with pytest.raises(ManifestError, match="data add-on"):
+        read_manifest(make(tmp_path, "sunset", {**THEME, "requires_browser": True}))

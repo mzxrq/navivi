@@ -9,12 +9,13 @@ from typing import Any, Callable, Dict
 
 from services import addons
 from services.addons.catalog import download, listing
+from services.addons.deps import install_requirements
 from services.addons.install import install, remove
 from services.addons.loader import ENABLED_FILE, enabled_ids
 from services.projectfiles import write_json_atomic
 
 ADDON_ACTIONS = ("addons_list", "addon_install", "addon_remove", "addon_enable", "addon_catalog",
-                 "addon_install_catalog")
+                 "addon_install_catalog", "addon_action", "addon_setup")
 
 
 def _translation(folder: Path, lang: str) -> Dict[str, Any]:
@@ -85,6 +86,11 @@ def _install(path: Path, confirm: bool, expect_id: str | None = None) -> Dict[st
     folder = addons.user_dir().resolve()
     taken = frozenset(i for i, m in addons.found().addons.items() if m.runs_code and m.folder.parent.resolve() != folder)
     manifest = install(path, addons.user_dir(), allow_code=confirm, taken=taken, expect_id=expect_id)
+    try:
+        install_requirements(manifest)
+    except Exception:
+        remove(manifest.id, addons.user_dir(), addons.found())  # without its packages it cannot run: leave nothing half-installed
+        raise
     _switch_off(manifest.id)
     return {"success": True, "id": manifest.id, "name": manifest.name, "kind": manifest.kind,
             "runsCode": manifest.runs_code}
@@ -120,10 +126,36 @@ def addon_enable(payload: Dict[str, Any]) -> Dict[str, Any]:
     return {"success": True, "enabled": on}
 
 
+def _call_addon(payload: Dict[str, Any], prefix: str, args: tuple) -> Dict[str, Any]:
+    """Runs `<prefix><action>` on an instance of an enabled add-on's entry class (so its constructor takes no arguments): the one place a new add-on action is routed, so a
+    new action needs no Rust or main.py change. `loader.load` refuses an add-on that is not installed, not a code
+    add-on or not enabled, so Rust has no list to keep."""
+    from services.addons.loader import load
+    ident, action = str(payload.get("addonId") or ""), str(payload.get("action") or "")
+    manifest = addons.found().addons.get(ident)
+    if manifest is None:
+        raise ValueError(f"{ident}: no installed add-on of this id")
+    method = getattr(load(manifest)(), f"{prefix}{action}", None) if action.isidentifier() else None
+    if not callable(method):
+        raise ValueError(f"{ident}: no {prefix.rstrip('_')} '{action}'")
+    return {"success": True, **(method(*args) or {})}
+
+
+def addon_action(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """{"addonId", "action", "payload"?}: a quick call, `def action_<action>(payload: dict) -> dict` on the add-on's class."""
+    return _call_addon(payload, "action_", (payload.get("payload") or {},))
+
+
+def addon_setup(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """{"addonId", "action"}: a long install, `def setup_<action>() -> dict` on the add-on's class; progress goes to stderr."""
+    return _call_addon(payload, "setup_", ())
+
+
 _HANDLERS: Dict[str, Callable[[Dict[str, Any]], Dict[str, Any]]] = {
     "addons_list": addons_list, "addon_install": addon_install, "addon_remove": addon_remove,
     "addon_enable": addon_enable, "addon_catalog": addon_catalog,
-    "addon_install_catalog": addon_install_catalog}
+    "addon_install_catalog": addon_install_catalog,
+    "addon_action": addon_action, "addon_setup": addon_setup}
 
 
 def run_addon_action(action: str, payload: Dict[str, Any]) -> Dict[str, Any]:

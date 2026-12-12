@@ -104,3 +104,21 @@ def test_a_theme_sends_its_layout_template(tmp_path, monkeypatch):
     found = {a["id"]: a for a in addon_commands.addons_list({})["addons"]}
     assert found[THEME["id"]]["layout"] == '{"format": "navivi-page-layout"}'
     assert "layout" not in found["plain"]
+
+
+def test_an_addon_action_runs_only_on_an_enabled_addon(tmp_path, monkeypatch):
+    monkeypatch.setenv("NAVIVI_ADDONS_DIR", str(tmp_path))
+    folder = make(tmp_path, "robot", VOICE)
+    (folder / "main.py").write_text("class Robot:\n    def action_ping(self, p):\n        return {'got': p}\n"
+                                    "    def setup_get(self):\n        return {}\n", encoding="utf-8")
+    call = {"addonId": "robot", "action": "ping", "payload": {"a": 1}}
+    try:
+        assert "not enabled" in addon_commands.run_addon_action("addon_action", call)["error"]
+        (tmp_path / "enabled.json").write_text('{"enabled": ["robot"]}', encoding="utf-8")
+        assert addon_commands.run_addon_action("addon_action", call) == {"success": True, "got": {"a": 1}}
+        assert addon_commands.run_addon_action("addon_setup", {"addonId": "robot", "action": "get"}) == {"success": True}
+        assert "no action 'nope'" in addon_commands.run_addon_action("addon_action", {**call, "action": "nope"})["error"]
+        assert "no installed" in addon_commands.run_addon_action("addon_action", {**call, "addonId": "x"})["error"]
+    finally:
+        for name in [n for n in sys.modules if n.startswith("navivi_addon_")]:
+            del sys.modules[name]

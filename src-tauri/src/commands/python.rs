@@ -101,7 +101,9 @@ pub async fn run_python_blueprint(app: AppHandle, action: String, payload: Strin
 }
 
 // The modes that set up an engine or a model. They run in their own slot (see BlueprintState::install_process).
-const INSTALL_MODES: &[&str] = &["tts_install_kokoro", "tts_install_qwen3", "tts_install_irodori", "comfyui_install", "ollama_install"];
+const INSTALL_MODES: &[&str] = &["tts_install_kokoro", "tts_install_qwen3", "tts_install_irodori", "comfyui_install", "ollama_install",
+    // Any add-on's own install (`setup_<action>` on its class): Python checks the add-on, so a new one needs no entry here.
+    "addon_setup"];
 
 #[tauri::command]
 pub async fn run_python_install(app: AppHandle, action: String, payload: String) -> Result<String, String> {
@@ -216,6 +218,10 @@ const UTILITY_MODES: &[&str] = &[
     "tts_voice_preview", "scene_list", "scene_list_check", "card_styles", "components_list", "addons_list", "layout_preview",
     // Add-on install / remove / switch write only the add-ons folder, never the project; on the shared slot they cancelled a running job.
     "addon_install", "addon_remove", "addon_enable", "addon_catalog", "addon_install_catalog",
+    // Any add-on's own quick call (`action_<action>` on its class): Python checks the add-on, so a new one needs no entry here.
+    "addon_action",
+    // Stateless: the render estimate and the image converter must not kill a running job.
+    "estimate", "convert_images",
 ];
 
 #[tauri::command]

@@ -19,7 +19,7 @@ RELEASES = "https://github.com/AnpTeam/navivi-addons/releases/download/"
 INDEX_BYTES = 1024 * 1024
 TIMEOUT = 10
 
-_KINDS = ("theme", "card-style", "component", "voice", "clip-effect", "storyboard")
+_KINDS = ("theme", "card-style", "component", "voice", "clip-effect", "storyboard", "language-pack", "helper")
 _STORYBOARDS = ("walk", "map", "course")
 _SHA256 = re.compile(r"[0-9a-fA-F]{64}")
 _DOTTED = re.compile(r"\d+(\.\d+)*", re.ASCII)
