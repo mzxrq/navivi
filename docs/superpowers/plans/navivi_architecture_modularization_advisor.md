@@ -133,7 +133,7 @@ While touching these boundaries, resolve these known fragility points from `CODE
 4. **Auto-Prune Staged Imports:** Clean up `Documents/Navivi/Imports/<time>/` after files are copied into a saved project (or purge folders >7 days old on startup).
    - **Done** (2026-12-12): `services/pruneImports.ts` removes timestamped folders older than 7 days at startup.
 5. **Single-Source Cross-Language Constants:** Consolidate duplicated defaults (`test1` vs `jvs004`, provider defaults in `providers.ts` vs `online_llm.py`, style math in `tuning.py` vs `utils/*.ts`) into a shared JSON contract verified by tests.
-   - **Partial** (2026-12-12): the default voice now agrees (`jvs004` in both). Provider addresses and default models are now checked against each other by `test_online_llm.py` (no shared JSON file). The leg speeds, mode aliases and climb rate in `tuning.py` and `legEstimate.ts` are checked by `tests/utils/tuningParity.test.ts`; the caption and text-style math (`subtitleLook.ts`, `textStyle.ts`) is still duplicated and unchecked.
+   - **Partial** (2026-12-12): the default voice now agrees (`jvs004` in both). Provider addresses and default models are now checked against each other by `test_online_llm.py` (no shared JSON file). The leg speeds, mode aliases and climb rate in `tuning.py` and `legEstimate.ts` are checked by `tests/utils/tuningParity.test.ts`; the caption box (`subtitleLook.ts` `CAPTION` vs `CAPTION_*`) is checked in the same file; the text-style math (`textStyle.ts`) is still duplicated and unchecked.
 
 ---
 
@@ -141,3 +141,11 @@ While touching these boundaries, resolve these known fragility points from `CODE
 - **Update `CODEMAP.md`** whenever a module moves into an add-on or a new SDK protocol is introduced; prune superseded chronological notes so the map stays canonical.
 - **Never break the single-source `runtime_paths.py` rule** or leak API keys into `job_config.json` / `.nvaddon` archives.
 - **Test both states:** For every extracted package, verify behavior when the package is **installed** and when it is **absent** (graceful fallback, no unhandled rejections or broken UI buttons).
+
+---
+
+## 7. Decided not to do (2026-12-12)
+- **`hasCapability()` with a manifest `capabilities` field:** nothing needs it yet; add it when a second add-on must advertise an optional feature.
+- **Moving `card_styles`, `extract_words`, `tts_install_*` onto `addon_action` / `addon_setup`:** these are core features, not add-on ones, so moving them adds churn and no benefit.
+- **Single waypoint schema:** `Waypoint.extra` already keeps unknown fields; a shared schema is a large change with no current bug behind it.
+- **Extracting `studio-illustrated` and `renderer-3d` (so `playwright` can leave the base install), and the setup presets:** blocked on golden updates, which CLAUDE.md says need a person to approve. Do this when someone can review the golden diff.
