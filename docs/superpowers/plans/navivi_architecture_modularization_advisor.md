@@ -133,7 +133,7 @@ While touching these boundaries, resolve these known fragility points from `CODE
 4. **Auto-Prune Staged Imports:** Clean up `Documents/Navivi/Imports/<time>/` after files are copied into a saved project (or purge folders >7 days old on startup).
    - **Done** (2026-12-12): `services/pruneImports.ts` removes timestamped folders older than 7 days at startup.
 5. **Single-Source Cross-Language Constants:** Consolidate duplicated defaults (`test1` vs `jvs004`, provider defaults in `providers.ts` vs `online_llm.py`, style math in `tuning.py` vs `utils/*.ts`) into a shared JSON contract verified by tests.
-   - **Partial** (2026-12-12): the default voice now agrees (`jvs004` in both). Provider addresses and default models are now checked against each other by `test_online_llm.py` (no shared JSON file). The style math in `tuning.py` and `utils/*.ts` is still duplicated and unchecked.
+   - **Partial** (2026-12-12): the default voice now agrees (`jvs004` in both). Provider addresses and default models are now checked against each other by `test_online_llm.py` (no shared JSON file). The leg speeds, mode aliases and climb rate in `tuning.py` and `legEstimate.ts` are checked by `tests/utils/tuningParity.test.ts`; the caption and text-style math (`subtitleLook.ts`, `textStyle.ts`) is still duplicated and unchecked.
 
 ---
 
