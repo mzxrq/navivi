@@ -1,5 +1,6 @@
 import { join } from "@tauri-apps/api/path";
-import { exists, readTextFile, remove, writeTextFile } from "@tauri-apps/plugin-fs";
+import { exists, readTextFile, remove } from "@tauri-apps/plugin-fs";
+import { writeFileSafely } from "../projectfs/paths";
 import { EMPTY_BRIEF, ProjectBrief } from "./brief";
 import type { ChatMessage, Source } from "./converse";
 
@@ -81,5 +82,5 @@ export async function saveChat(dir: string, chat: StoredChat): Promise<void> {
     await remove(file).catch(() => {});
     return;
   }
-  await writeTextFile(file, serializeChat(chat));
+  await writeFileSafely(file, serializeChat(chat));
 }

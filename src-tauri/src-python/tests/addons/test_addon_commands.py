@@ -2,6 +2,7 @@ import json
 import os
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 
 from services.cli import addon_commands
@@ -122,3 +123,24 @@ def test_an_addon_action_runs_only_on_an_enabled_addon(tmp_path, monkeypatch):
     finally:
         for name in [n for n in sys.modules if n.startswith("navivi_addon_")]:
             del sys.modules[name]
+
+
+def test_a_failed_update_keeps_the_working_version(tmp_path, monkeypatch):
+    monkeypatch.setenv("NAVIVI_ADDONS_DIR", str(tmp_path / "installed"))
+    old = make(tmp_path / "installed", "robot", VOICE)
+    new = make(tmp_path / "source", "robot", {**VOICE, "version": "9.0.0"})
+    bundle = tmp_path / "robot.nvaddon"
+    with zipfile.ZipFile(bundle, "w") as archive:
+        for file in new.rglob("*"):
+            archive.write(file, file.relative_to(new))
+    before = (old / "addon.json").read_text(encoding="utf-8")
+
+    def no_network(_manifest):
+        raise ValueError("no network")
+
+    monkeypatch.setattr(addon_commands, "install_requirements", no_network)
+    reply = addon_commands.run_addon_action("addon_install", {"path": str(bundle), "confirmCode": True})
+
+    assert reply["success"] is False and "no network" in reply["error"]
+    assert (old / "addon.json").read_text(encoding="utf-8") == before
+    assert [f.name for f in (tmp_path / "installed").iterdir()] == ["robot"]
