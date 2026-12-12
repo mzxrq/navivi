@@ -56,6 +56,8 @@ import { emptyTimeline, exportOptionsFrom } from "../features/editor/model";
 import { refreshMedia } from "../features/editor/player";
 import { useHistory } from "./useHistory";
 import { useUI } from "./useUI";
+import { loadAddons } from "./useAddons";
+import { missingAddonIds, requiredAddonIds } from "../utils/requiredAddons";
 import { UnsavedChanges } from "../components/ui/UnsavedChanges";
 import { emitAppEvent } from "../utils/appEvents";
 
@@ -483,6 +485,16 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     return run;
   };
 
+  // A project that names add-ons this PC lacks still opens: Python falls back to the standard look, voice and photo moves.
+  const warnMissingAddons = async (projectSettings: ProjectSettings | undefined, loaded: Waypoint[]) => {
+    const needed = requiredAddonIds(projectSettings, loaded);
+    if (!needed.length) return;
+    const missing = missingAddonIds(needed, await loadAddons());
+    if (missing.length) {
+      showToast(t`This project uses add-ons that are not installed or not switched on: ${missing.join(", ")}. Until you add them in Settings > Add-ons it uses the standard look, voice and local AI model.`, "info");
+    }
+  };
+
   const loadProject = async (
     forcePath?: string,
     isFolder = false,
@@ -521,7 +533,9 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       adoptLegacyApiKeys(legacyKeys);
       if (data.settings) setSettings(data.settings);
 
-      resetWaypointHistory(waypointsFromProject(data));
+      const loaded = waypointsFromProject(data);
+      resetWaypointHistory(loaded);
+      void warnMissingAddons(data.settings, loaded);
       resetTimelineHistory(getDefaultTimeline());
       timelineDirRef.current = null;
       await autoLoadTimeline(data.directory_path);

@@ -46,7 +46,7 @@ are already installed on demand. Splitting the card renderer or the 3D leg rende
 | Keep | Sign lock (`rapidocr-onnxruntime`) | | `vdoprocessing/sign_lock.py`, called from `img2vdo.py:991,1011` | | Runs on CPU photo clips too (every preset but still and jump cut), not only AI ones |
 | B3 | Script drafting from documents | `pypdf` | `services/documents.py` | S after B0 | Small gain |
 | B4 | Optional, code tidy-up: the rest of the AI clip stack | little weight | `comfyui_i2v_client.py`, `comfyui_setup.py`, `upscale_step.py`, `jump_cut.py` | M | Do A1 first; `jump_cut` also serves the dolly zoom |
-| B5 | Optional, code tidy-up: online AI providers as `script-writer` add-ons, like Ollama | none | `localization/online_llm.py` | S | One path for all writers |
+| B5 | **Done 2026-12-12** (`online-ai` built-in add-on). Optional, code tidy-up: online AI providers as `script-writer` add-ons, like Ollama | none | `localization/online_llm.py` | S | One path for all writers |
 | B6 | Low: Kokoro as a packaged voice, like Irodori and Qwen3 | none at first run | `services/addons/builtin/kokoro` | M | It is the default engine, so first run still installs it. Worth doing only with A2 |
 | Keep | Japanese word tools (`fugashi`, `unidic-lite`) | | `localization/japanese_words.py` | | The app is Japanese first |
 | Keep | 3D legs, card renderer, Chromium | | `pydeckrecorder/`, `hudtheme/` | | Both need Playwright, so moving one saves no download |

@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useState, lazy, Suspense } from "react";
 import { Trans } from "@lingui/react/macro";
 import { dialogButton } from "../../components/ui/Dialog";
-import { PageLayoutEditor } from "./PageLayoutEditor";
+const PageLayoutEditor = lazy(() => import("./PageLayoutEditor").then((m) => ({ default: m.PageLayoutEditor })));
 
 /** The row in Project settings that opens the page layout editor. */
 export function PageLayoutButton() {
@@ -13,7 +13,11 @@ export function PageLayoutButton() {
         <p className="mt-0.5 text-[12px] text-zinc-500 dark:text-zinc-400"><Trans>Put the pictures beside the leg video, and place banners over them.</Trans></p>
       </div>
       <button type="button" className={dialogButton.secondary} onClick={() => setOpen(true)}><Trans>Edit</Trans></button>
-      {open && <PageLayoutEditor onClose={() => setOpen(false)} />}
+      {open && (
+        <Suspense fallback={null}>
+          <PageLayoutEditor onClose={() => setOpen(false)} />
+        </Suspense>
+      )}
     </div>
   );
 }

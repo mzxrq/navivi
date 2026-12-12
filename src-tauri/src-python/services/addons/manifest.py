@@ -11,13 +11,15 @@ from typing import Any
 
 from services.addon_sdk import API_VERSION
 
-KINDS = ("theme", "card-style", "storyboard", "component", "scene", "voice", "clip-effect", "script-writer", "importer")
+KINDS = ("theme", "card-style", "storyboard", "component", "scene", "voice", "clip-effect", "script-writer", "importer", "language-pack", "helper")
 DATA_KINDS = ("theme", "card-style", "storyboard", "component")
 # The `api` numbers this app accepts. Policy (docs/addons/README.md): a breaking change raises API_VERSION and the core keeps
 # the previous number for one release, i.e. this becomes `frozenset({API_VERSION, API_VERSION - 1})` for that release.
 SUPPORTED_API = frozenset({API_VERSION})
 _ID = re.compile(r"[a-z0-9][a-z0-9-]*")
 _ENTRY = re.compile(r"[A-Za-z_]\w*(\.[A-Za-z_]\w*)*:[A-Za-z_]\w*")  # module:Class, never a path
+# A name, extras, and version specifiers only: this goes to `uv pip install`, so "-r x", "git+https://..." or a path never fits.
+_REQUIREMENT = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*(\[[A-Za-z0-9,._-]+\])?\s*((==|>=|<=|~=|!=|<|>)\s*[A-Za-z0-9.*+!_-]+(\s*,\s*)?)*")
 _SETTING_TYPES = {"number": (int, float), "text": str, "switch": bool, "choice": str}
 
 
@@ -35,6 +37,8 @@ class Manifest:
     entry: str | None
     render_version: int
     settings: dict[str, dict]
+    python_deps: tuple[str, ...] = ()
+    requires_browser: bool = False
 
     @property
     def runs_code(self) -> bool:
@@ -78,7 +82,16 @@ def read_manifest(folder: Path) -> Manifest:
         raise ManifestError("settings: an object")
     for name, spec in settings.items():
         _check_setting(name, spec)
-    return Manifest(ident, data["name"], data["version"], kind, folder, entry, render_version, settings)
+    deps = data.get("python_deps", [])
+    if not (isinstance(deps, list) and all(isinstance(d, str) and _REQUIREMENT.fullmatch(d) for d in deps)):
+        raise ManifestError("python_deps: a list of plain requirements such as 'pypdf>=4' (no options, URLs or paths)")
+    browser = data.get("requires_browser", False)
+    if not isinstance(browser, bool):
+        raise ManifestError("requires_browser: true or false")
+    if (deps or browser) and kind in DATA_KINDS:
+        raise ManifestError("python_deps, requires_browser: a data add-on has no code to need them")
+    return Manifest(ident, data["name"], data["version"], kind, folder, entry, render_version, settings,
+                    tuple(deps), browser)
 
 
 def _numbers() -> str:

@@ -29,7 +29,7 @@ def _register_heif() -> None:
         import pillow_heif
     except ImportError as exc:
         raise HeifUnavailable(
-            "HEIC photos need the pillow-heif package. Install it with: pip install pillow-heif"
+            "HEIC photos need the \"Photo and document helpers\" add-on. Install it in Settings > Add-ons."
         ) from exc
     pillow_heif.register_heif_opener()
 

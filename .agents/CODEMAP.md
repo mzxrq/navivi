@@ -301,7 +301,7 @@ Rebuilt as a clip sequence, matching what the Python exporter can do (concat of 
 - Photos: up to 4, shrunk to 1280 px JPEG in the webview (`ai/photos.ts`) because APIs cap an image (Anthropic 5 MB) and bill by size; a Settings switch turns them off. Settings > AI models (`OnlineAiSettings.tsx`) shows a disclosure of what is sent.
   The plugin-opener is registered in `lib.rs` so "Get a key" opens the provider's page (`plugin:opener|open_url`).
 - Python side: the overview narration (`narration_step.ensure_overview_narration`, and the `overview-script` mode) picks its model through `services/localization/script_engine.script_generator(settings)`:
-  an online provider when `settings.ai_provider` names one, else local Ollama (`overview_script_model`). `localization/online_llm.py` does the non-streaming request (httpx; text only, no photos), mirrors the
+  an online provider when `settings.ai_provider` names one, else local Ollama (`overview_script_model`). the installable `online-ai` add-on (`addons/online-ai/main.py`, found through `packaged.installed`; local Ollama when it is missing or off) does the non-streaming request (httpx; text only, no photos), mirrors the
   provider defaults of `providers.ts` (keep them in step), retries 429/5xx twice, and after a 400/401/403/404 stops calling for the rest of the run so remaining passages use their templates at once.
   Keys never touch job_config.json: Rust's `secrets::export_keys` sets `NAVIVI_AI_KEY_<PROVIDER>` on the Python child in `run_python_blueprint` and `start_render` only. So a key saved while a render runs applies from the next run.
   Generate Assets therefore also sends stop names and scripts to the provider (the Settings disclosure says so).

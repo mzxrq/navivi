@@ -58,6 +58,8 @@ Install location: `Documents/Navivi/Addons/<id>/` (the `NAVIVI_ADDONS_DIR` envir
 | `api` | required whole number, the SDK version you wrote for (see Versions) |
 | `entry` | code kinds only, `"module:Class"`. The module is one file, `<folder>/<module>.py` (dots mean sub-folders); it may not leave the folder. A data add-on must not have `entry`. |
 | `renderVersion` | whole number from 1, default 1. Part of every cache key: raise it whenever your output changes, or old results are reused. |
+| `python_deps` | optional list of plain requirements (`"pypdf>=4"`; no options, URLs or paths), code add-ons only. Installed with uv into the app's Python when the add-on is installed; if that fails the add-on is not installed. |
+| `requires_browser` | optional `true`: the headless Chromium used for drawing is downloaded once at install if it is missing. |
 | `settings` | optional object, below |
 
 Other keys (the plan mentions `needs`) are ignored today.

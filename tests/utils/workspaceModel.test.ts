@@ -75,3 +75,12 @@ describe("workspace model", () => {
     expect(key("z", { ctrlKey: false, metaKey: true })).toBe("undo");
   });
 });
+
+describe("waypointsFromProject keeps fields it does not know", () => {
+  it("puts them in `extra`, and leaves the known and derived ones out", () => {
+    const [wp] = waypointsFromProject({ waypoints: [{ id: "a", lat: 1, lng: 2, label: "A", popup_image: [], legAscentM: 5, futureField: { x: 1 } }] });
+    expect(wp.extra).toEqual({ futureField: { x: 1 } });
+    const [plain] = waypointsFromProject({ waypoints: [{ id: "b", lat: 1, lng: 2, label: "B" }] });
+    expect(plain.extra).toBeUndefined();
+  });
+});

@@ -107,7 +107,7 @@ def test_a_missing_pillow_heif_says_how_to_install_it(tmp_path, monkeypatch):
         return real_import(name, *args, **kwargs)
 
     monkeypatch.setattr(builtins, "__import__", refuse)
-    with pytest.raises(HeifUnavailable, match="pip install pillow-heif"):
+    with pytest.raises(HeifUnavailable, match="helpers"):
         convert_to_jpeg(tmp_path / "x.heic", tmp_path / "out")
     reply = run_image_action("convert_images", {"paths": [str(tmp_path / "x.heic")], "out_dir": str(tmp_path / "out")})
     assert reply["success"] is False and reply["missing_package"] == "pillow-heif"

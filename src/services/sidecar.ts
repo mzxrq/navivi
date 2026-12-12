@@ -58,7 +58,7 @@ export function runStage(configPath: string, mode: string): Promise<string> {
 const READ_ONLY_MODES = new Set([
   "extract_words", "extract_place_words", "get_furigana",
   "tts_voices_list", "tts_engines", "tts_cache_info", "system_info", "list_fonts", "overview_length", "overview_cues", "tts_voice_preview", "scene_list", "scene_list_check", "card_styles", "components_list", "addons_list", "layout_preview",
-  "addon_install", "addon_remove", "addon_enable", "addon_catalog", "addon_install_catalog",
+  "addon_install", "addon_remove", "addon_enable", "addon_catalog", "addon_install_catalog", "addon_action", "estimate", "convert_images",
 ]);
 
 // A utility mode with its input (a string is passed as is, anything else as JSON); never throws.
@@ -99,6 +99,13 @@ export async function callSidecarUtility<T>(mode: string, input: string | object
     return { success: false, error: messageOf(e) };
   }
 }
+
+// An enabled add-on's own quick call / install (`action_<action>` / `setup_<action>` on its class); no per-feature mode needed.
+export const callAddon = <T>(addonId: string, action: string, payload: object = {}) =>
+  callSidecarUtility<T>("addon_action", { addonId, action, payload });
+export const callAddonSetup = <T>(addonId: string, action: string) =>
+  call("run_python_install", { action: "addon_setup", payload: JSON.stringify({ addonId, action }) })
+    .then((out) => parseReply<T>(out), (e): SidecarReply<T> => ({ success: false, error: messageOf(e), cancelled: CANCELLED.test(messageOf(e)) }));
 
 const running = new Map<string, Promise<SidecarReply<never>>>();
 

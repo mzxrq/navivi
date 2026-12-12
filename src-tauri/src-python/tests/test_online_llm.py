@@ -5,10 +5,13 @@ import json
 import httpx
 import pytest
 
-from services.localization import online_llm, script_engine
-from services.localization.online_llm import (
-    build_request, key_env_name, online_generate, parse_response, target_from_settings,
-)
+from services.localization import script_engine
+from tests.voice_packages import CLASSES
+
+online_llm = __import__("sys").modules[CLASSES["online-ai"].__module__]
+build_request, key_env_name, online_generate, parse_response, target_from_settings = (
+    online_llm.build_request, online_llm.key_env_name, online_llm.online_generate, online_llm.parse_response,
+    online_llm.target_from_settings)
 
 
 def _client(handler):
@@ -171,6 +174,15 @@ class TestScriptGenerator:
         assert script_engine.script_generator(None) == (f"local<{script_engine.DEFAULT_SCRIPT_MODEL}>", script_engine.DEFAULT_SCRIPT_MODEL)
 
 
+    def test_without_the_add_on_an_online_pick_falls_back_to_the_local_model(self, monkeypatch):
+        import services.localization.overview_script as overview_script
+        from services.addons import packaged
+
+        monkeypatch.setattr(packaged, "installed", lambda ident: None)
+        monkeypatch.setattr(overview_script, "ollama_generate", lambda model: f"local<{model}>")
+        assert script_engine.script_generator({"ai_provider": "anthropic"})[0].startswith("local<")
+
+
 class TestPipelineWiring:
     def _config(self, tmp_path, settings):
         cfg = tmp_path / "job_config.json"
@@ -199,3 +211,14 @@ class TestPipelineWiring:
         assert ensure_overview_narration(str(cfg)) is True
         assert seen["text"] == "オンラインの本文"
         assert json.loads(cfg.read_text(encoding="utf-8"))["overview_narration"] == "{start}drafted"
+
+
+def test_provider_defaults_match_the_frontend_table():
+    """providers.ts is the other copy of PROVIDERS: a drifting address or default model must fail here, not in a render."""
+    import re
+    from pathlib import Path
+    ts = (Path(__file__).resolve().parents[3] / "src" / "services" / "ai" / "providers.ts").read_text(encoding="utf-8")
+    for ident, entry in online_llm.PROVIDERS.items():
+        block = re.search(rf'\n  {ident}: \{{(.*?)\n  \}},', ts, re.S).group(1)
+        assert re.search(r'baseUrl: "([^"]*)"', block).group(1) == entry["base"], ident
+        assert re.search(r'defaultModel: "([^"]*)"', block).group(1) == entry["model"], ident
