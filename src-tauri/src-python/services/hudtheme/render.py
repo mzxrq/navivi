@@ -77,7 +77,7 @@ def _serve_font(route) -> None:
                   headers={"Access-Control-Allow-Origin": "*"})
 
 
-def _new_page(browser, scale: float, font: str = ""):
+def _new_page(browser, scale: float, font: str = "", numbers: str = ""):
     """A page that can load the bundled fonts and nothing else, and runs no script of its own: a style file may
     be someone else's. (page.evaluate still works.)"""
     page = browser.new_page(device_scale_factor=scale, viewport=_VIEWPORT, java_script_enabled=False)
@@ -91,6 +91,12 @@ def _new_page(browser, scale: float, font: str = ""):
         html = html.replace("<body></body>", f"<style>@font-face{{font-family:'theme-font';font-weight:100 900;src:url('{url}')}}"
                                              ".card{font-family:'theme-font','LINE Seed JP',sans-serif}"
                                              ".card .num.fit:not(.same) .u{font-size:.55em}</style><body></body>")  # banner units follow the number
+    if numbers:  # the theme's figures font, for every number on the cards (a theme's own number_font)
+        url = _HOST + "theme-number"
+        page.route(url, lambda route: route.fulfill(path=numbers, content_type="font/ttf",
+                                                    headers={"Access-Control-Allow-Origin": "*"}))
+        html = html.replace("<body></body>", f"<style>@font-face{{font-family:'theme-number';font-weight:100 900;src:url('{url}')}}"
+                                             ".card .num{font-family:'theme-number',sans-serif}.card .num .u{margin-left:.2em;font-family:'theme-font','LINE Seed JP',sans-serif}</style><body></body>")
     page.set_content(html)
     return page
 
@@ -105,7 +111,7 @@ def render_cards(cards: Sequence[Card], scale: float) -> List[Image.Image]:
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True, args=["--disable-gpu"])
         try:
-            page = _new_page(browser, scale, next((c.font for c in cards if c.font), ""))
+            page = _new_page(browser, scale, next((c.font for c in cards if c.font), ""), next((c.numbers for c in cards if c.numbers), ""))
             out = []
             for card in cards:
                 page.evaluate("html => { document.body.innerHTML = html; }", card.html)

@@ -1,68 +1,68 @@
 {
   "colors": {
-    "ink": "#221D1B",
+    "ink": "#1C1917",
     "accent": "#CC6256",
     "gold": "#A64A3F",
     "pattern_dark": "#DDD6CE",
     "pale": "#F0ECE5",
     "pattern_pale": "#DDD6CE",
-    "muted": "#5E5450",
+    "muted": "#5C534E",
     "soft": "#D6D6D6",
-    "primary": "#221D1B",
+    "primary": "#1C1917",
     "start": "#4F8F5B",
     "end": "#9646AA",
     "hill": "#9A9A9A",
     "water": "#BDBDBD",
     "sky": "#EDEDED",
     "sunset": "#EDEDED",
-    "paper": "#FAF8F5",
+    "paper": "#FAF7F2",
     "clock": "#F2A93B",
-    "panel": "#FAF8F5",
+    "panel": "#FAF7F2",
     "closed": "#B93C37",
     "edge": "#FFFFFF",
     "label": "#FFFFFF",
-    "line": "#221D1B",
+    "line": "#1C1917",
     "walker": "#1A1A1A",
     "icon": "#1A1A1A",
     "road": "#6B6B6B"
   },
   "mode_colors": {
-    "walking": "#1E6FC8",
-    "ferry": "#C73E24",
+    "walking": "#2D6A4F",
+    "ferry": "#2563A8",
     "driving": "#B25E09",
     "airplane": "#6A4CB8"
   },
   "dark": {
     "colors": {
-      "ink": "#221D1B",
+      "ink": "#1C1917",
       "accent": "#CC6256",
       "gold": "#A64A3F",
       "pattern_dark": "#DDD6CE",
       "pale": "#F0ECE5",
       "pattern_pale": "#DDD6CE",
-      "muted": "#5E5450",
+      "muted": "#5C534E",
       "soft": "#D6D6D6",
-      "primary": "#221D1B",
+      "primary": "#1C1917",
       "start": "#4F8F5B",
       "end": "#9646AA",
       "hill": "#9A9A9A",
       "water": "#BDBDBD",
       "sky": "#EDEDED",
       "sunset": "#EDEDED",
-      "paper": "#FAF8F5",
+      "paper": "#FAF7F2",
       "clock": "#F2A93B",
-      "panel": "#FAF8F5",
+      "panel": "#FAF7F2",
       "closed": "#B93C37",
       "edge": "#FFFFFF",
       "label": "#FFFFFF",
-      "line": "#221D1B",
+      "line": "#1C1917",
       "walker": "#1A1A1A",
       "icon": "#1A1A1A",
       "road": "#6B6B6B"
     },
     "mode_colors": {
-      "walking": "#1E6FC8",
-      "ferry": "#C73E24",
+      "walking": "#2D6A4F",
+      "ferry": "#2563A8",
       "driving": "#B25E09",
       "airplane": "#6A4CB8"
     }
@@ -74,5 +74,6 @@
       "y": 14
     }
   },
-  "font": "fonts/NotoSansJP.ttf"
+  "font": "fonts/NotoSansJP.ttf",
+  "number_font": "fonts/BarlowCondensed-Bold.ttf"
 }

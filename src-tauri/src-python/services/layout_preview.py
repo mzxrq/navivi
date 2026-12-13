@@ -19,9 +19,9 @@ from services.vdoprocessing.videopipeline import page_compose
 
 SIZE = (960, 540)
 _WHERE = {"leg": "legs", "stop": "stops", "overview": "overview", "ending": "ending"}
-_COUNTERS = {"distance_walked": "0.7 km", "distance_left": "2.0 km", "time_left": "30 min", "elevation": "12 m",
-             "stop_count": "1", "leg_distance": "1.3 km", "leg_time": "27 min", "next_stop": "Next stop",
-             "prev_stop": "Previous stop", "time_elapsed": "12 min", "progress": "45", "heading": "E",
+_COUNTERS = {"distance_walked": "0.7 km", "distance_left": "2.0 km", "time_left": "30 分", "elevation": "12 m",
+             "stop_count": "1", "leg_distance": "1.3 km", "leg_time": "27 分", "next_stop": "Next stop",
+             "prev_stop": "Previous stop", "time_elapsed": "12 分", "progress": "45", "heading": "E",
              "heading_degrees": "90", "elevation_points": ""}
 _TEXTS = {"place_name": "Place name", "recent_place": "Recent place", "route_script": "The route script reads like this.",
           "attraction_script": "The attraction script reads like this.", "description": "A place description.",
