@@ -163,7 +163,6 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
 
   const [routeSegments, setRouteSegments] = useState<RouteSegment[]>([]);
   const [routePoints, setRoutePoints] = useState<number[][]>([]);
-  const [drawnRoute, setDrawnRoute] = useState<[number, number][]>([]);
   const [activeWaypointId, setActiveWaypointId] = useState<string | null>(null);
   const [addToSub, setAddToSub] = useState(false); // new stops clicked on the map go to the sub course
 
@@ -288,7 +287,6 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         settings,
         timeline,
         routePoints,
-        drawnRoute,
         routingCache,
         activeWaypointId,
       });
@@ -297,7 +295,6 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     },
     [
       activeWaypointId,
-      drawnRoute,
       metadata,
       refreshVersions,
       routePoints,
@@ -323,7 +320,6 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       resetTimelineHistory(snapshot.timeline);
       setRouteSegments(snapshot.routeSegments);
       setRoutePoints(snapshot.routePoints);
-      setDrawnRoute(snapshot.drawnRoute);
       setRoutingCache(snapshot.routingCache);
       setActiveWaypointId(snapshot.activeWaypointId);
       setMetadata({
@@ -454,7 +450,6 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
           settings,
           timeline,
           routePoints,
-          drawnRoute,
           routingCache,
           activeWaypointId,
         });
@@ -633,10 +628,6 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     setIsDirty(true);
   }, [setIsDirty]);
 
-  const forceReroute = () => {
-    setRoutingCache({});
-  };
-
   return (
     <WorkspaceContext.Provider
       value={{
@@ -682,9 +673,6 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         resetWorkspace,
         routingCache,
         setRoutingCache,
-        forceReroute,
-        drawnRoute,
-        setDrawnRoute,
         versions,
         refreshVersions,
         createVersion,

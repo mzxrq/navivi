@@ -18,6 +18,9 @@ export interface ReviewRow {
   filePath: string;
   wpId?: string;
   wpIndex?: number;
+  /** The stop whose script the voice speaks (for a walk, the one walked to), and which of its two scripts. */
+  voiceWpId?: string;
+  narration?: "arrival" | "attraction";
   voice?: { text: string; audioPath: string };
 }
 
