@@ -21,7 +21,7 @@ from services.hudtheme import layout
 RECORDED = {
     "dark": "c7e72450b441c305",
     "light": "c78d6a73941f41df",
-    "mine": "702e1c85ecaaf7f2",
+    "mine": "60c8608cdd954503",
     "sea": "ce48dfa15beb9234"
 }
 
