@@ -167,6 +167,49 @@
           "round": 0.04
         }
       },
+      "custom6": {
+        "anchor": "top-left",
+        "x": 27,
+        "y": 24,
+        "w": 420,
+        "h": 88,
+        "scale": 1,
+        "on": "stops",
+        "items": [
+          {
+            "type": "stop_number",
+            "x": 0.04,
+            "y": 0.25,
+            "w": 0.106,
+            "h": 0.5
+          },
+          {
+            "type": "text",
+            "x": 0.18,
+            "y": 0.2,
+            "w": 0.77,
+            "h": 0.6,
+            "source": "place_name"
+          }
+        ],
+        "decor": "<div style=\"position:absolute;left:0;right:0;top:0;height:1px;background:rgba(255,255,255,0.22)\"></div>",
+        "paint": {
+          "fill": {
+            "color": "#CC6256"
+          },
+          "shadow": false
+        },
+        "shape": {
+          "kind": "polygon",
+          "points": [
+            [0, 0],
+            [1, 0],
+            [1, 1],
+            [0, 1]
+          ],
+          "round": 0.04
+        }
+      },
       "next": {
         "show": false
       },
@@ -177,7 +220,7 @@
         "show": false
       },
       "place": {
-        "show": true
+        "show": false
       }
     }
   }
