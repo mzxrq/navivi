@@ -87,7 +87,7 @@ def _plain(kana: str) -> str:
 
 
 def _reading_of_transcript(text: str) -> str:
-    tagger = japanese_words._tagger()
+    tagger = japanese_words.get_tagger()
     if tagger is None:
         return japanese_words.reading_of(text) or ""
     parts = []
@@ -98,7 +98,7 @@ def _reading_of_transcript(text: str) -> str:
 
 
 @lru_cache(maxsize=1)
-def _model():
+def load_model():
     try:
         from faster_whisper import WhisperModel
     except ImportError:
@@ -109,7 +109,7 @@ def _model():
 
 
 def transcribe(audio: bytes) -> str:
-    model = _model()
+    model = load_model()
     if model is None:
         return ""
     segments, _ = model.transcribe(io.BytesIO(audio), language="ja", beam_size=5, chunk_length=15, condition_on_previous_text=False)
@@ -128,7 +128,7 @@ def misheard_names(audio: bytes, text: str) -> List[str]:
         return []
     if not heard_text:
         return []
-    readings = [_plain(_reading_of_transcript(heard_text)), _plain(japanese_words._kakasi_reading(heard_text))]
+    readings = [_plain(_reading_of_transcript(heard_text)), _plain(japanese_words.kakasi_reading(heard_text))]
     written = _kanji_form(heard_text)
     missing = []
     for name, reading in names:

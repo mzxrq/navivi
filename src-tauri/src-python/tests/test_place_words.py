@@ -20,7 +20,7 @@ def test_kana_only_names_and_blanks_are_skipped():
     assert words == [] or all(jw.has_kanji(w["word"]) for w in words)
 
 
-@pytest.mark.skipif(jw._tagger() is None, reason="fugashi/unidic-lite not installed")
+@pytest.mark.skipif(jw.get_tagger() is None, reason="fugashi/unidic-lite not installed")
 def test_common_words_are_not_place_names():
     words = [w["word"] for w in jw.analyze_place_words("美しい景色が広がる駅です。", [])]
     assert "美しい" not in words and "景色" not in words and "広がる" not in words

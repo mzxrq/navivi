@@ -11,7 +11,7 @@ from __future__ import annotations
 import base64
 import os
 import threading
-from typing import Dict, Optional, Tuple
+from typing import Dict, Iterable, List, Optional, Tuple
 
 import cv2
 import numpy as np
@@ -27,6 +27,7 @@ MAX_FILE_BYTES = 25 * 1024 * 1024
 DECK_CANVAS = (384, 512)
 
 _ALPHA_SOLID = 250
+SPRITE_CACHE_MAX = 64  # least recently used goes first
 _sprites: Dict[Tuple[str, int, int], Optional["PinSprite"]] = {}
 _warned: set = set()
 
@@ -137,44 +138,62 @@ def _prepare(bgra: np.ndarray) -> np.ndarray:
     return out
 
 
-def _rasterize_svg(path: str) -> Optional[np.ndarray]:
-    """An SVG file as BGRA, drawn by headless Chromium (the renderer already needs it).
+def _rasterize_svgs(paths: List[str]) -> Dict[str, np.ndarray]:
+    """SVG files as BGRA, drawn by one headless Chromium (the renderer already needs it); a failed one is left out.
     Runs in its own thread so it works with or without an asyncio loop on the caller."""
-    result: list = []
+    shots: Dict[str, bytes] = {}
 
     def work() -> None:
         try:
             from playwright.sync_api import sync_playwright
 
-            with open(path, "rb") as f:
-                encoded = base64.b64encode(f.read()).decode("ascii")
             size = SPRITE_MAX_PX
-            page_html = (
-                f'<body style="margin:0;background:transparent"><img src="data:image/svg+xml;base64,{encoded}" '
-                f'style="display:block;width:{size}px;height:{size}px;object-fit:contain"></body>'
-            )
             with sync_playwright() as p:
                 browser = p.chromium.launch(headless=True)
                 try:
-                    page = browser.new_page(viewport={"width": size, "height": size})
-                    page.set_content(page_html)
-                    page.wait_for_timeout(50)
-                    result.append(page.screenshot(omit_background=True))
+                    for path in paths:
+                        try:
+                            with open(path, "rb") as f:
+                                encoded = base64.b64encode(f.read()).decode("ascii")
+                            page = browser.new_page(viewport={"width": size, "height": size})
+                            page.set_content(
+                                f'<body style="margin:0;background:transparent">'
+                                f'<img src="data:image/svg+xml;base64,{encoded}" '
+                                f'style="display:block;width:{size}px;height:{size}px;object-fit:contain"></body>'
+                            )
+                            page.wait_for_timeout(50)
+                            shots[path] = page.screenshot(omit_background=True)
+                            page.close()
+                        except Exception as exc:
+                            logger.warning("Could not draw SVG marker %s: %s", path, exc)
                 finally:
                     browser.close()
         except Exception as exc:
-            logger.warning("Could not draw SVG marker %s: %s", path, exc)
+            logger.warning("Could not draw SVG markers: %s", exc)
 
     worker = threading.Thread(target=work, daemon=True)
     worker.start()
-    worker.join(60)
-    if not result:
-        return None
-    return cv2.imdecode(np.frombuffer(result[0], dtype=np.uint8), cv2.IMREAD_UNCHANGED)
+    worker.join(60 + 5 * len(paths))
+    return {
+        path: cv2.imdecode(np.frombuffer(shot, dtype=np.uint8), cv2.IMREAD_UNCHANGED)
+        for path, shot in list(shots.items())
+    }
 
 
-def load_pin(path: Optional[str]) -> Optional[PinSprite]:
-    """The sprite for a marker file (cached by path, size and modified time), or None."""
+def preload_pins(paths: Iterable[Optional[str]]) -> None:
+    """Loads a render's SVG pins in one browser instead of one launch each, as load_pin would."""
+    svgs = [
+        p for p in dict.fromkeys(paths)
+        if p and p.lower().endswith(".svg") and os.path.isfile(p) and os.path.getsize(p) <= MAX_FILE_BYTES
+    ][:SPRITE_CACHE_MAX]
+    if len(svgs) > 1:
+        for path, drawn in _rasterize_svgs(svgs).items():
+            load_pin(path, drawn)
+
+
+def load_pin(path: Optional[str], drawn: Optional[np.ndarray] = None) -> Optional[PinSprite]:
+    """The sprite for a marker file (cached by path, size and modified time), or None.
+    `drawn` is an SVG already rasterized (preload_pins)."""
     if not path:
         return None
     try:
@@ -183,13 +202,14 @@ def load_pin(path: Optional[str]) -> Optional[PinSprite]:
         return None
     key = (path, stat.st_mtime_ns, stat.st_size)
     if key in _sprites:
+        _sprites[key] = _sprites.pop(key)  # now the most recently used
         return _sprites[key]
     sprite: Optional[PinSprite] = None
     try:
         if stat.st_size > MAX_FILE_BYTES:
             raise ValueError("file is too large")
         if os.path.splitext(path)[1].lower() == ".svg":
-            decoded = _rasterize_svg(path)
+            decoded = drawn if drawn is not None else _rasterize_svgs([path]).get(path)
         else:
             decoded = cv2.imdecode(np.fromfile(path, dtype=np.uint8), cv2.IMREAD_UNCHANGED)
         bgra = _to_bgra(decoded) if decoded is not None else None
@@ -202,6 +222,8 @@ def load_pin(path: Optional[str]) -> Optional[PinSprite]:
         sprite = PinSprite(_prepare(bgra))
     except Exception as exc:
         _warn_once(path, str(exc))
+    if len(_sprites) >= SPRITE_CACHE_MAX:
+        del _sprites[next(iter(_sprites))]
     _sprites[key] = sprite
     return sprite
 

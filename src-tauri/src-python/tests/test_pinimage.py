@@ -210,3 +210,63 @@ def test_a_pins_number_is_written_in_the_pins_own_color():
         assert (np.abs(head - np.array(color)).sum(axis=1) < 40).any()
         if color != (20, 20, 20):
             assert not (np.abs(head - 17).sum(axis=1) < 30).any()
+
+
+def test_sprite_cache_is_bounded_and_keeps_the_recently_used(tmp_path, monkeypatch):
+    monkeypatch.setattr(pinimage, "_sprites", {})
+    monkeypatch.setattr(pinimage, "SPRITE_CACHE_MAX", 2)
+    paths = []
+    for name in "abc":
+        path = tmp_path / f"{name}.png"
+        img = np.zeros((20, 20, 4), dtype=np.uint8)
+        img[5:15, 5:15] = (*RED, 255)
+        _write_png(path, img)
+        paths.append(str(path))
+    a, b = pinimage.load_pin(paths[0]), pinimage.load_pin(paths[1])
+    assert pinimage.load_pin(paths[0]) is a
+    pinimage.load_pin(paths[2])
+    assert len(pinimage._sprites) == 2
+    assert pinimage.load_pin(paths[0]) is a
+    assert pinimage.load_pin(paths[1]) is not b
+
+
+def test_several_svg_pins_are_drawn_in_one_browser(tmp_path, monkeypatch):
+    from playwright import sync_api
+
+    monkeypatch.setattr(pinimage, "_sprites", {})
+    img = np.zeros((20, 20, 4), dtype=np.uint8)
+    img[5:15, 5:15] = (*RED, 255)
+    shot = cv2.imencode(".png", img)[1].tobytes()
+    launches = []
+
+    class Page:
+        def set_content(self, html): pass
+        def wait_for_timeout(self, ms): pass
+        def screenshot(self, **kw): return shot
+        def close(self): pass
+
+    class Browser:
+        def new_page(self, **kw): return Page()
+        def close(self): pass
+
+    class Playwright:
+        def __enter__(self):
+            self.chromium = self
+            return self
+
+        def __exit__(self, *exc): pass
+
+        def launch(self, **kw):
+            launches.append(1)
+            return Browser()
+
+    monkeypatch.setattr(sync_api, "sync_playwright", Playwright)
+    paths = []
+    for name in "abc":
+        path = tmp_path / f"{name}.svg"
+        path.write_text("<svg/>")
+        paths.append(str(path))
+
+    pinimage.preload_pins([None, *paths, paths[0], str(tmp_path / "gone.svg")])
+    assert all(pinimage.load_pin(p) is not None for p in paths)
+    assert len(launches) == 1
