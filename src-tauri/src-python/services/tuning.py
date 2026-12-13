@@ -1158,7 +1158,7 @@ LTXV_WALK_PROMPTS: Dict[str, Tuple[str, ...]] = {
 }
 # --- Sign lock (vdoprocessing/sign_lock.py) ---------------------------------
 # Video models redraw kanji as kanji-like shapes, so the photo's own sign pixels are tracked into every LTXV
-# frame and pasted back.
+# frame and pasted back. Only with "Sharpen photos" on (settings.upscale_popup_images).
 SIGN_LOCK = True
 SIGN_LOCK_MIN_TEXT_PX = 12  # text lines shorter than this (photo px) are left alone
 SIGN_LOCK_MAX_SIGNS = 6  # largest signs per photo (each costs ~10 s of CPU per clip)
