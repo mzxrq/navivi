@@ -97,7 +97,7 @@ msgid "{0} characters"
 msgstr "{0} 文字"
 
 #. placeholder {0}: formatTime(elapsed, false)
-#: src/features/editor/ExportDialog.tsx:222
+#: src/features/editor/ExportDialog.tsx:231
 msgid "{0} elapsed"
 msgstr "{0} 経過"
 
@@ -122,12 +122,12 @@ msgid "{0} lines timed automatically. Drag them to adjust."
 msgstr "{0}行を自動でタイミング設定しました。ドラッグで調整できます。"
 
 #. placeholder {0}: timeline.subtitles.length
-#: src/features/editor/ExportDialog.tsx:94
+#: src/features/editor/ExportDialog.tsx:103
 msgid "{0} lines, burned in"
 msgstr "{0}行(映像に焼き込み)"
 
 #. placeholder {0}: timeline.subtitles.length
-#: src/features/editor/ExportDialog.tsx:94
+#: src/features/editor/ExportDialog.tsx:103
 msgid "{0} lines, not burned in"
 msgstr "{0}行(動画には焼き込まれません)"
 
@@ -215,11 +215,11 @@ msgstr "{2} 件中 {0}–{1}"
 msgid "{backgroundLabel} ready to check"
 msgstr "{backgroundLabel}を確認できます"
 
-#: src/hooks/useRenderSession.ts:586
+#: src/hooks/useRenderSession.ts:587
 msgid "{clips} clips"
 msgstr "{clips}クリップ"
 
-#: src/hooks/useRenderSession.ts:533
+#: src/hooks/useRenderSession.ts:534
 msgid "{count} clips are ready to be redone. Change their photo, script or route, then choose Resume Generation."
 msgstr "{count}件のクリップを作り直す準備ができました。写真、台本、ルートを変更してから「生成を再開」を選んでください。"
 
@@ -265,7 +265,7 @@ msgstr "{legs}区間"
 msgid "{m} min"
 msgstr "{m}分"
 
-#: src/features/editor/ExportDialog.tsx:93
+#: src/features/editor/ExportDialog.tsx:102
 msgid "{narrated} clips"
 msgstr "{narrated}クリップ"
 
@@ -313,7 +313,7 @@ msgstr "残り{unnamedRemaining}ステップ"
 msgid "{viaCount} via"
 msgstr "経由点 {viaCount}"
 
-#: src/hooks/useRenderSession.ts:586
+#: src/hooks/useRenderSession.ts:587
 msgid "{voices} voices"
 msgstr "{voices}件の音声"
 
@@ -334,7 +334,7 @@ msgstr "💡 <0>クイックエクスポートに関する注意:</0> 個別の�
 msgid "0 = no limit"
 msgstr "0 = 制限なし"
 
-#: src/hooks/useRenderSession.ts:586
+#: src/hooks/useRenderSession.ts:587
 msgid "1 clip"
 msgstr "1クリップ"
 
@@ -370,7 +370,7 @@ msgstr "1か所"
 msgid "1 stop has no narration and will be silent"
 msgstr "1か所にナレーションがなく、無音になります"
 
-#: src/hooks/useRenderSession.ts:586
+#: src/hooks/useRenderSession.ts:587
 msgid "1 voice"
 msgstr "1件の音声"
 
@@ -476,7 +476,7 @@ msgid "About {0}"
 msgstr "約{0}"
 
 #. placeholder {0}: formatTime(remaining, false)
-#: src/features/editor/ExportDialog.tsx:223
+#: src/features/editor/ExportDialog.tsx:232
 msgid "About {0} left"
 msgstr "残り{0}"
 
@@ -861,8 +861,8 @@ msgstr "すべての動画クリップ"
 msgid "All voices"
 msgstr "すべての音声"
 
-#: src/features/editor/ExportDialog.tsx:178
-#: src/features/editor/ExportDialog.tsx:182
+#: src/features/editor/ExportDialog.tsx:187
+#: src/features/editor/ExportDialog.tsx:191
 msgid "Also save subtitles as .srt"
 msgstr "字幕を .srt としても保存する"
 
@@ -982,7 +982,7 @@ msgstr "アセットが承認され、最終的な動画として結合されま
 msgid "Assistant"
 msgstr "アシスタント"
 
-#: src/hooks/useRenderSession.ts:377
+#: src/hooks/useRenderSession.ts:378
 msgid "At {stopName}"
 msgstr "{stopName}"
 
@@ -1307,8 +1307,8 @@ msgstr "内蔵"
 msgid "Built-in leg cards"
 msgstr "標準のレッグカード"
 
-#: src/features/editor/ExportDialog.tsx:175
-#: src/features/editor/ExportDialog.tsx:176
+#: src/features/editor/ExportDialog.tsx:184
+#: src/features/editor/ExportDialog.tsx:185
 msgid "Burn subtitles into the video"
 msgstr "字幕を動画に焼き込む"
 
@@ -1356,7 +1356,7 @@ msgstr "キャンセル"
 #: src/components/view/ProjectManager.tsx:643
 #: src/components/view/ProjectManager.tsx:708
 #: src/components/view/ProjectSettingsModal.tsx:134
-#: src/features/editor/ExportDialog.tsx:117
+#: src/features/editor/ExportDialog.tsx:126
 #: src/features/editor/VoicePiecesDialog.tsx:119
 #: src/features/map/components/GenerateDialog.tsx:130
 #: src/features/map/components/OverviewNarration.tsx:307
@@ -1436,6 +1436,10 @@ msgstr "中央"
 #: src/components/ui/settings/VoiceSettings.tsx:149
 msgid "Change scenes in the intro"
 msgstr "イントロの場面を切り替える"
+
+#: src/features/editor/ExportDialog.tsx:34
+msgid "Chapters copied"
+msgstr "チャプターをコピーしました"
 
 #: src/components/ui/render/WizardHeader.tsx:82
 msgid "Check Audio & Video"
@@ -1637,7 +1641,7 @@ msgstr "クリップ効果"
 msgid "clips"
 msgstr "クリップ"
 
-#: src/features/editor/ExportDialog.tsx:92
+#: src/features/editor/ExportDialog.tsx:101
 msgid "Clips"
 msgstr "クリップ"
 
@@ -1810,6 +1814,10 @@ msgstr "サイズ・ボックス・端からの距離をコピーします。位
 msgid "Copy"
 msgstr "コピー"
 
+#: src/features/editor/ExportDialog.tsx:241
+msgid "Copy chapters"
+msgstr "チャプターをコピー"
+
 #: src/features/map/hooks/useStopMenus.ts:359
 msgid "Copy coordinates"
 msgstr "座標をコピー"
@@ -1898,12 +1906,17 @@ msgstr "更新を確認できませんでした: {error}"
 msgid "Could not convert the iPhone photos."
 msgstr "iPhoneの写真を変換できませんでした。"
 
+#. placeholder {0}: String(e)
+#: src/features/editor/ExportDialog.tsx:35
+msgid "Could not copy: {0}"
+msgstr "コピーできませんでした: {0}"
+
 #: src/components/ui/StatusBar.tsx:206
 msgid "Could not delete this version"
 msgstr "このバージョンを削除できませんでした。"
 
 #. placeholder {0}: row.title
-#: src/hooks/useRenderSession.ts:406
+#: src/hooks/useRenderSession.ts:407
 msgid "Could not load audio for {0}"
 msgstr "{0} の音声委を読み込めませんでした"
 
@@ -1953,7 +1966,7 @@ msgid "Could not read the saved timeline. A copy was kept as timeline.json.bak."
 msgstr "保存されたタイムラインを読み込めませんでした。コピーは timeline.json.bak に保存しました。"
 
 #. placeholder {0}: err?.message ?? err
-#: src/hooks/useRenderSession.ts:618
+#: src/hooks/useRenderSession.ts:619
 msgid "Could not redo that: {0}"
 msgstr "やり直せませんでした: {0}"
 
@@ -1970,7 +1983,7 @@ msgstr "このバージョンを復元できませんでした"
 msgid "Could not save the lock: {0}"
 msgstr "ロックを保存できませんでした: {0}"
 
-#: src/features/editor/ExportDialog.tsx:56
+#: src/features/editor/ExportDialog.tsx:65
 #: src/hooks/useWorkspace.tsx:435
 msgid "Could not save the timeline"
 msgstr "タイムラインを保存できませんでした"
@@ -2377,7 +2390,7 @@ msgstr "保存しない"
 #: src/components/ui/ExportProjectDialog.tsx:83
 #: src/components/ui/render/FinishedView.tsx:80
 #: src/components/ui/setup/SetupGate.tsx:74
-#: src/features/editor/ExportDialog.tsx:111
+#: src/features/editor/ExportDialog.tsx:120
 #: src/features/map/components/DrawBar.tsx:383
 #: src/features/map/components/MapArea.tsx:625
 #: src/features/map/components/Sidebar.tsx:308
@@ -2626,7 +2639,7 @@ msgstr "終点のピン"
 msgid "Ending"
 msgstr "エンディング"
 
-#: src/hooks/useRenderSession.ts:387
+#: src/hooks/useRenderSession.ts:388
 msgid "Ending card"
 msgstr "エンディングカード"
 
@@ -2683,7 +2696,7 @@ msgstr "PythonバックエンドがAI音声を合成し、動画をエンコー�
 msgid "Estimating render time…"
 msgstr "レンダリング時間を見積もり中…"
 
-#: src/features/editor/ExportDialog.tsx:223
+#: src/features/editor/ExportDialog.tsx:232
 msgid "Estimating time left…"
 msgstr "残り時間の推定中…"
 
@@ -2730,7 +2743,7 @@ msgstr "レビューを展開"
 
 #: src/components/ui/render/WizardHeader.tsx:86
 #: src/features/editor/EditorView.tsx:533
-#: src/features/editor/ExportDialog.tsx:120
+#: src/features/editor/ExportDialog.tsx:129
 msgid "Export"
 msgstr "エクスポート"
 
@@ -2747,7 +2760,7 @@ msgid "Export CSV..."
 msgstr "CSVを書き出す..."
 
 #. placeholder {0}: err?.message || err
-#: src/hooks/useRenderSession.ts:679
+#: src/hooks/useRenderSession.ts:680
 msgid "Export failed: {0}"
 msgstr "エクスポートに失敗しました: {0}"
 
@@ -2764,7 +2777,7 @@ msgstr "共有用に書き出し..."
 msgid "Export layout file…"
 msgstr "レイアウトファイルをエクスポート…"
 
-#: src/features/editor/ExportDialog.tsx:101
+#: src/features/editor/ExportDialog.tsx:110
 msgid "Export video"
 msgstr "動画を書き出す"
 
@@ -2772,7 +2785,7 @@ msgstr "動画を書き出す"
 msgid "Export…"
 msgstr "書き出し…"
 
-#: src/hooks/useRenderSession.ts:675
+#: src/hooks/useRenderSession.ts:676
 msgid "exportSuccessToastMsg"
 msgstr "エクスポート処理が正常に完了しました！"
 
@@ -3045,7 +3058,7 @@ msgstr "この写真の出典が見つかりました: {0}。そのページで�
 #~ msgid "Found where this photo came from: {0}. Type the credit name."
 #~ msgstr "この写真の出典が見つかりました: {0}。クレジット名を入力してください。"
 
-#: src/features/editor/ExportDialog.tsx:166
+#: src/features/editor/ExportDialog.tsx:175
 msgid "Frame rate"
 msgstr "フレームレート"
 
@@ -3593,6 +3606,7 @@ msgstr "インターフェース"
 #: src/components/ui/cueTags.ts:69
 #: src/components/view/SceneListEditor.tsx:13
 #: src/features/editor/EditorView.tsx:59
+#: src/features/editor/ExportDialog.tsx:31
 #: src/features/map/components/OverviewPanel.tsx:112
 msgid "Intro"
 msgstr "イントロ"
@@ -3823,7 +3837,7 @@ msgid "Legs"
 msgstr "区間"
 
 #: src/features/assistant/AssistantChat.tsx:20
-#: src/features/editor/ExportDialog.tsx:91
+#: src/features/editor/ExportDialog.tsx:100
 msgid "Length"
 msgstr "長さ"
 
@@ -4031,7 +4045,7 @@ msgstr "ロースペックシステムが検出されました: {gpuRenderer} (�
 msgid "Lower under voice"
 msgstr "声が入る間は下げる"
 
-#: src/hooks/useRenderSession.ts:530
+#: src/hooks/useRenderSession.ts:531
 msgid "lowSpecGenSessionMessage"
 msgstr "ロースペックモードで実行中です。再生成する前に、マップ上でポイントエディタを開き、画像、スクリプト、またはルートモードを調整してください"
 
@@ -4112,7 +4126,7 @@ msgstr "作り直しています"
 msgid "Making the new voice for this stop. The first one can take a while."
 msgstr "この地点の新しい音声を作成しています。最初の1件は時間がかかることがあります。"
 
-#: src/hooks/useRenderSession.ts:605
+#: src/hooks/useRenderSession.ts:606
 msgid "Making the new voice. The first one can take a while."
 msgstr "新しい音声を作成しています。最初の1件は時間がかかることがあります。"
 
@@ -4329,12 +4343,12 @@ msgstr "動くアトラクション動画"
 #~ msgid "Moving attraction videos · ComfyUI"
 #~ msgstr "動くアトラクション動画 · ComfyUI"
 
-#: src/features/editor/ExportDialog.tsx:95
+#: src/features/editor/ExportDialog.tsx:104
 #: src/features/editor/Inspector.tsx:709
 msgid "Music"
 msgstr "音楽"
 
-#: src/features/editor/ExportDialog.tsx:189
+#: src/features/editor/ExportDialog.tsx:198
 msgid "Music credit, to include where you publish the video:"
 msgstr "音楽のクレジット(動画の公開先に記載してください):"
 
@@ -4366,7 +4380,7 @@ msgstr "各地点の名前、位置、移動手段、台本、写真・動画の
 #: src/components/ui/settings/AiModelsTab.tsx:179
 #: src/features/assistant/AssistantChat.tsx:21
 #: src/features/editor/EditorView.tsx:373
-#: src/features/editor/ExportDialog.tsx:93
+#: src/features/editor/ExportDialog.tsx:102
 #: src/features/editor/Inspector.tsx:531
 #: src/features/map/components/WaypointEditor.tsx:106
 msgid "Narration"
@@ -4651,9 +4665,9 @@ msgid "no-internet"
 msgstr "インターネット接続がありません"
 
 #: src/components/ui/settings/OnlineAiSettings.tsx:82
-#: src/features/editor/ExportDialog.tsx:93
-#: src/features/editor/ExportDialog.tsx:94
-#: src/features/editor/ExportDialog.tsx:95
+#: src/features/editor/ExportDialog.tsx:102
+#: src/features/editor/ExportDialog.tsx:103
+#: src/features/editor/ExportDialog.tsx:104
 #: src/features/editor/Inspector.tsx:321
 #: src/features/map/components/stopEditor/PhotosTab.tsx:59
 msgid "None"
@@ -4784,6 +4798,10 @@ msgstr "人に送ったりバックアップにしたりできる1つのファ�
 #~ msgid "One line at a time"
 #~ msgstr "1行ずつ表示"
 
+#: src/features/editor/ExportDialog.tsx:240
+msgid "One line per stop, to paste into a YouTube description"
+msgstr "立ち寄り先ごとに1行。YouTubeの説明欄に貼り付けられます"
+
 #: src/components/ui/setup/SetupGate.tsx:118
 msgid "One-time setup"
 msgstr "初回のみのセットアップ"
@@ -4833,7 +4851,7 @@ msgstr "辞書を開く…"
 msgid "Open File..."
 msgstr "ファイルを開く..."
 
-#: src/features/editor/ExportDialog.tsx:132
+#: src/features/editor/ExportDialog.tsx:141
 msgid "Open folder"
 msgstr "フォルダを開く"
 
@@ -4885,7 +4903,7 @@ msgstr "オープニング"
 msgid "Opening line"
 msgstr "書き出しの一文"
 
-#: src/hooks/useRenderSession.ts:510
+#: src/hooks/useRenderSession.ts:511
 msgid "Opening the timeline editor so you can change the clip by hand."
 msgstr "タイムラインエディタを開きます。クリップを手動で変更できます。"
 
@@ -5122,7 +5140,7 @@ msgstr "写真のクレジット"
 msgid "Photo credits"
 msgstr "写真のクレジット"
 
-#: src/features/editor/ExportDialog.tsx:195
+#: src/features/editor/ExportDialog.tsx:204
 msgid "Photo credits (Wikimedia Commons), to include where you publish the video:"
 msgstr "写真のクレジット（Wikimedia Commons）。動画を公開する場所に記載してください:"
 
@@ -5475,11 +5493,11 @@ msgstr "クイックレンダリングが完了しました: "
 msgid "Quick Render started for "
 msgstr "クイックレンダリングが開始されました: "
 
-#: src/hooks/useRenderSession.ts:632
+#: src/hooks/useRenderSession.ts:633
 msgid "quickExportToastMsg1"
 msgstr "クイックエクスポート: 動画を自動的に結合してエクスポートしています..."
 
-#: src/hooks/useRenderSession.ts:632
+#: src/hooks/useRenderSession.ts:633
 msgid "quickExportToastMsg2"
 msgstr "動画を結合してエクスポートしています..."
 
@@ -5626,7 +5644,7 @@ msgstr "このPCでは、動画クリップをやり直すとタイムライン�
 msgid "Redoing in the background"
 msgstr "バックグラウンドでやり直し中"
 
-#: src/hooks/useRenderSession.ts:591
+#: src/hooks/useRenderSession.ts:592
 msgid "Redoing in the background. You can keep working in the timeline editor."
 msgstr "バックグラウンドでやり直しています。タイムラインエディタで作業を続けられます。"
 
@@ -5966,6 +5984,7 @@ msgid "Route only. Skips voiceover and photo clips."
 msgstr "ルートのみ。ナレーションと写真クリップを省略します。"
 
 #: src/components/ui/render/RenderWarnings.tsx:9
+#: src/features/editor/ExportDialog.tsx:31
 #: src/hooks/useRenderSession.ts:352
 msgid "Route overview"
 msgstr "ルート全体"
@@ -5989,7 +6008,7 @@ msgid "Route videos"
 msgstr "ルート動画"
 
 #: src/features/map/components/Sidebar.tsx:122
-#: src/hooks/useRenderSession.ts:685
+#: src/hooks/useRenderSession.ts:686
 msgid "Routes are still being calculated. Try again in a moment."
 msgstr "ルートを計算中です。少し待ってからもう一度お試しください。"
 
@@ -6284,7 +6303,7 @@ msgstr "背面へ移動"
 msgid "Send photos"
 msgstr "写真を送信"
 
-#: src/hooks/useRenderSession.ts:744
+#: src/hooks/useRenderSession.ts:745
 msgid "Sending cancellation signal to backend..."
 msgstr "バックエンドにキャンセル信号を送信しています..."
 
@@ -6448,7 +6467,7 @@ msgstr "点の一覧を表示"
 msgid "Show the stop-bys"
 msgstr "立ち寄りスポットを表示する"
 
-#: src/features/editor/ExportDialog.tsx:108
+#: src/features/editor/ExportDialog.tsx:117
 msgid "Show video"
 msgstr "動画を表示"
 
@@ -6507,7 +6526,7 @@ msgstr "シンプル"
 
 #: src/components/ui/settings/LogoSettings.tsx:56
 #: src/components/ui/settings/LogoSettings.tsx:58
-#: src/features/editor/ExportDialog.tsx:147
+#: src/features/editor/ExportDialog.tsx:156
 #: src/features/page/ItemStyleControls.tsx:22
 #: src/features/page/ItemStyleControls.tsx:23
 msgid "Size"
@@ -6627,7 +6646,7 @@ msgstr "変換できなかった写真はスキップしました。"
 msgid "Some stop numbers don't match the stops, so the map lands on the wrong places:"
 msgstr "地点番号が実際の地点と合っていないため、地図の動きがずれます："
 
-#: src/hooks/useRenderSession.ts:576
+#: src/hooks/useRenderSession.ts:577
 msgid "Something was left out. Check the warnings on the review screen."
 msgstr "一部が含まれていません。確認画面の警告をご覧ください。"
 
@@ -6750,7 +6769,7 @@ msgstr "開始位置"
 msgid "Stitch the clips and export when done, without pausing to review."
 msgstr "完了後、確認で止まらずにクリップを結合して書き出します。"
 
-#: src/features/editor/ExportDialog.tsx:208
+#: src/features/editor/ExportDialog.tsx:217
 msgid "Stitching clips, narration and subtitles."
 msgstr "クリップのつなぎ合わせ、ナレーション、字幕"
 
@@ -6766,7 +6785,7 @@ msgstr "動画を結合し、エクスポートを確定しています．．．
 #: src/features/map/components/stopEditor/StopHeader.tsx:135
 #: src/features/map/hooks/useStopMenus.ts:251
 #: src/features/page/PageLayoutEditor.tsx:48
-#: src/hooks/useRenderSession.ts:372
+#: src/hooks/useRenderSession.ts:373
 msgid "Stop"
 msgstr "地点"
 
@@ -6788,7 +6807,7 @@ msgstr "経由地"
 msgid "Stop clips"
 msgstr "地点の動画"
 
-#: src/features/editor/ExportDialog.tsx:117
+#: src/features/editor/ExportDialog.tsx:126
 msgid "Stop export"
 msgstr "書き出しを中止"
 
@@ -6928,7 +6947,7 @@ msgstr "タイムライン内の字幕行"
 #: src/features/editor/EditorView.tsx:389
 #: src/features/editor/EditorView.tsx:504
 #: src/features/editor/EditorView.tsx:506
-#: src/features/editor/ExportDialog.tsx:94
+#: src/features/editor/ExportDialog.tsx:103
 #: src/features/editor/Inspector.tsx:696
 #: src/features/map/components/GenerateDialog.tsx:56
 #: src/features/map/components/stopEditor/StopHeader.tsx:53
@@ -7054,7 +7073,7 @@ msgstr "OpenAI API に対応したサーバーのベースアドレス（例: ht
 msgid "The clip is ready."
 msgstr "クリップができました。"
 
-#: src/features/editor/ExportDialog.tsx:163
+#: src/features/editor/ExportDialog.tsx:172
 msgid "The clips are drawn at 1080p, so a larger size enlarges them: the file is bigger, not sharper."
 msgstr "クリップは1080pで描画されるため、サイズを大きくすると拡大されます。ファイルは大きくなりますが、鮮明にはなりません。"
 
@@ -7210,11 +7229,11 @@ msgstr "読みは{0}音です。1音ごとにHかLを入れてください。"
 msgid "The redo failed"
 msgstr "やり直しに失敗しました"
 
-#: src/hooks/useRenderSession.ts:575
+#: src/hooks/useRenderSession.ts:576
 msgid "The redone clips are ready to check."
 msgstr "やり直したクリップを確認できます。"
 
-#: src/hooks/useRenderSession.ts:575
+#: src/hooks/useRenderSession.ts:576
 msgid "The redone clips are ready. Your timeline edits were kept."
 msgstr "やり直したクリップの準備ができました。タイムラインの編集内容はそのまま残っています。"
 
@@ -7250,7 +7269,7 @@ msgstr "音声ができました。"
 msgid "The voice is ready. If its length changed, redo the photo clip so it fits."
 msgstr "音声ができました。長さが変わった場合は、写真クリップをやり直して合わせてください。"
 
-#: src/hooks/useRenderSession.ts:607
+#: src/hooks/useRenderSession.ts:608
 msgid "The voice is ready. Listen to check it."
 msgstr "音声ができました。聞いて確認してください。"
 
@@ -7528,8 +7547,8 @@ msgstr "タイトルカードとエンディングカード"
 
 #: src/components/ui/NewProject.tsx:362
 #: src/features/map/components/GenerateDialog.tsx:105
-#: src/hooks/useRenderSession.ts:385
-#: src/hooks/useRenderSession.ts:387
+#: src/hooks/useRenderSession.ts:386
+#: src/hooks/useRenderSession.ts:388
 msgid "Title card"
 msgstr "タイトルカード"
 
@@ -7610,7 +7629,7 @@ msgid "Trim"
 msgstr "トリミング"
 
 #: src/components/ui/setup/SetupGate.tsx:133
-#: src/features/editor/ExportDialog.tsx:120
+#: src/features/editor/ExportDialog.tsx:129
 msgid "Try again"
 msgstr "再試行"
 
@@ -7884,7 +7903,7 @@ msgstr "中継点 {0} / {count}"
 msgid "Video"
 msgstr "動画"
 
-#: src/features/editor/ExportDialog.tsx:101
+#: src/features/editor/ExportDialog.tsx:110
 msgid "Video exported"
 msgstr "動画を書き出しました"
 
