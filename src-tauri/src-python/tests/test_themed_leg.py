@@ -399,3 +399,13 @@ def test_an_icon_takes_the_background_but_not_the_text_settings():
 
 def test_a_bigger_text_still_shrinks_to_its_box():
     assert "--grow:2" in _styled({**BOX, "style": {"size": 2}})
+
+
+def test_a_banner_naming_the_stop_left_behind_is_drawn_for_every_stretch_of_the_leg(monkeypatch):
+    monkeypatch.setattr(video_text, "current_labels", lambda: video_text.labels_for("ja"))
+    lay = {"custom1": {"w": 300, "h": 60, "items": [
+        {"type": "stop_number", "which": "prev", "x": 0, "y": 0, "w": 0.2, "h": 1},
+        {"type": "counter", "source": "prev_stop", "x": 0.2, "y": 0, "w": 0.8, "h": 1}]}}
+    hud = _prepared(_hud(lay))
+
+    assert hud.items(0.5, 0.0, (1, 2))  # past the stop-by: the banner now names it as the stop left behind
