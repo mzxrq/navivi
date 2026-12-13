@@ -20,6 +20,7 @@ import { AssetGroup, clearAssets } from "../../../services/assetCleanup";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { emitAppEvent } from "../../../utils/appEvents";
+import { routeState } from "../../../utils/routeState";
 
 export function Sidebar() {
   const {
@@ -38,6 +39,7 @@ export function Sidebar() {
     activeWaypointId,
     setActiveWaypointId,
     metadata,
+    routeSegments,
   } = useWorkspace();
 
   const [isListEditMode, setIsListEditMode] = useState(false);
@@ -94,8 +96,7 @@ export function Sidebar() {
   const handleGenerateClick = async () => {
     if (isRenderCollapsed) {
       setIsRenderCollapsed(false);
-      await saveProject();
-      setIsRendering(true);
+      await startRender();
       return;
     }
     if (waypoints.length === 0) {
@@ -108,11 +109,25 @@ export function Sidebar() {
   const executeGenerate = async (clear: AssetGroup[], force = false) => {
     setShowGenerateConfirm(false);
     requestForcedRender(force);
-    if (clear.length > 0 && metadata.directory_path) {
+    await startRender(async () => {
+      if (clear.length === 0 || !metadata.directory_path) return;
       const removed = await clearAssets(metadata.directory_path, clear);
       showToast(removed === 1 ? t`Deleted 1 old file. It will be made again.` : t`Deleted ${removed} old files. They will be made again.`, "info");
+    });
+  };
+
+  const startRender = async (before?: () => Promise<void>) => {
+    const routes = routeState(routeSegments);
+    // Checked before anything is deleted: a render now would draw the unfinished legs as straight lines.
+    if (routes.pending) return showToast(t`Routes are still being calculated. Try again in a moment.`, "info");
+    try {
+      await before?.();
+      await saveProject();
+    } catch (e) {
+      return showToast(t`Could not start the render: ${String(e instanceof Error ? e.message : e)}`, "error");
     }
-    await saveProject();
+    const failed = routes.failed;
+    if (failed) showToast(t`No route was found for ${failed} leg(s). They are drawn as straight lines.`, "warning");
     setIsRendering(true);
   };
 

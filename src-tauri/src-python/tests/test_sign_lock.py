@@ -1,7 +1,12 @@
+import json
+
 import cv2
 import numpy as np
+import pytest
+from PIL import Image
 
 from services import tuning
+from services.config.job_config import JobConfigManager
 from services.vdoprocessing import sign_lock
 from services.vdoprocessing.img2vdo import AttractionVideoGenerator
 
@@ -63,3 +68,19 @@ class TestHook:
 
         AttractionVideoGenerator._lock_signs(str(tmp_path / "still.mp4"), "p.png", STILL_PRESET)
         assert calls == [clip]
+
+    @pytest.mark.parametrize("on", [True, False])
+    def test_follows_sharpen_photos(self, tmp_path, monkeypatch, on):
+        cfg = tmp_path / "job_config.json"
+        cfg.write_text(json.dumps({"directory_path": str(tmp_path), "waypoints": [],
+                                   "settings": {"upscale_popup_images": on}}), encoding="utf-8")
+        monkeypatch.setattr(JobConfigManager, "_instance", None)
+        gen = AttractionVideoGenerator(JobConfigManager(str(cfg)))
+        calls = []
+        monkeypatch.setattr(gen, "_lock_signs", lambda *a: calls.append(a))
+        monkeypatch.setattr(gen, "_raw_clip_covers", lambda *a: True)
+        photo = tmp_path / "p.png"
+        Image.new("RGB", (64, 64)).save(photo)
+        plan = gen._clip_plan([str(photo)], "panright", [], [], None)
+        gen._raw_clip_for(plan, 0, "stem", 2.0, {}, False, None)
+        assert len(calls) == int(on)

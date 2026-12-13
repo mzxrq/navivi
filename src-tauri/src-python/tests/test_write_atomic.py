@@ -49,7 +49,6 @@ def test_a_tile_cache_setting_never_sweeps_the_project_folder(tmp_path, monkeypa
     old_photo.write_bytes(b"x")
     past = time.time() - 90 * 86400
     os.utime(old_photo, (past, past))
-    monkeypatch.setattr(maptile.cx, "set_cache_dir", lambda d: None)
     downloader = maptile.TileDownloader({"directory_path": str(tmp_path), "settings": {"tile_cache_dir": "."}})
     assert downloader.cache_dir.name == "navivi_tiles"
     assert old_photo.exists()

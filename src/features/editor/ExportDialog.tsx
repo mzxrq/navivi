@@ -9,6 +9,8 @@ import { Switch } from "../../components/ui/Switch";
 import { useWorkspace } from "../../hooks/useWorkspace";
 import { saveTimelineManifest } from "../../services/fileSystem";
 import { collectCredits } from "../../utils/photoCredits";
+import { useUI } from "../../hooks/useUI";
+import { chapterList } from "./chapters";
 import { exportOptionsFrom, layout, TimelineData } from "./model";
 import { formatTime } from "./player";
 import { call } from "../../services/backend";
@@ -24,7 +26,14 @@ interface ExportDialogProps {
 
 export function ExportDialog({ timeline, projectDir, projectName, onClose }: ExportDialogProps) {
   const { settings, waypoints, updateSettings } = useWorkspace();
+  const { showToast } = useUI();
   const photoCredits = collectCredits(waypoints);
+  const chapters = chapterList(timeline, waypoints.map((w) => w.name), { intro: t`Intro`, overview: t`Route overview` });
+  const copyChapters = () =>
+    navigator.clipboard.writeText(chapters).then(
+      () => showToast(t`Chapters copied`, "success"),
+      (e) => showToast(t`Could not copy: ${String(e)}`, "error"),
+    );
   const [phase, setPhase] = useState<"ready" | "working" | "done" | "error">("ready");
   const [output, setOutput] = useState("");
   const [error, setError] = useState("");
@@ -226,6 +235,11 @@ export function ExportDialog({ timeline, projectDir, projectName, onClose }: Exp
           )}
           {phase === "error" && <p className="mt-3 max-h-32 overflow-y-auto text-[12px] text-red-500 whitespace-pre-wrap break-words">{error}</p>}
         </>
+      )}
+      {chapters && phase !== "working" && (
+        <button type="button" onClick={copyChapters} title={t`One line per stop, to paste into a YouTube description`} className="mt-3 mx-auto block text-[12px] text-navi hover:brightness-110">
+          <Trans>Copy chapters</Trans>
+        </button>
       )}
     </Dialog>
   );

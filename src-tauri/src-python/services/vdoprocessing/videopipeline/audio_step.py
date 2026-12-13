@@ -364,9 +364,9 @@ def _spoken_form(entry: dict) -> Optional[str]:
 def _replace_words(text: str, word: str, spoken: str) -> str:
     """`word` -> `spoken` only where it is whole words: 場 → バ must not turn 場所 into バ所 (2026-10-23).
     Without the analyser, every occurrence as before."""
-    from services.localization.japanese_words import _tagger
+    from services.localization.japanese_words import get_tagger
 
-    tagger = _tagger()
+    tagger = get_tagger()
     if tagger is None:
         return text.replace(word, spoken)
     edges, at = {0}, 0

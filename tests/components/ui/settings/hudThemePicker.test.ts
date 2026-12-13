@@ -29,8 +29,13 @@ describe("theme layout template", () => {
   });
 
   it("leaves a project with its own banner alone", () => {
-    const hud = { theme: "kada", layout: { custom9: { items: [] } } };
+    const hud = { theme: "kada", layout: { custom9: { items: [{ type: "text" }] } } };
     expect(hudWithTemplate(hud, template)).toBe(hud);
+  });
+
+  it("replaces a banner with nothing on it", () => {
+    const out = hudWithTemplate({ theme: "kada", layout: { custom9: { items: [] } } }, template) as { layout: Record<string, object> };
+    expect(Object.keys(out.layout).sort()).toEqual(["custom1", "next"]);
   });
 
   it("ignores a broken template", () => {

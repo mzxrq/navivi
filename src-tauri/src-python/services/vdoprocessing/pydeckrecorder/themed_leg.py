@@ -295,7 +295,8 @@ class ThemedLegHud:
         for name in self.names[len(CARDS):]:
             moving = any(i["type"] == "counter" or str(i["type"]).startswith("component:") for i in self.entries[name].items)  # one picture per step it counts
             for share in (list(shares) + [0.0, 1.0]) if moving else [0.0]:
-                add(name, share, 0.0, usual)
+                for window in windows:  # it may name the next or the last stop, which changes at each stop-by
+                    add(name, share, 0.0, window)
         for window in windows:
             add("next", 0.0, 0.0, window)
         for card in self._layers.values():
