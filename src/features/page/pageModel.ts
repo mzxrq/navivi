@@ -337,10 +337,11 @@ export function hudWithHidden(hud: Record<string, unknown>, ids: string[]): Reco
 }
 
 /** `hud` with a theme add-on's template laid in: its banners, and the cards it replaces hidden. Left as it is when the
- * project has a banner of its own or the template cannot be read. */
+ * project has a banner of its own (an empty one does not count) or the template cannot be read. */
 export function hudWithTemplate(hud: Record<string, unknown>, text: string): Record<string, unknown> {
   const own = (hud.layout ?? {}) as Record<string, Entry>;
-  if (Object.keys(own).some((id) => id.startsWith(CUSTOM_PREFIX))) return hud;
+  const drawn = ([id, e]: [string, Entry]) => id.startsWith(CUSTOM_PREFIX) && !!((e.items as unknown[] | undefined)?.length || e.paint || e.shape || e.decor || e.style);
+  if (Object.entries(own).some(drawn)) return hud;
   const page = pageFromTemplate(text);
   if (typeof page === "string") {
     console.warn("Theme layout not applied:", page);

@@ -56,6 +56,7 @@ class _ClipPlan:
     prompts: List[str] = field(default_factory=list)
     pans: List[str] = field(default_factory=list)
     keys: List[str] = field(default_factory=list)
+    sign_lock: bool = True  # follows "Sharpen photos"
 
     @property
     def video_count(self) -> int:
@@ -867,7 +868,8 @@ class AttractionVideoGenerator:
         from services.config.upscaled_images import upscale_enabled
 
         config_path = getattr(self.config, "config_path", None)
-        if config_path is not None and upscale_enabled(self.config.get_settings() or {}):
+        sharpen = upscale_enabled(self.config.get_settings() or {})
+        if config_path is not None and sharpen:
             from services.vdoprocessing.photo_sharpen import sharpened_photo
 
             image_list = [sharpened_photo(img, Path(config_path).parent) for img in image_list]
@@ -886,7 +888,7 @@ class AttractionVideoGenerator:
             for i in range(len(image_list))
         ]
         plan = _ClipPlan(image_list=image_list, prompt_list=prompt_list, video_list=video_list,
-                         keep_sound=keep_sound, ai_flags=ai_flags)
+                         keep_sound=keep_sound, ai_flags=ai_flags, sign_lock=sharpen)
 
         # A CPU-only clip is another clip than the AI one: switching the setting (or one photo's own tick) makes
         # that photo's move again, and only that one.
@@ -987,7 +989,7 @@ class AttractionVideoGenerator:
                 "   -> Image %d/%d already rendered — reusing %s",
                 idx + 1, len(plan.sources), raw_clip_path,
             )
-            if not plan.is_video[idx]:
+            if plan.sign_lock and not plan.is_video[idx]:
                 self._lock_signs(str(raw_clip_path), img_path, plan.pans[idx])
             return str(raw_clip_path)
 
@@ -1007,7 +1009,7 @@ class AttractionVideoGenerator:
             os.replace(clip + ".shots.json", str(raw_clip_path) + ".shots.json")
         os.replace(clip, raw_clip_path)
         clip = str(raw_clip_path)
-        if not plan.is_video[idx]:
+        if plan.sign_lock and not plan.is_video[idx]:
             self._lock_signs(clip, img_path, plan.pans[idx])
         requested_by_key[key] = per_clip_duration
         return clip
