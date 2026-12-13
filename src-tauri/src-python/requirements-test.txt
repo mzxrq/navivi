@@ -60,11 +60,14 @@ flatbuffers==25.12.19
 fonttools==4.66.1
     # via
     #   -c requirements-runtime.txt
-    #   -r requirements-runtime.in
 fsspec==2026.9.0
     # via
     #   -c requirements-runtime.txt
     #   huggingface-hub
+fugashi==1.5.2
+    # via
+    #   -c requirements-runtime.txt
+    #   -r requirements-runtime.in
 greenlet==3.5.6
     # via
     #   -c requirements-runtime.txt
@@ -153,7 +156,12 @@ pillow==13.0.0
     # via
     #   -c requirements-runtime.txt
     #   -r requirements-runtime.in
+    #   pillow-heif
     #   rapidocr-onnxruntime
+pillow-heif==1.8.0
+    # via
+    #   -c requirements-runtime.txt
+    #   -r requirements-runtime.in
 playwright==1.63.0
     # via
     #   -c requirements-runtime.txt
@@ -193,6 +201,10 @@ pyee==13.0.1
 pygments==2.21.0
     # via pytest
 pykakasi==2.3.0
+    # via
+    #   -c requirements-runtime.txt
+    #   -r requirements-runtime.in
+pypdf==6.21.4
     # via
     #   -c requirements-runtime.txt
     #   -r requirements-runtime.in
@@ -273,6 +285,10 @@ tzdata==2026.5
     # via
     #   -c requirements-runtime.txt
     #   pandas
+unidic-lite==1.0.8
+    # via
+    #   -c requirements-runtime.txt
+    #   -r requirements-runtime.in
 urllib3==2.8.0
     # via
     #   -c requirements-runtime.txt
