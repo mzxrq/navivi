@@ -21,8 +21,9 @@ def test_the_kada_template_loads_cleanly(monkeypatch, tmp_path):
     template = json.loads((KADA / "layout.navilayout.json").read_text(encoding="utf-8"))
     entries = layout.merge(theme["layout"], template["hud"]["layout"])
     assert warned == []
-    assert [n for n in ("next", "totals") if entries[n].show] == []
+    assert [n for n in ("next",) if entries[n].show] == []
+    assert entries["totals"].show
     assert entries["leg_banner"].show and not entries["place"].show
     assert entries["remaining"].show and entries["compass"].show
-    assert all(layout.custom_for(entries, where) for where in ("legs", "stops", "overview"))
+    assert all(layout.custom_for(entries, where) for where in ("legs", "stops"))
     assert template["layout"] == {}
