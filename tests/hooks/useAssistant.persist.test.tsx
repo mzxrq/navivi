@@ -13,6 +13,10 @@ vi.mock("@tauri-apps/plugin-fs", () => ({
   readTextFile: async (p: string) => files.get(p) ?? "",
   writeTextFile: async (p: string, text: string) => void files.set(p, text),
   remove: async (p: string) => void files.delete(p),
+  rename: async (from: string, to: string) => {
+    files.set(to, files.get(from)!);
+    files.delete(from);
+  },
 }));
 vi.mock("../../src/services/assistant/converse", () => ({ converse: brain.converse }));
 vi.mock("../../src/services/assistant/buildProject", () => ({ buildProject: vi.fn() }));

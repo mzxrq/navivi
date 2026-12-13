@@ -85,12 +85,9 @@ def _switch_off(ident: str) -> None:
 def _install(path: Path, confirm: bool, expect_id: str | None = None) -> Dict[str, Any]:
     folder = addons.user_dir().resolve()
     taken = frozenset(i for i, m in addons.found().addons.items() if m.runs_code and m.folder.parent.resolve() != folder)
-    manifest = install(path, addons.user_dir(), allow_code=confirm, taken=taken, expect_id=expect_id)
-    try:
-        install_requirements(manifest)
-    except Exception:
-        remove(manifest.id, addons.user_dir(), addons.found())  # without its packages it cannot run: leave nothing half-installed
-        raise
+    # Packages first: without them it cannot run, and a failed update must leave the working version in place.
+    manifest = install(path, addons.user_dir(), allow_code=confirm, taken=taken, expect_id=expect_id,
+                       prepare=install_requirements)
     _switch_off(manifest.id)
     return {"success": True, "id": manifest.id, "name": manifest.name, "kind": manifest.kind,
             "runsCode": manifest.runs_code}

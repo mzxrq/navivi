@@ -11,6 +11,7 @@ import stat
 import tempfile
 import zipfile
 from pathlib import Path, PurePosixPath
+from typing import Callable
 
 from services.addons.manifest import Manifest, ManifestError, read_manifest
 
@@ -21,11 +22,12 @@ _BAD_CHARS = re.compile(r'[\x00-\x1f<>:"|?*]')  # ":" also opens an NTFS alterna
 
 
 def install(archive: Path, addons_dir: Path, allow_code: bool = False, taken: frozenset = frozenset(),
-            expect_id: str | None = None) -> Manifest:
+            expect_id: str | None = None, prepare: Callable[[Manifest], None] | None = None) -> Manifest:
     """Installs `archive`; an add-on of the same id is replaced only after the new one has been checked.
     One that runs code (a voice, a scene...) is refused unless `allow_code`: the app asks the user first, and refused
     when its id is in `taken` (a built-in or other code add-on the registry would reject it for, so it never loads).
-    With `expect_id`, an archive holding any other id is refused."""
+    With `expect_id`, an archive holding any other id is refused. `prepare` runs on the checked add-on before anything
+    is replaced: if it raises, the installed version stays."""
     addons_dir.mkdir(parents=True, exist_ok=True)
     try:
         bundle = zipfile.ZipFile(archive)
@@ -45,6 +47,8 @@ def install(archive: Path, addons_dir: Path, allow_code: bool = False, taken: fr
             raise ManifestError(f"{manifest.id}: this add-on runs code on this computer and needs the user's confirmation")
         if manifest.runs_code and manifest.id in taken:
             raise ManifestError(f"{manifest.id}: this id is already used by another add-on")
+        if prepare is not None:
+            prepare(manifest)
         target = addons_dir / manifest.id
         old = Path(staging) / "old"
         if target.exists():

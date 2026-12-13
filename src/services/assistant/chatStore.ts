@@ -1,5 +1,6 @@
 import { join } from "@tauri-apps/api/path";
-import { exists, readTextFile, remove, writeTextFile } from "@tauri-apps/plugin-fs";
+import { copyFile, exists, readTextFile, remove } from "@tauri-apps/plugin-fs";
+import { writeFileSafely } from "../projectfs/paths";
 import { EMPTY_BRIEF, ProjectBrief } from "./brief";
 import type { ChatMessage, Source } from "./converse";
 
@@ -67,8 +68,11 @@ export async function loadChat(dir: string): Promise<StoredChat | null> {
   try {
     const file = await join(dir, CHAT_FILE);
     if (!(await exists(file))) return null;
-    const parsed = parseChat(await readTextFile(file));
-    return parsed ? await keepExisting(parsed) : null;
+    // A failed read counts as unreadable too: either way the next save writes over the file, so a copy is kept.
+    const parsed = parseChat(await readTextFile(file).catch(() => ""));
+    if (parsed) return await keepExisting(parsed);
+    await copyFile(file, `${file}.bak`);
+    return null;
   } catch (e) {
     console.error("Could not read the assistant chat:", e);
     return null;
@@ -81,5 +85,5 @@ export async function saveChat(dir: string, chat: StoredChat): Promise<void> {
     await remove(file).catch(() => {});
     return;
   }
-  await writeTextFile(file, serializeChat(chat));
+  await writeFileSafely(file, serializeChat(chat));
 }
