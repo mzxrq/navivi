@@ -1,8 +1,17 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { EMPTY_BRIEF } from "../../../src/services/assistant/brief";
-import { emptyChat, hasContent, parseChat, serializeChat } from "../../../src/services/assistant/chatStore";
+import { emptyChat, hasContent, loadChat, parseChat, serializeChat } from "../../../src/services/assistant/chatStore";
+
+const copyFile = vi.fn(async (_from: string, _to: string) => {});
+vi.mock("@tauri-apps/api/path", () => ({ join: async (...parts: string[]) => parts.join("/") }));
+vi.mock("@tauri-apps/plugin-fs", () => ({ exists: async () => true, readTextFile: async () => "{oops", copyFile: (a: string, b: string) => copyFile(a, b) }));
 
 describe("chatStore", () => {
+  it("keeps a copy of a chat it cannot read, before the next save writes over it", async () => {
+    expect(await loadChat("p")).toBeNull();
+    expect(copyFile).toHaveBeenCalledWith("p/assistant.json", "p/assistant.json.bak");
+  });
+
   it("round-trips a chat", () => {
     const chat = { ...emptyChat(), messages: [{ role: "user" as const, text: "hi", files: ["a.pdf"] }, { role: "assistant" as const, text: "hello" }], sources: [{ name: "a.pdf", text: "Sainen-ji" }] };
     expect(parseChat(serializeChat(chat))).toEqual(chat);
