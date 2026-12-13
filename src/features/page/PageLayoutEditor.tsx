@@ -194,6 +194,14 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
       setError(String(e));
     }
   };
+  const deleteTemplate = async (name: string) => {
+    try {
+      await templates.remove(name);
+      setError(null);
+    } catch (e) {
+      setError(String(e));
+    }
+  };
   const importTemplate = async () => {
     try {
       const picked = await open({ filters: [{ name: t`Page layout`, extensions: ["json"] }] });
@@ -343,7 +351,7 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
                 {tab === "leg" ? <Trans>Copy to Stop page</Trans> : <Trans>Copy to Leg page</Trans>}
               </button>
             )}
-            <LayoutTemplates templates={templates} value={linked} onPick={pickTemplate} onSaveNew={saveAsTemplate} />
+            <LayoutTemplates templates={templates} value={linked} onPick={pickTemplate} onSaveNew={saveAsTemplate} onDelete={deleteTemplate} />
             <button type="button" className={addButton} onClick={importTemplate}><Trans>Import layout file…</Trans></button>
             <button type="button" className={addButton} onClick={exportTemplate}><Trans>Export layout file…</Trans></button>
           </div>

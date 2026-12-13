@@ -94,6 +94,19 @@ describe("PageLayoutEditor", () => {
     expect(stored()[0].text).toContain("leg_video");
   });
 
+  it("deletes the user's own template after asking", async () => {
+    open();
+    const trash = screen.getByRole("button", { name: "Delete layout template" }) as HTMLButtonElement;
+    expect(trash.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("New template name"), { target: { value: "Gone" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save as new" }));
+    await waitFor(() => expect(trash.disabled).toBe(false));
+    fireEvent.click(trash);
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(store.set).toHaveBeenLastCalledWith("page_layout_templates", []));
+    await waitFor(() => expect((screen.getByRole("combobox", { name: "Layout template" }) as HTMLInputElement).value).toBe(""));
+  });
+
   it("still saves over that template after the editor is reopened on the same layout", async () => {
     workspace.settings = { hud: { theme: "sea" } };
     open();
