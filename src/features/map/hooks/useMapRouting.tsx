@@ -5,6 +5,7 @@ import { sampleDrawnPath, curvesOf } from "../../../utils/drawnPath";
 import { routeCacheKey } from "../../../utils/routeCacheKey";
 import { closeGaps } from "../../../utils/gsiPaths";
 import { legEnds } from "../../../utils/courses";
+import type { RouteSegment } from "../../../types";
 
 // kill switch fetcher
 const fetchWithTimeout = async (
@@ -24,7 +25,7 @@ const fetchWithTimeout = async (
   }
 };
 
-const fetchSingleSegment = async (
+export const fetchSingleSegment = async (
   index: number,
   wp1: any,
   wp2: any,
@@ -33,6 +34,7 @@ const fetchSingleSegment = async (
   apiKey: string,
 ) => {
   let positions: [number, number][] = [];
+  let failed = false; // no router answered: only the straight line is left
 
   const points: [number, number][] = [
     [wp1.lat, wp1.lng],
@@ -97,6 +99,7 @@ const fetchSingleSegment = async (
         positions = points;
       }
     }
+    failed = positions === points;
     if (mode === "walking") {
       positions = await closeGaps(positions, points);
     }
@@ -118,9 +121,10 @@ const fetchSingleSegment = async (
     } catch (error) {
       positions = points;
     }
+    failed = positions === points;
   }
 
-  return { index, positions, mode, cacheKey };
+  return { index, positions, mode, cacheKey, failed };
 };
 
 export function useMapRouting() {
@@ -131,9 +135,7 @@ export function useMapRouting() {
     setRoutingCache,
     settings,
   } = useWorkspace();
-  const latestSegmentsRef = useRef<
-    { positions: [number, number][]; mode: string }[]
-  >([]);
+  const latestSegmentsRef = useRef<RouteSegment[]>([]);
 
   useEffect(() => {
     const legs = legEnds(waypoints);
@@ -230,6 +232,7 @@ export function useMapRouting() {
         latestSegmentsRef.current[res.index] = {
           positions: res.positions,
           mode: res.mode,
+          failed: res.failed,
         };
         setRouteSegments([...latestSegmentsRef.current]);
 

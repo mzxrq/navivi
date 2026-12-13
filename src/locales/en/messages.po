@@ -77,7 +77,7 @@ msgstr " I could not find: {0}."
 #~ msgid "({regenQueued} waiting)"
 #~ msgstr "({regenQueued} waiting)"
 
-#: src/components/ui/render/ReviewStep.tsx:313
+#: src/components/ui/render/ReviewStep.tsx:316
 msgid "(Empty script)"
 msgstr "(Empty script)"
 
@@ -215,11 +215,11 @@ msgstr "{0}–{1} of {2}"
 msgid "{backgroundLabel} ready to check"
 msgstr "{backgroundLabel} ready to check"
 
-#: src/hooks/useRenderSession.ts:583
+#: src/hooks/useRenderSession.ts:586
 msgid "{clips} clips"
 msgstr "{clips} clips"
 
-#: src/hooks/useRenderSession.ts:530
+#: src/hooks/useRenderSession.ts:533
 msgid "{count} clips are ready to be redone. Change their photo, script or route, then choose Resume Generation."
 msgstr "{count} clips are ready to be redone. Change their photo, script or route, then choose Resume Generation."
 
@@ -285,11 +285,11 @@ msgstr "{skipped} files were skipped: only photos, GPX files and documents can b
 msgid "{skipped} photos without a location were skipped."
 msgstr "{skipped} photos without a location were skipped."
 
-#: src/features/map/components/Sidebar.tsx:172
+#: src/features/map/components/Sidebar.tsx:187
 msgid "{stopCount} stops"
 msgstr "{stopCount} stops"
 
-#: src/features/map/components/Sidebar.tsx:168
+#: src/features/map/components/Sidebar.tsx:183
 msgid "{stopCount} stops · {stopByCount} stop-by"
 msgstr "{stopCount} stops · {stopByCount} stop-by"
 
@@ -313,7 +313,7 @@ msgstr "{unnamedRemaining} more steps"
 msgid "{viaCount} via"
 msgstr "{viaCount} via"
 
-#: src/hooks/useRenderSession.ts:583
+#: src/hooks/useRenderSession.ts:586
 msgid "{voices} voices"
 msgstr "{voices} voices"
 
@@ -334,7 +334,7 @@ msgstr "💡 <0>Quick Export Notice:</0> To customize individual video clips or 
 msgid "0 = no limit"
 msgstr "0 = no limit"
 
-#: src/hooks/useRenderSession.ts:583
+#: src/hooks/useRenderSession.ts:586
 msgid "1 clip"
 msgstr "1 clip"
 
@@ -370,7 +370,7 @@ msgstr "1 stop"
 msgid "1 stop has no narration and will be silent"
 msgstr "1 stop has no narration and will be silent"
 
-#: src/hooks/useRenderSession.ts:583
+#: src/hooks/useRenderSession.ts:586
 msgid "1 voice"
 msgstr "1 voice"
 
@@ -564,7 +564,7 @@ msgstr "Accept and export"
 msgid "Active model"
 msgstr "Active model"
 
-#: src/components/ui/render/ReviewStep.tsx:105
+#: src/components/ui/render/ReviewStep.tsx:108
 #: src/features/map/components/DrawBar.tsx:255
 #: src/features/page/PageLayoutEditor.tsx:327
 msgid "Add"
@@ -848,20 +848,20 @@ msgstr "All narration sentences"
 msgid "All narration sentences..."
 msgstr "All narration sentences..."
 
-#: src/components/ui/render/ReviewStep.tsx:113
+#: src/components/ui/render/ReviewStep.tsx:116
 msgid "all projects"
 msgstr "all projects"
 
-#: src/components/ui/render/ReviewStep.tsx:101
+#: src/components/ui/render/ReviewStep.tsx:104
 #: src/components/ui/settings/PronunciationTab.tsx:57
 msgid "All projects"
 msgstr "All projects"
 
-#: src/components/ui/render/ReviewStep.tsx:210
+#: src/components/ui/render/ReviewStep.tsx:213
 msgid "All video clips"
 msgstr "All video clips"
 
-#: src/components/ui/render/ReviewStep.tsx:213
+#: src/components/ui/render/ReviewStep.tsx:216
 msgid "All voices"
 msgstr "All voices"
 
@@ -908,7 +908,7 @@ msgstr "Animation"
 msgid "Anything you leave alone renders the way it always has."
 msgstr "Anything you leave alone renders the way it always has."
 
-#: src/components/ui/render/ReviewStep.tsx:197
+#: src/components/ui/render/ReviewStep.tsx:200
 msgid "Anything you redo is made in the background while you work in the timeline editor. Turn that off below to change a clip's photo, script or route first."
 msgstr "Anything you redo is made in the background while you work in the timeline editor. Turn that off below to change a clip's photo, script or route first."
 
@@ -1364,7 +1364,7 @@ msgstr "Cancel"
 #: src/features/editor/VoicePiecesDialog.tsx:119
 #: src/features/map/components/GenerateDialog.tsx:130
 #: src/features/map/components/OverviewNarration.tsx:307
-#: src/features/map/components/Sidebar.tsx:264
+#: src/features/map/components/Sidebar.tsx:279
 #: src/features/map/components/stopEditor/StopSidebar.tsx:206
 #: src/features/page/BannerItemsEditor.tsx:115
 #: src/features/page/CropDialog.tsx:42
@@ -1399,7 +1399,7 @@ msgstr "Cannot close window. Check Tauri capabilities"
 msgid "Cannot edit settings directly in .nvv archive. Please open project first."
 msgstr "Cannot edit settings directly in .nvv archive. Please open project first."
 
-#: src/features/map/components/Sidebar.tsx:102
+#: src/features/map/components/Sidebar.tsx:103
 msgid "Cannot generate: Please add at least one waypoint."
 msgstr "Cannot generate: Please add at least one waypoint."
 
@@ -1457,7 +1457,7 @@ msgstr "Check location"
 msgid "Check the {toCheck} marked locations before adding; the others were matched by name."
 msgstr "Check the {toCheck} marked locations before adding; the others were matched by name."
 
-#: src/components/ui/render/ReviewStep.tsx:187
+#: src/components/ui/render/ReviewStep.tsx:190
 msgid "Check the results"
 msgstr "Check the results"
 
@@ -1549,13 +1549,13 @@ msgid "Clean map before the card"
 msgstr "Clean map before the card"
 
 #: src/components/ui/NewProject.tsx:317
-#: src/components/ui/render/ReviewStep.tsx:217
+#: src/components/ui/render/ReviewStep.tsx:220
 #: src/components/ui/settings/AiModelsTab.tsx:275
 #: src/components/ui/settings/AiModelsTab.tsx:277
 #: src/components/ui/settings/VoiceSettings.tsx:635
 #: src/components/ui/StatusBar.tsx:402
 #: src/features/map/components/DrawBar.tsx:415
-#: src/features/map/components/Sidebar.tsx:274
+#: src/features/map/components/Sidebar.tsx:289
 msgid "Clear"
 msgstr "Clear"
 
@@ -1575,7 +1575,7 @@ msgstr "Clear cache"
 msgid "Clear path"
 msgstr "Clear path"
 
-#: src/features/map/components/Sidebar.tsx:286
+#: src/features/map/components/Sidebar.tsx:301
 msgid "Clear route"
 msgstr "Clear route"
 
@@ -1599,7 +1599,7 @@ msgstr "Click a point to remove it."
 msgid "Click for details"
 msgstr "Click for details"
 
-#: src/features/map/components/Sidebar.tsx:195
+#: src/features/map/components/Sidebar.tsx:210
 msgid "Click the map or drop a GPS file to start building your route"
 msgstr "Click the map or drop a GPS file to start building your route"
 
@@ -1907,7 +1907,7 @@ msgid "Could not delete this version"
 msgstr "Could not delete this version"
 
 #. placeholder {0}: row.title
-#: src/hooks/useRenderSession.ts:404
+#: src/hooks/useRenderSession.ts:406
 msgid "Could not load audio for {0}"
 msgstr "Could not load audio for {0}"
 
@@ -1948,16 +1948,16 @@ msgstr "Could not read the document."
 msgid "Could not read the file: {0}"
 msgstr "Could not read the file: {0}"
 
-#: src/hooks/useWorkspace.tsx:621
+#: src/hooks/useWorkspace.tsx:616
 msgid "Could not read the saved timeline."
 msgstr "Could not read the saved timeline."
 
-#: src/hooks/useWorkspace.tsx:621
+#: src/hooks/useWorkspace.tsx:616
 msgid "Could not read the saved timeline. A copy was kept as timeline.json.bak."
 msgstr "Could not read the saved timeline. A copy was kept as timeline.json.bak."
 
 #. placeholder {0}: err?.message ?? err
-#: src/hooks/useRenderSession.ts:615
+#: src/hooks/useRenderSession.ts:618
 msgid "Could not redo that: {0}"
 msgstr "Could not redo that: {0}"
 
@@ -1975,13 +1975,18 @@ msgid "Could not save the lock: {0}"
 msgstr "Could not save the lock: {0}"
 
 #: src/features/editor/ExportDialog.tsx:56
-#: src/hooks/useWorkspace.tsx:439
+#: src/hooks/useWorkspace.tsx:435
 msgid "Could not save the timeline"
 msgstr "Could not save the timeline"
 
 #: src/components/ui/StatusBar.tsx:177
 msgid "Could not save this version"
 msgstr "Could not save this version"
+
+#. placeholder {0}: String(e instanceof Error ? e.message : e)
+#: src/features/map/components/Sidebar.tsx:127
+msgid "Could not start the render: {0}"
+msgstr "Could not start the render: {0}"
 
 #. placeholder {0}: res.error
 #: src/components/ui/settings/PronunciationTab.tsx:158
@@ -2214,11 +2219,11 @@ msgstr "Delete title"
 msgid "Delete version"
 msgstr "Delete version"
 
-#: src/features/map/components/Sidebar.tsx:113
+#: src/features/map/components/Sidebar.tsx:115
 msgid "Deleted {removed} old files. They will be made again."
 msgstr "Deleted {removed} old files. They will be made again."
 
-#: src/features/map/components/Sidebar.tsx:113
+#: src/features/map/components/Sidebar.tsx:115
 msgid "Deleted 1 old file. It will be made again."
 msgstr "Deleted 1 old file. It will be made again."
 
@@ -2364,7 +2369,7 @@ msgstr "Dolly In"
 msgid "Dolly Out"
 msgstr "Dolly Out"
 
-#: src/components/ui/render/ReviewStep.tsx:309
+#: src/components/ui/render/ReviewStep.tsx:312
 msgid "Don't redo this voice"
 msgstr "Don't redo this voice"
 
@@ -2379,7 +2384,7 @@ msgstr "Don't Save"
 #: src/features/editor/ExportDialog.tsx:111
 #: src/features/map/components/DrawBar.tsx:383
 #: src/features/map/components/MapArea.tsx:625
-#: src/features/map/components/Sidebar.tsx:293
+#: src/features/map/components/Sidebar.tsx:308
 #: src/features/page/BannerItemsEditor.tsx:116
 #: src/features/page/CropDialog.tsx:43
 msgid "Done"
@@ -2530,7 +2535,7 @@ msgstr "E.g. Wakayama, Wakayama City"
 msgid "Each stop's card stays on the map once it pops up. Off: cards close as the video moves on, and return to the same spots on the last map."
 msgstr "Each stop's card stays on the map once it pops up. Off: cards close as the video moves on, and return to the same spots on the last map."
 
-#: src/features/map/components/Sidebar.tsx:183
+#: src/features/map/components/Sidebar.tsx:198
 #: src/features/page/PageLayoutButton.tsx:15
 msgid "Edit"
 msgstr "Edit"
@@ -2603,7 +2608,7 @@ msgstr "Enable 3D Terrain"
 
 #: src/features/map/components/MapToolbar.tsx:91
 #: src/hooks/useFileActions.ts:295
-#: src/hooks/useRenderSession.ts:359
+#: src/hooks/useRenderSession.ts:358
 msgid "End"
 msgstr "End"
 
@@ -2625,7 +2630,7 @@ msgstr "End pin"
 msgid "Ending"
 msgstr "Ending"
 
-#: src/hooks/useRenderSession.ts:385
+#: src/hooks/useRenderSession.ts:387
 msgid "Ending card"
 msgstr "Ending card"
 
@@ -2746,7 +2751,7 @@ msgid "Export CSV..."
 msgstr "Export CSV..."
 
 #. placeholder {0}: err?.message || err
-#: src/hooks/useRenderSession.ts:676
+#: src/hooks/useRenderSession.ts:679
 msgid "Export failed: {0}"
 msgstr "Export failed: {0}"
 
@@ -2771,7 +2776,7 @@ msgstr "Export video"
 msgid "Export…"
 msgstr "Export…"
 
-#: src/hooks/useRenderSession.ts:672
+#: src/hooks/useRenderSession.ts:675
 msgid "exportSuccessToastMsg"
 msgstr "Export process completed successfully!"
 
@@ -2823,8 +2828,8 @@ msgstr "Failed to generate script"
 #~ msgid "Failed to geocode any locations. Tried: {0}"
 #~ msgstr "Failed to geocode any locations. Tried: {0}"
 
-#: src/hooks/useRenderSession.ts:234
-#: src/hooks/useRenderSession.ts:243
+#: src/hooks/useRenderSession.ts:237
+#: src/hooks/useRenderSession.ts:246
 msgid "Failed to invoke Python render: {err}"
 msgstr "Failed to invoke Python render: {err}"
 
@@ -2943,7 +2948,7 @@ msgstr "Fill"
 msgid "Finale"
 msgstr "Finale"
 
-#: src/hooks/useRenderSession.ts:292
+#: src/hooks/useRenderSession.ts:295
 msgid "Finalizing Project Timeline..."
 msgstr "Finalizing Project Timeline..."
 
@@ -3109,7 +3114,7 @@ msgstr "General"
 msgid "Generate assets"
 msgstr "Generate assets"
 
-#: src/features/map/components/Sidebar.tsx:333
+#: src/features/map/components/Sidebar.tsx:348
 msgid "Generate Assets"
 msgstr "Generate Assets"
 
@@ -3138,7 +3143,7 @@ msgstr "Generating Assets..."
 msgid "Generating in the background"
 msgstr "Generating in the background"
 
-#: src/hooks/useRenderSession.ts:286
+#: src/hooks/useRenderSession.ts:289
 msgid "Generating Subtitles{prog}..."
 msgstr "Generating Subtitles{prog}..."
 
@@ -3150,7 +3155,7 @@ msgstr "Generating the sample. The first one can take a minute or more while the
 msgid "Generating the sample. The first one takes about 20 seconds while the voice model loads."
 msgstr "Generating the sample. The first one takes about 20 seconds while the voice model loads."
 
-#: src/features/map/components/Sidebar.tsx:329
+#: src/features/map/components/Sidebar.tsx:344
 msgid "Generating..."
 msgstr "Generating..."
 
@@ -3439,7 +3444,7 @@ msgstr "Included"
 msgid "Increase"
 msgstr "Increase"
 
-#: src/hooks/useRenderSession.ts:273
+#: src/hooks/useRenderSession.ts:276
 msgid "Initializing pipeline..."
 msgstr "Initializing pipeline..."
 
@@ -3792,7 +3797,7 @@ msgstr "Left"
 msgid "Leg"
 msgstr "Leg"
 
-#: src/hooks/useRenderSession.ts:364
+#: src/hooks/useRenderSession.ts:359
 msgid "Leg {n}: {fromName} → {toName}"
 msgstr "Leg {n}: {fromName} → {toName}"
 
@@ -3909,7 +3914,7 @@ msgstr "Listen (a new take each time)"
 msgid "Listen to each one, tick the ones to redo. The others keep their voice. Lock a good one to keep it even when everything is made again."
 msgstr "Listen to each one, tick the ones to redo. The others keep their voice. Lock a good one to keep it even when everything is made again."
 
-#: src/components/ui/render/ReviewStep.tsx:274
+#: src/components/ui/render/ReviewStep.tsx:277
 msgid "Listen to the narration"
 msgstr "Listen to the narration"
 
@@ -4038,7 +4043,7 @@ msgstr "Low-spec system detected: {gpuRenderer} (Integrated graphics / no discre
 msgid "Lower under voice"
 msgstr "Lower under voice"
 
-#: src/hooks/useRenderSession.ts:527
+#: src/hooks/useRenderSession.ts:530
 msgid "lowSpecGenSessionMessage"
 msgstr "System in low-spec mode. Opened Waypoint Editor on map to adjust images, script, or route mode before re-running generation"
 
@@ -4119,7 +4124,7 @@ msgstr "Making it again"
 msgid "Making the new voice for this stop. The first one can take a while."
 msgstr "Making the new voice for this stop. The first one can take a while."
 
-#: src/hooks/useRenderSession.ts:602
+#: src/hooks/useRenderSession.ts:605
 msgid "Making the new voice. The first one can take a while."
 msgstr "Making the new voice. The first one can take a while."
 
@@ -4244,7 +4249,7 @@ msgstr "min"
 msgid "Minimize"
 msgstr "Minimize"
 
-#: src/components/ui/render/ReviewStep.tsx:80
+#: src/components/ui/render/ReviewStep.tsx:83
 msgid "Misread a word? Say how it should sound. It goes into the pronunciation dictionary and the voice is made again."
 msgstr "Misread a word? Say how it should sound. It goes into the pronunciation dictionary and the voice is made again."
 
@@ -4409,7 +4414,7 @@ msgstr "Narration quality"
 msgid "Narration speed"
 msgstr "Narration speed"
 
-#: src/components/ui/render/ReviewStep.tsx:146
+#: src/components/ui/render/ReviewStep.tsx:149
 msgid "Narration text"
 msgstr "Narration text"
 
@@ -4622,6 +4627,10 @@ msgstr "No route leads to this stop, so there is no way to describe."
 msgid "No route leads to this stop; only its description's opening line was added."
 msgstr "No route leads to this stop; only its description's opening line was added."
 
+#: src/features/map/components/Sidebar.tsx:130
+msgid "No route was found for {failed} leg(s). They are drawn as straight lines."
+msgstr "No route was found for {failed} leg(s). They are drawn as straight lines."
+
 #: src/components/ui/StatusBar.tsx:337
 msgid "No saved versions yet"
 msgstr "No saved versions yet"
@@ -4634,7 +4643,7 @@ msgstr "No sentences are kept for this narration yet. Make its narration again o
 msgid "No sentences match."
 msgstr "No sentences match."
 
-#: src/features/map/components/Sidebar.tsx:192
+#: src/features/map/components/Sidebar.tsx:207
 msgid "No stops added yet"
 msgstr "No stops added yet"
 
@@ -4729,7 +4738,7 @@ msgstr "Nothing to add yet."
 #~ msgid "Nothing to install. Add a key from OpenRouter, Anthropic, OpenAI, Google Gemini or another provider in Settings > AI models (turn on AI features in General first)."
 #~ msgstr "Nothing to install. Add a key from OpenRouter, Anthropic, OpenAI, Google Gemini or another provider in Settings > AI models (turn on AI features in General first)."
 
-#: src/components/ui/render/ReviewStep.tsx:225
+#: src/components/ui/render/ReviewStep.tsx:228
 msgid "Nothing to review yet."
 msgstr "Nothing to review yet."
 
@@ -4894,7 +4903,7 @@ msgstr "Opening"
 msgid "Opening line"
 msgstr "Opening line"
 
-#: src/hooks/useRenderSession.ts:507
+#: src/hooks/useRenderSession.ts:510
 msgid "Opening the timeline editor so you can change the clip by hand."
 msgstr "Opening the timeline editor so you can change the clip by hand."
 
@@ -5051,7 +5060,7 @@ msgstr "Pan Right"
 msgid "Pan Up"
 msgstr "Pan Up"
 
-#: src/hooks/useRenderSession.ts:282
+#: src/hooks/useRenderSession.ts:285
 msgid "Parsing Maps & GPS Data{prog}..."
 msgstr "Parsing Maps & GPS Data{prog}..."
 
@@ -5267,7 +5276,7 @@ msgstr "Place name"
 msgid "Play"
 msgstr "Play"
 
-#: src/components/ui/render/ReviewStep.tsx:190
+#: src/components/ui/render/ReviewStep.tsx:193
 msgid "Play anything you want to check. Mark what you want redone, then choose Redo selected. If it all looks right, accept and export. Turn on Fast render and Export automatically in the generate dialog to skip this check."
 msgstr "Play anything you want to check. Mark what you want redone, then choose Redo selected. If it all looks right, accept and export. Turn on Fast render and Export automatically in the generate dialog to skip this check."
 
@@ -5275,7 +5284,7 @@ msgstr "Play anything you want to check. Mark what you want redone, then choose 
 msgid "Playing the original recording. Set up this voice engine to hear it read your text."
 msgstr "Playing the original recording. Set up this voice engine to hear it read your text."
 
-#: src/components/ui/render/ReviewStep.tsx:274
+#: src/components/ui/render/ReviewStep.tsx:277
 msgid "Playing..."
 msgstr "Playing..."
 
@@ -5405,8 +5414,8 @@ msgid "Project saved to {fileName}"
 msgstr "Project saved to {fileName}"
 
 #: src/components/view/ProjectManager.tsx:260
-#: src/features/map/components/Sidebar.tsx:302
-#: src/features/map/components/Sidebar.tsx:303
+#: src/features/map/components/Sidebar.tsx:317
+#: src/features/map/components/Sidebar.tsx:318
 msgid "Project settings"
 msgstr "Project settings"
 
@@ -5484,11 +5493,11 @@ msgstr "Quick Render complete for "
 msgid "Quick Render started for "
 msgstr "Quick Render started for "
 
-#: src/hooks/useRenderSession.ts:629
+#: src/hooks/useRenderSession.ts:632
 msgid "quickExportToastMsg1"
 msgstr "Quick Export: Stitching and exporting video automatically..."
 
-#: src/hooks/useRenderSession.ts:629
+#: src/hooks/useRenderSession.ts:632
 msgid "quickExportToastMsg2"
 msgstr "Stitching videos together and exporting..."
 
@@ -5520,7 +5529,7 @@ msgstr "Reach each stop"
 #~ msgid "Read in the overview after the stop-bys, as the reason this place can't be visited."
 #~ msgstr "Read in the overview after the stop-bys, as the reason this place can't be visited."
 
-#: src/components/ui/render/ReviewStep.tsx:91
+#: src/components/ui/render/ReviewStep.tsx:94
 msgid "Reading"
 msgstr "Reading"
 
@@ -5528,7 +5537,7 @@ msgstr "Reading"
 msgid "Reading (e.g. かだ)"
 msgstr "Reading (e.g. かだ)"
 
-#: src/components/ui/render/ReviewStep.tsx:88
+#: src/components/ui/render/ReviewStep.tsx:91
 msgid "Reading (e.g. さんだんべき)"
 msgstr "Reading (e.g. さんだんべき)"
 
@@ -5602,7 +5611,7 @@ msgstr "Red"
 msgid "Redo"
 msgstr "Redo"
 
-#: src/components/ui/render/ReviewStep.tsx:258
+#: src/components/ui/render/ReviewStep.tsx:261
 msgid "Redo clip"
 msgstr "Redo clip"
 
@@ -5619,15 +5628,15 @@ msgstr "Redo in the background"
 msgid "Redo selected"
 msgstr "Redo selected"
 
-#: src/components/ui/render/ReviewStep.tsx:277
+#: src/components/ui/render/ReviewStep.tsx:280
 msgid "Redo voice"
 msgstr "Redo voice"
 
-#: src/components/ui/render/ReviewStep.tsx:200
+#: src/components/ui/render/ReviewStep.tsx:203
 msgid "Redoing a video clip opens the map editor with that stop selected, so you can change its photo, script or route first."
 msgstr "Redoing a video clip opens the map editor with that stop selected, so you can change its photo, script or route first."
 
-#: src/components/ui/render/ReviewStep.tsx:199
+#: src/components/ui/render/ReviewStep.tsx:202
 msgid "Redoing a video clip opens the timeline editor on this computer."
 msgstr "Redoing a video clip opens the timeline editor on this computer."
 
@@ -5635,7 +5644,7 @@ msgstr "Redoing a video clip opens the timeline editor on this computer."
 msgid "Redoing in the background"
 msgstr "Redoing in the background"
 
-#: src/hooks/useRenderSession.ts:588
+#: src/hooks/useRenderSession.ts:591
 msgid "Redoing in the background. You can keep working in the timeline editor."
 msgstr "Redoing in the background. You can keep working in the timeline editor."
 
@@ -5648,7 +5657,7 @@ msgstr "Refresh the model list"
 msgid "Reload Application"
 msgstr "Reload Application"
 
-#: src/components/ui/render/ReviewStep.tsx:114
+#: src/components/ui/render/ReviewStep.tsx:117
 #: src/components/ui/settings/AddonsTab.tsx:139
 #: src/components/ui/settings/AddonsTab.tsx:144
 #: src/components/ui/settings/AddonsTab.tsx:205
@@ -5674,7 +5683,7 @@ msgid "Remove {0}?"
 msgstr "Remove {0}?"
 
 #. placeholder {0}: waypoints.length
-#: src/features/map/components/Sidebar.tsx:257
+#: src/features/map/components/Sidebar.tsx:272
 msgid "Remove all {0} stops?"
 msgstr "Remove all {0} stops?"
 
@@ -5747,15 +5756,15 @@ msgstr "Rename"
 msgid "Rename Project"
 msgstr "Rename Project"
 
-#: src/hooks/useRenderSession.ts:218
+#: src/hooks/useRenderSession.ts:221
 msgid "renderFinishCancelMessage"
 msgstr "Rendering cancelled"
 
-#: src/hooks/useRenderSession.ts:222
+#: src/hooks/useRenderSession.ts:225
 msgid "renderFinishErrorMessage"
 msgstr "Rendering error"
 
-#: src/hooks/useRenderSession.ts:195
+#: src/hooks/useRenderSession.ts:198
 msgid "renderFinishSuccessMessage"
 msgstr "Asset generation finished successfully"
 
@@ -5767,15 +5776,15 @@ msgstr "Rendering"
 msgid "Rendering & Synthesis"
 msgstr "Rendering & Synthesis"
 
-#: src/hooks/useRenderSession.ts:288
+#: src/hooks/useRenderSession.ts:291
 msgid "Rendering Media & Animations{prog}..."
 msgstr "Rendering Media & Animations{prog}..."
 
-#: src/hooks/useRenderSession.ts:290
+#: src/hooks/useRenderSession.ts:293
 msgid "Rendering Route Video{prog}..."
 msgstr "Rendering Route Video{prog}..."
 
-#: src/hooks/useRenderSession.ts:162
+#: src/hooks/useRenderSession.ts:165
 msgid "renderTerminalMessage"
 msgstr "Starting Python generation pipeline..."
 
@@ -5861,7 +5870,7 @@ msgid "Restore version"
 msgstr "Restore version"
 
 #: src/components/ui/render/OnHoldPill.tsx:71
-#: src/features/map/components/Sidebar.tsx:324
+#: src/features/map/components/Sidebar.tsx:339
 msgid "Resume Generation"
 msgstr "Resume Generation"
 
@@ -5927,7 +5936,7 @@ msgstr "Rounded"
 msgid "Roundness"
 msgstr "Roundness"
 
-#: src/features/map/components/Sidebar.tsx:163
+#: src/features/map/components/Sidebar.tsx:178
 msgid "Route"
 msgstr "Route"
 
@@ -5996,6 +6005,11 @@ msgstr "Route video"
 #: src/features/map/components/GenerateDialog.tsx:85
 msgid "Route videos"
 msgstr "Route videos"
+
+#: src/features/map/components/Sidebar.tsx:122
+#: src/hooks/useRenderSession.ts:685
+msgid "Routes are still being calculated. Try again in a moment."
+msgstr "Routes are still being calculated. Try again in a moment."
 
 #: src/components/ui/AboutPanel.tsx:102
 msgid "Routes between stops, when you let the app find them."
@@ -6266,7 +6280,7 @@ msgstr "Select something on the page, or add it from the left."
 #~ msgid "Select which model to use for narration synthesis, only downloaded models are shown"
 #~ msgstr "Select which model to use for narration synthesis, only downloaded models are shown"
 
-#: src/components/ui/render/ReviewStep.tsx:207
+#: src/components/ui/render/ReviewStep.tsx:210
 msgid "Select:"
 msgstr "Select:"
 
@@ -6288,7 +6302,7 @@ msgstr "Send back"
 msgid "Send photos"
 msgstr "Send photos"
 
-#: src/hooks/useRenderSession.ts:740
+#: src/hooks/useRenderSession.ts:744
 msgid "Sending cancellation signal to backend..."
 msgstr "Sending cancellation signal to backend..."
 
@@ -6631,7 +6645,7 @@ msgstr "Some photos could not be converted and were skipped."
 msgid "Some stop numbers don't match the stops, so the map lands on the wrong places:"
 msgstr "Some stop numbers don't match the stops, so the map lands on the wrong places:"
 
-#: src/hooks/useRenderSession.ts:573
+#: src/hooks/useRenderSession.ts:576
 msgid "Something was left out. Check the warnings on the review screen."
 msgstr "Something was left out. Check the warnings on the review screen."
 
@@ -6696,7 +6710,7 @@ msgstr "Stand still while the voice says the selected words, then walk on"
 #: src/features/map/components/stopEditor/StopHeader.tsx:130
 #: src/features/map/hooks/useStopMenus.ts:250
 #: src/hooks/useFileActions.ts:295
-#: src/hooks/useRenderSession.ts:358
+#: src/hooks/useRenderSession.ts:357
 msgid "Start"
 msgstr "Start"
 
@@ -6963,7 +6977,7 @@ msgstr "Switch it on again after updating."
 msgid "Sync with the editor's map"
 msgstr "Sync with the editor's map"
 
-#: src/hooks/useRenderSession.ts:284
+#: src/hooks/useRenderSession.ts:287
 msgid "Synthesizing AI Voiceovers{prog}..."
 msgstr "Synthesizing AI Voiceovers{prog}..."
 
@@ -7181,7 +7195,7 @@ msgstr "The overview and ending take banners only."
 #~ msgid "The overview script is edited in the Intro panel on the map. You can still fix pronunciations here."
 #~ msgstr "The overview script is edited in the Intro panel on the map. You can still fix pronunciations here."
 
-#: src/components/ui/render/ReviewStep.tsx:291
+#: src/components/ui/render/ReviewStep.tsx:294
 msgid "The overview script is edited in the Overview narration section at the top of the map sidebar. You can still fix pronunciations here."
 msgstr "The overview script is edited in the Overview narration section at the top of the map sidebar. You can still fix pronunciations here."
 
@@ -7214,11 +7228,11 @@ msgstr "The reading has {0} sounds; give one H or L for each."
 msgid "The redo failed"
 msgstr "The redo failed"
 
-#: src/hooks/useRenderSession.ts:572
+#: src/hooks/useRenderSession.ts:575
 msgid "The redone clips are ready to check."
 msgstr "The redone clips are ready to check."
 
-#: src/hooks/useRenderSession.ts:572
+#: src/hooks/useRenderSession.ts:575
 msgid "The redone clips are ready. Your timeline edits were kept."
 msgstr "The redone clips are ready. Your timeline edits were kept."
 
@@ -7254,7 +7268,7 @@ msgstr "The voice is ready."
 msgid "The voice is ready. If its length changed, redo the photo clip so it fits."
 msgstr "The voice is ready. If its length changed, redo the photo clip so it fits."
 
-#: src/hooks/useRenderSession.ts:604
+#: src/hooks/useRenderSession.ts:607
 msgid "The voice is ready. Listen to check it."
 msgstr "The voice is ready. Listen to check it."
 
@@ -7366,11 +7380,11 @@ msgstr "This PC does not have Microsoft's Visual C++ runtime. Without it, Navivi
 msgid "This photo doesn't say where it came from. Drop it into Google Lens to search for it."
 msgstr "This photo doesn't say where it came from. Drop it into Google Lens to search for it."
 
-#: src/components/ui/render/ReviewStep.tsx:113
+#: src/components/ui/render/ReviewStep.tsx:116
 msgid "this project"
 msgstr "this project"
 
-#: src/components/ui/render/ReviewStep.tsx:100
+#: src/components/ui/render/ReviewStep.tsx:103
 #: src/components/ui/settings/GeneralTab.tsx:72
 #: src/components/ui/settings/PronunciationTab.tsx:56
 msgid "This project"
@@ -7402,7 +7416,7 @@ msgstr "This project is still an archive file. Open it once, then make a version
 #~ msgstr "This project uses add-ons that are not installed or not switched on: {0}. It will use the standard look until you add them in Settings > Add-ons."
 
 #. placeholder {0}: missing.join(", ")
-#: src/hooks/useWorkspace.tsx:494
+#: src/hooks/useWorkspace.tsx:489
 msgid "This project uses add-ons that are not installed or not switched on: {0}. Until you add them in Settings > Add-ons it uses the standard look, voice and local AI model."
 msgstr "This project uses add-ons that are not installed or not switched on: {0}. Until you add them in Settings > Add-ons it uses the standard look, voice and local AI model."
 
@@ -7536,8 +7550,8 @@ msgstr "Title and ending cards"
 
 #: src/components/ui/NewProject.tsx:362
 #: src/features/map/components/GenerateDialog.tsx:105
-#: src/hooks/useRenderSession.ts:383
 #: src/hooks/useRenderSession.ts:385
+#: src/hooks/useRenderSession.ts:387
 msgid "Title card"
 msgstr "Title card"
 
@@ -8129,7 +8143,7 @@ msgstr "Where scripts are written. A provider on the internet is usually faster 
 msgid "Where the map opens before your import is placed"
 msgstr "Where the map opens before your import is placed"
 
-#: src/components/ui/render/ReviewStep.tsx:97
+#: src/components/ui/render/ReviewStep.tsx:100
 msgid "Where to save"
 msgstr "Where to save"
 
@@ -8184,11 +8198,11 @@ msgstr "With height change: {0} km"
 msgid "Without them it shows briefly as the walker passes."
 msgstr "Without them it shows briefly as the walker passes."
 
-#: src/components/ui/render/ReviewStep.tsx:83
+#: src/components/ui/render/ReviewStep.tsx:86
 msgid "Word"
 msgstr "Word"
 
-#: src/components/ui/render/ReviewStep.tsx:83
+#: src/components/ui/render/ReviewStep.tsx:86
 msgid "Word (e.g. 三段壁)"
 msgstr "Word (e.g. 三段壁)"
 

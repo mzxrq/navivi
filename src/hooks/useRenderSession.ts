@@ -21,6 +21,8 @@ import { runStage } from "../services/sidecar";
 import { announceSetupRequired, announceVcRuntimeMissing, isSetupRequired, isVcRuntimeMissing } from "../services/setup";
 import { GLOBAL_DICTIONARY_KEY } from "../config/constants";
 import { sameWord } from "../utils/autoReadings";
+import { reviewClips } from "../utils/reviewClips";
+import { routeState } from "../utils/routeState";
 import { call } from "../services/backend";
 
 export type WizardStep = "generating" | "verifying" | "exporting" | "finished";
@@ -56,6 +58,7 @@ export function useRenderSession() {
     timeline,
     setTimeline,
     canUndoTimeline,
+    routeSegments,
   } = useWorkspace();
 
   const [step, setStep] = useState<WizardStep>("generating");
@@ -316,10 +319,8 @@ export function useRenderSession() {
     }
 
     // The narration of a clip: its audio file, and the script it was made from (the note beside the audio if the project has none).
-    const voiceFor = async (prefix: string, script: string) => {
-      const file = audioFiles.find((f) => f.startsWith(prefix) && f.endsWith(".wav"));
-      if (!file) return undefined;
-      const audioPath = await join(audioDir, file);
+    const voiceFrom = async (audioPath: string | undefined, script: string) => {
+      if (!audioPath || !(await exists(audioPath))) return undefined;
       let text = script;
       if (!text.trim()) {
         try {
@@ -330,60 +331,62 @@ export function useRenderSession() {
       }
       return { text, audioPath };
     };
+    const voiceFor = async (prefix: string, script: string) => {
+      const file = audioFiles.find((f) => f.startsWith(prefix) && f.endsWith(".wav"));
+      return file ? voiceFrom(await join(audioDir, file), script) : undefined;
+    };
 
     const manifest = await loadTimelineManifest(dir);
     const rows: ReviewRow[] = [];
     // The overview narration's opening has its own voice file when it plays on the intro: each clip shows its own part.
     const overviewScript = metadata.overview_narration || "";
     const openingVoice = await voiceFor("00_intro_narration", splitOpening(overviewScript).opening);
-    for (const track of manifest?.video_tracks ?? []) {
-      const filePath: string = track.file_path;
-      const fileName = filePath.split(/[/\\]/).pop() || "clip";
-      const base = { fileName, filePath, videoUrl: convertFileSrc(filePath) };
-      const lower = fileName.toLowerCase();
-      const leg = fileName.match(/^02_waypoint_(\d+)_/);
-      const attraction = fileName.match(/^04_attraction_(\d+)_/);
+    for (const clip of reviewClips(manifest?.video_tracks ?? [], waypoints)) {
+      const { id, fileName, filePath, wp, wpIndex, voiceStop } = clip;
+      const base = { id, fileName, filePath, videoUrl: convertFileSrc(filePath) };
 
-      if (lower.includes("overview")) {
+      if (clip.kind === "overview") {
         rows.push({
           ...base,
-          id: "overview",
           kind: "overview",
           title: t`Route overview`,
           voice: await voiceFor("00_overview", openingVoice ? splitOpening(overviewScript).body : overviewScript),
         });
-      } else if (leg) {
-        const n = parseInt(leg[1]);
-        const from = waypoints[n - 1];
-        const fromName = from ? from.name : t`Start`;
-        const toName = waypoints[n] ? waypoints[n].name : t`End`;
+      } else if (clip.kind === "leg") {
+        const n = clip.legNumber!;
+        const fromName = clip.from ? clip.from.name : t`Start`;
+        const toName = clip.to ? clip.to.name : t`End`;
+        const title = t`Leg ${n}: ${fromName} → ${toName}`;
+        const script = (clip.narration === "attraction" ? voiceStop?.attractionNarration : voiceStop?.arrivingNarration) || "";
         rows.push({
           ...base,
-          id: `leg-${n}`,
           kind: "leg",
-          title: t`Leg ${n}: ${fromName} → ${toName}`,
-          wpId: from?.id,
-          wpIndex: n - 1,
-          voice: await voiceFor(`02_waypoint_${pad2(n)}_`, from?.arrivingNarration || ""),
+          title: (clip.part ?? 1) > 1 ? `${title} (${clip.part})` : title,
+          wpId: wp?.id,
+          wpIndex,
+          voiceWpId: voiceStop?.id,
+          narration: clip.narration,
+          // No stop to write an edit back to (renamed or removed since the render): no voice to edit.
+          voice: voiceStop ? await voiceFrom(clip.voiceFile, script) : undefined,
         });
-      } else if (attraction) {
-        const idx = parseInt(attraction[1]);
-        const wp = waypoints[idx];
+      } else if (clip.kind === "attraction") {
         const stopName = wp ? wp.name : t`Stop`;
+        const script = voiceStop?.attractionNarration || "";
         rows.push({
           ...base,
-          id: `attraction-${idx}`,
           kind: "attraction",
           title: t`At ${stopName}`,
           wpId: wp?.id,
-          wpIndex: idx,
-          voice: await voiceFor(`04_attraction_${pad2(idx)}_`, wp?.attractionNarration || ""),
+          wpIndex,
+          voiceWpId: voiceStop?.id,
+          narration: clip.narration,
+          voice: clip.voiceFile ? await voiceFrom(clip.voiceFile, script) : await voiceFor(`04_attraction_${pad2(wpIndex ?? 0)}_`, script),
         });
-      } else if (lower.includes("intro") && openingVoice) {
-        rows.push({ ...base, id: "intro", kind: "overview", title: t`Title card`, voice: openingVoice });
+      } else if (clip.kind === "intro" && openingVoice) {
+        rows.push({ ...base, kind: "overview", title: t`Title card`, voice: openingVoice });
       } else {
-        const title = lower.includes("intro") ? t`Title card` : lower.includes("outro") ? t`Ending card` : fileName;
-        rows.push({ ...base, id: `other-${fileName}`, kind: "other", title });
+        const title = clip.kind === "intro" ? t`Title card` : clip.kind === "outro" ? t`Ending card` : fileName;
+        rows.push({ ...base, kind: "other", title });
       }
     }
     setReviewRows(rows);
@@ -439,8 +442,9 @@ export function useRenderSession() {
     await applyPronunciationFixes(rows.flatMap((r) => edits[r.id]?.fixes ?? []));
     for (const row of rows) {
       const text = (edits[row.id]?.text ?? row.voice?.text ?? "").trim();
-      if (row.kind === "leg" && row.wpId) updateWaypoint(row.wpId, { arrivingNarration: text });
-      else if (row.kind === "attraction" && row.wpId) updateWaypoint(row.wpId, { attractionNarration: text });
+      if (row.voiceWpId && row.narration) {
+        updateWaypoint(row.voiceWpId, row.narration === "arrival" ? { arrivingNarration: text } : { attractionNarration: text });
+      }
     }
     await saveAfterRender();
 
@@ -475,7 +479,7 @@ export function useRenderSession() {
       probe: async (rel: string, kind: "video" | "audio") => probeDuration(convertFileSrc(await toAbsoluteProjectPath(rel, dir)), kind, 0),
       readText: async (rel: string) => readTextFile(await toAbsoluteProjectPath(rel, dir)),
     };
-    const indexes = new Set(rows.map((r) => waypoints.findIndex((w) => w.id === r.wpId)).filter((i) => i >= 0));
+    const indexes = new Set(rows.map((r) => waypoints.findIndex((w) => w.id === r.voiceWpId)).filter((i) => i >= 0));
     let next = base;
     for (const index of indexes) next = (await refreshStopMedia(next, index, "voice", io)) ?? next;
     // The intro and overview voices (either file): their clips' lengths and subtitles.
@@ -679,6 +683,7 @@ export function useRenderSession() {
 
   // Resume generation session after user finishes editing in MapEditor
   const handleResumeGeneration = async () => {
+    if (routeState(routeSegments).pending) return showToast(t`Routes are still being calculated. Try again in a moment.`, "info");
     // 1. Invalidate cached outputs for marked waypoints
     if (metadata.directory_path && markedWaypointIds.length > 0) {
       for (const wpId of markedWaypointIds) {

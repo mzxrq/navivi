@@ -64,6 +64,8 @@ export interface Waypoint {
 export interface RouteSegment {
   positions: [number, number][];
   mode: string;
+  /** No router answered: the line is straight between the stops. */
+  failed?: boolean;
 }
 
 // One text look, shared by the intro title/subtitle and burned captions
@@ -319,7 +321,6 @@ export interface ProjectVersionSnapshot extends ProjectVersion {
   settings: ProjectSettings;
   timeline: TimelineData;
   routePoints: number[][];
-  drawnRoute: [number, number][];
   routingCache: Record<string, [number, number][]>;
   activeWaypointId: string | null;
 }
@@ -353,8 +354,6 @@ export interface WorkspaceState {
   setAddToSub: (on: boolean) => void;
   routePoints: number[][];
   setRoutePoints: Dispatch<SetStateAction<number[][]>>;
-  drawnRoute: [number, number][];
-  setDrawnRoute: Dispatch<SetStateAction<[number, number][]>>;
   projectThumbnail: string | null;
   setProjectThumbnail: (thumbnail: string | null) => void;
   registerThumbnailGetter: (fn: () => string | null | Promise<string | null>) => void;
@@ -376,7 +375,6 @@ export interface WorkspaceState {
   resetWorkspace: () => void;
   routingCache: Record<string, [number, number][]>;
   setRoutingCache: Dispatch<SetStateAction<Record<string, [number, number][]>>>;
-  forceReroute: () => void;
   versions: ProjectVersion[];
   refreshVersions: () => Promise<void>;
   createVersion: (label?: string) => Promise<ProjectVersion | null>;

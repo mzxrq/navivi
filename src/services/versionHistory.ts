@@ -27,7 +27,6 @@ interface VersionInput {
     settings: ProjectSettings;
     timeline: TimelineData;
     routePoints: number[][];
-    drawnRoute: [number, number][];
     routingCache: Record<string, [number, number][]>;
     activeWaypointId: string | null;
 }
@@ -101,7 +100,6 @@ function normalizeSnapshot(value: unknown, projectId: string, versionId: string)
         settings: stripApiKeys(snapshot.settings),
         timeline: readTimeline(snapshot.timeline),
         routePoints: Array.isArray(snapshot.routePoints) ? snapshot.routePoints : [],
-        drawnRoute: Array.isArray(snapshot.drawnRoute) ? snapshot.drawnRoute : [],
         routingCache: snapshot.routingCache && typeof snapshot.routingCache === "object" ? snapshot.routingCache : {},
         activeWaypointId: typeof snapshot.activeWaypointId === "string" ? snapshot.activeWaypointId : null,
     };
@@ -138,7 +136,6 @@ export async function saveProjectVersion(input: VersionInput): Promise<ProjectVe
         settings: structuredClone(stripApiKeys(input.settings)),
         timeline: structuredClone(input.timeline),
         routePoints: structuredClone(input.routePoints),
-        drawnRoute: structuredClone(input.drawnRoute),
         routingCache: structuredClone(input.routingCache),
         activeWaypointId: input.activeWaypointId,
     };
