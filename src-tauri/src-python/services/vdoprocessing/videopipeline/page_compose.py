@@ -273,10 +273,12 @@ def compose(clips: list, project_dir: str, config: Optional[dict] = None) -> lis
                     holds = {**holds, section["id"]: _leg_photo(config, project_dir, clips[index].path)}
         banners = _leg_banners(clips[index].path) if clips[index].kind == "route" and by_page["leg"] else None
         fill = background_for(config, PAGE_OF_KIND[clips[index].kind])
-        target = folder / f"{Path(clips[index].path).stem}_{_key(clips, sections, index, holds, banners, **({"background": fill} if fill else {}))}.mp4"
+        extra = {"background": fill} if fill else {}
+        key = _key(clips, sections, index, holds, banners, **extra)
+        target = folder / f"{Path(clips[index].path).stem}_{key}.mp4"
         try:
             if not target.is_file():
-                _compose_one(clips, sections, index, own, holds, target, banners, **({"background": fill} if fill else {}))
+                _compose_one(clips, sections, index, own, holds, target, banners, **extra)
             out[index] = replace(clips[index], path=str(target))
         except (OSError, subprocess.SubprocessError, ValueError, KeyError) as error:
             logger.warning("Page layout: %s stays full frame (%s).", Path(clips[index].path).name, error)
