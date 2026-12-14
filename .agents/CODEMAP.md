@@ -207,13 +207,13 @@ Rebuilt as a clip sequence, matching what the Python exporter can do (concat of 
 - Servers: a pidfile PID is believed only if the process command line contains `_PROCESS_MARKER` (Windows reuses PIDs); a waiting process fails fast when the server another process was starting has died; server log handles are closed after `Popen`; ffmpeg pipe writers send stderr to a temp file (a full pipe hung them); the 3D leg renderer is headless (the GPU flags still give hardware WebGL2).
 - Bundled FFmpeg: `route2vdo._freeze_video_end`, `local_pan_generator` and `vdoeditor`'s ffprobe calls used a bare `ffmpeg`/`ffprobe` and crashed with WinError 2 on a PC without FFmpeg on PATH; they now use `runtime_paths`. `GPSParser.clean_data` no longer fails with "index 0 is out of bounds" when every track point has a name (all points used as the route).
 
-## Installer (2026-10-05)
+## Installed app (2026-10-05)
 
-- `build:installer` and `build:deb` build the frontend with `vite build --mode release`, which blanks the `VITE_*` keys (`vite.config.ts`).
-- Build: `npm run build:installer` (= `tauri build --config src-tauri/tauri.installer.conf.json`, NSIS, per-user install, ja/en). `beforeBuildCommand` runs `scripts/stage-installer.mjs`, which fills
+- `build:deb` builds the frontend with `vite build --mode release`, which blanks the `VITE_*` keys (`vite.config.ts`).
+- Staging: `build:setup` and `build:deb` run `scripts/stage-installer.mjs`, which fills
   `src-tauri/installer-staging/` (gitignored; downloads cached in `scripts/.cache`): `src-python/` (code, assets, `requirements-runtime.txt`; no `bin/`, tests, data), `tools/ffmpeg/bin/{ffmpeg,ffprobe}.exe`
-  (gyan.dev "essentials": has libass `subtitles` and `xfade`), `tools/gpsbabel/` (CLI only: gpsbabel.exe + Qt5Core + Qt5Xml, 7 MB instead of 161), `tools/uv.exe`. About 290 MB staged, 114 MB installer.
-  The installer config is separate so `tauri dev` never copies resources. Python is NOT bundled: it is made on first run (below), so the installer stays small.
+  (gyan.dev "essentials": has libass `subtitles` and `xfade`), `tools/gpsbabel/` (CLI only: gpsbabel.exe + Qt5Core + Qt5Xml, 7 MB instead of 161), `tools/uv.exe`. About 290 MB staged.
+  The .deb config is separate so `tauri dev` never copies resources. Python is NOT bundled: it is made on first run (below), so the installer stays small.
 - Layout when installed: `<install>/{navivi.exe, src-python/, tools/}` (read-only), `%LOCALAPPDATA%\navivi\runtime\venv` (the pipeline's Python), `%LOCALAPPDATA%\navivi\bin` (engines, recorded voices).
 - `src-tauri/src/runtime.rs` decides the layout (`running_from_repo()` is true only for a debug build with `src-python/main.py` beside the cwd: an installed app's cwd also holds that file, which
   fooled the first version). Every Python spawn goes through `commands/python.rs::python_command()`: `runtime.command()` sets cwd, `NAVIVI_BIN_DIR`, `NAVIVI_TOOLS_DIR`, `NAVIVI_UV`, hides the console window
@@ -255,14 +255,9 @@ Rebuilt as a clip sequence, matching what the Python exporter can do (concat of 
 - Checklist: `ui/setup/ComponentsChecklist.tsx` lists what can be set up after the media tools (the three voices named by model with credit lines from `config/credits.ts`, Ollama / online AI status, ComfyUI install; a summary box lists what is still missing; the same credits are listed in About). It is shown once after first-run
   setup in `SetupGate` (flag `firstRunChecklistDone` in the app-settings table; ignored in `tauri dev`) and always under Settings > Setup. Installs go one at a time (a new blueprint call would cancel the running one),
   statuses come from `tts_engines` (now includes `irodori`), `getLocalModels` and `hasApiKey`.
-- Look: `scripts/make-installer-art.mjs` (`npm run art:installer`) draws `src-tauri/installer/sidebar.bmp` (164x314, welcome/finish pages) and `header.bmp` (150x57) from the app's logo with Playwright and
-  writes 24-bit BMPs (committed, so a build needs no browser). `tauri.installer.conf.json` points `nsis.sidebarImage` / `headerImage` / `installerIcon` at them. Deeper changes (modern flat pages) would need a
-  custom NSIS `template`; not done.
-- MSIX "custom App Installer UX" (`MSIXAppInstallerData.xml`: accent/background color, font, logo, buttons) was considered and does not apply: it only styles MSIX packages, which Tauri v2 cannot build
-  and which must be signed with a trusted certificate to install on other PCs. A fully custom look needs either a custom NSIS template (native controls, limited) or our own small Tauri/React setup app.
 - Not done: code signing, a smaller ffmpeg (two 100 MB exes), an Ollama installer.
 
-## Custom setup program (2026-10-05, replaces the NSIS look)
+## Custom setup program (2026-10-05, replaced the NSIS installer, removed 2026-12-14)
 
 - `setup/` is a separate small Rust crate (wry 0.55 + tao 0.35, the same versions Tauri uses; its own `Cargo.lock` and `target/`): `navivi-setup.exe`, 0.8 MB, a borderless 780x480 WebView2 window rendering `setup/ui/index.html`
   (one file: CSS, JS, ja/en strings; language from the Windows display language). `npm run build:setup` (`scripts/build-setup.mjs`; `-- --skip-app` reuses `src-tauri/target/release/navivi.exe`) builds the app with
@@ -272,7 +267,7 @@ Rebuilt as a clip sequence, matching what the Python exporter can do (concat of 
   things gets a `Navivi` subfolder, `.navivi-files.txt` lists everything written so the uninstaller removes exactly that, then empty folders), `system.rs` (language, running copies, shortcuts and registry via PowerShell/winreg),
   `main.rs` (tao window, IPC `window.ipc.postMessage` from the page, `window.__emit` back).
 - Flags: `--silent`, `--dir X`, `--no-launch`, `--no-shortcuts`, `--log file`; `uninstall.exe --uninstall [--silent] [--remove-data]`. The uninstaller is the setup exe without its payload; it copies itself to %TEMP% and
-  runs from there so it can delete its own folder. Apps & features entry: `HKCU\...\Uninstall\Navivi`, the same key the NSIS installer uses, so each removal only touches an entry/shortcut that points at its own folder
+  runs from there so it can delete its own folder. Apps & features entry: `HKCU\...\Uninstall\Navivi`, the same key the old NSIS installer used, so each removal only touches an entry/shortcut that points at its own folder
   (a test run once deleted a real NSIS install's entry and shortcuts; fixed, and they were restored by re-running that installer).
 - No voices ship with the app (Irodori is an add-on). The default voice name is `jvs004` (`VoiceSettings.DEFAULT_VOICE`, `tuning.TTS_VOICE`).
 - VC++ runtime (2026-10-06): `setup/.cargo/config.toml` links the C runtime statically, so `navivi-setup.exe` imports no VCRUNTIME140/UCRT and starts on a clean PC (the Tauri app already does this: checked with a PE import dump).
@@ -282,7 +277,7 @@ Rebuilt as a clip sequence, matching what the Python exporter can do (concat of 
 - Never packaged: `src-python/.env` (the developer's Mapbox/ORS keys; Python reads a Mapbox token from it, users enter theirs in Settings > API keys) and the empty dev `src-python/.venv`.
 - Testing without touching the screen: run the exe with `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=N`, connect Playwright `connectOverCDP`, call `paint()` / `window.__emit(...)` or click page buttons;
   `--silent --dir <temp>` for install and uninstall. Needs WebView2 (shipped with Windows 11; a message with the download link appears if missing). Not done: code signing (SmartScreen will warn), updating over a running copy
-  beyond closing it, the NSIS build (`build:installer`) is kept as a fallback.
+  beyond closing it.
 
 ## In-app update (2026-12-10, `docs/navivi_in_app_update_plan.md`)
 

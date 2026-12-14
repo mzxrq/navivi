@@ -30,8 +30,6 @@ npm run typecheck           # same as tsc --noEmit
 npm run build              # tsc && vite build
 npm run extract && npm run compile   # Lingui: after adding/changing UI strings
 npm run build:setup        # our own setup exe in setup/dist (see CODEMAP "Custom setup program"); add -- --skip-app to repackage only
-npm run build:installer    # older NSIS installer in src-tauri/target/release/bundle/nsis (see CODEMAP "Installer")
-
 # Python (run from src-tauri/src-python, with the SYSTEM python — see gotchas)
 cd src-tauri/src-python
 python -m pytest -q                     # ~1,290 tests; ~55 need ffmpeg/ffprobe on PATH

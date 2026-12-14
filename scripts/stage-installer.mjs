@@ -1,4 +1,4 @@
-// Assembles what the installer ships into src-tauri/installer-staging/ (see src-tauri/tauri.installer.conf.json):
+// Assembles what the installer ships into src-tauri/installer-staging/ (see scripts/build-setup.mjs):
 //   src-python/  the pipeline code, without the engines, tests and caches
 //   tools/       ffmpeg/bin/{ffmpeg,ffprobe}.exe, gpsbabel/, uv.exe
 //                (on Linux only uv: ffmpeg and gpsbabel are dependencies of the .deb, see tauri.deb.conf.json)
