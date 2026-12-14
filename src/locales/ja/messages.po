@@ -223,7 +223,7 @@ msgstr "{clips}クリップ"
 msgid "{count} clips are ready to be redone. Change their photo, script or route, then choose Resume Generation."
 msgstr "{count}件のクリップを作り直す準備ができました。写真、台本、ルートを変更してから「生成を再開」を選んでください。"
 
-#: src/features/map/components/GenerateDialog.tsx:242
+#: src/features/map/components/GenerateDialog.tsx:247
 msgid "{count} files"
 msgstr "{count}ファイル"
 
@@ -338,7 +338,7 @@ msgstr "0 = 制限なし"
 msgid "1 clip"
 msgstr "1クリップ"
 
-#: src/features/map/components/GenerateDialog.tsx:242
+#: src/features/map/components/GenerateDialog.tsx:247
 msgid "1 file"
 msgstr "1ファイル"
 
@@ -1175,7 +1175,7 @@ msgstr "ベースマップのスタイル"
 msgid "Base maps and place names."
 msgstr "ベースマップと地名。"
 
-#: src/features/map/components/GenerateDialog.tsx:294
+#: src/features/map/components/GenerateDialog.tsx:299
 msgid "Based on your earlier renders on this PC. Unchanged clips are reused, so it may finish sooner."
 msgstr "このPCでの過去のレンダリングに基づく目安です。変更のないクリップは再利用されるため、早く終わる場合があります。"
 
@@ -1436,6 +1436,10 @@ msgstr "中央"
 #: src/components/ui/settings/VoiceSettings.tsx:149
 msgid "Change scenes in the intro"
 msgstr "イントロの場面を切り替える"
+
+#: src/features/map/components/GenerateDialog.tsx:211
+msgid "Changed a line color? Tick Route videos to apply it."
+msgstr "線の色を変えた場合は、「ルート動画」にチェックを入れると反映されます。"
 
 #: src/features/editor/ExportDialog.tsx:34
 msgid "Chapters copied"
@@ -2757,7 +2761,7 @@ msgstr "レビューを展開"
 msgid "Export"
 msgstr "エクスポート"
 
-#: src/features/map/components/GenerateDialog.tsx:275
+#: src/features/map/components/GenerateDialog.tsx:280
 msgid "Export automatically"
 msgstr "自動で書き出す"
 
@@ -2913,7 +2917,7 @@ msgstr "プロジェクトの更新に失敗しました"
 msgid "Fast draft"
 msgstr "高速ドラフト"
 
-#: src/features/map/components/GenerateDialog.tsx:261
+#: src/features/map/components/GenerateDialog.tsx:266
 msgid "Fast render"
 msgstr "高速レンダリング"
 
@@ -3224,7 +3228,7 @@ msgstr "ガラス"
 msgid "Glow softness"
 msgstr "光彩のぼかし"
 
-#: src/features/map/components/GenerateDialog.tsx:239
+#: src/features/map/components/GenerateDialog.tsx:244
 msgid "Goes with the voice"
 msgstr "音声と一緒に作り直し"
 
@@ -3386,7 +3390,7 @@ msgstr "作成を最後まで進められませんでした: {0}"
 msgid "I could not reach the AI: {0}. Check Settings > AI models."
 msgstr "AI に接続できませんでした: {0}。設定の「AI モデル」を確認してください。"
 
-#: src/features/map/components/GenerateDialog.tsx:251
+#: src/features/map/components/GenerateDialog.tsx:256
 msgid "Ignores what already exists and makes every voice, subtitle and clip from scratch, even if nothing changed. Takes the longest."
 msgstr "既存のものを無視して、変更がなくてもすべての音声、字幕、クリップを最初から作り直します。最も時間がかかります。"
 
@@ -3665,7 +3669,7 @@ msgstr "このPCからファイルが削除されます。"
 msgid "Japanese"
 msgstr "日本語"
 
-#: src/features/map/components/GenerateDialog.tsx:216
+#: src/features/map/components/GenerateDialog.tsx:221
 msgid "Keep all"
 msgstr "すべて残す"
 
@@ -3699,7 +3703,7 @@ msgstr "作業を続ける"
 msgid "Keep working in the timeline editor. Export is available when it finishes."
 msgstr "タイムラインエディタで作業を続けられます。書き出しは完了後に使えます。"
 
-#: src/features/map/components/GenerateDialog.tsx:283
+#: src/features/map/components/GenerateDialog.tsx:288
 msgid "Keeps every stop's current voice take. This run won't re-record any of them, even if ticked above."
 msgstr "すべての地点の現在の音声を残します。上でチェックしていても、今回は録り直しません。"
 
@@ -3983,7 +3987,7 @@ msgstr "場所の名前"
 msgid "Lock"
 msgstr "ロック"
 
-#: src/features/map/components/GenerateDialog.tsx:282
+#: src/features/map/components/GenerateDialog.tsx:287
 msgid "Lock all narration audio"
 msgstr "すべてのナレーション音声をロック"
 
@@ -4060,7 +4064,7 @@ msgstr "声が入る間は下げる"
 msgid "lowSpecGenSessionMessage"
 msgstr "ロースペックモードで実行中です。再生成する前に、マップ上でポイントエディタを開き、画像、スクリプト、またはルートモードを調整してください"
 
-#: src/features/map/components/GenerateDialog.tsx:239
+#: src/features/map/components/GenerateDialog.tsx:244
 msgid "Made again"
 msgstr "作り直し済み"
 
@@ -4086,7 +4090,7 @@ msgid "Make every point smooth, or every point a corner"
 msgstr "すべてのポイントをなめらかに、または角にします"
 
 #: src/features/map/components/GenerateDialog.tsx:133
-#: src/features/map/components/GenerateDialog.tsx:250
+#: src/features/map/components/GenerateDialog.tsx:255
 msgid "Make everything again"
 msgstr "すべて作り直す"
 
@@ -5939,7 +5943,7 @@ msgstr "下から浮上"
 msgid "Road and path data that drawn routes snap to in Japan."
 msgstr "日本国内で、描いたルートが沿う道路・小道のデータ。"
 
-#: src/features/map/components/GenerateDialog.tsx:296
+#: src/features/map/components/GenerateDialog.tsx:301
 msgid "Rough estimate from this PC's hardware. It becomes accurate after your first render."
 msgstr "このPCのハードウェアからの概算です。最初のレンダリング後に精度が上がります。"
 
@@ -5994,7 +5998,7 @@ msgstr "ルート地図"
 msgid "Route marker"
 msgstr "ルートマーカー"
 
-#: src/features/map/components/GenerateDialog.tsx:262
+#: src/features/map/components/GenerateDialog.tsx:267
 msgid "Route only. Skips voiceover and photo clips."
 msgstr "ルートのみ。ナレーションと写真クリップを省略します。"
 
@@ -6280,7 +6284,7 @@ msgid "Select a recent route or create a new workspace to begin"
 msgstr "最近のルートを選択するか、新しいワークスペースを作成して開始"
 
 #: src/components/ui/ContextMenu.tsx:396
-#: src/features/map/components/GenerateDialog.tsx:216
+#: src/features/map/components/GenerateDialog.tsx:221
 msgid "Select all"
 msgstr "すべて選択"
 
@@ -6414,7 +6418,7 @@ msgstr "形"
 
 #: src/components/ui/settings/VideoLookSettings.tsx:191
 #: src/components/ui/settings/VideoLookSettings.tsx:192
-#: src/features/map/components/GenerateDialog.tsx:268
+#: src/features/map/components/GenerateDialog.tsx:273
 msgid "Sharpen photos"
 msgstr "写真をシャープにする"
 
@@ -6780,7 +6784,7 @@ msgstr "開始までの待ち"
 msgid "Starts at"
 msgstr "開始位置"
 
-#: src/features/map/components/GenerateDialog.tsx:276
+#: src/features/map/components/GenerateDialog.tsx:281
 msgid "Stitch the clips and export when done, without pausing to review."
 msgstr "完了後、確認で止まらずにクリップを結合して書き出します。"
 
@@ -7832,7 +7836,7 @@ msgid "Upload 5–20 seconds of clear speech from one person, with no music or b
 msgstr "1人の話し声を5〜20秒、音楽や雑音なしでアップロードしてください。"
 
 #: src/components/ui/settings/VideoLookSettings.tsx:191
-#: src/features/map/components/GenerateDialog.tsx:269
+#: src/features/map/components/GenerateDialog.tsx:274
 msgid "Upscales photos before they are shown. Needs a GPU and takes longer."
 msgstr "表示する前に写真を高解像度化します。GPU が必要で、時間がかかります。"
 

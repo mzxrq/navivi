@@ -223,7 +223,7 @@ msgstr "{clips} clips"
 msgid "{count} clips are ready to be redone. Change their photo, script or route, then choose Resume Generation."
 msgstr "{count} clips are ready to be redone. Change their photo, script or route, then choose Resume Generation."
 
-#: src/features/map/components/GenerateDialog.tsx:242
+#: src/features/map/components/GenerateDialog.tsx:247
 msgid "{count} files"
 msgstr "{count} files"
 
@@ -338,7 +338,7 @@ msgstr "0 = no limit"
 msgid "1 clip"
 msgstr "1 clip"
 
-#: src/features/map/components/GenerateDialog.tsx:242
+#: src/features/map/components/GenerateDialog.tsx:247
 msgid "1 file"
 msgstr "1 file"
 
@@ -1179,7 +1179,7 @@ msgstr "Base Map Style"
 msgid "Base maps and place names."
 msgstr "Base maps and place names."
 
-#: src/features/map/components/GenerateDialog.tsx:294
+#: src/features/map/components/GenerateDialog.tsx:299
 msgid "Based on your earlier renders on this PC. Unchanged clips are reused, so it may finish sooner."
 msgstr "Based on your earlier renders on this PC. Unchanged clips are reused, so it may finish sooner."
 
@@ -1440,6 +1440,10 @@ msgstr "Centre"
 #: src/components/ui/settings/VoiceSettings.tsx:149
 msgid "Change scenes in the intro"
 msgstr "Change scenes in the intro"
+
+#: src/features/map/components/GenerateDialog.tsx:211
+msgid "Changed a line color? Tick Route videos to apply it."
+msgstr "Changed a line color? Tick Route videos to apply it."
 
 #: src/features/editor/ExportDialog.tsx:34
 msgid "Chapters copied"
@@ -2761,7 +2765,7 @@ msgstr "Expand Review"
 msgid "Export"
 msgstr "Export"
 
-#: src/features/map/components/GenerateDialog.tsx:275
+#: src/features/map/components/GenerateDialog.tsx:280
 msgid "Export automatically"
 msgstr "Export automatically"
 
@@ -2917,7 +2921,7 @@ msgstr "Failed to update project"
 msgid "Fast draft"
 msgstr "Fast draft"
 
-#: src/features/map/components/GenerateDialog.tsx:261
+#: src/features/map/components/GenerateDialog.tsx:266
 msgid "Fast render"
 msgstr "Fast render"
 
@@ -3228,7 +3232,7 @@ msgstr "Glass"
 msgid "Glow softness"
 msgstr "Glow softness"
 
-#: src/features/map/components/GenerateDialog.tsx:239
+#: src/features/map/components/GenerateDialog.tsx:244
 msgid "Goes with the voice"
 msgstr "Goes with the voice"
 
@@ -3390,7 +3394,7 @@ msgstr "I could not finish building: {0}"
 msgid "I could not reach the AI: {0}. Check Settings > AI models."
 msgstr "I could not reach the AI: {0}. Check Settings > AI models."
 
-#: src/features/map/components/GenerateDialog.tsx:251
+#: src/features/map/components/GenerateDialog.tsx:256
 msgid "Ignores what already exists and makes every voice, subtitle and clip from scratch, even if nothing changed. Takes the longest."
 msgstr "Ignores what already exists and makes every voice, subtitle and clip from scratch, even if nothing changed. Takes the longest."
 
@@ -3673,7 +3677,7 @@ msgstr "Its files are deleted from this PC."
 msgid "Japanese"
 msgstr "Japanese"
 
-#: src/features/map/components/GenerateDialog.tsx:216
+#: src/features/map/components/GenerateDialog.tsx:221
 msgid "Keep all"
 msgstr "Keep all"
 
@@ -3707,7 +3711,7 @@ msgstr "Keep working"
 msgid "Keep working in the timeline editor. Export is available when it finishes."
 msgstr "Keep working in the timeline editor. Export is available when it finishes."
 
-#: src/features/map/components/GenerateDialog.tsx:283
+#: src/features/map/components/GenerateDialog.tsx:288
 msgid "Keeps every stop's current voice take. This run won't re-record any of them, even if ticked above."
 msgstr "Keeps every stop's current voice take. This run won't re-record any of them, even if ticked above."
 
@@ -3995,7 +3999,7 @@ msgstr "Location Name"
 msgid "Lock"
 msgstr "Lock"
 
-#: src/features/map/components/GenerateDialog.tsx:282
+#: src/features/map/components/GenerateDialog.tsx:287
 msgid "Lock all narration audio"
 msgstr "Lock all narration audio"
 
@@ -4072,7 +4076,7 @@ msgstr "Lower under voice"
 msgid "lowSpecGenSessionMessage"
 msgstr "System in low-spec mode. Opened Waypoint Editor on map to adjust images, script, or route mode before re-running generation"
 
-#: src/features/map/components/GenerateDialog.tsx:239
+#: src/features/map/components/GenerateDialog.tsx:244
 msgid "Made again"
 msgstr "Made again"
 
@@ -4098,7 +4102,7 @@ msgid "Make every point smooth, or every point a corner"
 msgstr "Make every point smooth, or every point a corner"
 
 #: src/features/map/components/GenerateDialog.tsx:133
-#: src/features/map/components/GenerateDialog.tsx:250
+#: src/features/map/components/GenerateDialog.tsx:255
 msgid "Make everything again"
 msgstr "Make everything again"
 
@@ -5957,7 +5961,7 @@ msgstr "Rise"
 msgid "Road and path data that drawn routes snap to in Japan."
 msgstr "Road and path data that drawn routes snap to in Japan."
 
-#: src/features/map/components/GenerateDialog.tsx:296
+#: src/features/map/components/GenerateDialog.tsx:301
 msgid "Rough estimate from this PC's hardware. It becomes accurate after your first render."
 msgstr "Rough estimate from this PC's hardware. It becomes accurate after your first render."
 
@@ -6012,7 +6016,7 @@ msgstr "Route map"
 msgid "Route marker"
 msgstr "Route marker"
 
-#: src/features/map/components/GenerateDialog.tsx:262
+#: src/features/map/components/GenerateDialog.tsx:267
 msgid "Route only. Skips voiceover and photo clips."
 msgstr "Route only. Skips voiceover and photo clips."
 
@@ -6298,7 +6302,7 @@ msgid "Select a recent route or create a new workspace to begin"
 msgstr "Select a recent route or create a new workspace to begin"
 
 #: src/components/ui/ContextMenu.tsx:396
-#: src/features/map/components/GenerateDialog.tsx:216
+#: src/features/map/components/GenerateDialog.tsx:221
 msgid "Select all"
 msgstr "Select all"
 
@@ -6432,7 +6436,7 @@ msgstr "Shape"
 
 #: src/components/ui/settings/VideoLookSettings.tsx:191
 #: src/components/ui/settings/VideoLookSettings.tsx:192
-#: src/features/map/components/GenerateDialog.tsx:268
+#: src/features/map/components/GenerateDialog.tsx:273
 msgid "Sharpen photos"
 msgstr "Sharpen photos"
 
@@ -6798,7 +6802,7 @@ msgstr "Starts after"
 msgid "Starts at"
 msgstr "Starts at"
 
-#: src/features/map/components/GenerateDialog.tsx:276
+#: src/features/map/components/GenerateDialog.tsx:281
 msgid "Stitch the clips and export when done, without pausing to review."
 msgstr "Stitch the clips and export when done, without pausing to review."
 
@@ -7858,7 +7862,7 @@ msgid "Upload 5–20 seconds of clear speech from one person, with no music or b
 msgstr "Upload 5–20 seconds of clear speech from one person, with no music or background noise."
 
 #: src/components/ui/settings/VideoLookSettings.tsx:191
-#: src/features/map/components/GenerateDialog.tsx:269
+#: src/features/map/components/GenerateDialog.tsx:274
 msgid "Upscales photos before they are shown. Needs a GPU and takes longer."
 msgstr "Upscales photos before they are shown. Needs a GPU and takes longer."
 

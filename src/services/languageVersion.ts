@@ -144,18 +144,19 @@ async function translate(
 }
 
 // What a finished video baked in the old language, plus the audio and captions made from the old text. The route, stops, photos
-// and the user's own clips (assets/video/user) stay.
-export const LANGUAGE_BOUND_PATHS = ["timeline.json", "assets/audio", "assets/subtitles", ".navivi/narration_cues.json", ".navivi/overview_narration.json"];
+// and the user's own files (assets/video/user, assets/audio/music) stay.
+export const LANGUAGE_BOUND_PATHS = ["timeline.json", "assets/subtitles", ".navivi/narration_cues.json", ".navivi/overview_narration.json"];
 
-async function clearGenerated(dir: string): Promise<void> {
+export async function clearGenerated(dir: string): Promise<void> {
   for (const rel of LANGUAGE_BOUND_PATHS) {
     const path = await join(dir, ...rel.split("/"));
     if (await exists(path)) await remove(path, { recursive: true });
   }
-  const video = await join(dir, "assets", "video");
-  if (await exists(video)) {
-    for (const entry of await readDir(video)) {
-      if (entry.name && entry.name !== "user") await remove(await join(video, entry.name), { recursive: true });
+  for (const [folder, keep] of [["video", "user"], ["audio", "music"]]) {
+    const path = await join(dir, "assets", folder);
+    if (!(await exists(path))) continue;
+    for (const entry of await readDir(path)) {
+      if (entry.name && entry.name !== keep) await remove(await join(path, entry.name), { recursive: true });
     }
   }
 }
