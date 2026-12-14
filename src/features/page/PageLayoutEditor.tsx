@@ -27,7 +27,7 @@ import { ShapeOutline } from "./ShapeOutline";
 import { outline, Shape } from "./shapes";
 import { FillControls, PaintControls } from "./PaintControls";
 import { fillCss, Paint } from "./paint";
-import { TEMPLATE_EXT, hiddenCards, hudWithHidden, pageFromTemplate, templateText, kindChoice, kindOptions, kindsOf, StopKind, Banner, BannerAnim, BannerOn, Box, Fit, builtinShown, compassFromHud, ghostCardsFromHud, hudWithBuiltin, hudWithCompass, ON_OF_PAGE, PAGES, Page, PageId, Section, SectionKind, SectionPage, SIDE_BY_SIDE, bannersFromHud, clampBox, hudWithBanners, isShared, layoutFromPages, newId, onPage, pageBackgrounds, pageSections, snapBox, ARTBOARD, MAX_DECOR, decorDoc, reorder, copyPage, forKind } from "./pageModel";
+import { TEMPLATE_EXT, hiddenCards, hudWithHidden, pageFromTemplate, templateText, kindChoice, kindOptions, kindsOf, StopKind, Banner, BannerAnim, BannerOn, Box, Fit, builtinShown, LEG_CARDS, compassFromHud, ghostCardsFromHud, hudWithBuiltin, hudWithCompass, ON_OF_PAGE, PAGES, Page, PageId, Section, SectionKind, SectionPage, SIDE_BY_SIDE, bannersFromHud, clampBox, hudWithBanners, isShared, layoutFromPages, newId, onPage, pageBackgrounds, pageSections, snapBox, ARTBOARD, MAX_DECOR, decorDoc, reorder, copyPage, forKind } from "./pageModel";
 
 const iconButton =
   "size-7 flex items-center justify-center rounded-lg text-zinc-500 hover:text-zinc-800 hover:bg-zinc-100 dark:hover:text-zinc-200 dark:hover:bg-white/5 disabled:opacity-30 disabled:pointer-events-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-navi";
@@ -55,7 +55,6 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
   const [view, setView] = useState<"boxes" | "preview">("boxes");
   const [stopKind, setStopKind] = useState<StopKind | "all">("all"); // legs and stops: one view per kind of stop
   const hud = settings.hud ?? null; // the project's themed look; banners are part of it
-  const [showBuiltin, setShowBuiltin] = useState(() => builtinShown(hud)); // the leg video's own cards
   const [selected, setSelected] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null); // the banner whose items are open
@@ -69,6 +68,8 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
   const flip = (set: Set<string>, id: string) => new Set(set.has(id) ? [...set].filter((v) => v !== id) : [...set, id]);
   const [dragged, setDragged] = useState<Shape | null>(null); // the selected box's shape while a corner is dragged
   const { state, set, reset } = page;
+  const [builtinChoice, setBuiltinChoice] = useState<boolean | null>(null); // the switch, once touched
+  const showBuiltin = builtinChoice ?? (state.hidden ? !LEG_CARDS.every((n) => state.hidden!.includes(n)) : builtinShown(hud)); // the leg video's own cards
   const [W, setW] = useState(760); // the board grows with the window
   const H = (W * 9) / 16;
   const stage = useRef<HTMLDivElement>(null);
@@ -176,6 +177,7 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
   };
   const apply = (found: Page, template: string) => {
     set(() => ({ ...forProject(found, !!hud), template }));
+    setBuiltinChoice(null);
     setSavedAs(null);
     setSelected(null);
     setError(null);
@@ -232,7 +234,12 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
 
   const compassChanged = JSON.stringify(state.compass) !== JSON.stringify(hud ? compassFromHud(hud) : null);
   // what Save writes, and what the preview draws before it
-  const nextHud = () => (hud ? hudWithHidden(hudWithBanners(compassChanged ? hudWithCompass(hudWithBuiltin(hud, showBuiltin), state.compass) : hudWithBuiltin(hud, showBuiltin), state.banners), state.hidden ?? []) : null);
+  const nextHud = () => {
+    if (!hud) return null;
+    const cards = state.hidden ? hudWithHidden(hud, state.hidden) : hud; // a picked template says which cards are off
+    const chosen = builtinChoice === null ? cards : hudWithBuiltin(cards, builtinChoice);
+    return hudWithBanners(compassChanged ? hudWithCompass(chosen, state.compass) : chosen, state.banners);
+  };
   const current = (): Page => ({ ...state, hidden: hiddenCards(nextHud()) }); // the page as a template keeps it
   const templates = useLayoutTemplates(opened, !!hud);
   const linked = savedAs ?? state.template ?? templates.openedAs ?? "";
@@ -430,8 +437,8 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
               <p className="p-3 text-[12px] text-zinc-500 border-b border-zinc-200 dark:border-white/10"><Trans>Select something on the page, or add it from the left.</Trans></p>
               {tab === "leg" && hud && sectionsHere.length === 0 && ( // with sections the leg video carries no cards at all
                 <div className="flex items-start justify-between gap-2 p-3 border-b border-zinc-200 dark:border-white/10">
-                  <p className="text-[12px] text-zinc-800 dark:text-zinc-200"><Trans>Built-in leg cards</Trans><span className="block text-[11px] text-zinc-500"><Trans>Next stop, distance left, leg distance and compass. Off: only your banners show.</Trans></span></p>
-                  <Switch checked={showBuiltin} onChange={setShowBuiltin} label={t`Built-in leg cards`} />
+                  <p className="text-[12px] text-zinc-800 dark:text-zinc-200"><Trans>Built-in leg cards</Trans><span className="block text-[11px] text-zinc-500"><Trans>Next stop, distance left and leg distance. Off: only your banners and the compass show.</Trans></span></p>
+                  <Switch checked={showBuiltin} onChange={setBuiltinChoice} label={t`Built-in leg cards`} />
                 </div>
               )}
             </>

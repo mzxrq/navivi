@@ -20,8 +20,8 @@ const validCrop = (c: unknown): c is Crop => {
 export interface Section extends Box { id: string; kind: SectionKind; z: number; fit?: Fit; crop?: Crop; shape?: Shape; paint?: Paint }
 export type ItemType = "text" | "stop_number" | "mode_icon" | "counter" | "picture";
 // A text item can show a stop's own words instead of typed ones.
-export type TextSource = "place_name" | "recent_place" | "route_script" | "attraction_script" | "description" | "photo_credit";
-export type CounterSource = "distance_walked" | "distance_left" | "time_left" | "elevation" | "stop_count" | "leg_distance" | "leg_time" | "next_stop" | "prev_stop" | "time_elapsed" | "progress" | "heading" | "heading_degrees" | "elevation_points";
+export type TextSource = "place_name" | "recent_place" | "route_script" | "attraction_script" | "description" | "photo_credit" | "mode_name";
+export type CounterSource = "distance_walked" | "distance_left" | "time_left" | "route_distance_left" | "route_time_left" | "elevation" | "stop_count" | "leg_distance" | "leg_time" | "next_stop" | "prev_stop" | "time_elapsed" | "progress" | "heading" | "heading_degrees" | "elevation_points";
 // An item's box is in fractions of its banner.
 export type ComponentType = `component:${string}`;
 // An item's own look (Python: hudtheme/layout.py _style). `size` scales the automatic text size.
@@ -114,8 +114,8 @@ export const SIDE_BY_SIDE: Section[] = [
 export const hasText = (type: Item["type"]) => type === "text" || type === "counter" || type === "stop_number";
 
 export const ITEM_TYPES: ItemType[] = ["text", "counter", "stop_number", "mode_icon", "picture"];
-export const TEXT_SOURCES: TextSource[] = ["place_name", "recent_place", "route_script", "attraction_script", "description", "photo_credit"];
-export const COUNTER_SOURCES: CounterSource[] = ["distance_left", "distance_walked", "time_left", "stop_count", "elevation", "leg_distance", "leg_time", "next_stop", "prev_stop", "time_elapsed", "progress", "heading", "heading_degrees", "elevation_points"];
+export const TEXT_SOURCES: TextSource[] = ["place_name", "recent_place", "route_script", "attraction_script", "description", "photo_credit", "mode_name"];
+export const COUNTER_SOURCES: CounterSource[] = ["distance_left", "distance_walked", "time_left", "route_distance_left", "route_time_left", "stop_count", "elevation", "leg_distance", "leg_time", "next_stop", "prev_stop", "time_elapsed", "progress", "heading", "heading_degrees", "elevation_points"];
 
 /** A new item for a banner `ratio` px wide per px high (the stop number and the icon are squares). */
 export function newItem(type: ItemType, ratio: number): Item {
@@ -275,8 +275,8 @@ export function ghostCardsFromHud(hud: unknown): (Box & { id: string })[] {
   });
 }
 
-// The leg video's own cards (hudtheme/themed_leg.py CARDS): hidden when the person lays out the leg with banners alone.
-export const LEG_CARDS = ["next", "leg_banner", "compass", "leg_rail", "remaining"];
+// The leg video's own cards (hudtheme/themed_leg.py CARDS): hidden when the person lays out the leg with banners alone. Not the compass: it is its own element.
+export const LEG_CARDS = ["next", "leg_banner", "leg_rail", "remaining"];
 export const builtinShown = (hud: Record<string, unknown> | null) => !LEG_CARDS.every((n) => ((hud?.layout as Record<string, { show?: boolean }> | undefined)?.[n])?.show === false);
 export function hudWithBuiltin(hud: Record<string, unknown>, shown: boolean): Record<string, unknown> {
   const layout = { ...((hud.layout as Record<string, Record<string, unknown>>) ?? {}) };
@@ -330,8 +330,13 @@ export const hiddenCards = (hud: unknown): string[] =>
     .map(([id]) => id)
     .sort();
 
+/** `hud` with exactly the cards `ids` hidden: one that was hidden and is not in `ids` shows again. */
 export function hudWithHidden(hud: Record<string, unknown>, ids: string[]): Record<string, unknown> {
   const layout = { ...((hud.layout as Record<string, Entry>) ?? {}) };
+  for (const id of hiddenCards(hud)) {
+    const { show: _was, ...rest } = layout[id];
+    if (Object.keys(rest).length) layout[id] = rest; else delete layout[id];
+  }
   for (const id of ids) layout[id] = { ...layout[id], show: false };
   return { ...hud, layout };
 }

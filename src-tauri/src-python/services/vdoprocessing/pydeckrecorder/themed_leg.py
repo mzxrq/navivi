@@ -199,6 +199,8 @@ class ThemedLegHud:
         km, seconds = self.leg
         found = {"distance_walked": _fmt_distance(share * km), "distance_left": _fmt_distance((1 - share) * km),
                  "time_left": video_text.format_duration(self.labels, (1 - share) * seconds),
+                 "route_distance_left": _fmt_distance((1 - share) * km + self.after[0]),
+                 "route_time_left": video_text.format_duration(self.labels, (1 - share) * seconds + self.after[1]),
                  "stop_count": str(sum(1 for at, _ in self.vias if at <= share)),
                  "leg_distance": _fmt_distance(km), "leg_time": video_text.format_duration(self.labels, seconds),
                  "time_elapsed": video_text.format_duration(self.labels, share * seconds), "progress": str(round(share * 100)),
@@ -239,6 +241,8 @@ class ThemedLegHud:
         for name in self.names:
             edge = self.entries[name].anchor.split("-")[0]
             for _, y0, _, y1 in self.room(frame, [name]) if name != "compass" else []:
+                if edge == "top" and y0 > frame[1] / 2:  # the page editor saves every banner from the top left
+                    edge = "bottom"
                 if edge == "top":
                     top = max(top, min(y1 + _PIN_ABOVE_PX, most))
                 elif edge == "bottom":

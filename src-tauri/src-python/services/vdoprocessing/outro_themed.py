@@ -146,14 +146,16 @@ def outro_theme(project_dir: Path, settings: Dict, waypoints: List[Dict], style:
     return model.load_theme(theme_id, model.is_dark(settings), hud.get("scene"), hud.get("palette")) if theme_id else None
 
 
-def _photo_uri(path: Optional[str], width: float, scale: float) -> str:
-    """The photo as a data URI at the size it is shown (the page loads no files); "" for the theme's picture."""
+def _photo_uri(path: Optional[str], width: float, scale: float, whole: bool = False) -> str:
+    """The photo as a data URI at the size it is shown (the page loads no files); "" for the theme's picture.
+    `whole`: uncropped, for a theme's own page, whose boxes have other shapes."""
     if not path:
         return ""
     try:
         with Image.open(path) as image:
-            photo = ImageOps.fit(
-                ImageOps.exif_transpose(image).convert("RGB"), (round(width * scale), round(172 * scale)))
+            photo = ImageOps.exif_transpose(image).convert("RGB")
+            photo = (ImageOps.contain(photo, (round(_HEIGHT * scale), round(_HEIGHT * scale))) if whole
+                     else ImageOps.fit(photo, (round(width * scale), round(172 * scale))))
     except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
         return ""
     buffer = io.BytesIO()
@@ -166,15 +168,17 @@ def page_html(screens: List[Screen], theme: Dict, heading: Dict, size: Tuple[int
     width, scale = size[0] * _HEIGHT / size[1], size[1] / _HEIGHT
     left = (width * 0.8 - 80) / 2  # each column's width: the route line between them is in the middle
     labels = video_text.current_labels()
+    words = labels["themed_hud"]
+    whole = bool(theme.get("cards")) and (Path(theme["cards"]) / "outro").is_dir()
     unknown_km, unknown_time = "--.- km", "--"
     shown = []
     for s in screens:
         known = s.km is not None
         shown.append({
-            "badge": s.badge, "name": s.name, "description": s.description, "photo": _photo_uri(s.photo, left - 8, scale),
+            "badge": s.badge, "name": s.name, "description": s.description, "photo": _photo_uri(s.photo, left - 8, scale, whole),
             "known": known, "km": outrocard._fmt_km(s.km) if known else unknown_km,
             "time": video_text.format_duration(labels, s.minutes * 60) if known else unknown_time,
-            "mode": s.mode, "mode_name": labels["themed_hud"]["modes"].get(s.mode, ""),
+            "mode": s.mode, "mode_name": words["modes"].get(s.mode, ""),
         })
     for item, following in zip(shown, shown[1:] + [None]):
         item["next"] = following and {key: following[key] for key in (
@@ -185,12 +189,13 @@ def page_html(screens: List[Screen], theme: Dict, heading: Dict, size: Tuple[int
         distance_label=labels["distance_label"], time_label=labels["duration_fallback"],
         unknown_km=unknown_km, unknown_time=unknown_time,
         keyframes=scroll_keyframes(len(screens)), seconds=animation_seconds(len(screens)),
-        start_label=labels["themed_hud"]["start"],
+        start_label=words["start"], next_label=words["next_destination"],
+        start_note=words["start_note"].format(mode=shown[1]["mode_name"]) if len(shown) > 1 and shown[1]["mode_name"] else "",
     ).html
 
 
-def open_page(browser, html: str, size: Tuple[int, int]):
-    """The page at the video's size: bundled fonts only, no network, no script of its own, text fitted."""
+def open_page(browser, html: str, size: Tuple[int, int], font: str = ""):
+    """The page at the video's size: bundled fonts and the theme's own `font` only, no network, no script of its own, text fitted."""
     scale = size[1] / _HEIGHT
     page = browser.new_page(
         device_scale_factor=scale, viewport={"width": math.ceil(size[0] / scale), "height": _HEIGHT},
@@ -198,7 +203,7 @@ def open_page(browser, html: str, size: Tuple[int, int]):
     )
     page.route("**/*", lambda route: route.abort())
     page.route(render._HOST + "*", render._serve_font)  # the later route wins
-    page.set_content(render._page_html())
+    page.set_content(render._page_html().replace("<body></body>", render._theme_font(page, font) + "<body></body>"))
     page.evaluate("html => { document.body.style.padding = '0'; document.body.innerHTML = html; }", html)
     page.evaluate(render._FIT_JS)
     page.evaluate(_GROW_JS)
@@ -209,14 +214,14 @@ def _shot(page, size: Tuple[int, int]) -> Image.Image:
     return Image.open(io.BytesIO(page.screenshot())).convert("RGB").crop((0, 0, *size))
 
 
-def capture_frames(html: str, times: Sequence[float], size: Tuple[int, int]) -> Iterator[np.ndarray]:
+def capture_frames(html: str, times: Sequence[float], size: Tuple[int, int], font: str = "") -> Iterator[np.ndarray]:
     """The page at each animation time as an RGB frame; a repeated time (a hold) is not captured again."""
     from playwright.sync_api import sync_playwright
 
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True, args=["--disable-gpu"])  # never the GPU: this machine crashes
         try:
-            page = open_page(browser, html, size)
+            page = open_page(browser, html, size, font)
             shown = frame = None
             for t in times:
                 if t != shown:
@@ -227,14 +232,14 @@ def capture_frames(html: str, times: Sequence[float], size: Tuple[int, int]) -> 
             browser.close()
 
 
-def capture_backdrop(html: str, size: Tuple[int, int]) -> Image.Image:
+def capture_backdrop(html: str, size: Tuple[int, int], font: str = "") -> Image.Image:
     """The background artwork alone, without the banner and the screens."""
     from playwright.sync_api import sync_playwright
 
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True, args=["--disable-gpu"])
         try:
-            page = open_page(browser, html, size)
+            page = open_page(browser, html, size, font)
             page.evaluate("() => document.body.classList.add('bare')")
             return _shot(page, size)
         finally:
@@ -263,8 +268,8 @@ def write_themed_outro(
     """The themed clip: every screen, then the logos over the same background."""
     html = page_html(screens, theme, title_lines(heading, storyboard.outro()), size)
     ink = tuple(int(theme["ink"][i:i + 2], 16) for i in (1, 3, 5))
-    end_card = outrocard._end_card(size, capture_backdrop(html, size), text_color=ink)
-    captured = capture_frames(html, frame_times(len(screens), fps), size)
+    end_card = outrocard._end_card(size, capture_backdrop(html, size, theme.get("font", "")), text_color=ink)
+    captured = capture_frames(html, frame_times(len(screens), fps), size, theme.get("font", ""))
     try:
         frames = captured if end_card is None else _with_logos(captured, end_card, fps)
         return outrocard._pipe_frames(frames, output_path, fps, size)

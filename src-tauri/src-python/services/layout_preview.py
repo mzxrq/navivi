@@ -19,7 +19,7 @@ from services.vdoprocessing.videopipeline import page_compose
 
 SIZE = (960, 540)
 _WHERE = {"leg": "legs", "stop": "stops", "overview": "overview", "ending": "ending"}
-_COUNTERS = {"distance_walked": "0.7 km", "distance_left": "2.0 km", "time_left": "30 分", "elevation": "12 m",
+_COUNTERS = {"distance_walked": "0.7 km", "distance_left": "2.0 km", "time_left": "30 分", "route_distance_left": "21.6 km", "route_time_left": "3時間13分", "elevation": "12 m",
              "stop_count": "1", "leg_distance": "1.3 km", "leg_time": "27 分", "next_stop": "Next stop",
              "prev_stop": "Previous stop", "time_elapsed": "12 分", "progress": "45", "heading": "E",
              "heading_degrees": "90", "elevation_points": ""}

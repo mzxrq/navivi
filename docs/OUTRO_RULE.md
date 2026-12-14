@@ -57,7 +57,7 @@ A project without an `outro_style` key renders as `scrapbook` (`tuning.DEFAULT_O
 
 ## 7. Themed scroll (one place per screen)
 
-Code: `services/vdoprocessing/outro_themed.py`, look: `services/addons/builtin/default-cards/outro/default.html`.
+Code: `services/vdoprocessing/outro_themed.py`, look: `services/addons/builtin/default-cards/outro/default.html`, or the theme's own `cards/outro/default.html` (Kada), which gets the photos uncropped and the theme's font.
 
 | Rule | Value |
 |---|---|

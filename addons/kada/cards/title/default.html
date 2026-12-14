@@ -1,8 +1,10 @@
-{# A flat red banner: the loop / one way box, the course name, where it starts. #}
+{# A flat red banner: the loop / one way tag on a darker block, the course name and where it starts. #}
+{% set tall = stamp|length < 3 %}
 <div class="card grow" style="min-width:{{ width }}px;min-height:{{ height }}px;border-radius:4px;background:{{ theme.accent }};color:#fff;box-shadow:0 4px 0 rgba(28,22,20,0.22)">
-<div class="fit" style="left:12px;top:50%;margin-top:-24px;width:48px;height:48px;box-sizing:border-box;border:2px solid #fff;border-radius:4px;line-height:44px;text-align:center;font-size:{{ 18 if stamp|length < 3 else 13 }}px;font-weight:900">{{ stamp }}</div>
-<div class="flow" style="margin:9px 20px 9px 72px;max-width:420px">
-<div style="font-size:26px;font-weight:900;line-height:32px">{{ title|words }}</div>
-<div style="margin-top:1px;font-size:14px;font-weight:700;line-height:20px">{{ route|words }}</div>
+<div style="left:0;top:0;bottom:0;width:58px;background:{{ theme.gold }}"></div>
+<div class="{{ "" if tall else "fit" }}" style="left:{{ 15 if tall else 5 }}px;top:50%;margin-top:-23px;width:{{ 28 if tall else 48 }}px;height:46px;box-sizing:border-box;border:2px solid #fff;border-radius:3px;{{ "writing-mode:vertical-rl;line-height:24px;font-size:17px" if tall else "line-height:42px;font-size:13px" }};text-align:center;font-weight:900">{{ stamp }}</div>
+<div class="flow" style="margin:8px 18px 8px 72px;max-width:420px">
+<div style="font-size:28px;font-weight:900;line-height:34px">{{ title|words }}</div>
+<div style="margin-top:1px;font-size:13px;font-weight:700;line-height:18px">{{ route|replace("発着　", "発着：")|words }}</div>
 </div>
 </div>

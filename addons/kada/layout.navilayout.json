@@ -9,33 +9,40 @@
         "x": 27,
         "y": 24,
         "w": 420,
-        "h": 100,
+        "h": 95,
         "scale": 1,
         "on": "legs",
         "items": [
           {
             "type": "stop_number",
-            "x": 0.04,
-            "y": 0.28,
-            "w": 0.106,
-            "h": 0.44,
+            "x": 0.0386,
+            "y": 0.2247,
+            "w": 0.1208,
+            "h": 0.5618,
             "which": "next"
           },
           {
             "type": "text",
-            "x": 0.18,
-            "y": 0.03,
-            "w": 0.6,
-            "h": 0.36,
-            "text": "つぎの地点"
+            "x": 0.1932,
+            "y": 0.1124,
+            "w": 0.7729,
+            "h": 0.2921,
+            "text": "つぎの地点",
+            "style": {
+              "size": 1.05,
+              "weight": 700
+            }
           },
           {
             "type": "text",
-            "x": 0.18,
-            "y": 0.4,
-            "w": 0.77,
-            "h": 0.54,
-            "source": "place_name"
+            "x": 0.1932,
+            "y": 0.382,
+            "w": 0.7826,
+            "h": 0.5618,
+            "source": "place_name",
+            "style": {
+              "size": 1.28
+            }
           }
         ],
         "decor": "<div style=\"position:absolute;left:0;right:0;top:0;height:1px;background:rgba(255,255,255,0.22)\"></div>",
@@ -43,7 +50,7 @@
           "fill": {
             "color": "#CC6256"
           },
-          "shadow": false
+          "shadow": true
         },
         "shape": {
           "kind": "polygon",
@@ -71,35 +78,42 @@
       "custom2": {
         "anchor": "top-left",
         "x": 27,
-        "y": 124,
+        "y": 119,
         "w": 420,
-        "h": 44,
+        "h": 38,
         "scale": 1,
         "on": "legs",
         "items": [
           {
+            "type": "text",
+            "x": 0.0483,
+            "y": 0.0938,
+            "w": 0.1643,
+            "h": 0.8125,
+            "text": "前の地点",
+            "style": {
+              "size": 0.95,
+              "weight": 700
+            }
+          },
+          {
             "type": "stop_number",
-            "x": 0.046,
-            "y": 0.12,
-            "w": 0.079,
-            "h": 0.76,
+            "x": 0.2222,
+            "y": 0.125,
+            "w": 0.058,
+            "h": 0.75,
             "which": "prev"
           },
           {
             "type": "text",
-            "x": 0.145,
-            "y": 0.1,
-            "w": 0.22,
-            "h": 0.8,
-            "text": "前の地点"
-          },
-          {
-            "type": "text",
-            "x": 0.38,
-            "y": 0.1,
-            "w": 0.6,
-            "h": 0.8,
-            "source": "recent_place"
+            "x": 0.2995,
+            "y": 0.0938,
+            "w": 0.686,
+            "h": 0.8125,
+            "source": "recent_place",
+            "style": {
+              "size": 1.05
+            }
           }
         ],
         "decor": "<div style=\"position:absolute;left:0;right:0;top:0;height:1px;background:rgba(28,25,23,0.12)\"></div>",
@@ -107,7 +121,228 @@
           "fill": {
             "color": "#FAF7F2"
           },
-          "shadow": false
+          "shadow": true
+        },
+        "shape": {
+          "kind": "polygon",
+          "points": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "round": 0.04
+        }
+      },
+      "custom3": {
+        "anchor": "top-right",
+        "x": 24,
+        "y": 24,
+        "w": 464,
+        "h": 90,
+        "scale": 1,
+        "on": "legs",
+        "items": [
+          {
+            "type": "picture",
+            "x": 0.0066,
+            "y": -0.0357,
+            "w": 0.2751,
+            "h": 1.0714,
+            "style": {
+              "shape": {
+                "kind": "polygon",
+                "points": [
+                  [
+                    0,
+                    0
+                  ],
+                  [
+                    1,
+                    0
+                  ],
+                  [
+                    1,
+                    1
+                  ],
+                  [
+                    0,
+                    1
+                  ]
+                ]
+              }
+            }
+          },
+          {
+            "type": "text",
+            "x": 0.3166,
+            "y": 0.0952,
+            "w": 0.2838,
+            "h": 0.2857,
+            "text": "残り距離",
+            "style": {
+              "size": 1.1,
+              "color": "#5C534E",
+              "weight": 700
+            }
+          },
+          {
+            "type": "counter",
+            "x": 0.3166,
+            "y": 0.4048,
+            "w": 0.2926,
+            "h": 0.5714,
+            "source": "route_distance_left",
+            "style": {
+              "size": 1.5,
+              "color": "#1C1917"
+            }
+          },
+          {
+            "type": "text",
+            "x": 0.6528,
+            "y": 0.0952,
+            "w": 0.2838,
+            "h": 0.2857,
+            "text": "残り時間",
+            "style": {
+              "size": 1.1,
+              "color": "#5C534E",
+              "weight": 700
+            }
+          },
+          {
+            "type": "counter",
+            "x": 0.6528,
+            "y": 0.4048,
+            "w": 0.3406,
+            "h": 0.5714,
+            "source": "route_time_left",
+            "style": {
+              "size": 1.5,
+              "color": "#1C1917"
+            }
+          }
+        ],
+        "decor": "<svg width=\"126\" height=\"90\" viewBox=\"0 0 126 90\" style=\"position:absolute;left:6px;top:0\"><rect width=\"126\" height=\"90\" fill=\"#A9C6DE\"/><path d=\"M0 46Q32 56 64 50T126 46V90H0Z\" fill=\"#23567F\"/><path d=\"M0 60Q32 70 64 63T126 58V90H0Z\" fill=\"#E9E2D3\"/></svg><div style=\"position:absolute;left:0;top:0;bottom:0;width:6px;background:#CC6256\"></div><div style=\"position:absolute;left:290px;top:16px;width:1px;height:58px;background:#DDD6CE\"></div>",
+        "paint": {
+          "fill": {
+            "color": "#FAF7F2"
+          },
+          "shadow": true
+        },
+        "shape": {
+          "kind": "polygon",
+          "points": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "round": 0.04
+        }
+      },
+      "custom4": {
+        "anchor": "bottom-right",
+        "x": 24,
+        "y": 24,
+        "w": 404,
+        "h": 90,
+        "scale": 1,
+        "on": "legs",
+        "items": [
+          {
+            "type": "text",
+            "x": 0.0377,
+            "y": 0.3095,
+            "w": 0.2613,
+            "h": 0.381,
+            "source": "mode_name",
+            "style": {
+              "size": 0.9
+            }
+          },
+          {
+            "type": "text",
+            "x": 0.3719,
+            "y": 0.0952,
+            "w": 0.2513,
+            "h": 0.2857,
+            "text": "区間距離",
+            "style": {
+              "size": 1.1,
+              "color": "#5C534E",
+              "weight": 700
+            }
+          },
+          {
+            "type": "counter",
+            "x": 0.3719,
+            "y": 0.4048,
+            "w": 0.2965,
+            "h": 0.5714,
+            "source": "leg_distance",
+            "style": {
+              "size": 1.5,
+              "color": "#1C1917"
+            }
+          },
+          {
+            "type": "text",
+            "x": 0.6985,
+            "y": 0.0952,
+            "w": 0.2261,
+            "h": 0.2857,
+            "text": "所要時間",
+            "style": {
+              "size": 1.1,
+              "color": "#5C534E",
+              "weight": 700
+            }
+          },
+          {
+            "type": "counter",
+            "x": 0.6985,
+            "y": 0.4048,
+            "w": 0.2965,
+            "h": 0.5714,
+            "source": "leg_time",
+            "style": {
+              "size": 1.5,
+              "color": "#1C1917"
+            }
+          }
+        ],
+        "decor": "<div style=\"position:absolute;left:0;top:0;bottom:0;width:6px;background:#CC6256\"></div><div style=\"position:absolute;left:136px;top:16px;width:1px;height:58px;background:#DDD6CE\"></div><div style=\"position:absolute;left:268px;top:16px;width:1px;height:58px;background:#DDD6CE\"></div>",
+        "paint": {
+          "fill": {
+            "color": "#FAF7F2"
+          },
+          "shadow": true
         },
         "shape": {
           "kind": "polygon",
@@ -137,32 +372,38 @@
         "x": 27,
         "y": 24,
         "w": 420,
-        "h": 88,
+        "h": 90,
         "scale": 1,
         "on": "stops",
         "items": [
           {
             "type": "stop_number",
-            "x": 0.04,
-            "y": 0.25,
-            "w": 0.106,
-            "h": 0.5
+            "x": 0.0386,
+            "y": 0.2024,
+            "w": 0.1208,
+            "h": 0.5952
           },
           {
             "type": "text",
-            "x": 0.18,
-            "y": 0.22,
-            "w": 0.77,
-            "h": 0.56,
-            "source": "place_name"
+            "x": 0.1932,
+            "y": 0.1667,
+            "w": 0.7826,
+            "h": 0.5952,
+            "source": "place_name",
+            "style": {
+              "size": 1.28
+            }
           },
           {
             "type": "text",
-            "x": 0.18,
-            "y": 0.72,
-            "w": 0.77,
-            "h": 0.22,
-            "source": "description"
+            "x": 0.1932,
+            "y": 0.7381,
+            "w": 0.7826,
+            "h": 0.2381,
+            "source": "description",
+            "style": {
+              "size": 1.3
+            }
           }
         ],
         "decor": "<div style=\"position:absolute;left:0;right:0;top:0;height:1px;background:rgba(255,255,255,0.22)\"></div>",
@@ -170,7 +411,7 @@
           "fill": {
             "color": "#CC6256"
           },
-          "shadow": false
+          "shadow": true
         },
         "shape": {
           "kind": "polygon",
@@ -195,11 +436,22 @@
           "round": 0.04
         }
       },
+      "compass": {
+        "anchor": "top-right",
+        "x": 16,
+        "y": 126
+      },
       "next": {
         "show": false
       },
       "leg_banner": {
-        "show": true
+        "show": false
+      },
+      "remaining": {
+        "show": false
+      },
+      "leg_rail": {
+        "show": false
       },
       "totals": {
         "show": true

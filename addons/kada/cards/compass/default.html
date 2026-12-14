@@ -1,5 +1,5 @@
-{# A red dial with a white ring. The hud-compass-* ids are the ones the leg page updates frame by frame. #}
-<div class="card" style="width:84px;height:114px;box-shadow:none;filter:drop-shadow(0 4px 0 rgba(28,22,20,0.22))">
-<svg width="84" height="114" viewBox="0 0 84 114"><circle cx="42" cy="42" r="37" fill="{{ theme.accent }}" stroke="#fff" stroke-width="4"/><polygon id="hud-compass-pointer" points="42,7 49,20 35,20" fill="#fff" transform="rotate({{ degrees }} 42 42)"/><text id="hud-compass-letter" x="42" y="48" text-anchor="middle" font-size="17" font-weight="900" fill="#fff">{{ name }}</text></svg>
+{# A red dial, its pointer outside the ring. The hud-compass-* ids are the ones the leg page updates frame by frame. #}
+<div class="card" style="width:84px;height:114px;box-shadow:none;filter:drop-shadow(0 3px 2px rgba(28,22,20,0.22))">
+<svg width="84" height="114" viewBox="0 0 84 114"><polygon id="hud-compass-pointer" points="42,1 49,12 35,12" fill="{{ theme.accent }}" transform="rotate({{ degrees }} 42 42)"/><circle cx="42" cy="42" r="31" fill="{{ theme.accent }}" stroke="#fff" stroke-width="2.5"/><text id="hud-compass-letter" x="42" y="48.5" text-anchor="middle" font-size="18" font-weight="900" fill="#fff">{{ name }}</text></svg>
 <div id="hud-compass-label" style="display:none;left:6px;top:90px;width:72px;height:20px">{{ degrees }}°</div>
 </div>

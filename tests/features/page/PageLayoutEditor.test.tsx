@@ -220,7 +220,27 @@ describe("the leg video's own cards", () => {
     await waitFor(() => expect(workspace.updateSettings).toHaveBeenCalled());
     const { layout } = workspace.updateSettings.mock.calls[0][0].hud;
     expect(layout.next).toEqual({ scale: 1.1, show: false }); // its other settings stay
-    expect(["leg_banner", "compass", "leg_rail", "remaining"].map((n) => layout[n].show)).toEqual([false, false, false, false]);
+    expect(["leg_banner", "leg_rail", "remaining"].map((n) => layout[n].show)).toEqual([false, false, false]);
+    expect(layout.compass).toBeUndefined(); // its own element
+  });
+
+  it("stay off with the compass on the page, and a single hidden card stays hidden", async () => {
+    const off = { show: false };
+    const layout = { next: off, leg_banner: off, leg_rail: off, remaining: off, compass: { anchor: "top-left", x: 900, y: 120 } };
+    workspace.settings = { hud: { theme: "sea", layout } };
+    const { unmount } = open();
+    expect((await screen.findByRole("switch", { name: "Built-in leg cards" })).getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(screen.getByText("Save"));
+    await waitFor(() => expect(workspace.updateSettings).toHaveBeenCalled());
+    expect(workspace.updateSettings.mock.calls[0][0].hud.layout).toEqual(layout);
+    unmount();
+
+    workspace.updateSettings.mockClear();
+    workspace.settings = { hud: { theme: "sea", layout: { next: off } } };
+    open();
+    fireEvent.click(await screen.findByText("Save"));
+    await waitFor(() => expect(workspace.updateSettings).toHaveBeenCalled());
+    expect(workspace.updateSettings.mock.calls[0][0].hud.layout).toEqual({ next: off });
   });
 
   it("are left alone when the switch is not touched", async () => {
