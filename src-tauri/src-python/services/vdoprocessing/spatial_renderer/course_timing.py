@@ -233,23 +233,6 @@ class _Scene(NamedTuple):
     draw_marker: Callable
 
 
-class _FadeFrom:
-    """A video writer whose first `count` frames cross-fade from `still` into what is written."""
-
-    def __init__(self, video, still: np.ndarray, count: int):
-        self._video, self._still, self._count, self._n = video, still.copy(), count, 0
-
-    def __getattr__(self, name):
-        return getattr(self._video, name)
-
-    def write(self, frame: np.ndarray) -> None:
-        if self._n < self._count and frame.shape == self._still.shape:
-            a = _smoothstep((self._n + 1) / (self._count + 1))
-            frame = cv2.addWeighted(frame, a, self._still, 1.0 - a, 0)
-        self._n += 1
-        self._video.write(frame)
-
-
 class _Heading:
     """The transport icon's smoothed heading and the last head position it was measured from."""
 

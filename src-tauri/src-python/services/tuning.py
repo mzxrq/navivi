@@ -158,7 +158,6 @@ PERMIT_SPOT_RADIUS_PX = 130
 COURSE_GOAL_RIPPLE_STEP_SECONDS = 1.2  # the goal's rings while the course overview's map stands still
 COURSE_BAR_PULSES = 4  # outlines the walk / ferry bar sends out once it is up
 PERMIT_PULSE_SECONDS = 1.2  # one beat of the ring round a place needing a permit
-COURSE_END_UI_FADE_SECONDS = 0.8  # the overview's last frame, banners and all, fading into the ending's zoom
 PERMIT_TITLE_FONT_PX = 36
 PERMIT_NOTE_FONT_PX = 36
 PERMIT_NOTE_MAX_WIDTH_PX = 640  # a longer note wraps

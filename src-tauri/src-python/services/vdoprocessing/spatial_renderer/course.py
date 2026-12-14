@@ -31,7 +31,7 @@ from .cluster_zoom import (
     crop_zoom as _crop_zoom, view_key as _view_key)
 from . import spotlight
 from services.vdoprocessing.overview_model import CardSpot, CardStyle, Place, PlaceTiming, known
-from services.vdoprocessing.spatial_renderer.course_timing import (_FadeFrom, _Heading, _Panels, _RIPPLE_SECONDS, _STORYBOARD, _Scene, _TIMINGS, _TRACE_TAIL_SECONDS, _Timing, _Trace, _course_timing, _return_stops, _set_reveal_times, _split_popups, dense_zooms, distance_at, release_zooms_before_exit, zoom_view)
+from services.vdoprocessing.spatial_renderer.course_timing import (_Heading, _Panels, _RIPPLE_SECONDS, _STORYBOARD, _Scene, _TIMINGS, _TRACE_TAIL_SECONDS, _Timing, _Trace, _course_timing, _return_stops, _set_reveal_times, _split_popups, dense_zooms, distance_at, release_zooms_before_exit, zoom_view)
 from functools import cached_property
 from services.vdoprocessing.spatial_renderer.course_marks import CourseMarks
 
@@ -737,8 +737,6 @@ class CourseOverview:
             if id(ap) not in scene.returns:
                 scene.draw_marker(clean, ap, scene.total_points)  # the same markers the video just held on
         start_popup = next((ap for ap in active_popups if ap["index"] == 0), None)
-        if self.renderer.last_frame is not None:  # the banners and cards fade away instead of vanishing at once
-            video = _FadeFrom(video, self.renderer.last_frame, int(tuning.COURSE_END_UI_FADE_SECONDS * fps))
         return self.renderer.ending._render_ending_highlight(
             video, w, h, fps, stop_popup, start_popup,
             clean_map_frame=clean, bounding_box=bounding_box,
