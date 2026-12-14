@@ -296,10 +296,10 @@ def fingerprint(project_dir) -> Optional[str]:
     return digest.hexdigest()[:16]
 
 
-def project_hud(project_dir, settings: Dict, title: str) -> Optional[Dict]:
+def project_hud(project_dir, settings: Dict, title: str, subtitle: str = "") -> Optional[Dict]:
     """What the renderers need for a themed project, or None."""
     found = read(project_dir)
     if found is None:
         return None
-    return {**found, "title": title, "dark": model.is_dark(settings or {}),
+    return {**found, "title": title, "subtitle": subtitle, "dark": model.is_dark(settings or {}),
             "fingerprint": fingerprint(project_dir)}

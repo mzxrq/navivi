@@ -187,7 +187,8 @@ def load_theme(theme_id: str, dark: bool = False, scene: Optional[str] = None, p
             "closed": data["colors"]["closed"]}
     return {
         "id": f"{theme_id}-dark" if dark else theme_id, "dark": dark, **data["colors"], "text": _text_on(data["colors"]["panel"]), **_on_panel(data["colors"]),
-        "mode_colors": data["mode_colors"], "pins": pins, "layout": layout, "font": font, "number_font": numbers,
+        "mode_colors": data["mode_colors"], "pins": pins, "layout": layout, "font": font,
+        "cards": str(folder / "cards") if (folder / "cards").is_dir() else "", "number_font": numbers,
         "scene": _named_scene(scene)
         or (folder / ("scene_dark.svg" if dark else "scene.svg")).read_text(encoding="utf-8"),
         "pattern": _scene_art("pattern", scene) or (folder / "pattern.svg").read_text(encoding="utf-8"),

@@ -172,7 +172,7 @@ class ThemedLegHud:
         if name == "next":
             return self._next(window)
         if name == "leg_banner":
-            return cards.totals_card(self.theme, *self.leg, self.labels, leg=True, style=style)
+            return cards.totals_card(self.theme, *self.leg, self.labels, leg=True, style=style, mode=self.mode)
         if name == "compass":
             degrees = round(heading / _COMPASS_STEP_DEG) * _COMPASS_STEP_DEG
             return cards.compass_card(self.theme, degrees, self.labels, style=style)

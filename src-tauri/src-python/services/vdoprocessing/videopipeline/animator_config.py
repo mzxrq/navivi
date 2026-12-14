@@ -88,7 +88,7 @@ def _color_options(settings: dict, marker_color_bgr) -> dict:
 def _hud_config(project_config: dict, project_dir, settings: dict) -> dict:
     """{"hud": ...} for a project with a themed hud.json; nothing otherwise, so the classic look is untouched."""
     title = project_config.get("video_title") or project_config.get("project_name") or ""
-    hud = layout.project_hud(project_dir, settings, str(title))
+    hud = layout.project_hud(project_dir, settings, str(title), str(project_config.get("video_subtitle") or ""))
     return {"hud": hud} if hud else {}
 
 

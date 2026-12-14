@@ -4,7 +4,8 @@ import json
 import shutil
 from pathlib import Path
 
-from services.hudtheme import layout, model
+from services import video_text
+from services.hudtheme import cards, layout, model
 
 KADA = Path(__file__).resolve().parents[4] / "addons" / "kada"
 
@@ -27,3 +28,16 @@ def test_the_kada_template_loads_cleanly(monkeypatch, tmp_path):
     assert entries["remaining"].show and entries["compass"].show
     assert all(layout.custom_for(entries, where) for where in ("legs", "stops"))
     assert template["layout"] == {}
+
+
+def test_kada_draws_its_own_cards_and_shows_the_subtitle(monkeypatch, tmp_path):
+    shutil.copytree(KADA, tmp_path / "kada")
+    monkeypatch.setenv("NAVIVI_ADDONS_DIR", str(tmp_path))
+    monkeypatch.setenv("NAVIVI_STYLES_DIR", str(tmp_path / "styles"))
+    theme, labels = model.load_theme("kada"), {**video_text.labels_for("ja"), "subtitle": "副題 "}
+    assert "副題" in cards.title_card(theme, "コース", True, "駅", "駅", labels).html
+    leg = cards.totals_card(theme, 7.7, 1200, labels, leg=True, mode="ferry").html
+    assert "フェリー" in leg and "border-left:7px solid" in leg
+    for card in (cards.compass_card(theme, 90, labels), cards.mode_bar(theme, [("walking", 8.7, 60)], labels),
+                 cards.totals_card(theme, 24.0, 600, labels, remaining=True), cards.totals_card(theme, 24.0, 600, labels)):
+        assert "0 4px 0" in card.html  # Kada's plate, not the built-in card

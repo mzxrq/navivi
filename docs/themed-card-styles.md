@@ -93,9 +93,9 @@ Filters: `words` (break only between words), `units` (small units beside numbers
 
 | Style folder | Variables |
 |---|---|
-| `title` | `title`, `loop`, `start`, `end`, `stamp` (loop / one way), `route` (the line under the title) |
-| `totals` | `distance`, `distance_km`, `time`, `distance_label`, `time_label`, `leg` (the compact banner), `clock_large`, `clock_end`, `counting` (what is left, counting down: use `units(counting)` so the digits keep their place), `most_km`, `most_distance`, `most_time` (what it started at) |
-| `modes` | `modes`: list of `mode`, `color`, `distance`, `time`, `walker` |
+| `title` | `title`, `loop`, `start`, `end`, `stamp` (loop / one way), `route` (the line under the title), `subtitle` (the project's video subtitle, may be "") |
+| `totals` | `distance`, `distance_km`, `time`, `distance_label`, `time_label`, `leg` (the compact banner), `clock_large`, `clock_end`, `counting` (what is left, counting down: use `units(counting)` so the digits keep their place), `most_km`, `most_distance`, `most_time` (what it started at), `mode_name`, `mode_color`, `mode_icon` (the leg's travel mode, "" off a leg) |
+| `modes` | `modes`: list of `mode`, `color`, `distance`, `time`, `walker`, `icon`, `name` |
 | `strip` | `segments`: list of `mode`, `color`, `glyphs`, `place`, `start`, `end` (shares 0 to 1 of the line); `start`, `end` |
 | `next` | `glyph`, `name`, `heading`, `previous_label`, `previous_glyph`, `previous` |
 | `place` | `glyph`, `name` |

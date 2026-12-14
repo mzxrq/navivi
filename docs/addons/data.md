@@ -21,6 +21,7 @@ my-theme/
 - `colors`: `ink accent gold pattern_dark pale pattern_pale muted soft primary start end hill water sky sunset paper clock panel closed edge label line walker icon road` (hex strings).
 - `mode_colors`: `walking ferry driving airplane`.
 - `dark`: `{"colors": {...}, "mode_colors": {...}}` laid over the above when the project is dark.
+- `cards/` (optional folder): the theme's own card designs, `<card>/default.html` as in `card-style`; they replace the built-in ones while the theme is on (a `card-style` add-on or the user's Styles still wins).
 - `layout` (optional): the theme's own default card positions (see `docs/themed-card-styles.md`).
 - `font` (optional): a `.ttf` / `.otf` inside the folder, used by every card of the theme (map name pills keep the app's font).
 - `number_font` (optional): a `.ttf` / `.otf` inside the folder for the figures (`.num`: counters, stop numbers, card values); the rest of the text keeps `font`.

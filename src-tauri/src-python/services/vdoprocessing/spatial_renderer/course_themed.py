@@ -129,7 +129,8 @@ class ThemedPanels:
 
         if title:
             size = (372, 76) if hud.get("title_as_totals") else (260, 68)  # the totals card's own size
-            want("title", lambda s: cards.title_card(theme, title, loop, start, end, labels, style=s, size=size))
+            want("title", lambda s: cards.title_card(theme, title, loop, start, end, {**labels, "subtitle": hud.get("subtitle")},
+                                                   style=s, size=size))
         if km is not None and seconds is not None:
             want("totals", lambda s: cards.totals_card(theme, km, seconds, labels, style=s))
         if used:
