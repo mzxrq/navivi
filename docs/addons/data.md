@@ -23,6 +23,7 @@ my-theme/
 - `dark`: `{"colors": {...}, "mode_colors": {...}}` laid over the above when the project is dark.
 - `layout` (optional): the theme's own default card positions (see `docs/themed-card-styles.md`).
 - `font` (optional): a `.ttf` / `.otf` inside the folder, used by every card of the theme (map name pills keep the app's font).
+- `number_font` (optional): a `.ttf` / `.otf` inside the folder for the figures (`.num`: counters, stop numbers, card values); the rest of the text keeps `font`.
 - `layout.navilayout.json` (optional file): a Page layout template, copied into a project the first time the theme is picked there with no banners of its own.
 
 A folder without `theme.json` is not a theme. A theme add-on with a built-in id (`sea`, `mine`) replaces it. A project picks it with `"theme": "<id>"` in its `hud.json`.

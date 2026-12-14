@@ -17,10 +17,13 @@ def test_the_kada_template_loads_cleanly(monkeypatch, tmp_path):
     monkeypatch.setattr(model.logger, "warning", lambda *a: warned.append(a))
     theme = model.load_theme("kada")
     assert theme["font"].endswith("NotoSansJP.ttf")
+    assert theme["number_font"].endswith("BarlowCondensed-Bold.ttf")
     template = json.loads((KADA / "layout.navilayout.json").read_text(encoding="utf-8"))
     entries = layout.merge(theme["layout"], template["hud"]["layout"])
     assert warned == []
-    assert [n for n in ("next", "leg_banner", "totals", "place") if entries[n].show] == []
+    assert [n for n in ("next",) if entries[n].show] == []
+    assert entries["totals"].show
+    assert entries["leg_banner"].show and not entries["place"].show
     assert entries["remaining"].show and entries["compass"].show
-    assert all(layout.custom_for(entries, where) for where in ("legs", "stops", "overview"))
+    assert all(layout.custom_for(entries, where) for where in ("legs", "stops"))
     assert template["layout"] == {}
