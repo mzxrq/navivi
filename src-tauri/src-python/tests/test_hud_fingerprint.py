@@ -8,7 +8,8 @@ Re-recorded 2026-12-11: the custom banner template draws shaped banners (a built
 Updated for #71: card text, icons and the compass letter follow the theme, and Light's gold is dark.
 Re-recorded 2026-12-11: the totals card's figures follow the panel's text color (white on a white panel was unreadable).
 Re-recorded 2026-12-11: the custom banner template takes each item's own style (a built-in design file changed).
-Re-recorded 2026-12-13: Mine lost its page layout template, so it draws the built-in cards again."""
+Re-recorded 2026-12-13: Mine lost its page layout template, so it draws the built-in cards again.
+Re-recorded 2026-12-14: a custom banner's stop number is white on its pin (it took the banner's dark text color)."""
 
 import shutil
 from pathlib import Path
@@ -19,10 +20,10 @@ from services import addons
 from services.hudtheme import layout
 
 RECORDED = {
-    "dark": "c7e72450b441c305",
-    "light": "c78d6a73941f41df",
-    "mine": "60c8608cdd954503",
-    "sea": "ce48dfa15beb9234"
+    "dark": "6a189b87683a6cb9",
+    "light": "2dc68adfbe2818ce",
+    "mine": "4eda97ba73f74f18",
+    "sea": "8be45c1a3b21796f"
 }
 
 

@@ -1,8 +1,8 @@
-{# A flat red banner: the loop / one way box, the course name, where it starts and the project's subtitle. #}
+{# A flat red banner: the loop / one way box, the course name, where it starts. #}
 <div class="card grow" style="min-width:{{ width }}px;min-height:{{ height }}px;border-radius:4px;background:{{ theme.accent }};color:#fff;box-shadow:0 4px 0 rgba(28,22,20,0.22)">
 <div class="fit" style="left:12px;top:50%;margin-top:-24px;width:48px;height:48px;box-sizing:border-box;border:2px solid #fff;border-radius:4px;line-height:44px;text-align:center;font-size:{{ 18 if stamp|length < 3 else 13 }}px;font-weight:900">{{ stamp }}</div>
 <div class="flow" style="margin:9px 20px 9px 72px;max-width:420px">
 <div style="font-size:26px;font-weight:900;line-height:32px">{{ title|words }}</div>
-<div style="margin-top:1px;font-size:14px;font-weight:700;line-height:20px">{{ route|words }}{% if subtitle %}　{{ subtitle|words }}{% endif %}</div>
+<div style="margin-top:1px;font-size:14px;font-weight:700;line-height:20px">{{ route|words }}</div>
 </div>
 </div>

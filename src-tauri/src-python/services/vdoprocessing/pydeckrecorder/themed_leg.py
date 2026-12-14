@@ -165,9 +165,12 @@ class ThemedLegHud:
         if not self.entries[name].show or (name == "compass" and not self.compass):
             return None
         if name.startswith(layout.CUSTOM_PREFIX):
+            previous, texts = self._prev_glyph(window), self.texts
+            if previous:  # the name beside the number is the same place's, as on the "next" card
+                texts = {**texts, "recent_place": self.places[max(0, min(window[0], len(self.places) - 1))].name}
             return cards.custom_card(self.theme, self.entries[name], {
-                "glyph": self.places[-1].glyph if self.places else "", "prev_glyph": self._prev_glyph(window), "mode": self.mode, "photo": self.photo,
-                "counters": self._counters(_step(share, _REMAINING_STEPS), window), "texts": self.texts,
+                "glyph": self.places[-1].glyph if self.places else "", "prev_glyph": previous, "mode": self.mode, "photo": self.photo,
+                "counters": self._counters(_step(share, _REMAINING_STEPS), window), "texts": texts,
                 "kind": self.kind}, style=style)
         if name == "next":
             return self._next(window)
