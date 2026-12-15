@@ -3,6 +3,7 @@ import { Search, Loader2, MapPin, X } from "./icons";
 import { useWorkspace } from "../../hooks/useWorkspace";
 import { t } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
+import { parseCoordinates } from "../../utils/coordinates";
 
 interface SearchResult {
   place_id: number;
@@ -37,6 +38,16 @@ export function LocationSearch() {
     if (!query.trim()) {
       setResults([]);
       setIsOpen(false);
+      setIsSearching(false);
+      return;
+    }
+
+    // Nominatim would fuzzy-match "35.68, 139.76" to some named place, so a typed coordinate is offered as-is.
+    const coords = parseCoordinates(query);
+    if (coords) {
+      const [lat, lng] = coords;
+      setResults([{ place_id: -1, display_name: `${lat} ${lng}`, lat: String(lat), lon: String(lng) }]);
+      setIsOpen(true);
       setIsSearching(false);
       return;
     }
