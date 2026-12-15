@@ -1,0 +1,7 @@
+{# Flat plum plate with an orange edge: the place name. #}
+<div class="card grow" style="min-width:220px;min-height:60px;border-radius:4px;background:{{ theme.panel }};color:#fff;border-left:7px solid {{ theme.accent }};box-shadow:0 4px 0 rgba(28,22,20,0.22)">
+{% if glyph %}<div style="left:18px;top:50%;margin-top:-20px;width:40px;height:40px;box-sizing:border-box;border:3px solid #fff;border-radius:4px;background:{{ pin(glyph) }};color:#fff;font-size:{{ 17 if glyph|length < 3 else 14 }}px;font-weight:900;line-height:34px;text-align:center">{{ glyph }}</div>{% endif %}
+<div class="flow" style="margin:11px 20px 11px {{ 74 if glyph else 24 }}px;max-width:520px">
+<div style="font-size:30px;font-weight:900;line-height:38px">{{ name|words }}</div>
+</div>
+</div>

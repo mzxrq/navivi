@@ -1,0 +1,43 @@
+{# The whole route as a schematic: S, each stretch drawn by its mode with its stops, E.
+   data-line is "x0 x1 y": the line the video draws the progress along, in the card's own px.
+   data-walked: the card is also drawn with `walked` set, its route green instead of faded grey, and the video shows
+   that picture up to where the traveller is. Without it the video lays a straight band along data-line. `bare`: drawn
+   without the travel-mode pictures; the video shows that on the stretch the traveller is on. #}
+{% from "parts/macros.html" import box, disc with context %}
+{% set x0, x1, y = 48, 398, 36 %}
+{% set spans = [] %}
+{% for s in segments %}
+{% set _ = spans.append([x0 + s.start * (x1 - x0), x0 + s.end * (x1 - x0)]) %}
+{% endfor %}
+{% set road = theme.start if walked else theme.muted %}
+{% set fade = 1 if walked else 0.38 %}
+<div class="card" data-walked data-line="{{ x0 }} {{ x1 }} {{ y }}" style="width:447px;height:76px;border-radius:4px;color:{{ theme.ink }};box-shadow:0 4px 0 rgba(28,22,20,0.22)">
+<svg width="447" height="76" viewBox="0 0 447 76">
+<rect width="447" height="76" fill="{{ theme.paper }}"/><rect width="7" height="100%" fill="{{ theme.accent }}"/>
+{% for s in segments %}
+{% set left, right = spans[loop.index0] %}
+{% set width = right - left %}
+<path d="M{{ left|f1 }} {{ y }}L{{ right|f1 }} {{ y }}" fill="none" stroke="{{ road }}" stroke-opacity="{{ fade }}" stroke-width="{{ 4 if s.mode == "walking" else 3 }}" stroke-linecap="round"{% if s.mode != "walking" %} stroke-dasharray="3 7"{% endif %}/>
+{% if not bare and s.mode in ("ferry", "driving", "airplane") and width >= 44 %}
+<g transform="translate({{ ((left + right) / 2 - 19.5)|f1 }} {{ 14 if s.mode == "driving" else 12 }}) scale(0.85)">{% include "parts/" ~ s.mode ~ ".svg" %}</g>
+{% endif %}
+{% endfor %}
+{{ disc(34, y, 14, "S", 13) }}{{ disc(412, y, 14, "E", 13) }}
+</svg>
+{% set places = [[34.0, start]] %}
+{% for s in segments if s.glyphs %}
+{% set mid = (spans[segments.index(s)][0] + spans[segments.index(s)][1]) / 2 %}
+{% set wide = [26, 16 + 8 * s.glyphs|length]|max %}
+<div style="left:{{ (mid - wide / 2 - 2)|f1 }}px;top:23px;width:{{ wide }}px;height:22px;line-height:22px;border:2px solid #fff;border-radius:13px;background:{{ theme.pins.stop }};color:#fff;font-size:12px;font-weight:900;text-align:center">{{ s.glyphs }}</div>
+{% if s.place %}{% set _ = places.append([mid, s.place]) %}{% endif %}
+{% endfor %}
+{% set _ = places.append([412.0, end]) %}
+{# Each name gets half the way to its neighbours, so two can never run into each other. #}
+{% for x, name in places %}
+{% set rooms = [110.0, 2 * ([x, 447 - x]|min)] %}
+{% if not loop.first %}{% set _ = rooms.append((x - places[loop.index0 - 1][0])|abs - 4) %}{% endif %}
+{% if not loop.last %}{% set _ = rooms.append((x - places[loop.index0 + 1][0])|abs - 4) %}{% endif %}
+{% set wide = [20.0, rooms|min]|max %}
+{% call box(x - wide / 2, 54, wide, 16, "font-size:11px;font-weight:900;text-align:center", ' class="wrap" data-two="51 24 10"') %}{{ name|words }}{% endcall %}
+{% endfor %}
+</div>

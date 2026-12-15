@@ -1,0 +1,12 @@
+{# One travel mode to a row on a paper card with a red edge: icon chip, name, distance, time. #}
+<div class="card units-14" style="width:290px;height:{{ height }}px;border-radius:4px;box-shadow:0 4px 0 rgba(28,22,20,0.22);background:{{ theme.paper }};color:{{ theme.ink }}">
+<div style="left:0;top:0;width:7px;height:{{ height }}px;background:{{ theme.accent }}"></div>
+{% for m in modes %}
+{% set y = 4 + 40 * loop.index0 %}
+{% if not loop.first %}<div style="left:17px;top:{{ y }}px;width:263px;height:1px;background:{{ theme.pattern_dark }}"></div>{% endif %}
+<div style="left:17px;top:{{ y + 9 }}px;width:22px;height:22px;border-radius:3px;background:{{ m.color }};color:#fff;display:flex;align-items:center;justify-content:center">{{ m.icon }}</div>
+<div class="fit" style="left:46px;top:{{ y }}px;width:58px;height:40px;line-height:40px;font-size:13px;font-weight:900">{{ m.name }}</div>
+<div class="num fit" style="left:106px;top:{{ y }}px;width:74px;height:40px;line-height:40px;font-size:24px;text-align:right">{{ m.distance|units }}</div>
+<div class="num fit" style="left:184px;top:{{ y }}px;width:98px;height:40px;line-height:40px;font-size:24px;text-align:right">{{ m.time|units }}</div>
+{% endfor %}
+</div>

@@ -1,0 +1,31 @@
+{# Distance and time on a paper card with a red edge: this leg (with its travel mode), what is left (with the
+   picture of the place ahead) or the whole route. #}
+{% set label = "font-size:12px;font-weight:700;line-height:16px;color:" ~ theme.muted %}
+{% set plate = "border-radius:4px;box-shadow:0 4px 0 rgba(28,22,20,0.22);background:%s;color:%s"|format(theme.paper, theme.ink) %}
+{% if leg %}
+<div class="card row units-14" style="display:flex;align-items:center;gap:16px;width:max-content;height:66px;box-sizing:border-box;padding:0 18px 0 14px;border-left:7px solid {{ theme.accent }};{{ plate }}">
+{% if mode_name %}<div style="display:flex;align-items:center;gap:5px;height:28px;padding:0 9px;border-radius:3px;background:{{ mode_color }};color:#fff;font-size:13px;font-weight:900;white-space:nowrap">{{ mode_icon }}{{ mode_name }}</div>{% endif %}
+{% for name, value in [(distance_label, distance), (time_label, time)] %}
+{% if not loop.first %}<div style="width:1px;height:42px;background:{{ theme.pattern_dark }}"></div>{% endif %}
+<div style="white-space:nowrap"><div style="{{ label }}">{{ name }}</div><div class="num" style="height:32px;line-height:32px;font-size:30px">{{ value|units }}</div></div>
+{% endfor %}
+</div>
+{% else %}
+{% set photo = counting and pictured %}
+{% set x = 108 if photo else 20 %}
+{% set size = 34 if most_km < 100 else 28 %}
+{% macro number(left, wide, text, shown=true) -%}
+<div class="num fit same" style="left:{{ left }}px;top:30px;width:{{ wide }}px;height:40px;line-height:40px;font-size:{{ size }}px{{ "" if shown else ";visibility:hidden" }}">{{ text|units(counting) }}</div>
+{%- endmacro %}
+<div class="card units-14" style="width:{{ x + 260 }}px;height:76px;overflow:hidden;{{ plate }}">
+{% if photo %}<svg width="96" height="76" viewBox="0 0 96 76" style="left:7px;top:0">{{ scene }}</svg>{% endif %}
+<div style="left:0;top:0;width:7px;height:76px;background:{{ theme.accent }}"></div>
+<div style="left:{{ x }}px;top:10px;{{ label }}">{{ distance_label }}</div>
+{{ number(x, 108, distance) }}
+<div style="left:{{ x + 118 }}px;top:14px;width:1px;height:48px;background:{{ theme.pattern_dark }}"></div>
+<div style="left:{{ x + 132 }}px;top:10px;{{ label }}">{{ time_label }}</div>
+{{ number(x + 132, 116, time) }}
+{# Unseen: the size the figures start at, kept while they count down. #}
+{% if counting %}{{ number(x, 108, most_distance, false) }}{{ number(x + 132, 116, most_time, false) }}{% endif %}
+</div>
+{% endif %}
