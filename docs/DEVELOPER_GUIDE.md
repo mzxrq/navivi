@@ -224,11 +224,9 @@ navivi/
 │  ├─ src/                   the Rust shell (see section 7)
 │  ├─ src-python/            the Python pipeline (see section 8)
 │  ├─ capabilities/          what the webview is allowed to do (files, http, dialogs)
-│  ├─ installer/             the old NSIS installer template and its pictures
-│  ├─ tauri.conf.json        windows (main + splash), app id, version
-│  └─ tauri.installer.conf.json   extra config for the NSIS build
+│  └─ tauri.conf.json        windows (main + splash), app id, version
 ├─ setup/                    our own small installer program (Rust + WebView2), see section 15
-├─ scripts/                  build helpers: build-setup, stage-installer, make-installer-art, stock-voices.json
+├─ scripts/                  build helpers: build-setup, stage-installer, stock-voices.json
 ├─ docs/                     the documents you are reading (the only .md files git keeps, besides README)
 ├─ e2e/                      Playwright specs (need a running dev server and an ad-hoc config)
 ├─ public/ splash.html       static files, the logo, the splash window page
@@ -782,14 +780,8 @@ A pull request should be green on all three before merging.
 
 ## 15. Build the installer
 
-There are **two installers**. Use the first; the second is kept as a fallback.
-
-| | Navivi setup program (current) | NSIS installer (old) |
-|---|---|---|
-| Command | `npm run build:setup` | `npm run build:installer` |
-| Output | `setup/dist/Navivi-Setup-<version>.exe` (about 76 MB) | `src-tauri/target/release/bundle/nsis/` (about 114 MB) |
-| Look | our own window (Rust + WebView2), Japanese or English by Windows language | standard NSIS pages with our pictures |
-| Source | `setup/` | `src-tauri/installer/installer.nsi`, `tauri.installer.conf.json` |
+`npm run build:setup` builds our own setup program (Rust + WebView2, source in `setup/`), Japanese or English by Windows language.
+It writes `setup/dist/Navivi-Setup-<version>.exe` (about 76 MB).
 
 ### 15.1 What goes inside
 
@@ -857,7 +849,7 @@ Drive the **installed** app without stealing your mouse: start it with
 **Windows Sandbox** (a clean throwaway Windows) is the best test for "does it work on a PC that has nothing installed": it exercises the WebView2 and Visual C++ runtime
 paths that your own PC hides.
 
-> Careful: both installers write the same "Apps & features" entry (`HKCU\...\Uninstall\Navivi`). Do not run a test uninstall on a PC that has a *different* real install.
+> Careful: every install writes the same "Apps & features" entry (`HKCU\...\Uninstall\Navivi`). Do not run a test uninstall on a PC that has a *different* real install.
 
 ### 15.4 What the user sees on first run
 
@@ -867,7 +859,6 @@ paths that your own PC hides.
 
 ### 15.5 Changing how the installer looks
 
-- NSIS pictures: `npm run art:installer` redraws `src-tauri/installer/sidebar.bmp` and `header.bmp` from the logo.
 - Our setup window: `setup/ui/index.html` (one file: CSS, JavaScript and the Japanese/English strings). Logic in `setup/src/` (`install.rs` steps, `payload.rs` zip reader, `system.rs` shortcuts and registry, `main.rs` window).
 - The setup program links the C runtime statically (`setup/.cargo/config.toml`) so it starts on a clean PC.
 

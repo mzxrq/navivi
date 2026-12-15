@@ -1,4 +1,4 @@
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { lingui } from "@lingui/vite-plugin";
@@ -7,7 +7,14 @@ import { fileURLToPath } from "node:url";
 const host = process.env.TAURI_DEV_HOST;
 
 // https://vite.dev/config/
-export default defineConfig(async () => ({
+export default defineConfig(async ({ mode }) => {
+  // `--mode release` (the .deb): the developer's own keys stay out of the shipped app. An empty environment value beats .env.
+  if (mode === "release") {
+    for (const name of Object.keys(loadEnv(mode, process.cwd(), "VITE_"))) {
+      if (/KEY|TOKEN|SECRET|PASSWORD/.test(name)) process.env[name] = "";
+    }
+  }
+  return {
   plugins: [
     react({
       babel: {
@@ -44,4 +51,5 @@ export default defineConfig(async () => ({
     },
   },
   envPrefix: ["VITE_", "TAURI_"],
-}));
+  };
+});

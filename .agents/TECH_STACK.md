@@ -10,7 +10,7 @@
 ## Map & Routing
 - react-map-gl (v8.1.2)
 - mapbox-gl (v3.29.0)
-- @turf/* (bezier-spline, buffer, helpers, length, simplify)
+- @turf/* (bezier-spline, helpers)
 - *NOTE: @mapbox/mapbox-gl-draw was removed in favor of native DOM markers for anchors.*
 
 ## UI & Components

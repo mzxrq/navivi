@@ -206,6 +206,11 @@ export function GenerateDialog({ onClose, onConfirm }: { onClose: () => void; on
                   again, tick it here and it is deleted first.
                 </Trans>
               </p>
+              {existing.route > 0 && !makeAgain && !clear.includes("route") && (
+                <p className="mt-1 text-[11px] leading-snug text-zinc-500 dark:text-zinc-400">
+                  <Trans>Changed a line color? Tick Route videos to apply it.</Trans>
+                </p>
+              )}
             </div>
             <button
               type="button"

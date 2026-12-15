@@ -111,7 +111,7 @@ export function Sidebar() {
     requestForcedRender(force);
     await startRender(async () => {
       if (clear.length === 0 || !metadata.directory_path) return;
-      const removed = await clearAssets(metadata.directory_path, clear);
+      const removed = await clearAssets(metadata.directory_path, clear, waypoints);
       showToast(removed === 1 ? t`Deleted 1 old file. It will be made again.` : t`Deleted ${removed} old files. They will be made again.`, "info");
     });
   };
