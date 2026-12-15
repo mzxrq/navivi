@@ -3,7 +3,7 @@ import type { ProjectMetadata, ProjectSettings, RecentProjects, Waypoint } from 
 import { savedImages } from "./waypointImages";
 
 const MAX_RECENTS = 50;
-const AI_SETTING_KEYS = ["ai_features_enabled", "ai_provider", "ai_model", "ai_online_models", "ai_online_base_url", "ai_online_send_photos"] as const;
+const AI_SETTING_KEYS = ["ai_features_enabled", "ai_provider", "ai_model", "ai_narration_style", "ai_online_models", "ai_online_base_url", "ai_online_send_photos"] as const;
 
 export function pickAiSettings(source: Partial<ProjectSettings>): Partial<ProjectSettings> {
   const picked: Record<string, unknown> = {};

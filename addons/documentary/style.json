@@ -1,0 +1,12 @@
+{
+  "instruction": {
+    "ja": "【文体】落ち着いたドキュメンタリー番組のナレーションにすること。感嘆や呼びかけは使わず、静かで簡潔な言い切りの文にすること。",
+    "en": "Style: the calm, measured voice of a nature or travel documentary. Short, plain statements; no exclamations and no addressing the viewer directly."
+  },
+  "examples": {
+    "ja": {
+      "arriving": ["道は北東へ。海沿いを歩いて、次の目的地に向かう。", "ここから南へ。船が、次の島へと渡る。"],
+      "attraction": ["島の最高峰、タカノス山。山頂に展望台がある。", "加太港。友ヶ島行きの船は、ここから出る。"]
+    }
+  }
+}

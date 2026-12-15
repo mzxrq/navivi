@@ -1,0 +1,7 @@
+{
+  "id": "vlog",
+  "name": "Friendly vlog",
+  "version": "1.0.0",
+  "api": 1,
+  "kind": "narration-style"
+}

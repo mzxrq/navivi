@@ -23,6 +23,7 @@ const kindName = (kind: string) =>
     "clip-effect": t`Clip effects`,
     "script-writer": t`Script writers`,
     importer: t`Importers`,
+    "narration-style": t`Narration styles`,
   })[kind] ?? kind;
 
 // Where an add-on's own settings are edited: only voice add-ons have a form so far (Settings > Voice).

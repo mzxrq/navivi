@@ -57,6 +57,7 @@ import { refreshMedia } from "../features/editor/player";
 import { useHistory } from "./useHistory";
 import { useUI } from "./useUI";
 import { loadAddons } from "./useAddons";
+import { setNarrationStyle } from "../services/narrationStyle";
 import { missingAddonIds, requiredAddonIds } from "../utils/requiredAddons";
 import { UnsavedChanges } from "../components/ui/UnsavedChanges";
 import { emitAppEvent } from "../utils/appEvents";
@@ -185,6 +186,17 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     () => ({ ...projectSettings, ...globalAi, ...apiKeySettings(apiKeys) }),
     [projectSettings, globalAi, apiKeys],
   );
+
+  // The prompt builders read the chosen narration style from one place; a style that is not installed (any more) means none.
+  useEffect(() => {
+    const id = settings.ai_narration_style;
+    if (!id) return setNarrationStyle(undefined);
+    let current = true;
+    loadAddons().then((list) => current && setNarrationStyle(list.find((a) => a.kind === "narration-style" && a.id === id)?.style));
+    return () => {
+      current = false;
+    };
+  }, [settings.ai_narration_style]);
 
   // Until the saved choice has been read, a change made by the user is held back from the database (it would replace the whole
   // saved record with the defaults) and wins over the saved value once that arrives.

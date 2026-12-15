@@ -1,4 +1,5 @@
 import { distanceMeters, tidyPlaceName } from "../utils/gpxTrack";
+import { narrationStyle } from "./narrationStyle";
 
 // Where a stop sits in the route, so "arriving" talks about the real previous stop and nothing repeats.
 export interface RouteContext {
@@ -198,7 +199,7 @@ ${task}
 ${info}
 
 Rules:
-${rules.map((r, i) => `${i + 1}. ${r}`).join("\n")}`;
+${[...rules, ...(narrationStyle()?.instruction?.en ? [narrationStyle()!.instruction!.en!] : [])].map((r, i) => `${i + 1}. ${r}`).join("\n")}`;
 }
 
 export function buildWaypointPrompt(input: WaypointPromptInput): string {
@@ -272,6 +273,8 @@ export function buildWaypointPrompt(input: WaypointPromptInput): string {
 5. 【ほかの場所で使った言葉】は使わず、${scriptType === "arriving" ? "別の言い回しと、ほかの場所とは違う文の形にすること。" : "この場所に合った別の言葉で表現すること。"}`
         : "";
 
+    const style = narrationStyle();
+    const styled = style?.examples?.ja;
     const persona = scriptType === "attraction" ? "あなたは、この土地をよく知る散策コースの案内人です。" : "あなたは旅行番組のプロのナレーターです。";
     const prompt = `${persona}${theme ? `この旅のテーマは「${theme}」です。` : ""}
 ${task}
@@ -290,10 +293,10 @@ ${routeLines ? routeLines + "\n" : ""}${userPrompt ? `【ユーザーからの�
 2. 長さは${length}。1つの段落にまとめること。
 3. 音声合成でそのまま読み上げるため、見出し、箇条書き、記号、絵文字、括弧書きの演出(例: [笑顔で])、URLは絶対に書かないこと。
 4. 前置きや説明(「以下がナレーションです」など)、タイトル、話者名、引用符は付けず、ナレーションの本文だけを出力すること。${usedRule}
-
+${style?.instruction?.ja ? style.instruction.ja + "\n" : ""}
 ${scriptType === "arriving" ? `例(書き方の参考だけ。内容や言い回しは使わないこと):
-${STYLE_EXAMPLES[isFirstWaypoint ? "start" : "arriving"].join("\n")}` : `人が書いた別のコースの例(文の形の参考だけ。地名や事実は使わないこと):
-${end ? COURSE_END_EXAMPLES[end] : ATTRACTION_EXAMPLES.join("\n")}`}`;
+${(isFirstWaypoint ? STYLE_EXAMPLES.start : styled?.arriving?.length ? styled.arriving : STYLE_EXAMPLES.arriving).join("\n")}` : `人が書いた別のコースの例(文の形の参考だけ。地名や事実は使わないこと):
+${end ? COURSE_END_EXAMPLES[end] : (styled?.attraction?.length ? styled.attraction : ATTRACTION_EXAMPLES).join("\n")}`}`;
 
     return prompt;
 }

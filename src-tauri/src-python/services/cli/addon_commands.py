@@ -43,6 +43,14 @@ def _theme_layout(folder: Path) -> Dict[str, str]:
         return {}
 
 
+def _narration_style(folder: Path) -> Dict[str, Any]:
+    """{"style": the pack's style.json} for a narration-style add-on, or nothing when it cannot be read."""
+    try:
+        return {"style": json.loads((folder / "style.json").read_text(encoding="utf-8-sig"))}
+    except (OSError, UnicodeDecodeError, ValueError):
+        return {}
+
+
 def addons_list(payload: Dict[str, Any]) -> Dict[str, Any]:
     """Every add-on found, with its settings schema (for a generated form), and every folder that could not be read
     with the reason. `builtin` add-ons ship with the app; the rest were installed by the user. With {"lang": "ja"} an
@@ -61,6 +69,7 @@ def addons_list(payload: Dict[str, Any]) -> Dict[str, Any]:
                 "renderVersion": m.render_version, "settings": _labelled(m.settings, tr[m.id].get("settings")), "folder": str(m.folder),
                 "builtin": addons.BUILTIN_DIR in m.folder.parents,
                 **(_theme_layout(m.folder) if m.kind == "theme" else {}),
+                **(_narration_style(m.folder) if m.kind == "narration-style" else {}),
                 # What the app may offer: data add-ons need no switch, a code add-on runs only once the user enabled it.
                 "enabled": not m.runs_code or addons.BUILTIN_DIR in m.folder.parents or m.id in on,
             }

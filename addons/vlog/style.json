@@ -1,0 +1,12 @@
+{
+  "instruction": {
+    "ja": "【文体】友だちに話しかけるような、明るく親しみやすい口調にすること。「〜ですね」「さあ、〜しましょう」のように、見ている人に呼びかけてよい。",
+    "en": "Style: a warm, upbeat vlogger talking to a friend. Casual and welcoming; you may address the viewer with \"let's\" or \"you'll\"."
+  },
+  "examples": {
+    "ja": {
+      "arriving": ["さあ、北東へ向かいましょう。海沿いの道を、のんびり歩きますよ。", "次はフェリーで島へ渡ります。ワクワクしますね。"],
+      "attraction": ["ここが島の一番高いタカノス山です。上まで登れば、展望台がありますよ。", "加太港に着きました。ここから友ヶ島行きのフェリーに乗りますよ。"]
+    }
+  }
+}

@@ -3,6 +3,7 @@ import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useEffect, useState } from "react";
 import { useWorkspace } from "../../../hooks/useWorkspace";
+import { useAddons } from "../../../hooks/useAddons";
 import { getLocalModels, modelSeesPhotos, getModelSizes, pullModelStream } from "../../../services/ollamaApi";
 import { systemRamGb } from "../../../services/sidecar";
 import { DEFAULT_LOCAL_MODEL } from "../../../services/ai/engine";
@@ -17,6 +18,7 @@ import { call } from "../../../services/backend";
 export function AiModelsTab() {
   const { settings, updateSettings, setIsDirty } = useWorkspace();
   const { i18n } = useLingui();
+  const styles = useAddons("narration-style");
   const [localModels, setLocalModels] = useState<string[]>([]);
   const [downloading, setDownloading] = useState<{
     [key: string]: {
@@ -197,6 +199,20 @@ export function AiModelsTab() {
             className="w-52"
           />
         </Row>
+        {styles.length > 0 && (
+          <Row title={t`Narration style`} description={t`How the scripts sound. Add more styles under Add-ons.`}>
+            <Select
+              label={t`Narration style`}
+              value={settings.ai_narration_style ?? ""}
+              onChange={(id) => {
+                updateSettings({ ai_narration_style: id });
+                setIsDirty(true);
+              }}
+              options={[{ value: "", label: t`Default` }, ...styles.map((a) => ({ value: a.id, label: a.name }))]}
+              className="w-52"
+            />
+          </Row>
+        )}
         {fit?.tooBig && (
           <div className="px-4 py-3">
             <div className="flex items-start gap-2 rounded-lg bg-amber-500/10 px-3 py-2 text-[12px] leading-snug text-amber-700 dark:text-amber-400">

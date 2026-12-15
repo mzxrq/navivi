@@ -232,6 +232,7 @@ export interface ProjectSettings {
   hide_route_on_popup?: boolean;
   upscale_popup_images?: boolean;
   ai_model?: string;
+  ai_narration_style?: string; // id of a "narration-style" add-on; "" or unset = the app's own wording
   ai_provider?: AiProviderId; // who writes the scripts; unset = the local Ollama model in ai_model
   ai_online_models?: Partial<Record<OnlineProvider, string>>;
   ai_online_base_url?: string; // only the "Other (OpenAI-compatible)" provider asks for one

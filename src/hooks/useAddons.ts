@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { i18n } from "@lingui/core";
 import { callSidecarShared } from "../services/sidecar";
+import type { NarrationStyle } from "../services/narrationStyle";
 
 // One field of an add-on's settings schema (docs/ADDON_PLAN.md section 3); the form is generated from it.
 export type AddonSetting = { type: "number" | "text" | "switch" | "choice"; default?: unknown; min?: number; max?: number; step?: number; choices?: string[]; label?: string };
@@ -14,6 +15,7 @@ export interface Addon {
   settings: Record<string, AddonSetting>;
   builtin: boolean;
   layout?: string; // a theme's page layout template (layout.navilayout.json)
+  style?: NarrationStyle; // a narration-style add-on's pack (style.json)
   // A code add-on runs only once the user switched it on; what the editors offer is the enabled ones.
   enabled: boolean;
 }
