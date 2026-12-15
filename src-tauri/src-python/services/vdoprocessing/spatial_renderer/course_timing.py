@@ -2,7 +2,6 @@
 
 import math
 from typing import Callable, Dict, List, NamedTuple, Optional, Set, Tuple
-import cv2
 import numpy as np
 from services import tuning
 from services.vdoprocessing.route_inputs import same_place
