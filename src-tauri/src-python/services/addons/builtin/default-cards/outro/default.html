@@ -1,5 +1,10 @@
 {% set ox = (width - 800) / 2 %}
 {% set paper = theme.washi_top is defined and not backdrop %}{# plain paper, with its own quieter blue #}
+{# a theme's "banner" color fills the title banner; its scene is then drawn in white, not in the panel's ink #}
+{% set white = '#fff' if theme.banner is defined else theme.edge %}
+{% set detail = theme.primary if theme.banner is defined else theme.line %}
+{% set label = '#fff' if theme.banner is defined else theme.gold %}
+{% set red = theme.banner if theme.banner is defined else theme.primary %}
 {# the cards fill the middle 80%: two equal columns, and between them 80 for the route line and its circles,
    which so stands in the middle of the frame #}
 {% set x0 = width * 0.1 %}
@@ -92,24 +97,24 @@ class="item" data-screen="{{ index }}" style="left:0;top:0;width:{{ w|g }}px;hei
 {% else %}
   <defs><linearGradient id="outro-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{{ theme.sky }}"/><stop offset="0.5" stop-color="{{ theme.pale }}"/><stop offset="0.8" stop-color="{{ theme.sunset }}"/></linearGradient></defs>
   <rect width="{{ width }}" height="600" fill="url(#outro-sky)"/>
-  <path d="M34 78a13 13 0 0 1 22-7a16 16 0 0 1 29 3a10 10 0 0 1 9 16H37a7 7 0 0 1-3-12Z" fill="{{ theme.edge }}" opacity="0.9"/>
+  <path d="M34 78a13 13 0 0 1 22-7a16 16 0 0 1 29 3a10 10 0 0 1 9 16H37a7 7 0 0 1-3-12Z" fill="{{ white }}" opacity="0.9"/>
   <g transform="translate({{ 2 * ox }} 0)">
-    <path d="M702 62a11 11 0 0 1 19-6a14 14 0 0 1 25 3a9 9 0 0 1 8 14h-49a6 6 0 0 1-3-11Z" fill="{{ theme.edge }}" opacity="0.9"/>
+    <path d="M702 62a11 11 0 0 1 19-6a14 14 0 0 1 25 3a9 9 0 0 1 8 14h-49a6 6 0 0 1-3-11Z" fill="{{ white }}" opacity="0.9"/>
     <circle cx="738" cy="438" r="34" fill="{{ theme.clock }}" opacity="0.35"/><circle cx="738" cy="438" r="23" fill="{{ theme.clock }}"/>
     <path d="M430 490Q480 432 530 458Q566 420 628 490Z" fill="{{ theme.hill }}" opacity="0.65"/>
     <path d="M530 490Q580 442 628 448Q690 408 790 490Z" fill="{{ theme.hill }}"/>
     <g fill="{{ theme.hill }}" style="filter:brightness(0.75)"><circle cx="596" cy="454" r="9"/><circle cx="610" cy="449" r="11"/><circle cx="668" cy="444" r="9"/><circle cx="684" cy="450" r="8"/><circle cx="500" cy="458" r="7"/></g>
-    <path d="M631 445L634 414H646L649 445Z" fill="{{ theme.edge }}" stroke="{{ theme.line }}" stroke-width="1.4"/>
-    <path d="M633 430H647" stroke="{{ theme.primary }}" stroke-width="5"/>
-    <rect x="633" y="405" width="14" height="9" fill="{{ theme.gold }}" stroke="{{ theme.line }}" stroke-width="1.4"/>
-    <path d="M630 405L640 395L650 405Z" fill="{{ theme.primary }}"/>
+    <path d="M631 445L634 414H646L649 445Z" fill="{{ white }}" stroke="{{ detail }}" stroke-width="1.4"/>
+    <path d="M633 430H647" stroke="{{ red }}" stroke-width="5"/>
+    <rect x="633" y="405" width="14" height="9" fill="{{ theme.gold }}" stroke="{{ detail }}" stroke-width="1.4"/>
+    <path d="M630 405L640 395L650 405Z" fill="{{ red }}"/>
   </g>
-  <path d="{{ wave(488, 8) }}V600H-8Z" fill="{{ theme.water }}"/><path d="{{ wave(488, 8) }}" fill="none" stroke="{{ theme.edge }}" stroke-width="3"/>
-  <g transform="translate(150 462) scale(1.7)"><path d="M0 12H46L39 22H8Z" fill="{{ theme.edge }}" stroke="{{ theme.line }}" stroke-width="1.5" stroke-linejoin="round"/><path d="M3 16H43" stroke="{{ theme.primary }}" stroke-width="3"/><path d="M10 12V4H31L35 12Z" fill="{{ theme.edge }}" stroke="{{ theme.line }}" stroke-width="1.5" stroke-linejoin="round"/><path d="M15 8H18M22 8H25M29 8H30" stroke="{{ theme.line }}" stroke-width="2.5"/><rect x="19" y="-3" width="6" height="7" fill="{{ theme.primary }}"/></g>
-  <path d="M104 502H134M240 502H292M258 512H280M{{ 520 + 2 * ox }} 516h28M{{ 676 + 2 * ox }} 506h42" stroke="{{ theme.edge }}" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="{{ wave(488, 8) }}V600H-8Z" fill="{{ theme.water }}"/><path d="{{ wave(488, 8) }}" fill="none" stroke="{{ white }}" stroke-width="3"/>
+  <g transform="translate(150 462) scale(1.7)"><path d="M0 12H46L39 22H8Z" fill="{{ white }}" stroke="{{ detail }}" stroke-width="1.5" stroke-linejoin="round"/><path d="M3 16H43" stroke="{{ red }}" stroke-width="3"/><path d="M10 12V4H31L35 12Z" fill="{{ white }}" stroke="{{ detail }}" stroke-width="1.5" stroke-linejoin="round"/><path d="M15 8H18M22 8H25M29 8H30" stroke="{{ detail }}" stroke-width="2.5"/><rect x="19" y="-3" width="6" height="7" fill="{{ red }}"/></g>
+  <path d="M104 502H134M240 502H292M258 512H280M{{ 520 + 2 * ox }} 516h28M{{ 676 + 2 * ox }} 506h42" stroke="{{ white }}" stroke-width="2.5" stroke-linecap="round"/>
   <path d="{{ wave(540, 12) }}V600H-8Z" fill="{{ theme.panel }}"/>
   <svg x="0" y="556" width="{{ width }}" height="44">{{ pattern("outro-sea", false, [[0, 200], [width - 224, width]], 44) }}</svg>
-  <path d="{{ wave(540, 12) }}" fill="none" stroke="{{ theme.edge }}" stroke-width="3"/>
+  <path d="{{ wave(540, 12) }}" fill="none" stroke="{{ white }}" stroke-width="3"/>
 {% endif %}
 </svg>
 
@@ -198,13 +203,13 @@ class="item" data-screen="{{ index }}" style="left:0;top:0;width:{{ w|g }}px;hei
 {# the place, the title and the subtitle, centred together in the banner, which widens with them (up to the frame)
    and leaves them room inside the 74 px pattern at each end #}
 {% set first = (138 - (28 if kicker else 0) - 62 - (34 if subtitle else 0)) // 2 %}
-<div class="banner" style="left:0;right:0;margin:0 auto;top:8px;width:max-content;min-width:640px;max-width:{{ (width - 40)|g }}px;height:144px;box-sizing:border-box;padding:{{ first }}px 96px 0;text-align:center;border:3px solid {{ theme.edge }};border-radius:18px;background:{{ theme.panel }};overflow:hidden;color:#fff;{{ shadow }}">
+<div class="banner" style="left:0;right:0;margin:0 auto;top:8px;width:max-content;min-width:640px;max-width:{{ (width - 40)|g }}px;height:144px;box-sizing:border-box;padding:{{ first }}px 96px 0;text-align:center;border:3px solid {{ white }};border-radius:18px;background:{{ theme.banner if theme.banner is defined else theme.panel }};overflow:hidden;color:{{ '#fff' if theme.banner is defined else theme.text }};{{ shadow }}">
   {% for side in ["left", "right"] %}
   <svg width="74" height="138" viewBox="0 0 74 138" style="position:absolute;{{ side }}:0;top:0;-webkit-mask-image:linear-gradient(to {{ side }},transparent,#000)">{{ pattern("outro-banner-" ~ side, false, [[0, 74]], 138) }}</svg>
   {% endfor %}
-  <div style="left:4px;top:4px;right:4px;bottom:4px;border:1px solid {{ theme.gold }};border-radius:12px"></div>
+  <div style="left:4px;top:4px;right:4px;bottom:4px;border:1px solid {{ label }};border-radius:12px"></div>
   {% if kicker %}
-  <div class="fit" style="position:relative;height:28px;font-size:21px;font-weight:700;line-height:28px;color:{{ theme.gold }}">{{ kicker }}</div>
+  <div class="fit" style="position:relative;height:28px;font-size:21px;font-weight:700;line-height:28px;color:{{ label }}">{{ kicker }}</div>
   {% endif %}
   <div class="fit" style="position:relative;height:62px;font-size:52px;font-weight:900;line-height:62px">{{ title }}</div>
   {% if subtitle %}

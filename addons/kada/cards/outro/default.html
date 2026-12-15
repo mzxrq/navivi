@@ -1,0 +1,153 @@
+{# Kada's outro: a gold-edged red title hung from the top, the place's photo, the route line with the place and the next
+   one on it, and the route along the foot. Every place's content is stacked in the same boxes and cross-fades. #}
+{% set red = theme.accent %}
+{% set gilt = "#D9A441" %}
+{% set dark = "#262422" %}
+{% set px0 = width * 0.0505 %}{% set pw = width * 0.4065 %}
+{% set cx = width * 0.543 %}{% set cw = width - cx - px0 %}
+{% set rail = (px0 + pw + cx) / 2 %}
+{% set shadow = "box-shadow:0 4px 14px rgba(60,40,30,0.18)" %}
+{% set run = seconds ~ "s linear both paused" %}
+{% macro color(badge) -%}{{ red if pin(badge) == theme.pins.stop else pin(badge) }}{%- endmacro %}
+{% macro item(n) -%}class="item" data-screen="{{ n }}" style="left:0;top:0;width:100%;height:100%;animation:outro-screen-{{ n }} {{ run }}"{%- endmacro %}
+{% macro picture(photo) -%}
+{% if photo %}<img src="{{ photo }}" alt="" style="display:block;width:100%;height:100%;object-fit:cover">
+{% else %}<svg width="100%" height="100%" viewBox="0 0 110 76" preserveAspectRatio="xMidYMid slice" style="display:block">{{ scene }}</svg>{% endif %}
+{%- endmacro %}
+{% macro figures(s) -%}
+<span class="figure">{{ s.km|replace(" ", "") }}</span><span style="flex:none;width:1px;height:22px;background:{{ theme.soft }}"></span><span class="tag">{{ mode_icons.get(s.mode, "") }}{{ s.mode_name }} {{ s.time }}</span>
+{%- endmacro %}
+<style>
+{% for s in screens %}
+{% set n = loop.index0 %}
+@keyframes outro-screen-{{ n }} {
+{% for percent, index in keyframes %}
+  {{ percent }}% { opacity: {{ 1 if index == n else 0 }}; }
+{% endfor %}
+}
+{% endfor %}
+@keyframes outro-next {
+{% for percent, index in keyframes %}
+  {{ percent }}% { opacity: {{ 1 if screens[index].next else 0 }}; }
+{% endfor %}
+}
+body.bare .ui { display: none; }
+.card .strip { left:0; top:0; width:100%; height:100%; isolation:isolate; }
+.card .item { mix-blend-mode: plus-lighter; } {# two half-faded places add up to one: nothing shows through #}
+.card .row { display:flex; align-items:center; gap:14px; }
+.card .row div { position:static; }
+.card .row .fit { text-overflow:clip; } {# a part of a pixel too wide would cost the last letters #}
+.card .figures { gap:.55em; font-size:23px; }
+.card .figure { font-weight:700; }
+.card .tag { display:flex; align-items:center; flex:none; gap:.25em; height:31px; padding:0 .6em; border-radius:16px; background:{{ red }}; color:#fff; font-size:20px; font-weight:700; }
+.card .figures .tag { font-size:.87em; }
+.card .tag svg { width:1em; height:1em; }
+.card .node { box-sizing:border-box; border-radius:50%; color:#fff; font-weight:700; text-align:center; }
+</style>
+<div class="card" style="width:{{ width }}px;height:600px;box-shadow:none;border-radius:0;background:#FCFAF4;color:{{ theme.ink }}">
+<svg width="{{ width }}" height="600" viewBox="0 0 {{ width }} 600">
+  <rect y="300" width="{{ width }}" height="300" fill="#FBF6E9"/>
+  <g fill="none" stroke="#E3D9C6" stroke-width="1.2"><path d="M14 600V14H{{ width - 14 }}V600M0 54H{{ width }}M0 300H{{ width }}M{{ px0 }} 0V600M{{ width - px0 }} 0V600"/><circle cx="{{ width - 43 }}" cy="34" r="103"/></g>
+  <g fill="none" stroke="{{ red }}" font-weight="700" text-anchor="middle">
+    <g opacity="0.55"><rect x="{{ width - 164 }}" y="148" width="21" height="21" rx="2" stroke-width="1.2"/><text x="{{ width - 153.5 }}" y="162.500" font-size="9.500" fill="{{ red }}" stroke="none">加太</text></g>
+    <g opacity="0.7"><rect x="{{ width - 49 }}" y="157" width="42" height="42" rx="3" stroke-width="1.8"/><g font-size="17" fill="{{ red }}" stroke="none"><text x="{{ width - 18.5 }}" y="175">葛</text><text x="{{ width - 18.5 }}" y="193">城</text><text x="{{ width - 37.5 }}" y="175">修</text><text x="{{ width - 37.5 }}" y="193">験</text></g></g>
+  </g>
+</svg>
+
+<div class="ui" style="left:0;top:0;width:100%;height:100%">
+<div class="banner" style="left:0;right:0;margin:0 auto;top:-12px;width:max-content;min-width:648px;max-width:{{ (width * 0.83)|g }}px;height:185px;box-sizing:border-box;padding:{{ 35 if kicker and subtitle else 52 }}px 60px 0;text-align:center;border:4px solid {{ gilt }};border-radius:10px;background:{{ red }};color:#fff;{{ shadow }}">
+  <div style="left:5px;top:17px;right:5px;bottom:5px;border:1px solid {{ gilt }};border-radius:4px"></div>
+  {% if kicker %}<div class="fit" style="position:relative;height:28px;font-size:21px;font-weight:700;line-height:28px">{{ kicker }}</div>{% endif %}
+  <div class="fit" style="position:relative;height:66px;font-size:53px;font-weight:900;line-height:66px">{{ title }}</div>
+  {% if subtitle %}
+  <div style="position:relative;display:flex;align-items:center;justify-content:center;gap:10px;height:34px">
+    {% for flip in [1, -1] %}
+    {% if loop.last %}<div class="fit" style="position:static;min-width:0;font-size:22px;font-weight:700;line-height:34px">{{ subtitle }}</div>{% endif %}
+    <svg width="94" height="18" viewBox="0 0 94 18" fill="{{ gilt }}" style="flex:none;transform:scaleX({{ flip }})"><path d="M0 9.300L67 7.500V10.500Z"/><path d="M85 0Q86 8 94 9Q86 10 85 18Q84 10 76 9Q84 8 85 0Z"/></svg>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+
+<div class="photo" style="left:{{ px0|g }}px;top:206px;width:{{ pw|g }}px;height:322px;box-sizing:border-box;border:4px solid {{ dark }};border-radius:10px;overflow:hidden;background:{{ theme.sky }};{{ shadow }}">
+  <div class="strip">{% for s in screens %}<div {{ item(loop.index0) }}>{{ picture(s.photo) }}</div>{% endfor %}</div>
+</div>
+
+{# the route line: the place shown, and the next one under it #}
+<div class="strip">
+{% for s in screens %}
+  <div {{ item(loop.index0) }}>
+    {% if not loop.first %}<div style="left:{{ (rail - 3.5)|g }}px;top:206px;width:7px;height:60px;background:{{ red }}"></div>{% endif %}
+    {% if s.next %}
+    <div style="left:{{ (rail - 3.5)|g }}px;top:286px;width:7px;height:171px;background:{{ red }}"></div>
+    <div style="left:{{ (rail - 2)|g }}px;top:457px;width:4px;height:71px;background:{{ red }}"></div>
+    <div style="left:{{ rail|g }}px;top:455.500px;width:{{ (cx - rail)|g }}px;height:3px;background:{{ red }}"></div>
+    <div class="node" style="left:{{ (rail - 21)|g }}px;top:436px;width:42px;height:42px;background:{{ color(s.next.badge) }};font-size:{{ 24 if s.next.badge|length < 2 else 20 }}px;line-height:41px">{{ s.next.badge }}</div>
+    {% endif %}
+    <div style="left:{{ rail|g }}px;top:284.500px;width:{{ (cx - rail)|g }}px;height:3px;background:{{ red }}"></div>
+    <div class="node" style="left:{{ (rail - 32)|g }}px;top:254px;width:64px;height:64px;border:3px solid {{ red }};background:#fff"></div>
+    <div class="node" style="left:{{ (rail - 25.5)|g }}px;top:260.500px;width:51px;height:51px;background:{{ color(s.badge) }};font-size:{{ 33 if s.badge|length < 2 else 26 }}px;line-height:50px">{{ s.badge }}</div>
+    {% if loop.first and not s.known %}<div style="left:{{ (rail - 35)|g }}px;top:314px;width:70px;height:25px;border-radius:5px;background:{{ red }};color:#fff;font-size:16px;font-weight:700;line-height:24px;text-align:center">{{ start_label }}</div>{% endif %}
+  </div>
+{% endfor %}
+</div>
+
+<div class="here" style="left:{{ cx|g }}px;top:216px;width:{{ cw|g }}px;height:141px;border-radius:8px;overflow:hidden;background:#fff;{{ shadow }}">
+  <div style="left:0;top:0;width:9px;height:141px;background:{{ red }}"></div>
+  <div class="strip">
+  {% for s in screens %}
+    {% set starts = loop.first and not s.known %}
+    <div {{ item(loop.index0) }}>
+      <div class="row" style="left:28px;top:{{ 16 if not s.description or starts else 8 }}px;width:{{ (cw - 44)|g }}px;height:68px">
+        <div class="{{ 'wrap' if s.name|length > (25 if s.name.isascii() else 14) else 'fit' }} name" data-two="0 68 26" style="min-width:0;height:68px;font-size:46px;font-weight:900;line-height:66px">{{ s.name }}</div>
+        {% if starts %}<span class="tag" style="flex:none">{{ start_label }}</span>{% endif %}
+      </div>
+      {% if s.description %}
+      <div style="left:28px;top:76px;width:{{ (cw - 44)|g }}px;height:56px;overflow:hidden;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:17px;font-weight:500;line-height:27px">{{ s.description }}</div>
+      {% elif s.known %}
+      <div class="row figures fit" style="left:28px;top:90px;width:{{ (cw - 44)|g }}px;height:32px">{{ figures(s) }}</div>
+      {% elif starts %}
+      <div class="fit" style="left:28px;top:88px;width:{{ (cw - 44)|g }}px;font-size:21px;font-weight:500;line-height:32px">{{ start_note }}</div>
+      {% endif %}
+    </div>
+  {% endfor %}
+  </div>
+</div>
+
+<div class="next" style="left:{{ cx|g }}px;top:384px;width:{{ cw|g }}px;height:144px;border-radius:8px;overflow:hidden;background:#fff;{{ shadow }};animation:outro-next {{ run }}">
+  <div style="left:0;top:0;width:100%;height:33px;padding-left:14px;background:{{ red }};color:#fff;font-size:18px;font-weight:700;line-height:32px">{{ next_label }}</div>
+  <div class="strip">
+  {% for s in screens %}
+    <div {{ item(loop.index0) }}>
+    {% if s.next %}
+      <div style="left:14px;top:47px;width:123px;height:84px;border-radius:6px;overflow:hidden">{{ picture(s.next.photo) }}</div>
+      <div class="node" style="left:152px;top:54px;width:34px;height:34px;background:{{ color(s.next.badge) }};font-size:{{ 21 if s.next.badge|length < 2 else 17 }}px;line-height:33px">{{ s.next.badge }}</div>
+      <div class="row" style="left:195px;top:46px;width:{{ (cw - 207)|g }}px;height:48px"><div class="{{ 'wrap' if s.next.name|length > (21 if s.next.name.isascii() else 11) else 'fit' }}" data-two="0 52 20" style="min-width:0;height:48px;font-size:34px;font-weight:900;line-height:47px">{{ s.next.name }}</div></div>
+      {% if s.next.known %}<div class="row figures fit" style="left:153px;top:98px;width:{{ (cw - 167)|g }}px;height:32px">{{ figures(s.next) }}</div>{% endif %}
+    {% endif %}
+    </div>
+  {% endfor %}
+  </div>
+</div>
+
+{# the route along the foot: it starts at the place shown and runs off to the right #}
+<div style="left:0;top:561px;width:100%;height:39px;box-sizing:border-box;border-top:5px solid {{ red }};background:{{ dark }};color:#fff">
+  <div style="left:25px;top:0;right:{{ 236 if subtitle else 28 }}px;height:34px;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,#000 94%,transparent)">
+    <div class="strip">
+    {% for s in screens %}
+      {% set n = loop.index0 %}
+      {% set from = [0, [n, screens|length - 3]|min]|max %}
+      <div {{ item(n) }}><div class="row" style="left:3px;top:0;height:34px;gap:7px;font-size:15px;font-weight:700">
+      {% for stop in screens[from:from + 7] %}
+        {% if not loop.first %}<span style="flex:none;width:28px;height:1.500px;margin:0 1px;background:#77716B"></span>{% endif %}
+        {% set now = from + loop.index0 == n %}
+        <span style="flex:none;width:18px;height:18px;border-radius:50%;background:{{ color(stop.badge) }};font-size:{{ 12 if stop.badge|length < 2 else 10 }}px;line-height:18px;text-align:center{% if now %};box-shadow:0 0 0 2px #fff{% endif %}">{{ stop.badge }}</span><span style="flex:none;color:{{ '#fff' if now else '#D8D2CB' }}">{{ stop.name }}</span>
+      {% endfor %}
+      </div></div>
+    {% endfor %}
+    </div>
+  </div>
+  {% if subtitle %}<div class="fit" style="right:27px;top:0;width:196px;text-align:right;font-size:14px;font-weight:500;line-height:34px;color:#A39C95">{{ subtitle }}</div>{% endif %}
+</div>
+</div>
+</div>

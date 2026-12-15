@@ -59,22 +59,25 @@ def title_card(theme: Dict, title: str, loop: bool, start: str, end: str, labels
                style: str = styles.DEFAULT, size: Tuple[int, int] = (260, 68)) -> Card:
     """`size`: the card's smallest (width, height); a long title still makes it wider."""
     words = labels["themed_hud"]
-    return _card("title", style, theme, *size, title=str(title or ""), loop=loop, start=str(start or ""),
+    return _card("title", style, theme, *size, subtitle=str(labels.get("subtitle") or "").strip(), title=str(title or ""), loop=loop, start=str(start or ""),
                  end=str(end or ""), stamp=words["loop" if loop else "one_way"],
                  route=f'{words["base"]}　{start}' if loop else f"{start} → {end}")
 
 
 def totals_card(theme: Dict, distance_km: float, seconds: float, labels: Dict, remaining: bool = False,
                 leg: bool = False, style: str = styles.DEFAULT,
-                most: Optional[Tuple[float, float]] = None, photo: Optional[str] = None) -> Card:
+                most: Optional[Tuple[float, float]] = None, photo: Optional[str] = None, mode: str = "") -> Card:
     """The whole route's distance and time, or (on a leg) what is left of them. `leg`: the leg video's top-right
     banner, this leg's own numbers, without the picture. `most`: the (km, seconds) a counting-down card starts
-    at. `photo`: model.photo_scene() of the place ahead, the picture of what is left."""
+    at. `photo`: model.photo_scene() of the place ahead, the picture of what is left. `mode`: the leg's travel mode."""
     words, key = labels["themed_hud"], "leg" if leg else "remaining" if remaining else "total"
     angle = 2 * math.pi * min(seconds / 3600.0 / 12.0, 0.9999)  # the clock face's wedge
     most_km, most_seconds = most or (distance_km, seconds)
     return _card("totals", style, theme, 276 if leg or (remaining and not photo) else 372, 76, leg=leg, distance_km=distance_km,
                  distance=_fmt_distance(distance_km), time=video_text.format_duration(labels, seconds),
+                 mode_name=words["modes"].get(model.normalize_mode(mode), "") if mode else "",
+                 mode_color=_mode_color(theme, model.normalize_mode(mode)) if mode else "",
+                 mode_icon=mode_icons().get(model.normalize_mode(mode), "") if mode else "",
                  counting=remaining, most_km=most_km, most_distance=_fmt_distance(most_km),
                  most_time=video_text.format_duration(labels, most_seconds),
                  distance_label=words[f"{key}_distance"], time_label=words[f"{key}_time"],
@@ -86,10 +89,11 @@ def totals_card(theme: Dict, distance_km: float, seconds: float, labels: Dict, r
 def mode_bar(theme: Dict, modes: Sequence[Tuple[str, float, float]], labels: Dict,
              style: str = styles.DEFAULT) -> Card:
     """Distance and time per travel mode as one slim card, one mode to a row. `modes` is model.mode_cards(); the picture alone says which mode a group is."""
-    found = []
+    found, icons, names = [], mode_icons(), labels["themed_hud"]["modes"]
     for mode, distance_km, seconds in modes:
         mode = model.normalize_mode(mode)
         found.append({"mode": mode, "color": _mode_color(theme, mode), "walker": _walker(theme["walker"]),
+                      "icon": icons.get(mode, ""), "name": names.get(mode, ""),
                       "distance": _fmt_distance(distance_km),
                       "time": video_text.format_duration(labels, seconds)})
     width, height = 240, 40 * len(modes) + 8
@@ -201,6 +205,17 @@ def _fill_css(fill: Dict) -> Tuple[str, str]:
     return f"linear-gradient({fill.get('angle', 0) + 90:g}deg,{fill['color']},{fill['color2']})", text
 
 
+def _mode_tag(theme: Dict, mode) -> Tuple[str, str]:
+    """(html, css) of the travel mode as a tag: its icon and name on its own color; ("", "") without a mode."""
+    if not mode:
+        return "", ""
+    mode = model.normalize_mode(mode)
+    icon = str(mode_icons().get(mode, "")).replace('width="16" height="16"', 'width="1.1em" height="1.1em"', 1)
+    name = video_text.current_labels()["themed_hud"]["modes"].get(mode, "")
+    return (Markup("{}<span>{}</span>").format(Markup(icon), name),
+            f";display:flex;align-items:center;justify-content:center;gap:.35em;border-radius:3px;background:{_mode_color(theme, mode)};color:#fff")
+
+
 def _item_css(item: Dict, text: str, width: float, height: float) -> str:
     """What an item's "style" adds after the template's own CSS, "" for none. `width`, `height`: the item's px."""
     style, kind = item.get("style"), item["type"]
@@ -245,7 +260,7 @@ def custom_card(theme: Dict, entry, values: Dict, style: str = styles.DEFAULT) -
         if item.get("kinds") and values.get("kind") not in item["kinds"]:
             continue
         kind, text = item["type"], str(item.get("text", ""))
-        html = ""
+        html = tag_css = ""
         if components.is_component(kind):
             html = components.render(kind[len(components.PREFIX):], {"glyph": values.get("glyph") or "", "prev_glyph": values.get("prev_glyph") or "",
                                                                       **values.get("counters", {})},
@@ -254,6 +269,10 @@ def custom_card(theme: Dict, entry, values: Dict, style: str = styles.DEFAULT) -
                 continue
         elif kind == "counter":
             text = str(values.get("counters", {}).get(item.get("source"), ""))
+        elif kind == "text" and item.get("source") == "mode_name":
+            text, tag_css = _mode_tag(theme, values.get("mode"))
+            if not text:
+                continue
         elif kind == "text" and item.get("source"):
             text = values.get("texts", {}).get(item["source"], "")
             if not text:
@@ -266,7 +285,7 @@ def custom_card(theme: Dict, entry, values: Dict, style: str = styles.DEFAULT) -
         if kind == "picture" and not values.get("photo") or kind == "stop_number" and not text:
             continue
         shown.append({**item, "source": item.get("source") or "", "text": text, "icon": icon, "html": html, "scene": Markup(values.get("photo") or ""),
-                      "css": _item_css(item, text, item["w"] * (width - 6), item["h"] * (height - 6))})
+                      "css": (";position:absolute" if kind == "picture" else tag_css) + _item_css(item, text, item["w"] * (width - 6), item["h"] * (height - 6))})
     return _card("custom", style, theme, width, height, items=shown,
                  **_look(theme, entry, width, height),
                  scene_w=model._SCENE_SIZE[0], scene_h=model._SCENE_SIZE[1])

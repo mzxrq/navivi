@@ -119,7 +119,7 @@ export function PipelineLogPanel({ log, isRunning, isOpen, onToggleOpen }: Pipel
                 setView(id);
                 if (!isOpen) onToggleOpen();
               }}
-              className={`px-2 py-0.5 rounded text-[10px] font-semibold transition-colors ${
+              className={`px-2 py-1.5 rounded text-[10px] font-semibold transition-colors ${
                 view === id ? "bg-zinc-700 text-zinc-100" : "text-zinc-500 hover:text-zinc-300"
               }`}
             >

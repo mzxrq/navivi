@@ -165,14 +165,17 @@ class ThemedLegHud:
         if not self.entries[name].show or (name == "compass" and not self.compass):
             return None
         if name.startswith(layout.CUSTOM_PREFIX):
+            previous, texts = self._prev_glyph(window), self.texts
+            if previous:  # the name beside the number is the same place's, as on the "next" card
+                texts = {**texts, "recent_place": self.places[max(0, min(window[0], len(self.places) - 1))].name}
             return cards.custom_card(self.theme, self.entries[name], {
-                "glyph": self.places[-1].glyph if self.places else "", "prev_glyph": self._prev_glyph(window), "mode": self.mode, "photo": self.photo,
-                "counters": self._counters(_step(share, _REMAINING_STEPS), window), "texts": self.texts,
+                "glyph": self.places[-1].glyph if self.places else "", "prev_glyph": previous, "mode": self.mode, "photo": self.photo,
+                "counters": self._counters(_step(share, _REMAINING_STEPS), window), "texts": texts,
                 "kind": self.kind}, style=style)
         if name == "next":
             return self._next(window)
         if name == "leg_banner":
-            return cards.totals_card(self.theme, *self.leg, self.labels, leg=True, style=style)
+            return cards.totals_card(self.theme, *self.leg, self.labels, leg=True, style=style, mode=self.mode)
         if name == "compass":
             degrees = round(heading / _COMPASS_STEP_DEG) * _COMPASS_STEP_DEG
             return cards.compass_card(self.theme, degrees, self.labels, style=style)
@@ -196,6 +199,8 @@ class ThemedLegHud:
         km, seconds = self.leg
         found = {"distance_walked": _fmt_distance(share * km), "distance_left": _fmt_distance((1 - share) * km),
                  "time_left": video_text.format_duration(self.labels, (1 - share) * seconds),
+                 "route_distance_left": _fmt_distance((1 - share) * km + self.after[0]),
+                 "route_time_left": video_text.format_duration(self.labels, (1 - share) * seconds + self.after[1]),
                  "stop_count": str(sum(1 for at, _ in self.vias if at <= share)),
                  "leg_distance": _fmt_distance(km), "leg_time": video_text.format_duration(self.labels, seconds),
                  "time_elapsed": video_text.format_duration(self.labels, share * seconds), "progress": str(round(share * 100)),
@@ -236,6 +241,8 @@ class ThemedLegHud:
         for name in self.names:
             edge = self.entries[name].anchor.split("-")[0]
             for _, y0, _, y1 in self.room(frame, [name]) if name != "compass" else []:
+                if edge == "top" and y0 > frame[1] / 2:  # the page editor saves every banner from the top left
+                    edge = "bottom"
                 if edge == "top":
                     top = max(top, min(y1 + _PIN_ABOVE_PX, most))
                 elif edge == "bottom":

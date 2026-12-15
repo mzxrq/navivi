@@ -250,6 +250,32 @@ def test_counters_roll_with_the_share_walked():
     assert start["time_left"] != half["time_left"] != end["time_left"]
 
 
+def test_the_whole_routes_figures_count_this_leg_down_and_keep_the_later_ones():
+    hud = _custom_hud()  # 2 km / 30 min, then 8 km / 2 h
+
+    start, end = hud._counters(0.0), hud._counters(1.0)
+
+    assert (start["route_distance_left"], end["route_distance_left"]) == ("10.0 km", "8.0 km")
+    assert end["route_time_left"] == video_text.format_duration(hud.labels, 7200) != start["route_time_left"]
+
+
+def test_the_travel_mode_tag_wears_its_modes_color_and_is_left_out_without_one():
+    from services.hudtheme import cards, layout, model
+    theme = model.load_theme("sea")
+    entry = layout.merge({"custom1": {"items": [{"type": "text", "source": "mode_name", "x": 0, "y": 0, "w": 1, "h": 1}]}})["custom1"]
+    tag = f"background:{theme['mode_colors']['ferry']};color:#fff"
+
+    assert tag in cards.custom_card(theme, entry, {"mode": "ferry"}).html
+    assert "background:" + theme["mode_colors"]["walking"] not in cards.custom_card(theme, entry, {}).html
+
+
+def test_a_banner_low_on_the_frame_clears_the_bottom_whatever_its_anchor():
+    low = {"custom1": {**CUSTOM["custom1"], "y": 500}}
+    off = {n: {"show": False} for n in CARDS}
+
+    assert _hud({**off, **low}).margins((1920, 1080), 100, 100) == (100, (600 - 500) * 1.8 + 40)
+
+
 def test_leg_figures_and_stop_names_are_counter_sources():
     hud = _custom_hud()
     from services.vdoprocessing.pydeckrecorder.themed_leg import Place

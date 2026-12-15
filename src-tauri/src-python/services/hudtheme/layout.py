@@ -72,10 +72,12 @@ BANNER_ON = ("legs", "stops", "both", "overview", "ending", "all")
 ITEM_TYPES = ("text", "stop_number", "mode_icon", "counter", "picture")
 # A counter is a number that rolls over the clip: `source` is what it shows.
 COUNTER_SOURCES = ("distance_walked", "distance_left", "time_left", "elevation", "stop_count",
+                   "route_distance_left", "route_time_left",  # this leg and every later one
                    "leg_distance", "leg_time", "next_stop", "prev_stop", "time_elapsed", "progress", "heading", "heading_degrees",
                    "elevation_points")
-# A text item may show a stop's own words instead of typed ones: `source` is which (cards.waypoint_texts).
-TEXT_SOURCES = ("place_name", "recent_place", "route_script", "attraction_script", "description", "photo_credit")
+# A text item may show a stop's own words instead of typed ones: `source` is which (cards.waypoint_texts); "mode_name" is
+# the travel mode as a tag in its color (cards.custom_card).
+TEXT_SOURCES = ("place_name", "recent_place", "route_script", "attraction_script", "description", "photo_credit", "mode_name")
 _FIXED = {"notices": ("scale", "style")}  # the app draws its banners itself
 
 
@@ -296,10 +298,10 @@ def fingerprint(project_dir) -> Optional[str]:
     return digest.hexdigest()[:16]
 
 
-def project_hud(project_dir, settings: Dict, title: str) -> Optional[Dict]:
+def project_hud(project_dir, settings: Dict, title: str, subtitle: str = "") -> Optional[Dict]:
     """What the renderers need for a themed project, or None."""
     found = read(project_dir)
     if found is None:
         return None
-    return {**found, "title": title, "dark": model.is_dark(settings or {}),
+    return {**found, "title": title, "subtitle": subtitle, "dark": model.is_dark(settings or {}),
             "fingerprint": fingerprint(project_dir)}

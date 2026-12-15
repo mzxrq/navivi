@@ -44,16 +44,17 @@ def addon_folders() -> List[Path]:
     return [f for f in addons.data_folders("card-style").values() if f.parent != addons.BUILTIN_DIR]
 
 
-def _folders() -> List[Path]:
-    """Where styles are looked for, first wins: "card-style" add-ons, the user's Styles folder, the built-in ones."""
-    return [*addon_folders(), user_dir(), BUILTIN_DIR]
+def _folders(theme_cards: str = "") -> List[Path]:
+    """Where styles are looked for, first wins: "card-style" add-ons, the user's Styles folder, the theme's own
+    "cards" folder, the built-in ones."""
+    return [*addon_folders(), user_dir(), *([Path(theme_cards)] if theme_cards else []), BUILTIN_DIR]
 
 
-def find(card: str, style: str) -> Optional[Path]:
+def find(card: str, style: str, theme_cards: str = "") -> Optional[Path]:
     """The file drawing `card` in `style`, or None."""
     if not (_NAME.fullmatch(card) and _NAME.fullmatch(style)):
         return None
-    for folder in _folders():
+    for folder in _folders(theme_cards):
         for extension in _EXTENSIONS:
             path = folder / card / f"{style}{extension}"
             if path.is_file():
@@ -111,14 +112,15 @@ def _fill(env: SandboxedEnvironment, card: str, path: Path, data: Dict) -> str:
 
 def render(card: str, style: str, data: Dict) -> str:
     """`card`'s HTML in `style`. A style that is missing or broken gives the built-in default, with a warning."""
-    path = find(card, style)
+    own = data.get("theme", {}).get("cards", "")
+    path = find(card, style, own)
     if path is None:
         logger.warning("No style '%s' for the %s card; using '%s'.", style, card, DEFAULT)
-        path = find(card, DEFAULT)
+        path = find(card, DEFAULT, own)
     builtin = BUILTIN_DIR / card / f"{DEFAULT}.html"
     if path != builtin:
         try:
-            return _fill(_environment(_folders()), card, path, data)
+            return _fill(_environment(_folders(own)), card, path, data)
         except Exception as error:  # any fault in a user's file
             logger.warning("Style file %s failed (%s); using the built-in one.", path, error)
     return _fill(_environment((BUILTIN_DIR,)), card, builtin, data)

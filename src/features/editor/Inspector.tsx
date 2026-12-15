@@ -712,7 +712,7 @@ export function Inspector(p: InspectorProps) {
             <div className="flex items-center gap-2 text-[12px] text-zinc-700 dark:text-zinc-300">
               <Music className="w-3.5 h-3.5 shrink-0 text-violet-500" />
               <span className="truncate flex-1">{timeline.music.label}</span>
-              <button type="button" aria-label={t`Remove music`} onClick={() => commit({ ...timeline, music: null })} className="text-zinc-400 hover:text-red-500 transition-colors">
+              <button type="button" aria-label={t`Remove music`} onClick={() => commit({ ...timeline, music: null })} className="p-1.5 -m-1.5 text-zinc-400 hover:text-red-500 transition-colors">
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
             </div>

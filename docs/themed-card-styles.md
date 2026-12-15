@@ -93,15 +93,15 @@ Filters: `words` (break only between words), `units` (small units beside numbers
 
 | Style folder | Variables |
 |---|---|
-| `title` | `title`, `loop`, `start`, `end`, `stamp` (loop / one way), `route` (the line under the title) |
-| `totals` | `distance`, `distance_km`, `time`, `distance_label`, `time_label`, `leg` (the compact banner), `clock_large`, `clock_end`, `counting` (what is left, counting down: use `units(counting)` so the digits keep their place), `most_km`, `most_distance`, `most_time` (what it started at) |
-| `modes` | `modes`: list of `mode`, `color`, `distance`, `time`, `walker` |
+| `title` | `title`, `loop`, `start`, `end`, `stamp` (loop / one way), `route` (the line under the title), `subtitle` (the project's video subtitle, may be "") |
+| `totals` | `distance`, `distance_km`, `time`, `distance_label`, `time_label`, `leg` (the compact banner), `clock_large`, `clock_end`, `counting` (what is left, counting down: use `units(counting)` so the digits keep their place), `most_km`, `most_distance`, `most_time` (what it started at), `mode_name`, `mode_color`, `mode_icon` (the leg's travel mode, "" off a leg) |
+| `modes` | `modes`: list of `mode`, `color`, `distance`, `time`, `walker`, `icon`, `name` |
 | `strip` | `segments`: list of `mode`, `color`, `glyphs`, `place`, `start`, `end` (shares 0 to 1 of the line); `start`, `end` |
 | `next` | `glyph`, `name`, `heading`, `previous_label`, `previous_glyph`, `previous` |
 | `place` | `glyph`, `name` |
 | `compass` | `degrees`, `name` |
 | `leg_rail` | `from_glyph`, `to_glyph`, `share` (0 to 1), `vias`: list of (share, glyph), `color`, `icon`, `layer` |
-| `outro` | `screens`: list of `badge`, `name`, `description`, `photo` (a data URI or ""), `known`, `km`, `time`, `mode` (the arriving leg's: "walking", "ferry"…, or ""), `mode_name`, `next` (`badge`, `name`, `photo`, `known`, `km`, `time`, `mode`, `mode_name`, or none); `mode_icons` (mode → its picture); `kicker`, `title`, `subtitle`; `distance_label`, `time_label`, `unknown_km`, `unknown_time`, `start_label` (shown on the first place, which no leg arrives at); `left` (photo column width), `keyframes` ((percent, screen) at each end of every hold), `seconds` |
+| `outro` | `screens`: list of `badge`, `name`, `description`, `photo` (a data URI or ""), `known`, `km`, `time`, `mode` (the arriving leg's: "walking", "ferry"…, or ""), `mode_name`, `next` (`badge`, `name`, `photo`, `known`, `km`, `time`, `mode`, `mode_name`, or none); `mode_icons` (mode → its picture); `kicker`, `title`, `subtitle`; `distance_label`, `time_label`, `unknown_km`, `unknown_time`, `start_label` and `start_note` (shown on the first place, which no leg arrives at), `next_label`; `left` (photo column width), `keyframes` ((percent, screen) at each end of every hold), `seconds` |
 
 The outro file is a whole animated page, 600 high: it is animated by CSS animations lasting `seconds` that follow `keyframes` (the video code pauses them all and sets their time). Each `class="desc"` text must sit in an element with `data-screen="N"` inside an element with `class="about"`: the video code grows the text from three lines up to seven and sets `--h-N` (the box's height for screen N) on `.about`. `body.bare` must hide everything but the background.
 

@@ -32,6 +32,8 @@ const sourceName = (s: CounterSource) => {
     case "distance_left": return t`Distance left`;
     case "distance_walked": return t`Distance walked`;
     case "time_left": return t`Time left`;
+    case "route_distance_left": return t`Distance left (whole route)`;
+    case "route_time_left": return t`Time left (whole route)`;
     case "stop_count": return t`Stops passed`;
     case "elevation": return t`Elevation`;
     case "leg_distance": return t`Leg distance`;
@@ -54,10 +56,11 @@ const textSourceName = (s: TextSource | "typed") => {
     case "attraction_script": return t`Attraction script`;
     case "description": return t`Place description`;
     case "photo_credit": return t`Photo credit`;
+    case "mode_name": return t`Travel mode`;
   }
 };
 const sample: Record<CounterSource, string> = {
-  distance_left: "2.0 km", distance_walked: "0 m", time_left: "30 min", stop_count: "0", elevation: "12 m",
+  distance_left: "2.0 km", distance_walked: "0 m", time_left: "30 min", route_distance_left: "21.6 km", route_time_left: "3 h 13 min", stop_count: "0", elevation: "12 m",
   leg_distance: "1.3 km", leg_time: "27 min", next_stop: "Next stop", prev_stop: "Previous stop",
   time_elapsed: "12 min", progress: "45", heading: "E", heading_degrees: "90", elevation_points: "…",
 };

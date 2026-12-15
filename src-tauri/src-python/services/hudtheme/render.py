@@ -22,11 +22,14 @@ _FONTS = (
 )
 _FIT_JS = """async () => {
     await Promise.all([...document.fonts].map(f => f.load()));
+    const words = el => { const range = document.createRange(); range.selectNodeContents(el); return range.getBoundingClientRect().width; };
     for (const el of document.querySelectorAll('.fit')) {
+        // scrollWidth is whole pixels: words a part of a pixel too wide would still lose their end to "…"
+        const over = () => el.scrollWidth > el.clientWidth || words(el) > el.getBoundingClientRect().width;
         let size = parseFloat(getComputedStyle(el).fontSize);
         // the floor is a share of the automatic size, so an enlarged item ("--grow") can still shrink to its box
         const min = size * 0.55 / Math.max(1, parseFloat(getComputedStyle(el).getPropertyValue('--grow')) || 1);
-        while (el.scrollWidth > el.clientWidth && size > min) { size -= 0.5; el.style.fontSize = size + 'px'; }
+        while (over() && size > min) { size -= 0.5; el.style.fontSize = size + 'px'; }
     }
     const same = [...document.querySelectorAll('.same')];  // all as small as the one shrunk most
     const least = Math.min(...same.map(el => parseFloat(getComputedStyle(el).fontSize)));
@@ -35,6 +38,10 @@ _FIT_JS = """async () => {
         let size = parseFloat(getComputedStyle(el).fontSize);
         const min = size * 0.7, two = 2 * parseFloat(getComputedStyle(el).lineHeight) + 1;
         while (el.offsetHeight > two && size > min) { size -= 0.5; el.style.fontSize = size + 'px'; }
+    }
+    for (const el of document.querySelectorAll('.card.grow .flow')) {  // wrapped words leave their box too wide: hug them
+        if (![...el.children].some(line => line.offsetHeight > 1.5 * parseFloat(getComputedStyle(line).lineHeight))) continue;
+        el.style.width = Math.ceil(Math.max(...[...el.children].map(words))) + 1 + 'px';
     }
     for (const el of document.querySelectorAll('.wrap')) {
         // Chromium breaks at <wbr> even under nowrap, so a long Japanese name shows as height, not width.
@@ -77,6 +84,18 @@ def _serve_font(route) -> None:
                   headers={"Access-Control-Allow-Origin": "*"})
 
 
+def _theme_font(page, font: str) -> str:
+    """The <style> that puts the theme's own font file on every card, served to `page`; "" for none. Written into the
+    page, as add_style_tag never returns with scripts off."""
+    if not font:
+        return ""
+    url = _HOST + "theme-font"
+    page.route(url, lambda route: route.fulfill(path=font, content_type="font/ttf",
+                                                headers={"Access-Control-Allow-Origin": "*"}))
+    return (f"<style>@font-face{{font-family:'theme-font';font-weight:100 900;src:url('{url}')}}"
+            ".card{font-family:'theme-font','LINE Seed JP',sans-serif}</style>")
+
+
 def _new_page(browser, scale: float, font: str = "", numbers: str = ""):
     """A page that can load the bundled fonts and nothing else, and runs no script of its own: a style file may
     be someone else's. (page.evaluate still works.)"""
@@ -84,13 +103,8 @@ def _new_page(browser, scale: float, font: str = "", numbers: str = ""):
     page.route("**/*", lambda route: route.abort())
     page.route(_HOST + "*", _serve_font)  # the later route wins
     html = _page_html()
-    if font:  # the theme's own font on every card; written into the page, as add_style_tag never returns with scripts off
-        url = _HOST + "theme-font"
-        page.route(url, lambda route: route.fulfill(path=font, content_type="font/ttf",
-                                                    headers={"Access-Control-Allow-Origin": "*"}))
-        html = html.replace("<body></body>", f"<style>@font-face{{font-family:'theme-font';font-weight:100 900;src:url('{url}')}}"
-                                             ".card{font-family:'theme-font','LINE Seed JP',sans-serif}"
-                                             ".card .num.fit:not(.same) .u{font-size:.55em}</style><body></body>")  # banner units follow the number
+    if font:
+        html = html.replace("<body></body>", _theme_font(page, font) + "<style>.card .num.fit:not(.same) .u{font-size:.55em}</style><body></body>")  # banner units follow the number
     if numbers:  # the theme's figures font, for every number on the cards (a theme's own number_font)
         url = _HOST + "theme-number"
         page.route(url, lambda route: route.fulfill(path=numbers, content_type="font/ttf",

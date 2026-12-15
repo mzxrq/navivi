@@ -21,6 +21,7 @@ my-theme/
 - `colors`: `ink accent gold pattern_dark pale pattern_pale muted soft primary start end hill water sky sunset paper clock panel closed edge label line walker icon road` (hex strings).
 - `mode_colors`: `walking ferry driving airplane`.
 - `dark`: `{"colors": {...}, "mode_colors": {...}}` laid over the above when the project is dark.
+- `cards/` (optional folder): the theme's own card designs, `<card>/default.html` as in `card-style`; they replace the built-in ones while the theme is on (a `card-style` add-on or the user's Styles still wins).
 - `layout` (optional): the theme's own default card positions (see `docs/themed-card-styles.md`).
 - `font` (optional): a `.ttf` / `.otf` inside the folder, used by every card of the theme (map name pills keep the app's font).
 - `number_font` (optional): a `.ttf` / `.otf` inside the folder for the figures (`.num`: counters, stop numbers, card values); the rest of the text keeps `font`.
@@ -82,7 +83,7 @@ gauge/
 - `component.html` is a Jinja2 snippet in the same sandbox as a card style (scripts off, network blocked), not a whole card: no `class="card"` needed.
   It fills the item's box. Variables: `width` and `height` (the box, px on the leg artboard), `settings`, `theme` (the theme's colors),
   `pin(glyph)` (a stop number's map pin color) and `values`: `values.glyph` (the destination's number) and the banner's figures by source
-  (`distance_left`, `distance_walked`, `time_left`, `stop_count`, `elevation`, `leg_distance`, `leg_time`, `next_stop`, `prev_stop`, `time_elapsed`, `progress` (0 to 100), `heading` (the letter), `heading_degrees`,
+  (`distance_left`, `distance_walked`, `time_left`, `route_distance_left`, `route_time_left` (the whole route's), `stop_count`, `elevation`, `leg_distance`, `leg_time`, `next_stop`, `prev_stop`, `time_elapsed`, `progress` (0 to 100), `heading` (the letter), `heading_degrees`,
   `elevation_points` ("x,y" pairs in 0..1, y up), as text; plus `values.prev_glyph`, the stop before the one coming; `elevation` only when the leg has heights).
 - Built in (`services/addons/builtin/`, copy one to start): `compass-dial`, `progress-bar`, `hud-icon`, `elevation-chart`. The heading is the one the leg starts on.
 - The item type is `component:<id>`. An add-on that is gone, or a file that fails, leaves the item out with a warning in the render log;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { hudForTheme, pickedTheme } from "../../../../src/components/ui/settings/HudThemePicker";
-import { hudWithTemplate } from "../../../../src/features/page/pageModel";
+import { hudWithHidden, hudWithTemplate } from "../../../../src/features/page/pageModel";
 
 describe("banner theme choice", () => {
   it("keeps a picked theme add-on", () => {
@@ -14,6 +14,11 @@ describe("banner theme choice", () => {
     expect(pickedTheme(undefined, "dark")).toBe("dark");
     expect(pickedTheme({ theme: "light", custom: 2 }, "light")).toBe(2);
   });
+});
+
+it("a picked template's list of hidden cards replaces the project's", () => {
+  const out = hudWithHidden({ layout: { totals: { show: false }, modes: { show: false, scale: 1 }, custom1: { show: false } } }, ["next"]);
+  expect(out.layout).toEqual({ next: { show: false }, modes: { scale: 1 }, custom1: { show: false } });
 });
 
 describe("theme layout template", () => {

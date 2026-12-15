@@ -129,7 +129,8 @@ class ThemedPanels:
 
         if title:
             size = (372, 76) if hud.get("title_as_totals") else (260, 68)  # the totals card's own size
-            want("title", lambda s: cards.title_card(theme, title, loop, start, end, labels, style=s, size=size))
+            want("title", lambda s: cards.title_card(theme, title, loop, start, end, {**labels, "subtitle": hud.get("subtitle")},
+                                                   style=s, size=size))
         if km is not None and seconds is not None:
             want("totals", lambda s: cards.totals_card(theme, km, seconds, labels, style=s))
         if used:
@@ -140,12 +141,19 @@ class ThemedPanels:
         # route's figures (their counters read the full trip).
         figures = {"distance_walked": "0", "distance_left": cards._fmt_distance(km) if km is not None else "",
                    "stop_count": str(max(0, len(stops) - 2))}
+        figures["route_distance_left"] = figures["distance_left"]
         if seconds is not None:
-            figures["time_left"] = video_text.format_duration(labels, seconds)
+            figures["time_left"] = figures["route_time_left"] = video_text.format_duration(labels, seconds)
         for name in layout.custom_for(entries, hud.get("banners_on") or "overview"):
             wanted[name] = (cards.custom_card(theme, entries[name], {"counters": figures}, style=entries[name].style),
                             entries[name])
         self.cards = _render(wanted, w, h, unit)
+        title, figures_card = self.cards.get("title"), self.cards.get("modes")
+        if title and figures_card and _overlaps(title.box, figures_card.box, _BANNER_GAP_PX * unit):  # a long title gives way
+            left, right = title.box[0], title.box[2]
+            factor = max(_MIN_STRIP_SCALE, min(1.0, (figures_card.box[0] - _BANNER_GAP_PX * unit - left) / (right - left)))
+            card, entry = wanted["title"]
+            self.cards.update(_render({"title": (card, entry._replace(scale=entry.scale * factor))}, w, h, unit))
         if any(s.mode == "ferry" for s in self.segments):  # the trace and the strip carry the themed ferry
             art = render.render_cards([cards.ferry_card(theme)], 1.0)[0]
             graphics.sprites.ferry_art = np.array(art.crop(art.getbbox()))[:, :, [2, 1, 0, 3]]
