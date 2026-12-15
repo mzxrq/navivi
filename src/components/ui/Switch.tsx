@@ -18,7 +18,7 @@ export function Switch({ checked, onChange, label, disabled }: SwitchProps) {
         e.stopPropagation();
         onChange(!checked);
       }}
-      className={`relative w-7 h-4 rounded-full shrink-0 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-navi/40 disabled:opacity-40 disabled:cursor-not-allowed ${
+      className={`relative w-7 h-4 rounded-full shrink-0 before:absolute before:-inset-x-1 before:-inset-y-1.5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-navi/40 disabled:opacity-40 disabled:cursor-not-allowed ${
         checked ? "bg-navi" : "bg-zinc-300 dark:bg-zinc-700"
       }`}
     >
