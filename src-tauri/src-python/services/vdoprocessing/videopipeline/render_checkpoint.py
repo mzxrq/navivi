@@ -170,8 +170,11 @@ def _checkpoint_parts(
     if any(isinstance(w, dict) and w.get("routeMode") == "ferry" for w in config_data.get("waypoints") or []):
         # The crossing's time is on the overview and the legs; absent without a ferry, so nothing else renders.
         parts["route.speeds"] = _short_hash(tuning.REPORTED_MODE_SPEED_KMH["ferry"])
+    total_time = (config_data.get("settings") or {}).get("total_time_minutes")
+    if total_time:
+        parts["route.total_time"] = _short_hash(total_time)
     _add_config_parts(parts, config_data)
-    route_df = cleaned_route.get("route")
+    route_df =cleaned_route.get("route")
     if route_df is not None:
         parts["route.geometry"] = _short_hash(
             route_df[["latitude", "longitude"]].round(7).to_json(orient="split").encode("utf-8")
@@ -210,7 +213,7 @@ def _checkpoint_parts(
 ROUTE_CHECKPOINT_PARTS = (
     "route.waypoints", "route.overview_flags", "route.photos", "route.markers", "route.map_style",
     "route.overview_voice", "route.map_language", "route.labels", "route.overview_version", "route.leg_version",
-    "route.leg_voice", "route.storyboard", "route.leg_storyboard", "route.hud", "route.speeds", "route.leg_page",
+    "route.leg_voice", "route.storyboard", "route.leg_storyboard", "route.hud", "route.speeds", "route.total_time", "route.leg_page",
 )
 
 

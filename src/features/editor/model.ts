@@ -33,6 +33,8 @@ export interface SubtitleCue {
   start: number;
   end: number;
   text: string;
+  // Set when the user unlinked it from its clip's narration.
+  unlinked?: boolean;
   // Overrides on top of the project's caption_style; absent = the shared style.
   style?: TextStyle;
 }
@@ -118,6 +120,8 @@ export interface TimelineData {
   subtitles: SubtitleCue[];
   texts: TextClip[];
   music: MusicBed | null;
+  // Clips were reordered by hand: a rebuild keeps this order instead of the pipeline's.
+  manualOrder?: boolean;
 }
 
 export const EDITOR_VERSION = 1;
@@ -198,6 +202,41 @@ export function linkAudio(timeline: TimelineData, id: string): TimelineData {
   return { ...timeline, segments: timeline.segments.map((s) => (s.id === id ? linked : s)) };
 }
 
+/** Puts a clip's narration at a timeline time. It stays linked while it fits in its clip; past that it unlinks
+ * instead of stretching the clip or stopping at the clip's start. */
+export function moveVoice(timeline: TimelineData, id: string, start: number): TimelineData {
+  const p = layout(timeline).placed.find((x) => x.seg.id === id);
+  if (!p?.seg.audio) return timeline;
+  const at = +Math.max(0, start).toFixed(2);
+  const offset = +(at - p.start).toFixed(2);
+  const room = Math.max(p.seg.audioOffset, p.length - (p.seg.audioDuration ?? 0) - AUDIO_END_HOLD);
+  const patch =
+    !isUnlinked(p.seg) && offset >= 0 && offset <= room + 0.001
+      ? { audioOffset: offset }
+      : { audioStart: at, heldLength: p.seg.heldLength ?? p.length };
+  return { ...timeline, segments: timeline.segments.map((s) => (s.id === id ? { ...s, ...patch } : s)) };
+}
+
+/** Unlinks subtitles from their voice (they stay with the clip under them), or links them to the voice playing under them. */
+export function setCuesLinked(timeline: TimelineData, ids: string[], linked: boolean): TimelineData {
+  const { placed } = layout(timeline);
+  const shown = new Map(placedCues(timeline, placed).map((c) => [c.id, c]));
+  const subtitles = timeline.subtitles.map((c) => {
+    const at = shown.get(c.id);
+    if (!ids.includes(c.id) || !at) return c;
+    if (!linked) return { ...anchorCue(timeline, c, at.globalStart, at.globalEnd), unlinked: true };
+    const mid = (at.globalStart + at.globalEnd) / 2;
+    const voiced = placed.filter((p) => p.seg.audio);
+    const p =
+      voiced.find((x) => mid >= narrationStart(x) && mid < narrationStart(x) + (x.seg.audioDuration ?? 0)) ??
+      voiced.find((x) => x.seg.id === c.segmentId);
+    if (!p) return c;
+    const { unlinked: _unlinked, ...rest } = c;
+    return { ...rest, segmentId: p.seg.id, start: at.globalStart - p.start, end: at.globalEnd - p.start };
+  });
+  return { ...timeline, subtitles };
+}
+
 export interface PlacedCue extends SubtitleCue {
   globalStart: number;
   globalEnd: number;
@@ -222,20 +261,98 @@ export function placedTexts(timeline: TimelineData, placed: PlacedSegment[]): Pl
 
 export function placedCues(timeline: TimelineData, placed: PlacedSegment[]): PlacedCue[] {
   const bySegment = new Map(placed.map((p) => [p.seg.id, p]));
+  const last = placed[placed.length - 1];
+  const total = last ? last.start + last.length : 0;
   return timeline.subtitles
     .map((c) => {
       const p = bySegment.get(c.segmentId);
       if (!p) return null;
+      // A subtitle of a voice goes where its voice goes, outside its clip too.
+      if (p.seg.audio && !c.unlinked) return { ...c, globalStart: Math.max(0, p.start + c.start), globalEnd: Math.min(total, p.start + c.end) };
       return { ...c, globalStart: p.start + c.start, globalEnd: p.start + Math.min(c.end, p.length) };
     })
-    .filter((c): c is PlacedCue => !!c)
+    .filter((c): c is PlacedCue => !!c && c.globalEnd > c.globalStart)
     .sort((a, b) => a.globalStart - b.globalStart);
+}
+
+/** `next` with each clip's subtitles shifted by as much as its narration moved against the clip.
+ * A subtitle that `next` already changed is left alone, so applying it twice is safe. */
+export function followVoice(prev: TimelineData, next: TimelineData): TimelineData {
+  const offsets = (t: TimelineData) =>
+    new Map(layout(t).placed.filter((p) => p.seg.audio).map((p) => [p.seg.id, narrationStart(p) - p.start]));
+  const before = offsets(prev);
+  const after = offsets(next);
+  const untouched = new Set(prev.subtitles);
+  let changed = false;
+  const subtitles = next.subtitles.map((c) => {
+    const shift = untouched.has(c) && !c.unlinked ? (after.get(c.segmentId) ?? NaN) - (before.get(c.segmentId) ?? NaN) : NaN;
+    if (!(Math.abs(shift) > 0.001)) return c;
+    changed = true;
+    return { ...c, start: +(c.start + shift).toFixed(2), end: +(c.end + shift).toFixed(2) };
+  });
+  return changed ? { ...next, subtitles } : next;
 }
 
 export function segmentAt(placed: PlacedSegment[], t: number): PlacedSegment | null {
   if (!placed.length) return null;
   for (const p of placed) if (t < p.start + p.length) return p;
   return placed[placed.length - 1];
+}
+
+/** Cuts the clip under `time` in two; null when there is no room for a cut there. */
+export function splitAt(timeline: TimelineData, time: number): { timeline: TimelineData; id: string } | null {
+  const p = segmentAt(layout(timeline).placed, time);
+  if (!p) return null;
+  const local = +(time - p.start).toFixed(2);
+  if (local < MIN_SEGMENT || trimmedLength(p.seg) - local < MIN_SEGMENT) return null;
+  const cut = p.seg.trimIn + local;
+  const id = newId();
+  // The voice is unlinked first: linked, it would stretch the first piece to its own length.
+  const first: Segment = {
+    ...p.seg,
+    ...(p.seg.audio ? { audioStart: narrationStart(p) } : {}),
+    heldLength: undefined,
+    trimOut: cut,
+    fadeIntoNext: 0,
+  };
+  const second: Segment = {
+    ...p.seg,
+    id,
+    trimIn: cut,
+    audio: undefined,
+    audioDuration: undefined,
+    audioStart: undefined,
+    audioOffset: 0,
+    subtitleFile: undefined,
+    heldLength: p.length > trimmedLength(p.seg) + 0.01 ? p.length - local : undefined,
+  };
+  const move = <T extends { segmentId: string; start: number; end: number }>(x: T): T =>
+    x.segmentId === p.seg.id && (x.start + x.end) / 2 >= local ? { ...x, segmentId: id, start: x.start - local, end: x.end - local } : x;
+  return {
+    id,
+    timeline: {
+      ...timeline,
+      segments: timeline.segments.flatMap((s) => (s.id === p.seg.id ? [first, second] : [s])),
+      // Subtitles of a voice stay with it, on the first piece.
+      subtitles: timeline.subtitles.map((c) => (p.seg.audio && !c.unlinked ? c : move(c))),
+      texts: (timeline.texts ?? []).map(move),
+    },
+  };
+}
+
+/** `dt` adjusted so the dragged edge nearest to a snap point lands on it, if one is within `tolerance`. */
+export function snapDelta(edges: number[], dt: number, points: number[], tolerance: number): number {
+  let best = dt;
+  let dist = tolerance;
+  for (const edge of edges)
+    for (const point of points) {
+      const d = Math.abs(edge + dt - point);
+      if (d <= dist) {
+        dist = d;
+        best = point - edge;
+      }
+    }
+  return best;
 }
 
 const SCENE_KINDS: Record<string, SegmentKind> = { "navivi.intro": "intro", "navivi.overview": "overview", "navivi.outro": "outro" };
@@ -363,7 +480,18 @@ export function anchorCue<T extends { segmentId: string; start: number; end: num
   const { placed } = layout(timeline);
   const p = (keepSegment ? placed.find((x) => x.seg.id === cue.segmentId) : null) ?? segmentAt(placed, (globalStart + globalEnd) / 2);
   if (!p) return cue;
-  return { ...cue, segmentId: p.seg.id, ...clampToSegment(p, globalStart, globalEnd) };
+  if (keepSegment) return { ...cue, segmentId: p.seg.id, ...clampToSegment(p, globalStart, globalEnd) };
+  // A move keeps its length: at a cut it shifts into the clip instead of being cut short.
+  const length = Math.min(globalEnd - globalStart, p.length);
+  const start = Math.min(Math.max(0, globalStart - p.start), p.length - length);
+  return { ...cue, segmentId: p.seg.id, start, end: start + length };
+}
+
+/** anchorCue for a subtitle: one that belongs to a narrated clip stays with that voice, wherever it is put. */
+export function anchorSubtitle(timeline: TimelineData, cue: SubtitleCue, globalStart: number, globalEnd: number, resize = false): SubtitleCue {
+  const own = layout(timeline).placed.find((x) => x.seg.id === cue.segmentId);
+  if (own?.seg.audio && !cue.unlinked) return { ...cue, start: globalStart - own.start, end: globalEnd - own.start };
+  return anchorCue(timeline, cue, globalStart, globalEnd, resize);
 }
 
 export function cuesFromTimed(timeline: TimelineData, timed: TimedText[]): SubtitleCue[] {
@@ -544,6 +672,89 @@ export function timelineFromEditorState(raw: any): TimelineData | null {
     subtitles: Array.isArray(e.subtitles) ? e.subtitles : [],
     texts: Array.isArray(e.texts) ? e.texts : [],
     music: e.music ?? null,
+    ...(e.manualOrder === true ? { manualOrder: true } : {}),
+  };
+}
+
+const isAddedFootage = (s: Segment) => s.kind === "custom" && s.video.includes("assets/video/custom/");
+
+/** Lays the user's structural edits from `prev` over a rebuilt timeline: added footage, splits, trims, hand order.
+ * Surviving clips keep their id from `prev`, which is how carryOverLooks pairs them up. */
+function keepEdits(prev: TimelineData, next: TimelineData): TimelineData {
+  const generated = prev.segments.filter((s) => !isAddedFootage(s));
+  const nextVideos = new Set(next.segments.map((s) => s.video));
+  const groups = next.segments.map((s) => {
+    let olds = generated.filter((o) => o.video === s.video);
+    if (!olds.length) olds = generated.filter((o) => o.label === s.label && !nextVideos.has(o.video)).slice(0, 1);
+    if (!olds.length) return { from: s, pieces: [s] };
+    const dur = s.videoDuration;
+    olds = olds.filter((o, k) => k === 0 || o.trimIn < dur - MIN_SEGMENT);
+    const pieces = olds.map((o, k): Segment => {
+      const trimIn = o.trimIn ? Math.min(o.trimIn, Math.max(0, dur - MIN_SEGMENT)) : s.trimIn;
+      const trimOut = o.trimOut >= o.videoDuration - 0.01 ? s.trimOut : Math.min(o.trimOut, dur);
+      const base: Segment = { ...s, id: o.id, trimIn, trimOut, fadeIntoNext: k === olds.length - 1 ? s.fadeIntoNext : 0 };
+      if (k === 0) return olds.length === 1 && o.heldLength ? { ...base, heldLength: o.heldLength } : base;
+      return { ...base, audio: undefined, audioDuration: undefined, audioStart: undefined, audioOffset: 0, subtitleFile: undefined };
+    });
+    return { from: s, pieces };
+  });
+
+  const byId = new Map(groups.flatMap((g) => g.pieces.map((s) => [s.id, s] as const)));
+  let segments: Segment[];
+  if (prev.manualOrder) {
+    segments = prev.segments.flatMap((o) => (isAddedFootage(o) ? [o] : byId.has(o.id) ? [byId.get(o.id)!] : []));
+    groups.forEach((g, i) => {
+      if (segments.some((s) => s.id === g.pieces[0].id)) return;
+      const before = i ? groups[i - 1].pieces[groups[i - 1].pieces.length - 1].id : null;
+      segments.splice(segments.findIndex((s) => s.id === before) + 1, 0, ...g.pieces);
+    });
+  } else {
+    segments = groups.flatMap((g) => g.pieces);
+    prev.segments.forEach((o, i) => {
+      if (!isAddedFootage(o)) return;
+      const ids = new Set(prev.segments.slice(0, i).map((x) => x.id));
+      let at = segments.length;
+      while (at > 0 && !ids.has(segments[at - 1].id)) at--;
+      segments.splice(at, 0, o);
+    });
+  }
+
+  // A voice the user unlinked (splitting does) stays unlinked, at the same place in its clip.
+  const oldStart = new Map(layout(prev).placed.map((p) => [p.seg.id, p.start]));
+  const voiceShift = new Map<string, number>();
+  for (const g of groups) {
+    const s = g.pieces[0];
+    const o = generated.find((x) => x.id === s.id);
+    if (!o || !isUnlinked(o) || !s.audio || s.audioStart !== undefined) continue;
+    const start = layout({ ...next, segments }).placed.find((p) => p.seg.id === s.id)!.start;
+    const freed = { ...s, audioStart: Math.max(0, +(start + o.audioStart! - oldStart.get(o.id)!).toFixed(2)) };
+    segments = segments.map((x) => (x.id === s.id ? freed : x));
+    voiceShift.set(s.id, freed.audioStart - start - s.audioOffset);
+  }
+
+  // The rebuild times subtitles and titles against the whole clip; a split clip shares them out.
+  const groupOf = new Map(groups.map((g) => [g.from.id, g.pieces]));
+  const place = <T extends { segmentId: string; start: number; end: number }>(x: T): T => {
+    const pieces = groupOf.get(x.segmentId);
+    if (!pieces) return x;
+    let off = 0;
+    let k = 0;
+    while (k < pieces.length - 1 && x.start >= off + trimmedLength(pieces[k])) off += trimmedLength(pieces[k++]);
+    return { ...x, segmentId: pieces[k].id, start: x.start - off, end: x.end - off };
+  };
+  const placeCue = (c: SubtitleCue): SubtitleCue => {
+    const first = groupOf.get(c.segmentId)?.[0];
+    if (!first?.audio) return place(c);
+    const shift = voiceShift.get(first.id) ?? 0;
+    return { ...c, segmentId: first.id, start: c.start + shift, end: c.end + shift };
+  };
+  const added = new Set(prev.segments.filter(isAddedFootage).map((s) => s.id));
+  return {
+    ...next,
+    segments,
+    subtitles: [...next.subtitles.map(placeCue), ...prev.subtitles.filter((c) => added.has(c.segmentId))],
+    texts: next.texts.map(place),
+    ...(prev.manualOrder ? { manualOrder: true } : {}),
   };
 }
 
@@ -566,13 +777,17 @@ const carryLine = (fresh: TextLine, old?: TextLine): TextLine =>
       }
     : fresh;
 
-/** After the pipeline rebuilt timeline.json, keeps what the user set in the editor: subtitle and
- * text looks, hand-added text items, clip volume/mute and the music bed. Clips match by file, then name. */
-export function carryOverLooks(prev: TimelineData, next: TimelineData): TimelineData {
-  if (!prev.segments.length || !next.segments.length) return next;
+/** After the pipeline rebuilt timeline.json, keeps what the user set in the editor: added footage, splits, trims,
+ * hand order, subtitle and text looks, hand-added text items, clip volume/mute and the music bed. */
+export function carryOverLooks(prev: TimelineData, rebuilt: TimelineData): TimelineData {
+  if (!prev.segments.length || !rebuilt.segments.length) return rebuilt;
+  const next = keepEdits(prev, rebuilt);
   const oldFor = new Map<string, Segment>();
   for (const s of next.segments) {
-    const old = prev.segments.find((o) => o.video === s.video) ?? prev.segments.find((o) => o.label === s.label);
+    const old =
+      prev.segments.find((o) => o.id === s.id) ??
+      prev.segments.find((o) => o.video === s.video) ??
+      prev.segments.find((o) => o.label === s.label);
     if (old) oldFor.set(s.id, old);
   }
 

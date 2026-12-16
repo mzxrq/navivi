@@ -23,7 +23,75 @@ import {
   toManifest,
   exportOptionsFrom,
   trimmedLength,
+  snapDelta,
+  splitAt,
+  placedCues,
+  narrationStart,
+  anchorSubtitle,
+  followVoice,
+  moveVoice,
+  setCuesLinked,
 } from "../../../src/features/editor/model";
+
+describe("dragging a narration", () => {
+  const base = timeline([seg("a"), seg("b", { audio: "b.wav", audioDuration: 9.5 }), seg("c")]);
+
+  it("unlinks it to start before its clip, leaving the clips as they were", () => {
+    const out = moveVoice(base, "b", 6);
+    expect(out.segments[1].audioStart).toBe(6);
+    expect(layout(out).placed.map((p) => p.length)).toEqual([10, 10, 10]);
+  });
+
+  it("unlinks it rather than stretching its clip", () => {
+    const out = moveVoice(base, "b", 15);
+    expect(out.segments[1].audioStart).toBe(15);
+    expect(layout(out).total).toBe(30);
+  });
+
+  it("stays linked while there is room inside the clip", () => {
+    const roomy = timeline([seg("a", { audio: "a.wav", audioDuration: 3 })]);
+    expect(moveVoice(roomy, "a", 4).segments[0]).toMatchObject({ audioOffset: 4 });
+    expect(isUnlinked(moveVoice(roomy, "a", 4).segments[0])).toBe(false);
+  });
+
+  it("just moves one that is already unlinked", () => {
+    expect(moveVoice(unlinkAudio(base, "b"), "b", 2).segments[1].audioStart).toBe(2);
+  });
+});
+
+describe("unlinking a subtitle from its voice", () => {
+  const before: TimelineData = {
+    ...timeline([seg("a", { audio: "a.wav", audioDuration: 4, audioOffset: 1 }), seg("b")]),
+    subtitles: [{ id: "c", segmentId: "a", start: 2, end: 4, text: "x" }],
+  };
+  const drag = (t: TimelineData) =>
+    followVoice(t, { ...t, segments: t.segments.map((s) => (s.id === "a" ? { ...s, audioOffset: 4 } : s)) });
+  const at = (t: TimelineData) => placedCues(t, layout(t).placed).map((c) => [c.globalStart, c.globalEnd]);
+
+  it("stays put when the voice is dragged", () => {
+    const free = setCuesLinked(before, ["c"], false);
+    expect(at(free)).toEqual([[2, 4]]);
+    expect(at(drag(free))).toEqual([[2, 4]]);
+  });
+
+  it("follows again once linked back", () => {
+    const back = setCuesLinked(setCuesLinked(before, ["c"], false), ["c"], true);
+    expect(back.subtitles[0].unlinked).toBeUndefined();
+    expect(at(drag(back))).toEqual([[5, 7]]);
+  });
+
+  it("links to the voice playing under it, even from another clip", () => {
+    const elsewhere = { ...before, subtitles: [{ id: "c", segmentId: "b", start: 0, end: 2, text: "x", unlinked: true }] };
+    const free = { ...elsewhere, segments: elsewhere.segments.map((s) => (s.id === "a" ? { ...s, audioStart: 9, heldLength: 10 } : s)) };
+    expect(setCuesLinked(free, ["c"], true).subtitles[0]).toMatchObject({ segmentId: "a", start: 10, end: 12 });
+  });
+
+  it("is split with the clip like any clip subtitle", () => {
+    const late = { ...before, subtitles: [{ id: "c", segmentId: "a", start: 7, end: 9, text: "x", unlinked: true }] };
+    const { timeline: out, id } = splitAt(late, 5)!;
+    expect(out.subtitles[0].segmentId).toBe(id);
+  });
+});
 
 const seg = (id: string, over: Partial<Segment> = {}): Segment => ({
   id,
@@ -324,8 +392,203 @@ describe("timeline.json", () => {
   });
 });
 
+describe("moving a subtitle or title across a cut", () => {
+  const two = timeline([seg("a"), seg("b")]);
+  const cue = { id: "c", segmentId: "a", start: 5, end: 8, text: "x" };
+
+  it("keeps its length", () => {
+    const moved = anchorCue(two, cue, 9, 12);
+    expect(moved).toMatchObject({ segmentId: "b", start: 0, end: 3 });
+    expect(anchorSubtitle(two, cue, 7.6, 10.6)).toMatchObject({ segmentId: "a", start: 7, end: 10 });
+  });
+
+  it("stays with its own voice wherever it is dropped", () => {
+    const voiced = timeline([seg("a", { audio: "a.wav", audioDuration: 8 }), seg("b")]);
+    const moved = anchorSubtitle(voiced, cue, 14, 17);
+    expect(moved).toMatchObject({ segmentId: "a", start: 14, end: 17 });
+    expect(placedCues({ ...voiced, subtitles: [moved] }, layout(voiced).placed)[0]).toMatchObject({ globalStart: 14, globalEnd: 17 });
+  });
+});
+
+describe("subtitles follow the voice", () => {
+  const before: TimelineData = {
+    ...timeline([seg("a", { audio: "a.wav", audioDuration: 4, audioOffset: 1 }), seg("b")]),
+    subtitles: [
+      { id: "mine", segmentId: "a", start: 1, end: 3, text: "one" },
+      { id: "other", segmentId: "b", start: 1, end: 3, text: "two" },
+    ],
+  };
+  const patched = (patch: Partial<Segment>): TimelineData => ({
+    ...before,
+    segments: before.segments.map((s) => (s.id === "a" ? { ...s, ...patch } : s)),
+  });
+  const times = (t: TimelineData) => placedCues(t, layout(t).placed).map((c) => [c.id, c.globalStart, c.globalEnd]);
+
+  it("moves them as far as a linked voice is dragged, and no other clip's", () => {
+    const out = followVoice(before, patched({ audioOffset: 4 }));
+    expect(out.subtitles).toEqual([{ ...before.subtitles[0], start: 4, end: 6 }, before.subtitles[1]]);
+  });
+
+  it("moves them with an unlinked voice dragged outside its clip", () => {
+    const free = unlinkAudio(before, "a");
+    const next = { ...free, segments: free.segments.map((s) => (s.id === "a" ? { ...s, audioStart: 14 } : s)) };
+    expect(times(followVoice(free, next)).find((c) => c[0] === "mine")).toEqual(["mine", 14, 16]);
+  });
+
+  it("leaves them with an unlinked voice when the clips are reordered", () => {
+    const free = unlinkAudio(before, "a");
+    const next = { ...free, segments: [free.segments[1], free.segments[0]] };
+    expect(times(followVoice(free, next)).find((c) => c[0] === "mine")).toEqual(["mine", 1, 3]);
+  });
+
+  it("does nothing on unlink, and does not shift twice", () => {
+    expect(followVoice(before, unlinkAudio(before, "a")).subtitles).toEqual(before.subtitles);
+    const once = followVoice(before, patched({ audioOffset: 4 }));
+    expect(followVoice(before, once)).toEqual(once);
+  });
+
+  it("does not move a subtitle edited in the same change", () => {
+    const next = patched({ audioOffset: 4 });
+    next.subtitles = [{ ...before.subtitles[0], start: 9, end: 10 }, before.subtitles[1]];
+    expect(followVoice(before, next).subtitles).toEqual(next.subtitles);
+  });
+
+  it("keeps them all on the voice when its clip is split", () => {
+    const late = { ...before, subtitles: [{ id: "late", segmentId: "a", start: 7, end: 9, text: "late" }] };
+    const { timeline: out } = splitAt(late, 5)!;
+    expect(out.subtitles).toEqual(late.subtitles);
+    expect(times(out)).toEqual([["late", 7, 9]]);
+  });
+
+  it("keeps them on the voice through a rebuild of a split, unlinked clip", () => {
+    const split = splitAt(before, 5)!.timeline;
+    const rebuilt: TimelineData = {
+      ...timeline([seg("A", { label: "a", video: before.segments[0].video, audio: "a.wav", audioDuration: 4, audioOffset: 3 }), seg("B", { label: "b", video: before.segments[1].video })]),
+      subtitles: [{ id: "new", segmentId: "A", start: 6, end: 7, text: "one" }],
+    };
+    const out = carryOverLooks(split, rebuilt);
+    // The voice stays where the split left it (1s), so its line at 3s into the voice plays at 4s.
+    expect(times(out)).toEqual([["new", 4, 5]]);
+  });
+});
+
+describe("splitAt", () => {
+  it("makes two clips on the same file with adjoining trims", () => {
+    const out = splitAt(timeline([seg("x"), seg("a", { trimIn: 1, trimOut: 9, fadeIntoNext: 0.8 })]), 13)!;
+    const [, first, second] = out.timeline.segments;
+    expect([first.trimIn, first.trimOut, first.fadeIntoNext]).toEqual([1, 4, 0]);
+    expect([second.trimIn, second.trimOut, second.fadeIntoNext]).toEqual([4, 9, 0.8]);
+    expect(second.id).toBe(out.id);
+    expect(second.video).toBe(first.video);
+  });
+
+  it("keeps the voice where it was and the video as long as it was", () => {
+    const before = timeline([seg("a", { audio: "a.wav", audioOffset: 2, audioDuration: 11 })]);
+    const out = splitAt(before, 4)!.timeline;
+    expect(layout(out).total).toBe(layout(before).total);
+    const { placed } = layout(out);
+    expect(narrationStart(placed[0])).toBe(2);
+    expect(placed[1].seg.audio).toBeUndefined();
+  });
+
+  it("moves what is after the cut to the new clip, at the same time in the video", () => {
+    const before: TimelineData = {
+      ...timeline([seg("a")]),
+      subtitles: [
+        { id: "early", segmentId: "a", start: 1, end: 3, text: "early" },
+        { id: "late", segmentId: "a", start: 6, end: 8, text: "late" },
+      ],
+      texts: [{ id: "t", segmentId: "a", start: 7, end: 9, title: { text: "T" }, subtitle: { text: "" } }],
+    };
+    const { timeline: out, id } = splitAt(before, 5)!;
+    expect(out.subtitles.map((c) => c.segmentId)).toEqual(["a", id]);
+    expect(placedCues(out, layout(out).placed).map((c) => [c.globalStart, c.globalEnd])).toEqual([[1, 3], [6, 8]]);
+    expect(out.texts[0]).toMatchObject({ segmentId: id, start: 2, end: 4 });
+  });
+
+  it("does nothing within half a second of an edge, in a held last frame, or with no clips", () => {
+    expect(splitAt(timeline([seg("a")]), 0.3)).toBeNull();
+    expect(splitAt(timeline([seg("a")]), 9.8)).toBeNull();
+    expect(splitAt(timeline([seg("a", { audio: "a.wav", audioDuration: 15 })]), 12)).toBeNull();
+    expect(splitAt(emptyTimeline(), 1)).toBeNull();
+  });
+});
+
+describe("snapDelta", () => {
+  it("pulls the nearest edge onto the nearest point within the tolerance", () => {
+    expect(snapDelta([2], 2.9, [5], 0.2)).toBeCloseTo(3);
+    expect(snapDelta([2, 4], 0.95, [5], 0.2)).toBeCloseTo(1);
+  });
+
+  it("leaves the drag alone when nothing is close", () => {
+    expect(snapDelta([2], 1, [5], 0.2)).toBe(1);
+    expect(snapDelta([2], 1, [], 0.2)).toBe(1);
+  });
+});
+
+describe("carryOverLooks: hand edits survive a rebuild", () => {
+  const gen = (name: string, over: Partial<Segment> = {}) => seg(`new-${name}`, { label: name, video: `${name}.mp4`, kind: "route", ...over });
+  const old = (name: string, over: Partial<Segment> = {}) => seg(`old-${name}`, { label: name, video: `${name}.mp4`, kind: "route", ...over });
+  const raw = seg("raw", { video: "assets/video/custom/phone.mp4", extraAudio: "assets/video/custom/phone.mp4", extraVolume: 1 });
+  const videos = (t: TimelineData) => t.segments.map((s) => s.video);
+
+  it("keeps added footage after the clip it followed, with its subtitles", () => {
+    const prev = { ...timeline([old("a"), raw, old("b")]), subtitles: [{ id: "c", segmentId: "raw", start: 1, end: 2, text: "me" }] };
+    const out = carryOverLooks(prev, timeline([gen("a"), gen("b")]));
+    expect(videos(out)).toEqual(["a.mp4", raw.video, "b.mp4"]);
+    expect(out.segments[1]).toEqual(raw);
+    expect(out.subtitles).toEqual(prev.subtitles);
+  });
+
+  it("keeps footage that was put first", () => {
+    const out = carryOverLooks(timeline([raw, old("a")]), timeline([gen("a")]));
+    expect(videos(out)).toEqual([raw.video, "a.mp4"]);
+  });
+
+  it("keeps trims, and follows a regenerated clip that got longer", () => {
+    const prev = timeline([old("a", { trimIn: 2, trimOut: 7 }), old("b", { trimIn: 3 })]);
+    const out = carryOverLooks(prev, timeline([gen("a"), gen("b", { videoDuration: 14, trimOut: 14 })]));
+    expect(out.segments.map((s) => [s.trimIn, s.trimOut])).toEqual([[2, 7], [3, 14]]);
+  });
+
+  it("keeps a split, its unlinked voice, and puts new subtitles on the right piece", () => {
+    const split = splitAt(timeline([old("x"), old("a", { audio: "a.wav", audioOffset: 1, audioDuration: 8 })]), 16)!.timeline;
+    const next: TimelineData = {
+      ...timeline([gen("x", { videoDuration: 12, trimOut: 12 }), gen("a", { audio: "a2.wav", audioOffset: 1, audioDuration: 8 })]),
+      subtitles: [
+        { id: "n1", segmentId: "new-a", start: 1, end: 3, text: "one" },
+        { id: "n2", segmentId: "new-a", start: 7, end: 9, text: "two" },
+      ],
+    };
+    const out = carryOverLooks(split, next);
+    const { placed } = layout(out);
+    expect(placed.map((p) => [p.seg.video, p.seg.trimIn, p.seg.trimOut])).toEqual([["x.mp4", 0, 12], ["a.mp4", 0, 6], ["a.mp4", 6, 10]]);
+    expect(placed[1].seg.audio).toBe("a2.wav");
+    expect(narrationStart(placed[1])).toBe(13);
+    expect(placed[2].seg.audio).toBeUndefined();
+    expect(placedCues(out, placed).map((c) => [c.text, c.globalStart])).toEqual([["one", 13], ["two", 19]]);
+  });
+
+  it("uses the pipeline's order when clips were never reordered by hand", () => {
+    const out = carryOverLooks(timeline([old("a"), old("b")]), timeline([gen("b"), gen("a")]));
+    expect(videos(out)).toEqual(["b.mp4", "a.mp4"]);
+  });
+
+  it("keeps a hand-made order, with a newly generated clip after its neighbor", () => {
+    const prev = { ...timeline([old("b"), old("a")]), manualOrder: true };
+    const out = carryOverLooks(prev, timeline([gen("a"), gen("new"), gen("b")]));
+    expect(videos(out)).toEqual(["b.mp4", "a.mp4", "new.mp4"]);
+    expect(out.manualOrder).toBe(true);
+  });
+
+  it("reads the hand-order flag back from a saved timeline", () => {
+    const saved = toManifest("Trip", { ...timeline([seg("a")]), manualOrder: true });
+    expect(timelineFromEditorState(saved)?.manualOrder).toBe(true);
+  });
+});
+
 describe("carryOverLooks", () => {
-  const line = (text: string, font_size?: number) => ({ text, ...(font_size ? { style: { font_size } } : {}) });
+  const line =(text: string, font_size?: number) => ({ text, ...(font_size ? { style: { font_size } } : {}) });
 
   it("keeps the editor's looks when the pipeline rebuilds the timeline", () => {
     const prev: TimelineData = {
@@ -350,7 +613,7 @@ describe("carryOverLooks", () => {
     expect(out.segments[0].volume).toBe(0.4);
     expect(out.subtitles[0].style).toEqual({ font_size: 90 });
     expect(out.texts[0]).toMatchObject({ position: "top", title: { text: "New trip", style: { font_size: 120 } }, subtitle: { margin_top: 40 } });
-    expect(out.texts[1]).toMatchObject({ segmentId: "b", title: { text: "Mine" } });
+    expect(out.texts[1]).toMatchObject({ segmentId: out.segments[1].id, title: { text: "Mine" } });
     expect(out.music?.path).toBe("m.mp3");
   });
 });

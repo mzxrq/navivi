@@ -838,6 +838,19 @@ class VideoExporter:
         return any(v == "pc" or v.startswith("yuvj") for v in result.stdout.split())
 
     @staticmethod
+    def _first_codec(path: Path, stream: str) -> str:
+        """Codec of the first "v" or "a" stream; "" when the file has none or can't be probed."""
+        try:
+            result = subprocess.run(
+                [runtime_paths.ffprobe_exe() or "ffprobe", "-v", "error", "-select_streams", f"{stream}:0",
+                 "-show_entries", "stream=codec_name", "-of", "default=nk=1:nw=1", str(path)],
+                capture_output=True, encoding="utf-8", errors="replace",
+            )
+        except OSError:
+            return ""
+        return result.stdout.strip()
+
+    @staticmethod
     def _segment_video_filters(
         index: int, video_path: Path, target_size: Optional[Tuple[int, int]], target_fps: Optional[float],
         content_shift: float, hold_extra: float, fade_start: Optional[float], fade_out: float,
@@ -987,10 +1000,13 @@ class VideoExporter:
             index, video_path, target_size, target_fps, content_shift, hold_extra, fade_start, fade_out
         )
 
-        extra = bool(extra_audio and Path(extra_audio).exists() and extra_volume > 0.001)
+        extra = bool(extra_audio and Path(extra_audio).exists() and extra_volume > 0.001
+                     and VideoExporter._first_codec(Path(extra_audio), "a"))
         cmd = [ffmpeg_cmd, "-y", *tuning.ffmpeg_log_args()]
         cmd += VideoExporter._segment_input_args(video_path, audio_path, has_audio, trim_in, trim_out, extra_audio, extra)
-        if filters or trim_in > 0.01 or trim_out is not None:
+        # The join is a stream copy, so camera footage in HEVC etc. has to become H.264 here.
+        foreign = VideoExporter._first_codec(video_path, "v") not in ("", "h264")
+        if filters or foreign or trim_in > 0.01 or trim_out is not None:
             if filters:
                 cmd += ["-vf", ",".join(filters)]
             cmd += [

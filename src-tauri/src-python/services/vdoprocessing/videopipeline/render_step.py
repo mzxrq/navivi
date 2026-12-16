@@ -237,10 +237,14 @@ def _overview_bbox(fetcher, route_df, sub_overview, project_config: dict, projec
     return overview_bounding_box(fetcher, framed_df, project_config, project_dir)
 
 
-def _summary_for_render(cleaned_route: dict, mode_breakdown: dict, mode_duration: dict, leg_stats: list) -> dict:
+def _summary_for_render(cleaned_route: dict, mode_breakdown: dict, mode_duration: dict, leg_stats: list,
+                        total_minutes: Optional[float] = None) -> dict:
     summary = dict(cleaned_route.get("summary", {}))
     if mode_breakdown:
         summary["mode_breakdown"] = mode_breakdown
+    computed = sum(mode_duration.values())
+    if total_minutes and computed:
+        mode_duration = {m: s * float(total_minutes) * 60 / computed for m, s in mode_duration.items()}
     if mode_duration:
         summary["mode_duration"] = mode_duration
         # Keep the card's "Total" consistent with the per-mode durations beside it.
@@ -551,7 +555,8 @@ def _render_project(ctx: _RenderCtx, cleaned_route: dict, route_df) -> list[str]
     )
     animator = _make_animator(ctx, overview_duration, seg_durations)
 
-    summary = _summary_for_render(cleaned_route, stats.mode_breakdown, stats.mode_duration, stats.leg_stats)
+    summary = _summary_for_render(cleaned_route, stats.mode_breakdown, stats.mode_duration, stats.leg_stats,
+                                  ctx.settings.get("total_time_minutes"))
     if ov.sub_overview:
         animator.spatial_renderer.config["sub_course_overview"] = _sub_overview_frame(
             ov.sub_overview, route_df, geo.wp_indices, summary, stats.mode_speed_kmh, ov.extent, ov.img_w, ov.img_h

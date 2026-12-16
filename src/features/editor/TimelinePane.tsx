@@ -1,13 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { t } from "@lingui/core/macro";
 import { Info, Loader2, Music, Subtitles, Type, UnlinkIcon, Video, Volume2, VolumeX } from "../../components/ui/icons";
 import { type RouteClip, isBusyClip } from "../../services/stopRegen";
 import {
   anchorCue,
+  anchorSubtitle,
   isUnlinked,
   layout,
   MIN_CUE,
   MIN_SEGMENT,
+  moveVoice,
   narrationStart,
   newId,
   placedCues,
@@ -17,6 +19,7 @@ import {
   TextClip,
   Segment,
   SegmentKind,
+  snapDelta,
   TimelineData,
 } from "./model";
 import { formatTime, mediaUrl, player, usePlayerTime, usePlaying } from "./player";
@@ -129,6 +132,10 @@ export function TimelinePane(props: PaneProps) {
     window.addEventListener("pointerup", up);
   };
 
+  // Dragged edges stick to the playhead and to clip edges; Alt turns it off.
+  const snapped = (ev: PointerEvent, edges: number[], dt: number) =>
+    ev.altKey ? dt : snapDelta(edges, dt, [player.time, total, ...placed.map((p) => p.start)], 8 / pps);
+
   // Selects an item; returns whether it already was, so a click without a drag can clear it.
   const pick = (type: "segment" | "cue" | "text", id: string) => {
     const was = selection?.type === type && selection.id === id;
@@ -174,17 +181,19 @@ export function TimelinePane(props: PaneProps) {
         if (!moved || drop === index) return;
         const segs = base.segments.filter((_, i) => i !== index);
         segs.splice(drop, 0, me.seg);
-        commit({ ...base, segments: segs });
+        commit({ ...base, segments: segs, manualOrder: true });
       },
     );
   };
 
   const onTrim = (e: React.PointerEvent, seg: Segment, edge: "in" | "out") => {
     const base = timeline;
+    const start = placed.find((p) => p.seg.id === seg.id)?.start ?? 0;
     onSelect({ type: "segment", id: seg.id });
     startDrag(
       e,
-      (dt) => {
+      (raw, ev) => {
+        const dt = snapped(ev, [edge === "in" ? start : start + seg.trimOut - seg.trimIn], raw);
         const patch =
           edge === "in"
             ? { trimIn: clamp(seg.trimIn + dt, 0, seg.trimOut - MIN_SEGMENT) }
@@ -203,16 +212,11 @@ export function TimelinePane(props: PaneProps) {
     onSelect({ type: "segment", id: seg.id });
     startDrag(
       e,
-      (dt) =>
-        setDraft(
-          patchSegment(
-            base,
-            seg.id,
-            isUnlinked(seg)
-              ? { audioStart: clamp(+(seg.audioStart! + dt).toFixed(2), 0, Math.max(0, total - (seg.audioDuration ?? 0))) }
-              : { audioOffset: Math.max(0, +(seg.audioOffset + dt).toFixed(2)) },
-          ),
-        ),
+      (raw, ev) => {
+        const from = narrationStart(placed.find((p) => p.seg.id === seg.id)!);
+        const dt = snapped(ev, [from, from + (seg.audioDuration ?? 0)], raw);
+        setDraft(moveVoice(base, seg.id, clamp(from + dt, 0, Math.max(from, total - (seg.audioDuration ?? 0)))));
+      },
       (moved) => {
         if (moved) commit(latest.current);
         setDraft(null);
@@ -234,16 +238,18 @@ export function TimelinePane(props: PaneProps) {
     const from = Math.min(...group.map((c) => c.globalStart));
     const to = Math.max(...group.map((c) => c.globalEnd));
     const apply = (shift: number) => {
-      const moved = new Map(group.map((c) => [c.id, anchorCue(base, c, c.globalStart + shift, c.globalEnd + shift, false)]));
+      // From the stored cue: the placed one also carries globalStart/globalEnd.
+      const moved = new Map(group.map((c) => [c.id, anchorSubtitle(base, base.subtitles.find((s) => s.id === c.id)!, c.globalStart + shift, c.globalEnd + shift)]));
       setDraft({ ...base, subtitles: base.subtitles.map((c) => moved.get(c.id) ?? c) });
     };
     const resize = (g0: number, g1: number) => {
-      const next = anchorCue(base, cue, g0, g1, true);
+      const next = anchorSubtitle(base, base.subtitles.find((s) => s.id === cue.id)!, g0, g1, true);
       setDraft({ ...base, subtitles: base.subtitles.map((c) => (c.id === cue.id ? next : c)) });
     };
     startDrag(
       e,
-      (dt) => {
+      (raw, ev) => {
+        const dt = snapped(ev, mode === "move" ? [from, to] : [mode === "start" ? cue.globalStart : cue.globalEnd], raw);
         if (mode === "move") apply(clamp(dt, -from, Math.max(-from, total - to)));
         else if (mode === "start") resize(clamp(cue.globalStart + dt, 0, cue.globalEnd - MIN_CUE), cue.globalEnd);
         else resize(cue.globalStart, clamp(cue.globalEnd + dt, cue.globalStart + MIN_CUE, total));
@@ -285,7 +291,8 @@ export function TimelinePane(props: PaneProps) {
     };
     startDrag(
       e,
-      (dt) => {
+      (raw, ev) => {
+        const dt = snapped(ev, mode === "move" ? [item.globalStart, item.globalEnd] : [mode === "start" ? item.globalStart : item.globalEnd], raw);
         if (mode === "move") {
           const len = item.globalEnd - item.globalStart;
           const g0 = clamp(item.globalStart + dt, 0, Math.max(0, total - len));
@@ -331,15 +338,27 @@ export function TimelinePane(props: PaneProps) {
 
   const laneLabel = "sticky left-0 z-20 flex items-center justify-center bg-zinc-50 dark:bg-[#09090b] text-zinc-400 dark:text-zinc-500";
   const TEXT_TONE = {
-    fuchsia: { box: "top-1 bottom-1 leading-[22px] bg-fuchsia-500/15", on: "ring-2 ring-fuchsia-500", off: "ring-1 ring-fuchsia-500/30", grip: "hover:bg-fuchsia-500/60" },
-    amber: { box: "top-0.5 bottom-0.5 leading-[20px] bg-amber-500/15", on: "ring-2 ring-amber-500", off: "ring-1 ring-amber-500/30", grip: "hover:bg-amber-500/60" },
+    fuchsia: { box: "top-1 bottom-1 leading-[22px] bg-fuchsia-500/15", on: "ring-2 ring-fuchsia-500", off: "ring-1 ring-fuchsia-500/30", grip: "bg-fuchsia-500" },
+    amber: { box: "top-0.5 bottom-0.5 leading-[20px] bg-amber-500/15", on: "ring-2 ring-amber-500", off: "ring-1 ring-amber-500/30", grip: "bg-amber-500" },
   };
+  // Resize handles of the selected item, outside it so even a short one keeps its whole body for moving.
+  const handles = (from: number, to: number, box: string, color: string, onDown: (e: React.PointerEvent, edge: "start" | "end") => void) =>
+    (["start", "end"] as const).map((edge) => (
+      <div
+        key={edge}
+        data-handle={edge}
+        onPointerDown={(e) => onDown(e, edge)}
+        className={`absolute ${box} z-10 w-2 rounded-sm cursor-ew-resize ${color}`}
+        style={{ left: edge === "start" ? Math.max(0, from * pps - 8) : to * pps }}
+      />
+    ));
+
   const textBlock = (x: PlacedText, tone: keyof typeof TEXT_TONE) => {
     const c = TEXT_TONE[tone];
     const selected = selection?.type === "text" && selection.id === x.id;
     return (
+      <Fragment key={x.id}>
       <div
-        key={x.id}
         onPointerDown={(e) => onTextDown(e, x, "move")}
         onContextMenu={(e) => {
           onSelect({ type: "text", id: x.id });
@@ -350,9 +369,9 @@ export function TimelinePane(props: PaneProps) {
       >
         <span className="font-semibold">{x.title.text}</span>
         {x.subtitle.text && <span className="opacity-70"> · {x.subtitle.text}</span>}
-        <div onPointerDown={(e) => onTextDown(e, x, "start")} className={`absolute left-0 top-0 bottom-0 w-1.5 cursor-ew-resize ${c.grip}`} />
-        <div onPointerDown={(e) => onTextDown(e, x, "end")} className={`absolute right-0 top-0 bottom-0 w-1.5 cursor-ew-resize ${c.grip}`} />
       </div>
+      {selected && handles(x.globalStart, x.globalEnd, "top-0.5 bottom-0.5", c.grip, (e, edge) => onTextDown(e, x, edge))}
+      </Fragment>
     );
   };
 
@@ -432,11 +451,13 @@ export function TimelinePane(props: PaneProps) {
                       {p.length * pps > 110 && <span className="truncate">{t`Making this stop again...`}</span>}
                     </div>
                   )}
-                  <div onPointerDown={(e) => onTrim(e, p.seg, "in")} className="absolute left-0 top-0 bottom-0 w-2 cursor-ew-resize hover:bg-navi/60" />
-                  <div onPointerDown={(e) => onTrim(e, p.seg, "out")} className="absolute right-0 top-0 bottom-0 w-2 cursor-ew-resize hover:bg-navi/60" />
                 </div>
               );
             })}
+            {!drag &&
+              placed
+                .filter((p) => selection?.type === "segment" && selection.id === p.seg.id)
+                .map((p) => handles(p.start, p.start + p.length, "top-1.5 bottom-1.5", "bg-navi", (e, edge) => onTrim(e, p.seg, edge === "start" ? "in" : "out")))}
             {dropX !== null && <div className="absolute top-0 bottom-0 w-0.5 bg-navi z-40 pointer-events-none" style={{ left: dropX }} />}
             {!placed.length && <div className="absolute inset-0 flex items-center px-3 text-[12px] text-zinc-400 pointer-events-none">{t`No clips yet`}</div>}
           </div>
@@ -458,8 +479,12 @@ export function TimelinePane(props: PaneProps) {
                 <div
                   key={p.seg.id}
                   onPointerDown={(e) => onVoiceDown(e, p.seg)}
+                  onContextMenu={(e) => {
+                    onSelect({ type: "segment", id: p.seg.id });
+                    props.onSegmentMenu(e, p.seg);
+                  }}
                   title={isUnlinked(p.seg) ? t`Unlinked: drag it anywhere` : t`Drag to shift the narration`}
-                  className={`absolute top-1 bottom-1 rounded-md cursor-ew-resize text-[10px] leading-[18px] px-1.5 truncate ${
+                  className={`absolute top-1 bottom-1 rounded-md cursor-grab active:cursor-grabbing text-[10px] leading-[18px] px-1.5 truncate ${
                     p.seg.muted
                       ? "bg-zinc-300/60 dark:bg-zinc-700/60 text-zinc-500"
                       : isUnlinked(p.seg)
@@ -537,13 +562,16 @@ export function TimelinePane(props: PaneProps) {
                   }`}
                   style={{ left: c.globalStart * pps, width: Math.max(6, (c.globalEnd - c.globalStart) * pps - 1) }}
                 >
+                  {c.unlinked && <UnlinkIcon className="inline w-2.5 h-2.5 mr-1 -mt-px" />}
                   {c.style && <span title={t`Has its own style`} className="inline-block w-1.5 h-1.5 mr-1 mb-px rounded-full bg-amber-500 align-middle" />}
                   {c.text}
-                  <div onPointerDown={(e) => onCueDown(e, c, "start")} className="absolute left-0 top-0 bottom-0 w-1.5 cursor-ew-resize hover:bg-navi/60" />
-                  <div onPointerDown={(e) => onCueDown(e, c, "end")} className="absolute right-0 top-0 bottom-0 w-1.5 cursor-ew-resize hover:bg-navi/60" />
                 </div>
               );
             })}
+            {pickedCues.size === 1 &&
+              cues
+                .filter((c) => pickedCues.has(c.id))
+                .map((c) => handles(c.globalStart, c.globalEnd, "top-1 bottom-1", "bg-navi", (e, edge) => onCueDown(e, c, edge)))}
             {!cues.length && <div className="absolute inset-0 flex items-center px-3 text-[12px] text-zinc-400 pointer-events-none">{t`Double-click to add a subtitle`}</div>}
           </div>
         </div>

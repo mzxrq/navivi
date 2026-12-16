@@ -5,7 +5,7 @@ import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useWorkspace } from "../../hooks/useWorkspace";
 import { useUI } from "../../hooks/useUI";
-import { Copy, FileText, Film, LinkIcon, Maximize, Mic, Music, Plus, RotateCcw, Sparkles, Subtitles, Trash2, Type, UnlinkIcon, Video, VolumeX, ZoomIn, ZoomOut } from "../../components/ui/icons";
+import { Copy, FileText, Film, LinkIcon, Maximize, Mic, Music, Plus, RotateCcw, Scissors, Sparkles, Subtitles, Trash2, Type, UnlinkIcon, Video, VolumeX, ZoomIn, ZoomOut } from "../../components/ui/icons";
 import { useStopRegen } from "../../hooks/useStopRegen";
 import { RegenQueueCard } from "./RegenQueueCard";
 import { VoicePiecesDialog, type PiecesSource } from "./VoicePiecesDialog";
@@ -23,12 +23,15 @@ import {
   cuesToSrt,
   isUnlinked,
   layout,
+  followVoice,
   linkAudio,
+  setCuesLinked,
   newId,
   parsePlainBlocks,
   parseTimedSrt,
   placedCues,
   Segment,
+  splitAt,
   SubtitleCue,
   TextClip,
   TimelineData,
@@ -81,7 +84,7 @@ export function EditorView() {
     if (!pps && total > 0) setPps(Math.min(80, Math.max(4, (window.innerWidth - 220) / total)));
   }, [pps, total]);
 
-  const commit = useCallback((next: TimelineData) => setTimeline(next), [setTimeline]);
+  const commit = useCallback((next: TimelineData) => setTimeline(followVoice(timeline, next)), [setTimeline, timeline]);
   // Importing awaits a file dialog, a copy and a probe; the timeline to build on is the one at the end, not the one at the click.
   const latestTimeline = useRef(timeline);
   latestTimeline.current = timeline;
@@ -118,6 +121,8 @@ export function EditorView() {
         trimIn: 0,
         trimOut: f.duration,
         audioOffset: 0,
+        extraAudio: f.rel,
+        extraVolume: 1,
         volume: 1,
         muted: false,
         fadeIntoNext: 0,
@@ -213,7 +218,7 @@ export function EditorView() {
     if (!timeline.segments.length) return;
     const arranged = autoArrange(timeline);
     const fresh = timeline.subtitles.length ? timeline.subtitles : await subtitlesFromNarration(arranged);
-    commit({ ...arranged, subtitles: fresh });
+    commit({ ...arranged, subtitles: fresh, manualOrder: undefined });
     showToast(t`Clips ordered, fades added and subtitles filled in`, "success");
   };
 
@@ -231,6 +236,13 @@ export function EditorView() {
     segments.splice(i + 1, 0, copy);
     commit({ ...timeline, segments });
     setSelection({ type: "segment", id: copy.id });
+  };
+
+  const split = () => {
+    const cut = splitAt(latestTimeline.current, player.time);
+    if (!cut) return showToast(t`Move the playhead inside a clip, at least half a second from its edges`, "error");
+    commit(cut.timeline);
+    setSelection({ type: "segment", id: cut.id });
   };
 
   const removeSegment = (id: string) => {
@@ -270,8 +282,8 @@ export function EditorView() {
     setSelection({ type: "text", id: item.id });
   };
 
-  const keyRef = useRef({ selection, removeSegment, removeCues, removeText, patchSegment, timeline, total });
-  keyRef.current = { selection, removeSegment, removeCues, removeText, patchSegment, timeline, total };
+  const keyRef = useRef({ selection, split, removeSegment, removeCues, removeText, patchSegment, timeline, total });
+  keyRef.current = { selection, split, removeSegment, removeCues, removeText, patchSegment, timeline, total };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -302,6 +314,8 @@ export function EditorView() {
         e.preventDefault();
         const step = e.shiftKey ? 5 : 1;
         player.set({ time: Math.min(k.total, Math.max(0, player.time + (e.key === "ArrowLeft" ? -step : step))) });
+      } else if (e.key.toLowerCase() === "s" && !e.repeat) {
+        k.split();
       } else if (e.key.toLowerCase() === "m" && k.selection?.type === "segment") {
         const seg = k.timeline.segments.find((s) => s.id === k.selection!.id);
         if (seg?.audio) k.patchSegment(seg.id, { muted: !seg.muted });
@@ -404,6 +418,7 @@ export function EditorView() {
         ],
       },
       !!stop && separator,
+      { label: t`Split at playhead`, icon: Scissors, kbd: "S", onSelect: split },
       { label: t`Duplicate`, icon: Copy, onSelect: () => duplicate(seg.id) },
       !!seg.audio && {
         label: seg.muted ? t`Unmute narration` : t`Mute narration`,
@@ -429,7 +444,10 @@ export function EditorView() {
   const cueMenu = (e: React.MouseEvent, cue: { id: string }) => {
     const picked = selectedCueIds(selection);
     const ids = picked.includes(cue.id) ? picked : [cue.id];
+    const unlinked = timeline.subtitles.filter((c) => ids.includes(c.id)).every((c) => c.unlinked);
     openContextMenu(e, [
+      { label: unlinked ? t`Link to voice` : t`Unlink from voice`, icon: unlinked ? LinkIcon : UnlinkIcon, onSelect: () => commit(setCuesLinked(timeline, ids, unlinked)) },
+      separator,
       { label: ids.length > 1 ? t`Delete ${ids.length} subtitles` : t`Delete subtitle`, icon: Trash2, danger: true, kbd: "Del", onSelect: () => removeCues(ids) },
     ]);
   };
@@ -506,6 +524,10 @@ export function EditorView() {
           <Tip label={t`Subtitles`} />
         </button>
         <span className="w-px h-5 mx-1.5 bg-zinc-200 dark:bg-white/10" />
+        <button type="button" aria-label={t`Split at playhead`} onClick={split} disabled={empty} className={toolButton}>
+          <Scissors className="w-4 h-4" />
+          <Tip label={t`Split at playhead (S)`} />
+        </button>
         <button type="button" aria-label={t`Auto edit`} onClick={autoEdit} disabled={empty} className={toolButton}>
           <Sparkles className="w-4 h-4" />
           <Tip label={t`Auto edit: order clips, add fades and subtitles`} />
@@ -560,7 +582,7 @@ export function EditorView() {
           pps={pps || 20}
           onZoom={setPps}
           onSelect={setSelection}
-          setDraft={setDraft}
+          setDraft={(d) => setDraft(d && followVoice(timeline, d))}
           commit={commit}
           onSegmentMenu={segmentMenu}
           onCueMenu={cueMenu}

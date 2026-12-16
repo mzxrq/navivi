@@ -35,6 +35,8 @@ import {
 } from "../../utils/textStyle";
 import {
   anchorCue,
+  anchorSubtitle,
+  setCuesLinked,
   DEFAULT_EXTRA_VOLUME,
   DEFAULT_TEXT_BOX,
   isUnlinked,
@@ -577,6 +579,9 @@ export function Inspector(p: InspectorProps) {
             >
               <Trans>Apply this volume to all videos</Trans>
             </button>
+            <Row label={t`Mute`}>
+              <Switch checked={(seg.extraVolume ?? DEFAULT_EXTRA_VOLUME) === 0} onChange={(on) => patchSegment({ extraVolume: on ? 0 : 1 })} label={t`Mute original sound`} />
+            </Row>
             <p className="text-[11px] text-zinc-400">
               <Trans>The sound of your own video, mixed under the narration.</Trans>
             </p>
@@ -660,7 +665,7 @@ export function Inspector(p: InspectorProps) {
   if (pickedCues.length > 1) return <MultiCueSection ids={pickedCues} timeline={timeline} commit={commit} onRemove={p.onRemoveCues} />;
 
   if (cue) {
-    const move = (g0: number, g1: number) => patchCue((c) => anchorCue(timeline, c, g0, g1, true));
+    const move = (g0: number, g1: number) => patchCue((c) => anchorSubtitle(timeline, c, g0, g1, true));
     return (
       <div className="overflow-y-auto custom-scrollbar">
         <Section title={t`Subtitle`}>
@@ -674,6 +679,11 @@ export function Inspector(p: InspectorProps) {
             <TimeField value={cue.globalEnd} min={cue.globalStart + MIN_CUE} onCommit={(v) => move(cue.globalStart, v)} />
           </Row>
         </Section>
+        {timeline.segments.some((s) => s.audio) && (
+          <Section title={t`Voice`}>
+            <Switch checked={!cue.unlinked} onChange={(on) => commit(setCuesLinked(timeline, [cue.id], on))} label={t`Move with the voice`} />
+          </Section>
+        )}
         <CueStyleSection cue={cue} timeline={timeline} commit={commit} />
         <div className="flex items-center gap-1 px-3 py-3">
           <button
