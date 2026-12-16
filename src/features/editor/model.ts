@@ -45,6 +45,7 @@ export interface SubtitleCue {
   end: number;
   text: string;
   track?: number;
+  unlinked?: boolean;
   // Overrides on top of the project's caption_style; absent = the shared style.
   style?: TextStyle;
 }
@@ -376,6 +377,8 @@ export function insertFootage(timeline: TimelineData, at: number, footage: Foota
     trimIn: 0,
     trimOut: footage.duration,
     audioOffset: 0,
+    extraAudio: footage.rel,
+    extraVolume: 1,
     volume: 1,
     muted: false,
     fadeIntoNext: 0,
@@ -454,7 +457,7 @@ function followVoice<T extends Anchored>(timeline: TimelineData, cue: T, start: 
   return { ...cue, segmentId: p.seg.id, start: from, end: Math.min(p.length, Math.max(from + MIN_CUE, end - p.start)) };
 }
 
-/** After an edit that didn't touch the subtitles: a split clip's subtitles move as far as its voice did. */
+/** After an edit that didn't touch the subtitles: a clip's subtitles move as far as its voice did, except unlinked ones. */
 export function withVoiceInSync(before: TimelineData, after: TimelineData): TimelineData {
   if (after.subtitles !== before.subtitles || after.segments === before.segments) return after;
   const old = layout(before).placed;
@@ -464,16 +467,56 @@ export function withVoiceInSync(before: TimelineData, after: TimelineData): Time
     if (!p.seg.audio) return;
     const last = runEnd(before.segments, i);
     const now = fresh.find((x) => x.seg.id === p.seg.id);
-    if (last === i || !now?.seg.audio) return;
+    if (!now?.seg.audio) return;
     const shift = narrationStart(now) - narrationStart(p);
+    // An unsplit clip's subtitles already move with the clip, and re-anchoring them would cut them at its end.
+    if (last === i && Math.abs(shift - (now.start - p.start)) < 0.001) return;
     for (let k = i; k <= last; k++) moves.set(old[k].seg.id, old[k].start + shift);
   });
   if (!moves.size) return after;
   const subtitles = after.subtitles.map((c) => {
     const from = moves.get(c.segmentId);
-    return from === undefined ? c : followVoice(after, c, from + c.start, from + c.end);
+    return from === undefined || c.unlinked ? c : followVoice(after, c, from + c.start, from + c.end);
   });
   return { ...after, subtitles };
+}
+
+/** Drags a clip's narration by `dt`. An unsplit clip's voice unlinks once it no longer fits in the clip. */
+export function moveVoice(timeline: TimelineData, id: string, dt: number): TimelineData {
+  const { placed, total } = layout(timeline);
+  const i = placed.findIndex((x) => x.seg.id === id);
+  const p = placed[i];
+  if (!p?.seg.audio) return timeline;
+  const s = p.seg;
+  const dur = s.audioDuration ?? 0;
+  const at = +Math.min(Math.max(0, narrationStart(p) + dt), Math.max(0, total - dur)).toFixed(2);
+  const offset = +(s.audioOffset + dt).toFixed(2);
+  const room = Math.max(s.audioOffset, p.length - dur - AUDIO_END_HOLD);
+  const patch = isUnlinked(s)
+    ? { audioStart: at }
+    : runEnd(timeline.segments, i) > i
+      ? { audioOffset: Math.max(0, offset) }
+      : offset >= 0 && offset <= room + 0.001
+        ? { audioOffset: offset }
+        : { audioStart: at, heldLength: p.length };
+  return { ...timeline, segments: timeline.segments.map((x) => (x.id === id ? { ...x, ...patch } : x)) };
+}
+
+/** Unlinked subtitles stay put when their voice moves; linking one again ties it to the voice playing under it. */
+export function setCuesLinked(timeline: TimelineData, ids: string[], linked: boolean): TimelineData {
+  const { placed } = layout(timeline);
+  const subtitles = timeline.subtitles.map((c) => {
+    if (!ids.includes(c.id)) return c;
+    if (!linked) return { ...c, unlinked: true };
+    const { unlinked: _unlinked, ...rest } = c;
+    const own = placed.find((p) => p.seg.id === c.segmentId);
+    if (!own) return rest;
+    const g0 = own.start + c.start;
+    const mid = own.start + (c.start + c.end) / 2;
+    const p = placed.find((x) => x.seg.audio && mid >= narrationStart(x) && mid < narrationStart(x) + (x.seg.audioDuration ?? 0));
+    return p ? { ...rest, segmentId: p.seg.id, start: g0 - p.start, end: own.start + c.end - p.start } : rest;
+  });
+  return { ...timeline, subtitles };
 }
 
 export function layout(timeline: TimelineData): { placed: PlacedSegment[]; total: number } {

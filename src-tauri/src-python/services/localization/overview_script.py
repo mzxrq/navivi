@@ -841,6 +841,10 @@ def course_summary(brief: dict) -> dict:
             mode = "ferry" if piece["mode"] in _BOAT_MODES else piece["mode"]
             km[mode] = km.get(mode, 0.0) + piece["km"]
             minutes[mode] = minutes.get(mode, 0.0) + piece["minutes"]
+    computed = sum(minutes.values())
+    if computed:  # settings.total_time_minutes, via the brief's total
+        scale = brief.get("total_minutes", computed) / computed
+        minutes = {m: v * scale for m, v in minutes.items()}
     order = ["walking", "ferry", "car", "driving", "airplane"]  # the card's column order
     km = dict(sorted(km.items(), key=lambda kv: order.index(kv[0]) if kv[0] in order else len(order)))
     return {

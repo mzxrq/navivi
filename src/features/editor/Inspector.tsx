@@ -37,6 +37,7 @@ import {
 } from "../../utils/textStyle";
 import {
   anchorCue,
+  setCuesLinked,
   DEFAULT_EXTRA_VOLUME,
   DEFAULT_TEXT_BOX,
   isUnlinked,
@@ -733,6 +734,9 @@ export function Inspector(p: InspectorProps) {
             >
               <Trans>Apply this volume to all videos</Trans>
             </button>
+            <Row label={t`Mute`}>
+              <Switch checked={(seg.extraVolume ?? DEFAULT_EXTRA_VOLUME) === 0} onChange={(on) => patchSegment({ extraVolume: on ? 0 : 1 })} label={t`Mute original sound`} />
+            </Row>
             <p className="text-[11px] text-zinc-400">
               <Trans>The sound of your own video, mixed under the narration.</Trans>
             </p>
@@ -835,6 +839,11 @@ export function Inspector(p: InspectorProps) {
             <TimeField value={cue.globalEnd} min={cue.globalStart + MIN_CUE} onCommit={(v) => move(cue.globalStart, v)} />
           </Row>
         </Section>
+        {timeline.segments.some((s) => s.audio) && (
+          <Section title={t`Voice`}>
+            <Switch checked={!cue.unlinked} onChange={(on) => commit(setCuesLinked(timeline, [cue.id], on))} label={t`Move with the voice`} />
+          </Section>
+        )}
         <CueStyleSection cue={cue} timeline={timeline} commit={commit} />
         <div className="flex items-center gap-1 px-3 py-3">
           <button

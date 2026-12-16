@@ -422,7 +422,7 @@ def build_brief(project: dict, routing_cache: Optional[dict] = None) -> dict:
         "closed_facts": [_short_fact(w) for w in closed],
         "legs": legs,
         "total_km": round(sum(l["km"] for l in legs), 2),
-        "total_minutes": sum(l["minutes"] for l in legs),
+        "total_minutes": int(project.get("settings", {}).get("total_time_minutes") or sum(l["minutes"] for l in legs)),
     }
 
 

@@ -41,6 +41,8 @@ import {
   splitAt,
   withVoiceCues,
   withVoiceInSync,
+  moveVoice,
+  setCuesLinked,
   Overlay,
   overlayFrame,
   overlayStartAt,
@@ -1222,5 +1224,49 @@ describe("deleting a built-in track", () => {
     const t = removeTrack(full, "subtitle:0");
     expect(timelineFromEditorState(toManifest("p", t))!.hidden).toEqual(["subtitle:0"]);
     expect(mergeRender(t, full).hidden).toEqual(["subtitle:0"]);
+  });
+});
+
+describe("subtitles and their voice", () => {
+  const start = (): TimelineData => ({
+    ...insertFootage({ segments: [], subtitles: [], texts: [], music: null } as unknown as TimelineData, 0, { rel: "a.mp4", duration: 20, name: "a" }),
+  });
+  const voiced = (): TimelineData => {
+    const t = start();
+    const id = t.segments[0].id;
+    return {
+      ...t,
+      segments: [{ ...t.segments[0], audio: "a.wav", audioDuration: 6 }],
+      subtitles: [{ id: "c", segmentId: id, start: 2, end: 4, text: "hi" }],
+    };
+  };
+  const drag = (t: TimelineData, dt: number) => withVoiceInSync(t, moveVoice(t, t.segments[0].id, dt));
+  const at = (t: TimelineData) => placedCues(t, layout(t).placed)[0].globalStart;
+
+  it("imported footage keeps its own sound", () => {
+    expect(start().segments[0]).toMatchObject({ extraAudio: "a.mp4", extraVolume: 1 });
+  });
+
+  it("a subtitle follows its voice when the voice is dragged inside its clip", () => {
+    expect(at(drag(voiced(), 5))).toBeCloseTo(7);
+  });
+
+  it("an unlinked subtitle stays put, and follows again once linked", () => {
+    const t = setCuesLinked(voiced(), ["c"], false);
+    expect(at(drag(t, 5))).toBeCloseTo(2);
+    expect(at(drag(setCuesLinked(t, ["c"], true), 5))).toBeCloseTo(7);
+  });
+
+  it("a voice dragged past the end of its clip unlinks instead of stretching the clip", () => {
+    const t = voiced();
+    const out = moveVoice(t, t.segments[0].id, 17);
+    expect(out.segments[0].audioStart).toBeCloseTo(14);
+    expect(layout(out).total).toBeCloseTo(20);
+  });
+
+  it("trimming a clip that wasn't split leaves its subtitles' times alone", () => {
+    const t = voiced();
+    const trimmed = { ...t, segments: [{ ...t.segments[0], trimOut: 15 }] };
+    expect(withVoiceInSync(t, trimmed).subtitles).toBe(t.subtitles);
   });
 });

@@ -42,6 +42,7 @@ import {
   soundStartAt,
   trimmedLength,
   withVoiceInSync,
+  moveVoice,
 } from "./model";
 import { formatTime, mediaUrl, player, usePlayerTime, usePlaying } from "./player";
 
@@ -269,18 +270,7 @@ export function TimelinePane(props: PaneProps) {
       e,
       (raw, ev) => {
         const dt = snapped(ev, raw, [from, from + (seg.audioDuration ?? 0)]);
-        setDraft(
-          withVoiceInSync(
-            base,
-            patchSegment(
-              base,
-              seg.id,
-              isUnlinked(seg)
-                ? { audioStart: clamp(+(seg.audioStart! + dt).toFixed(2), 0, Math.max(0, total - (seg.audioDuration ?? 0))) }
-                : { audioOffset: Math.max(0, +(seg.audioOffset + dt).toFixed(2)) },
-            ),
-          ),
-        );
+        setDraft(withVoiceInSync(base, moveVoice(base, seg.id, dt)));
       },
       (moved) => {
         if (moved) commit(latest.current);
@@ -839,6 +829,7 @@ export function TimelinePane(props: PaneProps) {
                   style={{ left: c.globalStart * pps, width: Math.max(6, (c.globalEnd - c.globalStart) * pps - 1) }}
                 >
                   {c.style && <span title={t`Has its own style`} className="inline-block w-1.5 h-1.5 mr-1 mb-px rounded-full bg-amber-500 align-middle" />}
+                  {c.unlinked && <UnlinkIcon className="inline w-2.5 h-2.5 mr-1 -mt-px" />}
                   {c.text}
                   <div onPointerDown={(e) => onCueDown(e, c, "start")} className="absolute left-0 top-0 bottom-0 w-1.5 cursor-ew-resize hover:bg-navi/60" />
                   <div onPointerDown={(e) => onCueDown(e, c, "end")} className="absolute right-0 top-0 bottom-0 w-1.5 cursor-ew-resize hover:bg-navi/60" />

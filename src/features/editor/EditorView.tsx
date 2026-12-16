@@ -36,6 +36,7 @@ import {
   isUnlinked,
   replaceFootage,
   restoreFootage,
+  setCuesLinked,
   layout,
   linkAudio,
   newId,
@@ -580,7 +581,10 @@ export function EditorView() {
   const cueMenu = (e: React.MouseEvent, cue: { id: string }) => {
     const picked = selectedCueIds(selection);
     const ids = picked.includes(cue.id) ? picked : [cue.id];
+    const unlinked = timeline.subtitles.filter((c) => ids.includes(c.id)).every((c) => c.unlinked);
     openContextMenu(e, [
+      { label: unlinked ? t`Link to voice` : t`Unlink from voice`, icon: unlinked ? LinkIcon : UnlinkIcon, onSelect: () => commit(setCuesLinked(timeline, ids, unlinked)) },
+      separator,
       { label: ids.length > 1 ? t`Delete ${ids.length} subtitles` : t`Delete subtitle`, icon: Trash2, danger: true, kbd: "Del", onSelect: () => removeCues(ids) },
     ]);
   };
