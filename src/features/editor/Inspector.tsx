@@ -8,6 +8,8 @@ import {
   AlignVerticalJustifyCenter,
   AlignVerticalJustifyEnd,
   AlignVerticalJustifyStart,
+  ArrowDown,
+  ArrowUp,
   Copy,
   Download,
   Music,
@@ -45,6 +47,14 @@ import {
   PlacedCue,
   placedCues,
   placedTexts,
+  type Overlay,
+  overlayStartAt,
+  patchSound,
+  removeSound,
+  type Sound,
+  placedOverlays,
+  type PlacedOverlay,
+  type PlacedSegment,
   Segment,
   SubtitleCue,
   TEXT_LOOK_KEYS,
@@ -54,6 +64,9 @@ import {
   unlinkAudio,
 } from "./model";
 import { formatTime, player, usePlayerTime } from "./player";
+import { patchOverlay, removeOverlay, reorderOverlay } from "./overlays";
+import { BannerItemsEditor } from "../page/BannerItemsEditor";
+import { ARTBOARD, type Item } from "../page/pageModel";
 import { selectedCueIds, type Selection } from "./TimelinePane";
 
 const percent = (v: number) => `${Math.round(v * 100)}%`;
@@ -67,6 +80,7 @@ interface InspectorProps {
   onRemoveSegment: (id: string) => void;
   onRemoveCues: (ids: string[]) => void;
   onSaveSrt: () => void;
+  onRedrawOverlay: (id: string, items: Item[]) => void;
 }
 
 const input =
@@ -487,6 +501,148 @@ function TextLookSection({ text, timeline, commit }: { text: TextClip; timeline:
   );
 }
 
+function OverlaySection({ overlay, placed, p }: { overlay: PlacedOverlay; placed: PlacedSegment[]; p: InspectorProps }) {
+  const [designing, setDesigning] = useState(false);
+  const patch = (change: Partial<Overlay>) => p.commit(patchOverlay(p.timeline, overlay.id, change));
+  const { start: home, length: clipLength } = placed.find((x) => x.seg.id === overlay.segmentId)!;
+  const items = (overlay.items ?? []) as Item[];
+  const words = items.find((i) => i.type === "text" && !i.source);
+  const [text, setText] = useState(words?.text ?? "");
+  useEffect(() => setText(words?.text ?? ""), [words?.text]);
+  const anims = [
+    { id: "none", label: t`At once` },
+    { id: "fade", label: t`Fade` },
+    { id: "slide", label: t`Slide` },
+  ];
+  const anim = (value: string) => (value === "fade" || value === "slide" ? value : undefined);
+  return (
+    <div className="overflow-y-auto custom-scrollbar">
+      {words && (
+        <Section title={t`Text`}>
+          <textarea
+            value={text}
+            rows={2}
+            onChange={(e) => setText(e.target.value.replace(/\n/g, " "))}
+            onBlur={() => text !== words.text && p.onRedrawOverlay(overlay.id, items.map((i) => (i === words ? { ...i, text } : i)))}
+            onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLTextAreaElement).blur()}
+            className="w-full px-2.5 py-2 rounded-lg bg-white dark:bg-zinc-950/40 border border-zinc-200 dark:border-white/10 text-[13px] leading-snug text-zinc-900 dark:text-zinc-100 outline-none focus:border-navi focus:ring-2 focus:ring-navi/20 transition resize-none"
+          />
+        </Section>
+      )}
+      {(overlay.kind === "banner" || overlay.kind === "text") && (
+        <div className="px-1.5">
+          <button type="button" className={iconButton} onClick={() => setDesigning(true)}>
+            <Trans>Edit look and layout</Trans>
+          </button>
+        </div>
+      )}
+      <Section title={t`Timing`}>
+        <Row label={startLabel()}>
+          <TimeField value={overlay.globalStart} min={home} max={overlay.globalEnd - MIN_CUE} onCommit={(v) => patch(overlayStartAt(overlay, v - home))} />
+        </Row>
+        <Row label={endLabel()}>
+          <TimeField value={home + overlay.end} min={overlay.globalStart + MIN_CUE} onCommit={(v) => patch({ end: v - home })} />
+        </Row>
+        {home + overlay.end > overlay.globalEnd + 0.01 && (
+          <p className="text-[11px] text-zinc-400">
+            {overlay.videoDuration && overlay.start + overlay.videoDuration - (overlay.trimIn ?? 0) < overlay.end - 0.01 && overlay.globalEnd < home + clipLength - 0.01
+              ? t`Hidden where its video runs out.`
+              : t`Hidden past the end of its clip.`}
+          </p>
+        )}
+        {overlay.kind === "video" && (
+          <Row label={t`Play the video from`}>
+            <TimeField value={overlay.trimIn ?? 0} min={0} max={Math.max(0, (overlay.videoDuration ?? 0) - MIN_CUE)} onCommit={(v) => patch({ trimIn: v })} />
+          </Row>
+        )}
+      </Section>
+      <Section title={t`Position and size`}>
+        <Row label="X">
+          <IntInput value={overlay.x} min={0} max={1920} onCommit={(v) => patch({ x: v })} />
+        </Row>
+        <Row label="Y">
+          <IntInput value={overlay.y} min={0} max={1080} onCommit={(v) => patch({ y: v })} />
+        </Row>
+        <Row label={t`Width`}>
+          <IntInput value={overlay.width} min={24} max={1920} onCommit={(v) => patch({ width: v, height: Math.round((v * overlay.height) / overlay.width) })} />
+        </Row>
+        <Row label={t`Opacity`}>
+          <Slider label={t`Opacity`} format={percent} value={overlay.opacity ?? 1} min={0.1} max={1} step={0.05} onCommit={(v) => patch({ opacity: v })} />
+        </Row>
+      </Section>
+      <Section title={t`Comes in`}>
+        <Segmented<string> compact value={overlay.animIn ?? "none"} onChange={(v) => patch({ animIn: anim(v) })} options={anims} />
+      </Section>
+      <Section title={t`Goes out`}>
+        <Segmented<string> compact value={overlay.animOut ?? "none"} onChange={(v) => patch({ animOut: anim(v) })} options={anims} />
+      </Section>
+      <Section title={t`Layer`}>
+        <div className="flex items-center gap-1 -mx-1">
+          <button type="button" className={iconButton} onClick={() => p.commit(reorderOverlay(p.timeline, overlay.id, 1))}>
+            <ArrowUp className="w-3.5 h-3.5" /> <Trans>Bring forward</Trans>
+          </button>
+          <button type="button" className={iconButton} onClick={() => p.commit(reorderOverlay(p.timeline, overlay.id, -1))}>
+            <ArrowDown className="w-3.5 h-3.5" /> <Trans>Send backward</Trans>
+          </button>
+        </div>
+      </Section>
+      <div className="flex items-center gap-1 px-3 py-3">
+        <button
+          type="button"
+          className={`${iconButton} text-red-500 dark:text-red-400`}
+          onClick={() => {
+            p.commit(removeOverlay(p.timeline, overlay.id));
+            p.onSelect(null);
+          }}
+        >
+          <Trash2 className="w-3.5 h-3.5" /> <Trans>Delete</Trans>
+        </button>
+      </div>
+      {designing && (
+        <BannerItemsEditor
+          plain
+          banner={{ id: overlay.id, x: 0, y: 0, w: 360 / ARTBOARD.w, h: 90 / ARTBOARD.h, anim: "none", items }}
+          onClose={() => setDesigning(false)}
+          onDone={(next) => {
+            setDesigning(false);
+            p.onRedrawOverlay(overlay.id, next);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function SoundSection({ sound, p }: { sound: Sound; p: InspectorProps }) {
+  const patch = (change: Partial<Sound>) => p.commit(patchSound(p.timeline, sound.id, change));
+  const rest = (from: number) => Math.max(MIN_CUE, sound.duration - from);
+  return (
+    <Section title={sound.label}>
+      <Row label={t`Start`}>
+        <TimeField value={sound.start} min={0} onCommit={(v) => patch({ start: v })} />
+      </Row>
+      <Row label={t`Length`}>
+        <TimeField value={sound.length} min={MIN_CUE} max={rest(sound.trimIn)} onCommit={(v) => patch({ length: v })} />
+      </Row>
+      <Row label={t`Play from`}>
+        <TimeField value={sound.trimIn} min={0} max={Math.max(0, sound.duration - MIN_CUE)} onCommit={(v) => patch({ trimIn: v, length: Math.min(sound.length, rest(v)) })} />
+      </Row>
+      <Slider label={t`Volume`} format={percent} value={sound.volume} min={0} max={1} step={0.05} onCommit={(v) => patch({ volume: v })} />
+      <button
+        type="button"
+        className="flex items-center gap-2 text-[12px] text-zinc-500 hover:text-red-500 transition-colors"
+        onClick={() => {
+          p.commit(removeSound(p.timeline, sound.id));
+          p.onSelect(null);
+        }}
+      >
+        <Trash2 className="w-3.5 h-3.5" />
+        {t`Remove`}
+      </button>
+    </Section>
+  );
+}
+
 export function Inspector(p: InspectorProps) {
   const { timeline, selection, commit } = p;
   const { placed } = useMemo(() => layout(timeline), [timeline]);
@@ -599,6 +755,11 @@ export function Inspector(p: InspectorProps) {
       </div>
     );
   }
+
+  const overlay = selection?.type === "overlay" ? placedOverlays(timeline, placed).find((o) => o.id === selection.id) : undefined;
+  if (overlay) return <OverlaySection key={overlay.id} overlay={overlay} placed={placed} p={p} />;
+  const sound = selection?.type === "sound" ? timeline.sounds?.find((s) => s.id === selection.id) : undefined;
+  if (sound) return <SoundSection key={sound.id} sound={sound} p={p} />;
 
   if (text) {
     const paired = !!text.title.text.trim() && !!text.subtitle.text.trim();

@@ -1,5 +1,5 @@
 // A "0:00 Name" list of the video's stops, to paste into a YouTube description.
-import { layout, TimelineData } from "./model";
+import { layout, sourceOf, TimelineData } from "./model";
 import { formatTime } from "./player";
 
 // YouTube ignores the whole list with fewer chapters than this, or with a shorter one.
@@ -15,14 +15,14 @@ export function chapterList(timeline: TimelineData, stopNames: string[], words: 
   // Stops walked to whose own clip is still to come. Paired by name: with stop-bys on a leg, its number is not its destination's.
   const walking = new Map<string, { start: number; title: string }>();
   for (const { seg, start } of placed) {
-    const file = seg.video.split(/[\\/]/).pop()!.replace(/\.[^.]+$/, "");
+    const file = sourceOf(seg).split(/[\\/]/).pop()!.replace(/\.[^.]+$/, "");
     const stop = /(02_waypoint|04_attraction)_\d+_(.+?)(?:_cont\d+|_padded|_burned|_subtitled)*$/.exec(file);
     if (!stop) {
       if (seg.kind === "intro" || seg.kind === "overview") chapters.push({ start: Math.floor(start), title: words[seg.kind] });
       continue;
     }
     const [, type, name] = stop;
-    const key = `${/[\\/]sub_course[\\/]/.test(seg.video) ? "sub" : "main"} ${name}`;
+    const key = `${/[\\/]sub_course[\\/]/.test(sourceOf(seg)) ? "sub" : "main"} ${name}`;
     const chapter = { start: Math.floor(start), title: stopNames.find((n) => safeLabel(n) === name) ?? name.replace(/_/g, " ") };
     const walk = walking.get(key);
     // A stop's chapter starts on arrival: its own clip replaces the walk that leads to it.

@@ -1,6 +1,6 @@
 import { runStage } from "./sidecar";
-import { cuesFromSegmentFile, isUnlinked, parseTimedSrt, segmentLength } from "../features/editor/model";
-import type { Segment, TimelineData } from "../features/editor/model";
+import { isUnlinked, parseTimedSrt, sourceOf, withVoiceCues } from "../features/editor/model";
+import type { Segment, TimedText, TimelineData } from "../features/editor/model";
 
 export type RegenKind = "voice" | "subtitles" | "photo";
 
@@ -47,6 +47,9 @@ export async function runRegen(configPath: string, modes: string[], onStep?: (do
   return { skipped };
 }
 
+type ClipFile = Pick<Segment, "video" | "replacedFrom">;
+type ClipFiles = Pick<Segment, "video" | "audio" | "replacedFrom">;
+
 const base = (path?: string) => (path ?? "").replace(/\\/g, "/").split("/").pop() ?? "";
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -55,8 +58,8 @@ export const arrivalAudioPrefix = (index: number) => `02_waypoint_${pad(index + 
 export const attractionPrefix = (index: number) => `04_attraction_${pad(index)}_`;
 
 /** The stop a timeline clip belongs to, from those names (its photo clip or narration); null for other clips. */
-export function stopIndexOf(seg: Pick<Segment, "video" | "audio">): number | null {
-  const attraction = /^04_attraction_(\d+)_/.exec(base(seg.video)) ?? /^04_attraction_(\d+)_/.exec(base(seg.audio));
+export function stopIndexOf(seg: ClipFiles): number | null {
+  const attraction = /^04_attraction_(\d+)_/.exec(base(sourceOf(seg))) ?? /^04_attraction_(\d+)_/.exec(base(seg.audio));
   if (attraction) return Number(attraction[1]);
   const arrival = /^02_waypoint_(\d+)_/.exec(base(seg.audio));
   return arrival ? Number(arrival[1]) - 1 : null;
@@ -65,13 +68,13 @@ export function stopIndexOf(seg: Pick<Segment, "video" | "audio">): number | nul
 /** The intro, overview or outro clip: not a stop, made again through its own modes. */
 export type RouteClip = "intro" | "overview" | "outro";
 
-export function routeClipOf(seg: Pick<Segment, "video">): RouteClip | null {
-  const name = base(seg.video);
+export function routeClipOf(seg: ClipFile): RouteClip | null {
+  const name = base(sourceOf(seg));
   return name === "00_intro.mp4" ? "intro" : name.startsWith("01_overview") ? "overview" : name === "99_outro.mp4" ? "outro" : null;
 }
 
 /** What a timeline clip is made from: a stop's index, the intro or the overview; null for other clips. */
-export const regenTargetOf = (seg: Pick<Segment, "video" | "audio">) => stopIndexOf(seg) ?? routeClipOf(seg);
+export const regenTargetOf = (seg: ClipFiles) => stopIndexOf(seg) ?? routeClipOf(seg);
 
 // The overview narration is one script for both clips (the opening plays on the intro), so "voice" redoes both files.
 // No --force on the voice: only the edited sentences are voiced again, so the other clip stays as it is.
@@ -93,8 +96,8 @@ export function refreshRouteClip(timeline: TimelineData, clip: RouteClip, kind: 
 }
 
 /** The NN of a walking clip (02_waypoint_NN_*.mp4, its pieces included); null for other clips. */
-export function legOf(seg: Pick<Segment, "video">): number | null {
-  const m = /^02_waypoint_(\d+)_/.exec(base(seg.video));
+export function legOf(seg: ClipFile): number | null {
+  const m = /^02_waypoint_(\d+)_/.exec(base(sourceOf(seg)));
   return m ? Number(m[1]) : null;
 }
 
@@ -107,7 +110,7 @@ export function refreshLeg(timeline: TimelineData, leg: number, io: RefreshIo) {
 }
 
 /** Whether a timeline clip is being remade by this queue job: a walking clip job only its leg, a photo clip job only the attraction clip. */
-export function isBusyClip(seg: Pick<Segment, "video" | "audio">, job: { index: number | RouteClip; kind: string; leg?: number }): boolean {
+export function isBusyClip(seg: ClipFiles, job: { index: number | RouteClip; kind: string; leg?: number }): boolean {
   if (job.kind === "walk") return legOf(seg) === job.leg;
   if (job.kind === "photo" && legOf(seg) !== null) return false;
   return regenTargetOf(seg) === job.index;
@@ -122,9 +125,9 @@ export const fileIsStop = (file: string, wp: { name?: string } | undefined) =>
 export type StopNarration = "arrival" | "attraction";
 
 /** Which of its stop's narrations a timeline clip plays: the walk's arrival one or the place clip's attraction one. */
-export function narrationOf(seg: Pick<Segment, "video" | "audio">): StopNarration | null {
+export function narrationOf(seg: ClipFiles): StopNarration | null {
   if (base(seg.audio).startsWith("02_waypoint_")) return "arrival";
-  return /^04_attraction_/.test(base(seg.video)) || /^04_attraction_/.test(base(seg.audio)) ? "attraction" : null;
+  return /^04_attraction_/.test(base(sourceOf(seg))) || /^04_attraction_/.test(base(seg.audio)) ? "attraction" : null;
 }
 
 /** The stop limited to one narration, so "Make again" from a clip redoes only what that clip plays. */
@@ -153,8 +156,7 @@ async function refreshMedia(
   match: { audio: (name: string) => boolean; video: (name: string) => boolean; timing?: boolean }, io: RefreshIo,
 ): Promise<TimelineData | null> {
   let changed = false;
-  const replaced = new Set<string>();
-  const cues: TimelineData["subtitles"] = [];
+  const reread = new Map<string, TimedText[]>();
   const segments: Segment[] = [];
 
   for (const seg of timeline.segments) {
@@ -167,9 +169,7 @@ async function refreshMedia(
       }
       if (seg.subtitleFile) {
         try {
-          const timed = parseTimedSrt(await io.readText(seg.subtitleFile));
-          replaced.add(seg.id);
-          cues.push(...cuesFromSegmentFile(next, timed));
+          reread.set(seg.id, parseTimedSrt(await io.readText(seg.subtitleFile)));
         } catch {
           // a narration without a readable subtitle file keeps the cues it has
         }
@@ -187,10 +187,7 @@ async function refreshMedia(
           const offset = Math.max(0, Number(JSON.parse(await io.readText(sidecar)).audio_offset_seconds) || 0);
           if (Math.abs(offset - seg.audioOffset) > 0.01) {
             next = { ...next, audioOffset: offset };
-            if (seg.subtitleFile) {
-              replaced.add(seg.id);
-              cues.push(...cuesFromSegmentFile(next, parseTimedSrt(await io.readText(seg.subtitleFile))));
-            }
+            if (seg.subtitleFile) reread.set(seg.id, parseTimedSrt(await io.readText(seg.subtitleFile)));
           }
         } catch {
           // no readable timing.json: the voice start stays
@@ -201,12 +198,10 @@ async function refreshMedia(
     segments.push(next);
   }
 
-  if (replaced.size) changed = true;
-  if (!changed) return null;
-  const kept = timeline.subtitles.filter((c) => !replaced.has(c.segmentId));
-  // Cues are cut to their clip, so a clip whose narration got longer or shorter is measured again here.
-  const limits = new Map(segments.map((s) => [s.id, segmentLength(s)]));
-  return { ...timeline, segments, subtitles: [...kept, ...cues.filter((c) => c.start < (limits.get(c.segmentId) ?? Infinity))] };
+  if (!changed && !reread.size) return null;
+  let out: TimelineData = { ...timeline, segments };
+  for (const [id, timed] of reread) out = withVoiceCues(out, id, timed);
+  return out;
 }
 
 // outrocard's end card: its doors and the logo's hold (tuning.OUTRO_LOGO_FADE_SECONDS + OUTRO_LOGO_HOLD_SECONDS).
@@ -218,7 +213,7 @@ export function withOutroBurnedIn(timeline: TimelineData): TimelineData | null {
   let changed = false;
   const texts = timeline.texts.map((x) => {
     const seg = x.kind === "outro" ? timeline.segments.find((s) => s.id === x.segmentId) : undefined;
-    if (!seg) return x;
+    if (!seg || seg.replacedFrom) return x;
     const end = Math.max(x.start + 0.5, seg.videoDuration - OUTRO_END_CARD_SECONDS);
     if (x.burned_in && x.wipe_out === undefined && Math.abs(x.end - end) < 0.01) return x;
     changed = true;

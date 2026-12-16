@@ -14,6 +14,7 @@ import tempfile
 from pathlib import Path
 from typing import List, Optional, Tuple
 
+from services import tuning
 from services.ffconcat import concat_entry
 from services.logger.logger import setup_logger
 from services.vdoprocessing.vdoexporter import VideoExporter
@@ -24,13 +25,46 @@ logger = setup_logger(__name__)
 SIDECAR_SUFFIX = ".orig.wav"
 
 
+def replaced_photos(videos: int, photos: int) -> int:
+    """How many of a stop's first photos its videos take the place of. Never all of them: the last one is there to
+    fill the narration the footage leaves."""
+    return max(0, min(videos, photos - 1))
+
+
 def photos_kept(waypoint: dict) -> List[str]:
-    """The stop's photos that still get a clip of their own: each of its videos takes the place of one, from the
+    """The stop's photos that may still get a clip of their own: each of its videos takes the place of one, from the
     first. One video and three photos = the footage, then photos 2 and 3."""
     images = waypoint.get("images") or waypoint.get("popup_image") or []
     if isinstance(images, str):
         images = [images]
-    return [p for p in images if p][len([v for v in waypoint.get("videos") or [] if v]):]
+    images = [p for p in images if p]
+    return images[replaced_photos(len([v for v in waypoint.get("videos") or [] if v]), len(images)):]
+
+
+def video_seconds(paths: List[str]) -> List[float]:
+    """Each video's length; 0 for one that cannot be read."""
+    from services.tts.ttsengine import FFmpegManager
+
+    out = []
+    for path in paths:
+        try:
+            out.append(float(FFmpegManager.get_media_duration(path)))
+        except Exception:
+            out.append(0.0)
+    return out
+
+
+def footage_shares(target: float, video_seconds: List[float], photos: int) -> Optional[List[float]]:
+    """Seconds each part of a stop's clip stays on: every video its own length, then the photos split the narration
+    that is left. Fewer entries than videos + photos = the photos at the end are not needed. None without a
+    narration or a readable length."""
+    if target <= 0 or not video_seconds or min(video_seconds) <= 0:
+        return None
+    used = sum(video_seconds)
+    photos = min(photos, int((target - used) / tuning.ATTRACTION_MIN_PHOTO_SECONDS)) if target > used else 0
+    if photos <= 0:
+        return [target * v / used for v in video_seconds]
+    return [*video_seconds, *[(target - used) / photos] * photos]
 
 
 def original_sound_path(video_path: str) -> Path:

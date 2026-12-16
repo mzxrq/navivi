@@ -5,12 +5,14 @@ Takes the JSON payload dict and returns a JSON-able dict; failures come back as
 
 from typing import Any, Callable, Dict
 
-from services.imageconvert import HeifUnavailable, convert_images
+from services.imageconvert import HeifUnavailable, convert_images, photos_to_clips
 
 IMAGE_ACTIONS = ("convert_images",)
 
 
 def convert(payload: Dict[str, Any]) -> Dict[str, Any]:
+    if payload.get("clip_seconds"):
+        return {"success": True, **photos_to_clips(payload["paths"], payload["out_dir"], float(payload["clip_seconds"]))}
     return {"success": True, **convert_images(payload["paths"], payload["out_dir"])}
 
 

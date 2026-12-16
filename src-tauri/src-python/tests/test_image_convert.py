@@ -1,6 +1,8 @@
 """HEIC photos are converted to JPEG on import, keeping their GPS tags and standing upright."""
 
 import json
+import shutil
+import subprocess
 
 import pytest
 
@@ -111,3 +113,41 @@ def test_a_missing_pillow_heif_says_how_to_install_it(tmp_path, monkeypatch):
         convert_to_jpeg(tmp_path / "x.heic", tmp_path / "out")
     reply = run_image_action("convert_images", {"paths": [str(tmp_path / "x.heic")], "out_dir": str(tmp_path / "out")})
     assert reply["success"] is False and reply["missing_package"] == "pillow-heif"
+
+
+@pytest.mark.skipif(not (shutil.which("ffmpeg") and shutil.which("ffprobe")), reason="needs ffmpeg and ffprobe")
+def test_a_photo_becomes_an_upright_clip(tmp_path):
+    from PIL import Image
+
+    from services.cli.image_commands import run_image_action
+
+    src = tmp_path / "滝 1.jpg"
+    exif = Image.Exif()
+    exif[0x0112] = 6  # stored landscape, shown portrait
+    Image.new("RGB", (401, 301), "green").save(src, exif=exif)
+    reply = run_image_action("convert_images", {"paths": [str(src)], "out_dir": str(tmp_path / "out"), "clip_seconds": 2})
+
+    assert reply["success"], reply
+    clip = reply["images"][str(src)]
+    probed = subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height:format=duration", "-of", "csv=p=0", clip],
+        capture_output=True, text=True, check=True,
+    ).stdout.split()
+    # The generated clips' size (the export takes the most common one), the portrait photo upright inside it.
+    assert probed[0] == "1920,1080"
+    assert abs(float(probed[1]) - 2) < 0.2
+    png = tmp_path / "frame.png"
+    subprocess.run(["ffmpeg", "-v", "error", "-i", clip, "-frames:v", "1", str(png)], check=True)
+    with Image.open(png) as frame:
+        frame = frame.convert("RGB")
+        assert max(frame.getpixel((100, 540))) < 30
+        assert frame.getpixel((960, 540))[1] > 90
+
+
+def test_a_photo_that_cannot_be_read_is_reported(tmp_path):
+    from services.cli.image_commands import run_image_action
+
+    src = tmp_path / "broken.jpg"
+    src.write_bytes(b"not a photo")
+    reply = run_image_action("convert_images", {"paths": [str(src)], "out_dir": str(tmp_path), "clip_seconds": 2})
+    assert reply["success"] and str(src) in reply["failed"] and not reply["images"]

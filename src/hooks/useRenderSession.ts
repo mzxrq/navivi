@@ -57,7 +57,6 @@ export function useRenderSession() {
     setActiveWaypointId,
     timeline,
     setTimeline,
-    canUndoTimeline,
     routeSegments,
   } = useWorkspace();
 
@@ -81,11 +80,10 @@ export function useRenderSession() {
   const [redoInBackground, setRedoInBackground] = useState(true);
   const [backgroundLabel, setBackgroundLabel] = useState("");
   // The finish handler lives in an effect closure, so it reads what the editor looks like now through this.
-  const redoneVoices = useRef<ReviewRow[]>([]);
   // A full generation shrunk to the corner while the timeline editor shows the last built version.
   const previewRun = useRef(false);
-  const live =useRef({ timeline, settings, canUndoTimeline, background: isBackgroundRender, collapsed: isRenderCollapsed, warned: false });
-  live.current = { timeline, settings, canUndoTimeline, background: isBackgroundRender, collapsed: isRenderCollapsed, warned: pipelineLog.warnings.length > 0 };
+  const live =useRef({ timeline, settings, background: isBackgroundRender, collapsed: isRenderCollapsed, warned: false });
+  live.current = { timeline, settings, background: isBackgroundRender, collapsed: isRenderCollapsed, warned: pipelineLog.warnings.length > 0 };
   const [exportWarnings, setExportWarnings] = useState<RenderWarning[]>([]);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
 
@@ -559,16 +557,7 @@ export function useRenderSession() {
     const dir = metadata.directory_path;
     const now = live.current;
     let kept = false;
-    if (dir) {
-      // The pipeline rewrote timeline.json. Edits made meanwhile live only in the editor, so they are written back.
-      if (now.canUndoTimeline && now.timeline.segments.length > 0) {
-        const next = await withNewVoiceMedia(dir, now.timeline, redoneVoices.current);
-        if (next !== now.timeline) setTimeline(next);
-        kept = await saveTimelineManifest(dir, metadata.project_name, next, now.settings.caption_style, exportOptionsFrom(now.settings));
-      }
-      if (!kept) await autoLoadTimeline(dir);
-    }
-    redoneVoices.current = [];
+    if (dir) kept = (await loadAfterRender(dir)).customized === true;
     await buildReviewRows();
     setStep("verifying");
     setStatus("success");
@@ -577,10 +566,20 @@ export function useRenderSession() {
     if (now.warned) showToast(t`Something was left out. Check the warnings on the review screen.`, "warning");
   };
 
+  // The pipeline rewrote timeline.json. A timeline the user edited is merged with it and written back, or the export
+  // (which reads the file) would use the pipeline's order.
+  const loadAfterRender = async (dir: string) => {
+    const loaded = await autoLoadTimeline(dir);
+    const { settings: latest } = live.current;
+    if (loaded.customized && !(await saveTimelineManifest(dir, metadata.project_name, loaded, latest.caption_style, exportOptionsFrom(latest)))) {
+      throw new Error(t`Could not save the timeline`);
+    }
+    return loaded;
+  };
+
   const redoInTheBackground = async (voiceRows: ReviewRow[], videoRows: ReviewRow[]) => {
     audioRef.current?.pause();
     if (voiceRows.length) await prepareVoices(voiceRows);
-    redoneVoices.current = voiceRows;
     if (videoRows.length) await removeClipFiles(videoRows);
     const voices = voiceRows.length;
     const clips = videoRows.length;
@@ -636,7 +635,8 @@ export function useRenderSession() {
 
       setExportWarnings([]);
       const unlisten = await listen<string>("export-warning", (e) => setExportWarnings((list) => addWarning(list, e.payload)));
-      // timeline.json is the one the pipeline just wrote (video + narration per clip); re-saving it from editor state would drop the audio.
+      // An untouched timeline.json is exported as the pipeline wrote it; only one the user edited is re-saved first.
+      if (metadata.directory_path) await loadAfterRender(metadata.directory_path);
       const exported = await call("export_video", {
         projectDir: metadata.directory_path,
       }).finally(unlisten);

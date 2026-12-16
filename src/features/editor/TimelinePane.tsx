@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { t } from "@lingui/core/macro";
-import { Info, Loader2, Music, Subtitles, Type, UnlinkIcon, Video, Volume2, VolumeX } from "../../components/ui/icons";
+import { AUDIO_DRAG, MEDIA_DRAG } from "./MediaPanel";
+import { Loader2, Plus, Trash2, UnlinkIcon, VolumeX } from "../../components/ui/icons";
+import { Tip } from "../../components/ui/Tip";
+import { openContextMenu } from "../../components/ui/menuItems";
+import { patchOverlay } from "./overlays";
 import { type RouteClip, isBusyClip } from "../../services/stopRegen";
 import {
   anchorCue,
@@ -14,18 +18,38 @@ import {
   PlacedCue,
   placedTexts,
   PlacedText,
+  type Overlay,
+  overlayStartAt,
+  placedOverlays,
+  type PlacedOverlay,
+  segmentAt,
   TextClip,
   Segment,
   SegmentKind,
   TimelineData,
+  dropTarget,
+  type DropTarget,
+  snapShift,
+  snapTime,
+  layerCount,
+  type LayerKind,
+  removeTrack,
+  trackItemCount,
+  moveRow,
+  orderedRows,
+  patchSound,
+  type Sound,
+  soundStartAt,
+  trimmedLength,
+  withVoiceInSync,
 } from "./model";
 import { formatTime, mediaUrl, player, usePlayerTime, usePlaying } from "./player";
 
-export type Selection = { type: "segment" | "text"; id: string } | { type: "cue"; id: string; ids?: string[] } | null;
+export type Selection = { type: "segment" | "text" | "overlay" | "sound"; id: string } | { type: "cue"; id: string; ids?: string[] } | null;
 
 export const selectedCueIds = (s: Selection): string[] => (s?.type === "cue" ? (s.ids ?? [s.id]) : []);
 export const cueSelection = (ids: string[]): Selection => (ids.length ? { type: "cue", id: ids[0], ids } : null);
-export type Lane = "video" | "voice" | "text" | "subtitle" | "music";
+export type Lane = "video" | "voice" | "overlay" | "text" | "subtitle" | "music";
 
 interface PaneProps {
   timeline: TimelineData;
@@ -39,17 +63,40 @@ interface PaneProps {
   onSegmentMenu: (e: React.MouseEvent, seg: Segment) => void;
   onCueMenu: (e: React.MouseEvent, cue: PlacedCue) => void;
   onTextMenu: (e: React.MouseEvent, text: PlacedText) => void;
-  onLaneMenu: (e: React.MouseEvent, time: number, lane: Lane) => void;
-  onAddText: (time: number) => void;
+  onLaneMenu: (e: React.MouseEvent, time: number, lane: Lane, track?: number) => void;
+  onAddText: (time: number, track?: number) => void;
+  onAddLayer: (e: React.MouseEvent) => void;
+  /** A file dragged from the media panel was dropped on the video track. */
+  onMediaDrop: (rel: string, target: DropTarget) => void;
+  /** The same, dropped on the overlay track: B-roll from that time. */
+  onBrollDrop: (rel: string, time: number, track: number) => void;
+  /** An audio file from the media panel dropped on the music track. */
+  onMusicDrop: (rel: string) => void;
+  /** The same, dropped at a time: on an audio layer, or (no track) on the first layer free there. */
+  onSoundDrop: (rel: string, time: number, track?: number) => void;
   /** The stop being made again ("Make again for this stop"): its clips show a spinner. */
   busyJob?: { index: number | RouteClip; kind: string; leg?: number } | null;
 }
 
 const LABEL_W = 36;
 const GUTTER = 120;
-const LANE = { ruler: 26, video: 68, voice: 26, text: 34, credit: 26, subtitle: 34, music: 26 };
-// Lanes plus room for the horizontal scrollbar.
-export const TIMELINE_HEIGHT = Object.values(LANE).reduce((a, b) => a + b, 0) + 48;
+const SNAP_PX = 8;
+const LANE = { ruler: 26, video: 68, voice: 26, overlay: 34, text: 34, credit: 26, subtitle: 34, music: 26, addLayer: 28 };
+const SOUND_LANE = 30;
+// Audio layer n is A(n+3), so this is A1.
+const NARRATION_TRACK = -2;
+// Lanes plus room for the horizontal scrollbar; past about three added layers the lanes scroll.
+export const timelineHeight = (t: TimelineData) =>
+  Object.values(LANE).reduce((a, b) => a + b, 0) +
+  48 +
+  Math.min(100, (layerCount(t, "video") - 1) * LANE.overlay + (layerCount(t, "text") - 1) * LANE.text + (layerCount(t, "subtitle") - 1) * LANE.subtitle + layerCount(t, "audio") * SOUND_LANE);
+
+const ADD_ROW = 900;
+const layersOf = (t: TimelineData, kind: LayerKind) => Array.from({ length: layerCount(t, kind) }, (_, i) => i);
+const trackUnder = (ev: PointerEvent, kind: LayerKind): { track: number } | null => {
+  const layer = document.elementFromPoint(ev.clientX, ev.clientY)?.closest<HTMLElement>(`[data-layer^="${kind}:"]`)?.dataset.layer;
+  return layer ? { track: +layer.split(":")[1] } : null;
+};
 
 const kindColor: Record<SegmentKind, string> = {
   intro: "bg-violet-500",
@@ -103,6 +150,7 @@ export function TimelinePane(props: PaneProps) {
   const credits = allTexts.filter((x) => x.kind === "credit");
   const width = Math.max(total * pps + GUTTER, 600);
 
+  const [mediaDrop, setMediaDrop] = useState<DropTarget | null>(null);
   const timeAt = (clientX: number) => {
     const rect = lanesRef.current?.getBoundingClientRect();
     return rect ? Math.max(0, (clientX - rect.left - LABEL_W) / pps) : 0;
@@ -113,10 +161,12 @@ export function TimelinePane(props: PaneProps) {
     e.preventDefault();
     e.stopPropagation();
     const x0 = e.clientX;
+    const y0 = e.clientY;
     let moved = false;
     const move = (ev: PointerEvent) => {
       const dx = ev.clientX - x0;
-      if (!moved && Math.abs(dx) < 3) return;
+      // Up or down counts too: tracks, and items going to another track, are dragged that way.
+      if (!moved && Math.hypot(dx, ev.clientY - y0) < 3) return;
       moved = true;
       onMove(dx / pps, ev);
     };
@@ -128,6 +178,9 @@ export function TimelinePane(props: PaneProps) {
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
   };
+
+  const snapped = (ev: PointerEvent, dt: number, edges: number[]) =>
+    ev.altKey ? dt : snapShift(dt, edges, [player.time, total, ...placed.map((p) => p.start)], SNAP_PX / pps);
 
   // Selects an item; returns whether it already was, so a click without a drag can clear it.
   const pick = (type: "segment" | "cue" | "text", id: string) => {
@@ -181,15 +234,25 @@ export function TimelinePane(props: PaneProps) {
 
   const onTrim = (e: React.PointerEvent, seg: Segment, edge: "in" | "out") => {
     const base = timeline;
+    const start = placed.find((p) => p.seg.id === seg.id)!.start;
+    const patched = (dt: number) =>
+      edge === "in"
+        ? { trimIn: clamp(seg.trimIn + dt, 0, seg.trimOut - MIN_SEGMENT) }
+        : { trimOut: clamp(seg.trimOut + dt, seg.trimIn + MIN_SEGMENT, seg.videoDuration) };
     onSelect({ type: "segment", id: seg.id });
     startDrag(
       e,
-      (dt) => {
-        const patch =
-          edge === "in"
-            ? { trimIn: clamp(seg.trimIn + dt, 0, seg.trimOut - MIN_SEGMENT) }
-            : { trimOut: clamp(seg.trimOut + dt, seg.trimIn + MIN_SEGMENT, seg.videoDuration) };
-        setDraft(patchSegment(base, seg.id, patch));
+      (dt, ev) => {
+        let patch = patched(dt);
+        // Either edge moves the clip's end (the track has no gaps), unless the narration is what sets it.
+        const next = patchSegment(base, seg.id, patch);
+        const p = layout(next).placed.find((x) => x.seg.id === seg.id)!;
+        const length = trimmedLength(p.seg);
+        if (!ev.altKey && Math.abs(p.length - length) < 0.01) {
+          const off = snapTime(start + length, [player.time], SNAP_PX / pps) - (start + length);
+          if (off) patch = patched(dt + (edge === "in" ? -off : off));
+        }
+        setDraft(withVoiceInSync(base, patchSegment(base, seg.id, patch)));
       },
       (moved) => {
         if (moved) commit(latest.current);
@@ -200,19 +263,25 @@ export function TimelinePane(props: PaneProps) {
 
   const onVoiceDown = (e: React.PointerEvent, seg: Segment) => {
     const base = timeline;
+    const from = narrationStart(placed.find((p) => p.seg.id === seg.id)!);
     onSelect({ type: "segment", id: seg.id });
     startDrag(
       e,
-      (dt) =>
+      (raw, ev) => {
+        const dt = snapped(ev, raw, [from, from + (seg.audioDuration ?? 0)]);
         setDraft(
-          patchSegment(
+          withVoiceInSync(
             base,
-            seg.id,
-            isUnlinked(seg)
-              ? { audioStart: clamp(+(seg.audioStart! + dt).toFixed(2), 0, Math.max(0, total - (seg.audioDuration ?? 0))) }
-              : { audioOffset: Math.max(0, +(seg.audioOffset + dt).toFixed(2)) },
+            patchSegment(
+              base,
+              seg.id,
+              isUnlinked(seg)
+                ? { audioStart: clamp(+(seg.audioStart! + dt).toFixed(2), 0, Math.max(0, total - (seg.audioDuration ?? 0))) }
+                : { audioOffset: Math.max(0, +(seg.audioOffset + dt).toFixed(2)) },
+            ),
           ),
-        ),
+        );
+      },
       (moved) => {
         if (moved) commit(latest.current);
         setDraft(null);
@@ -233,8 +302,8 @@ export function TimelinePane(props: PaneProps) {
     if (group.length === 1) onSelect(cueSelection([cue.id]));
     const from = Math.min(...group.map((c) => c.globalStart));
     const to = Math.max(...group.map((c) => c.globalEnd));
-    const apply = (shift: number) => {
-      const moved = new Map(group.map((c) => [c.id, anchorCue(base, c, c.globalStart + shift, c.globalEnd + shift, false)]));
+    const apply = (shift: number, onto: { track: number } | null) => {
+      const moved = new Map(group.map((c) => [c.id, { ...anchorCue(base, c, c.globalStart + shift, c.globalEnd + shift, false), ...(group.length === 1 ? onto : null) }]));
       setDraft({ ...base, subtitles: base.subtitles.map((c) => moved.get(c.id) ?? c) });
     };
     const resize = (g0: number, g1: number) => {
@@ -243,8 +312,9 @@ export function TimelinePane(props: PaneProps) {
     };
     startDrag(
       e,
-      (dt) => {
-        if (mode === "move") apply(clamp(dt, -from, Math.max(-from, total - to)));
+      (raw, ev) => {
+        const dt = snapped(ev, raw, mode === "move" ? [from, to] : [mode === "start" ? cue.globalStart : cue.globalEnd]);
+        if (mode === "move") apply(clamp(dt, -from, Math.max(-from, total - to)), trackUnder(ev, "subtitle"));
         else if (mode === "start") resize(clamp(cue.globalStart + dt, 0, cue.globalEnd - MIN_CUE), cue.globalEnd);
         else resize(cue.globalStart, clamp(cue.globalEnd + dt, cue.globalStart + MIN_CUE, total));
       },
@@ -279,17 +349,18 @@ export function TimelinePane(props: PaneProps) {
   const onTextDown = (e: React.PointerEvent, item: PlacedText, mode: "move" | "start" | "end") => {
     const base = timeline;
     const was = pick("text", item.id);
-    const apply = (g0: number, g1: number) => {
+    const apply = (g0: number, g1: number, onto: { track: number } | null = null) => {
       const next: TextClip = anchorCue(base, item, g0, g1, mode !== "move");
-      setDraft({ ...base, texts: base.texts.map((x) => (x.id === item.id ? { ...x, segmentId: next.segmentId, start: next.start, end: next.end } : x)) });
+      setDraft({ ...base, texts: base.texts.map((x) => (x.id === item.id ? { ...x, ...onto, segmentId: next.segmentId, start: next.start, end: next.end } : x)) });
     };
     startDrag(
       e,
-      (dt) => {
+      (raw, ev) => {
+        const dt = snapped(ev, raw, mode === "move" ? [item.globalStart, item.globalEnd] : [mode === "start" ? item.globalStart : item.globalEnd]);
         if (mode === "move") {
           const len = item.globalEnd - item.globalStart;
           const g0 = clamp(item.globalStart + dt, 0, Math.max(0, total - len));
-          apply(g0, g0 + len);
+          apply(g0, g0 + len, item.kind === "credit" ? null : trackUnder(ev, "text"));
         } else if (mode === "start") {
           apply(clamp(item.globalStart + dt, 0, item.globalEnd - MIN_CUE), item.globalEnd);
         } else {
@@ -304,12 +375,100 @@ export function TimelinePane(props: PaneProps) {
     );
   };
 
-  const addCueAt = (time: number) => {
+  // Overlays up at the same time on one track share its height in rows.
+  const overlayTracks = useMemo(() => {
+    const all = placedOverlays(timeline, placed).sort((a, b) => a.globalStart - b.globalStart);
+    return layersOf(timeline, "video").map((track) => {
+      const ends: number[] = [];
+      const rows = all
+        .filter((o) => (o.track ?? 0) === track)
+        .map((o) => {
+          const free = ends.findIndex((end) => end <= o.globalStart + 0.01);
+          const row = free < 0 ? ends.length : free;
+          ends[row] = o.globalEnd;
+          return { o, row };
+        });
+      return { rows, count: Math.max(1, ends.length) };
+    });
+  }, [timeline, placed]);
+
+  const onOverlayDown = (e: React.PointerEvent, item: PlacedOverlay, mode: "move" | "start" | "end") => {
+    const base = timeline;
+    const was = selection?.type === "overlay" && selection.id === item.id;
+    onSelect({ type: "overlay", id: item.id });
+    // So it is on the preview to drag.
+    if (player.time < item.globalStart || player.time >= item.globalEnd) player.set({ playing: false, time: item.globalStart });
+    const home = placed.find((p) => p.seg.id === item.segmentId)!.start;
+    startDrag(
+      e,
+      (raw, ev) => {
+        const dt = snapped(ev, raw, mode === "move" ? [item.globalStart, item.globalEnd] : [mode === "start" ? item.globalStart : item.globalEnd]);
+        let patch: Partial<Overlay>;
+        if (mode === "move") {
+          const g0 = clamp(item.globalStart + dt, 0, Math.max(0, total - MIN_CUE));
+          const p = segmentAt(placed, g0)!;
+          patch = { ...trackUnder(ev, "video"), segmentId: p.seg.id, start: g0 - p.start, end: g0 - p.start + (item.end - item.start) };
+        } else if (mode === "start") {
+          patch = overlayStartAt(item, clamp(item.globalStart + dt, home, item.globalEnd - MIN_CUE) - home);
+        } else {
+          patch = { end: clamp(item.globalEnd + dt, item.globalStart + MIN_CUE, total) - home };
+        }
+        setDraft(patchOverlay(base, item.id, patch));
+      },
+      (moved) => {
+        if (moved) commit(latest.current);
+        else if (was && mode === "move") onSelect(null);
+        setDraft(null);
+      },
+    );
+  };
+
+  const onSoundDown = (e: React.PointerEvent, item: Sound, mode: "move" | "start" | "end") => {
+    const base = timeline;
+    const was = selection?.type === "sound" && selection.id === item.id;
+    onSelect({ type: "sound", id: item.id });
+    const to = item.start + item.length;
+    startDrag(
+      e,
+      (raw, ev) => {
+        const dt = snapped(ev, raw, mode === "move" ? [item.start, to] : [mode === "start" ? item.start : to]);
+        let patch: Partial<Sound>;
+        if (mode === "move") {
+          patch = { start: clamp(item.start + dt, 0, Math.max(0, total - MIN_CUE)), ...trackUnder(ev, "audio") };
+        } else if (mode === "start") patch = soundStartAt(item, item.start + dt);
+        else patch = { length: clamp(item.length + dt, MIN_CUE, Math.max(MIN_CUE, item.duration - item.trimIn)) };
+        setDraft(patchSound(base, item.id, patch));
+      },
+      (moved) => {
+        if (moved) commit(latest.current);
+        else if (was && mode === "move") onSelect(null);
+        setDraft(null);
+      },
+    );
+  };
+
+  // Takes a file from the media panel's Audio group.
+  const soundDrop = (track?: number) => ({
+    onDragOver: (e: React.DragEvent) => {
+      if (!e.dataTransfer.types.includes(AUDIO_DRAG)) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "copy";
+    },
+    onDrop: (e: React.DragEvent) => {
+      const rel = e.dataTransfer.getData(AUDIO_DRAG);
+      if (!rel) return;
+      e.preventDefault();
+      props.onSoundDrop(rel, clamp(timeAt(e.clientX), 0, total), track);
+    },
+  });
+
+  const addCueAt = (time: number, track: number) => {
     const at = layout(timeline).placed.find((p) => time < p.start + p.length) ?? placed[placed.length - 1];
     if (!at) return;
     const cue = anchorCue(
       timeline,
-      { id: newId(), segmentId: at.seg.id, start: 0, end: 0, text: t`New subtitle` },
+      // An added track starts at the top, clear of the narration's subtitles.
+      { id: newId(), segmentId: at.seg.id, start: 0, end: 0, text: t`New subtitle`, ...(track ? { track, style: { position: "top" as const } } : {}) },
       time,
       time + 2,
     );
@@ -329,7 +488,78 @@ export function TimelinePane(props: PaneProps) {
         })()
       : null;
 
-  const laneLabel = "sticky left-0 z-20 flex items-center justify-center bg-zinc-50 dark:bg-[#09090b] text-zinc-400 dark:text-zinc-500";
+  const laneLabel = "sticky left-0 z-20 flex items-center justify-center bg-zinc-50 dark:bg-[#09090b] text-zinc-400 dark:text-zinc-500 text-[10px] font-semibold";
+  const dragLabel = `${laneLabel} cursor-ns-resize`;
+  const rows = orderedRows(timeline);
+  const row = (key: string) => ({ order: 100 + rows.indexOf(key) });
+  const onLabelDown = (e: React.PointerEvent) => {
+    const key = e.currentTarget.closest<HTMLElement>("[data-rowkey]")?.dataset.rowkey;
+    if (!key || (e.target as HTMLElement).closest("button")) return;
+    let next = timeline;
+    startDrag(
+      e,
+      (_dt, ev) => {
+        const over = Array.from(lanesRef.current?.querySelectorAll<HTMLElement>("[data-rowkey]") ?? []).find((el) => {
+          const r = el.getBoundingClientRect();
+          return ev.clientY >= r.top && ev.clientY < r.bottom;
+        });
+        if (!over || over.dataset.rowkey === key) return;
+        const r = over.getBoundingClientRect();
+        next = moveRow(next, key, over.dataset.rowkey!, ev.clientY > r.top + r.height / 2);
+        setDraft(next);
+      },
+      () => {
+        if (orderedRows(next).join() !== orderedRows(timeline).join()) commit(next);
+        setDraft(null);
+      },
+    );
+  };
+
+  const on = (key: string) => !timeline.hidden?.includes(key);
+  // A track's name, which is its drag handle; hovering it shows the delete button.
+  const trackLabel = (key: string, name: string, title?: string, onContextMenu?: (e: React.MouseEvent) => void) => {
+    const count = trackItemCount(timeline, key);
+    const remove = () => {
+      onSelect(null);
+      commit(removeTrack(timeline, key));
+    };
+    // V1 stays when its clips are deleted, so empty it has nothing to delete.
+    const deletable = key !== "clips" || count > 0;
+    return (
+      <div className={`${dragLabel} group/label`} style={{ width: LABEL_W }} title={title} onPointerDown={onLabelDown} onContextMenu={onContextMenu}>
+        <span className={deletable ? "group-hover/label:invisible group-focus-within/label:invisible" : undefined}>{name}</span>
+        {deletable && (
+          <button
+            type="button"
+            aria-label={t`Delete layer ${name}`}
+            onClick={(e) => (count ? openContextMenu(e, [{ label: t`Delete ${name} and everything on it (${count})`, icon: Trash2, danger: true, onSelect: remove }]) : remove())}
+            className="group/tool absolute inset-0 flex items-center justify-center cursor-pointer opacity-0 group-hover/label:opacity-100 focus-visible:opacity-100 text-zinc-400 hover:text-red-500"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            <Tip label={t`Delete layer ${name}`} align="start" />
+          </button>
+        )}
+      </div>
+    );
+  };
+  const soundBlocks = (track: number) =>
+    (timeline.sounds ?? [])
+      .filter((s) => s.track === track)
+      .map((s) => {
+        const selected = selection?.type === "sound" && selection.id === s.id;
+        return (
+          <div
+            key={s.id}
+            onPointerDown={(e) => onSoundDown(e, s, "move")}
+            className={`absolute top-1 bottom-1 rounded-md px-1.5 text-[10px] flex items-center overflow-hidden cursor-grab bg-sky-500/20 text-sky-900 dark:text-sky-200 ${selected ? "ring-2 ring-sky-500 z-10" : "ring-1 ring-sky-500/40 z-[5]"}`}
+            style={{ left: s.start * pps, width: Math.max(6, s.length * pps - 1) }}
+          >
+            <span className="truncate">{s.label}</span>
+            <div onPointerDown={(e) => onSoundDown(e, s, "start")} className="absolute left-0 top-0 bottom-0 w-1.5 cursor-ew-resize hover:bg-sky-500/60" />
+            <div onPointerDown={(e) => onSoundDown(e, s, "end")} className="absolute right-0 top-0 bottom-0 w-1.5 cursor-ew-resize hover:bg-sky-500/60" />
+          </div>
+        );
+      });
   const TEXT_TONE = {
     fuchsia: { box: "top-1 bottom-1 leading-[22px] bg-fuchsia-500/15", on: "ring-2 ring-fuchsia-500", off: "ring-1 ring-fuchsia-500/30", grip: "hover:bg-fuchsia-500/60" },
     amber: { box: "top-0.5 bottom-0.5 leading-[20px] bg-amber-500/15", on: "ring-2 ring-amber-500", off: "ring-1 ring-amber-500/30", grip: "hover:bg-amber-500/60" },
@@ -371,10 +601,10 @@ export function TimelinePane(props: PaneProps) {
         props.onZoom(clamp(pps * (e.deltaY < 0 ? 1.15 : 1 / 1.15), 3, 240));
       }}
     >
-      <div ref={lanesRef} className="relative" style={{ width, minWidth: "100%" }}>
+      <div ref={lanesRef} className="relative flex flex-col" style={{ width, minWidth: "100%" }}>
         <Playhead scroller={scroller} pps={pps} />
 
-        <div className="relative flex border-b border-zinc-200/70 dark:border-white/5 cursor-pointer" style={{ height: LANE.ruler }} onPointerDown={seekFromRuler}>
+        <div className="sticky top-0 z-30 shrink-0 flex border-b border-zinc-200/70 dark:border-white/5 bg-zinc-50 dark:bg-[#09090b] cursor-pointer" style={{ height: LANE.ruler }} onPointerDown={seekFromRuler}>
           <div className={laneLabel} style={{ width: LABEL_W }} />
           <div className="relative flex-1">
             {ticks.map((s) => (
@@ -386,14 +616,28 @@ export function TimelinePane(props: PaneProps) {
         </div>
 
         <div
-          className="relative flex border-b border-zinc-200/70 dark:border-white/5"
-          style={{ height: LANE.video }}
+          className="relative shrink-0 flex border-b border-zinc-200/70 dark:border-white/5"
+          style={{ height: LANE.video, order: row("clips").order }}
+          data-rowkey="clips"
           data-row
           onContextMenu={(e) => props.onLaneMenu(e, timeAt(e.clientX), "video")}
+          onDragOver={(e) => {
+            if (e.dataTransfer.types.includes(AUDIO_DRAG)) return soundDrop().onDragOver(e);
+            if (!e.dataTransfer.types.includes(MEDIA_DRAG)) return;
+            e.preventDefault();
+            e.dataTransfer.dropEffect = "copy";
+            setMediaDrop(dropTarget(placed, timeAt(e.clientX)));
+          }}
+          onDragLeave={() => setMediaDrop(null)}
+          onDrop={(e) => {
+            const rel = e.dataTransfer.getData(MEDIA_DRAG);
+            setMediaDrop(null);
+            if (!rel) return soundDrop().onDrop(e);
+            e.preventDefault();
+            props.onMediaDrop(rel, dropTarget(placed, timeAt(e.clientX)));
+          }}
         >
-          <div className={laneLabel} style={{ width: LABEL_W }}>
-            <Video className="w-3.5 h-3.5" />
-          </div>
+          {trackLabel("clips", "V1", t`Video`)}
           <div className="relative flex-1" data-lane="video">
             {placed.map((p, i) => {
               const dragging = drag?.id === p.seg.id;
@@ -437,20 +681,26 @@ export function TimelinePane(props: PaneProps) {
                 </div>
               );
             })}
+            {mediaDrop &&
+              ("replace" in mediaDrop ? (
+                placed
+                  .filter((p) => p.seg.id === mediaDrop.replace)
+                  .map((p) => (
+                    <div key="media-drop" className="absolute top-1 bottom-1 z-40 flex items-center justify-center rounded-lg ring-2 ring-navi bg-navi/25 text-[11px] font-medium text-white pointer-events-none overflow-hidden" style={{ left: p.start * pps, width: p.length * pps }}>
+                      {p.length * pps > 90 && t`Replace picture`}
+                    </div>
+                  ))
+              ) : (
+                <div className="absolute top-0 bottom-0 w-0.5 bg-navi z-40 pointer-events-none" style={{ left: (placed[mediaDrop.insert]?.start ?? (placed.length ? placed[placed.length - 1].start + placed[placed.length - 1].length : 0)) * pps }} />
+              ))}
             {dropX !== null && <div className="absolute top-0 bottom-0 w-0.5 bg-navi z-40 pointer-events-none" style={{ left: dropX }} />}
             {!placed.length && <div className="absolute inset-0 flex items-center px-3 text-[12px] text-zinc-400 pointer-events-none">{t`No clips yet`}</div>}
           </div>
         </div>
 
-        <div className="relative flex border-b border-zinc-200/70 dark:border-white/5" style={{ height: LANE.voice }} data-row>
-          <div
-            className={`${laneLabel} cursor-context-menu hover:text-zinc-600 dark:hover:text-zinc-300`}
-            style={{ width: LABEL_W }}
-            title={t`Right-click: every narration's sentences`}
-            onContextMenu={(e) => props.onLaneMenu(e, 0, "voice")}
-          >
-            <Volume2 className="w-3.5 h-3.5" />
-          </div>
+        {on("voice") && (
+        <div className="relative shrink-0 flex border-b border-zinc-200/70 dark:border-white/5" style={{ height: LANE.voice, order: row("voice").order }} data-rowkey="voice" data-row data-layer={`audio:${NARRATION_TRACK}`} {...soundDrop(NARRATION_TRACK)}>
+          {trackLabel("voice", "A1", t`Right-click: every narration's sentences`, (e) => props.onLaneMenu(e, 0, "voice"))}
           <div className="relative flex-1" data-lane="voice">
             {placed
               .filter((p) => p.seg.audio)
@@ -472,32 +722,80 @@ export function TimelinePane(props: PaneProps) {
                   {p.seg.label}
                 </div>
               ))}
+            {soundBlocks(NARRATION_TRACK)}
           </div>
         </div>
+        )}
 
+        {overlayTracks.map((overlayRows, track) => on(`video:${track}`) && (
         <div
-          className="relative flex border-b border-zinc-200/70 dark:border-white/5"
-          style={{ height: LANE.text }}
+          key={`video:${track}`}
+          className="relative shrink-0 flex border-b border-zinc-200/70 dark:border-white/5"
+          style={{ height: LANE.overlay, order: row(`video:${track}`).order }}
+          data-rowkey={`video:${track}`}
           data-row
-          onDoubleClick={(e) => {
-            if (e.target === e.currentTarget || (e.target as HTMLElement).dataset.lane) props.onAddText(timeAt(e.clientX));
+          data-layer={`video:${track}`}
+          onContextMenu={(e) => props.onLaneMenu(e, timeAt(e.clientX), "overlay", track)}
+          onDragOver={(e) => {
+            if (!e.dataTransfer.types.includes(MEDIA_DRAG)) return;
+            e.preventDefault();
+            e.dataTransfer.dropEffect = "copy";
           }}
-          onContextMenu={(e) => props.onLaneMenu(e, timeAt(e.clientX), "text")}
+          onDrop={(e) => {
+            const rel = e.dataTransfer.getData(MEDIA_DRAG);
+            if (!rel) return;
+            e.preventDefault();
+            props.onBrollDrop(rel, clamp(timeAt(e.clientX), 0, total), track);
+          }}
         >
-          <div className={laneLabel} style={{ width: LABEL_W }}>
-            <Type className="w-3.5 h-3.5" />
-          </div>
-          <div className="relative flex-1" data-lane="text">
-            {texts.map((x) => textBlock(x, "fuchsia"))}
-
-            {!texts.length && <div className="absolute inset-0 flex items-center px-3 text-[12px] text-zinc-400 pointer-events-none">{t`Double-click to add a title`}</div>}
+          {trackLabel(`video:${track}`, `V${track + 2}`, t`Banners, images and video over the picture`)}
+          <div className="relative flex-1" data-lane="overlay">
+            {overlayRows.rows.map(({ o, row }) => {
+              const selected = selection?.type === "overlay" && selection.id === o.id;
+              const rowH = (LANE.overlay - 6) / overlayRows.count;
+              return (
+                <div
+                  key={o.id}
+                  onPointerDown={(e) => onOverlayDown(e, o, "move")}
+                  className={`absolute rounded-md px-1.5 text-[11px] flex items-center overflow-hidden cursor-grab bg-teal-500/15 text-zinc-800 dark:text-zinc-100 ${selected ? "ring-2 ring-teal-500 z-10" : "ring-1 ring-teal-500/30"}`}
+                  style={{ left: o.globalStart * pps, width: Math.max(6, (o.globalEnd - o.globalStart) * pps - 1), top: 3 + row * rowH, height: rowH - 1 }}
+                >
+                  {rowH > 12 && <span className="truncate">{(o.items?.[0] as { text?: string } | undefined)?.text || o.path.split("/").pop()}</span>}
+                  <div onPointerDown={(e) => onOverlayDown(e, o, "start")} className="absolute left-0 top-0 bottom-0 w-1.5 cursor-ew-resize hover:bg-teal-500/60" />
+                  <div onPointerDown={(e) => onOverlayDown(e, o, "end")} className="absolute right-0 top-0 bottom-0 w-1.5 cursor-ew-resize hover:bg-teal-500/60" />
+                </div>
+              );
+            })}
+            {!overlayRows.rows.length && <div className="absolute inset-0 flex items-center px-3 text-[12px] text-zinc-400 pointer-events-none">{t`Right-click to add a banner, text, an image or a video`}</div>}
           </div>
         </div>
+        ))}
 
-        <div className="relative flex border-b border-zinc-200/70 dark:border-white/5" style={{ height: LANE.credit }} data-row>
-          <div className={laneLabel} style={{ width: LABEL_W }} title={t`Photo credits`}>
-            <Info className="w-3.5 h-3.5" />
+        {layersOf(timeline, "text").map((track) => on(`text:${track}`) && (
+        <div
+          key={`text:${track}`}
+          className="relative shrink-0 flex border-b border-zinc-200/70 dark:border-white/5"
+          style={{ height: LANE.text, order: row(`text:${track}`).order }}
+          data-rowkey={`text:${track}`}
+          data-row
+          data-layer={`text:${track}`}
+          onDoubleClick={(e) => {
+            if (e.target === e.currentTarget || (e.target as HTMLElement).dataset.lane) props.onAddText(timeAt(e.clientX), track);
+          }}
+          onContextMenu={(e) => props.onLaneMenu(e, timeAt(e.clientX), "text", track)}
+        >
+          {trackLabel(`text:${track}`, `T${track ? track + 2 : 1}`, t`Titles`)}
+          <div className="relative flex-1" data-lane="text">
+            {texts.filter((x) => (x.track ?? 0) === track).map((x) => textBlock(x, "fuchsia"))}
+
+            {!texts.some((x) => (x.track ?? 0) === track) && <div className="absolute inset-0 flex items-center px-3 text-[12px] text-zinc-400 pointer-events-none">{t`Double-click to add a title`}</div>}
           </div>
+        </div>
+        ))}
+
+        {on("credit") && (
+        <div className="relative shrink-0 flex border-b border-zinc-200/70 dark:border-white/5" style={{ height: LANE.credit, order: row("credit").order }} data-rowkey="credit" data-row>
+          {trackLabel("credit", "T2", t`Photo credits`)}
           <div className="relative flex-1" data-lane="credit">
             {credits.map((x) => textBlock(x, "amber"))}
             {!credits.length && (
@@ -507,22 +805,25 @@ export function TimelinePane(props: PaneProps) {
             )}
           </div>
         </div>
+        )}
 
+        {layersOf(timeline, "subtitle").map((track) => on(`subtitle:${track}`) && (
         <div
-          className="relative flex border-b border-zinc-200/70 dark:border-white/5"
-          style={{ height: LANE.subtitle }}
+          key={`subtitle:${track}`}
+          className="relative shrink-0 flex border-b border-zinc-200/70 dark:border-white/5"
+          style={{ height: LANE.subtitle, order: row(`subtitle:${track}`).order }}
+          data-rowkey={`subtitle:${track}`}
           data-row
+          data-layer={`subtitle:${track}`}
           onDoubleClick={(e) => {
-            if (e.target === e.currentTarget || (e.target as HTMLElement).dataset.lane) addCueAt(timeAt(e.clientX));
+            if (e.target === e.currentTarget || (e.target as HTMLElement).dataset.lane) addCueAt(timeAt(e.clientX), track);
           }}
-          onContextMenu={(e) => props.onLaneMenu(e, timeAt(e.clientX), "subtitle")}
+          onContextMenu={(e) => props.onLaneMenu(e, timeAt(e.clientX), "subtitle", track)}
         >
-          <div className={laneLabel} style={{ width: LABEL_W }}>
-            <Subtitles className="w-3.5 h-3.5" />
-          </div>
+          {trackLabel(`subtitle:${track}`, `S${track + 1}`, t`Subtitles`)}
           <div className="relative flex-1" data-lane="subtitle" onPointerDown={onCueLaneDown}>
             {marquee && <div className="absolute top-0 bottom-0 bg-navi/10 border border-navi/50 rounded-sm pointer-events-none" style={{ left: marquee.a * pps, width: (marquee.b - marquee.a) * pps }} />}
-            {cues.map((c) => {
+            {cues.filter((c) => (c.track ?? 0) === track).map((c) => {
               const selected = pickedCues.has(c.id);
               return (
                 <div
@@ -544,14 +845,31 @@ export function TimelinePane(props: PaneProps) {
                 </div>
               );
             })}
-            {!cues.length && <div className="absolute inset-0 flex items-center px-3 text-[12px] text-zinc-400 pointer-events-none">{t`Double-click to add a subtitle`}</div>}
+            {!cues.some((c) => (c.track ?? 0) === track) && <div className="absolute inset-0 flex items-center px-3 text-[12px] text-zinc-400 pointer-events-none">{t`Double-click to add a subtitle`}</div>}
           </div>
         </div>
+        ))}
 
-        <div className="relative flex" style={{ height: LANE.music }} data-row onContextMenu={(e) => props.onLaneMenu(e, timeAt(e.clientX), "music")}>
-          <div className={laneLabel} style={{ width: LABEL_W }}>
-            <Music className="w-3.5 h-3.5" />
-          </div>
+        {on("music") && (
+        <div
+          className="relative shrink-0 flex border-b border-zinc-200/70 dark:border-white/5"
+          style={{ height: LANE.music, order: row("music").order }}
+          data-rowkey="music"
+          data-row
+          onContextMenu={(e) => props.onLaneMenu(e, timeAt(e.clientX), "music")}
+          onDragOver={(e) => {
+            if (!e.dataTransfer.types.includes(AUDIO_DRAG)) return;
+            e.preventDefault();
+            e.dataTransfer.dropEffect = "copy";
+          }}
+          onDrop={(e) => {
+            const rel = e.dataTransfer.getData(AUDIO_DRAG);
+            if (!rel) return;
+            e.preventDefault();
+            props.onMusicDrop(rel);
+          }}
+        >
+          {trackLabel("music", "A2", t`Music`)}
           <div className="relative flex-1" data-lane="music">
             {timeline.music && (
               <div className="absolute top-1 bottom-1 left-0 rounded-md bg-violet-500/20 ring-1 ring-violet-500/40 text-[10px] leading-[18px] px-1.5 truncate text-violet-800 dark:text-violet-300" style={{ width: Math.max(20, total * pps) }}>
@@ -559,6 +877,31 @@ export function TimelinePane(props: PaneProps) {
               </div>
             )}
           </div>
+        </div>
+        )}
+
+        {layersOf(timeline, "audio").map((layer) => (
+          <div key={`audio:${layer}`} className="relative shrink-0 flex border-b border-zinc-200/70 dark:border-white/5" style={{ height: SOUND_LANE, order: row(`audio:${layer}`).order }} data-rowkey={`audio:${layer}`} data-row data-layer={`audio:${layer}`} {...soundDrop(layer)}>
+            {trackLabel(`audio:${layer}`, `A${layer + 3}`)}
+            <div className="relative flex-1" data-lane="sound">
+              {soundBlocks(layer)}
+              {!(timeline.sounds ?? []).some((s) => s.track === layer) && (
+                <div className="absolute inset-0 flex items-center px-3 text-[11px] text-zinc-400 pointer-events-none">{t`Drag audio here from the media panel`}</div>
+              )}
+            </div>
+          </div>
+        ))}
+
+        <div className="relative shrink-0 flex" style={{ height: LANE.addLayer, order: ADD_ROW }} data-row {...soundDrop(layerCount(timeline, "audio"))}>
+          <div className={laneLabel} style={{ width: LABEL_W }} />
+          <button
+            type="button"
+            onClick={props.onAddLayer}
+            className="sticky left-9 flex items-center gap-1.5 self-center h-6 px-2 rounded-md text-[11px] text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200/60 dark:hover:bg-white/5 transition-colors"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            {t`Add layer`}
+          </button>
         </div>
       </div>
     </div>

@@ -44,17 +44,23 @@ def credit_items(
     takes the place of the photos it replaces (`photos_kept`), so the rest keep their slot in the clip."""
     if not isinstance(waypoint, dict):
         return []
-    from services.vdoprocessing.user_videos import photos_kept
+    from services.vdoprocessing.user_videos import footage_shares, photos_kept, video_seconds
 
     images = photos_kept(waypoint)
     credits = waypoint.get("imageCredits") or {}
     # The pipeline hands photos over as absolute (or upscaled) paths; the credits are keyed by the saved relative one.
     by_name = {Path(k).name.lower(): v for k, v in credits.items()}
     by_stem = {Path(k).stem.lower(): v for k, v in credits.items()}
-    videos = len([v for v in waypoint.get("videos") or [] if v])
+    footage = [v for v in waypoint.get("videos") or [] if v]
+    videos = len(footage)
     slots = videos + len(images)
     share = clip_seconds / slots if slots else 0.0
     edges = [share * (videos + i) for i in range(len(images) + 1)]
+    if footage:
+        shares = footage_shares(clip_seconds, video_seconds(footage), len(images))
+        if shares:
+            images = images[:len(shares) - videos]
+            edges = [sum(shares[:videos + i]) for i in range(len(images) + 1)]
     if not videos and cuts and len(cuts) == len(images) - 1:
         cued = [0.0, *[float(c) for c in cuts], clip_seconds]
         if min(b - a for a, b in zip(cued, cued[1:])) >= tuning.ATTRACTION_MIN_PHOTO_SECONDS:
