@@ -4,7 +4,9 @@ footage or a photo it draws stand-ins, so a new project previews too."""
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
+import os
 import subprocess
 import tempfile
 from pathlib import Path
@@ -94,10 +96,39 @@ def _data_url(file: Path, kind: str) -> Dict[str, Any]:
     return {"success": True, "image": f"data:image/{kind};base64,{base64.b64encode(file.read_bytes()).decode('ascii')}"}
 
 
+def overlay_picture(project: Path, config: dict, overlay: Dict[str, Any]) -> Dict[str, Any]:
+    """A banner or text for the timeline editor, drawn to a PNG in the project: {"path", "width", "height"}, the size in
+    px of a 1080-high frame (the file is twice that, so it stays sharp at 4K). Drawn like a layout-editor banner, in the
+    project's theme (the first one for a classic project); "text" is the same card without its panel."""
+    hud = layout.read(project) or {}
+    theme_id = model.resolve_theme(hud.get("theme"), [], 0.0) or model.theme_ids()[0]
+    theme = model.load_theme(theme_id, model.is_dark(config.get("settings") or {}), palette=hud.get("palette"))
+    spec = {"w": 360, "h": 90, "items": overlay.get("items") or []}
+    if overlay.get("kind") == "text":
+        spec["decor"] = "<i></i>"  # a decorated banner has no panel, edge or shadow of its own (cards._look)
+    entry = layout.merge({"custom_overlay": spec})["custom_overlay"]
+    card = cards.custom_card(theme, entry, {})
+    unit = 1080 / layout.LEG_HEIGHT
+    key = hashlib.sha256(f"{layout.RENDER_VERSION}|{unit}|{card.font}|{card.numbers}|{card.html}".encode("utf-8")).hexdigest()[:16]
+    # shortcut: every wording leaves its PNG behind (undo needs the old ones); sweep unreferenced ones if that adds up
+    path = project / "assets" / "image" / "overlays" / f"banner_{key}.png"
+    if not path.is_file():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        partial = path.with_name(path.name + ".partial.png")
+        render.render_cards([card], 2 * unit)[0].save(partial)
+        os.replace(partial, path)
+    with Image.open(path) as picture:
+        width, height = picture.size
+    return {"success": True, "path": path.relative_to(project).as_posix(), "width": width // 2, "height": height // 2}
+
+
 def preview(payload: Dict[str, Any]) -> Dict[str, Any]:
-    """{"job_config": path, "page": leg|stop|overview|ending, "layout"?: ..., "hud"?: ..., "kind"?: normal|stopby|closed}: {"image": data URL}."""
+    """{"job_config": path, "page": leg|stop|overview|ending, "layout"?: ..., "hud"?: ..., "kind"?: normal|stopby|closed}: {"image": data URL}.
+    With "overlay" instead of a page: `overlay_picture` (the same utility mode, so it never stops a running render)."""
     config_path = Path(str(payload.get("job_config") or ""))
     config = json.loads(config_path.read_text(encoding="utf-8-sig")) if config_path.is_file() else {}
+    if isinstance(payload.get("overlay"), dict):
+        return overlay_picture(config_path.parent, config, payload["overlay"])
     project, page = config_path.parent, payload.get("page")
     if page not in _WHERE:
         raise ValueError(f"unknown page {page!r}")

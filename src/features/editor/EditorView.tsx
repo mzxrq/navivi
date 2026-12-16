@@ -5,7 +5,9 @@ import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useWorkspace } from "../../hooks/useWorkspace";
 import { useUI } from "../../hooks/useUI";
-import { Copy, FileText, Film, LinkIcon, Maximize, Mic, Music, Plus, RotateCcw, Sparkles, Subtitles, Trash2, Type, UnlinkIcon, Video, VolumeX, ZoomIn, ZoomOut } from "../../components/ui/icons";
+import { Copy, FileText, Film, ImageIcon, Images, Layers, LinkIcon, Maximize, Mic, Music, Plus, RotateCcw, Scissors, Sparkles, Square, Subtitles, Trash2, Type, UnlinkIcon, Video, VolumeX, Undo2, ZoomIn, ZoomOut } from "../../components/ui/icons";
+import { addOverlay, drawOverlay, makeOverlay, patchOverlay, removeOverlay, videoOverlay, type OverlayKind } from "./overlays";
+import type { Item } from "../page/pageModel";
 import { useStopRegen } from "../../hooks/useStopRegen";
 import { RegenQueueCard } from "./RegenQueueCard";
 import { VoicePiecesDialog, type PiecesSource } from "./VoicePiecesDialog";
@@ -15,13 +17,25 @@ import { openContextMenu, separator } from "../../components/ui/menuItems";
 import { probeDuration, toAbsoluteProjectPath, toRelativeProjectPath } from "../../services/fileSystem";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import {
+  addLayer,
+  addSound,
+  showTrack,
   anchorCue,
+  removeSound,
   autoArrange,
   autoTimeBlocks,
-  cuesFromSegmentFile,
+  userEdit,
+  withVoiceCues,
+  withVoiceInSync,
+  splitAt,
+  removeClip,
   cuesFromTimed,
   cuesToSrt,
+  type DropTarget,
+  insertFootage,
   isUnlinked,
+  replaceFootage,
+  restoreFootage,
   layout,
   linkAudio,
   newId,
@@ -29,17 +43,19 @@ import {
   parseTimedSrt,
   placedCues,
   Segment,
+  sourceOf,
   SubtitleCue,
   TextClip,
   TimelineData,
   unlinkAudio,
 } from "./model";
 import { ExportDialog } from "./ExportDialog";
+import { footageFrom, MediaPanel, MUSIC_DIR } from "./MediaPanel";
 import { LibraryTrack, MusicPicker } from "./MusicPicker";
 import { Inspector } from "./Inspector";
 import { player } from "./player";
 import { Preview } from "./Preview";
-import { cueSelection, Lane, Selection, selectedCueIds, TIMELINE_HEIGHT, TimelinePane } from "./TimelinePane";
+import { cueSelection, Lane, Selection, selectedCueIds, timelineHeight, TimelinePane } from "./TimelinePane";
 import { call } from "../../services/backend";
 
 const VIDEO_EXT = ["mp4", "mov", "mkv", "webm", "m4v"];
@@ -66,6 +82,8 @@ export function EditorView() {
   const [pps, setPps] = useState(0);
   const [exportOpen, setExportOpen] = useState(false);
   const [musicOpen, setMusicOpen] = useState(false);
+  const [mediaOpen, setMediaOpen] = useState(true);
+  const [placing, setPlacing] = useState(false);
   // The narration file whose sentences are being picked, and what voices the picked ones again.
   const [piecesFor, setPiecesFor] = useState<{ title: string; sources: PiecesSource[] } | null>(null);
   const view = draft ?? timeline;
@@ -81,10 +99,10 @@ export function EditorView() {
     if (!pps && total > 0) setPps(Math.min(80, Math.max(4, (window.innerWidth - 220) / total)));
   }, [pps, total]);
 
-  const commit = useCallback((next: TimelineData) => setTimeline(next), [setTimeline]);
   // Importing awaits a file dialog, a copy and a probe; the timeline to build on is the one at the end, not the one at the click.
   const latestTimeline = useRef(timeline);
   latestTimeline.current = timeline;
+  const commit = useCallback((next: TimelineData) => setTimeline(userEdit(latestTimeline.current, withVoiceInSync(latestTimeline.current, next))), [setTimeline]);
 
   const toRel = (abs: string) => toRelativeProjectPath(abs, dir);
 
@@ -105,30 +123,50 @@ export function EditorView() {
     return out;
   };
 
+  const placeMedia = async (rel: string, target: DropTarget) => {
+    if (!dir || placing) return;
+    setPlacing(true);
+    try {
+      const footage = await footageFrom(dir, rel);
+      const current = latestTimeline.current;
+      if ("replace" in target) {
+        if (!current.segments.some((s) => s.id === target.replace)) return;
+        commit(replaceFootage(current, target.replace, footage));
+        setSelection({ type: "segment", id: target.replace });
+      } else {
+        const at = Math.min(target.insert, current.segments.length);
+        const next = insertFootage(current, at, footage);
+        commit(next);
+        setSelection({ type: "segment", id: next.segments[at].id });
+      }
+    } catch (e: any) {
+      showToast(t`Could not add the video: ${e?.message ?? e}`, "error");
+    } finally {
+      setPlacing(false);
+    }
+  };
+
+  const useGeneratedAgain = async (seg: Segment) => {
+    try {
+      const abs = await toAbsoluteProjectPath(seg.replacedFrom!, dir);
+      const duration = await probeDuration(convertFileSrc(abs), "video", 0);
+      if (!(duration > 0)) throw new Error(seg.replacedFrom);
+      commit(restoreFootage(latestTimeline.current, seg.id, duration));
+    } catch (e: any) {
+      showToast(t`The generated clip could not be found: ${e?.message ?? e}`, "error");
+    }
+  };
+
   const addVideos = async () => {
     try {
-      const files = await importMedia("video", "video/custom");
+      const files = await importMedia("video", "video/user/timeline");
       if (!files.length) return;
-      const added: Segment[] = files.map((f) => ({
-        id: newId(),
-        label: f.name,
-        kind: "custom",
-        video: f.rel,
-        videoDuration: f.duration,
-        trimIn: 0,
-        trimOut: f.duration,
-        audioOffset: 0,
-        volume: 1,
-        muted: false,
-        fadeIntoNext: 0,
-      }));
       const current = latestTimeline.current;
       const found = selection?.type === "segment" ? current.segments.findIndex((s) => s.id === selection.id) : -1;
       const at = found >= 0 ? found + 1 : current.segments.length;
-      const segments = [...current.segments];
-      segments.splice(at, 0, ...added);
-      commit({ ...current, segments });
-      setSelection({ type: "segment", id: added[0].id });
+      const next = files.reduce((all, f, i) => insertFootage(all, at + i, f), current);
+      commit(next);
+      setSelection({ type: "segment", id: next.segments[at].id });
     } catch (e: any) {
       showToast(t`Could not add the video: ${e?.message ?? e}`, "error");
     }
@@ -139,7 +177,33 @@ export function EditorView() {
     const rel = toRel(copied);
     const duration = await probeDuration(convertFileSrc((await toAbsoluteProjectPath(rel, dir)).split(String.fromCharCode(92)).join("/")), "audio", 0);
     const current = latestTimeline.current;
-    commit({ ...current, music: { path: rel, label, duration, volume: current.music?.volume ?? 0.25, duck: current.music?.duck ?? true, credit } });
+    commit(showTrack({ ...current, music: { path: rel, label, duration, volume: current.music?.volume ?? 0.25, duck: current.music?.duck ?? true, credit } }, "music"));
+  };
+
+  const useProjectAudio = async (rel: string) => {
+    try {
+      const label = stem(rel);
+      if (!rel.startsWith(`${MUSIC_DIR}/`)) return await placeMusic(`${dir}/${rel}`, label);
+      const duration = await probeDuration(convertFileSrc(`${dir}/${rel}`), "audio", 0);
+      const current = latestTimeline.current;
+      commit(showTrack({ ...current, music: { path: rel, label, duration, volume: current.music?.volume ?? 0.25, duck: current.music?.duck ?? true } }, "music"));
+    } catch (e: any) {
+      showToast(t`Could not add the music: ${e?.message ?? e}`, "error");
+    }
+  };
+
+  const addProjectSound = async (picked: string, time: number, track?: number) => {
+    try {
+      // A render rewrites what is in assets/audio; only the music folder is left alone.
+      const rel = picked.startsWith(`${MUSIC_DIR}/`) ? picked : toRel(await call("copy_asset_file", { sourcePath: `${dir}/${picked}`, targetDir: `${dir}/${MUSIC_DIR}` }));
+      const duration = await probeDuration(convertFileSrc(`${dir}/${rel}`), "audio", 0);
+      if (!duration) throw new Error(stem(rel));
+      const added = addSound(latestTimeline.current, { rel, name: stem(rel), duration }, time, track);
+      commit(added.timeline);
+      setSelection({ type: "sound", id: added.sound.id });
+    } catch (e: any) {
+      showToast(t`Could not add the audio: ${e?.message ?? e}`, "error");
+    }
   };
 
   const useLibraryTrack = async (track: LibraryTrack) => {
@@ -157,7 +221,7 @@ export function EditorView() {
       const [file] = await importMedia("audio", "audio/music");
       if (file) {
         const current = latestTimeline.current;
-        commit({ ...current, music: { path: file.rel, label: file.name, duration: file.duration, volume: current.music?.volume ?? 0.25, duck: current.music?.duck ?? true } });
+        commit(showTrack({ ...current, music: { path: file.rel, label: file.name, duration: file.duration, volume: current.music?.volume ?? 0.25, duck: current.music?.duck ?? true } }, "music"));
       }
     } catch (e: any) {
       showToast(t`Could not add the music: ${e?.message ?? e}`, "error");
@@ -166,23 +230,23 @@ export function EditorView() {
 
   const addMusic = () => setMusicOpen(true);
 
+  // Replaces the first subtitle track; lines on the added tracks stay.
   const withSubtitles = (subtitles: SubtitleCue[], message: string) => {
-    commit({ ...timeline, subtitles });
+    commit(showTrack({ ...timeline, subtitles: [...subtitles, ...timeline.subtitles.filter((c) => c.track)] }, "subtitle:0"));
     showToast(message, "success");
   };
 
   const subtitlesFromNarration = async (base: TimelineData = timeline) => {
-    const out: SubtitleCue[] = [];
+    let out: TimelineData = { ...base, subtitles: [] };
     for (const seg of base.segments) {
       if (!seg.subtitleFile || !seg.audio || seg.muted) continue;
       try {
-        const raw = await readTextFile(await toAbsoluteProjectPath(seg.subtitleFile, dir));
-        out.push(...cuesFromSegmentFile(seg, parseTimedSrt(raw)));
+        out = withVoiceCues(out, seg.id, parseTimedSrt(await readTextFile(await toAbsoluteProjectPath(seg.subtitleFile, dir))));
       } catch {
         // a narration without a subtitle file is simply skipped
       }
     }
-    return out;
+    return out.subtitles;
   };
 
   const importSubtitleFile = async () => {
@@ -211,9 +275,10 @@ export function EditorView() {
 
   const autoEdit = async () => {
     if (!timeline.segments.length) return;
+    if (timeline.customized && !window.confirm(t`You have edited this timeline. Auto edit replaces your clip order. Continue?`)) return;
     const arranged = autoArrange(timeline);
     const fresh = timeline.subtitles.length ? timeline.subtitles : await subtitlesFromNarration(arranged);
-    commit({ ...arranged, subtitles: fresh });
+    setTimeline({ ...arranged, subtitles: fresh, customized: false, removed: [] });
     showToast(t`Clips ordered, fades added and subtitles filled in`, "success");
   };
 
@@ -226,7 +291,7 @@ export function EditorView() {
   const duplicate = (id: string) => {
     const i = timeline.segments.findIndex((s) => s.id === id);
     if (i < 0) return;
-    const copy = { ...timeline.segments[i], id: newId(), audio: undefined, audioDuration: undefined, audioOffset: 0, subtitleFile: undefined, fadeIntoNext: 0 };
+    const copy = { ...timeline.segments[i], id: newId(), audio: undefined, audioDuration: undefined, audioOffset: 0, subtitleFile: undefined, fadeIntoNext: 0, cont: undefined };
     const segments = [...timeline.segments];
     segments.splice(i + 1, 0, copy);
     commit({ ...timeline, segments });
@@ -234,12 +299,15 @@ export function EditorView() {
   };
 
   const removeSegment = (id: string) => {
-    commit({
-      ...timeline,
-      segments: timeline.segments.filter((s) => s.id !== id),
-      subtitles: timeline.subtitles.filter((c) => c.segmentId !== id),
-      texts: (timeline.texts ?? []).filter((x) => x.segmentId !== id),
-    });
+    commit(removeClip(timeline, id));
+    setSelection(null);
+  };
+
+  const split = () => {
+    const next = splitAt(timeline, player.time);
+    if (!next) return showToast(t`Move the playhead inside a clip's moving picture, at least half a second from its edges`, "error");
+    player.set({ playing: false });
+    commit(next);
     setSelection(null);
   };
 
@@ -257,21 +325,93 @@ export function EditorView() {
   };
 
   // A title + subtitle pair, 4 s long, on the clip under `time`.
-  const addTextAt = (time: number) => {
+  const addTextAt = (time: number, track = 0) => {
     const at = placed.find((p) => time < p.start + p.length) ?? placed[placed.length - 1];
     if (!at) return;
     const item = anchorCue<TextClip>(
       timeline,
-      { id: newId(), segmentId: at.seg.id, start: 0, end: 0, title: { text: t`Title` }, subtitle: { text: "" } },
+      { id: newId(), segmentId: at.seg.id, start: 0, end: 0, ...(track ? { track } : {}), title: { text: t`Title` }, subtitle: { text: "" } },
       time,
       time + 4,
     );
-    commit({ ...timeline, texts: [...(timeline.texts ?? []), item] });
+    commit(showTrack({ ...timeline, texts: [...(timeline.texts ?? []), item] }, `text:${track}`));
     setSelection({ type: "text", id: item.id });
   };
 
-  const keyRef = useRef({ selection, removeSegment, removeCues, removeText, patchSegment, timeline, total });
-  keyRef.current = { selection, removeSegment, removeCues, removeText, patchSegment, timeline, total };
+  // `video`: B-roll over the whole frame or a picture-in-picture, from `rel` in the project or else a file dialog.
+  const newOverlay = async (kind: OverlayKind | "broll" | "pip", time: number, rel?: string, track = 0) => {
+    if (!dir) return;
+    try {
+      let picture;
+      if (kind === "broll" || kind === "pip" || kind === "video") {
+        const footage = rel ? await footageFrom(dir, rel) : (await importMedia("video", "video/user/timeline"))[0];
+        if (!footage) return;
+        picture = await videoOverlay(dir, footage, kind !== "pip");
+        kind = "video";
+      } else {
+        picture = await makeOverlay(dir, kind);
+      }
+      if (!picture) return;
+      const added = addOverlay(latestTimeline.current, time, kind as OverlayKind, picture, track);
+      if (!added) return;
+      commit(showTrack(added.timeline, `video:${track}`));
+      player.set({ playing: false, time: added.at });
+      setSelection({ type: "overlay", id: added.overlay.id });
+    } catch (e: any) {
+      showToast(t`Could not add that: ${e?.message ?? e}`, "error");
+    }
+  };
+
+  const redrawOverlay = async (id: string, items: Item[]) => {
+    const kind = latestTimeline.current.overlays?.find((o) => o.id === id)?.kind;
+    if (!dir || !kind || kind === "video") return;
+    try {
+      const { path, items: drawn } = await drawOverlay(dir, kind, items);
+      commit(patchOverlay(latestTimeline.current, id, { path, items: drawn }));
+    } catch (e: any) {
+      showToast(t`Could not draw the text: ${e?.message ?? e}`, "error");
+    }
+  };
+
+  const overlayItems = (time: number, track = 0) => [
+    { label: t`Banner`, icon: Square, onSelect: () => void newOverlay("banner", time, undefined, track) },
+    { label: t`Text`, icon: Type, onSelect: () => void newOverlay("text", time, undefined, track) },
+    { label: t`Image`, icon: ImageIcon, onSelect: () => void newOverlay("image", time, undefined, track) },
+    separator,
+    { label: t`B-roll (whole frame)`, icon: Film, onSelect: () => void newOverlay("broll", time, undefined, track) },
+    { label: t`Picture-in-picture`, icon: Video, onSelect: () => void newOverlay("pip", time, undefined, track) },
+  ];
+
+  const addLayerMenu = (e: React.MouseEvent) =>
+    openContextMenu(e, [
+      { label: t`Video layer`, icon: Video, onSelect: () => commit(addLayer(timeline, "video")) },
+      { label: t`Audio layer`, icon: Music, onSelect: () => commit(addLayer(timeline, "audio")) },
+      { label: t`Text layer`, icon: Type, onSelect: () => commit(addLayer(timeline, "text")) },
+      { label: t`Subtitle layer`, icon: Subtitles, onSelect: () => commit(addLayer(timeline, "subtitle")) },
+      !!timeline.hidden?.length && separator,
+      ...(timeline.hidden ?? []).map((key) => {
+        const name = ({ voice: "A1", music: "A2", credit: "T2", "video:0": "V2", "text:0": "T1", "subtitle:0": "S1" } as Record<string, string>)[key] ?? key;
+        return { label: t`Restore ${name}`, icon: Undo2, onSelect: () => commit(showTrack(timeline, key)) };
+      }),
+    ]);
+
+  const nudge = (id: string, dx: number, dy: number) => {
+    const o = timeline.overlays?.find((x) => x.id === id);
+    if (o) commit(patchOverlay(timeline, id, { x: o.x + dx, y: o.y + dy }));
+  };
+
+  const deleteOverlay = (id: string) => {
+    commit(removeOverlay(timeline, id));
+    setSelection(null);
+  };
+
+  const deleteSound = (id: string) => {
+    commit(removeSound(timeline, id));
+    setSelection(null);
+  };
+
+  const keyRef = useRef({ selection, removeSegment, removeCues, removeText, deleteOverlay, deleteSound, patchSegment, split, nudge, timeline, total });
+  keyRef.current = { selection, removeSegment, removeCues, removeText, deleteOverlay, deleteSound, patchSegment, split, nudge, timeline, total };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -297,11 +437,20 @@ export function EditorView() {
         e.preventDefault();
         if (k.selection.type === "segment") k.removeSegment(k.selection.id);
         else if (k.selection.type === "text") k.removeText(k.selection.id);
+        else if (k.selection.type === "overlay") k.deleteOverlay(k.selection.id);
+        else if (k.selection.type === "sound") k.deleteSound(k.selection.id);
         else k.removeCues(selectedCueIds(k.selection));
+      } else if (k.selection?.type === "overlay" && e.key.startsWith("Arrow")) {
+        e.preventDefault();
+        const by = e.shiftKey ? 10 : 1;
+        const [dx, dy] = { ArrowLeft: [-by, 0], ArrowRight: [by, 0], ArrowUp: [0, -by], ArrowDown: [0, by] }[e.key] ?? [0, 0];
+        k.nudge(k.selection.id, dx, dy);
       } else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
         e.preventDefault();
         const step = e.shiftKey ? 5 : 1;
         player.set({ time: Math.min(k.total, Math.max(0, player.time + (e.key === "ArrowLeft" ? -step : step))) });
+      } else if (e.key.toLowerCase() === "s" && !e.repeat && k.timeline.segments.length) {
+        k.split();
       } else if (e.key.toLowerCase() === "m" && k.selection?.type === "segment") {
         const seg = k.timeline.segments.find((s) => s.id === k.selection!.id);
         if (seg?.audio) k.patchSegment(seg.id, { muted: !seg.muted });
@@ -358,10 +507,11 @@ export function EditorView() {
     // Clips map to their stop by file-name number; after stops changed, an old timeline's numbers point at the
     // wrong stop, so every Make-again here would rebuild a neighbour's files (same guard as the sentences dialog).
     const stale =
-      (stopIndex !== null && !fileIsStop(stem(seg.audio ?? seg.video), waypoints[stopIndex])) ||
-      (leg !== null && !fileIsStop(stem(seg.video), waypoints[leg]));
+      (stopIndex !== null && !fileIsStop(stem(seg.audio ?? sourceOf(seg)), waypoints[stopIndex])) ||
+      (leg !== null && !fileIsStop(stem(sourceOf(seg)), waypoints[leg]));
     const staleNote = { type: "label" as const, label: t`This clip is from before the stops changed: rebuild the timeline first.` };
     openContextMenu(e, [
+      !!seg.replacedFrom && { label: t`Use the generated clip again`, icon: Undo2, onSelect: () => void useGeneratedAgain(seg) },
       leg !== null && { label: t`Make the walking clip again`, icon: Film, disabled: isRendering || !dir || stale, onSelect: remakeLeg },
       // The outro has no narration of its own: only its video.
       clip === "outro" && { label: t`Make the outro again`, icon: RotateCcw, disabled: isRendering || !dir, onSelect: () => void regenerateClip(clip, "video") },
@@ -404,6 +554,7 @@ export function EditorView() {
         ],
       },
       !!stop && separator,
+      placed.some((p) => p.seg.id === seg.id && player.time > p.start && player.time < p.start + p.length) && { label: t`Split at the playhead`, icon: Scissors, kbd: "S", onSelect: split },
       { label: t`Duplicate`, icon: Copy, onSelect: () => duplicate(seg.id) },
       !!seg.audio && {
         label: seg.muted ? t`Unmute narration` : t`Mute narration`,
@@ -437,7 +588,7 @@ export function EditorView() {
   const textMenu = (e: React.MouseEvent, item: { id: string }) =>
     openContextMenu(e, [{ label: t`Delete title`, icon: Trash2, danger: true, kbd: "Del", onSelect: () => removeText(item.id) }]);
 
-  const laneMenu = (e: React.MouseEvent, time: number, lane: Lane) => {
+  const laneMenu = (e: React.MouseEvent, time: number, lane: Lane, track = 0) => {
     if (lane === "video") openContextMenu(e, [{ label: t`Add video`, icon: Video, onSelect: addVideos }]);
     else if (lane === "voice") {
       // Every narration's sentences in one list, in timeline order (a file played by two clips once).
@@ -455,7 +606,10 @@ export function EditorView() {
         },
       ]);
     }
-    else if (lane === "text") openContextMenu(e, [{ label: t`Add title here`, icon: Plus, onSelect: () => addTextAt(time) }]);
+    else if (lane === "overlay") {
+      if (timeline.segments.length) openContextMenu(e, overlayItems(time, track));
+    }
+    else if (lane === "text") openContextMenu(e, [{ label: t`Add title here`, icon: Plus, onSelect: () => addTextAt(time, track) }]);
     else if (lane === "music") openContextMenu(e, [{ label: t`Add music`, icon: Music, onSelect: addMusic }, timeline.music && { label: t`Remove music`, icon: Trash2, danger: true, onSelect: () => commit({ ...timeline, music: null }) }]);
     else
       openContextMenu(e, [
@@ -465,7 +619,7 @@ export function EditorView() {
           onSelect: () => {
             const at = placed.find((p) => time < p.start + p.length) ?? placed[placed.length - 1];
             if (!at) return;
-            const cue: SubtitleCue = { id: newId(), segmentId: at.seg.id, start: Math.max(0, time - at.start), end: Math.min(at.length, time - at.start + 2), text: t`New subtitle` };
+            const cue: SubtitleCue = { id: newId(), segmentId: at.seg.id, start: Math.max(0, time - at.start), end: Math.min(at.length, time - at.start + 2), text: t`New subtitle`, ...(track ? { track, style: { position: "top" as const } } : {}) };
             commit({ ...timeline, subtitles: [...timeline.subtitles, cue] });
             setSelection({ type: "cue", id: cue.id });
           },
@@ -484,14 +638,24 @@ export function EditorView() {
       ],
     );
 
+  const overlayMenu = (e: React.MouseEvent) =>
+    openContextMenu(
+      { clientX: e.currentTarget.getBoundingClientRect().left, clientY: e.currentTarget.getBoundingClientRect().bottom + 4, preventDefault: () => e.preventDefault(), stopPropagation: () => e.stopPropagation() },
+      overlayItems(player.time),
+    );
+
   const empty = timeline.segments.length === 0;
 
   return (
     <div className="flex flex-col h-full w-full pt-10 bg-white dark:bg-[#0c0c0e]">
       <div className="flex items-center gap-0.5 h-11 px-3 shrink-0 border-b border-zinc-200 dark:border-white/5">
+        <button type="button" aria-label={t`Media`} aria-pressed={mediaOpen} onClick={() => setMediaOpen((v) => !v)} className={`${toolButton} ${mediaOpen ? "bg-zinc-100 dark:bg-white/10" : ""}`}>
+          <Images className="w-4 h-4" />
+          <Tip label={t`Media`} align="start" />
+        </button>
         <button type="button" aria-label={t`Add video`} onClick={addVideos} className={toolButton}>
           <Video className="w-4 h-4" />
-          <Tip label={t`Add video`} align="start" />
+          <Tip label={t`Add video`} />
         </button>
         <button type="button" aria-label={t`Add music`} onClick={addMusic} className={toolButton}>
           <Music className="w-4 h-4" />
@@ -505,7 +669,15 @@ export function EditorView() {
           <Subtitles className="w-4 h-4" />
           <Tip label={t`Subtitles`} />
         </button>
+        <button type="button" aria-label={t`Add a banner, text, an image or a video`} onClick={overlayMenu} disabled={empty} className={toolButton}>
+          <Layers className="w-4 h-4" />
+          <Tip label={t`Add a banner, text, an image or a video`} />
+        </button>
         <span className="w-px h-5 mx-1.5 bg-zinc-200 dark:bg-white/10" />
+        <button type="button" aria-label={t`Split at the playhead`} onClick={split} disabled={empty} className={toolButton}>
+          <Scissors className="w-4 h-4" />
+          <Tip label={t`Split at the playhead (S)`} />
+        </button>
         <button type="button" aria-label={t`Auto edit`} onClick={autoEdit} disabled={empty} className={toolButton}>
           <Sparkles className="w-4 h-4" />
           <Tip label={t`Auto edit: order clips, add fades and subtitles`} />
@@ -535,8 +707,20 @@ export function EditorView() {
       </div>
 
       <div className="flex flex-1 min-h-0">
+        {mediaOpen && dir && (
+          <MediaPanel
+            dir={dir}
+            refreshKey={timeline.segments}
+            canReplace={selection?.type === "segment"}
+            busy={placing}
+            onAdd={(rel) => void placeMedia(rel, { insert: timeline.segments.length })}
+            onReplace={(rel) => selection?.type === "segment" && void placeMedia(rel, { replace: selection.id })}
+            onMusic={(rel) => void useProjectAudio(rel)}
+            onSound={(rel) => void addProjectSound(rel, player.time)}
+          />
+        )}
         <div className="flex-1 min-w-0 flex flex-col bg-zinc-50 dark:bg-[#09090b]">
-          <Preview timeline={view} projectDir={dir} />
+          <Preview timeline={view} projectDir={dir} selection={selection} onSelect={setSelection} commit={commit} />
         </div>
         <aside className="w-72 shrink-0 flex flex-col min-h-0 border-l border-zinc-200 dark:border-white/5">
           <Inspector
@@ -548,11 +732,12 @@ export function EditorView() {
             onRemoveSegment={removeSegment}
             onRemoveCues={removeCues}
             onSaveSrt={saveSrt}
+            onRedrawOverlay={redrawOverlay}
           />
         </aside>
       </div>
 
-      <div className="shrink-0 flex flex-col border-t border-zinc-200 dark:border-white/5" style={{ height: TIMELINE_HEIGHT }}>
+      <div className="shrink-0 flex flex-col border-t border-zinc-200 dark:border-white/5" style={{ height: timelineHeight(view) }}>
         <TimelinePane
           timeline={view}
           projectDir={dir}
@@ -567,6 +752,11 @@ export function EditorView() {
           onTextMenu={textMenu}
           onLaneMenu={laneMenu}
           onAddText={addTextAt}
+          onMediaDrop={(rel, target) => void placeMedia(rel, target)}
+          onBrollDrop={(rel, time, track) => void newOverlay("broll", time, rel, track)}
+          onAddLayer={addLayerMenu}
+          onMusicDrop={(rel) => void useProjectAudio(rel)}
+          onSoundDrop={(rel, time, track) => void addProjectSound(rel, time, track)}
           busyJob={regenBusy}
         />
       </div>

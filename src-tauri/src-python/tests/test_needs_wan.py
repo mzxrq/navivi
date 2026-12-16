@@ -32,9 +32,10 @@ def test_a_stop_with_no_photo_needs_no_wan():
 
 
 def test_own_footage_replaces_the_photos_it_stands_in_for():
-    # One video, one photo: the photo is replaced, so nothing is animated.
-    assert not needs_wan([_wp(imagePans=["panright"], videos=["v.mp4"])])
-    # One video, two photos: the second photo still runs on Wan.
+    # One video, one photo: the photo stays, to fill what the video leaves of the narration.
+    assert needs_wan([_wp(imagePans=["panright"], videos=["v.mp4"])])
+    # One video, two photos: only the second photo is animated.
+    assert not needs_wan([_wp(images=["a.jpg", "b.jpg"], imagePans=["panright", "none"], videos=["v.mp4"])])
     assert needs_wan([_wp(images=["a.jpg", "b.jpg"], imagePans=["panright", "pan-left"], videos=["v.mp4"])])
 
 

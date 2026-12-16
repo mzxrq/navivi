@@ -2,7 +2,7 @@
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { join } from "@tauri-apps/api/path";
 import { exists, readTextFile } from "@tauri-apps/plugin-fs";
-import { carryOverLooks, emptyTimeline, type ExportOptions, timelineFromEditorState, timelineFromPipeline, toManifest } from "../../features/editor/model";
+import { afterRender, emptyTimeline, type ExportOptions, timelineFromEditorState, timelineFromPipeline, toManifest } from "../../features/editor/model";
 import type { TextStyle, TimelineData } from "../../types";
 import { toAbsoluteProjectPath, toRelativeProjectPath, writeFileSafely } from "./paths";
 
@@ -51,15 +51,18 @@ export function probeDuration(url: string, kind: "video" | "audio", fallback: nu
 // keeping the looks set on `previous` (the same project's timeline before the pipeline rewrote it).
 export async function loadTimelineData(projectDir: string, previous?: TimelineData): Promise<TimelineData> {
   const loaded = await readTimelineData(projectDir);
-  return previous && loaded.fromPipeline ? carryOverLooks(previous, loaded.timeline) : loaded.timeline;
+  // What is in memory is newer than the copy the render kept in the file, unless only the file knows it was edited.
+  const before = previous?.customized ? previous : (loaded.saved ?? previous);
+  return before && loaded.fromPipeline ? afterRender(before, loaded.timeline) : loaded.timeline;
 }
 
-async function readTimelineData(projectDir: string): Promise<{ timeline: TimelineData; fromPipeline: boolean }> {
+async function readTimelineData(projectDir: string): Promise<{ timeline: TimelineData; fromPipeline: boolean; saved?: TimelineData }> {
   const manifestPath = await join(projectDir, "timeline.json");
   if (!(await exists(manifestPath))) return { timeline: emptyTimeline(), fromPipeline: false };
   const raw = JSON.parse(await readTextFile(manifestPath));
   const saved = timelineFromEditorState(raw);
-  if (saved) return { timeline: saved, fromPipeline: false };
+  // editor_stale: a render rewrote the tracks and kept the editor state beside them.
+  if (saved && !raw.editor_stale) return { timeline: saved, fromPipeline: false };
 
   const rel = (p: string) => toRelativeProjectPath(p, projectDir);
   for (const track of raw.video_tracks ?? []) {
@@ -79,7 +82,7 @@ async function readTimelineData(projectDir: string): Promise<{ timeline: Timelin
     }
     return durations.get(key) ?? 0;
   });
-  return { timeline, fromPipeline: true };
+  return { timeline, fromPipeline: true, saved: saved ?? undefined };
 }
 
 export async function loadTimelineManifest(projectDir: string): Promise<any | null> {

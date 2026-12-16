@@ -43,8 +43,8 @@ export function WaypointVideos({ wp }: { wp: Waypoint }) {
     <div>
       <p className="text-[11px] text-zinc-500 mb-3 max-w-xl leading-relaxed">
         <Trans>
-          Use your own footage for this stop. Each video takes the place of one photo, from the first, and plays before the photos that are
-          left. Its sound is off unless you turn it on.
+          Use your own footage for this stop. It plays first, at its own length, and your photos fill the rest of the narration. Each video
+          takes the place of one photo, from the first, but the last photo is kept. Its sound is off unless you turn it on.
         </Trans>
       </p>
       <div className="flex flex-wrap gap-3">

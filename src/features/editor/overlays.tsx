@@ -1,0 +1,223 @@
+// Banners, text and images laid over the video by hand (model.Overlay): making them, and dragging them on the preview.
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Rnd } from "react-rnd";
+import { open as dialogOpen } from "@tauri-apps/plugin-dialog";
+import { t } from "@lingui/core/macro";
+import { call } from "../../services/backend";
+import { callSidecar } from "../../services/sidecar";
+import { toRelativeProjectPath } from "../../services/fileSystem";
+import { newItem, snapBox, type Item } from "../page/pageModel";
+import { type Footage, layout, MIN_CUE, newId, Overlay, overlayFrame, placedOverlays, type PlacedOverlay, segmentAt, TimelineData } from "./model";
+import { mediaUrl, usePlayerTime, usePlaying } from "./player";
+import type { Selection } from "./TimelinePane";
+
+const FRAME = { w: 1920, h: 1080 };
+const SAFE = { x: 0.05, y: 0.05, w: 0.9, h: 0.9 };
+
+export type OverlayKind = Overlay["kind"];
+type Picture = Pick<Overlay, "path" | "width" | "height" | "items" | "trimIn" | "videoDuration"> & Partial<Pick<Overlay, "x" | "y">>;
+
+/** A video already in the project as an overlay: over the whole frame (B-roll) or in a corner (picture-in-picture). */
+export async function videoOverlay(dir: string, footage: Footage, fill: boolean): Promise<Picture> {
+  const size = await new Promise<{ width: number; height: number }>((resolve, reject) => {
+    const video = document.createElement("video");
+    const done = () => {
+      const { videoWidth: width, videoHeight: height } = video;
+      video.removeAttribute("src");
+      video.load();
+      if (width && height) resolve({ width, height });
+      else reject(new Error(footage.rel));
+    };
+    video.preload = "metadata";
+    video.onloadedmetadata = done;
+    video.onerror = done;
+    video.src = mediaUrl(dir, footage.rel);
+  });
+  const scale = fill ? Math.min(FRAME.w / size.width, FRAME.h / size.height) : 640 / Math.max(size.width, size.height);
+  const width = Math.round(size.width * scale);
+  const height = Math.round(size.height * scale);
+  return {
+    path: footage.rel,
+    width,
+    height,
+    trimIn: 0,
+    videoDuration: footage.duration,
+    ...(fill ? { x: Math.round((FRAME.w - width) / 2), y: Math.round((FRAME.h - height) / 2) } : {}),
+  };
+}
+
+/** A banner's or text's items drawn to a PNG in the project. */
+export async function drawOverlay(dir: string, kind: OverlayKind, items: Item[]): Promise<Picture> {
+  const reply = await callSidecar<{ path: string; width: number; height: number }>("layout_preview", {
+    job_config: `${dir}/job_config.json`,
+    overlay: { kind, items },
+  });
+  if (!reply.success) throw new Error(reply.error);
+  return { path: reply.path, width: reply.width, height: reply.height, items };
+}
+
+const naturalSize = (url: string) =>
+  new Promise<{ width: number; height: number }>((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve({ width: img.naturalWidth, height: img.naturalHeight });
+    img.onerror = () => reject(new Error(url));
+    img.src = url;
+  });
+
+/** The picture for a new overlay; null when the file dialog was closed. */
+export async function makeOverlay(dir: string, kind: Exclude<OverlayKind, "video">): Promise<Picture | null> {
+  if (kind === "image") {
+    const file = await dialogOpen({ multiple: false, filters: [{ name: t`Image`, extensions: ["png", "jpg", "jpeg", "webp"] }] });
+    if (!file || Array.isArray(file)) return null;
+    const copied = await call("copy_asset_file", { sourcePath: file, targetDir: `${dir}/assets/image/overlays` });
+    const path = toRelativeProjectPath(copied, dir);
+    const size = await naturalSize(mediaUrl(dir, path));
+    const scale = Math.min(1, 640 / Math.max(size.width, size.height));
+    return { path, width: Math.round(size.width * scale), height: Math.round(size.height * scale) };
+  }
+  const item = { ...newItem("text", 4), text: kind === "banner" ? t`Caution` : t`Text`, w: 0.9 };
+  return drawOverlay(dir, kind, [kind === "text" ? { ...item, style: { color: "#FFFFFF" } } : item]);
+}
+
+/** `timeline` with the picture on it from `time`: for 4 seconds (a video: all of it), top right unless it has a place
+ * of its own; null with no clip to put it on. */
+export function addOverlay(timeline: TimelineData, time: number, kind: OverlayKind, picture: Picture, track = 0) {
+  const p = segmentAt(layout(timeline).placed, time);
+  if (!p) return null;
+  const start = +Math.min(Math.max(0, time - p.start), Math.max(0, p.length - MIN_CUE)).toFixed(3);
+  const overlay: Overlay = {
+    id: newId(),
+    segmentId: p.seg.id,
+    start,
+    end: start + (picture.videoDuration ?? 4),
+    kind,
+    ...(track ? { track } : {}),
+    x: Math.round(FRAME.w * (SAFE.x + SAFE.w)) - picture.width,
+    y: Math.round(FRAME.h * SAFE.y),
+    ...picture,
+  };
+  return { timeline: { ...timeline, overlays: [...(timeline.overlays ?? []), overlay] }, overlay, at: p.start + start };
+}
+
+export const patchOverlay = (timeline: TimelineData, id: string, patch: Partial<Overlay>): TimelineData => ({
+  ...timeline,
+  overlays: (timeline.overlays ?? []).map((o) => (o.id === id ? { ...o, ...patch } : o)),
+});
+
+export const removeOverlay = (timeline: TimelineData, id: string): TimelineData => ({
+  ...timeline,
+  overlays: (timeline.overlays ?? []).filter((o) => o.id !== id),
+});
+
+/** The overlay one layer up (or down): later in the list is drawn on top. */
+export function reorderOverlay(timeline: TimelineData, id: string, by: 1 | -1): TimelineData {
+  const overlays = [...(timeline.overlays ?? [])];
+  const i = overlays.findIndex((o) => o.id === id);
+  const j = i + by;
+  if (i < 0 || j < 0 || j >= overlays.length) return timeline;
+  [overlays[i], overlays[j]] = [overlays[j], overlays[i]];
+  return { ...timeline, overlays };
+}
+
+/** Where a dragged overlay lands: on the frame's edges, the safe area's or the middle when it is let go near them. */
+function dropped(o: Overlay, x: number, y: number) {
+  const w = o.width / FRAME.w;
+  const h = o.height / FRAME.h;
+  const box = snapBox({ x: x / FRAME.w, y: y / FRAME.h, w, h }, [SAFE, { x: (1 - w) / 2, y: (1 - h) / 2, w, h }]);
+  return { x: Math.round(box.x * FRAME.w), y: Math.round(box.y * FRAME.h) };
+}
+
+/** An overlay's video, kept on the playhead by the same rule as the main one (Preview.sync). Muted, as in the export. */
+function OverlayVideo({ o, src, className, style, onPointerDown }: { o: PlacedOverlay; src: string; className: string; style: React.CSSProperties; onPointerDown?: () => void }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const time = usePlayerTime();
+  const playing = usePlaying();
+  useEffect(() => {
+    const video = ref.current;
+    if (!video) return;
+    const want = (o.trimIn ?? 0) + Math.max(0, time - o.globalStart);
+    if (Math.abs(video.currentTime - want) > (playing ? 0.35 : 0.03)) video.currentTime = want;
+    if (!playing) video.pause();
+    else if (video.paused) video.play().catch(() => undefined);
+  }, [time, playing, o.trimIn, o.globalStart]);
+  return <video ref={ref} src={src} muted playsInline preload="auto" onPointerDown={onPointerDown} className={className} style={style} />;
+}
+
+interface LayerProps {
+  timeline: TimelineData;
+  projectDir: string;
+  selection: Selection;
+  onSelect: (s: Selection) => void;
+  commit: (t: TimelineData) => void;
+}
+
+/** The overlays on the preview. Paused, one can be clicked, and the selected one dragged and resized. */
+export function OverlayLayer({ timeline, projectDir, selection, onSelect, commit }: LayerProps) {
+  const time = usePlayerTime();
+  const playing = usePlaying();
+  const frame = useRef<HTMLDivElement>(null);
+  const [k, setK] = useState(0);
+  useEffect(() => {
+    const el = frame.current;
+    if (!el) return;
+    const measure = () => setK(el.clientHeight / FRAME.h);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(measure);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
+
+  const placed = useMemo(() => placedOverlays(timeline, layout(timeline).placed), [timeline]);
+  return (
+    <div ref={frame} className="absolute inset-0 pointer-events-none">
+      {k > 0 &&
+        placed.map((o) => {
+          if (time < o.globalStart || time >= o.globalEnd) return null;
+          const look = overlayFrame(o, time - o.globalStart, o.globalEnd - o.globalStart);
+          const src = mediaUrl(projectDir, o.path);
+          if (!playing && selection?.type === "overlay" && selection.id === o.id) {
+            // At its resting place whatever the animation is doing, so it can be grabbed.
+            return (
+              <Rnd
+                key={o.id}
+                bounds="parent"
+                lockAspectRatio
+                minWidth={24 * k}
+                position={{ x: o.x * k, y: o.y * k }}
+                size={{ width: o.width * k, height: o.height * k }}
+                style={{ pointerEvents: "auto" }}
+                className="ring-2 ring-navi cursor-move"
+                onDragStop={(_e, d) => {
+                  if (Math.abs(d.x - o.x * k) < 1 && Math.abs(d.y - o.y * k) < 1) return;
+                  commit(patchOverlay(timeline, o.id, dropped(o, d.x / k, d.y / k)));
+                }}
+                onResizeStop={(_e, _dir, ref, _delta, pos) =>
+                  commit(patchOverlay(timeline, o.id, {
+                    x: Math.round(pos.x / k),
+                    y: Math.round(pos.y / k),
+                    width: Math.round(ref.offsetWidth / k),
+                    height: Math.round((ref.offsetWidth / k) * (o.height / o.width)),
+                  }))
+                }
+              >
+                {o.kind === "video" ? (
+                  <OverlayVideo o={o} src={src} className="w-full h-full pointer-events-none" style={{ opacity: o.opacity ?? 1 }} />
+                ) : (
+                  <img src={src} alt="" draggable={false} className="w-full h-full select-none" style={{ opacity: o.opacity ?? 1 }} />
+                )}
+              </Rnd>
+            );
+          }
+          const select = () => void (!playing && onSelect({ type: "overlay", id: o.id }));
+          const className = `absolute max-w-none select-none ${playing ? "" : "pointer-events-auto cursor-pointer"}`;
+          const style = { left: o.x * k, top: look.y * k, width: o.width * k, height: o.height * k, opacity: look.opacity };
+          return o.kind === "video" ? (
+            <OverlayVideo key={o.id} o={o} src={src} onPointerDown={select} className={className} style={style} />
+          ) : (
+            <img key={o.id} src={src} alt="" draggable={false} onPointerDown={select} className={className} style={style} />
+          );
+        })}
+    </div>
+  );
+}

@@ -860,9 +860,12 @@ class AttractionVideoGenerator:
                       for i in range(len(video_list))]
         if video_list:
             per_photo = isinstance(prompt_text, list) and len(prompt_text) == len(image_list)
-            image_list = image_list[len(video_list):]
-            prompt_text = prompt_text[len(video_list):] if per_photo else prompt_text
-            ai_flags = ai_flags[len(video_list):] if ai_flags else ai_flags
+            from services.vdoprocessing.user_videos import replaced_photos
+
+            drop = replaced_photos(len(video_list), len(image_list))
+            image_list = image_list[drop:]
+            prompt_text = prompt_text[drop:] if per_photo else prompt_text
+            ai_flags = ai_flags[drop:] if ai_flags else ai_flags
 
         # "Sharpen photos": ComfyUI animates the sharpened copy (its clip key follows the new file).
         from services.config.upscaled_images import upscale_enabled
@@ -908,6 +911,20 @@ class AttractionVideoGenerator:
         plan.pans = [STILL_PRESET] * len(video_list) + pans
         plan.keys = [self._video_key(v) for v in video_list] + keys
         return plan
+
+    @staticmethod
+    def _footage_split(plan: "_ClipPlan", target: float) -> Optional[List[float]]:
+        """Each source's seconds when the stop has footage; photos the footage leaves no time for leave the plan."""
+        from services.vdoprocessing.user_videos import footage_shares, video_seconds
+
+        lengths = video_seconds(plan.video_list) if target > 0 else []
+        shares = footage_shares(target, lengths, len(plan.image_list))
+        if shares:
+            keep = len(shares)
+            plan.image_list = plan.image_list[:keep - len(plan.video_list)]
+            for field in ("sources", "is_video", "prompts", "pans", "keys"):
+                setattr(plan, field, getattr(plan, field)[:keep])
+        return shares
 
     @staticmethod
     def _inputs_changed(recorded: dict, keys: List[str], pans: List[str], output_filename: str) -> bool:
@@ -1121,13 +1138,15 @@ class AttractionVideoGenerator:
         if not image_list:
             return None
         plan = self._clip_plan(image_list, prompt_text, videos, video_sound, ai_flags)
+        footage = self._footage_split(plan, target_audio_duration) if plan.video_list else None
 
         recorded = self._read_inputs(output_filename)
         inputs_changed = self._inputs_changed(recorded, plan.keys, plan.pans, output_filename)
 
         # shortcut: {next} cues are counted per photo, so a stop mixing footage in splits evenly instead.
-        shares = self.photo_shares(target_audio_duration, len(plan.sources), None if plan.video_list else photo_cuts)
-        cuts = [round(float(c), 2) for c in photo_cuts] if shares else None
+        shares = footage or self.photo_shares(target_audio_duration, len(plan.sources), None if plan.video_list else photo_cuts)
+        # What the split was made from, so a clip made with another one is refitted.
+        cuts = [round(float(c), 2) for c in (footage or photo_cuts)] if shares else None
         final_path = self.output_dir / output_filename
         refit = False
         if not force and not inputs_changed and output_is_valid(final_path):

@@ -113,3 +113,22 @@ def test_unlinked_narration_is_mixed_at_its_time(tmp_path):
     assert _mean_db(exported, 0.2, 1.5) < -60
     assert _mean_db(exported, 2.2, 0.6) > -30
     assert 3.8 < FFmpegManager.get_media_duration(str(exported)) < 4.3
+
+
+def test_a_sound_on_an_audio_layer_plays_its_own_part_at_its_time(tmp_path):
+    video, sound = tmp_path / "v.mp4", tmp_path / "bell.wav"
+    _run("-f", "lavfi", "-i", "testsrc=s=320x180:r=25:d=6", "-c:v", "libx264", "-pix_fmt", "yuv420p", str(video))
+    # Silent for 1s, then 4s of tone: only trimmed by 1s is it loud at once, and only cut to 1s is it quiet after.
+    _run("-f", "lavfi", "-i", r"aevalsrc=if(lt(t\,1)\,0\,0.5*sin(2*PI*440*t)):d=5", str(sound))
+    exported = tmp_path / "out.mp4"
+    VideoExporter.concat_from_timeline(
+        {
+            "video_tracks": [{"file_path": str(video), "duration": 6.0}],
+            "sounds": [{"path": str(sound), "start": 3.0, "trimIn": 1.0, "length": 1.0, "volume": 1.0}],
+        },
+        str(exported),
+    )
+    assert _mean_db(exported, 0.2, 2.5) < -60
+    assert _mean_db(exported, 3.15, 0.6) > -30
+    assert _mean_db(exported, 4.3, 1.4) < -60
+    assert 5.8 < FFmpegManager.get_media_duration(str(exported)) < 6.3

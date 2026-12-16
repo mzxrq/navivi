@@ -57,7 +57,9 @@ def needs_wan(waypoints: list) -> bool:
         # A photo ticked for AI runs on ComfyUI whatever the project-wide setting says, so it has to start.
         ai = _resolve_attraction_ai(wp)
         # The stop's own footage replaces its first photos, which are then never animated.
-        drop = len(wp.get("videos") or [])
+        from services.vdoprocessing.user_videos import replaced_photos
+
+        drop = replaced_photos(len(wp.get("videos") or []), len(wp.get("images") or wp.get("popup_image") or []))
         for i, p in enumerate(_resolve_attraction_prompt(wp)[drop:], start=drop):
             pan = normalize_camera_pan(p)
             if pan in (STILL_PRESET, *tuning.ATTRACTION_JUMP_CUT_PRESETS) or is_addon(pan) or package_missing(pan):

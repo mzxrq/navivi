@@ -2,9 +2,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { t } from "@lingui/core/macro";
 import { Pause, Play, SkipBack } from "../../components/ui/icons";
 import { Tip } from "../../components/ui/Tip";
-import { cardOf, DEFAULT_EXTRA_VOLUME, fadeIns, isUnlinked, layout, placedCues, placedTexts, PlacedText, segmentAt, trimmedLength, TimelineData } from "./model";
+import { cardOf, DEFAULT_EXTRA_VOLUME, fadeIns, layout, narrationStart, placedCues, placedTexts, PlacedText, segmentAt, trimmedLength, TimelineData } from "./model";
 import { hexToRgb } from "../../utils/color";
 import { formatTime, mediaUrl, player, usePlayerTime, usePlaying } from "./player";
+import { OverlayLayer } from "./overlays";
+import type { Selection } from "./TimelinePane";
 import { useWorkspace } from "../../hooks/useWorkspace";
 import {
   DEFAULT_TEXT_KICKER_STYLE,
@@ -25,6 +27,9 @@ import {
 interface PreviewProps {
   timeline: TimelineData;
   projectDir: string;
+  selection: Selection;
+  onSelect: (s: Selection) => void;
+  commit: (t: TimelineData) => void;
 }
 
 
@@ -43,31 +48,41 @@ const subtitleDisplayText = (text: string, maxChars: number) =>
     .map((line) => line.trim().replace(/[。、]+$/, "").trimEnd() || line.trim())
     .join("\n");
 
-const ALIGN = { bottom: "items-end", middle: "items-center", top: "items-start" } as const;
+const STACK = { bottom: "flex-col-reverse justify-start", middle: "flex-col justify-center", top: "flex-col justify-start" } as const;
 
-function SubtitleOverlay({ cues, show }: { cues: ReturnType<typeof placedCues>; show: boolean }) {
+function SubtitleOverlay({ cues }: { cues: ReturnType<typeof placedCues> }) {
   const { settings } = useWorkspace();
   const time = usePlayerTime();
-  const cue = show ? cues.find((c) => time >= c.globalStart && time < c.globalEnd) : null;
-  // Same look and placement the export burns in (caption_style + this subtitle's own style).
-  const caption = useMemo(() => resolveCaptionStyle(settings, cue?.style), [settings, cue?.style]);
-  const style = useMemo(() => textStyleToCss(caption), [caption]);
-  if (!cue) return null;
-  const edge = `${(caption.margin_v / 1080) * 100}cqh`;
-  return (
-    <div
-      className={`absolute inset-0 flex ${ALIGN[caption.position]} justify-center px-6 pointer-events-none`}
-      style={{
-        containerType: "size",
-        paddingBottom: caption.position === "bottom" ? edge : undefined,
-        paddingTop: caption.position === "top" ? edge : undefined,
-      }}
-    >
-      <span style={style} className="max-w-[85%] rounded-md leading-snug text-center whitespace-pre-line">
-        {subtitleDisplayText(cue.text, caption.max_chars_per_line)}
-      </span>
-    </div>
-  );
+  // Same look and placement the export burns in (caption_style + this subtitle's own style); subtitles up at the
+  // same time in the same place stack, as libass stacks them.
+  const places = new Map<string, { cue: (typeof cues)[number]; caption: ReturnType<typeof resolveCaptionStyle> }[]>();
+  for (const cue of cues) {
+    if (time < cue.globalStart || time >= cue.globalEnd) continue;
+    const caption = resolveCaptionStyle(settings, cue.style);
+    const key = `${caption.position}:${caption.margin_v}`;
+    places.set(key, [...(places.get(key) ?? []), { cue, caption }]);
+  }
+  return [...places].map(([key, lines]) => {
+    const { position, margin_v } = lines[0].caption;
+    const edge = `${(margin_v / 1080) * 100}cqh`;
+    return (
+      <div
+        key={key}
+        className={`absolute inset-0 flex ${STACK[position]} items-center px-6 pointer-events-none`}
+        style={{
+          containerType: "size",
+          paddingBottom: position === "bottom" ? edge : undefined,
+          paddingTop: position === "top" ? edge : undefined,
+        }}
+      >
+        {lines.map(({ cue, caption }) => (
+          <span key={cue.id} style={textStyleToCss(caption)} className="max-w-[85%] rounded-md leading-snug text-center whitespace-pre-line">
+            {subtitleDisplayText(cue.text, caption.max_chars_per_line)}
+          </span>
+        ))}
+      </div>
+    );
+  });
 }
 
 const rgba = (hex: string, opacity: number) => `rgba(${hexToRgb(hex).join(", ")}, ${opacity})`;
@@ -238,7 +253,7 @@ function Timecode({ total }: { total: number }) {
   );
 }
 
-export function Preview({ timeline, projectDir }: PreviewProps) {
+export function Preview({ timeline, projectDir, selection, onSelect, commit }: PreviewProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const fadeRef = useRef<HTMLVideoElement>(null);
   const voiceRef = useRef<HTMLAudioElement>(null);
@@ -257,8 +272,8 @@ export function Preview({ timeline, projectDir }: PreviewProps) {
     const active = new Set<string>();
     for (const p of placed) {
       const seg = p.seg;
-      if (!isUnlinked(seg)) continue;
-      const want = time - seg.audioStart!;
+      if (!p.free) continue;
+      const want = time - narrationStart(p);
       if (want < 0 || want >= (seg.audioDuration ?? 0)) continue;
       active.add(seg.id);
       let el = freeVoices.current.get(seg.id);
@@ -273,12 +288,39 @@ export function Preview({ timeline, projectDir }: PreviewProps) {
         el.src = src;
         el.dataset.src = src;
       }
-      setLevel(el, seg.muted ? 0 : Math.max(0, seg.volume));
+      setLevel(el, seg.muted || stateRef.current.timeline.hidden?.includes("voice") ? 0 : Math.max(0, seg.volume));
       if (Math.abs(el.currentTime - want) > (isPlaying ? 0.35 : 0.03)) el.currentTime = want;
       if (isPlaying) el.play().catch(() => undefined);
       else el.pause();
     }
     for (const [id, el] of freeVoices.current) if (!active.has(id)) el.pause();
+  };
+  const soundEls = useRef(new Map<string, HTMLAudioElement>());
+  const syncSounds = (time: number, isPlaying: boolean) => {
+    const { timeline, projectDir } = stateRef.current;
+    const active = new Set<string>();
+    for (const s of timeline.sounds ?? []) {
+      const local = time - s.start;
+      if (local < 0 || local >= s.length || (s.track < 0 && timeline.hidden?.includes("voice"))) continue;
+      active.add(s.id);
+      let el = soundEls.current.get(s.id);
+      if (!el) {
+        el = new Audio();
+        el.preload = "auto";
+        soundEls.current.set(s.id, el);
+      }
+      const src = mediaUrl(projectDir, s.path);
+      if (el.dataset.src !== src) {
+        el.src = src;
+        el.dataset.src = src;
+      }
+      setLevel(el, Math.max(0, s.volume));
+      const want = s.trimIn + local;
+      if (Math.abs(el.currentTime - want) > (isPlaying ? 0.35 : 0.03)) el.currentTime = want;
+      if (isPlaying) el.play().catch(() => undefined);
+      else el.pause();
+    }
+    for (const [id, el] of soundEls.current) if (!active.has(id)) el.pause();
   };
   const playing = usePlaying();
 
@@ -304,6 +346,7 @@ export function Preview({ timeline, projectDir }: PreviewProps) {
     if (!video || !voice || !music || !extra) return;
 
     syncFree(time, isPlaying);
+    syncSounds(time, isPlaying);
     const p = segmentAt(placed, time);
     if (!p) {
       if (fadeVideo) fadeVideo.style.opacity = "0";
@@ -345,12 +388,12 @@ export function Preview({ timeline, projectDir }: PreviewProps) {
 
     const audioSrc = mediaUrl(projectDir, seg.audio);
     const wantVoice = local - seg.audioOffset;
-    const voiceActive = !!seg.audio && !isUnlinked(seg) && wantVoice >= 0 && wantVoice < (seg.audioDuration ?? 0);
+    const voiceActive = !!seg.audio && !p.free && wantVoice >= 0 && wantVoice < (seg.audioDuration ?? 0);
     if (audioSrc && loaded.current.voice !== audioSrc) {
       voice.src = audioSrc;
       loaded.current.voice = audioSrc;
     }
-    setLevel(voice, seg.muted ? 0 : Math.max(0, seg.volume)); // as the export: the picture dissolves, the sound does not fade
+    setLevel(voice, seg.muted || timeline.hidden?.includes("voice") ? 0 : Math.max(0, seg.volume)); // as the export: the picture dissolves, the sound does not fade
     if (voiceActive) {
       if (Math.abs(voice.currentTime - wantVoice) > (isPlaying ? 0.35 : 0.03)) voice.currentTime = wantVoice;
       if (isPlaying) voice.play().catch(() => undefined);
@@ -375,7 +418,7 @@ export function Preview({ timeline, projectDir }: PreviewProps) {
       extra.pause();
     }
 
-    const bed = timeline.music;
+    const bed = timeline.hidden?.includes("music") ? null : timeline.music;
     const musicSrc = mediaUrl(projectDir, bed?.path);
     if (bed && musicSrc) {
       if (loaded.current.music !== musicSrc) {
@@ -413,7 +456,10 @@ export function Preview({ timeline, projectDir }: PreviewProps) {
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      for (const el of soundEls.current.values()) el.pause();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playing]);
 
@@ -426,20 +472,22 @@ export function Preview({ timeline, projectDir }: PreviewProps) {
       unsubscribe();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [placed, timeline.music]);
+  }, [placed, timeline.music, timeline.sounds, timeline.hidden]);
 
   useEffect(() => {
     if (player.time > total) player.set({ time: total });
   }, [total]);
 
   useEffect(() => {
-    const voices = freeVoices.current;
+    const maps = [freeVoices.current, soundEls.current];
     return () => {
-      for (const el of voices.values()) {
-        el.pause();
-        el.removeAttribute("src");
+      for (const voices of maps) {
+        for (const el of voices.values()) {
+          el.pause();
+          el.removeAttribute("src");
+        }
+        voices.clear();
       }
-      voices.clear();
     };
   }, []);
 
@@ -474,7 +522,8 @@ export function Preview({ timeline, projectDir }: PreviewProps) {
               {t`Add a video to start`}
             </div>
           )}
-          <SubtitleOverlay cues={cues} show />
+          <OverlayLayer timeline={timeline} projectDir={projectDir} selection={selection} onSelect={onSelect} commit={commit} />
+          <SubtitleOverlay cues={cues} />
           <TextOverlay texts={texts} covers={covers} projectDir={projectDir} />
         </div>
       </div>

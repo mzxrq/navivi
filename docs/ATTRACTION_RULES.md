@@ -30,7 +30,7 @@ An *attraction video* shows one stop's photos while the voice tells about that p
 
 ## 3. What the video is made from
 
-- A stop's own footage replaces its first photos, one photo per video, and plays first.
+- A stop's own footage plays first, at its own length. Each video replaces one photo, from the first, but the last photo stays to fill any narration the footage leaves.
 - Footage with no photos is used alone.
 - Several photos make one video.
 
@@ -62,7 +62,7 @@ An *attraction video* shows one stop's photos while the voice tells about that p
 |---|---|
 | With voice | Voice + 1 s |
 | Several photos | Equal shares, or cut at `{next}` cues (each share at least 1.5 s, else equal) |
-| Footage mixed with photos | Always equal shares |
+| Footage mixed with photos | Footage keeps its length; the photos split the time that is left. Under 1.5 s left, or footage longer than the voice: footage only |
 | Move longer than its share | Trimmed |
 | Move shorter by more than 1 s | A slow drift on the photo fills the rest |
 | Shorter by 1 s or less, or a still | Last frame held |
