@@ -276,21 +276,65 @@ def test_own_footage_replaces_the_first_photo_and_plays_before_the_rest(generato
         target_audio_duration=10.0, output_filename="04_attraction_17_mix.mp4",
         videos=[_fake_video(tmp_path / "own.mp4", 3.0)],
     )
-    # Photo 1 is replaced by the footage, so only photo 2 is generated - and for its half of the narration.
+    # Photo 1 is replaced by the footage (3 s), so only photo 2 is generated - for the 7 s the footage leaves.
     assert [(img, pan) for img, pan, _ in calls] == [(photos[1], "pan-left")]
-    assert calls[0][2] == pytest.approx(5.0)
+    assert calls[0][2] == pytest.approx(7.0, abs=0.2)
     assert len(_raws(generator, "04_attraction_17_mix")) == 2
     assert out and FFmpegManager.get_media_duration(out) == pytest.approx(10.0, abs=0.3)
 
 
-def test_a_video_for_every_photo_leaves_nothing_to_generate(generator, tmp_path, calls):
+def test_footage_for_half_the_narration_leaves_the_other_half_to_generate(generator, tmp_path, calls):
+    photos = _photos(tmp_path, 1)
     out = generator.process_attraction_video(
-        popup_image_entry=_photos(tmp_path, 1), prompt_text=["pan-down"],
-        target_audio_duration=6.0, output_filename="04_attraction_20_allvideo.mp4",
-        videos=[_fake_video(tmp_path / "only.mp4", 2.0)],
+        popup_image_entry=photos, prompt_text=["pan-down"],
+        target_audio_duration=12.0, output_filename="04_attraction_20_half.mp4",
+        videos=[_fake_video(tmp_path / "half.mp4", 6.0)],
+    )
+    # Even the photo the footage would have replaced is used, for exactly the time that is left.
+    assert [(img, pan) for img, pan, _ in calls] == [(photos[0], "pan-down")]
+    assert calls[0][2] == pytest.approx(6.0, abs=0.2)
+    assert out and FFmpegManager.get_media_duration(out) == pytest.approx(12.0, abs=0.3)
+
+
+def test_footage_as_long_as_the_narration_leaves_nothing_to_generate(generator, tmp_path, calls):
+    out = generator.process_attraction_video(
+        popup_image_entry=_photos(tmp_path, 2), prompt_text=["pan-down", "pan-left"],
+        target_audio_duration=6.0, output_filename="04_attraction_21_long.mp4",
+        videos=[_fake_video(tmp_path / "long.mp4", 8.0)],
     )
     assert calls == []
     assert out and FFmpegManager.get_media_duration(out) == pytest.approx(6.0, abs=0.3)
+
+
+def test_two_videos_keep_their_lengths_and_the_photo_gets_the_rest(generator, tmp_path, calls):
+    photos = _photos(tmp_path, 3)
+    generator.process_attraction_video(
+        popup_image_entry=photos, prompt_text=["pan-down", "pan-left", "pan-right"],
+        target_audio_duration=15.0, output_filename="04_attraction_22_two.mp4",
+        videos=[_fake_video(tmp_path / "one.mp4", 3.0), _fake_video(tmp_path / "two.mp4", 5.0)],
+    )
+    assert [(img, pan) for img, pan, _ in calls] == [(photos[2], "pan-right")]
+    assert calls[0][2] == pytest.approx(7.0, abs=0.2)
+
+
+def test_a_clip_made_with_the_old_even_split_is_refitted(generator, tmp_path):
+    import os
+
+    kwargs = dict(
+        popup_image_entry=_photos(tmp_path, 2), prompt_text=["pan-down", "pan-left"],
+        target_audio_duration=10.0, output_filename="04_attraction_23_old.mp4",
+        videos=[_fake_video(tmp_path / "old.mp4", 3.0)],
+    )
+    out = generator.process_attraction_video(**kwargs)
+    first = os.stat(out).st_mtime_ns
+    generator.process_attraction_video(**kwargs)
+    assert os.stat(out).st_mtime_ns == first
+    record = generator._inputs_path("04_attraction_23_old.mp4")
+    saved = json.loads(record.read_text(encoding="utf-8"))
+    saved.pop("cuts", None)  # as a clip from before this rule was recorded
+    record.write_text(json.dumps(saved), encoding="utf-8")
+    generator.process_attraction_video(**kwargs)
+    assert os.stat(out).st_mtime_ns != first
 
 
 def test_kept_sound_follows_the_footage_into_the_mixed_clip(generator, tmp_path):

@@ -90,7 +90,8 @@ function lookOf(item: Item, text: string, w: number, h: number, k: number, under
 }
 
 /** The items inside one banner: text, counters (numbers that roll over the leg), the stop number, the mode icon, the stop's picture. */
-export function BannerItemsEditor({ banner, onDone, onClose }: { banner: Banner; onDone: (items: Item[]) => void; onClose: () => void }) {
+/** `plain`: typed text only, for a timeline overlay, which has no stop or leg to take words or numbers from. */
+export function BannerItemsEditor({ banner, plain, onDone, onClose }: { banner: Banner; plain?: boolean; onDone: (items: Item[]) => void; onClose: () => void }) {
   const [items, setItems] = useState<Item[]>(banner.items);
   const [selected, setSelected] = useState<number | null>(null);
   const [parts, setParts] = useState<ComponentInfo[]>([]); // "component" add-ons
@@ -109,7 +110,7 @@ export function BannerItemsEditor({ banner, onDone, onClose }: { banner: Banner;
   return (
     <Dialog
       title={<Trans>Banner items</Trans>}
-      subtitle={<Trans>Counters roll over the leg; with the page layout on they show where the leg starts.</Trans>}
+      subtitle={plain ? undefined : <Trans>Counters roll over the leg; with the page layout on they show where the leg starts.</Trans>}
       width="w-[880px]"
       zoom={false}
       onClose={onClose}
@@ -121,12 +122,12 @@ export function BannerItemsEditor({ banner, onDone, onClose }: { banner: Banner;
       }
     >
       <div className="flex flex-wrap gap-1 mb-3">
-        {ITEM_TYPES.map((type) => (
+        {ITEM_TYPES.filter((type) => !plain || type === "text").map((type) => (
           <button key={type} type="button" className={addButton} onClick={() => { setItems((all) => [...all, newItem(type, bw / bh)]); setSelected(items.length); }}>
             <Plus className="size-3.5" />{typeName(type)}
           </button>
         ))}
-        {parts.map((c) => (
+        {!plain && parts.map((c) => (
           <button key={c.id} type="button" className={addButton} onClick={() => { setItems((all) => [...all, newComponentItem(c)]); setSelected(items.length); }}>
             <Plus className="size-3.5" />{c.label}
           </button>
@@ -168,10 +169,10 @@ export function BannerItemsEditor({ banner, onDone, onClose }: { banner: Banner;
         <div className="mt-3 flex items-end gap-2">
           {item.type === "text" && (
             <>
-              <div className="w-56 text-[11px] text-zinc-500">
+              {!plain && <div className="w-56 text-[11px] text-zinc-500">
                 <Trans>Shows</Trans>
                 <Select<TextSource | "typed"> label={t`Shows`} value={(item.source as TextSource | undefined) ?? "typed"} onChange={(v) => patch(selected, { source: v === "typed" ? undefined : v })} options={(["typed", ...TEXT_SOURCES] as const).map((x) => ({ value: x, label: textSourceName(x) }))} />
-              </div>
+              </div>}
               {!item.source && (
                 <label className="flex-1 text-[11px] text-zinc-500">
                   <Trans>Text</Trans>
@@ -201,10 +202,10 @@ export function BannerItemsEditor({ banner, onDone, onClose }: { banner: Banner;
               />
             </div>
           )}
-          <div className="w-44 text-[11px] text-zinc-500">
+          {!plain && <div className="w-44 text-[11px] text-zinc-500">
             <Trans>Shows for</Trans>
             <Select<StopKind | "all"> label={t`Shows for`} value={kindChoice(item.kinds)} onChange={(k) => patch(selected, { kinds: kindsOf(k) })} options={kindOptions()} />
-          </div>
+          </div>}
           <span className="flex-1" />
           <button type="button" className={addButton} onClick={() => { setItems((all) => all.filter((_, i) => i !== selected)); setSelected(null); }}>
             <Trash2 className="size-3.5" /><Trans>Delete</Trans>

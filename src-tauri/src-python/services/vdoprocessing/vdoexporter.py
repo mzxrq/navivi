@@ -326,18 +326,55 @@ def split_card_texts(texts: list) -> Tuple[list, list]:
     return cards, rest
 
 
-def banner_anim(anim: Optional[str], start: float, x: int, y: int, width: int, height: int, frame_h: int) -> Tuple[str, str]:
-    """(fade filter or "", overlay position) of a user-made banner coming in at `start` seconds (hud.json "anim":
-    "fade", "slide"): over tuning.CARD_ANIM_SECONDS; a slide also moves in from beyond the top or bottom edge,
-    whichever it sits nearer. Sizes and places in the px of a frame `frame_h` high."""
-    came = float(tuning.CARD_ANIM_SECONDS)
-    if anim not in ("fade", "slide"):
-        return "", f"{x}:{y}"
-    fade = f"fade=t=in:st={start:.3f}:d={came:g}:alpha=1"
-    if anim == "fade":
-        return fade, f"{x}:{y}"
+def banner_anim(anim: Optional[str], start: float, x: int, y: int, width: int, height: int, frame_h: int,
+                out: Optional[str] = None, end: float = float("inf")) -> Tuple[str, str]:
+    """(fade filters or "", overlay position) of a picture coming in at `start` seconds as `anim` and leaving by `end` as
+    `out` ("fade", "slide"): each over tuning.CARD_ANIM_SECONDS, less when the picture is up for under twice that. A slide
+    also moves in from (out to) beyond the top or bottom edge, whichever it sits nearer. Sizes and places in the px of a
+    frame `frame_h` high."""
+    came = min(float(tuning.CARD_ANIM_SECONDS), (end - start) / 2)
     beyond = -height if y + height / 2 < frame_h / 2 else frame_h
-    return fade, f"{x}:'{y}+({beyond}-{y})*max(0,1-(t-{start:.3f})/{came:g})'"
+    fades, moves = [], []
+    for how, kind, at, since in ((anim, "in", start, f"t-{start:.3f}"), (out, "out", end - came, f"{end:.3f}-t")):
+        if how not in ("fade", "slide"):
+            continue
+        fades.append(f"fade=t={kind}:st={at:.3f}:d={came:g}:alpha=1")
+        if how == "slide":
+            moves.append(f"+({beyond}-{y})*max(0,1-({since})/{came:g})")
+    return ",".join(fades), f"{x}:'{y}{''.join(moves)}'" if moves else f"{x}:{y}"
+
+
+def overlay_pictures(overlays: list) -> list:
+    """The timeline editor's overlays as items for `_overlay_graph`. One whose picture can't be read is left out: as an
+    ffmpeg input it would fail the whole burn, captions included."""
+    found = []
+    for o in overlays:
+        video = o.get("kind") == "video"
+        try:
+            if video:
+                if not VideoExporter._video_size(Path(o["path"])):
+                    raise ValueError(f"no video in {o['path']}")
+            else:
+                with Image.open(o["path"]) as image:
+                    image.verify()
+        except (OSError, SyntaxError, ValueError, Image.DecompressionBombError) as exc:
+            logger.warning("overlay skipped: %s", exc)
+            warn_user("overlay", Path(str(o.get("path"))).name)
+            continue
+        found.append({"start": o["start"], "end": o["end"], "picture": {
+            "path": o["path"], "x": o["x"], "y": o["y"], "width": o["width"], "height": o["height"],
+            "opacity": o.get("opacity", 1), "anim": o.get("animIn"), "animOut": o.get("animOut"),
+            **({"trimIn": float(o.get("trimIn", 0))} if video else {})}})
+    return found
+
+
+def _picture_input(item: dict) -> List[str]:
+    """The ffmpeg input of one item of `_overlay_graph`; a video ("trimIn") is read only for the part that shows."""
+    picture = item["picture"]
+    if "trimIn" not in picture:
+        return ["-i", picture["path"]]
+    length = float(item["end"]) - float(item["start"])
+    return ["-ss", f"{picture['trimIn']:.3f}", "-t", f"{length:.3f}", "-i", picture["path"]]
 
 
 def logo_overlay(logo: dict, frame_w: int, frame_h: int) -> Tuple[int, str]:
@@ -382,9 +419,20 @@ def _overlay_graph(pictures: list, factor: float, subtitle_filter: str) -> str:
         picture, start = item["picture"], float(item["start"])
         width, height = max(1, round(picture["width"] * factor)), max(1, round(picture["height"] * factor))
         fade, place = banner_anim(picture.get("anim"), start, round(picture["x"] * factor), round(picture["y"] * factor),
-                                  width, height, round(1080 * factor))
-        chains.append(f"[{i}:v]{'format=rgba,loop=loop=-1:size=1,' + fade + ',' if fade else ''}scale={width}:{height}[c{i}]")
-        chains.append(f"[{last}][c{i}]overlay={place}:"
+                                  width, height, round(1080 * factor), picture.get("animOut"), float(item["end"]))
+        opacity = float(picture.get("opacity", 1))
+        see_through = f"format=rgba,colorchannelmixer=aa={opacity:g}," if opacity < 1 else ""
+        if "trimIn" in picture:
+            parts = [f"setpts=PTS-STARTPTS+{start:.3f}/TB", "format=rgba",
+                     *([f"colorchannelmixer=aa={opacity:g}"] if opacity < 1 else []), *([fade] if fade else []),
+                     f"scale={width}:{height}"]
+            chains.append(f"[{i}:v]{','.join(parts)}[c{i}]")
+            # [HACK] no eof_action=pass: stitched frames sit off the round times, so its last frame must hold until `end`
+            ending = ""
+        else:
+            chains.append(f"[{i}:v]{see_through}{'format=rgba,loop=loop=-1:size=1,' + fade + ',' if fade else ''}scale={width}:{height}[c{i}]")
+            ending = "shortest=1:" if fade else ""  # the looped picture never ends by itself
+        chains.append(f"[{last}][c{i}]overlay={place}:{ending}"
                       f"enable='gte(t,{start:.3f})*lt(t,{float(item['end']):.3f})'[v{i}]")
         last = f"v{i}"
     chains.append(f"[{last}]{subtitle_filter}[v]")
@@ -1342,16 +1390,20 @@ class VideoExporter:
             logger.warning("could not write the .srt: %s", exc)
 
     @staticmethod
-    def _mix_unlinked_audio(ffmpeg_cmd: str, timeline_data: dict, output_path: str, tmp_dir: Path) -> None:
-        """Narration the editor unlinked from its clip, each mixed in at its own timeline time."""
+    def _mix_unlinked_audio(
+        ffmpeg_cmd: str, timeline_data: dict, output_path: str, tmp_dir: Path,
+        key: str = "unlinked_audio", code: str = "voice",
+    ) -> None:
+        """Narration the editor unlinked from its clip, or the sounds on its audio layers ("sounds", which also
+        carry trimIn and length), each mixed in at its own timeline time."""
         heard = [
-            x for x in timeline_data.get("unlinked_audio") or []
+            x for x in timeline_data.get(key) or []
             if x.get("path") and float(x.get("volume", 1.0)) > 0.001
         ]
         items = [x for x in heard if Path(x["path"]).exists()]
         for x in heard:
             if x not in items:
-                warn_user("voice", Path(x["path"]).name)
+                warn_user(code, Path(x["path"]).name)
         if not items:
             return
         cmd = [ffmpeg_cmd, "-y", *tuning.ffmpeg_log_args(), "-i", str(output_path)]
@@ -1359,7 +1411,10 @@ class VideoExporter:
         for i, item in enumerate(items, start=1):
             cmd += ["-i", str(Path(item["path"]).resolve())]
             delay = int(round(max(0.0, float(item.get("start") or 0.0)) * 1000))
-            chains.append(f"[{i}:a]adelay={delay}|{delay},volume={max(0.0, float(item.get('volume', 1.0))):.3f}[n{i}]")
+            cut = ""
+            if "length" in item:
+                cut = f"atrim=start={float(item.get('trimIn') or 0):.3f}:duration={float(item['length']):.3f},asetpts=PTS-STARTPTS,"
+            chains.append(f"[{i}:a]{cut}adelay={delay}|{delay},volume={max(0.0, float(item.get('volume', 1.0))):.3f}[n{i}]")
         labels = "".join(f"[n{i}]" for i in range(1, len(items) + 1))
         graph = ";".join(chains) + f";[0:a]{labels}amix=inputs={len(items) + 1}:duration=first:normalize=0[a]"
         mixed = tmp_dir / "with_unlinked_audio.mp4"
@@ -1371,8 +1426,8 @@ class VideoExporter:
         if result.returncode == 0 and mixed.exists():
             _replace_with_retry(str(mixed), str(output_path))
         else:
-            logger.warning("unlinked narration skipped: %s", result.stderr[-400:])
-            warn_user("voice")
+            logger.warning("%s skipped: %s", key, result.stderr[-400:])
+            warn_user(code)
 
     @staticmethod
     def _finish_timeline_output(
@@ -1381,6 +1436,8 @@ class VideoExporter:
     ) -> None:
         """Unlinked narration, music bed and burned subtitles, applied to the joined video in place."""
         VideoExporter._mix_unlinked_audio(ffmpeg_cmd, timeline_data, output_path, tmp_dir)
+        # A pass of their own: a sound file ffmpeg can't read must not take the narration with it.
+        VideoExporter._mix_unlinked_audio(ffmpeg_cmd, timeline_data, output_path, tmp_dir, "sounds", "sound")
         music = timeline_data.get("music") or {}
         music_path = music.get("path")
         if music_path and Path(music_path).exists():
@@ -1412,6 +1469,7 @@ class VideoExporter:
         cues = VideoExporter._burn_cues(timeline_data)
         # Text-track items (e.g. the intro title) burn even when subtitles are off.
         pictures, texts = split_card_texts(timeline_data.get("texts") or [])
+        pictures = overlay_pictures(timeline_data.get("overlays") or []) + pictures  # under the cards, as the preview draws them
         texts = [
             x for x in texts
             if str((x.get("title") or {}).get("text", "")).strip()
@@ -1490,7 +1548,7 @@ class VideoExporter:
 
         if pictures or logo:
             size = VideoExporter._video_size(video_path) or (1920, 1080)
-            inputs = [arg for item in pictures or [] for arg in ("-i", item["picture"]["path"])]
+            inputs = [arg for item in pictures or [] for arg in _picture_input(item)]
             graph = _overlay_graph(pictures, size[1] / 1080, sub_filter) if pictures else f"[0:v]{sub_filter}[v]"
             if logo:
                 inputs += ["-i", str(logo["file"])]

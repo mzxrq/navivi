@@ -517,7 +517,10 @@ def render_from_timeline(
     music = timeline_data.get("music") or {}
     if music.get("path") and not Path(music["path"]).is_absolute():
         music["path"] = str(project_dir / music["path"])
-    for item in timeline_data.get("unlinked_audio") or []:
+    for item in timeline_data.get("overlays") or []:
+        if item.get("path") and not Path(item["path"]).is_absolute():
+            item["path"] = str(project_dir / item["path"])
+    for item in [*(timeline_data.get("unlinked_audio") or []), *(timeline_data.get("sounds") or [])]:
         if item.get("path") and not Path(item["path"]).is_absolute():
             item["path"] = str(project_dir / item["path"])
     move_timed_narration(timeline_data)

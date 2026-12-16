@@ -186,7 +186,7 @@ def workload(config: dict) -> dict:
     # Photos replaced by the stop's own footage are never generated (user_videos.photos_kept).
     clips = sum(
         1 for wp in waypoints
-        if len(wp.get("images") or wp.get("popup_image") or []) > len(wp.get("videos") or [])
+        if wp.get("images") or wp.get("popup_image")
     ) if attractions_on else 0
     leg_seconds = float(settings.get("res_duration", 12)) * legs + float(settings.get("duration_seconds", 8))
     return {

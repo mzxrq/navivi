@@ -37,3 +37,11 @@ def test_credits_match_the_absolute_paths_the_pipeline_uses():
     assert [(i["title"]["text"], i["align"]) for i in items] == [
         ("ⓘ CC-04 Wikipedia", "left"), ("ⓘ Shrine office", "right"),
     ]
+
+
+def test_a_credit_starts_where_the_footage_ends(monkeypatch):
+    from services.tts.ttsengine import FFmpegManager
+
+    monkeypatch.setattr(FFmpegManager, "get_media_duration", staticmethod(lambda path: 14.0))
+    wp = {"images": ["a.jpg"], "videos": ["mine.mp4"], "imageCredits": {"a.jpg": {"text": "Town"}}}
+    assert [(i["start"], i["end"]) for i in credit_items(wp, 20.0)] == [(14.0, 20.0)]

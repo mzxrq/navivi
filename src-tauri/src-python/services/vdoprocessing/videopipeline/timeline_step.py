@@ -599,6 +599,15 @@ def _track(order: int, clip: Clip) -> dict:
     return track
 
 
+def _saved_editor_state(path: Path) -> dict:
+    """The editor's state in the timeline.json about to be replaced: the app merges the user's edits into the new tracks."""
+    try:
+        editor = json.loads(path.read_text(encoding="utf-8")).get("editor")
+    except (OSError, ValueError, AttributeError):
+        return {}
+    return {"editor": editor, "editor_stale": True} if editor else {}
+
+
 def build_timeline_from_clips(clips: list, project_dir: str = ".", timeline_path: Optional[str] = None) -> str:
     """Writes timeline.json for clips in play order: each clip's captions and texts are shifted to where it starts."""
     tracks, all_cues, all_texts = [], [], []
@@ -626,6 +635,7 @@ def build_timeline_from_clips(clips: list, project_dir: str = ".", timeline_path
 
     output_path = Path(timeline_path) if timeline_path else Path(project_dir) / "timeline.json"
     output_path.parent.mkdir(parents=True, exist_ok=True)
+    timeline_data.update(_saved_editor_state(output_path))
     write_json_atomic(output_path, timeline_data)
 
     logger.info("Step 6 complete: timeline written to %s (%d clip(s)).", output_path, len(tracks))

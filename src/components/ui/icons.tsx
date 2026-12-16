@@ -59,6 +59,8 @@ export {
   Maximize,
   PictureInPicture, // Play,  Settings2, //VideoArea
   ChevronLeft,
+  Replace,
+  Images,
   Image as ImageIcon, // X, Trash2, MapPin, Settings2,Mic, //WaypointEditor
   GripVertical,
   Edit2, //X, Image as ImageIcon, Mic //WaypointItem

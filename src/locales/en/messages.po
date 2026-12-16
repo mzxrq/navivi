@@ -117,7 +117,7 @@ msgid "{0} km"
 msgstr "{0} km"
 
 #. placeholder {0}: blocks.length
-#: src/features/editor/EditorView.tsx:204
+#: src/features/editor/EditorView.tsx:264
 msgid "{0} lines timed automatically. Drag them to adjust."
 msgstr "{0} lines timed automatically. Drag them to adjust."
 
@@ -154,7 +154,7 @@ msgid "{0} of {1} stops"
 msgstr "{0} of {1} stops"
 
 #. placeholder {0}: seg.fadeIntoNext.toFixed(1)
-#: src/features/editor/Inspector.tsx:594
+#: src/features/editor/Inspector.tsx:749
 msgid "{0} s dissolve"
 msgstr "{0} s dissolve"
 
@@ -185,17 +185,17 @@ msgid "{0} subtitles"
 msgstr "{0} subtitles"
 
 #. placeholder {0}: cues.length
-#: src/features/editor/EditorView.tsx:214
+#: src/features/editor/EditorView.tsx:274
 msgid "{0} subtitles added from the narration"
 msgstr "{0} subtitles added from the narration"
 
 #. placeholder {0}: timed.length
-#: src/features/editor/EditorView.tsx:201
+#: src/features/editor/EditorView.tsx:261
 msgid "{0} subtitles imported"
 msgstr "{0} subtitles imported"
 
 #. placeholder {0}: ids.length
-#: src/features/editor/Inspector.tsx:260
+#: src/features/editor/Inspector.tsx:273
 msgid "{0} subtitles selected"
 msgstr "{0} subtitles selected"
 
@@ -215,11 +215,11 @@ msgstr "{0}–{1} of {2}"
 msgid "{backgroundLabel} ready to check"
 msgstr "{backgroundLabel} ready to check"
 
-#: src/hooks/useRenderSession.ts:587
+#: src/hooks/useRenderSession.ts:586
 msgid "{clips} clips"
 msgstr "{clips} clips"
 
-#: src/hooks/useRenderSession.ts:534
+#: src/hooks/useRenderSession.ts:532
 msgid "{count} clips are ready to be redone. Change their photo, script or route, then choose Resume Generation."
 msgstr "{count} clips are ready to be redone. Change their photo, script or route, then choose Resume Generation."
 
@@ -313,7 +313,7 @@ msgstr "{unnamedRemaining} more steps"
 msgid "{viaCount} via"
 msgstr "{viaCount} via"
 
-#: src/hooks/useRenderSession.ts:587
+#: src/hooks/useRenderSession.ts:586
 msgid "{voices} voices"
 msgstr "{voices} voices"
 
@@ -334,7 +334,7 @@ msgstr "💡 <0>Quick Export Notice:</0> To customize individual video clips or 
 msgid "0 = no limit"
 msgstr "0 = no limit"
 
-#: src/hooks/useRenderSession.ts:587
+#: src/hooks/useRenderSession.ts:586
 msgid "1 clip"
 msgstr "1 clip"
 
@@ -370,7 +370,7 @@ msgstr "1 stop"
 msgid "1 stop has no narration and will be silent"
 msgstr "1 stop has no narration and will be silent"
 
-#: src/hooks/useRenderSession.ts:587
+#: src/hooks/useRenderSession.ts:586
 msgid "1 voice"
 msgstr "1 voice"
 
@@ -389,6 +389,14 @@ msgstr "3 seconds"
 #: src/components/ui/settings/GeneralTab.tsx:50
 msgid "30 seconds"
 msgstr "30 seconds"
+
+#: src/components/ui/render/RenderWarnings.tsx:9
+#~ msgid "A banner or image could not be read and was left out: {detail}"
+#~ msgstr "A banner or image could not be read and was left out: {detail}"
+
+#: src/components/ui/render/RenderWarnings.tsx:9
+msgid "A banner, image or video could not be read and was left out: {detail}"
+msgstr "A banner, image or video could not be read and was left out: {detail}"
 
 #: src/features/assistant/AssistantChat.tsx:61
 msgid "A calm 5 minute video of the pilgrimage route in the PDF I attach, for visitors from abroad"
@@ -442,7 +450,7 @@ msgstr "A street view is a photo card in the walk that passes it, to show the wa
 #~ msgid "A street view is a photo card in the walk that passes it, to show the way. Only its first photo is used. Put{view} in the next stop's arriving script where the card should pop in, and {/view} where it goes; without them it shows briefly as the walker passes."
 #~ msgstr "A street view is a photo card in the walk that passes it, to show the way. Only its first photo is used. Put{view} in the next stop's arriving script where the card should pop in, and {/view} where it goes; without them it shows briefly as the walker passes."
 
-#: src/features/editor/Inspector.tsx:386
+#: src/features/editor/Inspector.tsx:399
 msgid "A taller box pushes the outro's content down by the same amount when you export; a shorter one pulls it up."
 msgstr "A taller box pushes the outro's content down by the same amount when you export; a shorter one pulls it up."
 
@@ -454,7 +462,7 @@ msgstr "A theme already uses this name."
 msgid "A transparent PNG drawn on every frame of the exported video."
 msgstr "A transparent PNG drawn on every frame of the exported video."
 
-#: src/components/ui/render/RenderWarnings.tsx:10
+#: src/components/ui/render/RenderWarnings.tsx:12
 msgid "A voice clip is missing, so that part is silent: {name}"
 msgstr "A voice clip is missing, so that part is silent: {name}"
 
@@ -574,15 +582,25 @@ msgstr "Add"
 msgid "Add {count} stops"
 msgstr "Add {count} stops"
 
+#: src/features/editor/EditorView.tsx:610
+#: src/features/editor/EditorView.tsx:612
+#~ msgid "Add a banner, text or an image"
+#~ msgstr "Add a banner, text or an image"
+
+#: src/features/editor/EditorView.tsx:676
+#: src/features/editor/EditorView.tsx:678
+msgid "Add a banner, text, an image or a video"
+msgstr "Add a banner, text, an image or a video"
+
 #: src/components/ui/AutoDirectorModal.tsx:102
 msgid "Add a Mapbox key in Settings to see a map here."
 msgstr "Add a Mapbox key in Settings to see a map here."
 
-#: src/features/editor/EditorView.tsx:194
+#: src/features/editor/EditorView.tsx:254
 msgid "Add a video first, then import subtitles"
 msgstr "Add a video first, then import subtitles"
 
-#: src/features/editor/Preview.tsx:474
+#: src/features/editor/Preview.tsx:522
 msgid "Add a video to start"
 msgstr "Add a video to start"
 
@@ -607,13 +625,26 @@ msgstr "Add as start"
 msgid "Add at least two stops to draw a path between them."
 msgstr "Add at least two stops to draw a path between them."
 
+#: src/features/editor/MediaPanel.tsx:121
+#: src/features/editor/MediaPanel.tsx:123
+msgid "Add at the playhead"
+msgstr "Add at the playhead"
+
+#: src/features/editor/TimelinePane.tsx:820
+#~ msgid "Add audio layer"
+#~ msgstr "Add audio layer"
+
 #: src/components/ui/settings/VoiceSettings.tsx:387
 msgid "Add English voices"
 msgstr "Add English voices"
 
-#: src/features/editor/EditorView.tsx:477
-#: src/features/editor/EditorView.tsx:514
-#: src/features/editor/EditorView.tsx:516
+#: src/features/editor/TimelinePane.tsx:894
+msgid "Add layer"
+msgstr "Add layer"
+
+#: src/features/editor/EditorView.tsx:617
+#: src/features/editor/EditorView.tsx:664
+#: src/features/editor/EditorView.tsx:666
 msgid "Add music"
 msgstr "Add music"
 
@@ -671,7 +702,7 @@ msgstr "Add stops yourself"
 msgid "Add street view here"
 msgstr "Add street view here"
 
-#: src/features/editor/EditorView.tsx:481
+#: src/features/editor/EditorView.tsx:621
 msgid "Add subtitle here"
 msgstr "Add subtitle here"
 
@@ -679,18 +710,23 @@ msgstr "Add subtitle here"
 msgid "Add the number of places ({count} か所)"
 msgstr "Add the number of places ({count} か所)"
 
-#: src/features/editor/EditorView.tsx:518
-#: src/features/editor/EditorView.tsx:520
+#: src/features/editor/EditorView.tsx:668
+#: src/features/editor/EditorView.tsx:670
 msgid "Add title"
 msgstr "Add title"
 
-#: src/features/editor/EditorView.tsx:476
+#: src/features/editor/EditorView.tsx:616
 msgid "Add title here"
 msgstr "Add title here"
 
 #: src/components/ui/AutoDirectorModal.tsx:129
 #~ msgid "Add to project"
 #~ msgstr "Add to project"
+
+#: src/features/editor/MediaPanel.tsx:208
+#: src/features/editor/MediaPanel.tsx:210
+msgid "Add to the timeline"
+msgstr "Add to the timeline"
 
 #: src/features/map/components/stopEditor/PhotosTab.tsx:31
 msgid "Add up to 3 images that will pop up during the narration at this stop"
@@ -700,9 +736,9 @@ msgstr "Add up to 3 images that will pop up during the narration at this stop"
 msgid "Add via point here"
 msgstr "Add via point here"
 
-#: src/features/editor/EditorView.tsx:459
-#: src/features/editor/EditorView.tsx:510
-#: src/features/editor/EditorView.tsx:512
+#: src/features/editor/EditorView.tsx:596
+#: src/features/editor/EditorView.tsx:660
+#: src/features/editor/EditorView.tsx:662
 #: src/features/map/components/WaypointVideos.tsx:109
 msgid "Add video"
 msgstr "Add video"
@@ -749,6 +785,10 @@ msgstr "Added {0} stops to the project."
 #: src/hooks/useStopRegen.ts:103
 msgid "Added to the queue. It starts when the one before it is done."
 msgstr "Added to the queue. It starts when the one before it is done."
+
+#: src/features/editor/MediaPanel.tsx:228
+msgid "Adding the clip..."
+msgstr "Adding the clip..."
 
 #: src/components/ui/settings/VoiceSettings.tsx:387
 msgid "Adding…"
@@ -805,7 +845,7 @@ msgstr "AI voiceover"
 msgid "Aimed-for seconds per leg in the street-level view."
 msgstr "Aimed-for seconds per leg in the street-level view."
 
-#: src/features/editor/Inspector.tsx:450
+#: src/features/editor/Inspector.tsx:463
 msgid "Align"
 msgstr "Align"
 
@@ -840,11 +880,11 @@ msgstr "All changes safely stored to disk"
 msgid "All media was automatically generated, stitched, and exported to your project folder without stopping for manual review"
 msgstr "All media was automatically generated, stitched, and exported to your project folder without stopping for manual review"
 
-#: src/features/editor/EditorView.tsx:472
+#: src/features/editor/EditorView.tsx:609
 msgid "All narration sentences"
 msgstr "All narration sentences"
 
-#: src/features/editor/EditorView.tsx:469
+#: src/features/editor/EditorView.tsx:606
 msgid "All narration sentences..."
 msgstr "All narration sentences..."
 
@@ -869,6 +909,10 @@ msgstr "All voices"
 #: src/features/editor/ExportDialog.tsx:191
 msgid "Also save subtitles as .srt"
 msgstr "Also save subtitles as .srt"
+
+#: src/components/ui/render/RenderWarnings.tsx:10
+msgid "An audio clip is missing and was left out: {detail}"
+msgstr "An audio clip is missing and was left out: {detail}"
 
 #: src/components/ui/render/BackgroundPill.tsx:43
 #: src/components/ui/render/GeneratingView.tsx:88
@@ -899,8 +943,8 @@ msgstr "Angle"
 msgid "Animate photos at stops"
 msgstr "Animate photos at stops"
 
-#: src/features/editor/Inspector.tsx:314
-#: src/features/editor/Inspector.tsx:316
+#: src/features/editor/Inspector.tsx:327
+#: src/features/editor/Inspector.tsx:329
 msgid "Animation"
 msgstr "Animation"
 
@@ -931,7 +975,7 @@ msgstr "App Settings"
 msgid "Appearance"
 msgstr "Appearance"
 
-#: src/features/editor/Inspector.tsx:332
+#: src/features/editor/Inspector.tsx:345
 msgid "Appears after"
 msgstr "Appears after"
 
@@ -939,27 +983,27 @@ msgstr "Appears after"
 msgid "Application"
 msgstr "Application"
 
-#: src/features/editor/Inspector.tsx:558
+#: src/features/editor/Inspector.tsx:713
 msgid "Apply this volume to all clips"
 msgstr "Apply this volume to all clips"
 
-#: src/features/editor/Inspector.tsx:580
+#: src/features/editor/Inspector.tsx:735
 msgid "Apply this volume to all videos"
 msgstr "Apply this volume to all videos"
 
-#: src/features/editor/Inspector.tsx:474
+#: src/features/editor/Inspector.tsx:487
 msgid "Apply to all photo credits"
 msgstr "Apply to all photo credits"
 
-#: src/features/editor/Inspector.tsx:472
+#: src/features/editor/Inspector.tsx:485
 msgid "Apply to all place names"
 msgstr "Apply to all place names"
 
-#: src/features/editor/Inspector.tsx:239
+#: src/features/editor/Inspector.tsx:252
 msgid "Apply to all subtitles"
 msgstr "Apply to all subtitles"
 
-#: src/features/editor/Inspector.tsx:476
+#: src/features/editor/Inspector.tsx:489
 msgid "Apply to all titles like this"
 msgstr "Apply to all titles like this"
 
@@ -986,7 +1030,7 @@ msgstr "Assets accepted and stitched into your final deliverable video"
 msgid "Assistant"
 msgstr "Assistant"
 
-#: src/hooks/useRenderSession.ts:378
+#: src/hooks/useRenderSession.ts:376
 msgid "At {stopName}"
 msgstr "At {stopName}"
 
@@ -994,6 +1038,7 @@ msgstr "At {stopName}"
 #~ msgid "At a stop with no attraction script"
 #~ msgstr "At a stop with no attraction script"
 
+#: src/features/editor/Inspector.tsx:514
 #: src/features/page/PageLayoutEditor.tsx:414
 msgid "At once"
 msgstr "At once"
@@ -1023,9 +1068,14 @@ msgid "Attraction videos"
 msgstr "Attraction videos"
 
 #: src/components/ui/settings/VoiceSettings.tsx:222
-#: src/features/editor/EditorView.tsx:97
+#: src/features/editor/EditorView.tsx:113
+#: src/features/editor/MediaPanel.tsx:169
 msgid "Audio"
 msgstr "Audio"
+
+#: src/features/editor/EditorView.tsx:389
+msgid "Audio layer"
+msgstr "Audio layer"
 
 #: src/components/ui/settings/PronunciationTab.tsx:260
 msgid "auto"
@@ -1036,11 +1086,11 @@ msgstr "auto"
 msgid "Auto"
 msgstr "Auto"
 
-#: src/features/editor/EditorView.tsx:531
+#: src/features/editor/EditorView.tsx:685
 msgid "Auto edit"
 msgstr "Auto edit"
 
-#: src/features/editor/EditorView.tsx:533
+#: src/features/editor/EditorView.tsx:687
 msgid "Auto edit: order clips, add fades and subtitles"
 msgstr "Auto edit: order clips, add fades and subtitles"
 
@@ -1097,12 +1147,16 @@ msgstr "Auto-Write sends the prompt, the place name and its location facts to {0
 msgid "Auto-Write sends the prompt, the place name, its location facts and the stop's photos to {0}. Generate Assets also sends your stops' names and scripts to {1} when it drafts the overview narration. Nothing is sent before then, and usage is billed to your own account there."
 msgstr "Auto-Write sends the prompt, the place name, its location facts and the stop's photos to {0}. Generate Assets also sends your stops' names and scripts to {1} when it drafts the overview narration. Nothing is sent before then, and usage is billed to your own account there."
 
+#: src/features/editor/EditorView.tsx:382
+msgid "B-roll (whole frame)"
+msgstr "B-roll (whole frame)"
+
 #: src/features/map/components/GenerateDialog.tsx:121
 msgid "Back"
 msgstr "Back"
 
-#: src/features/editor/Preview.tsx:482
-#: src/features/editor/Preview.tsx:484
+#: src/features/editor/Preview.tsx:531
+#: src/features/editor/Preview.tsx:533
 msgid "Back to start"
 msgstr "Back to start"
 
@@ -1144,6 +1198,7 @@ msgstr "Balanced"
 #~ msgstr "Balanced voice setup"
 
 #: src/components/ui/settings/HudThemePicker.tsx:24
+#: src/features/editor/EditorView.tsx:378
 #: src/features/page/PageLayoutEditor.tsx:157
 #: src/features/page/PageLayoutEditor.tsx:346
 #: src/features/page/PageLayoutEditor.tsx:382
@@ -1158,7 +1213,7 @@ msgstr "Banner comes in"
 msgid "Banner components"
 msgstr "Banner components"
 
-#: src/features/page/BannerItemsEditor.tsx:111
+#: src/features/page/BannerItemsEditor.tsx:112
 msgid "Banner items"
 msgstr "Banner items"
 
@@ -1170,6 +1225,10 @@ msgstr "Banner theme"
 #: src/features/page/PageLayoutEditor.tsx:152
 #~ msgid "Banners need a themed look (a hud.json in the project folder)."
 #~ msgstr "Banners need a themed look (a hud.json in the project folder)."
+
+#: src/features/editor/TimelinePane.tsx:741
+msgid "Banners, images and video over the picture"
+msgstr "Banners, images and video over the picture"
 
 #: src/features/map/components/MapLayers/LayerManager.tsx:70
 msgid "Base Map Style"
@@ -1235,7 +1294,7 @@ msgstr "Border Width"
 #~ msgstr "Both"
 
 #: src/components/ui/CaptionStyleFields.tsx:233
-#: src/features/editor/Inspector.tsx:441
+#: src/features/editor/Inspector.tsx:454
 #: src/features/page/PaintControls.tsx:54
 msgid "Bottom"
 msgstr "Bottom"
@@ -1248,13 +1307,13 @@ msgstr "Bottom left"
 msgid "Bottom right"
 msgstr "Bottom right"
 
-#: src/features/editor/Inspector.tsx:358
+#: src/features/editor/Inspector.tsx:371
 msgid "Box behind"
 msgstr "Box behind"
 
 #: src/components/ui/CaptionStyleFields.tsx:134
 #: src/components/ui/CaptionStyleFields.tsx:135
-#: src/features/editor/Inspector.tsx:365
+#: src/features/editor/Inspector.tsx:378
 msgid "Box color"
 msgstr "Box color"
 
@@ -1278,6 +1337,7 @@ msgstr "Boxed"
 msgid "Boxes"
 msgstr "Boxes"
 
+#: src/features/editor/Inspector.tsx:583
 #: src/features/page/PageLayoutEditor.tsx:319
 msgid "Bring forward"
 msgstr "Bring forward"
@@ -1366,7 +1426,7 @@ msgstr "Cancel"
 #: src/features/map/components/OverviewNarration.tsx:307
 #: src/features/map/components/Sidebar.tsx:279
 #: src/features/map/components/stopEditor/StopSidebar.tsx:206
-#: src/features/page/BannerItemsEditor.tsx:118
+#: src/features/page/BannerItemsEditor.tsx:119
 #: src/features/page/CropDialog.tsx:42
 #: src/features/page/PageLayoutEditor.tsx:336
 msgid "Cancel"
@@ -1425,6 +1485,10 @@ msgstr "Cards and overlays"
 msgid "Cards stay up"
 msgstr "Cards stay up"
 
+#: src/features/editor/overlays.tsx:78
+msgid "Caution"
+msgstr "Caution"
+
 #: src/features/page/PositionFields.tsx:17
 msgid "Center across"
 msgstr "Center across"
@@ -1433,7 +1497,7 @@ msgstr "Center across"
 msgid "Center down"
 msgstr "Center down"
 
-#: src/features/editor/Inspector.tsx:458
+#: src/features/editor/Inspector.tsx:471
 msgid "Centre"
 msgstr "Centre"
 
@@ -1518,20 +1582,20 @@ msgstr "Choose file…"
 msgid "Choose folder…"
 msgstr "Choose folder…"
 
-#: src/features/editor/EditorView.tsx:336
+#: src/features/editor/EditorView.tsx:472
 msgid "Choose sentences of the intro to voice again"
 msgstr "Choose sentences of the intro to voice again"
 
-#: src/features/editor/EditorView.tsx:336
+#: src/features/editor/EditorView.tsx:472
 msgid "Choose sentences of the overview to voice again"
 msgstr "Choose sentences of the overview to voice again"
 
-#: src/features/editor/EditorView.tsx:348
+#: src/features/editor/EditorView.tsx:484
 msgid "Choose sentences of this narration to voice again"
 msgstr "Choose sentences of this narration to voice again"
 
-#: src/features/editor/EditorView.tsx:388
-#: src/features/editor/EditorView.tsx:402
+#: src/features/editor/EditorView.tsx:525
+#: src/features/editor/EditorView.tsx:539
 msgid "Choose sentences to voice again..."
 msgstr "Choose sentences to voice again..."
 
@@ -1567,7 +1631,7 @@ msgstr "Clean map before the card"
 msgid "Clear"
 msgstr "Clear"
 
-#: src/features/editor/Inspector.tsx:713
+#: src/features/editor/Inspector.tsx:873
 msgid "Clear all"
 msgstr "Clear all"
 
@@ -1637,7 +1701,7 @@ msgstr "Climb: {0} m"
 msgid "Climb: {0} m (estimated from map terrain)"
 msgstr "Climb: {0} m (estimated from map terrain)"
 
-#: src/features/editor/Inspector.tsx:513
+#: src/features/editor/Inspector.tsx:668
 msgid "Clip"
 msgstr "Clip"
 
@@ -1653,7 +1717,7 @@ msgstr "clips"
 msgid "Clips"
 msgstr "Clips"
 
-#: src/features/editor/EditorView.tsx:222
+#: src/features/editor/EditorView.tsx:283
 msgid "Clips ordered, fades added and subtitles filled in"
 msgstr "Clips ordered, fades added and subtitles filled in"
 
@@ -1710,7 +1774,7 @@ msgstr "Closing line"
 msgid "Collapse"
 msgstr "Collapse"
 
-#: src/features/editor/Inspector.tsx:364
+#: src/features/editor/Inspector.tsx:377
 #: src/features/page/ItemStyleControls.tsx:34
 #: src/features/page/PaintControls.tsx:38
 msgid "Color"
@@ -1751,6 +1815,10 @@ msgstr "Columns"
 #: src/components/ui/render/ExportingView.tsx:14
 msgid "Combining all route segments, narration voiceovers, and transitions into your completed master navigation video."
 msgstr "Combining all route segments, narration voiceovers, and transitions into your completed master navigation video."
+
+#: src/features/editor/Inspector.tsx:574
+msgid "Comes in"
+msgstr "Comes in"
 
 #: src/features/page/PageLayoutEditor.tsx:156
 #: src/features/page/PageLayoutEditor.tsx:347
@@ -1805,15 +1873,15 @@ msgstr "Coordinates of point {0}"
 msgid "Copied"
 msgstr "Copied"
 
-#: src/features/editor/Inspector.tsx:484
+#: src/features/editor/Inspector.tsx:497
 msgid "Copies position and both lines' animation and style; the words stay."
 msgstr "Copies position and both lines' animation and style; the words stay."
 
-#: src/features/editor/Inspector.tsx:481
+#: src/features/editor/Inspector.tsx:494
 msgid "Copies position and both lines' animation and style. Place names made later use it too."
 msgstr "Copies position and both lines' animation and style. Place names made later use it too."
 
-#: src/features/editor/Inspector.tsx:483
+#: src/features/editor/Inspector.tsx:496
 msgid "Copies size, box and distance from the edges; each keeps its own corner. Credits made later use it too."
 msgstr "Copies size, box and distance from the edges; each keeps its own corner. Credits made later use it too."
 
@@ -1891,13 +1959,25 @@ msgid "Correct words or kanji that are read incorrectly by the AI voice. You can
 msgstr "Correct words or kanji that are read incorrectly by the AI voice. You can auto-extract entries from scripts by typing <0>漢字(よみがな)</0> in any narration script."
 
 #. placeholder {0}: e?.message ?? e
-#: src/features/editor/EditorView.tsx:155
-#: src/features/editor/EditorView.tsx:168
+#: src/features/editor/EditorView.tsx:362
+msgid "Could not add that: {0}"
+msgstr "Could not add that: {0}"
+
+#. placeholder {0}: e?.message ?? e
+#: src/features/editor/EditorView.tsx:206
+msgid "Could not add the audio: {0}"
+msgstr "Could not add the audio: {0}"
+
+#. placeholder {0}: e?.message ?? e
+#: src/features/editor/EditorView.tsx:192
+#: src/features/editor/EditorView.tsx:215
+#: src/features/editor/EditorView.tsx:228
 msgid "Could not add the music: {0}"
 msgstr "Could not add the music: {0}"
 
 #. placeholder {0}: e?.message ?? e
-#: src/features/editor/EditorView.tsx:138
+#: src/features/editor/EditorView.tsx:144
+#: src/features/editor/EditorView.tsx:172
 msgid "Could not add the video: {0}"
 msgstr "Could not add the video: {0}"
 
@@ -1923,8 +2003,20 @@ msgstr "Could not copy: {0}"
 msgid "Could not delete this version"
 msgstr "Could not delete this version"
 
+#. placeholder {0}: e?.message ?? e
+#: src/features/editor/EditorView.tsx:373
+msgid "Could not draw the text: {0}"
+msgstr "Could not draw the text: {0}"
+
+#. placeholder {0}: e?.message ?? e
+#. placeholder {0}: photos.failed.map(baseName).join(", ")
+#: src/features/editor/MediaPanel.tsx:162
+#: src/features/editor/MediaPanel.tsx:164
+msgid "Could not import: {0}"
+msgstr "Could not import: {0}"
+
 #. placeholder {0}: row.title
-#: src/hooks/useRenderSession.ts:407
+#: src/hooks/useRenderSession.ts:405
 msgid "Could not load audio for {0}"
 msgstr "Could not load audio for {0}"
 
@@ -1961,7 +2053,7 @@ msgid "Could not read the document."
 msgstr "Could not read the document."
 
 #. placeholder {0}: e?.message ?? e
-#: src/features/editor/EditorView.tsx:207
+#: src/features/editor/EditorView.tsx:267
 msgid "Could not read the file: {0}"
 msgstr "Could not read the file: {0}"
 
@@ -1974,7 +2066,7 @@ msgid "Could not read the saved timeline. A copy was kept as timeline.json.bak."
 msgstr "Could not read the saved timeline. A copy was kept as timeline.json.bak."
 
 #. placeholder {0}: err?.message ?? err
-#: src/hooks/useRenderSession.ts:619
+#: src/hooks/useRenderSession.ts:618
 msgid "Could not redo that: {0}"
 msgstr "Could not redo that: {0}"
 
@@ -1992,6 +2084,7 @@ msgid "Could not save the lock: {0}"
 msgstr "Could not save the lock: {0}"
 
 #: src/features/editor/ExportDialog.tsx:65
+#: src/hooks/useRenderSession.ts:575
 #: src/hooks/useWorkspace.tsx:435
 msgid "Could not save the timeline"
 msgstr "Could not save the timeline"
@@ -2018,7 +2111,7 @@ msgstr "Couldn't look up a place name for this location."
 msgid "Counter"
 msgstr "Counter"
 
-#: src/features/page/BannerItemsEditor.tsx:112
+#: src/features/page/BannerItemsEditor.tsx:113
 msgid "Counters roll over the leg; with the page layout on they show where the leg starts."
 msgstr "Counters roll over the leg; with the page layout on they show where the leg starts."
 
@@ -2127,7 +2220,7 @@ msgstr "Customize in Timeline"
 msgid "Cut"
 msgstr "Cut"
 
-#: src/features/editor/EditorView.tsx:438
+#: src/features/editor/EditorView.tsx:575
 msgid "Cut to next clip"
 msgstr "Cut to next clip"
 
@@ -2176,11 +2269,12 @@ msgstr "Sets the default pathfinding engine when placing waypoints"
 #: src/components/ui/CuePopover.tsx:99
 #: src/components/ui/settings/VoiceSettings.tsx:488
 #: src/components/ui/settings/VoiceSettings.tsx:500
-#: src/features/editor/Inspector.tsx:658
-#: src/features/editor/Inspector.tsx:697
+#: src/features/editor/Inspector.tsx:599
+#: src/features/editor/Inspector.tsx:818
+#: src/features/editor/Inspector.tsx:857
 #: src/features/map/components/DrawBar.tsx:412
 #: src/features/map/components/stopEditor/StopSidebar.tsx:213
-#: src/features/page/BannerItemsEditor.tsx:210
+#: src/features/page/BannerItemsEditor.tsx:211
 #: src/features/page/LayoutTemplates.tsx:108
 #: src/features/page/PageLayoutEditor.tsx:395
 #: src/features/page/PageLayoutEditor.tsx:395
@@ -2193,10 +2287,14 @@ msgid "Delete {0}"
 msgstr "Delete {0}"
 
 #. placeholder {0}: ids.length
-#: src/features/editor/EditorView.tsx:451
-#: src/features/editor/Inspector.tsx:275
+#: src/features/editor/EditorView.tsx:588
+#: src/features/editor/Inspector.tsx:288
 msgid "Delete {0} subtitles"
 msgstr "Delete {0} subtitles"
+
+#: src/features/editor/TimelinePane.tsx:525
+msgid "Delete {name} and everything on it ({count})"
+msgstr "Delete {name} and everything on it ({count})"
 
 #: src/features/map/components/DrawBar.tsx:509
 #: src/features/map/components/DrawBar.tsx:510
@@ -2206,6 +2304,11 @@ msgstr "Delete Anchor"
 #: src/features/map/components/GenerateDialog.tsx:133
 msgid "Delete and generate"
 msgstr "Delete and generate"
+
+#: src/features/editor/TimelinePane.tsx:524
+#: src/features/editor/TimelinePane.tsx:529
+msgid "Delete layer {name}"
+msgstr "Delete layer {name}"
 
 #: src/features/page/LayoutTemplates.tsx:85
 #: src/features/page/LayoutTemplates.tsx:86
@@ -2221,7 +2324,7 @@ msgstr "Delete point"
 msgid "Delete stop"
 msgstr "Delete stop"
 
-#: src/features/editor/EditorView.tsx:451
+#: src/features/editor/EditorView.tsx:588
 msgid "Delete subtitle"
 msgstr "Delete subtitle"
 
@@ -2237,7 +2340,7 @@ msgstr "Delete this stop?"
 msgid "Delete this template?"
 msgstr "Delete this template?"
 
-#: src/features/editor/EditorView.tsx:456
+#: src/features/editor/EditorView.tsx:593
 msgid "Delete title"
 msgstr "Delete title"
 
@@ -2334,20 +2437,20 @@ msgid "Distance along the path: {0} km"
 msgstr "Distance along the path: {0} km"
 
 #: src/components/ui/CaptionStyleFields.tsx:241
-#: src/features/editor/Inspector.tsx:446
+#: src/features/editor/Inspector.tsx:459
 msgid "Distance from bottom"
 msgstr "Distance from bottom"
 
-#: src/features/editor/Inspector.tsx:464
+#: src/features/editor/Inspector.tsx:477
 msgid "Distance from left"
 msgstr "Distance from left"
 
-#: src/features/editor/Inspector.tsx:464
+#: src/features/editor/Inspector.tsx:477
 msgid "Distance from right"
 msgstr "Distance from right"
 
 #: src/components/ui/CaptionStyleFields.tsx:241
-#: src/features/editor/Inspector.tsx:446
+#: src/features/editor/Inspector.tsx:459
 msgid "Distance from top"
 msgstr "Distance from top"
 
@@ -2416,7 +2519,7 @@ msgstr "Don't Save"
 #: src/features/map/components/DrawBar.tsx:383
 #: src/features/map/components/MapArea.tsx:625
 #: src/features/map/components/Sidebar.tsx:308
-#: src/features/page/BannerItemsEditor.tsx:119
+#: src/features/page/BannerItemsEditor.tsx:120
 #: src/features/page/CropDialog.tsx:43
 msgid "Done"
 msgstr "Done"
@@ -2434,11 +2537,11 @@ msgstr "Done drawing"
 msgid "Done. Tell me more, or press Create project."
 msgstr "Done. Tell me more, or press Create project."
 
-#: src/features/editor/TimelinePane.tsx:575
+#: src/features/editor/TimelinePane.tsx:839
 msgid "Double-click to add a subtitle"
 msgstr "Double-click to add a subtitle"
 
-#: src/features/editor/TimelinePane.tsx:518
+#: src/features/editor/TimelinePane.tsx:781
 msgid "Double-click to add a title"
 msgstr "Double-click to add a title"
 
@@ -2463,11 +2566,19 @@ msgstr "Downloading"
 msgid "Drafting narration..."
 msgstr "Drafting narration..."
 
+#: src/features/editor/TimelinePane.tsx:880
+msgid "Drag audio here from the media panel"
+msgstr "Drag audio here from the media panel"
+
+#: src/features/editor/MediaPanel.tsx:180
+msgid "Drag onto a clip to replace its picture, or between clips to add it."
+msgstr "Drag onto a clip to replace its picture, or between clips to add it."
+
 #: src/features/page/CropDialog.tsx:39
 msgid "Drag the lit area. The dimmed part is left out."
 msgstr "Drag the lit area. The dimmed part is left out."
 
-#: src/features/editor/Inspector.tsx:262
+#: src/features/editor/Inspector.tsx:275
 msgid "Drag them on the timeline to move them together. Style changes apply to every selected subtitle."
 msgstr "Drag them on the timeline to move them together. Style changes apply to every selected subtitle."
 
@@ -2483,7 +2594,7 @@ msgstr "Drag to shape the curve coming into this point"
 msgid "Drag to shape the curve leaving this point"
 msgstr "Drag to shape the curve leaving this point"
 
-#: src/features/editor/TimelinePane.tsx:486
+#: src/features/editor/TimelinePane.tsx:701
 msgid "Drag to shift the narration"
 msgstr "Drag to shift the narration"
 
@@ -2522,8 +2633,8 @@ msgid "Drop photos or GPS files to plot route"
 msgstr "Drop photos or GPS files to plot route"
 
 #: src/components/view/ProjectManager.tsx:234
-#: src/features/editor/EditorView.tsx:422
-#: src/features/editor/Inspector.tsx:598
+#: src/features/editor/EditorView.tsx:559
+#: src/features/editor/Inspector.tsx:753
 #: src/features/map/hooks/useStopMenus.ts:279
 msgid "Duplicate"
 msgstr "Duplicate"
@@ -2574,6 +2685,10 @@ msgstr "Edit"
 #: src/features/page/PageLayoutEditor.tsx:411
 msgid "Edit items"
 msgstr "Edit items"
+
+#: src/features/editor/Inspector.tsx:536
+msgid "Edit look and layout"
+msgstr "Edit look and layout"
 
 #: src/features/map/components/WaypointItem.tsx:355
 #: src/features/map/hooks/useStopMenus.ts:151
@@ -2639,11 +2754,11 @@ msgstr "Enable 3D Terrain"
 
 #: src/features/map/components/MapToolbar.tsx:91
 #: src/hooks/useFileActions.ts:295
-#: src/hooks/useRenderSession.ts:358
+#: src/hooks/useRenderSession.ts:356
 msgid "End"
 msgstr "End"
 
-#: src/features/editor/Inspector.tsx:100
+#: src/features/editor/Inspector.tsx:113
 msgctxt "a moment on the timeline"
 msgid "End"
 msgstr "End"
@@ -2661,7 +2776,7 @@ msgstr "End pin"
 msgid "Ending"
 msgstr "Ending"
 
-#: src/hooks/useRenderSession.ts:388
+#: src/hooks/useRenderSession.ts:386
 msgid "Ending card"
 msgstr "Ending card"
 
@@ -2764,7 +2879,7 @@ msgid "Expand Review"
 msgstr "Expand Review"
 
 #: src/components/ui/render/WizardHeader.tsx:86
-#: src/features/editor/EditorView.tsx:555
+#: src/features/editor/EditorView.tsx:709
 #: src/features/editor/ExportDialog.tsx:129
 msgid "Export"
 msgstr "Export"
@@ -2815,17 +2930,18 @@ msgstr "Export process completed successfully!"
 msgid "Extracting waypoints from GPS data..."
 msgstr "Extracting waypoints from GPS data..."
 
-#: src/features/editor/Inspector.tsx:322
+#: src/features/editor/Inspector.tsx:335
+#: src/features/editor/Inspector.tsx:515
 #: src/features/page/PageLayoutEditor.tsx:414
 msgid "Fade"
 msgstr "Fade"
 
-#: src/features/editor/Inspector.tsx:591
-#: src/features/editor/Inspector.tsx:592
+#: src/features/editor/Inspector.tsx:746
+#: src/features/editor/Inspector.tsx:747
 msgid "Fade into next"
 msgstr "Fade into next"
 
-#: src/features/editor/EditorView.tsx:438
+#: src/features/editor/EditorView.tsx:575
 msgid "Fade into next clip"
 msgstr "Fade into next clip"
 
@@ -2833,7 +2949,7 @@ msgstr "Fade into next clip"
 #~ msgid "Fade into the stop's clip"
 #~ msgstr "Fade into the stop's clip"
 
-#: src/features/editor/TimelinePane.tsx:446
+#: src/features/editor/TimelinePane.tsx:661
 msgid "Fades into the next clip"
 msgstr "Fades into the next clip"
 
@@ -2859,8 +2975,8 @@ msgstr "Failed to generate script"
 #~ msgid "Failed to geocode any locations. Tried: {0}"
 #~ msgstr "Failed to geocode any locations. Tried: {0}"
 
-#: src/hooks/useRenderSession.ts:237
-#: src/hooks/useRenderSession.ts:246
+#: src/hooks/useRenderSession.ts:235
+#: src/hooks/useRenderSession.ts:244
 msgid "Failed to invoke Python render: {err}"
 msgstr "Failed to invoke Python render: {err}"
 
@@ -2974,12 +3090,12 @@ msgstr "File Path"
 msgid "Fill"
 msgstr "Fill"
 
-#: src/components/ui/render/RenderWarnings.tsx:9
+#: src/components/ui/render/RenderWarnings.tsx:11
 #: src/components/view/SceneListEditor.tsx:16
 msgid "Finale"
 msgstr "Finale"
 
-#: src/hooks/useRenderSession.ts:295
+#: src/hooks/useRenderSession.ts:293
 msgid "Finalizing Project Timeline..."
 msgstr "Finalizing Project Timeline..."
 
@@ -3019,7 +3135,7 @@ msgstr "Finish the update"
 msgid "Finished"
 msgstr "Finished"
 
-#: src/components/ui/render/RenderWarnings.tsx:19
+#: src/components/ui/render/RenderWarnings.tsx:21
 msgid "Finished with warnings"
 msgstr "Finished with warnings"
 
@@ -3027,8 +3143,8 @@ msgstr "Finished with warnings"
 msgid "Fit inside"
 msgstr "Fit inside"
 
-#: src/features/editor/EditorView.tsx:540
-#: src/features/editor/EditorView.tsx:542
+#: src/features/editor/EditorView.tsx:694
+#: src/features/editor/EditorView.tsx:696
 msgid "Fit to window"
 msgstr "Fit to window"
 
@@ -3101,8 +3217,8 @@ msgstr "Free photos with credits. This sends the place names and positions to Wi
 msgid "From {0}"
 msgstr "From {0}"
 
-#: src/features/editor/EditorView.tsx:492
-#: src/features/editor/EditorView.tsx:501
+#: src/features/editor/EditorView.tsx:632
+#: src/features/editor/EditorView.tsx:641
 msgid "From a file…"
 msgstr "From a file…"
 
@@ -3110,8 +3226,8 @@ msgstr "From a file…"
 msgid "From an itinerary"
 msgstr "From an itinerary"
 
-#: src/features/editor/EditorView.tsx:491
-#: src/features/editor/EditorView.tsx:500
+#: src/features/editor/EditorView.tsx:631
+#: src/features/editor/EditorView.tsx:640
 msgid "From narration"
 msgstr "From narration"
 
@@ -3127,7 +3243,7 @@ msgstr "Full photo"
 #~ msgid "Full width, at the edge the text sits on. Height in pixels on a 1080p frame."
 #~ msgstr "Full width, at the edge the text sits on. Height in pixels on a 1080p frame."
 
-#: src/features/editor/Inspector.tsx:384
+#: src/features/editor/Inspector.tsx:397
 msgid "Full width, at the edge the text sits on. Heights are pixels on a 1080p frame. The soft edge fades what scrolls under the box."
 msgstr "Full width, at the edge the text sits on. Heights are pixels on a 1080p frame. The soft edge fades what scrolls under the box."
 
@@ -3162,6 +3278,10 @@ msgstr "Generate only makes what is missing and reuses the rest, so running it a
 msgid "Generate the video first"
 msgstr "Generate the video first"
 
+#: src/features/editor/MediaPanel.tsx:115
+#~ msgid "Generated clips"
+#~ msgstr "Generated clips"
+
 #: src/components/ui/render/GeneratingView.tsx:47
 msgid "Generating Assets (Quick Export Mode)..."
 msgstr "Generating Assets (Quick Export Mode)..."
@@ -3174,7 +3294,7 @@ msgstr "Generating Assets..."
 msgid "Generating in the background"
 msgstr "Generating in the background"
 
-#: src/hooks/useRenderSession.ts:289
+#: src/hooks/useRenderSession.ts:287
 msgid "Generating Subtitles{prog}..."
 msgstr "Generating Subtitles{prog}..."
 
@@ -3236,6 +3356,10 @@ msgstr "Glass"
 msgid "Glow softness"
 msgstr "Glow softness"
 
+#: src/features/editor/Inspector.tsx:577
+msgid "Goes out"
+msgstr "Goes out"
+
 #: src/features/map/components/GenerateDialog.tsx:244
 msgid "Goes with the voice"
 msgstr "Goes with the voice"
@@ -3279,7 +3403,7 @@ msgstr "Grid"
 msgid "Grid View"
 msgstr "Grid View"
 
-#: src/features/editor/Inspector.tsx:594
+#: src/features/editor/Inspector.tsx:749
 msgid "Hard cut"
 msgstr "Hard cut"
 
@@ -3288,7 +3412,7 @@ msgstr "Hard cut"
 msgid "Hardware mode"
 msgstr "Hardware mode"
 
-#: src/features/editor/TimelinePane.tsx:566
+#: src/features/editor/TimelinePane.tsx:831
 msgid "Has its own style"
 msgstr "Has its own style"
 
@@ -3304,13 +3428,21 @@ msgstr "Heading (letter)"
 msgid "Hear it"
 msgstr "Hear it"
 
-#: src/features/editor/Inspector.tsx:372
+#: src/features/editor/Inspector.tsx:385
 msgid "Height"
 msgstr "Height"
 
 #: src/components/ui/ColorPicker.tsx:277
 msgid "Hex color"
 msgstr "Hex color"
+
+#: src/features/editor/Inspector.tsx:551
+msgid "Hidden past the end of its clip."
+msgstr "Hidden past the end of its clip."
+
+#: src/features/editor/Inspector.tsx:550
+msgid "Hidden where its video runs out."
+msgstr "Hidden where its video runs out."
 
 #: src/components/ui/ErrorBoundary.tsx:127
 #: src/components/ui/setup/SetupGate.tsx:191
@@ -3402,6 +3534,15 @@ msgstr "I could not reach the AI: {0}. Check Settings > AI models."
 msgid "Ignores what already exists and makes every voice, subtitle and clip from scratch, even if nothing changed. Takes the longest."
 msgstr "Ignores what already exists and makes every voice, subtitle and clip from scratch, even if nothing changed. Takes the longest."
 
+#: src/features/editor/EditorView.tsx:380
+#: src/features/editor/overlays.tsx:70
+msgid "Image"
+msgstr "Image"
+
+#: src/features/editor/MediaPanel.tsx:176
+msgid "Import"
+msgstr "Import"
+
 #: src/components/ui/AutoDirectorModal.tsx:256
 #: src/hooks/useFileActions.ts:175
 #: src/hooks/useFileActions.ts:194
@@ -3475,7 +3616,7 @@ msgstr "Included"
 msgid "Increase"
 msgstr "Increase"
 
-#: src/hooks/useRenderSession.ts:276
+#: src/hooks/useRenderSession.ts:274
 msgid "Initializing pipeline..."
 msgstr "Initializing pipeline..."
 
@@ -3627,7 +3768,7 @@ msgstr "Interface"
 
 #: src/components/ui/cueTags.ts:69
 #: src/components/view/SceneListEditor.tsx:13
-#: src/features/editor/EditorView.tsx:62
+#: src/features/editor/EditorView.tsx:76
 #: src/features/editor/ExportDialog.tsx:31
 #: src/features/map/components/OverviewPanel.tsx:112
 msgid "Intro"
@@ -3781,6 +3922,10 @@ msgstr "Last Opened"
 msgid "Later"
 msgstr "Later"
 
+#: src/features/editor/Inspector.tsx:580
+msgid "Layer"
+msgstr "Layer"
+
 #: src/features/map/components/MapLayers/LayerManager.tsx:55
 msgid "Layer Manager"
 msgstr "Layer Manager"
@@ -3808,7 +3953,7 @@ msgstr "Leave blank to use the project name."
 msgid "Leave each stop"
 msgstr "Leave each stop"
 
-#: src/features/editor/Inspector.tsx:312
+#: src/features/editor/Inspector.tsx:325
 msgid "Leave empty to hide this line"
 msgstr "Leave empty to hide this line"
 
@@ -3821,7 +3966,7 @@ msgstr "Leave it blank and it is written for you when you make the video. To dra
 msgid "Leave this stop out"
 msgstr "Leave this stop out"
 
-#: src/features/editor/Inspector.tsx:457
+#: src/features/editor/Inspector.tsx:470
 #: src/features/page/PaintControls.tsx:54
 msgid "Left"
 msgstr "Left"
@@ -3830,7 +3975,7 @@ msgstr "Left"
 msgid "Leg"
 msgstr "Leg"
 
-#: src/hooks/useRenderSession.ts:359
+#: src/hooks/useRenderSession.ts:357
 msgid "Leg {n}: {fromName} → {toName}"
 msgstr "Leg {n}: {fromName} → {toName}"
 
@@ -3865,6 +4010,7 @@ msgstr "Legs"
 
 #: src/features/assistant/AssistantChat.tsx:20
 #: src/features/editor/ExportDialog.tsx:100
+#: src/features/editor/Inspector.tsx:625
 msgid "Length"
 msgstr "Length"
 
@@ -3920,16 +4066,16 @@ msgstr "Line color: route color"
 msgid "Line Thickness"
 msgstr "Line Thickness"
 
-#: src/features/editor/EditorView.tsx:430
+#: src/features/editor/EditorView.tsx:567
 msgid "Link narration to clip"
 msgstr "Link narration to clip"
 
-#: src/features/editor/EditorView.tsx:449
+#: src/features/editor/EditorView.tsx:586
 msgid "Link to voice"
 msgstr "Link to voice"
 
-#: src/features/editor/Inspector.tsx:534
-#: src/features/editor/Inspector.tsx:538
+#: src/features/editor/Inspector.tsx:689
+#: src/features/editor/Inspector.tsx:693
 msgid "Linked to clip"
 msgstr "Linked to clip"
 
@@ -3989,7 +4135,7 @@ msgstr "Locating..."
 msgid "Location"
 msgstr "Location"
 
-#: src/features/editor/Inspector.tsx:628
+#: src/features/editor/Inspector.tsx:788
 msgid "Location line"
 msgstr "Location line"
 
@@ -4075,12 +4221,12 @@ msgstr "Low-spec system detected: {gpuRenderer} (Integrated graphics / no discre
 #~ msgid "Lower turns the camera more gently."
 #~ msgstr "Lower turns the camera more gently."
 
-#: src/features/editor/Inspector.tsx:732
-#: src/features/editor/Inspector.tsx:733
+#: src/features/editor/Inspector.tsx:892
+#: src/features/editor/Inspector.tsx:893
 msgid "Lower under voice"
 msgstr "Lower under voice"
 
-#: src/hooks/useRenderSession.ts:531
+#: src/hooks/useRenderSession.ts:529
 msgid "lowSpecGenSessionMessage"
 msgstr "System in low-spec mode. Opened Waypoint Editor on map to adjust images, script, or route mode before re-running generation"
 
@@ -4100,7 +4246,7 @@ msgstr "Make a language version"
 msgid "Make a language version..."
 msgstr "Make a language version..."
 
-#: src/features/editor/EditorView.tsx:396
+#: src/features/editor/EditorView.tsx:533
 #: src/features/map/components/stopEditor/StopHeader.tsx:51
 msgid "Make again for this stop"
 msgstr "Make again for this stop"
@@ -4114,19 +4260,19 @@ msgstr "Make every point smooth, or every point a corner"
 msgid "Make everything again"
 msgstr "Make everything again"
 
-#: src/features/editor/EditorView.tsx:383
+#: src/features/editor/EditorView.tsx:520
 msgid "Make the intro again"
 msgstr "Make the intro again"
 
-#: src/features/editor/EditorView.tsx:381
+#: src/features/editor/EditorView.tsx:518
 msgid "Make the outro again"
 msgstr "Make the outro again"
 
-#: src/features/editor/EditorView.tsx:383
+#: src/features/editor/EditorView.tsx:520
 msgid "Make the overview again"
 msgstr "Make the overview again"
 
-#: src/features/editor/EditorView.tsx:379
+#: src/features/editor/EditorView.tsx:516
 msgid "Make the walking clip again"
 msgstr "Make the walking clip again"
 
@@ -4161,7 +4307,7 @@ msgstr "Making it again"
 msgid "Making the new voice for this stop. The first one can take a while."
 msgstr "Making the new voice for this stop. The first one can take a while."
 
-#: src/hooks/useRenderSession.ts:606
+#: src/hooks/useRenderSession.ts:605
 msgid "Making the new voice. The first one can take a while."
 msgstr "Making the new voice. The first one can take a while."
 
@@ -4189,8 +4335,8 @@ msgstr "Making the walking clip again. This can take a few minutes."
 msgid "Making this clip again. This can take a few minutes."
 msgstr "Making this clip again. This can take a few minutes."
 
-#: src/features/editor/TimelinePane.tsx:449
-#: src/features/editor/TimelinePane.tsx:451
+#: src/features/editor/TimelinePane.tsx:664
+#: src/features/editor/TimelinePane.tsx:666
 #: src/features/map/components/stopEditor/StopHeader.tsx:182
 msgid "Making this stop again..."
 msgstr "Making this stop again..."
@@ -4262,6 +4408,12 @@ msgstr "Max characters per line"
 msgid "Maximize"
 msgstr "Maximize"
 
+#: src/features/editor/EditorView.tsx:656
+#: src/features/editor/EditorView.tsx:658
+#: src/features/editor/MediaPanel.tsx:174
+msgid "Media"
+msgstr "Media"
+
 #: src/components/ui/TitleBar.tsx:256
 msgid "Menu"
 msgstr "Menu"
@@ -4272,11 +4424,11 @@ msgid "Microsoft Visual C++ runtime"
 msgstr "Microsoft Visual C++ runtime"
 
 #: src/components/ui/CaptionStyleFields.tsx:232
-#: src/features/editor/Inspector.tsx:440
+#: src/features/editor/Inspector.tsx:453
 msgid "Middle"
 msgstr "Middle"
 
-#: src/features/editor/Inspector.tsx:102
+#: src/features/editor/Inspector.tsx:115
 msgctxt "unit of time"
 msgid "min"
 msgstr "min"
@@ -4367,16 +4519,16 @@ msgstr "Move down"
 msgid "Move the photos (slow zoom and pan)"
 msgstr "Move the photos (slow zoom and pan)"
 
-#: src/features/editor/EditorView.tsx:243
-msgid "Move the playhead inside a clip, at least half a second from its edges"
-msgstr "Move the playhead inside a clip, at least half a second from its edges"
+#: src/features/editor/EditorView.tsx:309
+msgid "Move the playhead inside a clip's moving picture, at least half a second from its edges"
+msgstr "Move the playhead inside a clip's moving picture, at least half a second from its edges"
 
 #: src/features/editor/RegenQueueCard.tsx:39
 #: src/features/editor/RegenQueueCard.tsx:39
 msgid "Move up"
 msgstr "Move up"
 
-#: src/features/editor/Inspector.tsx:684
+#: src/features/editor/Inspector.tsx:844
 msgid "Move with the voice"
 msgstr "Move with the voice"
 
@@ -4393,7 +4545,8 @@ msgstr "Moving attraction videos"
 #~ msgstr "Moving attraction videos · ComfyUI"
 
 #: src/features/editor/ExportDialog.tsx:104
-#: src/features/editor/Inspector.tsx:719
+#: src/features/editor/Inspector.tsx:879
+#: src/features/editor/TimelinePane.tsx:863
 msgid "Music"
 msgstr "Music"
 
@@ -4401,21 +4554,21 @@ msgstr "Music"
 msgid "Music credit, to include where you publish the video:"
 msgstr "Music credit, to include where you publish the video:"
 
-#: src/features/editor/Inspector.tsx:730
+#: src/features/editor/Inspector.tsx:890
 msgid "Music volume"
 msgstr "Music volume"
 
-#: src/features/editor/Inspector.tsx:560
-#: src/features/editor/Inspector.tsx:582
+#: src/features/editor/Inspector.tsx:715
+#: src/features/editor/Inspector.tsx:737
 msgid "Mute"
 msgstr "Mute"
 
-#: src/features/editor/EditorView.tsx:424
-#: src/features/editor/Inspector.tsx:561
+#: src/features/editor/EditorView.tsx:561
+#: src/features/editor/Inspector.tsx:716
 msgid "Mute narration"
 msgstr "Mute narration"
 
-#: src/features/editor/Inspector.tsx:583
+#: src/features/editor/Inspector.tsx:738
 msgid "Mute original sound"
 msgstr "Mute original sound"
 
@@ -4433,14 +4586,14 @@ msgstr "Name, position, route mode, scripts and media counts for each stop"
 
 #: src/components/ui/settings/AiModelsTab.tsx:179
 #: src/features/assistant/AssistantChat.tsx:21
-#: src/features/editor/EditorView.tsx:387
+#: src/features/editor/EditorView.tsx:524
 #: src/features/editor/ExportDialog.tsx:102
-#: src/features/editor/Inspector.tsx:533
+#: src/features/editor/Inspector.tsx:688
 #: src/features/map/components/WaypointEditor.tsx:106
 msgid "Narration"
 msgstr "Narration"
 
-#: src/features/editor/EditorView.tsx:391
+#: src/features/editor/EditorView.tsx:528
 msgid "Narration and video"
 msgstr "Narration and video"
 
@@ -4546,8 +4699,8 @@ msgstr "New Project Name"
 msgid "New stops go to the sub course"
 msgstr "New stops go to the sub course"
 
-#: src/features/editor/EditorView.tsx:486
-#: src/features/editor/TimelinePane.tsx:319
+#: src/features/editor/EditorView.tsx:626
+#: src/features/editor/TimelinePane.tsx:461
 msgid "New subtitle"
 msgstr "New subtitle"
 
@@ -4580,7 +4733,7 @@ msgstr "Next stop, distance left and leg distance. Off: only your banners and th
 #~ msgid "Next stop, distance left, leg distance and compass. Off: only your banners show."
 #~ msgstr "Next stop, distance left, leg distance and compass. Off: only your banners show."
 
-#: src/features/page/BannerItemsEditor.tsx:192
+#: src/features/page/BannerItemsEditor.tsx:193
 msgid "Next stop's number"
 msgstr "Next stop's number"
 
@@ -4600,7 +4753,7 @@ msgstr "No add-ons match your search."
 msgid "no bold"
 msgstr "no bold"
 
-#: src/features/editor/TimelinePane.tsx:462
+#: src/features/editor/TimelinePane.tsx:687
 msgid "No clips yet"
 msgstr "No clips yet"
 
@@ -4628,11 +4781,11 @@ msgstr "No local models found. To write scripts on this PC, install Ollama and k
 msgid "No models installed"
 msgstr "No models installed"
 
-#: src/features/editor/Inspector.tsx:737
+#: src/features/editor/Inspector.tsx:897
 msgid "No music. Use Music in the toolbar."
 msgstr "No music. Use Music in the toolbar."
 
-#: src/features/editor/EditorView.tsx:213
+#: src/features/editor/EditorView.tsx:273
 msgid "No narration subtitles found for these clips"
 msgstr "No narration subtitles found for these clips"
 
@@ -4705,7 +4858,7 @@ msgstr "No stops added yet"
 msgid "No stops yet"
 msgstr "No stops yet"
 
-#: src/features/editor/Inspector.tsx:198
+#: src/features/editor/Inspector.tsx:211
 msgid "No subtitles yet. Use Subtitles in the toolbar."
 msgstr "No subtitles yet. Use Subtitles in the toolbar."
 
@@ -4726,7 +4879,7 @@ msgstr "No Internet Connection"
 #: src/features/editor/ExportDialog.tsx:102
 #: src/features/editor/ExportDialog.tsx:103
 #: src/features/editor/ExportDialog.tsx:104
-#: src/features/editor/Inspector.tsx:323
+#: src/features/editor/Inspector.tsx:336
 #: src/features/map/components/stopEditor/PhotosTab.tsx:59
 msgid "None"
 msgstr "None"
@@ -4876,7 +5029,9 @@ msgstr "One-time setup"
 msgid "Only if a permit is needed: what to get, and where"
 msgstr "Only if a permit is needed: what to get, and where"
 
-#: src/features/editor/Inspector.tsx:367
+#: src/features/editor/Inspector.tsx:380
+#: src/features/editor/Inspector.tsx:570
+#: src/features/editor/Inspector.tsx:571
 msgid "Opacity"
 msgstr "Opacity"
 
@@ -4961,7 +5116,7 @@ msgstr "Opening"
 msgid "Opening line"
 msgstr "Opening line"
 
-#: src/hooks/useRenderSession.ts:511
+#: src/hooks/useRenderSession.ts:509
 msgid "Opening the timeline editor so you can change the clip by hand."
 msgstr "Opening the timeline editor so you can change the clip by hand."
 
@@ -4993,11 +5148,11 @@ msgstr "Optional"
 msgid "Orange"
 msgstr "Orange"
 
-#: src/features/editor/Inspector.tsx:569
+#: src/features/editor/Inspector.tsx:724
 msgid "Original sound"
 msgstr "Original sound"
 
-#: src/features/editor/Inspector.tsx:571
+#: src/features/editor/Inspector.tsx:726
 msgid "Original sound volume"
 msgstr "Original sound volume"
 
@@ -5005,7 +5160,7 @@ msgstr "Original sound volume"
 msgid "Other"
 msgstr "Other"
 
-#: src/features/editor/Inspector.tsx:226
+#: src/features/editor/Inspector.tsx:239
 msgid "Other subtitles have their own style. Replace it with this one?"
 msgstr "Other subtitles have their own style. Replace it with this one?"
 
@@ -5033,7 +5188,7 @@ msgstr "Output"
 
 #: src/components/ui/settings/VideoLookSettings.tsx:226
 #: src/components/view/SceneListEditor.tsx:17
-#: src/features/editor/EditorView.tsx:62
+#: src/features/editor/EditorView.tsx:76
 msgid "Outro"
 msgstr "Outro"
 
@@ -5051,7 +5206,7 @@ msgstr "Outro style"
 #~ msgstr "Overlay theme"
 
 #: src/components/ui/settings/VideoLookSettings.tsx:198
-#: src/features/editor/EditorView.tsx:62
+#: src/features/editor/EditorView.tsx:76
 #: src/features/page/PageLayoutEditor.tsx:48
 msgid "Overview"
 msgstr "Overview"
@@ -5118,7 +5273,7 @@ msgstr "Pan Right"
 msgid "Pan Up"
 msgstr "Pan Up"
 
-#: src/hooks/useRenderSession.ts:285
+#: src/hooks/useRenderSession.ts:283
 msgid "Parsing Maps & GPS Data{prog}..."
 msgstr "Parsing Maps & GPS Data{prog}..."
 
@@ -5134,9 +5289,10 @@ msgstr "Paste"
 msgid "Paste your key. It is kept in this PC's credential store, never in the project or in shared files."
 msgstr "Paste your key. It is kept in this PC's credential store, never in the project or in shared files."
 
+#: src/features/editor/MediaPanel.tsx:108
 #: src/features/editor/MusicPicker.tsx:150
-#: src/features/editor/Preview.tsx:488
-#: src/features/editor/Preview.tsx:493
+#: src/features/editor/Preview.tsx:537
+#: src/features/editor/Preview.tsx:542
 msgid "Pause"
 msgstr "Pause"
 
@@ -5176,8 +5332,8 @@ msgstr "Photo"
 msgid "Photo card"
 msgstr "Photo card"
 
-#: src/features/editor/EditorView.tsx:61
-#: src/features/editor/EditorView.tsx:404
+#: src/features/editor/EditorView.tsx:75
+#: src/features/editor/EditorView.tsx:541
 #: src/features/map/components/stopEditor/StopHeader.tsx:54
 msgid "Photo clip"
 msgstr "Photo clip"
@@ -5194,7 +5350,7 @@ msgstr "Photo clips"
 msgid "Photo credit"
 msgstr "Photo credit"
 
-#: src/features/editor/TimelinePane.tsx:523
+#: src/features/editor/TimelinePane.tsx:788
 msgid "Photo credits"
 msgstr "Photo credits"
 
@@ -5202,7 +5358,7 @@ msgstr "Photo credits"
 msgid "Photo credits (Wikimedia Commons), to include where you publish the video:"
 msgstr "Photo credits (Wikimedia Commons), to include where you publish the video:"
 
-#: src/features/editor/TimelinePane.tsx:530
+#: src/features/editor/TimelinePane.tsx:793
 msgid "Photo credits typed in the stop editor appear here after Generate"
 msgstr "Photo credits typed in the stop editor appear here after Generate"
 
@@ -5215,6 +5371,7 @@ msgid "Photo upscale"
 msgstr "Photo upscale"
 
 #: src/components/ui/cueTags.ts:67
+#: src/features/editor/MediaPanel.tsx:169
 #: src/features/map/components/WaypointEditor.tsx:107
 msgid "Photos"
 msgstr "Photos"
@@ -5268,6 +5425,10 @@ msgstr "pick the street view with that name instead of the next one passed."
 msgid "Picture"
 msgstr "Picture"
 
+#: src/features/editor/EditorView.tsx:383
+msgid "Picture-in-picture"
+msgstr "Picture-in-picture"
+
 #: src/features/page/PageLayoutEditor.tsx:47
 #: src/features/page/PageLayoutEditor.tsx:403
 msgid "Pictures"
@@ -5306,7 +5467,7 @@ msgstr "Pipeline Log"
 msgid "Pixels on a 1080p frame"
 msgstr "Pixels on a 1080p frame"
 
-#: src/features/editor/Inspector.tsx:432
+#: src/features/editor/Inspector.tsx:445
 msgid "Place"
 msgstr "Place"
 
@@ -5328,15 +5489,24 @@ msgstr "Place description"
 msgid "Place name"
 msgstr "Place name"
 
+#: src/features/editor/MediaPanel.tsx:108
 #: src/features/editor/MusicPicker.tsx:150
-#: src/features/editor/Preview.tsx:488
-#: src/features/editor/Preview.tsx:493
+#: src/features/editor/Preview.tsx:537
+#: src/features/editor/Preview.tsx:542
 msgid "Play"
 msgstr "Play"
 
 #: src/components/ui/render/ReviewStep.tsx:193
 msgid "Play anything you want to check. Mark what you want redone, then choose Redo selected. If it all looks right, accept and export. Turn on Fast render and Export automatically in the generate dialog to skip this check."
 msgstr "Play anything you want to check. Mark what you want redone, then choose Redo selected. If it all looks right, accept and export. Turn on Fast render and Export automatically in the generate dialog to skip this check."
+
+#: src/features/editor/Inspector.tsx:628
+msgid "Play from"
+msgstr "Play from"
+
+#: src/features/editor/Inspector.tsx:555
+msgid "Play the video from"
+msgstr "Play the video from"
 
 #: src/components/ui/settings/VoiceSettings.tsx:174
 msgid "Playing the original recording. Set up this voice engine to hear it read your text."
@@ -5363,7 +5533,7 @@ msgstr "Polishing voiceover tone..."
 msgid "Polygon"
 msgstr "Polygon"
 
-#: src/features/editor/Inspector.tsx:320
+#: src/features/editor/Inspector.tsx:333
 msgid "Pop in"
 msgstr "Pop in"
 
@@ -5372,9 +5542,13 @@ msgstr "Pop in"
 #~ msgstr "Pop-up card"
 
 #: src/components/ui/CaptionStyleFields.tsx:223
-#: src/features/editor/Inspector.tsx:431
+#: src/features/editor/Inspector.tsx:444
 msgid "Position"
 msgstr "Position"
+
+#: src/features/editor/Inspector.tsx:560
+msgid "Position and size"
+msgstr "Position and size"
 
 #: src/features/page/PositionFields.tsx:22
 msgid "Position and size (% of the frame)"
@@ -5410,7 +5584,7 @@ msgstr "Previous page"
 msgid "Previous stop name"
 msgstr "Previous stop name"
 
-#: src/features/page/BannerItemsEditor.tsx:192
+#: src/features/page/BannerItemsEditor.tsx:193
 msgid "Previous stop's number"
 msgstr "Previous stop's number"
 
@@ -5555,11 +5729,11 @@ msgstr "Quick Render complete for "
 msgid "Quick Render started for "
 msgstr "Quick Render started for "
 
-#: src/hooks/useRenderSession.ts:633
+#: src/hooks/useRenderSession.ts:632
 msgid "quickExportToastMsg1"
 msgstr "Quick Export: Stitching and exporting video automatically..."
 
-#: src/hooks/useRenderSession.ts:633
+#: src/hooks/useRenderSession.ts:632
 msgid "quickExportToastMsg2"
 msgstr "Stitching videos together and exporting..."
 
@@ -5706,7 +5880,7 @@ msgstr "Redoing a video clip opens the timeline editor on this computer."
 msgid "Redoing in the background"
 msgstr "Redoing in the background"
 
-#: src/hooks/useRenderSession.ts:592
+#: src/hooks/useRenderSession.ts:591
 msgid "Redoing in the background. You can keep working in the timeline editor."
 msgstr "Redoing in the background. You can keep working in the timeline editor."
 
@@ -5729,8 +5903,9 @@ msgstr "Reload Application"
 #: src/components/ui/settings/PronunciationTab.tsx:290
 #: src/components/view/ProjectManager.tsx:651
 #: src/features/assistant/AssistantChat.tsx:180
-#: src/features/editor/EditorView.tsx:440
-#: src/features/editor/Inspector.tsx:601
+#: src/features/editor/EditorView.tsx:577
+#: src/features/editor/Inspector.tsx:641
+#: src/features/editor/Inspector.tsx:756
 msgid "Remove"
 msgstr "Remove"
 
@@ -5776,12 +5951,12 @@ msgstr "Remove Image"
 msgid "Remove logo"
 msgstr "Remove logo"
 
-#: src/features/editor/EditorView.tsx:477
-#: src/features/editor/Inspector.tsx:725
+#: src/features/editor/EditorView.tsx:617
+#: src/features/editor/Inspector.tsx:885
 msgid "Remove music"
 msgstr "Remove music"
 
-#: src/features/editor/Inspector.tsx:564
+#: src/features/editor/Inspector.tsx:719
 msgid "Remove narration"
 msgstr "Remove narration"
 
@@ -5818,15 +5993,15 @@ msgstr "Rename"
 msgid "Rename Project"
 msgstr "Rename Project"
 
-#: src/hooks/useRenderSession.ts:221
+#: src/hooks/useRenderSession.ts:219
 msgid "renderFinishCancelMessage"
 msgstr "Rendering cancelled"
 
-#: src/hooks/useRenderSession.ts:225
+#: src/hooks/useRenderSession.ts:223
 msgid "renderFinishErrorMessage"
 msgstr "Rendering error"
 
-#: src/hooks/useRenderSession.ts:198
+#: src/hooks/useRenderSession.ts:196
 msgid "renderFinishSuccessMessage"
 msgstr "Asset generation finished successfully"
 
@@ -5838,15 +6013,15 @@ msgstr "Rendering"
 msgid "Rendering & Synthesis"
 msgstr "Rendering & Synthesis"
 
-#: src/hooks/useRenderSession.ts:291
+#: src/hooks/useRenderSession.ts:289
 msgid "Rendering Media & Animations{prog}..."
 msgstr "Rendering Media & Animations{prog}..."
 
-#: src/hooks/useRenderSession.ts:293
+#: src/hooks/useRenderSession.ts:291
 msgid "Rendering Route Video{prog}..."
 msgstr "Rendering Route Video{prog}..."
 
-#: src/hooks/useRenderSession.ts:165
+#: src/hooks/useRenderSession.ts:163
 msgid "renderTerminalMessage"
 msgstr "Starting Python generation pipeline..."
 
@@ -5858,6 +6033,15 @@ msgstr "Replace"
 #: src/components/ui/settings/VoiceSettings.tsx:695
 msgid "Replace existing voice"
 msgstr "Replace existing voice"
+
+#: src/features/editor/TimelinePane.tsx:680
+msgid "Replace picture"
+msgstr "Replace picture"
+
+#: src/features/editor/MediaPanel.tsx:212
+#: src/features/editor/MediaPanel.tsx:214
+msgid "Replace the selected clip"
+msgstr "Replace the selected clip"
 
 #: src/hooks/useAssistant.tsx:235
 msgid "Replace the stops in this project with the new ones?"
@@ -5896,7 +6080,7 @@ msgstr "Reset"
 msgid "Reset speaking style"
 msgstr "Reset speaking style"
 
-#: src/features/editor/Inspector.tsx:345
+#: src/features/editor/Inspector.tsx:358
 #: src/features/page/ItemStyleControls.tsx:42
 msgid "Reset style"
 msgstr "Reset style"
@@ -5909,8 +6093,8 @@ msgstr "Reset the look"
 msgid "Reset to default"
 msgstr "Reset to default"
 
-#: src/features/editor/EditorView.tsx:435
-#: src/features/editor/Inspector.tsx:529
+#: src/features/editor/EditorView.tsx:572
+#: src/features/editor/Inspector.tsx:684
 msgid "Reset trim"
 msgstr "Reset trim"
 
@@ -5926,6 +6110,10 @@ msgstr "Restart & Update"
 #: src/components/ui/StatusBar.tsx:367
 msgid "Restore"
 msgstr "Restore"
+
+#: src/features/editor/EditorView.tsx:395
+msgid "Restore {name}"
+msgstr "Restore {name}"
 
 #: src/components/ui/StatusBar.tsx:365
 msgid "Restore version"
@@ -5965,7 +6153,7 @@ msgstr "Review Assets"
 msgid "Review them, or carry on in the timeline editor."
 msgstr "Review them, or carry on in the timeline editor."
 
-#: src/features/editor/Inspector.tsx:459
+#: src/features/editor/Inspector.tsx:472
 #: src/features/page/PaintControls.tsx:54
 msgid "Right"
 msgstr "Right"
@@ -5974,11 +6162,19 @@ msgstr "Right"
 msgid "Right-click the leg to clear via points"
 msgstr "Right-click the leg to clear via points"
 
-#: src/features/editor/TimelinePane.tsx:470
+#: src/features/editor/TimelinePane.tsx:612
+#~ msgid "Right-click to add a banner, text or an image"
+#~ msgstr "Right-click to add a banner, text or an image"
+
+#: src/features/editor/TimelinePane.tsx:759
+msgid "Right-click to add a banner, text, an image or a video"
+msgstr "Right-click to add a banner, text, an image or a video"
+
+#: src/features/editor/TimelinePane.tsx:693
 msgid "Right-click: every narration's sentences"
 msgstr "Right-click: every narration's sentences"
 
-#: src/features/editor/Inspector.tsx:321
+#: src/features/editor/Inspector.tsx:334
 msgid "Rise"
 msgstr "Rise"
 
@@ -6045,9 +6241,9 @@ msgstr "Route marker"
 msgid "Route only. Skips voiceover and photo clips."
 msgstr "Route only. Skips voiceover and photo clips."
 
-#: src/components/ui/render/RenderWarnings.tsx:9
+#: src/components/ui/render/RenderWarnings.tsx:11
 #: src/features/editor/ExportDialog.tsx:31
-#: src/hooks/useRenderSession.ts:352
+#: src/hooks/useRenderSession.ts:350
 msgid "Route overview"
 msgstr "Route overview"
 
@@ -6133,7 +6329,7 @@ msgstr "Saturation and brightness"
 msgid "Save"
 msgstr "Save"
 
-#: src/features/editor/Inspector.tsx:710
+#: src/features/editor/Inspector.tsx:870
 msgid "Save .srt"
 msgstr "Save .srt"
 
@@ -6281,7 +6477,7 @@ msgstr "Search Location"
 msgid "Searching..."
 msgstr "Searching..."
 
-#: src/features/editor/Inspector.tsx:102
+#: src/features/editor/Inspector.tsx:115
 msgctxt "unit of time"
 msgid "sec"
 msgstr "sec"
@@ -6298,7 +6494,7 @@ msgstr "Seconds"
 #~ msgid "Seconds a leg dissolves into the clip that follows it. 0 is a hard cut."
 #~ msgstr "Seconds a leg dissolves into the clip that follows it. 0 is a hard cut."
 
-#: src/features/editor/Inspector.tsx:335
+#: src/features/editor/Inspector.tsx:348
 msgid "Seconds after the title item starts. It leaves the same time before the end."
 msgstr "Seconds after the title item starts. It leaves the same time before the end."
 
@@ -6331,7 +6527,7 @@ msgstr "Select a recent route or create a new workspace to begin"
 msgid "Select all"
 msgstr "Select all"
 
-#: src/features/page/BannerItemsEditor.tsx:219
+#: src/features/page/BannerItemsEditor.tsx:220
 msgid "Select an item to change its look"
 msgstr "Select an item to change its look"
 
@@ -6359,6 +6555,10 @@ msgstr "Send"
 #: src/features/page/PageLayoutEditor.tsx:319
 msgid "Send back"
 msgstr "Send back"
+
+#: src/features/editor/Inspector.tsx:586
+msgid "Send backward"
+msgstr "Send backward"
 
 #: src/components/ui/settings/OnlineAiSettings.tsx:354
 #: src/components/ui/settings/OnlineAiSettings.tsx:360
@@ -6474,8 +6674,8 @@ msgstr "Sharper map tiles"
 msgid "Show"
 msgstr "Show"
 
-#: src/features/editor/Inspector.tsx:359
-#: src/features/editor/Inspector.tsx:360
+#: src/features/editor/Inspector.tsx:372
+#: src/features/editor/Inspector.tsx:373
 msgid "Show a box"
 msgstr "Show a box"
 
@@ -6549,17 +6749,17 @@ msgstr "Shown on several pages: moving it moves it everywhere."
 msgid "Shown under this place's photo in the themed outro. The box grows with the text, up to about 7 lines."
 msgstr "Shown under this place's photo in the themed outro. The box grows with the text, up to about 7 lines."
 
-#: src/features/page/BannerItemsEditor.tsx:172
 #: src/features/page/BannerItemsEditor.tsx:173
-#: src/features/page/BannerItemsEditor.tsx:185
+#: src/features/page/BannerItemsEditor.tsx:174
 #: src/features/page/BannerItemsEditor.tsx:186
-#: src/features/page/BannerItemsEditor.tsx:191
+#: src/features/page/BannerItemsEditor.tsx:187
 #: src/features/page/BannerItemsEditor.tsx:192
+#: src/features/page/BannerItemsEditor.tsx:193
 msgid "Shows"
 msgstr "Shows"
 
-#: src/features/page/BannerItemsEditor.tsx:205
 #: src/features/page/BannerItemsEditor.tsx:206
+#: src/features/page/BannerItemsEditor.tsx:207
 #: src/features/page/PageLayoutEditor.tsx:417
 #: src/features/page/PageLayoutEditor.tsx:418
 msgid "Shows for"
@@ -6648,6 +6848,7 @@ msgid "Slanted"
 msgstr "Slanted"
 
 #: src/components/ui/settings/VideoLookSettings.tsx:175
+#: src/features/editor/Inspector.tsx:516
 #: src/features/page/PageLayoutEditor.tsx:414
 msgid "Slide"
 msgstr "Slide"
@@ -6684,7 +6885,7 @@ msgstr "Smooth point: click for a corner"
 #~ msgid "Smooth the path through the points"
 #~ msgstr "Smooth the path through the points"
 
-#: src/features/editor/Inspector.tsx:378
+#: src/features/editor/Inspector.tsx:391
 msgid "Soft edge"
 msgstr "Soft edge"
 
@@ -6696,7 +6897,7 @@ msgstr "Soft fill"
 msgid "Some legs are still waiting for terrain data. Move the map over them."
 msgstr "Some legs are still waiting for terrain data. Move the map over them."
 
-#: src/components/ui/render/RenderWarnings.tsx:10
+#: src/components/ui/render/RenderWarnings.tsx:12
 msgid "Some narration is missing, so parts of the video are silent."
 msgstr "Some narration is missing, so parts of the video are silent."
 
@@ -6708,7 +6909,7 @@ msgstr "Some photos could not be converted and were skipped."
 msgid "Some stop numbers don't match the stops, so the map lands on the wrong places:"
 msgstr "Some stop numbers don't match the stops, so the map lands on the wrong places:"
 
-#: src/hooks/useRenderSession.ts:577
+#: src/hooks/useRenderSession.ts:566
 msgid "Something was left out. Check the warnings on the review screen."
 msgstr "Something was left out. Check the warnings on the review screen."
 
@@ -6720,7 +6921,7 @@ msgstr "Something went wrong"
 msgid "Source code"
 msgstr "Source code"
 
-#: src/features/editor/Inspector.tsx:327
+#: src/features/editor/Inspector.tsx:340
 msgid "Space above"
 msgstr "Space above"
 
@@ -6733,14 +6934,14 @@ msgstr "Speaking style"
 msgid "Speed"
 msgstr "Speed"
 
-#: src/features/editor/EditorView.tsx:421
-#: src/features/editor/EditorView.tsx:527
-msgid "Split at playhead"
-msgstr "Split at playhead"
+#: src/features/editor/EditorView.tsx:558
+#: src/features/editor/EditorView.tsx:681
+msgid "Split at the playhead"
+msgstr "Split at the playhead"
 
-#: src/features/editor/EditorView.tsx:529
-msgid "Split at playhead (S)"
-msgstr "Split at playhead (S)"
+#: src/features/editor/EditorView.tsx:683
+msgid "Split at the playhead (S)"
+msgstr "Split at the playhead (S)"
 
 #: src/components/ui/AboutPanel.tsx:118
 msgid "Splits the scripts into words and reads them for the voice."
@@ -6778,15 +6979,16 @@ msgstr "Stacked"
 msgid "Stand still while the voice says the selected words, then walk on"
 msgstr "Stand still while the voice says the selected words, then walk on"
 
+#: src/features/editor/Inspector.tsx:622
 #: src/features/map/components/MapToolbar.tsx:90
 #: src/features/map/components/stopEditor/StopHeader.tsx:130
 #: src/features/map/hooks/useStopMenus.ts:250
 #: src/hooks/useFileActions.ts:295
-#: src/hooks/useRenderSession.ts:357
+#: src/hooks/useRenderSession.ts:355
 msgid "Start"
 msgstr "Start"
 
-#: src/features/editor/Inspector.tsx:99
+#: src/features/editor/Inspector.tsx:112
 msgctxt "a moment on the timeline"
 msgid "Start"
 msgstr "Start"
@@ -6828,11 +7030,11 @@ msgstr "Starting point"
 msgid "Starting…"
 msgstr "Starting…"
 
-#: src/features/editor/Inspector.tsx:546
+#: src/features/editor/Inspector.tsx:701
 msgid "Starts after"
 msgstr "Starts after"
 
-#: src/features/editor/Inspector.tsx:542
+#: src/features/editor/Inspector.tsx:697
 msgid "Starts at"
 msgstr "Starts at"
 
@@ -6856,7 +7058,7 @@ msgstr "Stitching Videos & Finalizing Export..."
 #: src/features/map/components/stopEditor/StopHeader.tsx:135
 #: src/features/map/hooks/useStopMenus.ts:251
 #: src/features/page/PageLayoutEditor.tsx:48
-#: src/hooks/useRenderSession.ts:373
+#: src/hooks/useRenderSession.ts:371
 msgid "Stop"
 msgstr "Stop"
 
@@ -6977,8 +7179,8 @@ msgid "Strength"
 msgstr "Strength"
 
 #: src/components/ui/settings/VideoTab.tsx:24
-#: src/features/editor/Inspector.tsx:232
-#: src/features/editor/Inspector.tsx:265
+#: src/features/editor/Inspector.tsx:245
+#: src/features/editor/Inspector.tsx:278
 #: src/features/map/components/OverviewPanel.tsx:151
 #: src/features/page/PageLayoutEditor.tsx:421
 #: src/features/page/PageLayoutEditor.tsx:422
@@ -6996,8 +7198,8 @@ msgid "Sub course name"
 msgstr "Sub course name"
 
 #: src/components/ui/NewProject.tsx:382
-#: src/features/editor/Inspector.tsx:643
-#: src/features/editor/Inspector.tsx:671
+#: src/features/editor/Inspector.tsx:803
+#: src/features/editor/Inspector.tsx:831
 #: src/features/map/components/OverviewPanel.tsx:252
 msgid "Subtitle"
 msgstr "Subtitle"
@@ -7006,6 +7208,10 @@ msgstr "Subtitle"
 msgid "Subtitle (optional)"
 msgstr "Subtitle (optional)"
 
+#: src/features/editor/EditorView.tsx:391
+msgid "Subtitle layer"
+msgstr "Subtitle layer"
+
 #: src/components/ui/StatusBar.tsx:239
 msgid "Subtitle lines in the timeline"
 msgstr "Subtitle lines in the timeline"
@@ -7013,13 +7219,14 @@ msgstr "Subtitle lines in the timeline"
 #: src/components/ui/ExportCsvDialog.tsx:78
 #: src/components/ui/render/PipelineLogPanel.tsx:42
 #: src/components/ui/settings/VideoTab.tsx:120
-#: src/features/editor/EditorView.tsx:61
-#: src/features/editor/EditorView.tsx:195
-#: src/features/editor/EditorView.tsx:403
-#: src/features/editor/EditorView.tsx:522
-#: src/features/editor/EditorView.tsx:524
+#: src/features/editor/EditorView.tsx:75
+#: src/features/editor/EditorView.tsx:255
+#: src/features/editor/EditorView.tsx:540
+#: src/features/editor/EditorView.tsx:672
+#: src/features/editor/EditorView.tsx:674
 #: src/features/editor/ExportDialog.tsx:103
-#: src/features/editor/Inspector.tsx:706
+#: src/features/editor/Inspector.tsx:866
+#: src/features/editor/TimelinePane.tsx:813
 #: src/features/map/components/GenerateDialog.tsx:56
 #: src/features/map/components/stopEditor/StopHeader.tsx:53
 msgid "Subtitles"
@@ -7049,7 +7256,7 @@ msgstr "Switch it on again after updating."
 msgid "Sync with the editor's map"
 msgstr "Sync with the editor's map"
 
-#: src/hooks/useRenderSession.ts:287
+#: src/hooks/useRenderSession.ts:285
 msgid "Synthesizing AI Voiceovers{prog}..."
 msgstr "Synthesizing AI Voiceovers{prog}..."
 
@@ -7095,9 +7302,12 @@ msgid "Test connection"
 msgstr "Test connection"
 
 #: src/components/ui/settings/HudThemePicker.tsx:24
-#: src/features/editor/Inspector.tsx:301
+#: src/features/editor/EditorView.tsx:379
+#: src/features/editor/Inspector.tsx:314
+#: src/features/editor/Inspector.tsx:522
+#: src/features/editor/overlays.tsx:78
 #: src/features/page/BannerItemsEditor.tsx:22
-#: src/features/page/BannerItemsEditor.tsx:177
+#: src/features/page/BannerItemsEditor.tsx:178
 msgid "Text"
 msgstr "Text"
 
@@ -7107,6 +7317,10 @@ msgstr "Text"
 #: src/features/page/ItemStyleControls.tsx:32
 msgid "Text color"
 msgstr "Text color"
+
+#: src/features/editor/EditorView.tsx:390
+msgid "Text layer"
+msgstr "Text layer"
 
 #: src/components/ui/CaptionStyleFields.tsx:214
 msgid "Text opacity"
@@ -7131,6 +7345,10 @@ msgstr "The assistant needs an AI model. Turn on AI features, then pick a local 
 #: src/components/ui/settings/GeneralTab.tsx:60
 msgid "The assistant, Auto-Write script buttons and overview narration, in every project. Needs Ollama running locally, or an online provider set up in AI models."
 msgstr "The assistant, Auto-Write script buttons and overview narration, in every project. Needs Ollama running locally, or an online provider set up in AI models."
+
+#: src/components/ui/render/RenderWarnings.tsx:10
+msgid "The audio clips could not be added to the video."
+msgstr "The audio clips could not be added to the video."
 
 #: src/components/ui/VoiceSettings.tsx:337
 #~ msgid "The balanced voice needs a one-time setup: a separate Python environment and the model files (about 4 GB in all). It takes several minutes and needs an internet connection. Keep this window open while it runs."
@@ -7188,6 +7406,11 @@ msgstr "The files that were removed will be made again the next time you generat
 #: src/components/ui/CaptionPreview.tsx:10
 msgid "The first sunlight reaches the harbour, and the town slowly wakes up."
 msgstr "The first sunlight reaches the harbour, and the town slowly wakes up."
+
+#. placeholder {0}: e?.message ?? e
+#: src/features/editor/EditorView.tsx:157
+msgid "The generated clip could not be found: {0}"
+msgstr "The generated clip could not be found: {0}"
 
 #: src/components/ui/settings/VoiceSettings.tsx:283
 msgid "The language the AI writes stop scripts in (Auto-Write, imported documents, the assistant). Auto follows the language of the project's own text. English narration is read by an English voice: Kokoro, with its English voices added below."
@@ -7300,15 +7523,15 @@ msgstr "The reading has {0} sounds; give one H or L for each."
 msgid "The redo failed"
 msgstr "The redo failed"
 
-#: src/hooks/useRenderSession.ts:576
+#: src/hooks/useRenderSession.ts:565
 msgid "The redone clips are ready to check."
 msgstr "The redone clips are ready to check."
 
-#: src/hooks/useRenderSession.ts:576
+#: src/hooks/useRenderSession.ts:565
 msgid "The redone clips are ready. Your timeline edits were kept."
 msgstr "The redone clips are ready. Your timeline edits were kept."
 
-#: src/features/editor/Inspector.tsx:586
+#: src/features/editor/Inspector.tsx:741
 msgid "The sound of your own video, mixed under the narration."
 msgstr "The sound of your own video, mixed under the narration."
 
@@ -7340,7 +7563,7 @@ msgstr "The voice is ready."
 msgid "The voice is ready. If its length changed, redo the photo clip so it fits."
 msgstr "The voice is ready. If its length changed, redo the photo clip so it fits."
 
-#: src/hooks/useRenderSession.ts:608
+#: src/hooks/useRenderSession.ts:607
 msgid "The voice is ready. Listen to check it."
 msgstr "The voice is ready. Listen to check it."
 
@@ -7394,7 +7617,7 @@ msgstr "This add-on contains a program that runs on this PC with your permission
 msgid "This add-on runs code"
 msgstr "This add-on runs code"
 
-#: src/features/editor/EditorView.tsx:377
+#: src/features/editor/EditorView.tsx:513
 msgid "This clip is from before the stops changed: rebuild the timeline first."
 msgstr "This clip is from before the stops changed: rebuild the timeline first."
 
@@ -7508,7 +7731,7 @@ msgstr "This replaces the script you wrote."
 msgid "This section uses the same area in every clip."
 msgstr "This section uses the same area in every clip."
 
-#: src/features/editor/Inspector.tsx:234
+#: src/features/editor/Inspector.tsx:247
 msgid "This subtitle has its own style."
 msgstr "This subtitle has its own style."
 
@@ -7527,6 +7750,10 @@ msgstr "This version is no longer available"
 #: src/components/ui/setup/SetupGate.tsx:118
 msgid "This version needs newer media tools"
 msgstr "This version needs newer media tools"
+
+#: src/features/editor/MediaPanel.tsx:60
+msgid "This video cannot be read."
+msgstr "This video cannot be read."
 
 #: src/components/ui/VoiceSettings.tsx:327
 #~ msgid "This voice can also speak English, for a project made in English. Adding the English voices downloads a small language file and four voices (about 100 MB)."
@@ -7586,8 +7813,9 @@ msgid "Timeline"
 msgstr "Timeline"
 
 #: src/components/ui/cueTags.ts:66
-#: src/features/editor/Inspector.tsx:616
-#: src/features/editor/Inspector.tsx:674
+#: src/features/editor/Inspector.tsx:540
+#: src/features/editor/Inspector.tsx:776
+#: src/features/editor/Inspector.tsx:834
 msgid "Timing"
 msgstr "Timing"
 
@@ -7613,8 +7841,8 @@ msgstr "Tint from"
 
 #: src/components/ui/NewProject.tsx:373
 #: src/components/ui/NewProject.tsx:374
-#: src/features/editor/EditorView.tsx:277
-#: src/features/editor/Inspector.tsx:636
+#: src/features/editor/EditorView.tsx:334
+#: src/features/editor/Inspector.tsx:796
 #: src/features/map/components/OverviewPanel.tsx:236
 #: src/features/map/components/OverviewPanel.tsx:242
 msgid "Title"
@@ -7626,8 +7854,8 @@ msgstr "Title and ending cards"
 
 #: src/components/ui/NewProject.tsx:362
 #: src/features/map/components/GenerateDialog.tsx:105
+#: src/hooks/useRenderSession.ts:384
 #: src/hooks/useRenderSession.ts:386
-#: src/hooks/useRenderSession.ts:388
 msgid "Title card"
 msgstr "Title card"
 
@@ -7638,6 +7866,10 @@ msgstr "Title card at the start of the video"
 #: src/components/ui/settings/VideoLookSettings.tsx:199
 msgid "Title on the overview"
 msgstr "Title on the overview"
+
+#: src/features/editor/TimelinePane.tsx:777
+msgid "Titles"
+msgstr "Titles"
 
 #: src/features/assistant/AssistantChat.tsx:22
 msgid "Tone"
@@ -7652,7 +7884,7 @@ msgstr "Tone"
 #~ msgstr "Too short"
 
 #: src/components/ui/CaptionStyleFields.tsx:231
-#: src/features/editor/Inspector.tsx:439
+#: src/features/editor/Inspector.tsx:452
 #: src/features/page/PaintControls.tsx:54
 msgid "Top"
 msgstr "Top"
@@ -7685,7 +7917,7 @@ msgstr "Traceback"
 msgid "Tracks in your Music folder"
 msgstr "Tracks in your Music folder"
 
-#: src/features/editor/Inspector.tsx:590
+#: src/features/editor/Inspector.tsx:745
 msgid "Transition"
 msgstr "Transition"
 
@@ -7707,7 +7939,7 @@ msgstr "Travel mode icon"
 msgid "Travel mode to the next stop"
 msgstr "Travel mode to the next stop"
 
-#: src/features/editor/Inspector.tsx:521
+#: src/features/editor/Inspector.tsx:676
 msgid "Trim"
 msgstr "Trim"
 
@@ -7784,11 +8016,11 @@ msgstr "Turns waypoints and GPS tracks into narrated, cinematic map-route travel
 msgid "Type a prompt or write your own script..."
 msgstr "Type a prompt or write your own script..."
 
-#: src/features/editor/Inspector.tsx:129
+#: src/features/editor/Inspector.tsx:142
 msgid "Type seconds, or a time like 1:15 or 1m15s"
 msgstr "Type seconds, or a time like 1:15 or 1m15s"
 
-#: src/features/editor/Inspector.tsx:309
+#: src/features/editor/Inspector.tsx:322
 msgid "Type the words here"
 msgstr "Type the words here"
 
@@ -7822,15 +8054,15 @@ msgstr "Undo"
 msgid "Unknown Location"
 msgstr "Unknown Location"
 
-#: src/features/editor/EditorView.tsx:449
+#: src/features/editor/EditorView.tsx:586
 msgid "Unlink from voice"
 msgstr "Unlink from voice"
 
-#: src/features/editor/EditorView.tsx:430
+#: src/features/editor/EditorView.tsx:567
 msgid "Unlink narration"
 msgstr "Unlink narration"
 
-#: src/features/editor/TimelinePane.tsx:486
+#: src/features/editor/TimelinePane.tsx:701
 msgid "Unlinked: drag it anywhere"
 msgstr "Unlinked: drag it anywhere"
 
@@ -7839,7 +8071,7 @@ msgstr "Unlinked: drag it anywhere"
 msgid "Unlock"
 msgstr "Unlock"
 
-#: src/features/editor/EditorView.tsx:424
+#: src/features/editor/EditorView.tsx:561
 msgid "Unmute narration"
 msgstr "Unmute narration"
 
@@ -7912,13 +8144,18 @@ msgstr "Upload 5–20 seconds of clear speech from one person, with no music or 
 msgid "Upscales photos before they are shown. Needs a GPU and takes longer."
 msgstr "Upscales photos before they are shown. Needs a GPU and takes longer."
 
+#: src/features/editor/MediaPanel.tsx:125
+#: src/features/editor/MediaPanel.tsx:127
+msgid "Use as music"
+msgstr "Use as music"
+
 #: src/features/map/components/OverviewNarration.tsx:284
 #: src/features/map/components/OverviewNarration.tsx:304
 msgid "Use automatic"
 msgstr "Use automatic"
 
-#: src/features/editor/Inspector.tsx:243
-#: src/features/editor/Inspector.tsx:269
+#: src/features/editor/Inspector.tsx:256
+#: src/features/editor/Inspector.tsx:282
 msgid "Use default style"
 msgstr "Use default style"
 
@@ -7930,13 +8167,21 @@ msgstr "Use route color"
 #~ msgid "Use route colour"
 #~ msgstr "Use route colour"
 
+#: src/features/editor/EditorView.tsx:515
+msgid "Use the generated clip again"
+msgstr "Use the generated clip again"
+
 #: src/features/editor/MusicPicker.tsx:111
 msgid "Use this track"
 msgstr "Use this track"
 
 #: src/features/map/components/WaypointVideos.tsx:45
-msgid "Use your own footage for this stop. Each video takes the place of one photo, from the first, and plays before the photos that are left. Its sound is off unless you turn it on."
-msgstr "Use your own footage for this stop. Each video takes the place of one photo, from the first, and plays before the photos that are left. Its sound is off unless you turn it on."
+#~ msgid "Use your own footage for this stop. Each video takes the place of one photo, from the first, and plays before the photos that are left. Its sound is off unless you turn it on."
+#~ msgstr "Use your own footage for this stop. Each video takes the place of one photo, from the first, and plays before the photos that are left. Its sound is off unless you turn it on."
+
+#: src/features/map/components/WaypointVideos.tsx:45
+msgid "Use your own footage for this stop. It plays first, at its own length, and your photos fill the rest of the narration. Each video takes the place of one photo, from the first, but the last photo is kept. Its sound is off unless you turn it on."
+msgstr "Use your own footage for this stop. It plays first, at its own length, and your photos fill the rest of the narration. Each video takes the place of one photo, from the first, but the last photo is kept. Its sound is off unless you turn it on."
 
 #: src/features/map/components/WaypointVideos.tsx:44
 #~ msgid "Use your own footage for this stop. It plays first, before this stop's photo clips, and is fitted to the narration. Its sound is off unless you turn it on."
@@ -7954,7 +8199,7 @@ msgstr "Use your own footage for this stop. Each video takes the place of one ph
 msgid "Used by all projects."
 msgstr "Used by all projects."
 
-#: src/features/editor/Inspector.tsx:234
+#: src/features/editor/Inspector.tsx:247
 msgid "Uses the default subtitle style. Changes here apply to this subtitle only."
 msgstr "Uses the default subtitle style. Changes here apply to this subtitle only."
 
@@ -7988,9 +8233,10 @@ msgstr "Via point {0} of {count}"
 
 #: src/components/ui/settings/ProjectTab.tsx:9
 #: src/components/ui/setup/ComponentsChecklist.tsx:278
-#: src/features/editor/EditorView.tsx:61
-#: src/features/editor/EditorView.tsx:97
-#: src/features/editor/EditorView.tsx:389
+#: src/features/editor/EditorView.tsx:75
+#: src/features/editor/EditorView.tsx:113
+#: src/features/editor/EditorView.tsx:526
+#: src/features/editor/TimelinePane.tsx:630
 msgid "Video"
 msgstr "Video"
 
@@ -8001,6 +8247,10 @@ msgstr "Video exported"
 #: src/components/ui/render/FinishedView.tsx:23
 msgid "Video Exported Successfully!"
 msgstr "Video Exported Successfully!"
+
+#: src/features/editor/EditorView.tsx:388
+msgid "Video layer"
+msgstr "Video layer"
 
 #: src/components/ui/settings/LogoSettings.tsx:38
 msgid "Video logo"
@@ -8019,6 +8269,14 @@ msgstr "Video style"
 msgid "Videos"
 msgstr "Videos"
 
+#: src/features/editor/MediaPanel.tsx:101
+#~ msgid "Videos and photos"
+#~ msgstr "Videos and photos"
+
+#: src/features/editor/MediaPanel.tsx:154
+msgid "Videos, photos and audio"
+msgstr "Videos, photos and audio"
+
 #: src/components/ui/render/FinishedView.tsx:73
 msgid "View in Timeline"
 msgstr "View in Timeline"
@@ -8029,9 +8287,9 @@ msgstr "Visited pin"
 
 #: src/components/ui/settings/VoiceSettings.tsx:339
 #: src/components/ui/settings/VoiceSettings.tsx:447
-#: src/features/editor/EditorView.tsx:61
-#: src/features/editor/EditorView.tsx:400
-#: src/features/editor/Inspector.tsx:683
+#: src/features/editor/EditorView.tsx:75
+#: src/features/editor/EditorView.tsx:537
+#: src/features/editor/Inspector.tsx:843
 #: src/features/map/components/stopEditor/StopHeader.tsx:52
 msgid "Voice"
 msgstr "Voice"
@@ -8049,7 +8307,7 @@ msgstr "Voice {0} sentences again"
 msgid "Voice 1 sentence again"
 msgstr "Voice 1 sentence again"
 
-#: src/features/editor/EditorView.tsx:406
+#: src/features/editor/EditorView.tsx:543
 #: src/features/map/components/stopEditor/StopHeader.tsx:56
 msgid "Voice and photo clip"
 msgstr "Voice and photo clip"
@@ -8058,7 +8316,7 @@ msgstr "Voice and photo clip"
 msgid "Voice and subtitles"
 msgstr "Voice and subtitles"
 
-#: src/features/editor/EditorView.tsx:413
+#: src/features/editor/EditorView.tsx:550
 msgid "Voice and walking clip"
 msgstr "Voice and walking clip"
 
@@ -8102,10 +8360,11 @@ msgstr "Voices"
 msgid "Voicing again…"
 msgstr "Voicing again…"
 
-#: src/features/editor/Inspector.tsx:550
-#: src/features/editor/Inspector.tsx:551
-#: src/features/editor/Inspector.tsx:570
-#: src/features/editor/Inspector.tsx:729
+#: src/features/editor/Inspector.tsx:631
+#: src/features/editor/Inspector.tsx:705
+#: src/features/editor/Inspector.tsx:706
+#: src/features/editor/Inspector.tsx:725
+#: src/features/editor/Inspector.tsx:889
 msgid "Volume"
 msgstr "Volume"
 
@@ -8161,7 +8420,7 @@ msgstr "Walk the route: a walker travels the map and stops at each place. Whole 
 msgid "Walking"
 msgstr "Walking"
 
-#: src/features/editor/EditorView.tsx:61
+#: src/features/editor/EditorView.tsx:75
 msgid "Walking clip"
 msgstr "Walking clip"
 
@@ -8190,6 +8449,10 @@ msgstr "Waypoint {0}"
 #: src/features/map/components/stopEditor/PhotosTab.tsx:120
 msgid "Waypoint {idx}"
 msgstr "Waypoint {idx}"
+
+#: src/features/editor/MediaPanel.tsx:169
+msgid "Waypoint clips"
+msgstr "Waypoint clips"
 
 #: src/features/page/ItemStyleControls.tsx:26
 #: src/features/page/ItemStyleControls.tsx:27
@@ -8269,6 +8532,10 @@ msgstr "Why this place can't be visited. Read in the overview after the stop-bys
 #: src/components/ui/settings/VideoLookSettings.tsx:112
 msgid "Wide view before each leg"
 msgstr "Wide view before each leg"
+
+#: src/features/editor/Inspector.tsx:567
+msgid "Width"
+msgstr "Width"
 
 #: src/components/ui/setup/ComponentsChecklist.tsx:187
 msgid "Windows"
@@ -8374,6 +8641,10 @@ msgstr "You don't have any recent workspaces. Create a new project or open an ex
 msgid "You have {0} · {megabytes} MB download"
 msgstr "You have {0} · {megabytes} MB download"
 
+#: src/features/editor/EditorView.tsx:279
+msgid "You have edited this timeline. Auto edit replaces your clip order. Continue?"
+msgstr "You have edited this timeline. Auto edit replaces your clip order. Continue?"
+
 #: src/components/ui/render/BackgroundPill.tsx:68
 msgid "You're watching the last version. The new one opens for review when it finishes."
 msgstr "You're watching the last version. The new one opens for review when it finishes."
@@ -8395,18 +8666,22 @@ msgstr "Your Project Name Here"
 msgid "Your trip"
 msgstr "Your trip"
 
+#: src/features/editor/MediaPanel.tsx:169
+msgid "Your videos"
+msgstr "Your videos"
+
 #: src/features/page/LayoutTemplates.tsx:83
 msgid "Yours"
 msgstr "Yours"
 
-#: src/features/editor/EditorView.tsx:544
-#: src/features/editor/EditorView.tsx:546
+#: src/features/editor/EditorView.tsx:698
+#: src/features/editor/EditorView.tsx:700
 #: src/features/page/CropDialog.tsx:66
 msgid "Zoom in"
 msgstr "Zoom in"
 
-#: src/features/editor/EditorView.tsx:536
-#: src/features/editor/EditorView.tsx:538
+#: src/features/editor/EditorView.tsx:690
+#: src/features/editor/EditorView.tsx:692
 #: src/features/page/CropDialog.tsx:64
 msgid "Zoom out"
 msgstr "Zoom out"
