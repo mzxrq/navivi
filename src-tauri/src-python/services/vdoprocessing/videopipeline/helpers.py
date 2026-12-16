@@ -252,8 +252,11 @@ def _build_point_colors(
     current = None
     for leg_idx, end_idx in enumerate(boundaries):
         if 0 < leg_idx < len(waypoints):
-            rgb = leg_line_color_rgb(waypoints[leg_idx - 1])
-            current = tuple(reversed(rgb)) if rgb else None
+            departing = waypoints[leg_idx - 1]
+            # An unconnected stop-by starts no leg (onRoute in courses.ts).
+            if not departing.get("isStopBy") or departing.get("connectToRoute"):
+                rgb = leg_line_color_rgb(departing)
+                current = tuple(reversed(rgb)) if rgb else None
         for i in range(prev_end, min(end_idx + 1, num_points)):
             colors[i] = current
         prev_end = end_idx + 1

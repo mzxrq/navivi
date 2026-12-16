@@ -23,6 +23,15 @@ def test_point_colors_follow_the_departing_waypoint_as_bgr():
     assert colors[5:] == [None, None]  # nothing departs the last waypoint
 
 
+def test_only_a_connected_stop_by_changes_the_leg_color():
+    def colors(stop):
+        return _build_point_colors(7, [0, 2, 4], [{"lineColor": [10, 20, 30]}, stop, {}])[3:5]
+
+    assert colors({"isStopBy": True}) == [(30, 20, 10)] * 2
+    assert colors({"isStopBy": True, "lineColor": [1, 2, 3]}) == [(30, 20, 10)] * 2
+    assert colors({"isStopBy": True, "connectToRoute": True}) == [None] * 2
+
+
 def test_drawing_uses_leg_color_over_mode_color():
     path = [(0, 0), (1, 1), (2, 2), (3, 3)]
     history = ["walking", "walking", ("walking", (50, 60, 70)), ("walking", (50, 60, 70))]
