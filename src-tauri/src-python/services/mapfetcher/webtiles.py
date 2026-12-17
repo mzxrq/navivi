@@ -1,3 +1,4 @@
+# Notes: .agents/pymap/services/mapfetcher/webtiles.md
 """XYZ web map tiles downloaded, cached and stitched into one Web Mercator image."""
 
 import hashlib
@@ -74,10 +75,6 @@ def fetch_mosaic(
     provider: dict, w: float, s: float, e: float, n: float, zoom: int, cache_dir: Path,
     wait: float, max_retries: int,
 ) -> tuple[np.ndarray, tuple[float, float, float, float]]:
-    """(RGBA image, (min_x, max_x, min_y, max_y) in mercator metres) of the whole tiles covering the lon/lat box.
-
-    `provider` is a dict with a "url" template; its other entries fill the template's fields.
-    """
     # Everything that picks the picture, but not the key: a new key keeps the cache.
     style = provider["url"].format_map({**provider, "accessToken": "", "x": "", "y": "", "z": ""})
     folder = Path(cache_dir) / hashlib.sha256(style.encode()).hexdigest()[:16]

@@ -1,3 +1,4 @@
+# Notes: .agents/pymap/services/mapfetcher/graphicengine/summary_taskbar.md
 """The summary card in the taskbar flyout style."""
 
 from typing import Dict, List, Optional, Tuple
@@ -22,44 +23,13 @@ class TaskbarCard:
         title: Optional[str] = None,
         max_title_width: int = 420,
     ) -> np.ndarray:
-        """Second summary-card template: a narrow vertical list styled like
-        a Windows taskbar/notification flyout (icon-badge header row, then
-        one label+value row per travel mode, ending in a Total row) rather
-        than create_summary_card's wide horizontal pill/column layout.
-        Sibling to create_summary_card, not a replacement for it — pick
-        between the two via GraphicsEngine.summary_card_style (see
-        tuning.DEFAULT_SUMMARY_CARD_STYLE / job_config.json's
-        settings.summary_card_style) through render_summary_card, the
-        shared dispatch point every call site should use instead of
-        calling either template directly.
-
-        Width is measured from the actual longest row (label + value text)
-        rather than a fixed card_width — a fixed width let a long value
-        string ("10.7 km · 3 hr 35 min") run past the card edge or
-        collide with its own row's label/icon on the left.
-
-        `title` overrides the default "taskbar_card_title" header text
-        (e.g. a per-leg "{from} → {to}" route line instead of the trip-
-        wide "旅の概要") — truncated with an ellipsis past
-        `max_title_width` px so an unusually long pair of place names
-        can't blow the whole card out to an awkward width."""
-        # Same "skip the redundant Total column for a single mode" rule as
-        # create_summary_card — a lone mode's own row already IS the total.
         rows = self.owner._summary_columns(distance_km, duration_seconds, mode_breakdown, mode_duration)
 
-        # Light "white glass" flyout — same family as create_summary_card's
-        # own light palette (this project's actual card theme) rather than
-        # the dark mica look this template first shipped with.
         bg_color = self.owner.engine.ui["card_bg"]
         border_rgba = tuple(reversed(self.owner.engine.card_border_color)) + (255,)
 
         scale = 2
         font_header = self.owner.engine._load_font(self.owner.engine.FONT_CANDIDATES_BOLD, 22 * scale)
-        # Bold, not regular — same reasoning as create_summary_card's own
-        # font_label (see its comment): a mode label drawn in its own
-        # accent color (rather than plain text-color gray) needs the extra
-        # weight to stay legible against the card's light background,
-        # especially for a pale accent like the walking mode's yellow.
         font_label = self.owner.engine._load_font(
             self.owner.engine.FONT_CANDIDATES_BOLD, tuning.SUMMARY_CARD_LABEL_FONT_SIZE * scale
         )
@@ -74,10 +44,6 @@ class TaskbarCard:
         radius = 14 * scale
         badge_r = 9 * scale
         text_gap = 12 * scale
-        # Minimum breathing room between a row's label (left) and its value
-        # (right) — without this floor, a wide value could still be laid
-        # out flush against a barely-clipped label at the card's own
-        # measured minimum width.
         label_value_gap = 16 * scale
 
         row_texts, content_w_px = self._taskbar_row_texts(
@@ -139,8 +105,6 @@ class TaskbarCard:
         card_w_px: float, scale: int,
     ) -> None:
         """Header: small route badge + title, like a notification's own app-icon-and-name row."""
-        # BGR, like every other color in job_config.json's settings — reversed here since the canvas is
-        # RGBA->BGR swapped as a whole at the end (same convention create_summary_card uses).
         accent = tuple(reversed(self.owner.engine.line_color)) + (255,)
         badge_cx, badge_cy = pad_x + badge_r, header_h / 2
         draw.ellipse(
@@ -176,11 +140,6 @@ class TaskbarCard:
 
             text_x = pad_x + icon_size + text_gap
             label_ascent, _ = font_label.getmetrics()
-            # Label text now shares its row's own accent color (same one
-            # the icon and the route line for that mode use) rather than
-            # a flat gray — a row's label previously didn't visually tie
-            # back to its icon/line color at all, only the value did (and
-            # only for the total row).
             draw.text(
                 (text_x, row_cy - label_ascent / 2), label, font=font_label,
                 fill=col_accent,

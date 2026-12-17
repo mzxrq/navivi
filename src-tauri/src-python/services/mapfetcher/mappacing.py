@@ -1,9 +1,4 @@
-"""
-Route Pacing Service (map_pacing.py)
----------------------------------------------------------------------------
-Handles route pacing and time interpolation for map rendering.
-----------------------------------------------------------------------------
-"""
+# Notes: .agents/pymap/services/mapfetcher/mappacing.md
 
 # [I/O] Import libraries for map pacing and time interpolation
 from typing import List, Dict, Optional
@@ -31,23 +26,6 @@ class RoutePacingProcessor:
         seg_modes: Optional[List[str]] = None,
         mode_speeds_kmh: Optional[Dict[str, float]] = None,
     ) -> List[float]:
-        """Compute segment durations based on waypoints and route geometry.
-
-        Without seg_modes/mode_speeds_kmh, each leg's on-screen time is
-        purely proportional to its GPS distance — a long, fast ferry
-        crossing then gets allocated MORE time than a short walking leg,
-        the opposite of how it actually feels in real life. When both are
-        given, each leg is weighted by distance/speed (i.e. its real-world
-        travel time) instead of raw distance, so a fast leg is compressed
-        on screen relative to a slow one of similar length.
-
-        max_segment_seconds caps any single leg's on-screen time — the
-        proportional split above is relative to the OTHER legs in this
-        route, so one unusually long-distance leg (a multi-km walking
-        stretch, say) can still end up dragging on for a very long time
-        even after the mode weighting, simply because it's much longer
-        than its neighbors. The cap keeps navigation feeling brisk
-        regardless of how any one leg's distance compares to the rest."""
 
         n_segments = len(wp_indices) - 1
         if n_segments <= 0: return []
