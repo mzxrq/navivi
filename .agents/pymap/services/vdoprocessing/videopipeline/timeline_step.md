@@ -158,3 +158,10 @@ into (the outro) belongs to the next scene, so the runner sets it.
 shortcut: the clips are still found by file name (`_group_route_clips`,
 `_legs_sequence`); a leg that hands its own order and narration to the scene comes later
 (docs/superpowers/plans/2026-12-09-clip-runner.md).
+
+## _leg_cards
+
+A clean leg (its `02_waypoint_NN_*.cards.json` exists; NN is the zero-padded leg number, so leg 1 never matches leg 10) puts
+its cards on every clip it was cut into: `cards` (the card file's cards, `states` paths made absolute, `trace` = the card
+file's absolute path) and `clip_start` (the k-th clip's `trace.clip_starts[k]`, so the editor reads trace time as
+`clip_start + t` within the entry). A leg with no card file ("baked") gets neither key.

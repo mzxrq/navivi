@@ -485,9 +485,35 @@ def legs_clips(project_dir: str, leg_paths: list, narration: dict) -> list:
     ordered = _legs_sequence(leg_order, legs_by_number, attractions, _waypoint_ids(project_dir, waypoints))
     clips = [builder.clip(step.kind, step.source, step.burned, bool(i), step.index) for i, step in enumerate(ordered)]
     _leg_dissolves(clips, ordered, float(narration.get("dissolve_seconds") or 0.0))
+    _leg_cards(ordered, clips)
     for clip in clips:
         clip.scene = scene_list.LEGS
     return clips
+
+
+def _leg_cards(steps: list, clips: list) -> None:
+    """Gives every clip of a clean leg (one with a `.cards.json`) the leg's cards and where in the leg's trace it begins."""
+    seen: dict = {}
+    for step, clip in zip(steps, clips):
+        if step.kind != "route" or not _RESIDENTIAL_LEG_RE.search(Path(step.source).name):
+            continue
+        folder, number = Path(step.source).parent, step.index
+        if number not in seen:
+            file = next(iter(sorted(folder.glob(f"02_waypoint_{number:02d}_*.cards.json"))), None)
+            try:
+                data = json.loads(file.read_text(encoding="utf-8")) if file else None
+            except (OSError, ValueError):
+                data = None
+            seen[number] = (file, data, [])
+        file, data, placed = seen[number]
+        if not data:
+            continue
+        starts = (data.get("trace") or {}).get("clip_starts") or [0.0]
+        clip.clip_start = starts[min(len(placed), len(starts) - 1)]
+        placed.append(clip)
+        clip.cards = [{**{k: v for k, v in card.items() if k != "states"},
+                       "states": {key: _resolve(str(folder / name)) for key, name in card.get("states", {}).items()},
+                       "trace": _resolve(str(file))} for card in data.get("cards", [])]
 
 
 def _track(order: int, clip: Clip) -> dict:
@@ -505,6 +531,7 @@ def _track(order: int, clip: Clip) -> dict:
         "subtitles": clip.subtitles,
         **({"texts": clip.texts} if clip.texts else {}),
         **({"audio_start": clip.audio_start} if clip.audio_start is not None else {}),
+        **({"cards": clip.cards, "clip_start": clip.clip_start} if clip.cards else {}),
     }
     if clip.fade_into_next_seconds:
         track["fade_into_next_seconds"] = clip.fade_into_next_seconds
