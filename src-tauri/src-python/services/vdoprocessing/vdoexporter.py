@@ -1,6 +1,7 @@
 # Notes: .agents/pymap/services/vdoprocessing/vdoexporter.md
 
 from dataclasses import replace
+import json
 import os
 import shutil
 import subprocess
@@ -293,15 +294,22 @@ def banner_anim(anim: Optional[str], start: float, x: int, y: int, width: int, h
 def overlay_pictures(overlays: list) -> list:
     found = []
     for o in overlays:
-        video = o.get("kind") == "video"
+        video = o.get("kind") in ("video", "card")
         try:
+            if o.get("kind") == "card":
+                from services.vdoprocessing.card_clip import card_clip
+
+                trace_file = Path(o["card"]["trace"])
+                trace = json.loads(trace_file.read_text(encoding="utf-8"))["trace"]
+                o = {**o, "path": str(card_clip(o["card"], trace, float(o["end"]) - float(o["start"]), trace_file.parent / ".card_clips")),
+                     "trimIn": 0}
             if video:
                 if not VideoExporter._video_size(Path(o["path"])):
                     raise ValueError(f"no video in {o['path']}")
             else:
                 with Image.open(o["path"]) as image:
                     image.verify()
-        except (OSError, SyntaxError, ValueError, Image.DecompressionBombError) as exc:
+        except (OSError, SyntaxError, ValueError, KeyError, RuntimeError, Image.DecompressionBombError) as exc:
             logger.warning("overlay skipped: %s", exc)
             warn_user("overlay", Path(str(o.get("path"))).name)
             continue

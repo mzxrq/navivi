@@ -1,0 +1,81 @@
+import json
+import shutil
+import subprocess
+
+import pytest
+from PIL import Image
+
+from services.vdoprocessing import vdoexporter
+from services.vdoprocessing.card_clip import card_clip
+
+needs_ffmpeg = pytest.mark.skipif(not (shutil.which("ffmpeg") and shutil.which("ffprobe")), reason="needs ffmpeg")
+
+
+def _pictures(tmp_path, keys):
+    states = {}
+    for i, k in enumerate(keys):
+        Image.new("RGBA", (40, 20), (i * 2 % 256, 0, 0, 128)).save(tmp_path / f"s{k}.png")
+        states[k] = str(tmp_path / f"s{k}.png")
+    return states
+
+
+def _probe(path, entry):
+    out = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", entry, "-of", "csv=p=0", str(path)],
+                         capture_output=True, text=True, check=True)
+    return out.stdout.strip()
+
+
+
+
+@needs_ffmpeg
+def test_a_card_with_100_states_is_one_clip_of_the_leg_length_with_alpha(tmp_path):
+    states = _pictures(tmp_path, [str(k) for k in range(101)])
+    trace = {"seconds": [i * 0.3 for i in range(100)], "share": [i / 99 for i in range(100)]}
+    card = {"by": "share", "states": states, "clipStart": 0, "width": 40, "height": 20}
+    clip = card_clip(card, trace, 30.0, tmp_path / "out")
+    assert len(list((tmp_path / "out").glob("*.mov"))) == 1
+    assert "a" in _probe(clip, "stream=pix_fmt")
+    assert abs(float(_probe(clip, "stream=duration")) - 30.0) < 0.1
+    assert card_clip(card, trace, 30.0, tmp_path / "out") == clip
+
+
+@needs_ffmpeg
+def test_five_cards_make_five_extra_inputs(tmp_path):
+    states = _pictures(tmp_path, ["0"])
+    (tmp_path / "leg.cards.json").write_text(json.dumps({"trace": {"seconds": [0.0], "share": [0], "heading": [0], "window": [[0, 1]]}}))
+    card = {"by": "none", "states": states, "trace": str(tmp_path / "leg.cards.json"), "clipStart": 0}
+    item = {"kind": "card", "card": card, "path": states["0"], "start": 0, "end": 2, "x": 0, "y": 0, "width": 40, "height": 20}
+    found = vdoexporter.overlay_pictures([item] * 5)
+    assert len(found) == 5 and all(f["picture"]["path"].endswith(".mov") and f["picture"]["trimIn"] == 0 for f in found)
+    assert len({f["picture"]["path"] for f in found}) == 1
+    graph = vdoexporter._overlay_graph(found, 1.0, "null")
+    assert graph.count("overlay=") == 5 and "[5:v]" in graph and "[6:v]" not in graph
+
+
+def test_state_choice_matches_the_editor(tmp_path):
+    from services.vdoprocessing.card_clip import _state_at
+
+    trace = {"seconds": [0, 1, 2, 3], "share": [0, 0.25, 0.5, 1], "heading": [0, 0, 0, 0], "window": [[0, 1], [0, 1], [1, 2], [2, 3]]}
+    share = {"by": "share", "states": {"0": "a", "25": "b", "50": "c", "100": "d"}}
+    assert [_state_at(share, trace, t) for t in (0, 0.9, 1, 2.5, 9)] == ["a", "a", "b", "c", "d"]
+    window = {"by": "window", "states": {"0-1": "w1", "1-2": "w2", "2-3": "w3"}}
+    assert [_state_at(window, trace, t) for t in (0.5, 1.99, 2, 3)] == ["w1", "w1", "w2", "w3"]
+
+
+@needs_ffmpeg
+def test_a_mid_trace_clip_start_and_a_window_change_land_at_the_right_time(tmp_path):
+    states = {"0-1": str(tmp_path / "a.png"), "1-2": str(tmp_path / "b.png")}
+    Image.new("RGBA", (40, 20), (255, 0, 0, 255)).save(tmp_path / "a.png")
+    Image.new("RGBA", (40, 20), (0, 0, 255, 255)).save(tmp_path / "b.png")
+    trace = {"seconds": [0, 5, 10], "share": [0] * 3, "heading": [0] * 3, "window": [[0, 1], [0, 1], [1, 2]]}
+    card = {"by": "window", "states": states, "clipStart": 3.0}
+    clip = card_clip(card, trace, 4.0, tmp_path / "o")  # trace 3..7: a until 5 (clip 2 s), then still a; no change inside
+    assert _frame_color(clip, 0.1) == "red" and _frame_color(clip, 3.9) == "red"
+    clip = card_clip({**card, "clipStart": 8.0}, trace, 4.0, tmp_path / "o")  # trace 8..12: a until 10, b after
+    assert _frame_color(clip, 1.0) == "red" and _frame_color(clip, 3.0) == "blue"
+
+
+def _frame_color(clip, at):
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", str(at), "-i", str(clip), "-frames:v", "1", "-vf", "scale=1:1", "-pix_fmt", "rgba",
+                          "-f", "rawvideo", "-"], capture_output=True, check=True).stdout
+    return "red" if raw[0] > raw[2] else "blue"
