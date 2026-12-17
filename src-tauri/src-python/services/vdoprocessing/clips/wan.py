@@ -1,5 +1,4 @@
-"""A Wan2.2 clip (the `wan` add-on); the 3D photo when ComfyUI fails. The last
-effect: it handles whatever the others did not."""
+# Notes: .agents/pymap/services/vdoprocessing/clips/wan.md
 
 from __future__ import annotations
 

@@ -1,6 +1,4 @@
-"""Add-on actions for the frontend (main.py addons_list, addon_install, addon_remove, addon_enable,
-addon_catalog,
-addon_install_catalog). Nothing here imports an add-on's code."""
+# Notes: .agents/pymap/services/cli/addon_commands.md
 
 import json
 import tempfile
@@ -44,9 +42,6 @@ def _theme_layout(folder: Path) -> Dict[str, str]:
 
 
 def addons_list(payload: Dict[str, Any]) -> Dict[str, Any]:
-    """Every add-on found, with its settings schema (for a generated form), and every folder that could not be read
-    with the reason. `builtin` add-ons ship with the app; the rest were installed by the user. With {"lang": "ja"} an
-    add-on's own locales/ja.json gives its `name` and, per setting, a `label`."""
     lang = str(payload.get("lang") or "")
     addons.user_dir().mkdir(parents=True, exist_ok=True)  # the settings screen opens it in the file manager
     found = addons.found()
@@ -124,9 +119,6 @@ def addon_enable(payload: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def _call_addon(payload: Dict[str, Any], prefix: str, args: tuple) -> Dict[str, Any]:
-    """Runs `<prefix><action>` on an instance of an enabled add-on's entry class (so its constructor takes no arguments): the one place a new add-on action is routed, so a
-    new action needs no Rust or main.py change. `loader.load` refuses an add-on that is not installed, not a code
-    add-on or not enabled, so Rust has no list to keep."""
     from services.addons.loader import load
     ident, action = str(payload.get("addonId") or ""), str(payload.get("action") or "")
     manifest = addons.found().addons.get(ident)

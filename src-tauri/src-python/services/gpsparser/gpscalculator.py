@@ -1,11 +1,4 @@
-"""
-GPS Calculator
--------------------------------------------
-This module provides a utility class for calculating distances and bearings between GPS coordinates.
-It includes methods for calculating the distance between two points using the Haversine formula and for calculating
-bearings between points.
---------------------------------------------
-"""
+# Notes: .agents/pymap/services/gpsparser/gpscalculator.md
 
 # [I/O] Import dependencies for GPS calculations
 import numpy as np
@@ -67,8 +60,6 @@ class GPSMath:
 
         duration_td = pd.Timedelta(seconds=total_duration_seconds)
 
-        # [NOTE] [GPS] Distance is summed pairwise over consecutive points (last point's shift(-1) is NaN,
-        # so np.nansum silently drops that trailing leg instead of erroring).
         return {
             "total_route_points": len(route_df),
             "total_waypoints": len(waypoints_df),

@@ -1,5 +1,4 @@
-"""Step 4's walking legs: the stops' pop-up data on the overview route, and each leg's render entry
-(positions, mode, ferry geometry, the audio-first walk plan, pins and pop-ups)."""
+# Notes: .agents/pymap/services/vdoprocessing/videopipeline/leg_sequence.md
 
 import math
 from pathlib import Path
@@ -24,9 +23,6 @@ from .helpers import (
 from .narration_step import MAX_EARLY_ARRIVAL_SECONDS, at_spans, leg_walk_plan, pace_spans, waypoint_cue_key
 from .render_look import _is_return_stop, _leg_pin, _returns_to, _project_rgb, overview_pin_glyphs
 
-# Bounds on how many points a synthetic straight-line ferry crossing is
-# sampled into when there's no cached routed polyline for that leg (see the
-# "No cached route for this leg" fallback below).
 _MIN_FERRY_SAMPLE_POINTS = 2
 _MAX_FERRY_SAMPLE_POINTS = 120
 _DEFAULT_LEG_SECONDS = 10.0  # a leg or piece with no measured duration walks this long
@@ -37,12 +33,6 @@ def _same_spot(point: dict, waypoint) -> bool:
 
 
 def stopbys_near_the_route(waypoints: list, positions: list, lats, lons) -> dict:
-    """{position: index of the closest leg point} for each not-connected stop-by within STOPBY_WALK_NEAR_METERS of
-    the leg's line, or farther but visible in the leg's frame and closest to a point past the leg's start: the walk
-    goes there first and its photo pops up on the way. The others (off-frame, or closest to the start, where the
-    walk would be empty) pop at the stop before them with the camera fly-out instead: a pop-up for a spot that is
-    not on screen reads as a mistake.
-    shortcut: distance to the line's points, not its segments; fine while routed points are dense (tens of metres)."""
     near = {}
     for p in positions:
         if waypoints[p].get("connectToRoute"):
@@ -57,10 +47,6 @@ def stopbys_near_the_route(waypoints: list, positions: list, lats, lons) -> dict
 
 
 def _in_leg_frame(wp: dict, lats, lons, aspect: float = 16 / 9) -> bool:
-    """Roughly on screen in the leg's locked framing: that view fits the whole path, so the path's box grows to the
-    frame's shape (the shorter side gains the slack) and then by STOPBY_VISIBLE_FRAME_PAD each side.
-    shortcut: no pixel margins (the HUD band), so it reads a little wider than the real frame; the margins only
-    make it stricter, and a wrongly excluded spot still gets the camera fly-out, which looks right either way."""
     lat, lng = float(wp["lat"]), float(wp.get("lng", wp.get("lon")))
     lat_lo, lat_hi, lon_lo, lon_hi = min(lats), max(lats), min(lons), max(lons)
     mid_lat, mid_lon = (lat_lo + lat_hi) / 2, (lon_lo + lon_hi) / 2
@@ -88,8 +74,6 @@ def closest_leg_index(wp: dict, lats, lons) -> int:
 
 
 def _play_order(markers: list, marker_plans: dict, id_to_position: dict):
-    """Sort key for a leg's markers: route order (`pos_in_chunk`), an off-route stop-by ("pops_after") right after
-    the stop-by it pops up at ("" = the departure stop, first), several in waypoint order, closed places last."""
     route_index = {
         m.get("waypoint_id"): i for i, m in enumerate(sorted(markers, key=lambda m: m.get("pos_in_chunk", 0)))
     }
@@ -139,13 +123,6 @@ class _Narration(NamedTuple):
 
 
 def _with_true_ends(project_config: dict, waypoints: list, wp_indices: list, route_rows: int):
-    """(waypoints, route indices, whether a start was added) with the trip's TRUE start/end prepended/appended.
-
-    [NOTE] job_config's "waypoints" excludes start_point/end_point, so without them the first/last leg would begin/end
-    at the first/last WAYPOINT and the true ends would get no leg, pin or "S"/"E" label. These are LOCAL copies: the
-    shared lists stay as they are because audio_durations/seg_durations/route_labels are indexed against the originals.
-    Skipped when the true end already coincides with the first/last row. Neither point has a "popup_image", so
-    they get a leg and a pin but no photo."""
     start_pt = project_config.get("start_point") or {}
     end_pt = project_config.get("end_point") or {}
     res_waypoints = list(waypoints)
@@ -174,13 +151,6 @@ def _with_true_ends(project_config: dict, waypoints: list, wp_indices: list, rou
 
 
 def _pin_tables(res_waypoints: list, waypoints: list, wp_indices: list, settings: dict, marker_base_dir) -> _Pins:
-    """The lookups by waypoint id/position: raw position, overview glyph (S, 1, 2 ... E), pin image, the stop a
-    return stop shows the pin of, and the closed places' route points.
-
-    [NOTE] audio_durations/audio_pauses/seg_durations are indexed by the RAW position in `waypoints` (audio_step's
-    `enumerate(waypoints)`), but stop-by merging can skip a waypoint as a leg boundary, so a leg's position in the
-    fetcher's sequence no longer equals its departure's raw position: every lookup resolves through id_to_position.
-    Glyphs count over res_waypoints, which carries the separate start/end points exactly as the overview does."""
     id_to_position = {
         wp.get("id"): pos for pos, wp in enumerate(waypoints) if wp.get("id")
     }
@@ -205,8 +175,6 @@ def _pin_tables(res_waypoints: list, waypoints: list, wp_indices: list, settings
 
 
 def _leg_positions(leg_item: dict, seq_idx: int, id_to_position: dict) -> tuple:
-    """The leg's departure/arrival RAW positions, by id; the positional guess only for a waypoint with no "id"
-    (older data saved before ids were assigned)."""
     start_pos = id_to_position.get(leg_item.get("start_waypoint_id"))
     if start_pos is None:
         start_pos = seq_idx
@@ -240,10 +208,6 @@ def _leg_mode(waypoints: list, start_pos: int, start_idx: int, point_modes: list
 
 def _ferry_chunk(leg_item: dict, seq_idx: int, start_wp: dict, end_wp: dict, count: int, routing_cache: dict,
                  fetcher, img_size: tuple) -> pd.DataFrame:
-    """A ferry leg's own line, with its map refetched around it (leg_item's img_path/extent are replaced).
-
-    [NOTE] route_df's GPS track for a ferry crossing may be sparse or road-snapped, so use the routed polyline from
-    the route cache (the one the map UI draws), else a straight crossing between the stops sampled `count` points."""
     cached_geometry = _resolve_leg_geometry_from_cache(start_wp, end_wp, routing_cache)
     if cached_geometry:
         ferry_lats = np.asarray([float(pt[0]) for pt in cached_geometry])
@@ -265,12 +229,6 @@ def _natural_seconds(seg_durations: list, first: int, last: int) -> float:
 
 
 def _route_stops(waypoints: list, start_pos: int, end_pos: int, leg_item: dict) -> tuple:
-    """(stop positions in walk order, those walked to, {position: id of the stop it pops up at}) for the stop-bys
-    with a photo between the leg's ends.
-
-    An off-route stop-by pops up at the stop before it in waypoint order, without walking: the departure stop ("")
-    or the connected stop-by before it, right after that one's photo. One close to the leg's line is walked to
-    like a connected one."""
     stop_positions = [
         p for p in range(start_pos + 1, min(end_pos, len(waypoints)))
         if (visits_stopby(waypoints[p]) or waypoints[p].get("inaccessible")) and waypoints[p].get("popup_image")
@@ -289,8 +247,6 @@ def _route_stops(waypoints: list, start_pos: int, end_pos: int, leg_item: dict) 
 
 def _piece_plan(cue_store, waypoints: list, target: int, audio_durations: list, natural: float, k: int,
                 use_cues: bool, max_wait: float, at_start: set):
-    """(plan, silent) for the piece walking toward `target`: leg_walk_plan's (walk, start cue, wait), None past the
-    waypoints or when nothing is narrated and the leg is to walk at one pace."""
     if target >= len(waypoints):
         return None, False
     audio_seconds = audio_durations[target] if target < len(audio_durations) else 0.0
@@ -300,8 +256,6 @@ def _piece_plan(cue_store, waypoints: list, target: int, audio_durations: list, 
         ignore_start=k > 0 and target in at_start,  # a pop-up without walking has no walk to start
     )
     if plan is None:
-        # No voice for this stop (an empty script): it keeps its natural walk (a pop-up at a stop takes none)
-        # instead of dropping the whole leg's plan, which made every piece one slow speed.
         return (0.0 if target in at_start else natural, None, 0.0), True
     if target in at_start:
         walk, start, wait = plan
@@ -337,9 +291,6 @@ def _plan_pieces(cue_store, waypoints: list, start_pos: int, piece_targets: list
 
 def _leg_narration(*, waypoints: list, leg_item: dict, start_pos: int, end_pos: int, cue_store, audio_durations: list,
                    seg_durations: list, use_cues: bool, max_wait: float) -> _Narration:
-    """Audio first: the narration that plays over each walk is its DESTINATION's (leg_pieces.py), so its length
-    decides how long the walk is (narration_step.leg_walk_plan): the walker may arrive early (waiting there, at
-    most max_early_arrival_seconds) but never late. A leg cut at connected stop-bys is planned piece by piece."""
     distance_fallback = _natural_seconds(seg_durations, start_pos, end_pos)
     stop_positions, near, pops_after = _route_stops(waypoints, start_pos, end_pos, leg_item)
     at_start = set(pops_after)
@@ -352,9 +303,6 @@ def _leg_narration(*, waypoints: list, leg_item: dict, start_pos: int, end_pos: 
     if piece_plans:
         total_time = sum(v[0] for v in piece_plans.values())
         start_cue_seconds = piece_plans[piece_targets[0]][1]  # the first piece opens the leg
-        # [NOTE] [Cues] A stop-by that only pops up (no walk) is no piece of the walk plan (pedestrian._segment_plan
-        # leaves it out), so cue spans and {start} leads are numbered without it; counting it shifted every later
-        # piece, and the destination's {slow}/{at N}/... then matched no plan entry.
         piece_targets = [p for p in piece_targets if p not in at_start]
         piece_start_cues = [piece_plans[p][1] for p in piece_targets]
         if not any(s is not None for s in piece_start_cues[1:]):
@@ -392,11 +340,6 @@ def _cue_spans(cue_store, waypoints: list, piece_targets: list, use_cues: bool, 
 
 
 def _leg_cues(cue_store, waypoints: list, piece_targets: list, use_cues: bool) -> tuple:
-    """(street_view_cues, turn_cues, pace_cues, at_cues) for route2vdo, one list each (cue times from the store).
-
-    {view} … {/view} / {turn}: when the street view cards pop in and out; {slow} / {fast} / {stop} … {/…}: the
-    walker's pace (pedestrian._paced_plan); {at N}: the walker must be at the leg's Nth turn when the voice reaches
-    it (pedestrian._at_points_plan)."""
     from services.mapfetcher.street_photos import view_cue_spans
 
     def of(spans_of):
@@ -424,13 +367,9 @@ def _leg_map_fields(leg: _Leg, route_labels: list, route_popups: list, settings:
     """The entry's map, projected points, per-point labels and the pop-ups at the leg's two ends."""
     lats_arr, lons_arr = leg.item["lats"], leg.item["lons"]
     chunk, end_idx = leg.chunk, leg.end_idx
-    # A residential clip starts at the previous waypoint, so only the destination popup may end its route
-    # animation: including the start popup would end the renderer on the first frame of every leg.
     leg_popups = [None] * len(chunk)
     if len(leg_popups) > 0:
         leg_popups[-1] = route_popups[end_idx]
-    # [NOTE] [Heatmap] The app writes each track point's elevation into raw_track.gpx (GPSBabel's csv: `height`);
-    # only with the switch on, and only when it lines up with the leg's points (a ferry leg's chunk is synthetic).
     leg_heights = (
         chunk["height"].tolist()
         if settings.get("show_route_heatmap") and "height" in chunk.columns and len(chunk) == len(lats_arr)
@@ -455,11 +394,7 @@ def _leg_map_fields(leg: _Leg, route_labels: list, route_popups: list, settings:
         # Per label: the "+N" its map pin shows (the themed leg cards show the same).
         "stopby_labels": [(route_popups[j] or {}).get("stopby_label") for j in range(leg.start_idx, end_idx + 1)],
         "popups": leg_popups,
-        # Each leg gets its own departure + arrival pair (shown at its opening, shrink) instead of relying on the
-        # previous leg's arrival preview.
         "leg_start_popup": route_popups[leg.start_idx],
-        # route2vdo falls back to this when a trailing synthetic end_point leg has no popup of its own (the last
-        # REAL waypoint's), so the video's final clip does not arrive on no photo.
         "trip_end_popup": route_popups[end_idx] if leg.end_pos == len(waypoints) - 1 else None,
     }
 
@@ -472,8 +407,6 @@ def _end_pin(waypoint_id, fallback_glyph, arrived: bool, settings: dict, pins: _
 
 
 def _leg_pin_fields(leg: _Leg, waypoints: list, settings: dict, pins: _Pins, leg_count: int, stop_numbers: list) -> dict:
-    """The leg's two pins and the HUD's "stop N of total" count: places in the order they are reached (S is 1,
-    each leg's destination the next); a return stop is not a new place, so it adds nothing to N or the total."""
     item, seq_idx = leg.item, leg.seq_idx
     return {
         "start_pin": _end_pin(item.get("start_waypoint_id"), "S" if seq_idx == 0 else None, True, settings, pins),
@@ -490,9 +423,6 @@ def _leg_pin_fields(leg: _Leg, waypoints: list, settings: dict, pins: _Pins, leg
 
 
 def _leg_mid_markers(leg: _Leg, narration: _Narration, pins: _Pins) -> list:
-    """The merged-in stop-bys along the leg, in the order the pauses play (the leg's pieces are cut in it): route
-    order, each off-route stop-by right after the stop it pops up at. "pos_in_chunk" (0-based into the leg's own
-    points, not the route_df row) is what waypoints.py needs to know the traveler has passed one."""
     markers = [
         {
             **m,
@@ -537,15 +467,9 @@ def _leg_identity_fields(leg: _Leg, narration: _Narration, waypoints: list, audi
         ),
         "distance_km": _distance_km(item["lats"], item["lons"]),
         "pauses": audio_pauses[leg.start_pos] if leg.start_pos < len(audio_pauses) else [],
-        # The departure waypoint's RAW position goes into the output clip's filename (waypoints.py), so the audio-mux
-        # loop and timeline_step resolve the narration by position, not a clip counter that stop-by merging would
-        # throw out of sync. -1 for the leg from a separate start point (file 02_waypoint_00_*): it has no waypoint
-        # of its own and would otherwise share 01 with the first stop's leg, each run deleting the other.
         "start_pos": -1 if added_start and leg.seq_idx == 0 else leg.start_pos,
         # The leg's checkpoint key (route2vdo): its waypoints' route inputs.
         "route_inputs": route_inputs_hash(waypoints[leg.start_pos:leg.end_pos + 1]),
-        # route2vdo writes the destination into the leg's _pieces.json so leg_pieces.py plays the DESTINATION's
-        # narration over the walk toward it.
         "start_waypoint_id": item.get("start_waypoint_id"),
         "end_waypoint_id": item.get("end_waypoint_id"),
         "wide_img_path": item.get("wide_img_path"),
@@ -635,14 +559,10 @@ def build_leg_sequence(
 ):
     """Fills `res_sequence` with one entry per leg (nothing for an overview-only render)."""
     if render_mode in ("overview", "recap_frame"):
-        # [NOTE] Overview-only (or just its recap frame): no per-leg residential map tile fetches or clips;
-        # res_sequence stays [], which RouteAnimator.render already treats as "nothing to render".
         logger.info("Step 4: render_mode=%s — skipping residential sequence.", render_mode)
         return
     logger.info("Step 4: Generating residential leg sequence (lat/lon per leg)...")
     res_waypoints, res_wp_indices, added_start = _with_true_ends(project_config, waypoints, wp_indices, len(route_df))
-    # [NOTE] Stop-by leg-merging is a per-project toggle; multi-tile chunk splitting stays off (math.inf): enabling
-    # it also needs the audio-mux/timeline position lookups reworked for several clips sharing one leg's narration.
     sequence_data = fetcher.process_residential_sequence(
         route_df,
         res_waypoints,
@@ -689,9 +609,6 @@ def _waypoint_popup(wp: dict, idx: int, count: int, pin_image, audio_seconds) ->
         "triggered": False,
         **({"pin_image": pin_image} if pin_image else {}),
         **({"stopby_label": wp["_stopby_label"]} if wp.get("_stopby_label") else {}),
-        # Like MapArea.tsx, a stop-by is always a "stopby" pin (here with its "+N") and skipped by the others' numbering. A
-        # waypoint skipped in video export is drawn and numbered like one, but only pops up as the walker passes
-        # (is_skipped: never batched, never stopped at - see popups.py).
         "is_stopby": bool(wp.get("isStopBy", False) or wp_skipped),
         "is_skipped": wp_skipped,
         # A closed place (the editor's "Closed"): a red × pin, shown after the stop-bys at {closed}.
@@ -700,13 +617,8 @@ def _waypoint_popup(wp: dict, idx: int, count: int, pin_image, audio_seconds) ->
         **({"permit_note": wp["permitNote"].strip()} if (wp.get("permitNote") or "").strip() else {}),
         # The editor's "Pause at Location" (default on): off, the overview walker doesn't stop here.
         "pause_at_waypoint": wp.get("pauseAtWaypoint") is not False,
-        # A CONNECTED stop-by is one the route runs through: an ordinary stop that merely LOOKS different. An
-        # unconnected one is a landmark never walked to, shown with the previous normal stop (overview.py's
-        # _attach_stopby_groups).
         "connect_to_route": bool(wp.get("connectToRoute", False) and not wp_skipped),
         "id": wp.get("id"),  # the "map" overview's leg cards (route_brief legs' to_id)
-        # The waypoint's own GPS coordinates, apart from the nearest TRACK point used for x/y: overview.py
-        # re-projects a stop-by seen from afar to its own lat/lng instead of snapping it onto the route line.
         "lat": wp.get("lat"),
         "lng": wp.get("lng", wp.get("lon")),
     }
@@ -749,11 +661,6 @@ def inject_waypoint_popups(
         # No "出発:"/"到着:" prefix: the leg chain banner marks the start/end with an S/E badge (pedestrian.py).
         route_labels[route_point_idx] = format_waypoint_label(raw_label, subtitle_lang)
 
-        # [NOTE] The waypoint's own narration TTS length (audio_durations, 1:1 with `enumerate(waypoints)`) is
-        # stashed on the waypoint dict ITSELF so it rides along wherever that dict is reused, notably
-        # process_residential_sequence's mid_markers/landmarks: the fullscreen popup's hold must not cut away
-        # before the muxed narration ends ("freeze_seconds" is only the fallback with no narration;
-        # see pedestrian.py's `_min_hold_seconds`).
         wp["_narration_audio_seconds"] = (
             float(audio_durations[idx])
             if idx < len(audio_durations) and audio_durations[idx]

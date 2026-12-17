@@ -1,5 +1,4 @@
-"""The built-in still photo (the preset "none"). services/vdoprocessing/clips calls its code directly, never through the
-add-on registry, so no user folder can take it over; this file is what the add-on list shows."""
+# Notes: .agents/pymap/services/addons/builtin/still/main.md
 
 from pathlib import Path
 

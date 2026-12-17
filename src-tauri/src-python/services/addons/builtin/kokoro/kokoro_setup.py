@@ -1,10 +1,4 @@
-"""Sets up the fast voice (Kokoro): its own venv under bin/Kokoro-TTS, the packages, and the model files.
-
-Why a venv of its own: the Japanese text analysis (pyopenjtalk) has no ready-made wheel for current Python on Windows, only the prebuilt
-fork, which needs NumPy 1.x; the Irodori venv has NumPy 2. The pins below are what was tested together (without the transformers and
-huggingface_hub pins uv resolves transformers 4.12.2, which cannot work).
-
-Needs `uv` (https://docs.astral.sh/uv/). Idempotent: steps that are already done are skipped, so it can also repair a half-finished setup."""
+# Notes: .agents/pymap/services/addons/builtin/kokoro/kokoro_setup.md
 
 import hashlib
 import subprocess
@@ -26,9 +20,6 @@ PACKAGES = [
     "jaconv", "mojimoji", "fugashi", "unidic-lite", "pyopenjtalk-prebuilt", "soundfile",
 ]
 MODEL_FILES = ["config.json", "kokoro-v1_0.pth"]
-# English voices need the English language data (spaCy's small model). misaki would fetch it with pip, which this venv does not have, so
-# it is downloaded here, checked against this hash and installed with uv. The venv's spaCy is 3.8: the model must be the 3.8 build (the copy
-# on Hugging Face is 3.7.1) and the file must keep its release name, which pip and uv read the version from.
 ENGLISH_DATA_URL = "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl"
 ENGLISH_DATA_SHA256 = "1932429db727d4bff3deed6b34cfc05df17794f4a52eeb26cf8928f7c1a0fb85"
 

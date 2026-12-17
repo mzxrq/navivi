@@ -1,3 +1,4 @@
+# Notes: .agents/pymap/services/vdoprocessing/videopipeline/animator_config.md
 """Step 4's RouteAnimator config: every render setting, read from the project's settings with their defaults."""
 
 from services import tuning
@@ -19,32 +20,18 @@ def _run_options(
     """The part of the config that says how this run plays: resume checks, transitions, narration cues."""
     return {
         "output_dir": output_video_dir,
-        # Gates the per-leg/per-clip "file already exists, skip it" checks in overview.py/route2vdo.py/
-        # waypoints.py — only a real run_full_pipeline render (render_mode == "both") may resume from partial
-        # output. A standalone render_mode="overview"/"residential" call (the map editor's "recreate this
-        # video" actions) exists so a user can force ONE piece to redo; leftover files there would silently
-        # no-op it. --force redoes every clip, so no "already exists" skipping either.
         "checkpoint_enabled": is_full_pipeline_render and not force,
         # Inputs changed since the last render: the existing overview is stale.
         "overview_rerender": overview_stale,
         "min_free_ram_gb": settings.get("min_free_ram_gb"),
         "enable_attraction_videos": attraction_videos_enabled(settings),
-        # The at-arrival picture grows to fullscreen and the clip ends right
-        # there - no hold: the attraction clip that follows starts on that same picture.
         "arrival_photo_hold_seconds": 0.0,
         # At a stop with no attraction script: "slide" (the walk goes on, its photo card rides along) or "zoom".
         "quiet_stop_transition": settings.get("quiet_stop_transition", "slide"),
         "use_pydeck_pedestrian": use_pydeck_pedestrian,
         "mapbox_style_id": settings.get("mapbox_style_id"),
-        # Where the narration's cues fall: the overview reaches each cued stop
-        # then (spatial_renderer/overview.py).
         "overview_cue_seconds": dict(overview_cue_times or {}),
-        # The narration's length: with cues, the overview's ending is fitted
-        # so the video ends with the voice.
         "overview_audio_seconds": float(overview_audio_duration or 0.0),
-        # A cue at the start of a sentence: the voice starts talking about that
-        # stop at the cue, so the walker waits there a moment (this many seconds)
-        # to stay in step with it.
         "overview_cue_wait_tags": tags_at_sentence_start(
             overview_tagged_script(project_config, config_path.parent)
         ),
@@ -64,9 +51,6 @@ def summary_card_style(settings: dict) -> str:
 
 
 def _color_options(settings: dict, marker_color_bgr) -> dict:
-    """Colors: authored RGB in job_config.json, drawn BGR — see _project_color. The defaults passed here are
-    already BGR. Pin colors by role: unset keys fall through to the defaults on SpatialRendererBase
-    (start/end/drawn/stop-by), so a project only names the ones it wants to change."""
     return {
         "line_color": _project_color(settings, "line_color", (243, 150, 33)),
         "mode_line_colors": _mode_line_color_overrides(settings),
@@ -154,15 +138,8 @@ def build_animator_config(
         "marker_base_dir": marker_base_dir,
         **look_options(settings),
         "fullscreen_transition": settings.get("fullscreen_transition", {}),
-        # Real-world average speed (km/h) per travel mode — how much faster a car/ferry/etc. leg animates on
-        # screen relative to a walking one is derived from these ratios (SpatialRenderer's
-        # _DEFAULT_MODE_SPEED_KMH holds the fallbacks), e.g. {"walking": 3, "car": 70, "ferry": 36}.
         "mode_speeds_kmh": settings.get("mode_speeds_kmh", {}),
         "animation_speeds_kmh": settings.get("animation_speeds_kmh", {}),
-        # Summary-card template ("glass" default, or "taskbar", see cards.py's render_summary_card) and
-        # per-project label overrides (cards.py's merge_summary_card_labels). They must be forwarded through
-        # THIS dict: self.config in RouteAnimator is this whole dict, not the raw settings.
-        # shortcut: legs draw their card from this too; give them their own when a second theme exists.
         "summary_card_style": summary_card_style(settings),
         "overview_theme": settings.get("overview_theme", "current"),
         "summary_card_labels": settings.get("summary_card_labels"),

@@ -1,3 +1,4 @@
+# Notes: .agents/pymap/services/vdoprocessing/clips/addon.md
 """A photo-effect add-on (kind "clip-effect"): the preset "addon:<id>" in a photo's camera move."""
 
 from __future__ import annotations
@@ -36,8 +37,6 @@ class _Context:
 
 
 def render(request) -> Optional[str]:
-    """None (and a log line) when the add-on is missing, not enabled, or fails: the stop then has no clip, not another effect,
-    as a different move than the one picked would be the wrong video."""
     from services.addon_sdk import ClipEffect
     from services.addons.loader import load
     from services.addons.manifest import settings_for

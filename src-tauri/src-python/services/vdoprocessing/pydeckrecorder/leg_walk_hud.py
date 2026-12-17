@@ -1,3 +1,4 @@
+# Notes: .agents/pymap/services/vdoprocessing/pydeckrecorder/leg_walk_hud.md
 """The walking leg's live HUD: the summary card, the elevation profile, the compass and a project's themed cards."""
 
 import asyncio
@@ -30,8 +31,6 @@ class LegHud:
         self.windows: List[tuple] = [self.themed_now["window"]]
 
     async def install_elevation(self) -> None:
-        # [NOTE] [Heatmap] With the heatmap's heights, an elevation profile sits bottom-left, level with the
-        # summary card, and its marker follows the walker.
         if "ele" in self.df_raw.columns:
             scale = self.output_size[1] / 1080.0
             palette = tuning.ui_theme(self.theme)
@@ -79,9 +78,6 @@ class LegHud:
         )
 
     async def set_card(self, rem_m: float, rem_min: int, arrived: bool = False) -> None:
-        """Swaps in the summary-card image for these numbers (rendered
-        once per distinct value) and waits for it to decode; moves the
-        elevation marker along with it."""
         path_km = self.total_leg_km if arrived else float(self.remaining_km.iloc[0])
         await self.set_elev(1.0 if arrived else 1.0 - rem_m / (path_km * 1000.0) if path_km > 0 else 0.0)
         if self.themed:

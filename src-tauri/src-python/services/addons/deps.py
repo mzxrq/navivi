@@ -1,5 +1,4 @@
-"""Installs what an add-on's manifest asks for (`python_deps`, `requires_browser`) into the pipeline's own Python.
-The manifest check already limits each dependency to a plain requirement; this runs only after the user confirmed a code add-on."""
+# Notes: .agents/pymap/services/addons/deps.md
 
 from __future__ import annotations
 

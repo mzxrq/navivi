@@ -1,5 +1,4 @@
-"""Follow-up cards: off-route stop-bys shown without walking, in order, right after the stop they pop up at
-("pops_after": "" = the departure stop, else that connected stop-by's waypoint id)."""
+# Notes: .agents/pymap/services/vdoprocessing/pydeckrecorder/leg_followers.md
 
 from __future__ import annotations
 
@@ -28,8 +27,6 @@ def _banner_window(stop_items: List[int], last_item: int, passed: int) -> Tuple[
 
 
 def _quiet_card(lm: Dict) -> Dict:
-    """Extra arguments for a stop-by (or closed place) with nothing to tell: its photo pops up as a card and fades,
-    never fullscreen, the way a normal stop with no narration already behaves. Its leg is still cut."""
     if not lm.get("quiet"):
         return {}
     return {"pip_only": True, "hold_seconds": float(lm.get("freeze_seconds") or tuning.POPUP_MIN_DISPLAY_SECONDS)}
@@ -37,8 +34,6 @@ def _quiet_card(lm: Dict) -> Dict:
 
 @dataclass
 class Followers:
-    """The leg's follow-up cards and what showing them touches. A camera here is (lon, lat, zoom): the walk's own
-    moves between stretches, so each call is told where it is now."""
 
     clip: LegClip
     landmarks: Optional[List[Dict]]
@@ -81,8 +76,6 @@ class Followers:
             await self.clip.write_frame(await page.screenshot(**_FRAME_SHOT))
 
     async def _banner_to(self, label) -> None:
-        """The next-stop card turns to the stop-by popping up without a walk to it (a place the card does not list,
-        a closed one, changes nothing)."""
         items, stops = self.banner_items, self.banner_stop_items
         k = next((n for n, i in enumerate(stops) if items[i][0] == label), None)
         if k is None:

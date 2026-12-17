@@ -1,13 +1,4 @@
-"""Where the app's tools and engines live.
-
-From the repo (development) everything sits next to the code in `src-python/bin`. In the installed app the code is in the
-read-only install folder, so the Rust shell sets two variables for the Python it starts:
-
-  NAVIVI_BIN_DIR    a writable folder in the user's local app data: the voice engines, ComfyUI, Ollama, recorded voices
-  NAVIVI_TOOLS_DIR  the tools shipped inside the installer: ffmpeg/, gpsbabel/ and uv.exe
-
-Nothing else should build a path to `bin` itself; ask here.
-"""
+# Notes: .agents/pymap/services/runtime_paths.md
 
 import os
 import shutil
@@ -112,8 +103,6 @@ _SECRET_ENV_VARS = (
 
 
 def server_environ(**extra: str) -> dict:
-    """The environment for a helper server we start (ComfyUI and its custom nodes, the TTS servers,
-    Ollama): ours without the API keys and tokens, which none of them needs."""
     env = {k: v for k, v in os.environ.items() if not k.startswith("NAVIVI_AI_KEY_") and k not in _SECRET_ENV_VARS}
     env.update(extra)
     return env

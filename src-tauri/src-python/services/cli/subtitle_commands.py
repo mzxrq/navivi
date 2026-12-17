@@ -1,7 +1,4 @@
-"""Isolated CLI commands for pipeline Step 5 (subtitle generation from
-matching TTS audio) — thin wrappers over
-services/vdoprocessing/videopipeline/subtitle_step.py, the subtitle
-domain's core module."""
+# Notes: .agents/pymap/services/cli/subtitle_commands.md
 
 from pathlib import Path
 from typing import Any, Dict
@@ -58,8 +55,6 @@ def test_subtitles(
     output_subtitle_dir: str | None = None,
     force: bool = False,
 ) -> Dict[str, Any]:
-    """The pipeline's Step 2b: leg, overview and attraction subtitles from
-    the narration audio already on disk."""
     import json
 
     _apply_pipeline_settings(job_config_path)

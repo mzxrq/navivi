@@ -1,11 +1,4 @@
-"""Render-time estimate: workload of a project x this machine's measured speed.
-
-Each pipeline stage has a workload size (characters to voice, video seconds to
-render, ...). The cost per unit starts from a rough default scaled by the
-detected hardware, and is replaced by the median of the last few real runs
-once the pipeline has recorded them (render_timings.json). Cached clips make a
-run faster than the estimate, so it is an upper bound after a first render.
-"""
+# Notes: .agents/pymap/services/render_estimate.md
 
 import json
 import os

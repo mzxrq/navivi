@@ -1,3 +1,4 @@
+# Notes: .agents/pymap/services/hudtheme/render.md
 """Themed cards -> transparent pictures, in headless Chromium on the CPU (never the GPU: this machine crashes)."""
 
 from __future__ import annotations
@@ -85,8 +86,6 @@ def _serve_font(route) -> None:
 
 
 def _theme_font(page, font: str) -> str:
-    """The <style> that puts the theme's own font file on every card, served to `page`; "" for none. Written into the
-    page, as add_style_tag never returns with scripts off."""
     if not font:
         return ""
     url = _HOST + "theme-font"
@@ -97,8 +96,6 @@ def _theme_font(page, font: str) -> str:
 
 
 def _new_page(browser, scale: float, font: str = "", numbers: str = ""):
-    """A page that can load the bundled fonts and nothing else, and runs no script of its own: a style file may
-    be someone else's. (page.evaluate still works.)"""
     page = browser.new_page(device_scale_factor=scale, viewport=_VIEWPORT, java_script_enabled=False)
     page.route("**/*", lambda route: route.abort())
     page.route(_HOST + "*", _serve_font)  # the later route wins
@@ -116,8 +113,6 @@ def _new_page(browser, scale: float, font: str = "", numbers: str = ""):
 
 
 def render_cards(cards: Sequence[Card], scale: float) -> List[Image.Image]:
-    """RGBA pictures of `cards`, `scale` video px per artboard px. Each is PAD wider on every side than its
-    card (a `.grow` card may be bigger than the Card says), so it goes at (card position - PAD) * scale."""
     from playwright.sync_api import sync_playwright
 
     if not cards:

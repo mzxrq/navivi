@@ -143,7 +143,9 @@ tidied the first time they are opened (Rust `tidy_project_folder`), and Python r
   `PipelineLogPanel.tsx` renders it (Simple / Details). The stage list is sent by Python first (`NAVIVI_STAGES`, `pipeline.STAGES`);
   if you add a stage or change an id, update `useStageLabels` there and the status-pill mapping in RenderOverlay. `.agents/scratch/pipeline-log/run.mts`
   (`node run.mts`) replays a real log through the parser.
-- Comment style: tagged notes like `# [NOTE] [TTS] …`, `# [HACK] [Animation] …`, and long "why" docstrings. Match it.
+- Comment style: lean code. One-line comments and one-line docstrings only, for a real trap (`# [NOTE] [TTS] …` tags are fine).
+  Longer "why" notes go in `.agents/pymap/<path>.md` (mirrors the .py path, one `## name` section per function, class or
+  constant); a file with notes there starts with `# Notes: .agents/pymap/…`. Read that file when a change needs the why.
 
 ## Gotchas
 
@@ -167,6 +169,8 @@ tidied the first time they are opened (Rust `tidy_project_folder`), and Python r
 - `CODEMAP.md` — what each frontend file does and its non-obvious behaviour. The user wants lean source with few
   comments: put explanations there, not in code (a short line only for a real trap). Update it when files change.
 - `CLAUDE.md` — this file. `.claude/CLAUDE.md` is a one-line `@../.agents/CLAUDE.md` import so Claude Code auto-loads it without a file in the repository root (it is in git; the rest of `.claude/` is local).
+- `pymap/` — the Python side's notes, one Markdown file per .py file that had long comments or docstrings (moved there
+  2026-12-17 to keep the source lean). Update the section when you change what it explains.
 - `TECH_STACK.md` — library list (shared with Antigravity).
 - `scratch/` — throwaway scripts/notes for the current task; clean up when done.
 - `archive/old-patch-scripts/` — historical one-off patch scripts from earlier sessions. Reference only; safe to delete.

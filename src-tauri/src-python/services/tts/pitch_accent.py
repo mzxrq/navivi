@@ -1,10 +1,4 @@
-"""High/low pattern of one word in a voice take, to keep the take whose intonation matches the one asked for.
-
-A pattern is one letter per mora of the word's reading: H (high) or L (low), e.g. かつらぎ "LHHH"; a Latin reading
-(an English line) has one per syllable, e.g. Katsuragi (ka-tsu-ra-gi) "LHLL". The word is
-found in the take by its share of the sentence's kana over the voiced stretch (sentence takes are short, so this
-is close enough), the pitch is measured per mora, and the pattern read off it is compared with the one asked for.
-"""
+# Notes: .agents/pymap/services/tts/pitch_accent.md
 
 from __future__ import annotations
 
@@ -32,8 +26,6 @@ def wanted(text: str) -> List[Tuple[str, str]]:
 
 
 def sentence_kana(text: str) -> str:
-    """The line as kana only (kanji words read out, punctuation and Latin dropped), to place a word among its morae;
-    an English line keeps its words."""
     from services.localization.japanese_words import spoken_kana
     from services.localization.localization import is_japanese
 
@@ -66,8 +58,6 @@ def syllables(word: str) -> List[str]:
 
 
 def morae(text: str) -> List[str]:
-    """かつらぎ -> [か, つ, ら, ぎ]; a small ゃ/ゅ/ょ joins the kana before it, っ ん ー are morae of their own.
-    Latin words count by syllable; anything else (spaces, punctuation, kanji) is left out."""
     out: List[str] = []
     for tok in re.findall(r"[A-Za-z']+|[ぁ-ヿ]", text):
         if tok[0].isascii():
@@ -105,8 +95,6 @@ def f0_track(samples: np.ndarray, rate: int) -> np.ndarray:
 
 
 def word_frames(f0: np.ndarray, sentence_kana: str, word_kana: str, occurrence: int = 0) -> Optional[np.ndarray]:
-    """Voiced frames of the n-th `word_kana` in the take, from its place among the sentence's morae (pauses,
-    which take no morae, are left out first)."""
     sent, word = morae(sentence_kana), morae(word_kana)
     starts = [i for i in range(len(sent) - len(word) + 1) if sent[i:i + len(word)] == word]
     voiced = np.nonzero(f0)[0]
@@ -126,8 +114,6 @@ def measured_pattern(f0: np.ndarray, frames: np.ndarray, n: int) -> List[Optiona
 
 
 def score(pitches: List[Optional[float]], pattern: str) -> float:
-    """How well the steps between neighbouring morae match the pattern's: the share of its rises and falls that
-    are there, held down by the share of its level steps that stay level (a wrong rise or fall fails the word)."""
     pattern = pattern.upper()
     pairs = [(p, q, pattern[i], pattern[i + 1]) for i, (p, q) in enumerate(zip(pitches, pitches[1:])) if p is not None and q is not None]
     if not pairs:

@@ -1,8 +1,4 @@
-"""What the user actually edits about a route: the waypoints' positions and
-how each leg is travelled. Render checkpoints key on this, not on the saved
-GPX line, because the app re-fetches walking routes from the routing services
-on load and can save a different line (or straight-line placeholders) without
-any edit."""
+# Notes: .agents/pymap/services/vdoprocessing/route_inputs.md
 
 import hashlib
 import os
@@ -51,9 +47,6 @@ _PHOTO_EXTS = (".jpg", ".jpeg", ".png", ".webp", ".bmp", ".gif", ".svg")
 
 
 def photo_inputs_hash(obj) -> str:
-    """The photos a render shows: every image path found anywhere in `obj`,
-    with its size and mtime, so a different (e.g. upscaled) or replaced
-    photo re-renders while every other edit still doesn't."""
     found = []
 
     def walk(value):
@@ -76,18 +69,12 @@ def photo_inputs_hash(obj) -> str:
 
 
 def stop_is_numbered(waypoints: list, pos: int) -> bool:
-    """Whether the stop at `pos` takes the next overview pin number (overview.py's order): every stop, never a
-    stop-by (the walker passes every one of them, connected to the route or not), never a stop skipped in video
-    export, and never a return stop - it shows again the number of the stop it comes back to."""
     waypoint = waypoints[pos]
     return (not waypoint.get("skipAssetGeneration") and not waypoint.get("isStopBy")
             and returns_to(waypoints, pos) is None)
 
 
 def returns_to(waypoints: list, pos: int):
-    """The position of the earlier stop that a return stop ("Add return stop": a copy at the same spot) comes
-    back to, else None. A stop-by beside an earlier stop is its own place; the trip's last stop ends the video
-    like any finish. `waypoints` may be popup dicts, which spell the flag "is_stopby"."""
     if not 0 < pos < len(waypoints) - 1 or waypoints[pos].get("isStopBy") or waypoints[pos].get("is_stopby"):
         return None
     return next((i for i, w in enumerate(waypoints[:pos])
@@ -95,8 +82,6 @@ def returns_to(waypoints: list, pos: int):
 
 
 def stopby_labels(waypoints: list) -> dict:
-    """{position: "+N"} for every stop-by and stop skipped in video export, counted in route order. The start, the
-    end and closed places take none; a return to one of them shows the first visit's."""
     labels, count = {}, 0
     for pos in range(1, len(waypoints) - 1):
         wp = waypoints[pos]
@@ -117,8 +102,6 @@ def is_stopby_label(label) -> bool:
 
 
 def same_place(a: dict, b: dict) -> bool:
-    """Two waypoints at the same real-world spot (a return stop and the stop it copies), within
-    tuning.LOOP_ROUTE_MATCH_DEGREES (~30 m) - the one rule the legs and the overview both use."""
     from services import tuning
 
     if a.get("lat") is None or b.get("lat") is None:

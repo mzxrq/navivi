@@ -1,10 +1,4 @@
-"""
-RomajiConverter (romaji.py)
----------------------------------------------------------------------------
-This module provides a utility class for transliterating Japanese text into Romaji
-using the pykakasi library. It includes lazy loading of the converter and error handling
----------------------------------------------------------------------------
-"""
+# Notes: .agents/pymap/services/localization/romaji.md
 
 import json
 import re
@@ -36,17 +30,10 @@ _DEFAULT_GLOSSARY_PATH = (
 )
 
 
-# [HACK] [Translation] Pattern tolerates pykakasi inserting stray spaces inside the
-# "__PLACE_i__" placeholder token (e.g. "p l a c e") when it transliterates it character-by-character.
 _PLACEHOLDER_PATTERN = re.compile(r"_*\s*p\s*l\s*a\s*c\s*e\s*_*\s*(\d+)\s*_*", re.IGNORECASE)
 
 
 def _protect_glossary_terms(text: str, glossary: dict) -> Tuple[str, Dict[str, str]]:
-    """`text` with each glossary term swapped for a placeholder token, and the romaji each token stands for.
-
-    [NOTE] [Translation] Glossary terms are swapped for placeholder tokens before pykakasi runs,
-    since pykakasi would otherwise transliterate proper nouns phonetically instead of using the curated romaji/en value.
-    """
     processed_text = text
     placeholder_map: Dict[str, str] = {}
     for i, (jp_name, raw_value) in enumerate(glossary.items()):

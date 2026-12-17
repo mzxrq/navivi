@@ -1,5 +1,4 @@
-"""What the app reads back from a finished AI camera move: where its first shot ends, and how many source pixels a
-photo's close shot has. Core, so kept clips still fit when the LTX add-on is not installed."""
+# Notes: .agents/pymap/services/vdoprocessing/shot_marks.md
 
 from __future__ import annotations
 
@@ -17,8 +16,6 @@ logger = setup_logger("ShotMarks")
 
 
 def source_size(photo_path: str) -> Tuple[int, int]:
-    """(w, h) of the photo before upscale_step enlarged it (looked up in its
-    upscaled/map.json), turned to the upscaled photo's orientation."""
     import json
 
     from PIL import Image
@@ -58,10 +55,6 @@ def _write_first_shot_end(clip_path: str, seconds: float) -> None:
 
 
 def first_shot_end(clip_path: str, photo_path: str) -> Optional[float]:
-    """Where the clip's first shot ends (the dissolve into the close shot
-    starts); None when it is one shot. Clips made before the sidecar: the close
-    shot is the last LTXV_FRAMES, found by the picture change across its
-    dissolve (2026-10-09 on project sdf: two-shot clips 1.17-2.53, walks alone <=0.98)."""
     from services.tts.ttsengine import FFmpegManager
 
     try:

@@ -1,5 +1,4 @@
-"""The built-in local script writer. services/localization/script_engine picks and calls the model directly (or an online
-one), never through the add-on registry; this file is what the add-on list shows."""
+# Notes: .agents/pymap/services/addons/builtin/ollama/main.md
 
 from typing import Optional
 

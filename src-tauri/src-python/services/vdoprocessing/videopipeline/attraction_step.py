@@ -1,9 +1,4 @@
-"""Step 3: Generate AI videos for individual attractions (ComfyUI/Wan2.2
-image-to-video, falling back to local outpaint+pan on failure).
-
-This is the attraction domain's core module — services/cli/attraction_commands.py
-is a thin wrapper around generate_waypoint_attraction_video() below, rather
-than reimplementing prompt resolution and filename conventions on its own."""
+# Notes: .agents/pymap/services/vdoprocessing/videopipeline/attraction_step.md
 
 from pathlib import Path
 from typing import Any, Dict, Optional
@@ -15,9 +10,6 @@ from .helpers import attraction_output_filename, has_attraction_media, logger
 
 
 def _resolve_attraction_prompt(waypoint: dict) -> list:
-    """The editor's pan per photo (imagePans, one per image, "panright" where
-    unset - "none", a still photo, for a stop-by; camera_pans in projects
-    saved before it), else a label prompt."""
     from services.vdoprocessing.camera_pan import STILL_PRESET
 
     pans = waypoint.get("imagePans")
@@ -33,8 +25,6 @@ def _resolve_attraction_prompt(waypoint: dict) -> list:
 
 
 def _resolve_attraction_ai(waypoint: dict) -> Optional[list]:
-    """The editor's per-photo "AI clip" ticks (imageAi, one per image), or None when the project never set them -
-    then the project-wide "AI photo clips" setting decides, as it always did."""
     flags = waypoint.get("imageAi")
     if not isinstance(flags, list) or not flags:
         return None
@@ -43,8 +33,6 @@ def _resolve_attraction_ai(waypoint: dict) -> Optional[list]:
 
 
 def needs_wan(waypoints: list) -> bool:
-    """Whether any of these waypoints' attraction clips will run on ComfyUI
-    (a photo with a moving preset); stills and the user's own videos don't."""
     from services import tuning
     from services.vdoprocessing.camera_pan import STILL_PRESET, is_addon, normalize_camera_pan
     from services.vdoprocessing.clips import package_missing
@@ -77,10 +65,6 @@ def generate_waypoint_attraction_video(
     audio_path: Optional[str] = None,
     force: bool = False,
 ) -> Dict[str, Any]:
-    """Generates (or reuses/leaves-pending per generator's own checkpointing)
-    one waypoint's attraction video. Returns a dict with a `status` of
-    "generated" / "pending" / "failed" / "skipped_no_image", plus whatever
-    path/clip data is relevant to that status."""
     # `images` holds every photo; the editor saves only the first into `popup_image`.
     popup_image_entry = waypoint.get("images") or waypoint.get("popup_image")
     label = waypoint.get("label", f"waypoint_{idx}")
@@ -158,11 +142,6 @@ def _footage_only_clip(
 
 
 def _skips_attraction(waypoints: list, idx: int, wp: dict, place_label: str) -> bool:
-    """Whether the stop gets no attraction video (logged): a place the walker only passes, a return stop,
-    or a stop with no photo or footage to make a clip from."""
-    # A place the walker only passes (an unconnected stop-by, or a
-    # waypoint skipped in video export) gets no attraction video (and
-    # timeline_step never uses one).
     if no_attraction(wp):
         reason = passed_only_reason(wp)
         logger.info(
@@ -178,9 +157,6 @@ def _skips_attraction(waypoints: list, idx: int, wp: dict, place_label: str) -> 
                     idx + 1, len(waypoints), place_label)
         return True
 
-    # Check upfront, before ever showing "Generating..." or touching
-    # ComfyUI/the local fallback — a waypoint with no popup image has
-    # nothing to generate a clip from, so skip it outright.
     if not has_attraction_media(wp):
         logger.info(
             "Step 3: [%d/%d] Skipping '%s' — no popup image configured.",
@@ -193,9 +169,6 @@ def _skips_attraction(waypoints: list, idx: int, wp: dict, place_label: str) -> 
 def _log_attraction_result(result: Dict[str, Any], idx: int, total: int, place_label: str) -> None:
     """Logs how one stop's attraction clip came out."""
     if result["status"] == "skipped_no_image":
-        # Shouldn't normally hit this now that we pre-check above —
-        # kept as a safety net for any other validation inside
-        # generate_waypoint_attraction_video.
         logger.info(
             "Step 3: [%d/%d] Skipping '%s' — no popup image configured.",
             idx + 1, total, place_label,
@@ -227,18 +200,6 @@ def render_attraction_videos(
     audio_paths: Optional[list[str]] = None,
     force: bool = False,
 ) -> list[str]:
-    # [NOTE] [Core] `audio_durations`/`audio_paths` are each waypoint's own
-    # ATTRACTION-only narration (audio_data's "attraction_audio_durations"/
-    # "attraction_audio_paths" — see audio_step.py's
-    # generate_attraction_audio_for_waypoint), NOT the combined arrival+
-    # attraction audio used for the residential leg's own narration.
-    # Reusing that combined audio here used to replay the arrival
-    # narration onto the attraction clip too, and — when attractionNarration
-    # was blank — give the attraction clip 100% arrival-narration audio/
-    # subtitles instead of staying silent, which is what it should do.
-    """Step 3: Generates AI videos for individual attractions via the
-    bundled ComfyUI server (Wan2.2 image-to-video), falling back to the
-    local outpaint+pan generator per-clip on failure."""
     logger.info("Step 3: Generating attraction videos (ComfyUI/Wan2.2 I2V).")
 
     config_path = Path(project_config_path)
@@ -253,12 +214,6 @@ def render_attraction_videos(
     job_config = JobConfigManager(config_path)
     generator = AttractionVideoGenerator(job_config=job_config)
 
-    # A killed/restarted pipeline run otherwise leaves its in-flight
-    # ComfyUI job running server-side — the next run's submissions just
-    # queue up behind it (and behind each other, across repeated restarts)
-    # instead of ever starting fresh. Clear the slate before this run's
-    # first submission. Only when this run uses Wan: an all-stills run would
-    # otherwise kill another process's job on the shared server.
     waypoints = job_config.get("waypoints", [])
     if needs_wan(waypoints):
         ComfyUII2VClient().clear_queue()
@@ -273,8 +228,6 @@ def render_attraction_videos(
             continue
 
         tracker.show(f"Generating attraction video {idx + 1}/{len(waypoints)}: {place_label}")
-        # ComfyUI/Wan holds a lot of RAM: with little left, restart its server
-        # (it reloads on the next call) before piling another clip onto it.
         from services import tuning
         from services.vdoprocessing.comfyui_i2v_client import ComfyUII2VClient
 
@@ -295,12 +248,6 @@ def render_attraction_videos(
 
         _log_attraction_result(result, idx, len(waypoints), place_label)
         if result["status"] == "generated":
-            # Narration audio is deliberately NOT muxed in here — this clip
-            # stays silent, same as every other clip the pipeline produces
-            # (see render_step.py's own note). Its narration audio (already
-            # generated above, result["audio_path"]) is wired into
-            # timeline.json as a separate track by pipeline.py's own
-            # attraction_audio_paths, and only muxed at final export.
             generated_videos.append(result["video_path"])
 
     tracker.clear()

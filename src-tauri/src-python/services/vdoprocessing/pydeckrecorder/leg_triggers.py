@@ -1,3 +1,4 @@
+# Notes: .agents/pymap/services/vdoprocessing/pydeckrecorder/leg_triggers.md
 """Which frame of the walk each card of a leg pops on (no browser)."""
 
 from typing import Dict, List, NamedTuple, Optional, Tuple
@@ -22,14 +23,6 @@ def plan_triggers(landmarks: Optional[List[Dict]], smooth_df, wait_spots: List, 
             continue
         sq_dist = (smooth_df["lat"] - lm_lat) ** 2 + (smooth_df["lon"] - lm_lon) ** 2
         _stopby_candidates.append((lm, sq_dist))
-    # Assigned nearest-landmark-first, each claiming the closest
-    # frame index not already taken -- two connected stop-bys
-    # close enough together to share the same idxmin() used to
-    # both just get `stopby_triggers[idx] = lm`, so the second
-    # one's write silently clobbered the first: that waypoint's
-    # photo pause never fired at all, only the other one's did
-    # (at ITS OWN, different marker position) -- looking exactly
-    # like "the popup shown isn't for this waypoint".
     for lm, sq_dist in sorted(_stopby_candidates, key=lambda pair: pair[1].min()):
         for idx in sq_dist.to_numpy().argsort():
             idx = int(idx)
@@ -37,19 +30,8 @@ def plan_triggers(landmarks: Optional[List[Dict]], smooth_df, wait_spots: List, 
                 stopby_triggers[idx] = lm
                 break
 
-    # Unconnected landmarks with their own photo (the route only
-    # passes NEAR these -- see `landmarks` docstring): a small
-    # pip card pops in beside the marker as the walker nears it
-    # and fades back out, via `_play_stopby_photo_pause`'s own
-    # `pip_only` path -- brief, no fullscreen growth, no leg
-    # cut, unlike a connected stop-by's arrival. Shares the same
-    # nearest-index assignment as stopby_triggers above (and the
-    # same taken-index set, so a landmark sitting right beside a
-    # connected stop-by's own trigger point never clobbers it).
     pip_triggers: Dict[int, Dict] = {}
     _pip_candidates = []
-    # Street view cards with {view} cues pop in on the voice instead (below): the n-th second of the
-    # current piece's narration, counted from where it starts in the clip.
     waiting = {id(lm) for _, lm, _ in wait_spots}
     timed_views = sorted(
         (lm for lm in landmarks or [] if lm.get("show_seconds") is not None and id(lm) not in waiting),

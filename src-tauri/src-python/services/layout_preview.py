@@ -1,6 +1,4 @@
-"""One frame of a page as the video would show it, from the editor's unsaved layout: the same ffmpeg graph
-(page_compose) and the same banner cards, over the project's own footage and sample figures. Before there is
-footage or a photo it draws stand-ins, so a new project previews too."""
+# Notes: .agents/pymap/services/layout_preview.md
 from __future__ import annotations
 
 import base64
@@ -97,9 +95,6 @@ def _data_url(file: Path, kind: str) -> Dict[str, Any]:
 
 
 def overlay_picture(project: Path, config: dict, overlay: Dict[str, Any]) -> Dict[str, Any]:
-    """A banner or text for the timeline editor, drawn to a PNG in the project: {"path", "width", "height"}, the size in
-    px of a 1080-high frame (the file is twice that, so it stays sharp at 4K). Drawn like a layout-editor banner, in the
-    project's theme (the first one for a classic project); "text" is the same card without its panel."""
     hud = layout.read(project) or {}
     theme_id = model.resolve_theme(hud.get("theme"), [], 0.0) or model.theme_ids()[0]
     theme = model.load_theme(theme_id, model.is_dark(config.get("settings") or {}), palette=hud.get("palette"))
@@ -123,8 +118,6 @@ def overlay_picture(project: Path, config: dict, overlay: Dict[str, Any]) -> Dic
 
 
 def preview(payload: Dict[str, Any]) -> Dict[str, Any]:
-    """{"job_config": path, "page": leg|stop|overview|ending, "layout"?: ..., "hud"?: ..., "kind"?: normal|stopby|closed}: {"image": data URL}.
-    With "overlay" instead of a page: `overlay_picture` (the same utility mode, so it never stops a running render)."""
     config_path = Path(str(payload.get("job_config") or ""))
     config = json.loads(config_path.read_text(encoding="utf-8-sig")) if config_path.is_file() else {}
     if isinstance(payload.get("overlay"), dict):

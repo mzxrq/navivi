@@ -1,3 +1,4 @@
+# Notes: .agents/pymap/services/vdoprocessing/pydeckrecorder/leg_voice.md
 """Where each narration piece's voice is, counted in written frames."""
 
 from typing import Any, Awaitable, Callable, Dict, Optional
@@ -34,8 +35,6 @@ class VoiceClock:
         self.start = self.frame_state["clip_start"] + offset_seconds * self.fps
 
     def card_hold(self, planned_s, audio_seconds, pop_s: float = 0.3):
-        """The small card's hold before it grows fullscreen: the planned wait, or longer while this piece's voice is
-        still talking (the trigger frame or a one-pace leg can arrive before it ends)."""
         left = 0.0
         if self.start is not None and audio_seconds:
             left = (self.start + float(audio_seconds) * self.fps - self.frame_state["count"]) / self.fps - pop_s
@@ -43,8 +42,6 @@ class VoiceClock:
         return hold if hold > 0 else (None if planned_s is None else 0.0)
 
     async def open_piece(self) -> None:
-        """A new piece's opening is over: hold its last frame until the piece's {start}, as the leg's first piece
-        does, and record the voice delay beside the clip."""
         lead = (self.frame_state["count"] - self.frame_state["clip_start"]) / self.fps
         cue = _piece_lead(self.piece_start_cues, self.frame_state["cuts"])
         if lead < cue and self.frame_state["last"] is not None:
@@ -55,8 +52,6 @@ class VoiceClock:
         logger.info("Piece opening %.2fs, {start} cue %.2fs -> narration delayed %.2fs.", lead, cue, max(0.0, lead - cue))
 
     async def begin_walk(self, output_path: str, start_cue_seconds: Optional[float]) -> None:
-        """The leg's opening is over and the walker moves on the next frame: line the narration up with that
-        moment (see start_cue_seconds) and record the delay beside the clip."""
         lead_in = self.frame_state["count"] / self.fps
         cue = float(start_cue_seconds) if start_cue_seconds is not None else 0.0
         if lead_in < cue and self.frame_state["last"] is not None:

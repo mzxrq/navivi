@@ -1,5 +1,4 @@
-"""Overview narration drafting: a tour-guide script built from the route itself
-(services/localization/overview_script.build_tour_script)."""
+# Notes: .agents/pymap/services/cli/script_commands.md
 
 import json
 from pathlib import Path
@@ -11,9 +10,6 @@ DRAFT_NAME = "overview_script_draft.txt"
 
 
 def _length_report(project: Dict[str, Any], cache: Dict[str, Any], script: str) -> Dict[str, Any]:
-    """How long `script` is when spoken, against what the overview aims at.
-    The voice's speed is the project's own (plan_budget), so the editor can
-    re-time a hand edit from `chars_per_second` without another call."""
     from services.localization.overview_script import plan_budget
     from services.localization.route_brief import build_brief
 
@@ -44,14 +40,6 @@ def _load_project(job_config_path: str):
 
 
 def test_overview_script(job_config_path: str, use_llm: bool = True) -> Dict[str, Any]:
-    """Drafts the overview narration: the way between stops told from the
-    route, each stop described from its own narration, with {start} / {n} /
-    {go} / {end} cues so the overview stops while a place is described. The
-    draft is written beside job_config.json (never over overview_narration:
-    the editor decides whether to take it); `use_llm=False` builds it from the
-    facts alone, with no model. `source_ids` is what narration_step stores as
-    overview_narration_source_ids for an auto script: the editor keeps it so
-    the pipeline can tell when the stops changed since."""
     from services.localization.overview_script import build_tour_script
     from services.localization.script_engine import script_generator
     from services.vdoprocessing.videopipeline.narration_step import _overview_source_ids
@@ -73,8 +61,6 @@ def test_overview_script(job_config_path: str, use_llm: bool = True) -> Dict[str
 
 
 def leg_scripts(job_config_path: str) -> Dict[str, Any]:
-    """Turn-by-turn arriving scripts and opening lines for every stop (course
-    style), from the route alone. Nothing is written: the editor applies them."""
     from services.localization.leg_script import build_leg_scripts
 
     _config_path, project, cache = _load_project(job_config_path)
@@ -82,7 +68,5 @@ def leg_scripts(job_config_path: str) -> Dict[str, Any]:
 
 
 def overview_length(job_config_path: str, text: str) -> Dict[str, Any]:
-    """The length report for a script the user typed (no model, no files
-    written): lets the editor show "about 74 s (aim 90 s)" for a hand edit."""
     _config_path, project, cache = _load_project(job_config_path)
     return {"success": True, **_length_report(project, cache, text)}

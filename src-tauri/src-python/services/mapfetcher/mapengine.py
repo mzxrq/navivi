@@ -1,10 +1,4 @@
-"""
-Map Engine Service (map_engine.py)
----------------------------------------------------------------------------
-Handles geometry smoothing, time pacing, and downloading map tiles.
-Extracted from mapfetcher.py to improve modularity.
----------------------------------------------------------------------------
-"""
+# Notes: .agents/pymap/services/mapfetcher/mapengine.md
 # [I/O] Import libraries for map fetching and geometry processing
 
 # [I/O] Import service dependencies for Integration

@@ -1,10 +1,4 @@
-"""Banner items that come from "component" add-ons (docs/addons/component.md): data only, no code.
-
-An add-on folder holds `component.html` (a Jinja snippet, sandboxed like a card style) and `component.json`
-(`label`, default `width` / `height` as fractions of the banner). Its `addon.json` `settings` are the item's own
-settings: each item stores its values in `layout.custom…items[].settings`, bad ones fall back to the defaults.
-An item's type is `component:<addon id>`.
-"""
+# Notes: .agents/pymap/services/hudtheme/components.md
 
 from __future__ import annotations
 
@@ -59,8 +53,6 @@ def available() -> List[Dict]:
 
 
 def render(ident: str, values: Dict, saved: Optional[Dict], box: tuple, theme: Dict) -> Markup:
-    """The component's HTML for an item `box` px big, or nothing (with a warning) when it is gone or broken.
-    `values`: what the banner knows (the stop's glyph and the counters' text, by source)."""
     manifest = _found().get(ident)
     if manifest is None or not (manifest.folder / "component.html").is_file():
         logger.warning("Banner component '%s' is not installed; the item is left out.", ident)

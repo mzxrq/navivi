@@ -1,3 +1,4 @@
+# Notes: .agents/pymap/services/vdoprocessing/pydeckrecorder/leg_opening.md
 """A walking leg's opening: the top-down establishing shot, the departure photos, and the pull in to the walk."""
 
 from dataclasses import dataclass
@@ -234,18 +235,6 @@ async def play_opening(clip: LegClip, opening: Opening) -> None:
     )
     walker_json0 = json.dumps([{"lon": first_row["lon"], "lat": first_row["lat"]}])
 
-    # Warm-up: jump straight to the pure top-down frame (t=0)
-    # and give Mapbox real time to fetch tiles at that much
-    # lower zoom (`topdown_zoom` vs. the `follow_zoom` used
-    # for the whole rest of the leg) before the eased
-    # descent starts sweeping through the zoom range one
-    # frame at a time -- without this, the per-frame 15ms
-    # wait below isn't enough for new tiles to load mid-
-    # sweep, and Mapbox paints whatever coarse placeholder
-    # tile it already has (a flat, wrongly-scaled block)
-    # for part of the transition. Held for a few frames so
-    # it also reads as a brief top-down establishing shot.
-    # A leg out of a return stop opens on the previous leg's last frame instead.
     from_view = opening_view or {
         "lon": first_row["lon"], "lat": first_row["lat"], "zoom": topdown_zoom, "pitch": 0.0,
     }
@@ -271,32 +260,8 @@ async def play_opening(clip: LegClip, opening: Opening) -> None:
     await page.evaluate(warm_js)
     # The cards are up from the first frame: a cut from the leg before showed one frame without them.
     await _set_hud_card(rem_m0, rem_min0)
-    # 500ms wasn't reliably enough here -- the deck.gl
-    # canvas has ALSO just been sitting at its own INITIAL
-    # viewState (locked_zoom, a much tighter street-level
-    # framing -- see render_residential_leg_pydeck's own
-    # `view_state` construction) since page load, so this
-    # jump isn't just "one zoom step" like the per-frame
-    # sweep below worries about -- it can be several levels
-    # in one go. Too short a wait here left the destination-
-    # photo sequence right after this (which reuses this
-    # same still-settling frame as its own backdrop) reading
-    # as noticeably more zoomed-in than the establishing
-    # shot it's supposed to match once tiles finish loading.
     await page.wait_for_timeout(1500)
     warm_png = await page.screenshot(**_FRAME_SHOT)
-    # The brief establishing hold only when the leg opens on
-    # the map. A leg that opens on its departure photo goes
-    # straight to that fullscreen photo: the hold showed as a
-    # blink of bare map between the previous clip (the
-    # attraction photo) and the photo shrinking into place.
-    # The voice delay below is counted from the frames
-    # actually written, so it stays in sync either way.
-    # The leg opens on its DEPARTURE photo (fullscreen, shrinking
-    # onto the start pin); the destination photo only when the
-    # departure has none.
-    # opening_photo False (a leg to or from a return stop): no fullscreen photo, the map opens it.
-    # The previous leg ended with its photo card still up (hold_end_card): it rides along the slide.
     carried = (opening_view or {}).get("card")
     if not (carried and os.path.exists(str(carried.get("image") or ""))):
         carried = None

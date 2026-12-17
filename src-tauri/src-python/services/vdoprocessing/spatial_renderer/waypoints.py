@@ -1,3 +1,4 @@
+# Notes: .agents/pymap/services/vdoprocessing/spatial_renderer/waypoints.md
 """The per-residential-leg (waypoint chunk) video render entry point."""
 
 import math
@@ -39,8 +40,6 @@ def _edge(seq, index: int):
 
 
 def _leg_pin(x, y, label, data, match) -> Dict:
-    """A leg endpoint as a pin dict. A resolved match carries the waypoint's position in the WHOLE route so
-    S/E/stop-by/number precedence reflects the trip, not this leg; unresolved falls back to a number-less pin."""
     index, order, is_stopby = match if match else (-1, None, False)
     return {
         "x": x, "y": y, "index": index, "order": order,
@@ -69,30 +68,18 @@ class LegMapRenderer:
     def settings(self) -> OverviewSettings:
         return OverviewSettings(self.renderer.config)
 
-    # Extra pixels below the frame a sliding summary card starts from, on
-    # top of its own height, so it genuinely starts off-screen rather than
-    # just below its resting spot. Shared by _play_leg_summary_card's own
-    # entrance and the intro card's hold/exit compositing further down.
     _CARD_SLIDE_MARGIN_PX = 40
 
     # See tuning.LEG_CARD_MARGIN_PX / LEG_CARD_MARGIN_BOTTOM_PX (the card image has transparent padding).
     _LEG_CARD_MARGIN_PX = tuning.LEG_CARD_MARGIN_PX
     _LEG_CARD_MARGIN_BOTTOM_PX = tuning.LEG_CARD_MARGIN_BOTTOM_PX
 
-    # Default hold time (seconds) for a merged-in mid-route stop-by's
-    # pass-by popup card when it doesn't specify its own freeze_seconds.
     _DEFAULT_PASSBY_FREEZE_SECONDS = 2.0
 
-    # Minimum spacing (px) enforced between consecutive residential-map
-    # points before smoothing/animating the path.
     _MIN_RESIDENTIAL_POINT_SPACING_PX = 3.0
 
-    # [NOTE] [Animation] Looser than the library's 3px default: real routed geometry carries GPS/routing
-    # jitter the default barely touches; this smooths it without cutting real turns.
     _ROUTE_SIMPLIFY_TOLERANCE_PX = 6.0
 
-    # Floor on total_frames so a very short/near-zero-duration leg still
-    # produces a playable clip instead of 0-1 frames.
     _MIN_LEG_TOTAL_FRAMES = 10
 
     # Clamp bounds (seconds) applied to the configured post-arrival hold.
@@ -101,9 +88,6 @@ class LegMapRenderer:
 
     @staticmethod
     def _ease_in_out(t: float) -> float:
-        """Same easing curve local_pan_generator.py uses for its Ken-Burns
-        pans — kept as its own copy rather than imported since that module
-        is coupled to its own photo pipeline/VideoWriter."""
         return 0.5 - 0.5 * math.cos(math.pi * t)
 
     def _leg_summary_card(self, res_data: Dict, duration_seconds: float, mode: str) -> np.ndarray:
@@ -130,22 +114,6 @@ class LegMapRenderer:
         corner: str = "bottom_right",
         margin_y: Optional[int] = None,
     ) -> None:
-        """Slides this leg's summary card/bar up from off-screen at the
-        bottom (rather than just fading it in in place), holds it, then
-        (when `play_exit`) slides it back down and out — same ease-out-
-        cubic shape _popup_slide_offset_y uses elsewhere for the
-        overview's own popup cards, just with a distance sized to the
-        card's own height so it starts genuinely below the frame instead
-        of a few px below its resting spot. `play_exit=False` for a leg
-        whose clip ends right here (no next frame for a slide-out to play
-        into) — it just holds until the clip cuts. `play_hold=False`
-        skips the static hold entirely (entrance only) — used when the
-        caller wants to composite the hold/exit itself on top of OTHER,
-        already-moving frames instead of a static one (see
-        render_waypoints' own intro_card_hold_frames/
-        intro_card_exit_frames) so the card stays visible while the route
-        animation is already playing, not just before it starts.
-        `margin`/`corner` forward to composite_card_on_frame."""
         card_h = seg_card.shape[0]
         slide_distance = card_h + self._CARD_SLIDE_MARGIN_PX
         fade_frames = max(1, int(fade_sec * fps))
@@ -296,12 +264,6 @@ class LegMapRenderer:
         return cap, current_bg, h, w
 
     def _estimated_real_duration(self, res_data: Dict, res_mode: str, total_duration: float) -> float:
-        """Real-world travel time from this leg's distance and its mode's configured speed.
-
-        [NOTE] total_duration/travel_duration are the animation's length in video-seconds, not a real travel
-        time, so they are no fallback here (a 6 s ferry ride would read as 6 s); only a leg with no distance
-        falls back to them.
-        """
         distance_km = res_data.get("distance_km", 0.0)
         if distance_km <= 0:
             return total_duration
@@ -378,24 +340,17 @@ class LegMapRenderer:
             "".join(c for c in str(leg_label) if c.isalnum() or c in (" ", "_", "-")).strip().replace(" ", "_")
             or f"leg{i+1}"
         )
-        # [NOTE] The number is the 1-based departure waypoint's RAW position (render_step.py's "start_pos"):
-        # render_step's audio-mux loop and timeline_step parse it back out (RESIDENTIAL_LEG_RE) to find this
-        # leg's narration, which stop-by leg-merging would throw off a purely sequential `i`.
         leg_file_num = res_data.get("start_pos")
         leg_file_num = (leg_file_num + 1) if leg_file_num is not None else (i + 1)
         return str(self.renderer.out_dir / f"02_waypoint_{leg_file_num:02d}_{safe_suffix}.mp4")
 
     def _mid_marker_pins(self, res_data: Dict, w: int, h: int) -> List[Dict]:
-        """Merged-in stop-bys along this leg, drawn as plain pins for the whole clip (not gated on the traveler
-        having reached them). One with a photo can still show a brief pass-by card."""
         pins = []
         extent = res_data.get("extent")
         for marker_data in res_data.get("mid_markers", []):
             x, y = _marker_display_px(marker_data, extent, w, h)
             pins.append({
                 "x": x, "y": y,
-                # [NOTE] The pass-by trigger tests the recorded-track pixel, not the display position: a stop-by
-                # reprojected onto its real coordinate can sit far from the walked path and would never fire.
                 "trigger_x": marker_data["px"][0], "trigger_y": marker_data["px"][1],
                 "index": -1, "order": None,
                 "label": marker_data.get("label"),
@@ -411,11 +366,6 @@ class LegMapRenderer:
         return pins
 
     def _landmark_labels(self, mid_marker_pins, leg_to_label, res_points, w, h):
-        """Label chips for every stop-by plus the destination: (items, sprites, resolved positions).
-
-        [NOTE] A stop-by pin only carries its "+N", so its name would come from the base map tile, which is
-        inconsistent (OSM may not tag it at this zoom); every stop-by gets the same chip as a numbered stop.
-        """
         landmark_items = []
         for marker_pin in mid_marker_pins:
             lbl = marker_pin.get("label")
@@ -462,8 +412,6 @@ class LegMapRenderer:
         self, res_data, res_points, res_popups, res_labels, res_smooth_path, leg_to_label, res_mode, w, h,
         resolver: _EndpointResolver,
     ) -> _LegScene:
-        # [NOTE] Resolved once and shared by the intro beat and the animation's own start/end markers, so a leg
-        # through a repeated place name shows the same S/E/stop-by/number in both.
         start_label = res_labels[0] if res_labels else ""
         end_label = res_labels[-1] if res_labels else ""
         res_lats, res_lons = res_data.get("lats"), res_data.get("lons")
@@ -567,8 +515,6 @@ class LegMapRenderer:
         return smoothed_angle
 
     def _play_passby_card(self, pb: _LegPlayback, marker_pin: Dict, frame: np.ndarray) -> None:
-        """A brief pip card for a stop-by the traveler passes: fades in over the live frame, holds, fades out
-        while the leg keeps animating (not a real stop: no fullscreen, doesn't end the clip)."""
         pass_card = dict(marker_pin)
         CardState.stamp(pass_card, hud_corner=None)
         LeaderStyle.stamp(pass_card, draw_leader_line=True, border_color=self.renderer.pins.stopby_color)
@@ -590,10 +536,6 @@ class LegMapRenderer:
         self.renderer.last_frame = frame
 
     def _play_arrival(self, pb: _LegPlayback, scene: _LegScene, popup: Dict, frame: np.ndarray) -> bool:
-        """The arrival sequence: plain hold, the leg's summary card, then scale-up-with-blur to fullscreen.
-        Returns whether the summary card was shown."""
-        # [NOTE] [Popup] end_pin_color can be None (not-yet-"arrived" pin) and popup_box.py's border_color
-        # lookup only defaults on a missing key, so None would crash it: fall back to marker_color.
         LeaderStyle.stamp(popup, border_color=(
             scene.end_pin[1]
             if popup["index"] == len(scene.res_points) - 1
@@ -654,8 +596,6 @@ class LegMapRenderer:
         for popup in active_res_popups:
             if popup["data"]["triggered"]:
                 continue
-            # The departure popup already played in the intro; without this the traveler starting on top of
-            # it would trigger it again within the first frames and end the clip almost immediately.
             if popup["index"] == 0:
                 continue
             near_segment = self._within_trigger_radius(popup["x"], popup["y"], *prev, *cur)

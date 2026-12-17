@@ -1,3 +1,4 @@
+# Notes: .agents/pymap/services/mapfetcher/graphicengine/pill_badge.md
 """Drawing of the "pill badge": the slim vertical capsule of a recap."""
 
 import math
@@ -33,8 +34,6 @@ def _paste_pill_photo(
     canvas: Image.Image, pop_img: np.ndarray, bx: int, by: int, total_w: int, total_h: int, photo_y0: float,
     radius: float,
 ) -> None:
-    """The photo bleeding edge-to-edge at the bottom of the pill, clipped to the pill's OWN outline — square at
-    the top where it meets the name, rounded at the bottom to match the capsule's own corner."""
     photo_h = (by + total_h) - photo_y0
     if photo_h <= 1:
         return
@@ -58,17 +57,6 @@ def render_pill_badge(
     painter, working_frame: np.ndarray, popup_info: Dict, pop_img: Any,
     box_x: int, box_y: int, total_w: int, total_h: int,
 ) -> np.ndarray:
-    """Draws the "pill badge" style used by the end-of-video recap: a
-    slim VERTICAL capsule, top to bottom — number badge, place name
-    (one character per line), then the photo bleeding edge-to-edge and
-    clipped flush to the capsule's own rounded bottom corner (not a
-    separate inset thumbnail). Narrow enough that many can sit side by
-    side in the recap's lattice without the capacity wall a full photo
-    card hits past ~20 waypoints. `popup_info["pill_scale"]` (1.0 for
-    every badge today) scales the name font and line pitch along with
-    the capsule itself — total_w/total_h already reflect it (see
-    pill_badge_footprint), so only the two pieces sized off the fixed
-    constants directly (font, line pitch) need it applied here too."""
     pill_scale = float(CardStyle.from_popup(popup_info).pill_scale)
     h, w = working_frame.shape[:2]
     pad = 10
@@ -92,9 +80,6 @@ def render_pill_badge(
     bd = total_w - 8
     cbx, cby = bx + 4, by + 5
     draw.ellipse([cbx, cby, cbx + bd, cby + bd], fill=circle_rgba)
-    # "badge_label" is the glyph its own pin shows — "S"/"E"/"+1"/the
-    # visit number (see overview.py) — so the badge and the pin agree;
-    # "order" is the fallback for a caller that sets no label.
     order_text = str(popup_info.get("badge_label") or popup_info.get("order") or "")
     if order_text:
         num_font = painter.engine._card_font(painter.engine.FONT_CANDIDATES_BOLD, max(11, int(bd * 0.5)))
@@ -104,10 +89,6 @@ def render_pill_badge(
             order_text, font=num_font, fill=(255, 255, 255, 255),
         )
 
-    # 2. place name, one character per line, under the number, shown
-    # in FULL (no truncation) — total_h was already sized for this
-    # exact name's length (see popup_card_geometry's is_pill_badge
-    # branch / pill_badge_footprint).
     name = drawable(popup_info.get("label") or "")
     # Off the line pitch, so the badge's three sizes stay one decision.
     name_font = painter.engine._card_font(

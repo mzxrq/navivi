@@ -1,10 +1,4 @@
-"""
-GPS Parser (gpsparser.py)
----------------------------------------------------------------------------
-Cleans GPS data, detects stops/landmarks, and exports to JSON.
-Unified class handling GPSBabel conversion, data cleaning, and math analysis.
----------------------------------------------------------------------------
-"""
+# Notes: .agents/pymap/services/gpsparser/gpsparser.md
 
 # [I/O] Import libraries for GPS data parsing and cleaning
 import pandas as pd
@@ -55,17 +49,6 @@ class GPSParser:
         self.has_real_time = False     # Set by clean_data: False when the timeline was synthesized
 
     def _config_anchors(self) -> List[Path]:
-        """Directories a RELATIVE path in job_config.json is resolved
-        against, most authoritative first: the folder holding
-        job_config.json itself, then the project's own recorded
-        directory_path, then the process working directory.
-
-        The config file's own folder leads because it's the one anchor
-        that is always correct and always available — a project folder
-        that was renamed or moved still resolves, whereas directory_path
-        is a value written at save time that can be stale (and the CWD is
-        wherever the command happened to be run from, which for
-        `py main.py <config>` is not the project at all)."""
         anchors: List[Path] = []
         config_path = getattr(self.config, "config_path", None)
         if config_path:
@@ -80,20 +63,6 @@ class GPSParser:
         return anchors
 
     def resolve_config_path(self, value: str) -> Path:
-        """Resolves a path read out of job_config.json, accepting either an
-        absolute path or one relative to the project (see _config_anchors).
-
-        job_config.json is written with absolute paths, but it is also a
-        file people hand-edit and move between machines, where absolute
-        paths from another user's Documents folder are worse than useless
-        — a relative "raw_track.gpx" beside the config is the portable
-        spelling and now works. A relative value used to be resolved
-        against the process CWD, which is why running the renderer from
-        src-python looked for the track in src-python.
-
-        Returns the first candidate that exists; with none existing,
-        returns the first candidate anyway so the caller's error names the
-        path it actually expected rather than the bare relative string."""
         raw = Path(str(value)).expanduser()
         if raw.is_absolute():
             return raw
@@ -124,13 +93,6 @@ class GPSParser:
             raise ValueError(f"Unsupported file extension: {ext}")
 
     def _gps_output_directory(self) -> Path:
-        """Where the converted track goes (the project's gpsdata folder).
-
-        Same relative-or-absolute treatment as the input file: a project
-        that records a relative (or no) directory_path writes its
-        gpsdata/ beside its own job_config.json, not into whatever
-        directory the command was launched from.
-        """
         raw_dir = (
             self.config.data.get("directory_path")
             if self.config and hasattr(self.config, "data") else None
@@ -187,8 +149,6 @@ class GPSParser:
         """The converted CSV with lower-cased column names, coordinate aliases unified, and a timestamp column when it has date + time."""
         dataframe = pd.read_csv(csv_path)
 
-        # [NOTE] [GPS] GPSBabel output column names vary by source device/format, so aliases are normalized here.
-        # Normalize columns and map coordinate aliases
         dataframe.columns = [col.strip().lower() for col in dataframe.columns]
         dataframe = dataframe.rename(columns={
             "lat": "latitude", "lon": "longitude", "lng": "longitude", "long": "longitude"
@@ -228,16 +188,12 @@ class GPSParser:
         return GPSMath.haversine_vectorized(lat1, lon1, lat2, lon2) * 1000.0
 
     def _synthetic_timestamps(self, route_df: pd.DataFrame) -> None:
-        """[HACK] [GPS] Timestamps & Time-by-Distance Fallbacks: when a GPS log has no usable timestamps,
-        a synthetic timeline is derived from point-to-point distance and a fixed walking speed."""
         logger.warning("No timestamps found! Generating timeline based on physical distance...")
         distances_m = self._step_distances_m(route_df)
         dt_seconds = (distances_m / self.fallback_speed_m_s).clip(1.0)
         route_df["timestamp"] = pd.Timestamp.now() + pd.to_timedelta(np.cumsum(dt_seconds) - dt_seconds[0], unit="s")
 
     def _repair_time_deltas(self, route_df: pd.DataFrame, dt: pd.Series) -> None:
-        """[HACK] [GPS] Some devices log duplicate/out-of-order timestamps producing zero or negative deltas;
-        those gaps are patched using an average speed derived from the rest of the valid samples."""
         logger.warning("Detected 0 or negative time deltas. Averaging time by distance...")
         distances_m = self._step_distances_m(route_df)
 
@@ -252,8 +208,6 @@ class GPSParser:
     def _fill_timestamps(self, route_df: pd.DataFrame) -> pd.DataFrame:
         """The route in time order with a usable timestamp on every point; sets `has_real_time`."""
         if "timestamp" in route_df.columns:
-            # Stable: the CSV's whole-second times tie for nearby points, and an
-            # unstable sort reordered them differently for each sub-second start time.
             route_df = route_df.sort_values(by="timestamp", kind="stable").reset_index(drop=True)
 
         self.has_real_time = "timestamp" in route_df.columns and not route_df["timestamp"].isnull().all()
@@ -267,11 +221,6 @@ class GPSParser:
         return route_df
 
     def _collapse_stops(self, route_df: pd.DataFrame) -> pd.DataFrame:
-        """The route with consecutive points at one spot collapsed into one, long stops marked as landmarks.
-
-        [NOTE] [GPS] Detect Stops and Landmarks: coordinates are rounded to a fixed precision so that
-        consecutive points at effectively the same spot collapse into one "stop block" for duration checks.
-        """
         if "latitude" not in route_df.columns or "longitude" not in route_df.columns:
             return route_df
         route_df["lat_round"] = route_df["latitude"].round(self.precision)

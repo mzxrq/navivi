@@ -1,5 +1,4 @@
-"""The course overview's fixed furniture in a themed design: title, totals, travel modes, progress strip and the
-app's stop-by banners, each where the project's layout puts it (services/hudtheme/layout.py)."""
+# Notes: .agents/pymap/services/vdoprocessing/spatial_renderer/course_themed.md
 
 from __future__ import annotations
 
@@ -42,8 +41,6 @@ class _Placed(NamedTuple):
 
 
 def _track_rows(todo: np.ndarray, done: np.ndarray, middle: float) -> np.ndarray:
-    """Per picture column, the row of the strip's route: where the two pictures differ, `middle` interpolated over
-    the columns where they don't (dashes, the chips over it)."""
     differs = np.abs(todo.astype(np.int16) - done.astype(np.int16)).max(axis=2) > 24
     found = np.flatnonzero(differs.any(axis=0))
     if not len(found):
@@ -137,8 +134,6 @@ class ThemedPanels:
             want("modes", lambda s: cards.mode_bar(theme, used, labels, style=s))
         if self.segments:
             want("strip", lambda s: cards.strip_card(theme, self.segments, start, end, style=s))
-        # The user's own banners for this clip ("ending" for the finale, else "overview"): still, with the whole
-        # route's figures (their counters read the full trip).
         figures = {"distance_walked": "0", "distance_left": cards._fmt_distance(km) if km is not None else "",
                    "stop_count": str(max(0, len(stops) - 2))}
         figures["route_distance_left"] = figures["distance_left"]
@@ -174,8 +169,6 @@ class ThemedPanels:
                 self.spans = model.strip_spans(self.segments, self.line[0], self.line[1])
             else:
                 logger.warning("The strip style's data-line is not \"x0 x1 y\": no progress is drawn on it.")
-        # The strip with its route travelled, shown up to the traveller, and the route's row in it. bare: per
-        # segment with a picture of its own (a ferry), both strips without it, for while the traveller is there.
         self.done: Optional[_Placed] = None
         self.bare: Dict[int, Tuple[_Placed, _Placed]] = {}
         if self.line and "data-walked" in wanted["strip"][0].html:
@@ -210,8 +203,6 @@ class ThemedPanels:
             graphics.hud.equal_stopby_notices, graphics.hud.stopby_notice_colors = saved
 
     def _beckon(self, frame: np.ndarray, box: Box, since: float) -> None:
-        """An outline pulsing out of the card at `box`, COURSE_BAR_PULSES times from `since` = 0: it draws the eye to
-        the figures being spoken while the map stands still."""
         beat = since / tuning.PERMIT_PULSE_SECONDS
         if not 0 <= beat < tuning.COURSE_BAR_PULSES:
             return
@@ -233,8 +224,6 @@ class ThemedPanels:
     def compose(
         self, frame: np.ndarray, i: int, t: float, dist: float, mode: Optional[str], timing, slide_seconds: float,
     ) -> np.ndarray:
-        """The panels over `frame` at time `t`, the trace at `dist` travelling by `mode` (None: not yet moving).
-        The travel-mode bar takes `slide_seconds` to drop in."""
         for name, card in self.cards.items():
             if name in ("title", "totals") or name.startswith(layout.CUSTOM_PREFIX):
                 card.paste(frame)
@@ -265,8 +254,6 @@ class ThemedPanels:
     def _progress(
         self, frame: np.ndarray, i: int, dist: float, mode: Optional[str], arrived: bool, done: Optional[_Placed],
     ) -> None:
-        """The part of the strip already travelled, in its walked picture along the route's own shape (a style
-        without one: a see-through band), and the traveller at its head until it has arrived (it would hide the E)."""
         if self.line is None or mode is None:
             return
         strip, (x0, _, line_y) = self.cards["strip"], self.line

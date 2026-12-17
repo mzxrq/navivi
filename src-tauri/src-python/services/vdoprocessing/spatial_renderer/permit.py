@@ -1,5 +1,4 @@
-"""The course overview's permit warning ({permit}, a stop's `permitNote`): the map dims around the places that need
-one and a banner beside them says what to get."""
+# Notes: .agents/pymap/services/vdoprocessing/spatial_renderer/permit.md
 from typing import List, Tuple
 
 import cv2
@@ -33,8 +32,6 @@ def _shadow_px(s: float) -> int:
 
 
 def banner_sprite(graphics, note: str, s: float) -> np.ndarray:
-    """The warning banner (BGRA), drawn like the stop-by notices: an amber titled ribbon over a card with a double
-    amber frame, a warning sign and the note. `s` is the frame height / 1080."""
     title_font = graphics._card_font(graphics.FONT_CANDIDATES_BOLD, int(tuning.PERMIT_TITLE_FONT_PX * s))
     font = graphics._card_font(graphics.FONT_CANDIDATES_BOLD, int(tuning.PERMIT_NOTE_FONT_PX * s))
     title = drawable(video_text.current_labels()["permit_notice_title"])
@@ -95,8 +92,6 @@ def banner_sprite(graphics, note: str, s: float) -> np.ndarray:
 def banner_spot(
     pin: Point, size: Tuple[int, int], taken: List[Box], route: List[Box], w: int, h: int, gap: float, edge: int,
 ) -> Tuple[int, int]:
-    """The spot for a `size` banner nearest `pin`, `edge` px or more inside the frame, that covers the least of
-    `taken` (none, where there is room) and, among those, the least of the route."""
     bw, bh = size
     best = None
     for step in range(1, 31):  # far enough to get past a card to open water

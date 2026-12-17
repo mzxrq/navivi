@@ -1,5 +1,4 @@
-"""The built-in GPS file reader (GPX, KML, NMEA, FIT, TCX through GPSBabel). The app calls services/gpsparser directly,
-never through the add-on registry; this file is what the add-on list shows."""
+# Notes: .agents/pymap/services/addons/builtin/gps-files/main.md
 
 from pathlib import Path
 

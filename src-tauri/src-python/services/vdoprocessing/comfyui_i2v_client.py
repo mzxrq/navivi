@@ -1,17 +1,4 @@
-"""ComfyUI-backed image-to-video client for attraction clips
-(Wan2.2 GGUF: TI2V-5B-Turbo or the I2V-A14B pair - see tuning.COMFYUI_MODEL).
-
-Talks to the bundled ComfyUI install at src-python/bin/ComfyUI over its
-REST API (submit a workflow graph, poll for completion, download the
-result) — same "auto-start a local server on first use" shape as
-services/tts/ttsengine.py's IrodoriTTSClient, reusing its generic
-idle_watchdog.py rather than duplicating it.
-
-This is the feature that replaced local_pan_generator.py as the default
-attraction-clip generator (see img2vdo.py's _generate_single_clip) — that
-module remains as the automatic fallback if ComfyUI can't be reached or a
-generation fails.
-"""
+# Notes: .agents/pymap/services/vdoprocessing/comfyui_i2v_client.md
 
 from __future__ import annotations
 
@@ -78,8 +65,6 @@ class _ServerLogTail:
 
 
 class _ServerLogReporter:
-    """Turns ComfyUI log lines into the CLI status line (progress/phase) and
-    persistent notes (warnings, errors, tracebacks)."""
 
     def __init__(self, label: str):
         self.label = label
@@ -124,13 +109,6 @@ class _ServerLogReporter:
 
 
 
-# API-format graph (class_type + inputs, keyed by node id) captured from the
-# official "Wan 2.2 5B Video Generation" ComfyUI template
-# (video_wan2_2_5B_ti2v) with its UNETLoader swapped for ComfyUI-GGUF's
-# UnetLoaderGGUF pointed at the Q6_K quant — see comfy_wan_test exploration.
-# Values marked below are overwritten per-call; everything else (wiring,
-# node types) must not change without re-deriving from a working template —
-# see the comfy skill's "never hand-edit a workflow" rule.
 _WORKFLOW_TEMPLATE: Dict[str, Any] = {
     "gguf_unet": {
         "inputs": {"unet_name": tuning.COMFYUI_UNET_NAME},
@@ -199,10 +177,6 @@ _WORKFLOW_TEMPLATE: Dict[str, Any] = {
         "class_type": "KSampler",
         "_meta": {"title": "KSampler"},
     },
-    # Tiled, not plain VAEDecode: decoding all frames at full size in one
-    # pass needs more VRAM than an 8 GB card has left with the Wan model still
-    # loaded, spills into system RAM and takes 10+ minutes per clip; in
-    # tiles/frame chunks it fits (see tuning.COMFYUI_VAE_TILE_*).
     "8": {
         "inputs": {
             "samples": ["3", 0], "vae": ["39", 0],
@@ -301,10 +275,6 @@ def _a14b_samplers() -> Dict[str, Any]:
 
 
 def _a14b_template() -> Dict[str, Any]:
-    """Wiring from ComfyUI's "Wan 2.2 14B I2V" template (video_wan2_2_14B_i2v)
-    with its 4-step Lightx2v path on: the high-noise expert samples steps
-    0..COMFYUI_A14B_SPLIT_STEP and hands its noisy latent to the low-noise
-    one. UNETLoader swapped for UnetLoaderGGUF, VAEDecode for the tiled one."""
     graph: Dict[str, Any] = {}
     for tag, unet, lora in (
         ("high", tuning.COMFYUI_A14B_HIGH_UNET_NAME, tuning.COMFYUI_A14B_HIGH_LORA_NAME),
@@ -325,10 +295,6 @@ def _a14b_template() -> Dict[str, Any]:
 
 
 def _fun_camera_template() -> Dict[str, Any]:
-    """Wiring from ComfyUI's "Wan2.1 Fun Camera 1.3B" template
-    (video_wan2.1_fun_camera_v1.1_1.3B): WanCameraEmbedding turns the preset
-    into a camera path, WanCameraImageToVideo conditions on it plus a
-    CLIP-vision encoding of the photo. VAEDecode swapped for the tiled one."""
     graph = {k: copy.deepcopy(_WORKFLOW_TEMPLATE[k]) for k in ("38", "56", "6", "7", "3", "8", "57", "58")}
     graph["unet"] = {
         "inputs": {"unet_name": tuning.COMFYUI_FUN_CAMERA_UNET_NAME, "weight_dtype": "default"},
@@ -390,8 +356,6 @@ def _chains_only() -> bool:
 
 
 def _resolve_frame_length(duration_sec: float) -> int:
-    """Wan wants a frame count of the form 4k+1. Rounds duration*fps to the
-    nearest such value, clamped to a sane range."""
     raw = max(1, round(duration_sec * tuning.COMFYUI_GEN_FPS))
     k = round((raw - 1) / 4)
     length = 4 * k + 1
@@ -399,11 +363,6 @@ def _resolve_frame_length(duration_sec: float) -> int:
 
 
 def _resolve_segments(duration_sec: float) -> Tuple[int, int]:
-    """(segment count, frames per segment) for a clip of duration_sec. One
-    segment sized to the duration when it fits in COMFYUI_MAX_FRAMES;
-    otherwise full-length segments, as many as the duration needs - capped at
-    tuning.COMFYUI_EXTEND_MAX_SEGMENTS, or uncapped (chains the whole
-    narration) when that's None."""
     one = _resolve_frame_length(duration_sec)
     segment_sec = tuning.COMFYUI_MAX_FRAMES / tuning.COMFYUI_GEN_FPS
     cap = tuning.COMFYUI_EXTEND_MAX_SEGMENTS
@@ -416,12 +375,6 @@ def _resolve_segments(duration_sec: float) -> Tuple[int, int]:
 
 
 def _resolve_motion_prompt(camera_pan_hint: Any) -> str:
-    """camera_pans entries (attraction_step.py) are short keywords
-    (panright/panleft/zoomin/zoomout/none) shared with
-    local_pan_generator.py's _CAMERA_PAN_PRESETS — not descriptive prose.
-    Anything not in that vocabulary (e.g. a waypoint label used as a
-    fallback prompt) is treated as a scene description and given a generic
-    motion suffix instead."""
     from services.vdoprocessing.camera_pan import normalize_camera_pan
 
     if isinstance(camera_pan_hint, list):
@@ -448,8 +401,6 @@ def _read_image(path: str):
 
 
 def _edge_cropped(image_path: str, output_png: str) -> str:
-    """image_path with tuning.COMFYUI_INPUT_EDGE_CROP trimmed off every edge,
-    as output_png; image_path itself when there's nothing to trim."""
     import cv2
     import numpy as np
 
@@ -467,10 +418,6 @@ def _edge_cropped(image_path: str, output_png: str) -> str:
 
 
 def _write_last_frame(video_path: str, photo_path: str, output_png: str) -> str:
-    """Writes the LAST frame of video_path to output_png, its colours pulled
-    back to photo_path first (tuning.COMFYUI_CHAIN_COLOR_MATCH) so the next
-    segment starts from the photo own grade instead of inheriting the grading
-    Wan added - which is what makes the drift compound."""
     import cv2
     import numpy as np
 
@@ -506,11 +453,6 @@ def _write_last_frame(video_path: str, photo_path: str, output_png: str) -> str:
 
 
 def _join_segments(segment_paths: list, output_path: str) -> str:
-    """Joins the chained segments into output_path at COMFYUI_FPS (frames
-    repeated when Wan generated at a lower COMFYUI_GEN_FPS). Every segment
-    after the first opens on a re-render of the frame it started from - the
-    segment before it already ended on that frame - so its first frame is
-    dropped."""
     from services.tts.ttsengine import FFmpegManager
 
     Path(output_path).parent.mkdir(parents=True, exist_ok=True)
@@ -540,8 +482,6 @@ def _join_segments(segment_paths: list, output_path: str) -> str:
 
 
 class ComfyUII2VClient:
-    """Handles communication with the bundled local ComfyUI server for
-    attraction image-to-video generation."""
 
     _SERVER_DIR: Final[Path] = runtime_paths.engine_dir("ComfyUI")
     _SERVER_VENV_PYTHON: Final[Path] = runtime_paths.venv_python(_SERVER_DIR)
@@ -551,12 +491,8 @@ class ComfyUII2VClient:
     _ACTIVITY_FILE: Final[Path] = _SERVER_DIR / ".last_active_i2v"
     _SERVER_GONE_SECONDS: Final[float] = 60.0
     _POLL_INTERVAL_SECONDS: Final[float] = 2.0
-    # Written with the spawning process's PID right after Popen — see
-    # IrodoriTTSClient's identical mechanism in services/tts/ttsengine.py.
     _PIDFILE: Final[Path] = _SERVER_DIR / ".server.pid"
 
-    # One server subprocess is enough for every client instance/caller in
-    # this process, same reasoning as IrodoriTTSClient.
     _server_process: Optional[subprocess.Popen] = None
 
     def __init__(self, base_url: str = tuning.COMFYUI_BASE_URL):
@@ -613,9 +549,6 @@ class ComfyUII2VClient:
 
     @classmethod
     def _other_process_is_starting_server(cls) -> bool:
-        """True if another live process is starting the server. A live PID is believed only when its command line is ComfyUI's:
-        Windows reuses PIDs and a crash leaves the pidfile behind, so a PID that is some other program now is a stale file (removed).
-        An unreadable command line is trusted, since a second copy next to a healthy one is the worse mistake."""
         pid = cls._pidfile_pid()
         if pid is None or not cls._pid_is_alive(pid):
             return False
@@ -627,11 +560,6 @@ class ComfyUII2VClient:
         return False
 
     def _ensure_server_running(self) -> None:
-        """Starts the bundled ComfyUI server as a subprocess if it isn't
-        already reachable, then waits for it to come up. Raises
-        RuntimeError if it can't be found/started or never becomes healthy
-        in time — callers should catch this and fall back to
-        local_pan_generator rather than hard-failing a waypoint."""
         if self._is_server_up():
             return
 
@@ -666,8 +594,6 @@ class ComfyUII2VClient:
         port = urlsplit(self.base_url).port or 8189
         popen_kwargs: Dict[str, Any] = {}
         if os.name == "nt":
-            # [NOTE] [ComfyUI] CREATE_NO_WINDOW, not DETACHED_PROCESS: with no console at all, numpy/scipy's
-            # Fortran/MKL libs abort ("forrtl: error (200)"); this keeps a hidden console.
             popen_kwargs["creationflags"] = (
                 subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW
             )
@@ -735,8 +661,6 @@ class ComfyUII2VClient:
 
     @classmethod
     def stop_server(cls) -> None:
-        """Explicitly terminates the ComfyUI server now, rather than
-        waiting on its idle timeout — mirrors IrodoriTTSClient.stop_server."""
         if cls._server_process is not None and cls._server_process.poll() is None:
             logger.info(
                 "Stopping bundled ComfyUI server (%s) to free its resources.",
@@ -746,13 +670,6 @@ class ComfyUII2VClient:
             cls._server_process = None
 
     def clear_queue(self) -> None:
-        """Interrupts whatever ComfyUI is currently running and clears its
-        pending queue. Without this, a killed/restarted pipeline run leaves
-        its in-flight job running server-side — the next run's job just
-        gets queued behind it (and every restart after that queues another
-        one), so a slow/stuck generation only ever gets slower across
-        restarts instead of actually starting fresh. Best-effort: a
-        freshly-started server with nothing queued yet is a no-op here."""
         if not self._is_server_up():
             return
         try:
@@ -790,9 +707,6 @@ class ComfyUII2VClient:
         )
 
     def _upload_image(self, client: httpx.Client, image_path: str) -> str:
-        """Uploads a local image into ComfyUI's input directory so a
-        LoadImage node can reference it by name. Returns the server-side
-        filename (ComfyUI de-dupes/renames on collision)."""
         with open(image_path, "rb") as f:
             files = {"image": (Path(image_path).name, f, "image/png")}
             response = client.post(
@@ -811,12 +725,6 @@ class ComfyUII2VClient:
         segments: int = 1,
         camera_pose: str = "Static",
     ) -> Dict[str, Any]:
-        """The template graph, filled in. With segments > 1 it is extended in
-        place (sequential extension, unrolled): each extra segment takes the
-        previous segment's decoded LAST frame as its start image, samples and
-        decodes `length` more frames, drops its own first frame (a copy of
-        that start frame), and all segments are batched together before
-        CreateVideo - one graph, so the model stays loaded throughout."""
         if _chains_only() and segments > 1:
             raise ValueError(f"{tuning.COMFYUI_MODEL} segments are chained, never unrolled into one graph.")
         if _is_a14b():
@@ -931,10 +839,6 @@ class ComfyUII2VClient:
             down_since = down_since or time.monotonic()
             if time.monotonic() - down_since > self._SERVER_GONE_SECONDS:
                 raise RuntimeError(f"ComfyUI stopped while making prompt {prompt_id}.") from exc
-        # [NOTE] [ComfyUI] A stale pooled keep-alive connection can drop mid-generation (seen as a WinError 10054
-        # ~10 min in) and httpx doesn't retry read failures on it; giving up would throw away the finished GPU work
-        # and fall back to the slow local generator. Retrying on a fresh connection keeps waiting on the SAME
-        # prompt_id, since ComfyUI keeps running server-side.
         logger.warning(
             "Transient connection error polling ComfyUI for prompt %s "
             "(%s: %s) — retrying.",
@@ -967,8 +871,6 @@ class ComfyUII2VClient:
         output_path: str,
         timeout: float | None = None,
     ) -> str:
-        """Uploads image_path, runs build_graph(uploaded_name) and saves the
-        first image output_node produced to output_path. Raises on failure."""
         self._ensure_server_running()
         with httpx.Client() as client:
             graph = build_graph(self._upload_image(client, image_path))
@@ -985,8 +887,6 @@ class ComfyUII2VClient:
         return output_path
 
     def free_memory(self) -> None:
-        """Unloads every model ComfyUI holds, so the next job starts with
-        an empty GPU. Best-effort."""
         if not self._is_server_up():
             return
         try:
@@ -1020,11 +920,6 @@ class ComfyUII2VClient:
         duration_sec: float,
         camera_pan_hint: Any = None,
     ) -> str:
-        """Generates one attraction clip via the bundled ComfyUI server
-        (Wan2.2 image-to-video, tuning.COMFYUI_MODEL) and saves it to
-        output_path. Raises on any failure (server unreachable, execution
-        error, timeout) — callers should catch and fall back to
-        local_pan_generator.generate_local_clip."""
         self._ensure_server_running()
 
         segments, length = _resolve_segments(duration_sec)
@@ -1072,9 +967,6 @@ class ComfyUII2VClient:
         video_outputs = self._wait_for_result(client, prompt_id, log_tail=log_tail, label=label)
         self._touch_activity()
 
-        # SaveVideo reports its output under "videos" on some ComfyUI
-        # versions and "images" (with animated=[true]) on others — check
-        # all the shapes actually seen rather than assuming one.
         videos = (
             video_outputs.get("videos")
             or video_outputs.get("gifs")
@@ -1097,11 +989,6 @@ class ComfyUII2VClient:
         prompt_text: str,
         camera_pose: str = "Static",
     ) -> str:
-        """Last-frame chaining: one ComfyUI job per segment, each started from
-        a PNG of the previous segment last frame (colour-matched back to the
-        photo first), the segments then joined with ffmpeg. See
-        tuning.COMFYUI_CHAIN_LAST_FRAME for why this is the default over
-        unrolling every segment into one graph."""
         work = Path(output_path).parent / f".chain_{uuid.uuid4().hex[:8]}"
         work.mkdir(parents=True, exist_ok=True)
         try:

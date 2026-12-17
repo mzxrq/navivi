@@ -1,33 +1,4 @@
-"""
-services/video_exporter.py
----------------------------------------------------------------------------
-Handles writing frames to video files using FFmpeg or OpenCV fallback.
-
-[REFACTOR NOTE]
-Two silent-failure bugs fixed in this pass:
-
-  1. `release()` previously called `self.proc.wait()` and returned
-     `output_path` unconditionally — NEVER checking `returncode`. If
-     ffmpeg died (bad codec params, disk full, malformed frame stream),
-     the caller received a "successful" path pointing at a missing or
-     truncated file. The failure would then only surface several stages
-     later (e.g. during `concat_from_timeline`'s pre-flight existence
-     check, or worse, a downstream ffmpeg concat silently producing a
-     corrupt final video) with no link back to the real root cause.
-
-  2. Both stdout AND stderr were piped to `DEVNULL`, so even if we HAD
-     checked the exit code, there was no diagnostic text to report.
-
-Fix: stderr is now captured via `subprocess.PIPE` and drained with
-`Popen.communicate()` rather than a bare `.wait()`. This matters: per the
-Python docs, calling `.wait()` while a child process has a PIPE'd stream
-you haven't read risks a classic pipe-full deadlock (child blocks writing
-to stderr once the OS pipe buffer is full; you're blocked in `.wait()`
-waiting for it to exit; neither side ever proceeds). `communicate()`
-reads and waits atomically, so this can't happen. Non-zero exit codes now
-raise immediately with the stderr tail attached.
----------------------------------------------------------------------------
-"""
+# Notes: .agents/pymap/services/vdoprocessing/vdoexporter.md
 
 from dataclasses import replace
 import os
@@ -52,8 +23,6 @@ from services.localization.text_style import TextStyle, wrap_text
 from services.logger.logger import setup_logger
 from services.logger.progress import warn_user
 
-# The editor preview's caption: white text on a 60% black box, low in the frame.
-# settings.caption_style overrides it per project.
 DEFAULT_CAPTION_STYLE = TextStyle(
     font_family="Meiryo",
     font_size=71,
@@ -80,9 +49,6 @@ def caption_subtitle_style(raw: Optional[dict], check_font: bool = True) -> Subt
 
 
 def subtitle_band_px(frame_h: int, style: SubtitleStyle = EDITOR_SUBTITLE_STYLE, lines: int = 2) -> int:
-    """Height (px) of the bottom band a burned caption of `lines` lines can cover
-    (0 when captions sit at the middle or top). libass scales SRT style values
-    from its default PlayResY of 288."""
     if style.alignment not in (1, 2, 3):
         return 0
     units = style.margin_v + lines * style.font_size * 1.25 + 2 * style.outline
@@ -90,9 +56,6 @@ def subtitle_band_px(frame_h: int, style: SubtitleStyle = EDITOR_SUBTITLE_STYLE,
 
 
 def _subtitle_display_text(text: str, max_chars_per_line: int = 0) -> str:
-    """Wraps to max_chars_per_line, then drops each line's closing 。/、: the mark sits
-    left in its full-width cell, leaving the caption box wider on the right. Same
-    rule as subtitleDisplayText in Preview.tsx."""
     text = wrap_text("\n".join(l.strip() for l in text.strip().splitlines()), max_chars_per_line)
     lines = [line.strip().rstrip("。、").rstrip() or line.strip() for line in text.splitlines()]
     return "\n".join(lines)
@@ -123,8 +86,6 @@ def _line_margin(line: dict) -> float:
 
 
 def _wipe_tag(item: dict, event_start: float, play_w: int) -> str:
-    """`item["wipe_out"]` s before the item ends, an edge sweeps down from the frame's top to the bottom of a top
-    box (else the frame's): an animated \\clip for each of its events, starting at `event_start` (Preview: wiped)."""
     wipe = item.get("wipe_out")
     if not isinstance(wipe, (int, float)) or isinstance(wipe, bool) or wipe <= 0:
         return ""
@@ -140,10 +101,6 @@ def _wipe_tag(item: dict, event_start: float, play_w: int) -> str:
 
 
 def _text_box_events(item: dict, play_w: int) -> list:
-    """A full-width band behind a text item (`box`: colour, opacity 0..1, height in 1080-line px) drawn at
-    the item's own edge: top for "top", bottom for "bottom", else centred. Layer 0, under the text. For a
-    top or bottom item it ends in a soft edge, `box["fade"]` px (default 56) of thinner strips, so whatever
-    scrolls under it dissolves instead of being cut off."""
     from services.localization.text_style import _bgr, parse_color
 
     box = item.get("box")
@@ -261,8 +218,6 @@ def _text_item_events(item: dict, play_w: int, installed: _FontResolver) -> list
         position=str(item.get("position") or "middle"),
         margins=tuple(_line_margin(line) for line in (kicker, title, subtitle)),
     ):
-        # Layer 1: above captions. Every look is in the event's own tags. A title alone with a background
-        # (a photo credit) sits in a box: the TextBox style's opaque border, coloured by \3c, padded by \bord.
         boxed = title_style.background and not sub_text.strip() and not kicker_text.strip()
         if boxed:
             from services.localization.text_style import _bgr
@@ -299,9 +254,6 @@ def write_caption_ass(
     check_font: bool = True,
     texts: Optional[list] = None,
 ) -> Path:
-    """Burned captions as .ass: every cue gets the shared style (settings.caption_style)
-    with its own `style` overrides on top, so lines can differ in font, colour and place.
-    `texts` are text-track items (an animated title + subtitle, centred), drawn on top."""
     shared = DEFAULT_CAPTION_STYLE.merged(shared_style)
     w, h = frame_size or (1920, 1080)
     play_w = round(1080 * w / h)
@@ -316,8 +268,6 @@ def write_caption_ass(
 
 
 def split_card_texts(texts: list) -> Tuple[list, list]:
-    """(text items drawn as their picture, the rest). An item is its picture only while its words are still the
-    picture's: renamed in the editor, or with the file gone, it is drawn as text again."""
     cards, rest = [], []
     for item in texts:
         picture = item.get("picture") or {}
@@ -328,10 +278,6 @@ def split_card_texts(texts: list) -> Tuple[list, list]:
 
 def banner_anim(anim: Optional[str], start: float, x: int, y: int, width: int, height: int, frame_h: int,
                 out: Optional[str] = None, end: float = float("inf")) -> Tuple[str, str]:
-    """(fade filters or "", overlay position) of a picture coming in at `start` seconds as `anim` and leaving by `end` as
-    `out` ("fade", "slide"): each over tuning.CARD_ANIM_SECONDS, less when the picture is up for under twice that. A slide
-    also moves in from (out to) beyond the top or bottom edge, whichever it sits nearer. Sizes and places in the px of a
-    frame `frame_h` high."""
     came = min(float(tuning.CARD_ANIM_SECONDS), (end - start) / 2)
     beyond = -height if y + height / 2 < frame_h / 2 else frame_h
     fades, moves = [], []
@@ -345,8 +291,6 @@ def banner_anim(anim: Optional[str], start: float, x: int, y: int, width: int, h
 
 
 def overlay_pictures(overlays: list) -> list:
-    """The timeline editor's overlays as items for `_overlay_graph`. One whose picture can't be read is left out: as an
-    ffmpeg input it would fail the whole burn, captions included."""
     found = []
     for o in overlays:
         video = o.get("kind") == "video"
@@ -412,8 +356,6 @@ def _logo_chain(video: str, index: int, logo: dict, frame: Tuple[int, int]) -> s
 
 
 def _overlay_graph(pictures: list, factor: float, subtitle_filter: str) -> str:
-    """The filter graph that lays each item's picture (inputs 1…) over input 0 for its time, then the captions.
-    Their places and sizes are in 1080-high px; `factor` is the video's height over that."""
     chains, last = [], "0:v"
     for i, item in enumerate(pictures, start=1):
         picture, start = item["picture"], float(item["start"])
@@ -461,38 +403,19 @@ def _run_with_progress(
         err.seek(0)
         return subprocess.CompletedProcess(cmd, proc.returncode, "", err.read())
 
-# [NOTE] [Editor] This module previously had no logger at all — every ffmpeg
-# failure was either swallowed (DEVNULL) or surfaced as a bare exception
-# with no context. Matches the `setup_logger` convention used everywhere
-# else in this codebase.
 logger = setup_logger("VideoExporter")
 
-# Cap on how much stderr tail we keep in memory/log per failure. Ffmpeg
-# verbose logs can run to megabytes; we only need the last chunk (where
-# the fatal error line lives) for diagnostics, not the entire stream.
 _STDERR_TAIL_BYTES = 4000
 
-# Retry budget for the final os.replace() onto output_path — on Windows a
-# just-finished output file can be transiently held open by something with
-# no real stake in it (Explorer's thumbnail/preview handle, an antivirus
-# scan, a media player the user has the previous render open in) for a
-# few hundred ms right as this process tries to replace it, which raises
-# PermissionError (WinError 5) even though nothing is actually wrong with
-# the render itself. A short retry-with-backoff clears the transient case
-# instead of failing the whole render over someone else's file handle.
 _REPLACE_RETRY_ATTEMPTS = 5
 _REPLACE_RETRY_DELAY_SECONDS = 0.5
 
 
 def filter_path(path) -> str:
-    """`path` for a single-quoted ffmpeg filter option ('...'): forward slashes, the drive colon escaped, and an
-    apostrophe (C:/Users/O'Brien) closed out of the quotes with three backslashes (tested: [ ] , ; are fine)."""
     return str(Path(path).resolve()).replace("\\", "/").replace(":", r"\:").replace("'", "'" + "\\" * 3 + "''")
 
 
 def sweep_stale_temp_files(directory, recursive: bool = False, min_age_seconds: float = 600) -> int:
-    """Deletes ".<name>.<uuid>.tmp.<ext>" files left by killed renders. Files
-    touched within `min_age_seconds` are kept, since a live render may own them."""
     d = Path(directory)
     if not d.is_dir():
         return 0
@@ -527,8 +450,6 @@ def _replace_with_retry(src: str, dst: str) -> None:
             time.sleep(_REPLACE_RETRY_DELAY_SECONDS)
 
 
-# Every concat segment is written with this MP4 video time base, so the final
-# stream-copy join never mixes time bases (see concat_from_timeline).
 _TIMESCALE = 15360
 
 
@@ -538,22 +459,10 @@ class VideoExporter:
         self.height = height
         self.fps = fps
         self.output_path = output_path
-        # Every frame is written to a private temp file in the SAME
-        # directory as output_path (same filesystem — required for the
-        # os.replace() in release() to be an atomic rename rather than a
-        # copy) instead of straight to output_path itself. output_path
-        # is only ever touched once, at the very end of a SUCCESSFUL
-        # release() — so a render that's killed mid-stream (e.g. the
-        # app's cancel button, which SIGKILLs this whole process) leaves
-        # only this throwaway temp file corrupted; whatever valid video
-        # already existed at output_path before this render started is
-        # never overwritten.
         self._temp_path = self._make_temp_path(output_path)
         self.proc = self._open_ffmpeg_writer(self._temp_path)
         self._fallback_path = None
         self._fallback_writer = None
-        # Frames written so far: where in the clip (frames / fps seconds) the
-        # next one lands, for timing that has to meet the narration.
         self.frames_written = 0
 
         if self.proc is None:
@@ -571,13 +480,6 @@ class VideoExporter:
 
     @staticmethod
     def _make_temp_path(output_path: str) -> str:
-        """A private, collision-safe path in output_path's OWN directory
-        (not the OS temp dir — os.replace() in release() needs same-
-        filesystem to be atomic) to write into instead of output_path
-        directly. Leading "." hides it from a casual directory listing;
-        the uuid suffix means two concurrent renders into the same
-        directory (or a leftover temp file from a killed previous run)
-        can never collide on the same path."""
         out_path = Path(output_path)
         sweep_stale_temp_files(out_path.parent)
         return str(
@@ -628,16 +530,10 @@ class VideoExporter:
             "yuv420p",
             output_path,
         ]
-        # [FIXME] [Editor] stderr must stay PIPE'd and only ever be drained via
-        # communicate() — a bare .wait() here deadlocks once ffmpeg fills the pipe buffer.
         return subprocess.Popen(
             cmd,
             stdin=subprocess.PIPE,
             stdout=subprocess.DEVNULL,
-            # [NOTE] [Editor] was DEVNULL — now captured so failures are
-            # diagnosable. Drained exclusively via communicate() (never
-            # a bare .wait()) to avoid the pipe-full deadlock described
-            # in the module docstring.
             stderr=subprocess.PIPE,
             bufsize=0,
         )
@@ -648,14 +544,6 @@ class VideoExporter:
             try:
                 self.proc.stdin.write(frame.tobytes())
             except (BrokenPipeError, OSError) as exc:
-                # [NOTE] [Editor] ffmpeg died mid-stream. Previously this exception
-                # would propagate bare (or, in FrameSink's variant, get
-                # silently swallowed) with zero indication of *why* the
-                # encoder process exited. `communicate()` here safely
-                # drains any buffered stderr and reaps the process so we
-                # can attach the real ffmpeg error message instead of
-                # letting every subsequent frame re-raise the same
-                # uninformative BrokenPipeError.
                 _, stderr_bytes = self.proc.communicate()
                 stderr_text = self._decode_tail(stderr_bytes)
                 logger.error(
@@ -665,9 +553,6 @@ class VideoExporter:
                     stderr_text,
                 )
                 self.proc = None  # stop trying to write to a dead process
-                # Only the throwaway temp file was ever touched (see
-                # __init__) — output_path itself is untouched, so there's
-                # nothing to protect there; just clean up our own mess.
                 Path(self._temp_path).unlink(missing_ok=True)
                 raise RuntimeError(
                     f"FFmpeg process died mid-render while writing '{self.output_path}': "
@@ -689,13 +574,8 @@ class VideoExporter:
                 pass  # already dead; communicate() below still reaps it safely
             self.proc.stdin = None  # on Linux communicate() raises if it flushes a closed pipe
 
-        # [NOTE] [Editor] communicate() instead of wait() — deadlock-safe stderr
-        # drain, see module docstring.
         _, stderr_bytes = self.proc.communicate()
 
-        # [NOTE] [Editor] Actually check the exit code. This was previously
-        # ignored entirely, so a failed encode looked identical to a
-        # successful one to every caller downstream.
         if self.proc.returncode != 0:
             stderr_text = self._decode_tail(stderr_bytes)
             logger.error(
@@ -709,21 +589,9 @@ class VideoExporter:
                 f"FFmpeg failed (exit {self.proc.returncode}) while producing "
                 f"'{output_path}'.\n--- ffmpeg stderr (tail) ---\n{stderr_text}"
             )
-        # The only moment output_path itself is ever touched — an
-        # atomic rename (same directory/filesystem, see
-        # _make_temp_path) onto the real destination, now that ffmpeg
-        # has confirmed the encode actually finished. A process
-        # killed at any point before this line leaves whatever was
-        # already at output_path completely untouched.
         try:
             _replace_with_retry(self._temp_path, output_path)
         except OSError:
-            # Every retry was denied (a persistent file lock outliving
-            # the whole retry window) — clean up the fully-encoded
-            # temp file before re-raising, same as the two error paths
-            # above (broken pipe, nonzero exit) already do, so a
-            # failure here doesn't leave an orphaned hidden
-            # ".name.<uuid>.tmp.mp4" behind in the output directory.
             Path(self._temp_path).unlink(missing_ok=True)
             raise
         return output_path
@@ -797,8 +665,6 @@ class VideoExporter:
 
     @staticmethod
     def _content_shift_filter(shift_1080: float, size: Optional[Tuple[int, int]]) -> str:
-        """ffmpeg filter moving the picture down by `shift_1080` px of a 1080-line frame (up when negative), filling
-        the gap with the outro's background and cutting what leaves the frame. "" for no shift."""
         if not size or abs(shift_1080) < 0.5:
             return ""
         w, h = size
@@ -817,16 +683,6 @@ class VideoExporter:
         index: int, video_path: Path, audio_path: Optional[str], has_audio: bool, audio_offset: float,
         duration: Optional[float], trim_in: float, trim_out: Optional[float], end_hold: float,
     ) -> float:
-        """Seconds the last frame is held so the picture lasts as long as its sound.
-
-        The narration (plus its start delay) can outlast the video: the
-        picture would end while the voice is still speaking, and every clip
-        after it would drift against its sound. Hold the last frame until the
-        voice is done, and a little beyond (tuning.AUDIO_END_HOLD_SECONDS).
-        An editor timeline states each clip's length (as its preview plays it), used as is: no end_hold either,
-        or everything placed after it (the outro title) came out 1 s early (2026-10-23).
-        end_hold: extra seconds on the last frame (the goodbye before the outro, tuning.ENDING_HOLD_SECONDS).
-        """
         hold_extra = 0.0
         if has_audio or duration:
             try:
@@ -857,8 +713,6 @@ class VideoExporter:
         index: int, video_path: Path, duration: Optional[float], trim_in: float, trim_out: Optional[float],
         hold_extra: float, fade_out: float,
     ) -> Tuple[Optional[float], float]:
-        """(when the closing fade starts, its length): the video's last clip fades to black and silence.
-        The start is None when there is no fade."""
         fade_start = None
         if fade_out > 0:
             try:
@@ -904,10 +758,6 @@ class VideoExporter:
         content_shift: float, hold_extra: float, fade_start: Optional[float], fade_out: float,
     ) -> List[str]:
         """The video filters that give one segment the shared picture size and frame rate, hold and fade."""
-        # Every segment must have the same picture size: the concat step below
-        # stream-copies, and a clip of another size (the 1280x704 intro/outro
-        # cards among 1920x1080 clips) would break the joined video. A clip of
-        # another size is scaled to fit and letterboxed.
         filters: List[str] = []
         # ...and the same color range: a full-range segment among limited ones shifts color after the stream copy.
         if VideoExporter._is_full_range(video_path):
@@ -926,8 +776,6 @@ class VideoExporter:
         shift = VideoExporter._content_shift_filter(content_shift, target_size or VideoExporter._video_size(video_path))
         if shift:
             filters.append(shift)
-        # ...and the same frame rate: segments at 24/25/30 fps joined by stream
-        # copy lose their timing (the video ended minutes before the audio).
         if target_fps:
             clip_fps = VideoExporter._video_fps(video_path)
             if clip_fps and abs(clip_fps - target_fps) > 0.01:
@@ -973,15 +821,6 @@ class VideoExporter:
         has_audio: bool, audio_offset: float, volume: float, muted: bool, fade_start: Optional[float],
         fade_out: float, extra: bool, extra_volume: float,
     ) -> List[str]:
-        """The audio filter arguments of one segment (delay, volume, padding, fade, and the footage's sound mixed under).
-
-        The narration starts `audio_offset` seconds into the clip (a leg's
-        silent opening, see services/vdoprocessing/cliptiming.py), so the
-        voice begins with the walk instead of at the first frame. The audio
-        is then padded with silence up to the video's end (-shortest cuts at
-        the video): every segment's audio must last exactly as long as its
-        video, or each later clip's sound starts early in the joined video.
-        """
         audio_filters = []
         if has_audio and audio_offset > 0.01:
             delay_ms = int(round(audio_offset * 1000))
@@ -1015,24 +854,6 @@ class VideoExporter:
         duration: Optional[float] = None,
         end_hold: float = 0.0, fade_out: float = 0.0, content_shift: float = 0.0,
     ) -> Path:
-        """Combines one timeline track's silent video with its own separate
-        audio track (see timeline_step.legs_clips — video and audio are
-        kept as two independent tracks all the way through the pipeline so
-        a frontend NLE can edit them separately) into a single per-segment
-        file the final concat step below can stream-copy.
-
-        A track with no audio gets silence generated to match its video's
-        own length instead of being left as a bare video stream — the
-        concat demuxer's `-c copy` stream-copy requires every segment to
-        carry the SAME stream layout, so a mix of audio-bearing and
-        audio-less segments would fail or drop audio unpredictably once
-        concatenated. `-shortest` is only used for that silence case (an
-        `anullsrc` stream is infinite and must be capped to the video's own
-        length) — a REAL audio track is deliberately never trimmed to here
-        either, matching mux_audio_to_video's own reasoning: this project's
-        clips are already sized so their own narration fits inside their
-        own video length, so trimming would only ever cut video short.
-        """
         has_audio = bool(audio_path and Path(audio_path).exists())
         if audio_path and not has_audio:
             warn_user("voice", Path(audio_path).name)
@@ -1075,8 +896,6 @@ class VideoExporter:
 
         result = subprocess.run(cmd, capture_output=True, encoding="utf-8", errors="replace")
         if result.returncode != 0 or not tmp_out.exists():
-            # Fails the export: the clip without its sound (and a different stream layout) would leave it
-            # silent and shift every later clip's sound, while the export still reported success.
             raise RuntimeError(
                 f"Export failed: could not add the sound to clip {index + 1} ('{Path(video_path).name}'): "
                 f"{result.stderr.strip()[-400:]}"
@@ -1103,8 +922,6 @@ class VideoExporter:
 
     @staticmethod
     def _timeline_size(timeline_data: dict, tracks: list) -> Optional[Tuple[int, int]]:
-        """The size the finished video has: the timeline's own resolution when
-        it states one, else the size most of its clips already have."""
         res = timeline_data.get("resolution")
         size = None
         if isinstance(res, dict) and int(res.get("width") or 0) > 0 and int(res.get("height") or 0) > 0:
@@ -1113,8 +930,6 @@ class VideoExporter:
             sizes = [VideoExporter._video_size(Path(t["file_path"])) for t in tracks]
             sizes = [sz for sz in sizes if sz]
             size = max(set(sizes), key=sizes.count) if sizes else None
-        # export_height (the Export dialog's 720p/1440p/4K): that height at the clips' own aspect ratio.
-        # x264 with yuv420p needs even sizes, so an odd result is rounded up to the next even number.
         try:
             height = int(timeline_data.get("export_height") or 0)
         except (TypeError, ValueError):
@@ -1139,11 +954,6 @@ class VideoExporter:
         ffmpeg_cmd: str, first: Path, second: Path, seconds: float, tmp_dir: Path, index: int,
         target_fps: Optional[float] = None,
     ) -> Optional[Path]:
-        """Joins two muxed segments with a crossfade of `seconds` (the first
-        one dissolves into the second) as ONE re-encoded segment, sized and
-        timed like the first. Used between two legs joined at a return stop,
-        into the outro, and wherever the editor sets a fade. Returns None if it
-        can't be done (the caller then cuts as before)."""
         from services.tts.ttsengine import FFmpegManager
 
         try:
@@ -1156,9 +966,6 @@ class VideoExporter:
         width, height = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
         fps = target_fps or cap.get(cv2.CAP_PROP_FPS) or 30.0
         cap.release()
-        # The dissolve runs on EXTRA frames: the first clip's last frame is held
-        # for `d` more seconds inside the dissolve only, so there is no visible
-        # freeze before it. Never longer than half the second clip.
         d = min(float(seconds), second_len / 2.0)
         if width <= 0 or height <= 0 or d < 0.1:
             return None
@@ -1191,9 +998,6 @@ class VideoExporter:
 
     @staticmethod
     def _check_clips_exist(tracks: list) -> None:
-        """[NOTE] [Editor] The strict pre-flight check, run BEFORE opening any files —
-        catching a missing clip early gives a clear error instead of a
-        partially-built concat manifest pointing at a file that doesn't exist."""
         for track in tracks:
             clip_path = Path(track["file_path"]).resolve()
             if not clip_path.exists():
@@ -1244,8 +1048,6 @@ class VideoExporter:
         ffmpeg_cmd: str, tracks: list, muxed_paths: List[Path], tmp_dir: Path, target_fps: float,
         report: Callable[[float], None], mux_end: float, join_end: float,
     ) -> List[Path]:
-        """The segments with every track marked fade_into_next_seconds (see timeline_step)
-        dissolved into the track after it: the pair becomes one segment."""
         joined_paths: List[Path] = []
         skip_next = False
         fades = [i for i, t in enumerate(tracks[:-1]) if float(t.get("fade_into_next_seconds") or 0.0) > 0]
@@ -1314,16 +1116,6 @@ class VideoExporter:
         timeline_data: dict, output_path: str,
         on_progress: Optional[Callable[[float], None]] = None,
     ) -> str:
-        """NLE Engine: Stitches atomic clips using strict absolute paths and pre-flight file checks.
-
-        Every clip the pipeline produces stays silent, with its narration
-        kept as a separate track in timeline_data (see runner.py) so a
-        frontend editor can edit video and audio independently — this is
-        the ONE place they're finally combined, muxing each track's own
-        audio onto its video (see _mux_track_for_concat) right before
-        concatenating, rather than baking audio into clips earlier in the
-        pipeline where it could no longer be edited separately.
-        """
         tracks = timeline_data.get("video_tracks", [])
         if not tracks:
             raise ValueError("Timeline data has no 'video_tracks' to stitch.")
@@ -1333,17 +1125,11 @@ class VideoExporter:
         output_dir.mkdir(parents=True, exist_ok=True)
         ffmpeg_cmd = VideoExporter._require_ffmpeg()
         VideoExporter._remove_stale_temp_folders(output_dir)
-        # Beside the output, not in the system temp folder: the music/subtitle passes are renamed onto the
-        # output, and Windows refuses a rename from C:'s temp folder to a project on another drive.
         tmp_dir = Path(tempfile.mkdtemp(prefix=".navivi_concat_", dir=output_dir))
-        # Built beside the export and swapped in at the very end: a failed or cancelled export keeps the last
-        # good video (the temp folder can be on another drive, where os.replace can't move it).
         partial = Path(output_path).with_name(f".{Path(output_path).stem}.partial{Path(output_path).suffix}")
         target_size = VideoExporter._timeline_size(timeline_data, tracks)
         target_fps = VideoExporter._timeline_fps(timeline_data)
 
-        # Percent of the export each step takes, from a timed real export (clips ~25%,
-        # crossfades ~22%, music ~1%, subtitle burn ~50%), so the bar moves at an even pace.
         report = on_progress or (lambda _pct: None)
         # checked up front, so an unusable logo reserves no progress for a burn and warns once
         timeline_data = {**timeline_data, "logo": _usable_logo(timeline_data.get("logo"))}
@@ -1394,8 +1180,6 @@ class VideoExporter:
         ffmpeg_cmd: str, timeline_data: dict, output_path: str, tmp_dir: Path,
         key: str = "unlinked_audio", code: str = "voice",
     ) -> None:
-        """Narration the editor unlinked from its clip, or the sounds on its audio layers ("sounds", which also
-        carry trimIn and length), each mixed in at its own timeline time."""
         heard = [
             x for x in timeline_data.get(key) or []
             if x.get("path") and float(x.get("volume", 1.0)) > 0.001
@@ -1519,9 +1303,6 @@ class VideoExporter:
         pictures: Optional[list] = None,
         logo: Optional[dict] = None,
     ) -> str:
-        """NLE Engine: Burns an .srt or .ass subtitle file permanently into a video track (Cross-Platform Safe).
-        `pictures`: text items drawn as their picture (split_card_texts), laid over under the captions.
-        `logo`: the project's logo (see logo_overlay), laid over everything; no subtitle file is needed then."""
         video_path = Path(input_video_path)
         sub_path = Path(subtitle_file_path) if subtitle_file_path else None
 
@@ -1556,8 +1337,6 @@ class VideoExporter:
             filters = ["-filter_complex", graph, "-map", "[v]", "-map", "0:a?"]
         else:
             inputs, filters = [], ["-vf", sub_filter]
-        # The joined clips differ in their colour tags, and ffmpeg restarts its filters at each change: a card's
-        # one-frame picture (or the logo) is then gone for the rest of the video.
         keep_filters = ["-reinit_filter", "0"] if pictures or logo else []
 
         cmd = [
@@ -1591,16 +1370,6 @@ class VideoExporter:
         target_width: int = 1920,
         target_height: int = 1080,
     ) -> str:
-        """Scales a clip up to target_width x target_height via ffmpeg's CPU
-        lanczos filter (no GPU/VRAM cost — unlike ComfyUI's own upscaler,
-        this doesn't compete with attraction-video generation for the 8GB
-        VRAM budget). Used to bring ComfyUI attraction clips (rendered at a
-        lower resolution to fit VRAM) up to match the 1920x1080 map/waypoint
-        clips before they're combined, since nothing else in the pipeline
-        reconciles mismatched clip resolutions.
-        """
-        # [NOTE] [Editor] CPU lanczos scale keeps this off the GPU so it doesn't
-        # contend with ComfyUI's attraction-video generation for the 8GB VRAM budget.
         video_path = Path(input_video_path)
         if not video_path.exists():
             raise FileNotFoundError(f"Cannot upscale: video missing {video_path}")
@@ -1670,11 +1439,6 @@ class VideoExporter:
         output_video_path: str,
         style: Optional[SubtitleStyle] = None,
     ) -> str:
-        """Burns a single always-on text label (e.g. an attraction clip's
-        place name) into a video for its entire duration. Reuses the same
-        subtitles-filter approach as burn_subtitles/introclip's title card —
-        one big single-cue .srt spanning the whole clip instead of many
-        timed lines — rather than introducing a second burn-in mechanism."""
         video_path = Path(input_video_path)
         if not video_path.exists():
             raise FileNotFoundError(f"Cannot burn label: video missing {video_path}")
@@ -1749,8 +1513,6 @@ class VideoExporter:
             target_width, target_height = scale_to
             vf_parts.append(f"scale={target_width}:{target_height}:flags=lanczos")
             if sharpen:
-                # Mild luma-only unsharp mask — just enough to counter a
-                # lanczos upscale's softening, not a stylistic sharpen.
                 vf_parts.append("unsharp=5:5:0.5:5:5:0.0")
 
         srt_path: Optional[Path] = None
@@ -1778,32 +1540,6 @@ class VideoExporter:
         label_style: Optional[SubtitleStyle] = None,
         denoise: Optional[str] = None,
     ) -> str:
-        """Fuses duration-fit + upscale + label burn into one ffmpeg pass.
-
-        `denoise`: an ffmpeg filter run first, at the clip's own size (tuning.ATTRACTION_DENOISE).
-
-        Combines what used to be up to three sequential ffmpeg re-encodes
-        — trim_video_duration, upscale_video, and burn_static_label, each a
-        full decode+encode pass over the same clip — into a single filter
-        graph and a single encode. Pass only the stages actually needed;
-        omitting all of them is just a (still single-pass) re-encode/copy.
-
-        trim_to and hold_to are mutually exclusive: trim_to hard-cuts the
-        tail (same as trim_video_duration); hold_to plays the clip at its
-        natural speed and then freezes/clones the final frame (ffmpeg's
-        tpad) to pad out the remaining gap — motion stays at normal speed,
-        only the padding is static. There's deliberately no time-scaling
-        (setpts) option here — stretching the WHOLE clip in slow motion
-        would visibly exaggerate any motion instability in a generated
-        clip, so an overlong/underlong clip is always trimmed or
-        freeze-held, never sped up or slowed down. scale_to applies a
-        lanczos resize; sharpen adds a mild unsharp pass right after it to
-        claw back some of the perceived softness a lanczos upscale
-        introduces. label_text burns a full-duration top-left caption (see
-        burn_static_label) using the SAME output duration as trim_to/
-        hold_to, so the label's .srt cue doesn't have to be probed against
-        a not-yet-written file.
-        """
         if trim_to is not None and hold_to is not None:
             raise ValueError(
                 "finalize_clip: pass at most one of trim_to/hold_to."

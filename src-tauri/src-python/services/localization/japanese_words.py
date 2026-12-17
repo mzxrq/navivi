@@ -1,18 +1,9 @@
-"""Words that contain kanji, with their readings, for the pronunciation dictionary.
-
-A morphological analyser (fugashi + UniDic) splits the text into real words, so a verb such as
-透き通る stays whole (and gets its reading from the dictionary) instead of becoming 透 and 通.
-Runs of nouns are joined (三 + 段 + 壁 -> 三段壁), and て / た are kept on the verb or adjective they
-follow (透き通った), because the pronunciation dictionary replaces text exactly as written.
-Without the analyser installed everything falls back to pykakasi's word guesses.
-"""
+# Notes: .agents/pymap/services/localization/japanese_words.md
 
 import re
 from functools import lru_cache
 from typing import Dict, Iterable, List, Optional
 
-# Endings with one reading, kept in kanji after a spelled-out name (サルサカ峠, not サルサカトウゲ): a shorter katakana run, which the
-# voice slurs less. Not 寺/城/港: read alone they are also てら/しろ/みなと (クホン寺 came out くほんじら, 2026-10-23).
 PLAIN_SUFFIXES = {"展望台": "てんぼうだい", "神社": "じんじゃ", "公園": "こうえん", "海岸": "かいがん", "温泉": "おんせん", "峠": "とうげ", "駅": "えき",
                   "院": "いん"}
 
@@ -86,8 +77,6 @@ def _group_reading(group) -> str:
 
 
 def phrases(text: str) -> List[str]:
-    """`text` cut where a line may break: between words (葛城 stays whole), never before a particle, a suffix,
-    a lone kanji or a closing mark. Text without Japanese comes back whole: its spaces already do that."""
     tagger = get_tagger()
     if tagger is None or not any("ぁ" <= c <= "ヿ" or _is_kanji(c) for c in text):
         return [text]
@@ -151,8 +140,6 @@ def _is_place(token) -> bool:
 
 
 def analyze_place_words(text: str, names: Iterable[str] = ()) -> List[Dict[str, str]]:
-    """Place names in `text`, each as {"word", "reading"}: the project's own place `names` that it mentions,
-    then any word the analyser tags as a proper noun (not a person's name). Readings come from JMnedict first."""
     words: List[Dict[str, str]] = []
     seen = set()
     for name in sorted({n.strip() for n in names if n and n.strip()}, key=text.find):
@@ -173,8 +160,6 @@ _NAME_PARTS = re.compile(r"([\s（）()「」『』【】・]+)")
 
 
 def _name_reading(name: str) -> str:
-    """Each part of a name looked up on its own, so 西念寺（二ノ宿観音堂） and 孝子駅 (GOAL) still find 西念寺 and 孝子駅 in JMnedict.
-    A part's guess is the analyser's reading of it inside the whole name (alone, 葛城 reads かつらぎの)."""
     in_context = _context_readings(name)
     out, pos = [], 0
     for part in _NAME_PARTS.split(name):
@@ -243,8 +228,6 @@ _PRON_FIXES = {"歩": "ホ"}
 
 
 def spoken_kana(text: str) -> str:
-    """`text` with every kanji word replaced by how it is said, in katakana (漂う -> タダヨウ, 空間 -> クーカン), so an engine that
-    guesses kanji readings speaks each syllable as written. A counter after a number keeps its kanji (1分 is いっぷん, not 1フン)."""
     tagger = get_tagger()
     if not text or tagger is None:
         return text

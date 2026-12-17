@@ -1,3 +1,4 @@
+# Notes: .agents/pymap/services/cli/combine_commands.md
 """CLI commands that combine other steps' outputs: video concatenation and audio muxing."""
 
 import shutil
@@ -57,12 +58,6 @@ def test_video_concat(
 
 
 def _move_into_dir(output_path: str, output_video_dir: str) -> str:
-    """Moves `output_path` into `output_video_dir` (created if needed); returns its new path.
-
-    mux_audio_to_video always resolves under <project>/assets/video/
-    (VideoEditor._resolve_output_path) — move it if the caller asked for
-    somewhere else.
-    """
     target_dir = Path(output_video_dir)
     target_dir.mkdir(parents=True, exist_ok=True)
     target_path = target_dir / Path(output_path).name
@@ -79,16 +74,6 @@ def test_mux_audio(
     output_video_dir: str | None = None,
     output_filename: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """Muxes an existing audio file onto an existing video file, standalone —
-    the same VideoEditor.mux_audio_to_video the real pipeline calls
-    internally (render_step.py for the overview, vdoexporter.py for the
-    final timeline export), exposed on its own so a re-synthesized
-    narration (or any other audio/video pair) can be checked against an
-    already-rendered clip without re-running the whole render.
-
-    No -shortest (see mux_audio_to_video's own note): the video keeps its
-    full length regardless of the audio's — a narration shorter than the
-    clip just leaves it silent after the voice ends, not cut short."""
     config_path = Path(job_config_path)
     if not config_path.exists():
         raise FileNotFoundError(f"job_config.json not found: {config_path}")

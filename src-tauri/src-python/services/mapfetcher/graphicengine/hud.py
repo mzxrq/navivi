@@ -1,3 +1,4 @@
+# Notes: .agents/pymap/services/mapfetcher/graphicengine/hud.md
 """The top bar, the stop-by / closed notices, the progress rail and the top banner (GraphicsEngine.hud)."""
 
 from typing import Dict, List, Optional, Sequence, Tuple
@@ -13,8 +14,6 @@ from .glyphs import drawable
 
 
 def rail_left(margin: int, notices: Sequence[Tuple[int, float]]) -> Optional[int]:
-    """Where the progress rail starts: None (the margin) with no notice up, else NOTICE_RAIL_GAP right of the last
-    one. `notices` is (right edge, opacity) left to right; the rail eases over as each fades in or out."""
     left = None
     for right, alpha in notices:
         if alpha <= 0:
@@ -31,9 +30,6 @@ class HudPainter:
         self.engine = engine
 
     def _stopby_notice_layout(self, w: int, h: int, kind: str = "stopby"):
-        """Fonts, wrapped body lines and every box of the stop-by notice for
-        a w x h frame: (scale, title_font, body_font, lines, ribbon box,
-        body box). Shared by the drawing and by `stopby_notice_box`."""
         s = h / 1080.0
         margin = int(28 * s)
         title_font = self.engine._card_font(self.engine.FONT_CANDIDATES_BOLD, int(tuning.NOTICE_TITLE_FONT_PX * s))
@@ -41,8 +37,6 @@ class HudPainter:
         probe = ImageDraw.Draw(Image.new("RGB", (8, 8)))
         icon_d = int(38 * s)
         text_x0 = int(22 * s) + icon_d + int(14 * s)
-        # As wide as its longest line (so the given line breaks hold), within
-        # a sensible range; anything longer still wraps.
         notice = video_text.current_labels()
         # equal_stopby_notices (themed videos): both banners take the larger one's size, so they sit level.
         kinds = ("stopby", "closed") if getattr(self, "equal_stopby_notices", False) else (kind,)
@@ -84,9 +78,6 @@ class HudPainter:
     def stopby_notice_box(
         self, w: int, h: int, kind: str = "stopby", x_offset: int = 0, y_offset: int = 0,
     ) -> Tuple[int, int, int, int]:
-        """(x0, y0, x1, y1) the notice covers, so cards can be kept off it. `x_offset` slides
-        it right of the bottom-left corner, for a second notice beside the first; `y_offset`
-        moves it down (negative: up), for a themed layout that places the banners elsewhere."""
         _, _, _, _, ribbon, body = self._stopby_notice_layout(w, h, kind)
         return (min(ribbon[0], body[0]) + x_offset, ribbon[1] + y_offset,
                 max(ribbon[2], body[2]) + x_offset, body[3] + y_offset)
@@ -96,10 +87,6 @@ class HudPainter:
         marker_color: Tuple[int, int, int] = tuning.STOPBY_PIN_COLOR, kind: str = "stopby",
         x_offset: int = 0, y_offset: int = 0,
     ) -> np.ndarray:
-        """Bottom-left notice for the round stop-by markers: a ribbon with
-        tuning.STOPBY_NOTICE_TITLE over a white rounded card with the marker
-        itself and tuning.STOPBY_NOTICE_BODY (they are optional extras).
-        `alpha` fades it as one unit. Colors are BGR, like the frame."""
         if alpha <= 0:
             return frame
         h, w = frame.shape[:2]
@@ -119,8 +106,6 @@ class HudPainter:
         return out
 
     def _stopby_notice_layer(self, w: int, h: int, kind: str):
-        """The notice's RGBA layer (soft shadow, body card with its text, titled ribbon) and where its marker goes:
-        (layer, marker x, marker y, marker icon diameter, layout scale)."""
         s, title_font, body_font, lines, ribbon, body = self._stopby_notice_layout(w, h, kind)
         layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
 
@@ -187,9 +172,6 @@ class HudPainter:
         return int(round(h * 0.068))
 
     def _rail_geometry(self, w: int, h: int, margin: int, left: Optional[int] = None):
-        """(rail height, cap diameter, bar top, bar height, left x, right x) of the bottom rail,
-        shared by the track drawn per frame and the sprite of ticks and caps drawn once.
-        `left` is where the rail starts (default: the margin)."""
         rail_h = self.route_progress_rail_height(h)
         cap_d = int(rail_h * 0.62)
         bar_h = max(4, int(rail_h * 0.16))
@@ -202,12 +184,6 @@ class HudPainter:
         alpha: float = 1.0, margin: int = 32,
         mode: Optional[str] = None, frame_count: int = 0, left: Optional[int] = None,
     ) -> np.ndarray:
-        """The whole route as one line across the foot of the frame: a tick per stop at its
-        own share of the distance, the first and last behind their pin's glyph, and the
-        trace's progress filled in from the left. `marks` is (fraction, glyph, BGR colour)
-        per stop, in route order. The track and fill are drawn straight onto the frame (they
-        change every frame); only the ticks and end caps are a cached sprite. `left` starts the
-        rail further right (the course recap shrinks it beside the notices)."""
         if alpha <= 0 or not marks:
             return frame
         h, w = frame.shape[:2]
@@ -226,8 +202,6 @@ class HudPainter:
         if end > x0:
             cv2.rectangle(out, (x0, y), (end, y + bar_h), fill, -1, cv2.LINE_AA)
 
-        # The traveler rides the head of the fill, shrunk to the rail: the same walker,
-        # ferry or vehicle as on the map, so the two read as one journey.
         if mode and end > x0:
             icon = self.engine.sprites.transport_icon_sprite(frame_count, 0.0, mode, int(rail_h * 0.62))
             if icon is not None:
@@ -261,9 +235,6 @@ class HudPainter:
         label_h = sum(small.getmetrics())
         tick_top = label_h + int(3 * scale)
         cy = (bar_y + bar_h / 2) * scale
-        # Two stops a few metres apart put their ticks all but on top of each other, so a
-        # number that would land on the one before it slides right until it clears: the tick
-        # stays at its true distance, only the number moves.
         last_right = -1e9
         gap = int(4 * scale)
         for i, (f, glyph, color) in enumerate(marks):
@@ -317,8 +288,6 @@ class HudPainter:
             [0, 0, card_w, card_h], radius=14 * scale, fill=self.engine.ui["pill_bg"],
             outline=self.engine.ui["divider"], width=max(1, scale),
         )
-        # Same ground as the leg HUD's #hud-banner: pill_bg is the accent color itself now, so the text
-        # is the theme's pill_text (white), not tuning.ACCENT_COLOR -- that would be invisible on itself.
         draw.text((pad_x - bbox[0], pad_y - bbox[1]), text, font=font, fill=self.engine.ui["pill_text"])
         canvas = canvas.resize((max(1, card_w // scale), max(1, card_h // scale)), Image.LANCZOS)
         return np.array(canvas)[:, :, [2, 1, 0, 3]]
@@ -327,15 +296,6 @@ class HudPainter:
         self, frame: np.ndarray, text: str, alpha: float = 1.0, top_margin: int = 30, font_px: int = 22,
         align: str = "center", left_margin: int = 32,
     ) -> np.ndarray:
-        """A dark rounded-pill caption centered near the top of the frame —
-        the OpenCV/PIL equivalent of pydeckrecorder.pedestrian's own CSS HUD
-        banner (same dark pill + bold white text), for the 2D
-        spatial_renderer overview's dynamic "next stop" caption. Sized to
-        fit `text` exactly (plus padding) rather than a fixed card_size,
-        since the destination label's length varies waypoint to waypoint.
-        `alpha` fades the whole pill (not just its own soft edges) the same
-        way composite_card_on_frame's own `alpha` does for popup/summary
-        cards, for a consistent fade in/out. `align="left"` docks it `left_margin` px from the left edge."""
         if not text:
             return frame
 
@@ -355,12 +315,6 @@ class HudPainter:
         return out
 
     # --- Overview HUD -------------------------------------------------------
-    # The persistent corner panels of the 2D overview, the same in every style:
-    # the project's title on the left; what is left of the route over the whole
-    # route on the right. Accent ground / white text, the same pill as
-    # render_top_banner, so the HUD reads as part of the video's palette rather
-    # than a neutral card. Drawn on every frame, so finished panels are
-    # memoized on their own text (which only changes a few times a second).
     _HUD_PANEL_CACHE_MAX = 512
 
     _HUD_SCALE = 1.5  # the panels were too small to read on a 1080p frame
@@ -408,8 +362,6 @@ class HudPainter:
         remaining_km: Optional[float] = None, remaining_seconds: Optional[float] = None,
         total_km: Optional[float] = None, total_seconds: Optional[float] = None,
     ) -> Tuple[Optional[Image.Image], Optional[Image.Image]]:
-        """(left, right) panels of the top bar, None where there is nothing to say. A title too long for
-        OVERVIEW_HUD_TITLE_MAX_WIDTH of the frame is cut short with an ellipsis."""
         labels = getattr(self.engine, "summary_card_labels", None) or video_text.current_labels()
         title = (title or "").strip()
         left = self._hud_panel(((title, tuning.MIN_TEXT_PX, False),))
@@ -455,10 +407,6 @@ class HudPainter:
         x_from_right: Optional[int] = None, x_from_left: Optional[int] = None,
         y_from_top: Optional[int] = None, y_from_bottom: Optional[int] = None,
     ) -> np.ndarray:
-        """Shared alpha-composite of a finished RGBA PIL pill onto `frame`,
-        anchored by whichever edge margin the caller gives (render_top_banner
-        duplicates this inline for its own center/left anchoring; this is
-        the edge-anchored case the new HUD chips share)."""
         card_bgra = np.array(canvas)[:, :, [2, 1, 0, 3]]
         ch, cw = card_bgra.shape[:2]
         h, w = frame.shape[:2]

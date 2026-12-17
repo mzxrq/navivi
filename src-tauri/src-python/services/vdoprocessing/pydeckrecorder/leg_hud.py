@@ -1,3 +1,4 @@
+# Notes: .agents/pymap/services/vdoprocessing/pydeckrecorder/leg_hud.md
 """The walking leg's HUD: its CSS, mode icons and labels, the compass, and the remaining distance/time text."""
 
 from __future__ import annotations
@@ -111,16 +112,7 @@ def _hud_css(theme: Optional[str] = None) -> str:
         "card_bottom": tuning.LEG_CARD_MARGIN_BOTTOM_PX, "card_right": tuning.LEG_CARD_MARGIN_PX,
     })
 
-# Per-mode distance-card icon: a plain black line-drawing SVG (currentColor
-# stroke, no fill) instead of a platform emoji -- emoji glyphs are
-# multicolor bitmaps that ignore CSS `color`, which is what "colored icon"
-# meant here; a stroked SVG reads as a clean black/white pictogram matching
-# the rest of the card's plain black-on-white styling regardless of the
-# host's emoji font.
 _MODE_ICON_SVG = {
-    # Traced from assets/image/icon/walking.svg (potrace output) rather than
-    # hand-drawn like the other modes below -- a solid walking-pictogram
-    # silhouette instead of a thin line icon.
     "walking": (
         '<svg viewBox="0 0 757 1280" fill="#111" stroke="none">'
         '<g transform="translate(0,1280) scale(0.1,-0.1)">'
@@ -163,16 +155,7 @@ c97 452 180 821 184 820 12 -6 1529 -1669 1529 -1677 0 -16 459 -2425 476
     ),
 }
 
-# Per-mode HUD chrome: the reference video swaps both the banner's leading
-# icon/suffix and the distance card's icon/time-label depending on how this
-# leg is being traveled (walking vs. a ferry crossing was the confirmed
-# case; driving/airplane are extrapolated the same way). "en_route_suffix" is appended to the
-# non-arriving banner text for modes where the traveler is a passenger
-# rather than on foot (e.g. "〜へ 乗船中" for a ferry) -- walking has none.
 _JA = tuning.LABELS_JA
-# The banner's own leading icon reuses the exact same per-mode SVG as the distance card's icon (above),
-# just recolored via currentColor instead of its hardcoded dark fill -- not a new vector, the one already
-# drawn for the card, now also standing in for the emoji/unicode glyph this banner used to show.
 _BANNER_ICON_SVG = {
     mode: svg.replace('fill="#111"', 'fill="currentColor"').replace('stroke="#111"', 'stroke="currentColor"')
     for mode, svg in _MODE_ICON_SVG.items()
@@ -187,8 +170,6 @@ _DEFAULT_MODE_HUD = _MODE_HUD["walking"]
 
 
 def _localized_hud(mode_hud: Dict, labels: Optional[Dict] = None) -> Dict:
-    """mode_hud with the time label and en-route suffix in the project's on-video language
-    (the table above holds the Japanese ones)."""
     labels = labels or video_text.current_labels()
     mode = mode_hud["mode"]
     return {
@@ -198,12 +179,6 @@ def _localized_hud(mode_hud: Dict, labels: Optional[Dict] = None) -> Dict:
     }
 
 
-# 120x120 viewBox, dial+pointer centered at (60, 60): the pointer's tip sits 58 units from that
-# center, so the center needs 58 units of clearance on every side (118 clipped it on rotations
-# toward the edges - e.g. due west/east ran the tip past x=0/120 on the old 100-wide, off-center
-# box). The pointer is fixed (it marks "forward") -- the letter in the dial is the current heading,
-# both as an exact rotation (rotate(deg, 60, 60), clockwise from up) and as the letter/degree text,
-# updated per frame.
 _COMPASS_SVG = """<svg id="hud-compass" width="{px_size}" height="{px_size}" viewBox="0 0 120 120">
 <polygon id="hud-compass-pointer" class="pointer" points="60,2 70,20 50,20"/>
 <circle class="dial" cx="60" cy="60" r="38"/>
@@ -221,8 +196,6 @@ def _compass_points() -> Tuple[str, ...]:
 
 
 def compass_svg(size: int) -> str:
-    # Scaled 120/100 along with the viewBox so the dial keeps its old on-screen size - only the
-    # extra clearance around it (previously clipping the pointer) grows.
     return _COMPASS_SVG.format(px_size=round(size * 1.2), north=_compass_points()[0])
 
 
@@ -233,9 +206,6 @@ def _heading_label(deg: float) -> str:
 
 
 def _walk_headings(lons, lats, window_m: float) -> List[float]:
-    """Per-frame compass heading (degrees clockwise from north) of the
-    path, measured between the points `window_m` behind and ahead along it.
-    Frames where the walker is standing still keep the heading around them."""
     n = len(lons)
     if n == 0:
         return []
@@ -270,10 +240,6 @@ def _walk_headings(lons, lats, window_m: float) -> List[float]:
 
 
 def _remaining_minutes(remaining_m: float, remaining_km: float, travel_speed_kmh: float) -> int:
-    """Minutes-left for the HUD card, floored to 1 so a leg that's still
-    actually in progress never displays "0 分" -- except when the distance
-    itself has already rounded down to "0 m" on the card, where a floored
-    "1 分" would contradict the distance sitting right next to it."""
     minutes = round((remaining_km / travel_speed_kmh) * 60.0)
     return minutes if round(remaining_m) == 0 else max(1, minutes)
 
@@ -282,10 +248,6 @@ def _hud_text(
     dest_label: str, remaining_m: float, arrive_threshold_m: float, mode: str = "walking",
     labels: Optional[Dict] = None,
 ) -> Tuple[str, str]:
-    """Returns (banner_text, distance_text) for one frame's remaining
-    distance -- split out from the render loop so the arrival-threshold,
-    mode-suffix, and unit-formatting logic can be exercised by a plain unit
-    test without spinning up a browser."""
     labels = labels or video_text.current_labels()
     mode_hud = _localized_hud(_MODE_HUD.get(mode, _DEFAULT_MODE_HUD), labels)
     if remaining_m < arrive_threshold_m:

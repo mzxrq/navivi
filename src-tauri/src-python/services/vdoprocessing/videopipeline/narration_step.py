@@ -1,14 +1,4 @@
-"""Narration timing cues, and the walk length they decide.
-
-Audio is the priority: how long a leg's narration is, and where its cues fall,
-decide how long the walk is, so the walker speeds up or slows down to match
-the voice (render_step -> pydeckrecorder.pedestrian).
-
-A script with no cue tags gets the project's usual placement (`cued_script`).
-The tagged text is stored next to job_config.json, which is never edited, and
-after TTS the second each cue is spoken is recorded from the real audio
-(`record_cue_times`). `leg_walk_plan` turns those into the walk's length.
-"""
+# Notes: .agents/pymap/services/vdoprocessing/videopipeline/narration_step.md
 
 import hashlib
 import json
@@ -29,14 +19,8 @@ from services.projectfiles import NARRATION_CUES, OVERVIEW_NARRATION, ROUTE_CACH
 from services.projectfiles import write_json_atomic
 _SENTENCE_END = SENTENCE_END
 
-# How much of the narration is left to speak after the walker arrives. 0: the
-# voice ends as the walker reaches the destination, and all that follows is the
-# quick arrival photo transition. Used when the script has no {end} cue.
 TAIL_SECONDS = 0.0
 
-# The walker may reach the destination up to this many seconds before the voice
-# ends (it waits there), no more: a walk that would arrive earlier is slowed
-# down so the wait never exceeds it. settings.max_early_arrival_seconds.
 MAX_EARLY_ARRIVAL_SECONDS = 3.0
 MIN_WALK_SECONDS = 4.0
 OVERVIEW_CUE_KINDS = ("n", "go", "start", "extras", "closed", "scene")  # each: settings.auto_cue_<kind>
@@ -56,8 +40,6 @@ def _hash(text: str) -> str:
 
 
 class CueStore:
-    """<project>/.navivi/narration_cues.json: per waypoint, the cued script (made from
-    a given base script) and the cue times measured from its audio."""
 
     def __init__(self, project_dir):
         self.path = meta_path(project_dir, NARRATION_CUES)
@@ -67,8 +49,6 @@ class CueStore:
             self._data = {}
 
     def cued_text(self, key: str, base: str, skip: Optional[frozenset] = None) -> Optional[str]:
-        """The stored cued script for `key` if it was made from this exact base - and, when `skip` is given,
-        with those cue kinds switched off."""
         entry = self._data.get(key)
         if not entry or entry.get("base") != _hash(base):
             return None
@@ -90,12 +70,6 @@ class CueStore:
 
 
 def cued_script(waypoint: dict) -> Optional[str]:
-    """The waypoint's narration with timing cues. The user's own tags win; a
-    script with none gets: {start} once the arriving line has set the scene
-    (the walk begins) and {end} where the attraction text begins - the stop
-    is reached by then, because that text opens by naming the place ("こちら
-    が加太の石標です"). {end} used to sit after the attraction text's first
-    sentence, so the name was spoken while the walker was still moving."""
     base = base_narration_script(waypoint)
     if not base or cue_tags(base):
         return base
@@ -116,10 +90,6 @@ def cued_script(waypoint: dict) -> Optional[str]:
 
 
 def add_default_cues(project_config_path: str) -> int:
-    """Stores a cued version of every waypoint narration that has none yet.
-    Tags never change what is spoken, so audio already made stays valid.
-    Returns how many were added. On by default (tuning.DEFAULT_AUTO_NARRATION_CUES);
-    settings.auto_narration_cues=false turns it off."""
     config_path = Path(project_config_path)
     project = json.loads(config_path.read_text(encoding="utf-8"))
     from services import tuning
@@ -145,11 +115,6 @@ def add_default_cues(project_config_path: str) -> int:
 
 
 def _overview_source_ids(project: dict) -> str:
-    """The waypoint ids the overview script was made from. A middle waypoint
-    that isn't a numbered stop is marked "-", a stop-by that is one "+", so
-    toggling either renumbers the script's {n} cues instead of reusing stale ones.
-    The overview type is part of it (each type has its own script), and for
-    "course" so is the course introduction (settings.overview_intro), which opens it."""
     import hashlib
 
     from services.localization.overview_script import overview_style, visible_waypoints
@@ -174,37 +139,12 @@ def _overview_source_ids(project: dict) -> str:
 
 
 def _store_overview_narration(config_path: Path, script: str, source_ids: str) -> None:
-    """Sets the auto overview script in job_config.json, read again just before: the model can take a minute,
-    and writing back the copy read before it overwrote whatever the app saved meanwhile."""
     project = json.loads(config_path.read_text(encoding="utf-8"))
     project.update(overview_narration=script, overview_narration_is_auto=True, overview_narration_source_ids=source_ids)
     write_json_atomic(config_path, project)
 
 
 def ensure_overview_narration(project_config_path: str) -> bool:
-    """Auto-generates job_config.json's top-level "overview_narration" from
-    the route itself (services/localization/overview_script.build_tour_script
-    -- route facts, distances/times, each stop's own narration, fed to the
-    LLM, with {start}/{n}/{go}/{end} cues already placed in the output --
-    the exact same logic services/cli/script_commands.test_overview_script's
-    CLI mode uses) whenever it's missing or stale for the project's current
-    waypoints. The map editor's overview panel can also write the field (the
-    user's own text with overview_narration_is_auto false, or a draft taken
-    from the overview-script mode with it true), so this always runs ahead of
-    add_overview_cues below (which tags a HUMAN-written overview_narration
-    that has none yet; here the generated text already carries its own
-    cues, so add_overview_cues's own `store.cued_text(...)` check then
-    correctly finds nothing further to do).
-
-    Skipped (returns False, no LLM call) whenever overview_narration is
-    already non-empty AND either (a) it predates this feature --
-    project["overview_narration_is_auto"] isn't set, meaning it was
-    hand-written/legacy, which this never overwrites -- or (b) it WAS
-    auto-generated and still matches the project's current set of
-    waypoint ids (project["overview_narration_source_ids"]), i.e. the
-    route hasn't changed since. Only an auto-generated script that's gone
-    stale (ids differ) or a truly blank field ever triggers a fresh
-    generation -- a human-written script is never silently replaced."""
     config_path = Path(project_config_path)
     try:
         project = json.loads(config_path.read_text(encoding="utf-8"))
@@ -220,10 +160,6 @@ def ensure_overview_narration(project_config_path: str) -> bool:
     if existing and (not was_auto or project.get("overview_narration_source_ids") == current_ids):
         return False  # hand-written, or auto-generated and still fresh
 
-    # The generated script is kept beside the config and restored while the
-    # waypoints are the same. That covers a blank field (older saves blanked
-    # it) and an auto script the editor still holds from before a render
-    # wrote a newer one: the app saves what it loaded, which then looks stale.
     saved_path = meta_path(config_path.parent, OVERVIEW_NARRATION)
     saved_source = meta_file(config_path.parent, OVERVIEW_NARRATION)
     try:
@@ -262,17 +198,6 @@ def ensure_overview_narration(project_config_path: str) -> bool:
 
 
 def add_overview_cues(project_config_path: str) -> bool:
-    """Stores the overview narration with {n} / {go} tags placed (see
-    localization/overview_cues.py), so the walker stops at each waypoint while
-    the voice describes it. Words are never changed, so audio already made
-    stays valid; the user's own tags win. On by default (tuning.DEFAULT_AUTO_OVERVIEW_CUES);
-    settings.auto_overview_cues=false turns every kind off, settings.auto_cue_<kind>=false one of OVERVIEW_CUE_KINDS.
-    Returns whether a new tagged version was stored.
-
-    Always calls ensure_overview_narration first (see its docstring) so a
-    project with no hand-written overview_narration gets one auto-generated
-    -- with its own cues already placed -- before this function's own
-    (human-script-only) auto-tagging logic runs."""
     ensure_overview_narration(project_config_path)
 
     from services.localization.overview_cues import auto_tag_overview, numbers_in_opening
@@ -321,8 +246,6 @@ def add_overview_cues(project_config_path: str) -> bool:
 
 
 def record_cue_times(project_config_path: str, audio_data: dict) -> None:
-    """Stores, per waypoint, the second of its narration audio at which each
-    cue tag is spoken."""
     from .audio_step import apply_cued_scripts
 
     config_path = Path(project_config_path)
@@ -352,8 +275,6 @@ PACE_KINDS = ("slow", "fast", "stop")
 
 
 def pace_spans(times: dict, piece: int) -> list:
-    """[(piece, kind, start, end)] from one narration's {slow}/{fast}/{stop} … {/…} cue times (slow1/slowend1, …),
-    in voice seconds, ordered; a span that runs into the next one ends where it starts."""
     spans = []
     for kind in PACE_KINDS:
         n = 1
@@ -370,9 +291,6 @@ def pace_spans(times: dict, piece: int) -> list:
 
 
 def at_spans(times: dict, piece: int) -> list:
-    """[(piece, voice seconds, turn number N)] from a narration's {at N} cues (at1:N, at2:N, ...): the walker
-    must be at the leg's Nth turn (leg_script.leg_turns, 1-indexed) when the voice reaches each one. {at N%}
-    keeps N as the string "N%": N% of the piece's distance."""
     out = []
     for tag, seconds in times.items():
         name, sep, n = tag.partition(":")
@@ -405,23 +323,6 @@ def leg_walk_plan(
     max_wait_seconds: float = MAX_EARLY_ARRIVAL_SECONDS,
     ignore_start: bool = False,
 ) -> Optional[tuple[float, Optional[float], float]]:
-    """(walk seconds, {start} cue seconds or None, wait seconds) for the leg
-    that ends at waypoint `pos`, from its narration's real length and cues;
-    None when there is no narration to follow.
-
-    The script says WHEN the walker has to be there: its {end} cue (or, if it
-    has none, {arrive}) marks the moment the destination is reached - "at this
-    moment it should already have arrived". With no such cue the deadline is
-    the end of the voice. The walker never arrives after the deadline; it may
-    arrive early, by at most `max_wait_seconds` (a faster natural pace is
-    slowed down to that, a slower one sped up to the deadline). After arriving
-    it waits (`wait`) until the voice is done, and only then does the
-    fullscreen photo transition start.
-
-    {start}: the voice starts with the walk, so times are counted from it
-    (`ignore_start` for a piece that does not begin with the leg's opening).
-    The voice is delayed by the clip's opening (see pydeckrecorder.pedestrian).
-    `use_cues` False: cues are ignored, only the audio's length counts."""
     if not audio_seconds or audio_seconds <= 0:
         return None
     cues = store.cue_times_for(waypoint_cue_key(waypoint, pos)) if use_cues else {}
