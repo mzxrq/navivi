@@ -11,3 +11,16 @@ export function takePendingImport(): PendingImport | null {
   pending = null;
   return value;
 }
+
+// The start tile "GPS file" opens the New project dialog with its file picker already shown.
+let startWith: "route" | null = null;
+
+export function setNewProjectStart(value: "route" | null) {
+  startWith = value;
+}
+
+export function takeNewProjectStart(): "route" | null {
+  const value = startWith;
+  startWith = null;
+  return value;
+}

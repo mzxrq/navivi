@@ -54,6 +54,15 @@ export function AssistantChat({ variant }: { variant: "hero" | "panel" }) {
     setPicked((p) => [...p, ...paths.filter((x) => !p.includes(x))]);
   };
 
+  const attachRef = useRef(attach);
+  attachRef.current = attach;
+  useEffect(() => {
+    if (!hero) return;
+    const run = () => void attachRef.current();
+    window.addEventListener("assistant-attach", run);
+    return () => window.removeEventListener("assistant-attach", run);
+  }, [hero]);
+
   const needsAi = !settings.ai_features_enabled;
   const facts = briefFacts(brief);
   const starters = [
