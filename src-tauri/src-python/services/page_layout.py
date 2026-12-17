@@ -1,8 +1,4 @@
-"""Page layout: the sections (background layer) on the 16:9 frame, in fractions of the frame (0-1).
-
-HUD banners are not here: they live in hudtheme/layout.py (`hud.json`). No sections = today's video, full-frame clips
-one after another.
-"""
+# Notes: .agents/pymap/services/page_layout.md
 import copy
 
 from services import paint, shapes
@@ -93,8 +89,6 @@ def layout_from_config(config):
 
 
 def leg_frame(config, height=1080):
-    """(width, height) px to render a leg at so the map fills its section's own shape (a half of the frame is tall), the
-    route centered in it; None when the leg stays 16:9 (no layout, no leg_video section or several of them)."""
     legs = [s for s in sections_for(config, "leg") if s["kind"] == "leg_video"]
     if len(legs) != 1:
         return None

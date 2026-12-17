@@ -1,5 +1,4 @@
-"""A banner's or section's paint (fill, outline, shadow, tint) and a page's background fill: the rules, and the
-pictures ffmpeg stacks for a section. src/features/page/paint.ts refuses the same values."""
+# Notes: .agents/pymap/services/paint.md
 from __future__ import annotations
 
 import math
@@ -79,8 +78,6 @@ def mask(shape: Optional[dict], box: tuple) -> Image.Image:
 
 
 def over(paint: dict, shape: Optional[dict], box: tuple, factor: float, out: Path) -> Optional[Path]:
-    """The tint and the outline over a section's picture, clipped to its shape; None when it has neither.
-    `factor`: frame height / 1080."""
     w, h = box
     layer = Image.new("RGBA", box, (0, 0, 0, 0))
     tint = paint.get("tint")
