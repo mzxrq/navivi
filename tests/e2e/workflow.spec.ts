@@ -29,7 +29,7 @@ test.describe('Navivi UI Workflow', () => {
 
   test('should navigate to Map Editor on "New Project" flow', async ({ page }) => {
     // 1. Check Project Manager
-    const newProjectBtn = page.getByRole('button', { name: /New Project/i });
+    const newProjectBtn = page.getByRole('button', { name: /New Project/i }).first();
     await expect(newProjectBtn).toBeVisible();
 
     // 2. Click "New Project"

@@ -12,8 +12,8 @@ test('every desktop call refused: the app still opens', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/');
-  await expect(page.getByRole('button', { name: /New Project/i })).toBeVisible();
-  await page.getByRole('button', { name: /New Project/i }).click();
+  await expect(page.getByRole('button', { name: /New Project/i }).first()).toBeVisible();
+  await page.getByRole('button', { name: /New Project/i }).first().click();
   await page.waitForTimeout(2000);
   await page.screenshot({ path: 'test-results/audit-refused.png' });
   // Only logged: one unhandled event-listener rejection is expected from this mock.
