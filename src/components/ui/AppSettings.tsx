@@ -149,14 +149,14 @@ export function AppSettings() {
         aria-label={t`Settings`}
         className={`flex w-[clamp(46rem,78vw,72rem)] max-w-full h-[clamp(34rem,82vh,52rem)] max-h-full rounded-2xl overflow-hidden bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-white/10 shadow-2xl ${isAnimatingOut ? "animate-out zoom-out-95 duration-150" : "animate-in zoom-in-95 duration-150"}`}
       >
-        <nav className="w-48 min-[1100px]:w-52 max-[700px]:w-40 shrink-0 flex flex-col p-2 bg-zinc-50 dark:bg-black/20 border-r border-zinc-200/80 dark:border-white/5">
+        <nav className="w-52 min-[1100px]:w-56 max-[700px]:w-40 shrink-0 flex flex-col p-2 bg-zinc-50 dark:bg-black/20 border-r border-zinc-200/80 dark:border-white/5">
           <h2 className="px-2.5 pt-2 pb-3 text-[13px] font-semibold text-zinc-900 dark:text-zinc-100">
             <Trans>Settings</Trans>
           </h2>
           <div
             role="tablist"
             aria-orientation="vertical"
-            className="flex flex-col gap-0.5"
+            className="flex flex-col gap-0.5 min-h-0 overflow-y-auto custom-scrollbar"
           >
             {tabGroups.map((group, index) => (
               <Fragment key={group.tabs[0].id}>
@@ -174,7 +174,7 @@ export function AppSettings() {
                       role="tab"
                       aria-selected={active}
                       onClick={() => setActiveTab(id)}
-                      className={`flex items-center gap-2.5 h-8 px-2.5 rounded-lg text-[13px] text-left whitespace-nowrap transition-colors ${
+                      className={`flex shrink-0 items-center gap-2.5 h-8 px-2.5 rounded-lg text-[13px] text-left whitespace-nowrap transition-colors ${
                         active
                           ? "bg-navi/10 text-navi font-medium"
                           : "text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200/60 dark:hover:bg-white/5 hover:text-zinc-900 dark:hover:text-zinc-100"
