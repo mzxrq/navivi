@@ -12,6 +12,7 @@ import {
   ArrowUp,
   Copy,
   Download,
+  Eye,
   EyeOff,
   Music,
   Trash2,
@@ -533,8 +534,8 @@ function CardSection({ overlay, p }: { overlay: PlacedOverlay; p: InspectorProps
           />
         </div>
       )}
-      <button type="button" className={iconButton} onClick={() => { p.onCardEdit(overlay.id, { hidden: true }); p.onSelect(null); }}>
-        <EyeOff className="w-3.5 h-3.5" /> <Trans>Hide</Trans>
+      <button type="button" className={iconButton} onClick={() => p.onCardEdit(overlay.id, { hidden: !overlay.hidden })}>
+        {overlay.hidden ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />} {overlay.hidden ? <Trans>Show</Trans> : <Trans>Hide</Trans>}
       </button>
     </Section>
   );
@@ -799,7 +800,7 @@ export function Inspector(p: InspectorProps) {
     );
   }
 
-  const overlay = selection?.type === "overlay" ? placedOverlays(timeline, placed).find((o) => o.id === selection.id) : undefined;
+  const overlay = selection?.type === "overlay" ? placedOverlays(timeline, placed, true).find((o) => o.id === selection.id) : undefined;
   if (overlay) return <OverlaySection key={overlay.id} overlay={overlay} placed={placed} p={p} />;
   const sound = selection?.type === "sound" ? timeline.sounds?.find((s) => s.id === selection.id) : undefined;
   if (sound) return <SoundSection key={sound.id} sound={sound} p={p} />;

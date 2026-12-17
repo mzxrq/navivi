@@ -44,6 +44,7 @@ import {
   withVoiceInSync,
   moveVoice,
 } from "./model";
+import { cardLabel } from "./cards";
 import { formatTime, mediaUrl, player, usePlayerTime, usePlaying } from "./player";
 
 export type Selection = { type: "segment" | "text" | "overlay" | "sound"; id: string } | { type: "cue"; id: string; ids?: string[] } | null;
@@ -367,7 +368,7 @@ export function TimelinePane(props: PaneProps) {
 
   // Overlays up at the same time on one track share its height in rows.
   const overlayTracks = useMemo(() => {
-    const all = placedOverlays(timeline, placed).sort((a, b) => a.globalStart - b.globalStart);
+    const all = placedOverlays(timeline, placed, true).sort((a, b) => a.globalStart - b.globalStart);
     return layersOf(timeline, "video").map((track) => {
       const ends: number[] = [];
       const rows = all
@@ -747,10 +748,10 @@ export function TimelinePane(props: PaneProps) {
                 <div
                   key={o.id}
                   onPointerDown={(e) => onOverlayDown(e, o, "move")}
-                  className={`absolute rounded-md px-1.5 text-[11px] flex items-center overflow-hidden cursor-grab bg-teal-500/15 text-zinc-800 dark:text-zinc-100 ${selected ? "ring-2 ring-teal-500 z-10" : "ring-1 ring-teal-500/30"}`}
+                  className={`absolute rounded-md px-1.5 text-[11px] flex items-center overflow-hidden cursor-grab bg-teal-500/15 text-zinc-800 dark:text-zinc-100 ${o.hidden ? "opacity-40" : ""} ${selected ? "ring-2 ring-teal-500 z-10" : "ring-1 ring-teal-500/30"}`}
                   style={{ left: o.globalStart * pps, width: Math.max(6, (o.globalEnd - o.globalStart) * pps - 1), top: 3 + row * rowH, height: rowH - 1 }}
                 >
-                  {rowH > 12 && <span className="truncate">{(o.items?.[0] as { text?: string } | undefined)?.text || o.path.split("/").pop()}</span>}
+                  {rowH > 12 && <span className="truncate">{o.card ? cardLabel(o.card.name) : (o.items?.[0] as { text?: string } | undefined)?.text || o.path.split("/").pop()}</span>}
                   <div onPointerDown={(e) => onOverlayDown(e, o, "start")} className="absolute left-0 top-0 bottom-0 w-1.5 cursor-ew-resize hover:bg-teal-500/60" />
                   <div onPointerDown={(e) => onOverlayDown(e, o, "end")} className="absolute right-0 top-0 bottom-0 w-1.5 cursor-ew-resize hover:bg-teal-500/60" />
                 </div>

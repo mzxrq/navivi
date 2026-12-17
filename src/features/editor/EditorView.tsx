@@ -9,7 +9,7 @@ import { Copy, FileText, Film, ImageIcon, Images, Layers, LinkIcon, Maximize, Mi
 import { addOverlay, drawOverlay, makeOverlay, patchOverlay, removeOverlay, videoOverlay, type OverlayKind } from "./overlays";
 import { hudWithCardBox, type Item } from "../page/pageModel";
 import { AllLegsDialog, type AllLegsChoice } from "./AllLegsDialog";
-import { applyToLegs } from "./cards";
+import { editCard as editedCard } from "./cards";
 import type { Overlay } from "./model";
 import { useStopRegen } from "../../hooks/useStopRegen";
 import { RegenQueueCard } from "./RegenQueueCard";
@@ -82,6 +82,7 @@ export function EditorView() {
   const dir = metadata.directory_path;
 
   const [draft, setDraft] = useState<TimelineData | null>(null);
+  const [cardAsk, setCardAsk] = useState<{ id: string; patch: Partial<Overlay> } | null>(null);
   const [selection, setSelection] = useState<Selection>(null);
   const [pps, setPps] = useState(0);
   const [exportOpen, setExportOpen] = useState(false);
@@ -90,7 +91,7 @@ export function EditorView() {
   const [placing, setPlacing] = useState(false);
   // The narration file whose sentences are being picked, and what voices the picked ones again.
   const [piecesFor, setPiecesFor] = useState<{ title: string; sources: PiecesSource[] } | null>(null);
-  const view = draft ?? timeline;
+  const view = cardAsk ? patchOverlay(draft ?? timeline, cardAsk.id, cardAsk.patch) : draft ?? timeline; // an edited card shows while the question is open
   const { placed, total } = useMemo(() => layout(view), [view]);
 
   useEffect(() => {
@@ -399,18 +400,18 @@ export function EditorView() {
       }),
     ]);
 
-  // A card edited on the preview or in the panel applies to its leg at once; then it is asked whether every leg follows.
-  const [cardAsk, setCardAsk] = useState<{ id: string; patch: Partial<Overlay> } | null>(null);
-  const editCard = (id: string, patch: Partial<Overlay>) => {
-    commit(patchOverlay(latestTimeline.current, id, patch));
-    setCardAsk({ id, patch });
-  };
+  // A card edited on the preview or in the panel waits for the answer, then lands as one commit: on its leg or on every leg. Closing the question counts as "This leg".
+  const editCard = (id: string, patch: Partial<Overlay>) => setCardAsk({ id, patch });
   const answerCard = ({ scope, asDefault }: AllLegsChoice) => {
-    const o = latestTimeline.current.overlays?.find((x) => x.id === cardAsk?.id);
+    const ask = cardAsk;
     setCardAsk(null);
-    if (!o?.card || !cardAsk) return;
-    if (scope === "all") commit(applyToLegs(latestTimeline.current, o.card.name, cardAsk.patch));
-    if (asDefault && settings.hud) updateSettings({ hud: hudWithCardBox(settings.hud, o.card.name, { x: o.x, y: o.y, width: o.width, drawnWidth: o.card.drawn[0], hidden: o.hidden }) });
+    const o = ask && latestTimeline.current.overlays?.find((x) => x.id === ask.id);
+    if (!ask || !o) return;
+    commit(editedCard(latestTimeline.current, ask.id, ask.patch, scope));
+    if (asDefault && o.card && settings.hud) {
+      const n = { ...o, ...ask.patch };
+      updateSettings({ hud: hudWithCardBox(settings.hud, o.card.name, { x: n.x, y: n.y, width: n.width, drawnWidth: o.card.drawn[0], hidden: n.hidden }) });
+    }
   };
 
   const nudge = (id: string, dx: number, dy: number) => {
@@ -716,7 +717,7 @@ export function EditorView() {
           <ZoomIn className="w-4 h-4" />
           <Tip label={t`Zoom in`} align="end" />
         </button>
-        {cardAsk && <AllLegsDialog onChoose={answerCard} onClose={() => setCardAsk(null)} />}
+        {cardAsk && <AllLegsDialog onChoose={answerCard} onClose={() => answerCard({ scope: "leg", asDefault: false })} />}
         {regenBusy && <RegenQueueCard busy={regenBusy} waiting={regenWaiting} label={regenLabel} />}
         <button
           type="button"

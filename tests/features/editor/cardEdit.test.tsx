@@ -3,10 +3,10 @@ import { createRoot } from "react-dom/client";
 import { act } from "react";
 import { i18n } from "@lingui/core";
 import { describe, expect, it, vi } from "vitest";
-import { applyToLegs, scaleCards } from "../../../src/features/editor/cards";
+import { applyToLegs, cardLabel, editCard, scaleCards } from "../../../src/features/editor/cards";
 import { AllLegsDialog } from "../../../src/features/editor/AllLegsDialog";
 import { hudWithCardBox } from "../../../src/features/page/pageModel";
-import type { Overlay } from "../../../src/features/editor/model";
+import { layout, placedOverlays, type Overlay } from "../../../src/features/editor/model";
 
 i18n.loadAndActivate({ locale: "en", messages: {} });
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -60,5 +60,36 @@ describe("AllLegsDialog", () => {
     click(document.querySelector("input[type=checkbox]"));
     click(buttons().find((b) => b.textContent === "All legs") ?? null);
     expect(pick.mock.calls).toEqual([[{ scope: "leg", asDefault: false }], [{ scope: "all", asDefault: true }]]);
+  });
+});
+
+describe("editCard", () => {
+  it("is one new timeline for either scope, so one undo reverses it fully", () => {
+    const before = JSON.stringify(timeline);
+    const all = editCard(timeline as never, "a", { x: 700 }, "all") as typeof timeline;
+    expect(all.overlays.map((o) => o.x)).toEqual([700, 700, 10, 10]);
+    const leg = editCard(timeline as never, "a", { x: 700 }, "leg") as typeof timeline;
+    expect(leg.overlays.map((o) => o.x)).toEqual([700, 10, 10, 10]);
+    expect(JSON.stringify(timeline)).toBe(before);
+  });
+});
+
+describe("hiding a card", () => {
+  const seg = (id: string) => ({ id, label: id, kind: "route", video: `${id}.mp4`, videoDuration: 10, trimIn: 0, trimOut: 10, audioOffset: 0, volume: 1, muted: false, fadeIntoNext: 0 });
+  const tl = { segments: [seg("a")], subtitles: [], texts: [], sounds: [], music: null, burnSubtitles: false, overlays: [card("a", "next")] } as never;
+  it("leaves the preview and export but stays listed for the timeline, and shows again", () => {
+    const hidden = editCard(tl, "a", { hidden: true }, "leg");
+    const ids = (withHidden: boolean) => placedOverlays(hidden, layout(hidden).placed, withHidden).map((o) => o.id);
+    expect(ids(false)).toEqual([]);
+    expect(ids(true)).toEqual(["a"]);
+    const shown = editCard(hidden, "a", { hidden: false }, "leg");
+    expect(placedOverlays(shown, layout(shown).placed).map((o) => o.id)).toEqual(["a"]);
+  });
+});
+
+describe("cardLabel", () => {
+  it("names the built-in cards and passes a banner's own name through", () => {
+    expect(cardLabel("next")).toBe("Next stop");
+    expect(cardLabel("custom1")).toBe("custom1");
   });
 });

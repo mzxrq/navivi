@@ -1,4 +1,5 @@
 import { readTextFile } from "@tauri-apps/plugin-fs";
+import { t } from "@lingui/core/macro";
 import type { Overlay } from "./model";
 
 export const CARD_FRAME: [number, number] = [1920, 1080];
@@ -118,6 +119,18 @@ export function applyToLegs<T extends { overlays?: Overlay[] }>(timeline: T, car
   if (!timeline.overlays?.some((o) => o.card?.name === cardName)) return timeline;
   return { ...timeline, overlays: timeline.overlays.map((o) => (o.card?.name === cardName ? { ...o, ...patch } : o)) };
 }
+
+/** One edit of a card as one new timeline: on its own leg, or on every card of its name (a single undo step either way). */
+export function editCard<T extends { overlays?: Overlay[] }>(timeline: T, id: string, patch: Partial<Overlay>, scope: "leg" | "all"): T {
+  const o = timeline.overlays?.find((x) => x.id === id);
+  if (!o) return timeline;
+  if (scope === "all" && o.card) return applyToLegs(timeline, o.card.name, patch);
+  return { ...timeline, overlays: timeline.overlays!.map((x) => (x.id === id ? { ...x, ...patch } : x)) };
+}
+
+/** The label of a card in the timeline: a built-in card's own name, else the name it has (a banner of the team's). */
+export const cardLabel = (name: string): string =>
+  ({ next: t`Next stop`, leg_banner: t`Leg title`, compass: t`Compass`, leg_rail: t`Route progress`, remaining: t`Distance left` })[name] ?? name;
 
 export const TEXT_SCALES = [1, 1.25, 1.5];
 

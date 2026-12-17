@@ -725,14 +725,14 @@ export interface PlacedOverlay extends Overlay {
   globalEnd: number;
 }
 
-/** The overlays that show, in layer order, at their times on the timeline; one trimmed away entirely is left out. */
-export function placedOverlays(timeline: TimelineData, placed: PlacedSegment[]): PlacedOverlay[] {
+/** The overlays that show, in layer order, at their times on the timeline; one trimmed away entirely is left out. `withHidden`: the timeline lane and the panel also list a hidden one, so it can be shown again. */
+export function placedOverlays(timeline: TimelineData, placed: PlacedSegment[], withHidden = false): PlacedOverlay[] {
   const bySegment = new Map(placed.map((p) => [p.seg.id, p]));
   const rows = orderedRows(timeline);
   const height = (o: Overlay) => -rows.indexOf(`video:${o.track ?? 0}`);
   return (timeline.overlays ?? []).flatMap((o) => {
     const p = bySegment.get(o.segmentId);
-    if (!p || o.hidden || p.length - o.start < 0.05 || isOff(timeline, `video:${o.track ?? 0}`)) return [];
+    if (!p || (o.hidden && !withHidden) || p.length - o.start < 0.05 || isOff(timeline, `video:${o.track ?? 0}`)) return [];
     const runsOut = o.kind === "video" && o.videoDuration ? o.start + o.videoDuration - (o.trimIn ?? 0) : Infinity;
     // A trimmed or split-off clip begins later in the leg's trace.
     const card = o.card ? { card: { ...o.card, clipStart: o.card.clipStart + p.seg.trimIn } } : {};
