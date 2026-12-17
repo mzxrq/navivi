@@ -608,8 +608,8 @@ msgstr "Add a video to start"
 msgid "Add a voice"
 msgstr "Add a voice"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:227
-#: src/components/ui/settings/VideoLookSettings.tsx:228
+#: src/components/ui/settings/VideoLookSettings.tsx:261
+#: src/components/ui/settings/VideoLookSettings.tsx:262
 msgid "Add an outro"
 msgstr "Add an outro"
 
@@ -841,7 +841,7 @@ msgstr "AI photo clips"
 msgid "AI voiceover"
 msgstr "AI voiceover"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:157
+#: src/components/ui/settings/VideoLookSettings.tsx:177
 msgid "Aimed-for seconds per leg in the street-level view."
 msgstr "Aimed-for seconds per leg in the street-level view."
 
@@ -1246,7 +1246,7 @@ msgstr "Based on your earlier renders on this PC. Unchanged clips are reused, so
 msgid "Best"
 msgstr "Best"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:167
+#: src/components/ui/settings/VideoLookSettings.tsx:187
 msgid "Between walking legs"
 msgstr "Between walking legs"
 
@@ -1280,8 +1280,8 @@ msgstr "Bold"
 msgid "Border"
 msgstr "Border"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:108
-#: src/components/ui/settings/VideoLookSettings.tsx:109
+#: src/components/ui/settings/VideoLookSettings.tsx:128
+#: src/components/ui/settings/VideoLookSettings.tsx:129
 msgid "Border around stop maps"
 msgstr "Border around stop maps"
 
@@ -1390,8 +1390,8 @@ msgstr "Camera Angle"
 #~ msgid "Camera distance"
 #~ msgstr "Camera distance"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:163
-#: src/components/ui/settings/VideoLookSettings.tsx:164
+#: src/components/ui/settings/VideoLookSettings.tsx:183
+#: src/components/ui/settings/VideoLookSettings.tsx:184
 msgid "Camera tilt"
 msgstr "Camera tilt"
 
@@ -1463,12 +1463,12 @@ msgstr "Cannot edit settings directly in .nvv archive. Please open project first
 msgid "Cannot generate: Please add at least one waypoint."
 msgstr "Cannot generate: Please add at least one waypoint."
 
-#: src/components/ui/settings/VideoLookSettings.tsx:91
+#: src/components/ui/settings/VideoLookSettings.tsx:111
 msgid "Card border color"
 msgstr "Card border color"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:94
-#: src/components/ui/settings/VideoLookSettings.tsx:95
+#: src/components/ui/settings/VideoLookSettings.tsx:114
+#: src/components/ui/settings/VideoLookSettings.tsx:115
 msgid "Card border width"
 msgstr "Card border width"
 
@@ -1476,12 +1476,12 @@ msgstr "Card border width"
 msgid "Card styles"
 msgstr "Card styles"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:76
+#: src/components/ui/settings/VideoLookSettings.tsx:96
 msgid "Cards and overlays"
 msgstr "Cards and overlays"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:216
-#: src/components/ui/settings/VideoLookSettings.tsx:217
+#: src/components/ui/settings/VideoLookSettings.tsx:250
+#: src/components/ui/settings/VideoLookSettings.tsx:251
 msgid "Cards stay up"
 msgstr "Cards stay up"
 
@@ -1615,8 +1615,8 @@ msgstr "Cinematic"
 msgid "Circle"
 msgstr "Circle"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:210
-#: src/components/ui/settings/VideoLookSettings.tsx:211
+#: src/components/ui/settings/VideoLookSettings.tsx:244
+#: src/components/ui/settings/VideoLookSettings.tsx:245
 msgid "Clean map before the card"
 msgstr "Clean map before the card"
 
@@ -1808,7 +1808,7 @@ msgstr "Color, and width in pixels (0 = none)"
 #~ msgid "Colour"
 #~ msgstr "Colour"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:86
+#: src/components/ui/settings/VideoLookSettings.tsx:106
 msgid "Columns"
 msgstr "Columns"
 
@@ -1826,8 +1826,8 @@ msgstr "Comes in"
 msgid "Compass"
 msgstr "Compass"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:105
-#: src/components/ui/settings/VideoLookSettings.tsx:106
+#: src/components/ui/settings/VideoLookSettings.tsx:125
+#: src/components/ui/settings/VideoLookSettings.tsx:126
 msgid "Compass on stop maps"
 msgstr "Compass on stop maps"
 
@@ -2475,7 +2475,7 @@ msgstr "Distance, climb, walking time and via points between neighbouring stops"
 #~ msgid "Distance, mode and via points between neighbouring stops"
 #~ msgstr "Distance, mode and via points between neighbouring stops"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:252
+#: src/components/ui/settings/VideoLookSettings.tsx:286
 msgid "Distance, time and mode on each card."
 msgstr "Distance, time and mode on each card."
 
@@ -2614,7 +2614,7 @@ msgstr "Drawing the preview…"
 msgid "drawn"
 msgstr "drawn"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:131
+#: src/components/ui/settings/VideoLookSettings.tsx:151
 msgid "Drawn route pin"
 msgstr "Drawn route pin"
 
@@ -2624,7 +2624,7 @@ msgid "Drive"
 msgstr "Drive"
 
 #: src/components/ui/settings/HudThemePicker.tsx:25
-#: src/components/ui/settings/VideoLookSettings.tsx:68
+#: src/components/ui/settings/VideoLookSettings.tsx:88
 msgid "Driving"
 msgstr "Driving"
 
@@ -2673,7 +2673,7 @@ msgstr "E.g. Tomogashima and Kada area..."
 msgid "E.g. Wakayama, Wakayama City"
 msgstr "E.g. Wakayama, Wakayama City"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:216
+#: src/components/ui/settings/VideoLookSettings.tsx:250
 msgid "Each stop's card stays on the map once it pops up. Off: cards close as the video moves on, and return to the same spots on the last map."
 msgstr "Each stop's card stays on the map once it pops up. Off: cards close as the video moves on, and return to the same spots on the last map."
 
@@ -2767,7 +2767,7 @@ msgstr "End"
 msgid "End at the main destination"
 msgstr "End at the main destination"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:125
+#: src/components/ui/settings/VideoLookSettings.tsx:145
 msgid "End pin"
 msgstr "End pin"
 
@@ -2926,6 +2926,10 @@ msgstr "Export…"
 msgid "exportSuccessToastMsg"
 msgstr "Export process completed successfully!"
 
+#: src/components/ui/settings/VideoLookSettings.tsx:220
+msgid "Extra large"
+msgstr "Extra large"
+
 #: src/hooks/useFileActions.ts:259
 msgid "Extracting waypoints from GPS data..."
 msgstr "Extracting waypoints from GPS data..."
@@ -3069,7 +3073,7 @@ msgstr "Fast render mode"
 
 #: src/components/ui/NewProject.tsx:183
 #: src/components/ui/settings/HudThemePicker.tsx:25
-#: src/components/ui/settings/VideoLookSettings.tsx:69
+#: src/components/ui/settings/VideoLookSettings.tsx:89
 #: src/features/map/hooks/useStopMenus.ts:45
 msgid "Ferry"
 msgstr "Ferry"
@@ -3159,7 +3163,7 @@ msgid "Fly"
 msgstr "Fly"
 
 #: src/components/ui/settings/HudThemePicker.tsx:25
-#: src/components/ui/settings/VideoLookSettings.tsx:70
+#: src/components/ui/settings/VideoLookSettings.tsx:90
 msgid "Flying"
 msgstr "Flying"
 
@@ -3247,8 +3251,8 @@ msgstr "Full photo"
 msgid "Full width, at the edge the text sits on. Heights are pixels on a 1080p frame. The soft edge fades what scrolls under the box."
 msgstr "Full width, at the edge the text sits on. Heights are pixels on a 1080p frame. The soft edge fades what scrolls under the box."
 
-#: src/components/ui/settings/VideoLookSettings.tsx:185
-#: src/components/ui/settings/VideoLookSettings.tsx:186
+#: src/components/ui/settings/VideoLookSettings.tsx:205
+#: src/components/ui/settings/VideoLookSettings.tsx:206
 msgid "Full-screen photos"
 msgstr "Full-screen photos"
 
@@ -3348,7 +3352,7 @@ msgstr "Get name from coordinate"
 msgid "Get Ollama"
 msgstr "Get Ollama"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:83
+#: src/components/ui/settings/VideoLookSettings.tsx:103
 msgid "Glass"
 msgstr "Glass"
 
@@ -3395,7 +3399,7 @@ msgstr "Gradient Heatmap"
 msgid "Green"
 msgstr "Green"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:242
+#: src/components/ui/settings/VideoLookSettings.tsx:276
 msgid "Grid"
 msgstr "Grid"
 
@@ -3463,8 +3467,8 @@ msgstr "Hide log"
 msgid "Hide on the board"
 msgstr "Hide on the board"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:188
-#: src/components/ui/settings/VideoLookSettings.tsx:189
+#: src/components/ui/settings/VideoLookSettings.tsx:208
+#: src/components/ui/settings/VideoLookSettings.tsx:209
 msgid "Hide the route behind photos"
 msgstr "Hide the route behind photos"
 
@@ -3496,7 +3500,7 @@ msgstr "History"
 #~ msgid "How far behind the traveler the street-level camera sits."
 #~ msgstr "How far behind the traveler the street-level camera sits."
 
-#: src/components/ui/settings/VideoLookSettings.tsx:151
+#: src/components/ui/settings/VideoLookSettings.tsx:171
 msgid "How much faster the overview plays than the paced route."
 msgstr "How much faster the overview plays than the paced route."
 
@@ -3508,7 +3512,7 @@ msgstr "How much faster the overview plays than the paced route."
 msgid "How solid the elevation profile and the uphill/downhill key on the map are."
 msgstr "How solid the elevation profile and the uphill/downhill key on the map are."
 
-#: src/components/ui/settings/VideoLookSettings.tsx:77
+#: src/components/ui/settings/VideoLookSettings.tsx:97
 msgid "How the card after each leg and the overview is laid out."
 msgstr "How the card after each leg and the overview is laid out."
 
@@ -3778,8 +3782,8 @@ msgstr "Intro"
 msgid "Intro & outro"
 msgstr "Intro & outro"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:207
-#: src/components/ui/settings/VideoLookSettings.tsx:208
+#: src/components/ui/settings/VideoLookSettings.tsx:241
+#: src/components/ui/settings/VideoLookSettings.tsx:242
 msgid "Intro card size"
 msgstr "Intro card size"
 
@@ -3909,6 +3913,10 @@ msgstr "Language of the new version"
 #: src/components/ui/settings/VideoTab.tsx:52
 msgid "Language of the text in the video"
 msgstr "Language of the text in the video"
+
+#: src/components/ui/settings/VideoLookSettings.tsx:219
+msgid "Large"
+msgstr "Large"
 
 #: src/components/view/ProjectSettingsModal.tsx:288
 msgid "Larger map tiles for a crisper picture. They take longer to download."
@@ -4043,7 +4051,7 @@ msgstr "Light has a white base, Dark a black one. Custom themes are yours and ke
 msgid "Line color"
 msgstr "Line color"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:138
+#: src/components/ui/settings/VideoLookSettings.tsx:158
 msgid "Line color: {label}"
 msgstr "Line color: {label}"
 
@@ -4179,13 +4187,13 @@ msgstr "Logo picture"
 #~ msgid "Long subtitles"
 #~ msgstr "Long subtitles"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:160
-#: src/components/ui/settings/VideoLookSettings.tsx:161
+#: src/components/ui/settings/VideoLookSettings.tsx:180
+#: src/components/ui/settings/VideoLookSettings.tsx:181
 msgid "Longest leg"
 msgstr "Longest leg"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:154
-#: src/components/ui/settings/VideoLookSettings.tsx:155
+#: src/components/ui/settings/VideoLookSettings.tsx:174
+#: src/components/ui/settings/VideoLookSettings.tsx:175
 msgid "Longest leg in the overview"
 msgstr "Longest leg in the overview"
 
@@ -4355,8 +4363,8 @@ msgstr "Map Appearance"
 msgid "Map data"
 msgstr "Map data"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:102
-#: src/components/ui/settings/VideoLookSettings.tsx:103
+#: src/components/ui/settings/VideoLookSettings.tsx:122
+#: src/components/ui/settings/VideoLookSettings.tsx:123
 msgid "Map label size"
 msgstr "Map label size"
 
@@ -4413,6 +4421,10 @@ msgstr "Maximize"
 #: src/features/editor/MediaPanel.tsx:174
 msgid "Media"
 msgstr "Media"
+
+#: src/components/ui/settings/VideoLookSettings.tsx:218
+msgid "Medium"
+msgstr "Medium"
 
 #: src/components/ui/TitleBar.tsx:256
 msgid "Menu"
@@ -4532,7 +4544,7 @@ msgstr "Move up"
 msgid "Move with the voice"
 msgstr "Move with the voice"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:248
+#: src/components/ui/settings/VideoLookSettings.tsx:282
 msgid "Moves the photos up or down below the title: 0% just under it, 100% at the bottom."
 msgstr "Moves the photos up or down below the title: 0% just under it, 100% at the bottom."
 
@@ -5124,7 +5136,7 @@ msgstr "Opening the timeline editor so you can change the clip by hand."
 msgid "OpenRouteService"
 msgstr "OpenRouteService"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:111
+#: src/components/ui/settings/VideoLookSettings.tsx:131
 msgid "Opens a leg zoomed out before the camera moves in."
 msgstr "Opens a leg zoomed out before the camera moves in."
 
@@ -5186,7 +5198,7 @@ msgstr "Outline width"
 msgid "Output"
 msgstr "Output"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:226
+#: src/components/ui/settings/VideoLookSettings.tsx:260
 #: src/components/view/SceneListEditor.tsx:17
 #: src/features/editor/EditorView.tsx:76
 msgid "Outro"
@@ -5197,7 +5209,7 @@ msgstr "Outro"
 msgid "Outro description"
 msgstr "Outro description"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:235
+#: src/components/ui/settings/VideoLookSettings.tsx:269
 msgid "Outro style"
 msgstr "Outro style"
 
@@ -5205,7 +5217,7 @@ msgstr "Outro style"
 #~ msgid "Overlay theme"
 #~ msgstr "Overlay theme"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:198
+#: src/components/ui/settings/VideoLookSettings.tsx:232
 #: src/features/editor/EditorView.tsx:76
 #: src/features/page/PageLayoutEditor.tsx:48
 msgid "Overview"
@@ -5227,8 +5239,8 @@ msgstr "Overview map framing"
 msgid "Overview narration"
 msgstr "Overview narration"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:151
-#: src/components/ui/settings/VideoLookSettings.tsx:152
+#: src/components/ui/settings/VideoLookSettings.tsx:171
+#: src/components/ui/settings/VideoLookSettings.tsx:172
 msgid "Overview speed"
 msgstr "Overview speed"
 
@@ -5237,7 +5249,7 @@ msgid "Pace"
 msgstr "Pace"
 
 #: src/components/ui/settings/ProjectTab.tsx:11
-#: src/components/ui/settings/VideoLookSettings.tsx:150
+#: src/components/ui/settings/VideoLookSettings.tsx:170
 msgid "Pace and camera"
 msgstr "Pace and camera"
 
@@ -5301,8 +5313,8 @@ msgstr "Pause"
 msgid "Pause at Location"
 msgstr "Pause at Location"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:114
-#: src/components/ui/settings/VideoLookSettings.tsx:115
+#: src/components/ui/settings/VideoLookSettings.tsx:134
+#: src/components/ui/settings/VideoLookSettings.tsx:135
 msgid "Pause on the stop map"
 msgstr "Pause on the stop map"
 
@@ -5384,16 +5396,16 @@ msgstr "Photos & Images"
 msgid "Photos and cards"
 msgstr "Photos and cards"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:184
+#: src/components/ui/settings/VideoLookSettings.tsx:204
 msgid "Photos at stops"
 msgstr "Photos at stops"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:185
+#: src/components/ui/settings/VideoLookSettings.tsx:205
 msgid "Photos grow to fill the frame when the traveler arrives."
 msgstr "Photos grow to fill the frame when the traveler arrives."
 
-#: src/components/ui/settings/VideoLookSettings.tsx:248
-#: src/components/ui/settings/VideoLookSettings.tsx:249
+#: src/components/ui/settings/VideoLookSettings.tsx:282
+#: src/components/ui/settings/VideoLookSettings.tsx:283
 msgid "Photos position"
 msgstr "Photos position"
 
@@ -5454,7 +5466,7 @@ msgstr "Pilgrimage guide"
 msgid "Pink"
 msgstr "Pink"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:121
+#: src/components/ui/settings/VideoLookSettings.tsx:141
 msgid "Pins and lines"
 msgstr "Pins and lines"
 
@@ -6067,7 +6079,7 @@ msgstr "Required for map rendering and 3D terrain"
 #~ msgid "Requires Ollama"
 #~ msgstr "Requires Ollama"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:45
+#: src/components/ui/settings/VideoLookSettings.tsx:65
 #: src/components/ui/settings/VoiceSettings.tsx:535
 #: src/components/ui/settings/VoiceSettings.tsx:551
 #: src/components/view/ProjectSettingsModal.tsx:399
@@ -6210,8 +6222,8 @@ msgstr "Route color"
 #~ msgid "Route colour"
 #~ msgstr "Route colour"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:252
-#: src/components/ui/settings/VideoLookSettings.tsx:253
+#: src/components/ui/settings/VideoLookSettings.tsx:286
+#: src/components/ui/settings/VideoLookSettings.tsx:287
 msgid "Route facts"
 msgstr "Route facts"
 
@@ -6423,7 +6435,7 @@ msgstr "Scans the scripts for place names and adds their readings (marked auto).
 msgid "Scenes"
 msgstr "Scenes"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:243
+#: src/components/ui/settings/VideoLookSettings.tsx:277
 msgid "Scrapbook"
 msgstr "Scrapbook"
 
@@ -6439,7 +6451,7 @@ msgstr "Script"
 msgid "Script writers"
 msgstr "Script writers"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:241
+#: src/components/ui/settings/VideoLookSettings.tsx:275
 msgid "Scrolling"
 msgstr "Scrolling"
 
@@ -6498,11 +6510,11 @@ msgstr "Seconds"
 msgid "Seconds after the title item starts. It leaves the same time before the end."
 msgstr "Seconds after the title item starts. It leaves the same time before the end."
 
-#: src/components/ui/settings/VideoLookSettings.tsx:213
+#: src/components/ui/settings/VideoLookSettings.tsx:247
 msgid "Seconds the overview holds after the totals card comes in on the voice."
 msgstr "Seconds the overview holds after the totals card comes in on the voice."
 
-#: src/components/ui/settings/VideoLookSettings.tsx:210
+#: src/components/ui/settings/VideoLookSettings.tsx:244
 msgid "Seconds the overview shows the bare map first."
 msgstr "Seconds the overview shows the bare map first."
 
@@ -6659,8 +6671,8 @@ msgstr "Shadow color"
 msgid "Shape"
 msgstr "Shape"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:191
-#: src/components/ui/settings/VideoLookSettings.tsx:192
+#: src/components/ui/settings/VideoLookSettings.tsx:225
+#: src/components/ui/settings/VideoLookSettings.tsx:226
 #: src/features/map/components/GenerateDialog.tsx:273
 msgid "Sharpen photos"
 msgstr "Sharpen photos"
@@ -6847,7 +6859,7 @@ msgstr "Slant"
 msgid "Slanted"
 msgstr "Slanted"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:175
+#: src/components/ui/settings/VideoLookSettings.tsx:195
 #: src/features/editor/Inspector.tsx:516
 #: src/features/page/PageLayoutEditor.tsx:414
 msgid "Slide"
@@ -6857,13 +6869,17 @@ msgstr "Slide"
 #~ msgid "Slide: the camera slides on into the next leg with the stop's photo still up. Zoom: the next leg opens zoomed out and zooms in."
 #~ msgstr "Slide: the camera slides on into the next leg with the stop's photo still up. Zoom: the next leg opens zoomed out and zooms in."
 
-#: src/components/ui/settings/VideoLookSettings.tsx:168
+#: src/components/ui/settings/VideoLookSettings.tsx:188
 msgid "Slide: the camera slides on into the next leg. Zoom: the next leg opens zoomed out and zooms in."
 msgstr "Slide: the camera slides on into the next leg. Zoom: the next leg opens zoomed out and zooms in."
 
 #: src/features/map/components/OverviewPanel.tsx:40
 msgid "Slideshow"
 msgstr "Slideshow"
+
+#: src/components/ui/settings/VideoLookSettings.tsx:217
+msgid "Small"
+msgstr "Small"
 
 #: src/features/map/components/OverviewPanel.tsx:230
 msgid "Small line above the title, from the first waypoint. Also shown on the outro."
@@ -6971,7 +6987,7 @@ msgstr "Spoken while the camera pulls back from this last stop to the whole rout
 msgid "Spoken while the route travels to this stop."
 msgstr "Spoken while the route travels to this stop."
 
-#: src/components/ui/settings/VideoLookSettings.tsx:85
+#: src/components/ui/settings/VideoLookSettings.tsx:105
 msgid "Stacked"
 msgstr "Stacked"
 
@@ -7007,7 +7023,7 @@ msgstr "Start from"
 msgid "Start over"
 msgstr "Start over"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:122
+#: src/components/ui/settings/VideoLookSettings.tsx:142
 msgid "Start pin"
 msgstr "Start pin"
 
@@ -7084,7 +7100,7 @@ msgstr "Stop clips"
 msgid "Stop export"
 msgstr "Stop export"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:101
+#: src/components/ui/settings/VideoLookSettings.tsx:121
 msgid "Stop maps"
 msgstr "Stop maps"
 
@@ -7109,7 +7125,11 @@ msgstr "Stop type"
 msgid "Stop-by"
 msgstr "Stop-by"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:128
+#: src/components/ui/settings/VideoLookSettings.tsx:211
+msgid "Stop-by photo size"
+msgstr "Stop-by photo size"
+
+#: src/components/ui/settings/VideoLookSettings.tsx:148
 msgid "Stop-by pin"
 msgstr "Stop-by pin"
 
@@ -7244,7 +7264,7 @@ msgstr "Subtitles and titles could not be burned into the video."
 #~ msgid "Successfully processed the document. Here is the proposed route and script:"
 #~ msgstr "Successfully processed the document. Here is the proposed route and script:"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:77
+#: src/components/ui/settings/VideoLookSettings.tsx:97
 msgid "Summary card"
 msgstr "Summary card"
 
@@ -7277,7 +7297,7 @@ msgstr "Table View"
 msgid "Target FPS"
 msgstr "Target FPS"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:84
+#: src/components/ui/settings/VideoLookSettings.tsx:104
 msgid "Taskbar"
 msgstr "Taskbar"
 
@@ -7366,7 +7386,7 @@ msgstr "The clip is ready."
 msgid "The clips are drawn at 1080p, so a larger size enlarges them: the file is bigger, not sharper."
 msgstr "The clips are drawn at 1080p, so a larger size enlarges them: the file is bigger, not sharper."
 
-#: src/components/ui/settings/VideoLookSettings.tsx:219
+#: src/components/ui/settings/VideoLookSettings.tsx:253
 msgid "The closing close-up of the first stop."
 msgstr "The closing close-up of the first stop."
 
@@ -7416,7 +7436,7 @@ msgstr "The generated clip could not be found: {0}"
 msgid "The language the AI writes stop scripts in (Auto-Write, imported documents, the assistant). Auto follows the language of the project's own text. English narration is read by an English voice: Kokoro, with its English voices added below."
 msgstr "The language the AI writes stop scripts in (Auto-Write, imported documents, the assistant). Auto follows the language of the project's own text. English narration is read by an English voice: Kokoro, with its English voices added below."
 
-#: src/components/ui/settings/VideoLookSettings.tsx:232
+#: src/components/ui/settings/VideoLookSettings.tsx:266
 msgid "The last stop's photo shrinks onto its pin and the camera pulls back to show the whole route, then the outro starts."
 msgstr "The last stop's photo shrinks onto its pin and the camera pulls back to show the whole route, then the outro starts."
 
@@ -7506,11 +7526,15 @@ msgstr "The page layout has edits that are not saved yet."
 msgid "The photo clip is ready."
 msgstr "The photo clip is ready."
 
+#: src/components/ui/settings/VideoLookSettings.tsx:211
+msgid "The photo that pops up over a stop-by while walking."
+msgstr "The photo that pops up over a stop-by while walking."
+
 #: src/components/ui/settings/LogoSettings.tsx:47
 msgid "The picture could not be copied into the project."
 msgstr "The picture could not be copied into the project."
 
-#: src/components/ui/settings/VideoLookSettings.tsx:227
+#: src/components/ui/settings/VideoLookSettings.tsx:261
 msgid "The places-visited clip at the end of the video."
 msgstr "The places-visited clip at the end of the video."
 
@@ -7799,8 +7823,8 @@ msgstr "Time left"
 msgid "Time left (whole route)"
 msgstr "Time left (whole route)"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:213
-#: src/components/ui/settings/VideoLookSettings.tsx:214
+#: src/components/ui/settings/VideoLookSettings.tsx:247
+#: src/components/ui/settings/VideoLookSettings.tsx:248
 msgid "Time on the totals"
 msgstr "Time on the totals"
 
@@ -7863,7 +7887,7 @@ msgstr "Title card"
 msgid "Title card at the start of the video"
 msgstr "Title card at the start of the video"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:199
+#: src/components/ui/settings/VideoLookSettings.tsx:233
 msgid "Title on the overview"
 msgstr "Title on the overview"
 
@@ -8028,8 +8052,8 @@ msgstr "Type the words here"
 msgid "Typed text"
 msgstr "Typed text"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:157
-#: src/components/ui/settings/VideoLookSettings.tsx:158
+#: src/components/ui/settings/VideoLookSettings.tsx:177
+#: src/components/ui/settings/VideoLookSettings.tsx:178
 msgid "Typical leg length"
 msgstr "Typical leg length"
 
@@ -8087,11 +8111,11 @@ msgstr "Unsaved Changes"
 msgid "Unsaved Changes - Press Ctrl+S to save"
 msgstr "Unsaved Changes - Press Ctrl+S to save"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:134
+#: src/components/ui/settings/VideoLookSettings.tsx:154
 msgid "Unset, it is the marker color, darker."
 msgstr "Unset, it is the marker color, darker."
 
-#: src/components/ui/settings/VideoLookSettings.tsx:199
+#: src/components/ui/settings/VideoLookSettings.tsx:233
 msgid "Unset, the project name."
 msgstr "Unset, the project name."
 
@@ -8139,7 +8163,7 @@ msgstr "Uphill"
 msgid "Upload 5–20 seconds of clear speech from one person, with no music or background noise."
 msgstr "Upload 5–20 seconds of clear speech from one person, with no music or background noise."
 
-#: src/components/ui/settings/VideoLookSettings.tsx:191
+#: src/components/ui/settings/VideoLookSettings.tsx:225
 #: src/features/map/components/GenerateDialog.tsx:274
 msgid "Upscales photos before they are shown. Needs a GPU and takes longer."
 msgstr "Upscales photos before they are shown. Needs a GPU and takes longer."
@@ -8281,7 +8305,7 @@ msgstr "Videos, photos and audio"
 msgid "View in Timeline"
 msgstr "View in Timeline"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:134
+#: src/components/ui/settings/VideoLookSettings.tsx:154
 msgid "Visited pin"
 msgstr "Visited pin"
 
@@ -8416,7 +8440,7 @@ msgstr "Walk the route: a walker travels the map and stops at each place. Whole 
 #~ msgstr "Walk the route: each stop's card stays on the map once it pops up, instead of fading as the walker moves on."
 
 #: src/components/ui/settings/HudThemePicker.tsx:25
-#: src/components/ui/settings/VideoLookSettings.tsx:67
+#: src/components/ui/settings/VideoLookSettings.tsx:87
 msgid "Walking"
 msgstr "Walking"
 
@@ -8511,8 +8535,8 @@ msgstr "White"
 msgid "White base"
 msgstr "White base"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:232
-#: src/components/ui/settings/VideoLookSettings.tsx:233
+#: src/components/ui/settings/VideoLookSettings.tsx:266
+#: src/components/ui/settings/VideoLookSettings.tsx:267
 msgid "Whole route before the outro"
 msgstr "Whole route before the outro"
 
@@ -8528,8 +8552,8 @@ msgstr "Why it's closed"
 msgid "Why this place can't be visited. Read in the overview after the stop-bys, and in its photo clip before the leg that passes it."
 msgstr "Why this place can't be visited. Read in the overview after the stop-bys, and in its photo clip before the leg that passes it."
 
-#: src/components/ui/settings/VideoLookSettings.tsx:111
-#: src/components/ui/settings/VideoLookSettings.tsx:112
+#: src/components/ui/settings/VideoLookSettings.tsx:131
+#: src/components/ui/settings/VideoLookSettings.tsx:132
 msgid "Wide view before each leg"
 msgstr "Wide view before each leg"
 
@@ -8686,7 +8710,7 @@ msgstr "Zoom in"
 msgid "Zoom out"
 msgstr "Zoom out"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:176
+#: src/components/ui/settings/VideoLookSettings.tsx:196
 msgid "Zoom out and in"
 msgstr "Zoom out and in"
 
@@ -8695,7 +8719,7 @@ msgstr "Zoom out and in"
 msgid "Zoom to path"
 msgstr "Zoom to path"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:219
-#: src/components/ui/settings/VideoLookSettings.tsx:220
+#: src/components/ui/settings/VideoLookSettings.tsx:253
+#: src/components/ui/settings/VideoLookSettings.tsx:254
 msgid "Zoom to the start at the end"
 msgstr "Zoom to the start at the end"

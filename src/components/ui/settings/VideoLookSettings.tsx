@@ -32,6 +32,26 @@ function Fader({ value, min, max, step, label, unit, onChange }: { value: number
   );
 }
 
+// The card at its real share of a 1920x1080 frame.
+function StopByPhotoPreview({ width }: { width: number }) {
+  const share = `${(width / 1920) * 100}%`;
+  return (
+    <div aria-hidden className="relative w-full aspect-video overflow-hidden rounded-lg bg-[#e4e3d6] ring-1 ring-black/10 dark:ring-white/10">
+      <svg viewBox="0 0 160 90" className="absolute inset-0 w-full h-full" fill="none" strokeLinecap="round">
+        <path d="M-5 30 C30 20 55 55 90 42 S140 60 168 48" stroke="#7db8ea" strokeWidth="2.5" />
+        <path d="M-5 72 C40 60 60 80 95 70 S130 55 168 68" stroke="#ffffff" strokeWidth="3" />
+        <path d="M20 76 C50 62 65 76 80 70 S120 58 145 64" stroke="#8b5cf6" strokeWidth="1.5" />
+      </svg>
+      <div className="absolute left-1/2 top-[78%] w-2.5 h-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white ring-2 ring-violet-500" />
+      <div className="absolute left-1/2 top-[64%] h-[14%] w-px -translate-x-1/2 bg-white" />
+      <div
+        className="absolute left-1/2 bottom-[36%] -translate-x-1/2 aspect-video rounded-md shadow-md ring-1 ring-white bg-gradient-to-b from-sky-300 via-emerald-600 to-emerald-900 transition-[width] duration-200"
+        style={{ width: share }}
+      />
+    </div>
+  );
+}
+
 function ColorChoice({ color, fallback, onChange }: { color?: RGB; fallback: RGB; onChange: (c: RGB | undefined) => void }) {
   return (
     <div className="flex items-center gap-2">
@@ -188,6 +208,20 @@ export function VideoLookSettings({ options, onChange, show = ALL_GROUPS }: Prop
           <Row title={t`Hide the route behind photos`}>
             <Switch checked={on("hide_route_on_popup")} onChange={set("hide_route_on_popup")} label={t`Hide the route behind photos`} />
           </Row>
+          <Row title={t`Stop-by photo size`} description={t`The photo that pops up over a stop-by while walking.`}>
+            <Segmented<string>
+              compact
+              value={String(options.stopby_photo_width ?? 200)}
+              onChange={(v) => onChange({ stopby_photo_width: v === "200" ? undefined : Number(v) })}
+              options={[
+                { id: "200", label: t`Small` },
+                { id: "300", label: t`Medium` },
+                { id: "360", label: t`Large` },
+                { id: "440", label: t`Extra large` },
+              ]}
+            />
+          </Row>
+          <div className="p-3"><StopByPhotoPreview width={options.stopby_photo_width ?? 200} /></div>
           <Row title={t`Sharpen photos`} description={t`Upscales photos before they are shown. Needs a GPU and takes longer.`}>
             <Switch checked={on("upscale_popup_images")} onChange={set("upscale_popup_images")} label={t`Sharpen photos`} />
           </Row>

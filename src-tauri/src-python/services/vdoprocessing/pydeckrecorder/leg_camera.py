@@ -287,9 +287,35 @@ def _joined_zoom(fit: float, prev: float) -> float:
     return prev if fit - tuning.LEG_KEEP_ZOOM_SLACK <= prev <= fit else fit
 
 
+def _glide(start, end, frames: int) -> list:
+    """(lon, lat, zoom) per frame, eased from `start` to `end`."""
+    steps = (_ease_in_out_cubic((i + 1) / frames) for i in range(frames))
+    return [tuple(a + (b - a) * t for a, b in zip(start, end)) for t in steps]
+
+
+def _close_stopby_view(df_raw, row: int, stopbys, camera, output_size, pitch: float, bands):
+    """The view that zooms in on the next stop-bys (`stopbys`, in walking order, from path row `row`) when they are
+    bunched too close to read at `camera`; None when they are not."""
+    best = None
+    lons, lats = [], []
+    top, bottom = bands
+    for lm in stopbys:
+        near = int(((df_raw["lat"] - lm["lat"]) ** 2 + (df_raw["lon"] - lm["lon"]) ** 2).to_numpy().argmin())
+        part = df_raw.iloc[row:max(near, row) + 1]
+        lons += [float(lm["lon"])]
+        lats += [float(lm["lat"])]
+        lon, lat, zoom = _fit_view_for_path(
+            part["lon"].tolist() + lons, part["lat"].tolist() + lats, output_size,
+            padding_frac=tuning.LEG_FRAME_PADDING, pitch=pitch, bottom_margin_px=bottom, top_margin_px=top,
+        )
+        zoom = min(zoom, tuning.LEG_CLOSE_STOPBY_MAX_ZOOM)
+        if zoom < camera[2] + tuning.LEG_CLOSE_STOPBY_MIN_GAIN:
+            break
+        best = (lon, lat, min(zoom, camera[2] + tuning.LEG_CLOSE_STOPBY_MAX_GAIN))
+    return best
+
+
 def _piece_glide(start, fit, frames: int) -> list:
     """The camera's (lon, lat, zoom) per frame from `start` into the next stop-by piece's `fit` framing: a straight
     eased glide, zooming only as far as _joined_zoom needs."""
-    end = (fit[0], fit[1], _joined_zoom(fit[2], start[2]))
-    steps = (_ease_in_out_cubic((i + 1) / frames) for i in range(frames))
-    return [tuple(a + (b - a) * t for a, b in zip(start, end)) for t in steps]
+    return _glide(start, (fit[0], fit[1], _joined_zoom(fit[2], start[2])), frames)

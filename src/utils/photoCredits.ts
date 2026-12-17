@@ -44,8 +44,8 @@ export const sourceHost = (url: string) => {
 export const creditLine = (c: PhotoCredit) => [c.author || undefined, c.license, c.title.replace(/^File:/i, "")].filter(Boolean).join(" · ");
 
 /** One move per photo; a photo with none saved gets what the renderer assumes for it (attraction_step.py). */
-export function photoPans(wp: { images?: string[]; imagePans?: string[]; isStopBy?: boolean }): string[] {
-  return (wp.images ?? []).map((_, i) => wp.imagePans?.[i] || (wp.isStopBy ? "none" : "pan-right"));
+export function photoPans(wp: { images?: string[]; imagePans?: string[]; isStopBy?: boolean } | undefined): string[] {
+  return (wp?.images ?? []).map((_, i) => wp?.imagePans?.[i] || (wp?.isStopBy ? "none" : "pan-right"));
 }
 
 // Photos found online go into the empty slots of a stop and never replace one the user chose. `null` when the stop is full.

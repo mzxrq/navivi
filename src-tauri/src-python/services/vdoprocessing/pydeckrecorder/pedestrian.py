@@ -947,7 +947,7 @@ async def _record_leg(
                 bottom_reserve_px, landmarks, banner_items, banner_stop_items, _stopby_frames_ok, stopby_chain,
                 wait_spots, prior_trail)
 
-            await voice.begin_walk(output_path, start_cue_seconds)
+            await voice.begin_walk(output_path, start_cue_seconds, walker.zoom_in_while_waiting)
             await walker.run()
 
             if not walk.crashed and walk.last_png is not None:

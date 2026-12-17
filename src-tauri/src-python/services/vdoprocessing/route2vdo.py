@@ -64,7 +64,7 @@ LEG_FAR_STOPBY_VERSION = 3
 # A leg is reused unless its waypoints' route inputs (see route_inputs.py) or
 # the render version changed, or its files are missing. Not "latlon": the app
 # can save a different line for the same waypoints.
-_LEG_CHECKPOINT_PARTS = ("route_inputs", "render_version", "photos", "video_text", "kw.leg_elevations", "return_stop", "closed", "quiet_stopby", "ripple", "stopby_reopen", "pops_after", "join", "hud")
+_LEG_CHECKPOINT_PARTS = ("route_inputs", "render_version", "photos", "video_text", "kw.leg_elevations", "return_stop", "closed", "quiet_stopby", "ripple", "stopby_reopen", "pops_after", "join", "hud", "stopby_size")
 # The stops' names on the leg's banner and its narration timing (fix.md #9). Compared only when the leg's
 # record has them, so a leg rendered before these were checked is not re-rendered for it.
 _LEG_RECORDED_PARTS = ("kw.route_chain", "kw.target_duration_seconds", "kw.start_cue_seconds", "kw.arrival_wait_seconds")
@@ -235,7 +235,10 @@ def _leg_fingerprint_parts(
     reopen = [lm.get("label") for lm in leg_kwargs.get("landmarks") or []
               if (lm.get("connect_to_route") and lm.get("popup_image")) or lm.get("walk_seconds") is not None]
     if reopen:
-        parts["stopby_reopen"] = h([reopen, 7])
+        parts["stopby_reopen"] = h([reopen, 9])
+    widths = [lm["card_width"] for lm in leg_kwargs.get("landmarks") or [] if lm.get("card_width")]
+    if widths:
+        parts["stopby_size"] = h(widths)
     if "leg_elevations" in leg_kwargs:
         # Heatmap legs also draw the elevation profile card: re-render only them when it changes.
         parts["kw.leg_elevations"] = h([leg_kwargs["leg_elevations"], LEG_ELEVATION_CARD_VERSION])
@@ -826,6 +829,9 @@ class RouteAnimator:
             leg_kwargs["at_cues"] = res_data["at_cues"]
         if res_data.get("piece_start_cues"):
             leg_kwargs["piece_start_cues"] = res_data["piece_start_cues"]
+        width = self.config.get("stopby_photo_width")
+        if width and leg_kwargs.get("landmarks"):
+            leg_kwargs["landmarks"] = [{**lm, "card_width": float(width)} for lm in leg_kwargs["landmarks"]]
         if self.config.get("mapbox_style_id"):
             leg_kwargs["map_style"] = resolve_map_style(self.config, "mapbox/outdoors-v12")
         if res_data.get("elevations"):  # the heatmap is on

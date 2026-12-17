@@ -607,6 +607,11 @@ FULLSCREEN_GROW_SECONDS = 0.4
 FULLSCREEN_SHRINK_SECONDS = 0.25
 # A leg's photo (fullscreen or card) fading away; was 0.4 s, the user found it slow (2026-11-13).
 LEG_PHOTO_FADE_SECONDS = 0.2
+# Stop-bys bunched so close that they fit this many zoom levels tighter than the leg's framing get a zoom-in while
+# the walker visits them, at most MAX_GAIN levels so some of the map around them stays.
+LEG_CLOSE_STOPBY_MIN_GAIN = 1.0
+LEG_CLOSE_STOPBY_MAX_GAIN = 2.0
+LEG_CLOSE_STOPBY_MAX_ZOOM = 19.0  # its own cap: a short leg is already framed at LEG_FRAME_MAX_ZOOM
 # A leg that carries on from the one before: the camera moves from its last view into this one's in this long.
 LEG_CONTINUE_GLIDE_SECONDS = 1.0
 # ...longer for a big change of zoom (a walk into a ferry crossing), at this much per zoom level.

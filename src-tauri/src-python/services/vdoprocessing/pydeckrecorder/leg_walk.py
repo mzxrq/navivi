@@ -14,7 +14,7 @@ from services import tuning
 from services.logger.progress import tracker
 
 from .common import logger
-from .leg_camera import _fit_view_for_path, _framed_points, _piece_glide, _view_keeping_pin
+from .leg_camera import _close_stopby_view, _fit_view_for_path, _framed_points, _glide, _piece_glide, _view_keeping_pin
 from .leg_followers import Followers, _banner_window, _quiet_card
 from .leg_hud import _hud_text, _remaining_minutes
 from .leg_photo_card import LegClip
@@ -73,6 +73,8 @@ class Walker:
 
     def __post_init__(self) -> None:
         smooth_df, walk = self.clip.smooth_df, self.state
+        self.zoomed_at_start = False
+        self.zoom_views: List[tuple] = []  # camera moves still to play, one per walking frame
         self.all_trail_points = self.df_raw[["lon", "lat"]].values.tolist()
 
         # Connected stop-by photo pauses (see render_residential_leg_
@@ -181,6 +183,13 @@ class Walker:
         banner_text, dist_text = _hud_text(
             self.dest_label, rem_m, self.arrive_threshold_m, mode=self.mode_hud["mode"], labels=self.hud_labels
         )
+        camera_js = ""
+        if self.zoom_views:
+            walk.camera = self.zoom_views.pop(0)
+            lon, lat, zoom = walk.camera
+            camera_js = ("if (window.deckgl) window.deckgl.setProps({viewState: {"
+                         f"longitude: {lon}, latitude: {lat}, zoom: {zoom}, pitch: {self.pitch}, "
+                         "bearing: 0.0, transitionDuration: 0}});")
         stretch_js = ""
         if walk.banner_pass:
             passed = _stops_passed(walk.banner_pass, index)
@@ -190,6 +199,7 @@ class Walker:
                 stretch_js = f"if (window.__chainWindow) window.__chainWindow({first}, {last});"
                 hud.themed_now.update(window=(first, last))
         js = f"""
+        {camera_js}
         {stretch_js}
         if (window.deckgl) {{
             const currentLayers = window.deckgl.props.layers || [];
@@ -278,6 +288,30 @@ class Walker:
         if frame_state["cuts"] > cuts_before:
             await voice.open_piece()
 
+    def _close_view(self, index: int):
+        """The zoom-in for the stop-bys coming up after walking frame `index`, or None."""
+        ahead = [self.stopby_triggers[k] for k in sorted(self.stopby_triggers) if k > index]
+        if not ahead:
+            return None
+        row = self.clip.smooth_df.iloc[index]
+        here = int(((self.df_raw["lat"] - row["lat"]) ** 2 + (self.df_raw["lon"] - row["lon"]) ** 2).to_numpy().argmin())
+        output_size = self.clip.output_size
+        return _close_stopby_view(self.df_raw, here, ahead, self.state.camera, output_size, self.pitch,
+                                  _leg_bands(self.themed, output_size, self.bottom_reserve_px))
+
+    async def zoom_in_while_waiting(self, frames: int) -> bool:
+        """Plays the start's zoom-in over the `frames` the walker waits for {start}. False: nothing was written."""
+        fps = int(self.clip.fps)
+        close = self._close_view(0) if frames >= fps // 2 else None
+        if not close:
+            return False
+        glide = _glide(self.state.camera, close, min(frames, fps))
+        await self._play_views(glide)
+        for _ in range(frames - len(glide)):
+            await self.clip.write_frame(self.frame_state["last"])
+        self.zoomed_at_start = True
+        return True
+
     async def _hop_to_next_stretch(self, index: int) -> None:
         clip, df_raw, pitch, output_size = self.clip, self.df_raw, self.pitch, self.clip.output_size
         row = clip.smooth_df.iloc[index]
@@ -300,10 +334,14 @@ class Walker:
         # Only move when the next stretch doesn't already fit the current frame.
         camera = self.state.camera
         top, bottom = _leg_bands(self.themed, output_size, self.bottom_reserve_px)
+        hop_frames = max(1, int(tuning.STOPBY_PIECE_HOP_SECONDS * clip.fps))
         if not (next_fit_lons and any(
             _off_screen(lo, la, camera, pitch, output_size, (top, bottom))
             for lo, la in zip(next_fit_lons, next_fit_lats)
         )):
+            close = self._close_view(index)
+            if close:
+                await self._play_views(_glide(camera, close, hop_frames))
             return
         new_lon, new_lat, new_zoom = _fit_view_for_path(
             next_fit_lons, next_fit_lats, output_size,
@@ -318,8 +356,11 @@ class Walker:
             bottom_margin_px=bottom, top_margin_px=top,
         )
 
-        hop_frames = max(1, int(tuning.STOPBY_PIECE_HOP_SECONDS * clip.fps))
-        views = _piece_glide(camera, (new_lon, new_lat, new_zoom), hop_frames)
+        await self._play_views(_piece_glide(camera, (new_lon, new_lat, new_zoom), hop_frames))
+
+    async def _play_views(self, views: list) -> None:
+        clip, pitch = self.clip, self.pitch
+        self.zoom_views = []
         for pan_lon, pan_lat, pan_zoom in views:
             js_hop = f"""
             if (window.deckgl) {{
@@ -359,6 +400,10 @@ class Walker:
 
             if index == 0:
                 await self.followers.play("", "start", walk.camera)
+                close = None if self.zoomed_at_start else self._close_view(0)
+                if close:  # played over the walk's own frames, so the walker still arrives on the voice
+                    first = min(self.stopby_triggers)
+                    self.zoom_views = _glide(walk.camera, close, max(1, min(int(fps), first)))
 
             stopby_lm = self.stopby_triggers.get(index)
             if stopby_lm is not None:

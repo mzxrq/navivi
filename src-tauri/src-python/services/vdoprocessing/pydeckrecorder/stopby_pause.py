@@ -211,7 +211,7 @@ async def _put_card(stopby, page, view_lon, view_lat, zoom, output_size, pitch, 
     # the whole time, a connected stop-by's card only starts here before
     # growing to fullscreen, but there's no reason for the two to look
     # like different card sizes in the moment before that growth.
-    card_w = tuning.STREET_PHOTO_CARD_WIDTH if stopby.get("street_view") else 200.0
+    card_w = tuning.STREET_PHOTO_CARD_WIDTH if stopby.get("street_view") else float(stopby.get("card_width") or 200.0)
     card_h = card_w * (float(out_h) / float(out_w))
     # 64, not 26: the stop-by's own name pill can land above, below or beside its marker (whichever clears
     # the route), with only ~12px of its own clearance -- 26 wasn't enough room, so the card (a DOM image,
