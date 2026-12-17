@@ -1,0 +1,47 @@
+# services/hudtheme/cards.py
+
+Notes moved out of `services/hudtheme/cards.py`, by the name they explain (first line numbers as of the move).
+
+## module
+
+What each themed card shows, handed to its style file (styles.py; the built-in ones are in addons/builtin/default-cards/).
+
+Names are the user's own text: the templates escape them. Theme files are ours and go in as they are (Markup).
+
+## totals_card
+
+The whole route's distance and time, or (on a leg) what is left of them. `leg`: the leg video's top-right
+banner, this leg's own numbers, without the picture. `most`: the (km, seconds) a counting-down card starts
+at. `photo`: model.photo_scene() of the place ahead, the picture of what is left. `mode`: the leg's travel mode.
+
+## strip_card
+
+The whole route as a schematic. The progress along it is drawn over this picture, frame by frame (see
+model.strip_x). Each segment's `start` and `end` are its share (0..1) of the strip's line. `walked`: the picture
+with the route travelled, for a style with data-walked; `bare`: without its ferry (etc.) pictures.
+
+## next_card
+
+The place coming up, its circle coloured as its map pin. A stop-by not connected to the route is
+announced as an extra sight instead of the next stop. A stop-by's card does not name the place before.
+
+## place_card
+
+An attraction clip's place name, top left: the next-stop card's little brother, the stop's number in its
+pin color.
+
+## leg_rail_card
+
+One leg: the stop left behind, the one ahead, the stop-bys between, and the traveller `share` of the way.
+`layer`: a style with a data-rail line draws the "bar", the "walked" part of it and the "walker" apart, so the
+video can move them without drawing them again.
+
+## waypoint_texts
+
+A stop's words for text items (layout.TEXT_SOURCES): its name and its scripts, with the {cue} tags taken out.
+`before`: the stop the walker came from, whose name is "recent_place".
+
+## custom_card
+
+A user-made banner (layout.Entry with items). `values`: "glyph" (the stop number), "kind" (the stop's kind, model.wp_kind), "mode", "photo" (a
+model.photo_scene), "counters" ({source: text}) and "texts" (waypoint_texts); an item whose value is missing is left out.

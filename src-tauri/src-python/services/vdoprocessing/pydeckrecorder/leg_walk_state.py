@@ -1,5 +1,4 @@
-"""What the walk loop and the walker-frame drawing share (leg_walk.py), kept as one object instead of
-closure names rebound with `nonlocal`."""
+# Notes: .agents/pymap/services/vdoprocessing/pydeckrecorder/leg_walk_state.md
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional
 

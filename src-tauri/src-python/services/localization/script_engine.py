@@ -1,6 +1,4 @@
-"""Which model drafts the overview narration: the project's online provider when it picked one
-(settings.ai_provider, see the online-ai add-on), else the local Ollama model: settings.overview_script_model when set (an override), else the
-one picked in Settings > AI models (settings.ai_model), else the default."""
+# Notes: .agents/pymap/services/localization/script_engine.md
 
 from typing import Callable, Optional, Tuple
 

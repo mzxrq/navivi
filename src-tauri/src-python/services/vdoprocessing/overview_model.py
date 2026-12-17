@@ -1,10 +1,4 @@
-"""Typed view of an overview card popup dict (docs/REFACTORING_PLAN.md Phase 1).
-
-Each type owns a group of popup keys. ``from_popup`` reads them, ``apply`` writes them back. A key the source
-did not have stays absent unless the value differs from its default, so ``to_popup(from_popup(d)) == d`` holds
-for the keys a type owns. The dict stays the carrier between functions; the types are a read/write view of it,
-share its values (lists, ``data``) and never copy them. Never keep one across a stamp: read again.
-"""
+# Notes: .agents/pymap/services/vdoprocessing/overview_model.md
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, MutableMapping
@@ -29,8 +23,6 @@ def known(value: Any, default: Any = None) -> Any:
 
 
 def scale_if_set(popup: Mapping) -> Any:
-    """`card_scale` as the dict code read it: None when the popup never set one. Not the typed default (1.0),
-    because `popup.get("card_scale")` was falsy when absent and the map stop test depends on that."""
     return popup["card_scale"] if "card_scale" in popup else None
 
 
@@ -90,8 +82,6 @@ class Place(_Typed):
 
     @property
     def pin(self) -> tuple[Any, Any]:
-        """Where the card's leader meets the map: ``pin_x``/``pin_y``, falling back to ``x``/``y``. Not cast:
-        the layout does int arithmetic on them."""
         px = self.x if self.pin_x is ABSENT else self.pin_x
         py = self.y if self.pin_y is ABSENT else self.pin_y
         return px, py
@@ -106,8 +96,6 @@ class CardSpot(_Typed):
     no_card: Any = False
 
     def fixed(self, big: bool = False) -> bool:
-        """A card with a fixed spot the walk never re-lays out. Truthiness, as the dict code always tested it:
-        an absent, None or empty stay_box is not fixed."""
         return (self.stay_box is not ABSENT and bool(self.stay_box)) and not big
 
     def layout_box(self, big: bool = False):

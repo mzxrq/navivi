@@ -1,5 +1,4 @@
-"""A short cooldown between GPU-heavy jobs: wait for a hot GPU to cool down
-before starting the next one (tuning.GPU_COOLDOWN_*)."""
+# Notes: .agents/pymap/services/gpu_cooldown.md
 
 import subprocess
 import time
@@ -29,9 +28,6 @@ def wait_for_gpu_cooldown(
     read_temperature: Callable[[], Optional[int]] = gpu_temperature,
     sleep: Callable[[float], None] = time.sleep,
 ) -> float:
-    """Blocks while the GPU is at or above GPU_COOLDOWN_START_C, until it is
-    down to GPU_COOLDOWN_RESUME_C or GPU_COOLDOWN_MAX_WAIT_SECONDS pass.
-    Returns the seconds waited (0 when the GPU was cool or unreadable)."""
     temp = read_temperature()
     if temp is None or temp < tuning.GPU_COOLDOWN_START_C:
         return 0.0

@@ -1,8 +1,4 @@
-"""Isolated CLI commands for pipeline Step 2 (TTS narration generation) —
-thin wrappers over services/vdoprocessing/videopipeline/audio_step.py, the
-TTS domain's core module. Each one applies the pipeline's own switches
-(route-only legs, default cues, pronunciation dictionary) first, so the
-audio it makes is the audio run_full_pipeline would make and reuse."""
+# Notes: .agents/pymap/services/cli/tts_commands.md
 
 from pathlib import Path
 from typing import Any, Dict
@@ -37,9 +33,6 @@ logger = setup_logger("TTSCommands")
 
 
 def _prepare(job_config_path: str, output_audio_dir: str | None = None, force: bool = False):
-    """Pipeline setup shared by every TTS mode: switches, default cues, the
-    cued waypoints and the TTS client/processor pair. `force` also makes the
-    client skip the shared phrase cache, so a redo is a new take."""
     settings = _apply_pipeline_settings(job_config_path)
     add_default_cues(job_config_path)
     config_path, waypoints = _load_tts_waypoints(job_config_path)
@@ -122,8 +115,6 @@ def test_tts_all(
     output_audio_dir: str | None = None,
     force: bool = False,
 ) -> Dict[str, Any]:
-    """The pipeline's whole Step 2: overview narration, every leg narration
-    and every attraction narration, then the cue times."""
     settings = _apply_pipeline_settings(job_config_path)
     config_path = Path(job_config_path)
     add_default_cues(str(config_path))
@@ -150,8 +141,6 @@ def test_overview_tts(
     force: bool = False,
     retake: str | None = None,
 ) -> Dict[str, Any]:
-    """Generate only the overview narration audio (00_overview_narration.wav). `retake`: "intro" or "overview",
-    optionally with the sentences to redo ("overview:2,5"); see generate_overview_audio."""
     which, _, picked = (retake or "").partition(":")
     redo = [int(i) for i in picked.split(",") if i.strip().isdigit()] or None
     add_overview_cues(job_config_path)
@@ -193,8 +182,6 @@ def test_attraction_tts(
     force: bool = False,
     retake: str | None = None,
 ) -> Dict[str, Any]:
-    """Generate the attraction-only narration audio (the clip the attraction
-    video plays) for one waypoint. `retake`: see _retake_args."""
     _settings, config_path, waypoints, output_dir, client, processor, p_dict = _prepare(
         job_config_path, output_audio_dir, force
     )
@@ -224,8 +211,6 @@ def test_attraction_tts_all(
     output_audio_dir: str | None = None,
     force: bool = False,
 ) -> Dict[str, Any]:
-    """Generate the attraction-only narration audio for every waypoint that
-    has one (stop-bys not connected to the route are skipped)."""
     _settings, config_path, waypoints, output_dir, client, processor, p_dict = _prepare(
         job_config_path, output_audio_dir, force
     )

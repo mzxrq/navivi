@@ -1,13 +1,4 @@
-"""Cue times measured from the voice, not guessed from the script.
-
-cues.cue_times spreads the speaking time over the characters, which is up to
-~5 s off by the end of an 80 s overview (numbers, names and pauses are not read
-at an even rate), so the walker stopped at stops before the voice named them.
-Here a speech recogniser (the one that checks place names, on the CPU) listens
-to the take, the script and what it heard are both turned into kana, and the
-two are lined up; each cue gets the time of the sentence the voice says there.
-Anything that does not work - no recogniser, a poor match - leaves the estimate.
-"""
+# Notes: .agents/pymap/services/localization/cue_alignment.md
 
 from __future__ import annotations
 
@@ -86,8 +77,6 @@ def _segments(audio_path: Path) -> Optional[List[Tuple[float, float, str]]]:
 
 
 def align_cue_times(clean: str, cues: List[Cue], segments: List[Tuple[float, float, str]]) -> Optional[Dict[str, float]]:
-    """Seconds into the take at which each cue's text is said, or None when the
-    heard text does not match the script well enough."""
     heard, stamp = "", []
     for start, end, text in segments:
         part, _ = _reading_with_origin(text)

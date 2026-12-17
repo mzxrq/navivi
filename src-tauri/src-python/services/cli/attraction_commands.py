@@ -1,7 +1,4 @@
-"""Isolated CLI commands for pipeline Step 3 (attraction/pan-zoom video
-generation from waypoint popup images) — thin wrappers over
-services/vdoprocessing/videopipeline/attraction_step.py, the attraction
-domain's core module."""
+# Notes: .agents/pymap/services/cli/attraction_commands.md
 
 import json
 from pathlib import Path
@@ -24,8 +21,6 @@ from .helpers import _load_tts_waypoints
 
 
 def _load_waypoints(job_config_path: str) -> tuple[Path, list]:
-    """The waypoints the way the pipeline sees them: JobConfigManager makes every photo and video path absolute.
-    Read raw, a project saved by the app (relative `assets/image/...` paths) found no photo and the clip failed."""
     from services.config.job_config import JobConfigManager
 
     config_path, raw = _load_tts_waypoints(job_config_path)
@@ -36,14 +31,6 @@ def _load_waypoints(job_config_path: str) -> tuple[Path, list]:
 def _resolve_attraction_audio(
     config_path: Path, waypoint_index: int, label: Any
 ) -> Dict[str, Any]:
-    """Looks up the waypoint's already-generated attraction-only TTS audio
-    (attraction_audio_filename's own "04_attraction_" namespace, NOT
-    waypoint_audio_filename's "02_waypoint_" combined arrival+attraction
-    audio - see helpers.attraction_audio_filename) and its duration, for the
-    CLI's single-waypoint attraction test where a full audio_durations/
-    audio_paths list from the TTS step isn't available. Using the combined
-    file here used to size the clip to the wrong (shorter, arrival-only)
-    duration whenever route-only legs are on (audio_step.set_route_only_legs)."""
     audio_path = project_audio_dir(config_path.parent) / attraction_audio_filename(waypoint_index, label)
     if not output_is_valid(audio_path):
         return {"audio_path": None, "duration_seconds": 0.0}
@@ -63,9 +50,6 @@ def test_attraction_video(
     """Generate one attraction video from one waypoint's popup image."""
     from services.vdoprocessing.comfyui_i2v_client import ComfyUII2VClient
 
-    # See attraction_step.render_attraction_videos's identical call for why:
-    # a killed/restarted invocation otherwise leaves its job running
-    # server-side, queuing every retry further behind instead of starting fresh.
     _, waypoints = _load_waypoints(job_config_path)
     if needs_wan(waypoints[waypoint_index:waypoint_index + 1] if waypoint_index >= 0 else []):
         ComfyUII2VClient().clear_queue()
@@ -204,11 +188,6 @@ def test_attraction_finalize(
     output_video_dir: str | None = None,
     waypoint_index: int = 0,
 ) -> Dict[str, Any]:
-    """Retries the combine for a waypoint whose photo clips were made but
-    not joined (a failed combine leaves a pending manifest). Several photos
-    are combined automatically by the pipeline and by test_attraction_video
-    (no approval step; tests/test_attraction_multi_image.py), so this is a
-    recovery tool and nothing in the app needs to call it."""
     config_path, waypoints = _load_waypoints(job_config_path)
     if waypoint_index < 0 or waypoint_index >= len(waypoints):
         raise IndexError(

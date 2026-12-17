@@ -1,8 +1,4 @@
-"""Mode-breakpoint lookup and speed-weighted path building for the overview
-animation — split out of overview.py (render_overview itself) since this is
-a self-contained "given the route + per-point travel modes, produce the
-animated path" step with no dependency on the frame-by-frame rendering loop
-that follows it."""
+# Notes: .agents/pymap/services/vdoprocessing/spatial_renderer/overview_pacing.md
 
 import math
 from typing import Dict, List, Optional, Tuple
@@ -13,18 +9,9 @@ from services.mapfetcher.mapfetcher import MapFetcher
 
 
 def build_mode_breakpoints(points: List, point_modes: List[str]) -> List[Tuple[float, str]]:
-    """Cumulative-distance fractions (0..1 along the route) at which the
-    travel mode changes, so the animated trail/icon can react to
-    routeMode transitions (e.g. walking -> ferry)."""
     if not points or not point_modes:
         return []
     if len(points) != len(point_modes):
-        # [HACK] [Animation] Resample by proportional index rather than bailing out
-        # entirely — a length mismatch here (points resampled/trimmed
-        # somewhere upstream of this call) used to silently disable
-        # per-mode line coloring for the WHOLE route, which read as
-        # every leg (walking, ferry, ...) drawn in the same flat
-        # line_color with no visible mode distinction at all.
         n = len(points)
         m = len(point_modes)
         point_modes = [point_modes[min(m - 1, int(i * m / n))] for i in range(n)]
@@ -37,10 +24,6 @@ def build_mode_breakpoints(points: List, point_modes: List[str]) -> List[Tuple[f
         )
     total = cum[-1] or 1.0
 
-    # point_modes[i] is the mode of the segment ENDING at point i (see
-    # _build_point_modes), so a change takes effect from point i-1.
-    # Starting it at point i coloured the next segment instead - a
-    # 2-point straight ferry leg came out entirely in the walking colour.
     breakpoints = [(0.0, point_modes[1] if len(point_modes) > 1 else point_modes[0])]
     for i in range(2, len(points)):
         if point_modes[i] != breakpoints[-1][1]:
@@ -62,9 +45,6 @@ def mode_at_fraction(breakpoints: List[Tuple[float, str]], frac: float) -> str:
 
 def _dedupe_path_points(points: List) -> List:
     """Drops literal near-duplicate points (<= 0.5 px) and keeps the final destination."""
-    # [NOTE] [Animation] Light dedup only: thinning harder by raw distance strips the close
-    # points of a tight turn and lets the smoothed path swing wide of sharp corners.
-    # get_smooth_path's own Douglas-Peucker pass reduces density by curvature instead.
     filtered_points = [points[0]]
     for pt in points[1:]:
         if math.hypot(pt[0] - filtered_points[-1][0], pt[1] - filtered_points[-1][1]) > 0.5:
@@ -78,9 +58,6 @@ def _speed_weighted_path(
     filtered_points: List, mode_breakpoints: List[Tuple[float, str]], num_frames: int,
     speed_factors: Dict[str, float], default_factor: float,
 ) -> Tuple[np.ndarray, np.ndarray, float]:
-    """Samples the path densely, then picks `num_frames` samples evenly spaced by
-    speed-weighted distance, so fast modes (ferry, car) cover ground quicker on screen
-    than a walking leg of the same length. Returns (path, cum_dist, total_dist)."""
     dense_n = max(num_frames * 4, 400)
     dense_arr = np.asarray(
         MapFetcher.get_smooth_path(filtered_points, dense_n, ease=True, simplify_tolerance_px=2.2),
@@ -114,12 +91,6 @@ def build_overview_path(
     points: List, point_modes: Optional[List[str]], num_frames: int,
     speed_factors: Dict[str, float], default_factor: float,
 ) -> Tuple[np.ndarray, List[Tuple[float, str]], Optional[np.ndarray], float]:
-    """Builds the animated overview path and, when point_modes is given,
-    speed-weights it (`speed_factors` per mode) so faster real-world modes (ferry, car) cover
-    ground quicker on screen than a walking leg of the same length.
-    Returns (smooth_path, mode_breakpoints, cum_smooth_dist,
-    total_smooth_dist) — the latter two are None/1.0 when there's no
-    mode data to weight by."""
     filtered_points = _dedupe_path_points(points)
     mode_breakpoints = build_mode_breakpoints(points, point_modes) if point_modes else []
     if not mode_breakpoints:

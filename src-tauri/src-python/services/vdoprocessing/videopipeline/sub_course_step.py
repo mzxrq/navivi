@@ -1,5 +1,4 @@
-"""The sub course's clips: the main pipeline's per-stop steps run again on its own small project
-(services/config/sub_course.py), inside the route stage, then its clips go into timeline.json before the outro."""
+# Notes: .agents/pymap/services/vdoprocessing/videopipeline/sub_course_step.md
 
 import copy
 import json
@@ -63,8 +62,6 @@ def _sub_course_attractions(sub_path, audio: dict, force: bool) -> list:
 
 
 def render_sub_course(main_config_path: str, force: bool, attractions_on: bool, fast_render: bool) -> Optional[str]:
-    """Makes the sub course's voice, subtitles, attraction clips and legs; returns its own timeline.json, or None
-    when the project has no sub course. The main project's config is active again afterwards."""
     sub_path = write_sub_config(main_config_path)
     if sub_path is None:
         return None
@@ -109,8 +106,6 @@ def render_sub_course(main_config_path: str, force: bool, attractions_on: bool, 
 
 
 def append_sub_course(timeline_path: str, sub_timeline_path: Optional[str], main_config_path: str) -> None:
-    """Puts the sub course's clips into timeline.json after the main course (before the outro), the first one
-    carrying the sub course's name as a still title."""
     if not sub_timeline_path:
         return
     with open(timeline_path, "r", encoding="utf-8") as f:

@@ -1,5 +1,4 @@
-"""Shared helpers for the CLI command modules: output-dir resolution,
-filename sanitization, and job_config.json waypoint loading."""
+# Notes: .agents/pymap/services/cli/helpers.md
 
 import json
 from pathlib import Path
@@ -8,12 +7,6 @@ from services.vdoprocessing.videopipeline.helpers import project_video_dir
 
 
 def _output_dir_from_config(job_config_path: str) -> str:
-    """Every job_config.json carries its own project folder as
-    "directory_path" (set once, at project creation) — so the video/audio/
-    subtitle output dirs never need to be passed on the command line
-    separately from the config path itself. Falls back to the config
-    file's own parent directory for a job_config.json that predates the
-    "directory_path" field."""
     config_path = Path(job_config_path)
     directory_path = None
     try:
@@ -31,8 +24,6 @@ def _load_settings(job_config_path) -> dict:
 
 
 def _apply_pipeline_settings(job_config_path) -> dict:
-    """Sets the same per-project switches run_full_pipeline sets before its
-    stages, so a single CLI mode speaks, cues and renders like the app."""
     from services.vdoprocessing.videopipeline.audio_step import set_route_only_legs
     from services.vdoprocessing.videopipeline.helpers import attraction_videos_enabled
 

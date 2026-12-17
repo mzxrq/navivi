@@ -1,13 +1,4 @@
-"""The route as facts a narrator can tell: how each leg is travelled.
-
-An overview narration that guides like a tour ("from the station, walk
-north-west through the old town for about 12 minutes to 常行寺") needs facts
-the map already has: each leg's mode, length, time, direction, how winding it
-is, and the stop-bys it passes. This works them out in plain code from
-job_config.json and .routecache.json - no model, no network - so a writer (an
-LLM, or `transition_text` below) only has to put them into words, and every
-number it may say can be checked against the brief.
-"""
+# Notes: .agents/pymap/services/localization/route_brief.md
 
 from __future__ import annotations
 
@@ -26,10 +17,6 @@ _COMPASS = ("北", "北東", "東", "南東", "南", "南西", "西", "北西")
 WINDING_RATIO = 1.4
 # An unconnected stop-by at most this far from a leg's line is passed on it.
 PASS_NEAR_KM = 0.3
-# A walking leg's line can hide a boat: the router follows ferry lines as part
-# of a walk, and those come as a long run of sparse points (land paths are
-# points 10-50 m apart). A run of at least CROSSING_MIN_HOPS hops, each at
-# least CROSSING_HOP_KM, adding up to CROSSING_MIN_KM, is told as a crossing.
 CROSSING_HOP_KM = 0.1
 CROSSING_MIN_HOPS = 6
 CROSSING_MIN_KM = 1.5
@@ -40,24 +27,11 @@ def clean_label(waypoint: dict) -> str:
     return re.sub(r"\s*\((Return|return)\)\s*$", "", label)
 
 
-# How long a stop-by's own short fact snippet (below) may run, folded into
-# the via_batches line alongside its bare name — kept short since several of
-# these can share one clause (see overview_script.py's via_batches insertion).
 _STOPBY_FACT_CHARS = 18
-# A leading "have arrived at X" announcement sentence - attractionNarration
-# routinely opens with one before its real descriptive content (_short_fact
-# below skips it rather than grabbing it as the "fact").
 _ARRIVAL_ANNOUNCEMENT = re.compile(r"到着|たどり着")
 
 
 def _is_bare_naming(sentence: str, label: str) -> bool:
-    """A sentence that does little more than name the place itself
-    ("こちらは『称念寺』", "『第四砲台跡』です") - not caught by
-    _ARRIVAL_ANNOUNCEMENT (no 到着/たどり着), but just as empty a "fact":
-    folded as "{fact}の{name}" in overview_script.py's via_batches line, it
-    reads as "the X of 'this is X'" - the same place named twice in a row.
-    Skipped in _short_fact the same way, so it picks the next sentence with
-    real content instead."""
     from services.localization.overview_cues import name_variants
 
     bare = re.sub(r"[『』「」]", "", sentence).strip()
@@ -68,8 +42,6 @@ def _is_bare_naming(sentence: str, label: str) -> bool:
 
 
 def _balance_brackets(s: str) -> str:
-    """Drops a trailing unmatched opening 『 - a hard character-cut (below)
-    can land inside a bracketed name, leaving it dangling with no close."""
     if s.count("『") > s.count("』"):
         s = s[: s.rfind("『")]
     return s.rstrip()
@@ -79,42 +51,16 @@ def _fit_fact_clause(first: str) -> str:
     """`first` cut down to the shared clause's length, at its last comma when it has one."""
     if len(first) <= _STOPBY_FACT_CHARS:
         return first
-    # Too long for the shared clause (this is folded alongside other
-    # names in via_batches's one sentence - see overview_script.py). Cut
-    # at the last comma within budget rather than a hard character cut +
-    # "…": a comma is already a natural clause break in Japanese, so
-    # "天正年間に再建された歴史ある寺院で" reads as a complete noun-phrase
-    # modifier on its own, spoken cleanly - a trailing ellipsis
-    # mid-clause (TTS doesn't pronounce it cleanly, and "…の{name}" sounds
-    # like the sentence just stops and restarts) doesn't. Either way,
-    # _balance_brackets guards against the cut landing inside a
-    # 『bracketed name』.
     within_budget = first[:_STOPBY_FACT_CHARS]
     cut_at = within_budget.rfind("、")
     return _balance_brackets(within_budget[:cut_at] if cut_at > 0 else within_budget)
 
 
 def _short_fact(waypoint: dict) -> str:
-    """One short clause of what's known about an UNCONNECTED stop-by, from
-    whatever the user already wrote in its attractionNarration - the field
-    meant for the place's OWN descriptive content, same as
-    audio_step._resolve_attraction_narration_script's own rule: "deliberately
-    never arrivingNarration", since that field is a leg-arrival announcement
-    ("have arrived at X"), not a description of X, and reads as broken
-    nonsense spliced into a noun-phrase modifier here ("...に到着しましたの
-    常行寺や..."). "" when nothing written, so the caller falls back to a
-    bare name-only mention, same as before this existed."""
     text = (waypoint.get("attractionNarration") or "").strip()
     if not text:
         return ""
     text = re.sub(r"\{[^}]*\}", "", text).strip()
-    # attractionNarration itself often opens with its own "arrived at X"
-    # announcement sentence, or a bare "this is X" naming sentence, before
-    # the real descriptive content (e.g. "『常行寺』に到着しました。天正年間に
-    # 再建された歴史ある寺院で…") - skip that leading sentence rather than
-    # grabbing it as the "fact", which read as broken nonsense spliced into a
-    # noun-phrase modifier ("…に到着しましたの常行寺や…") or a duplicated name
-    # ("…こちらは『称念寺』の称念寺や…").
     sentences = [s.strip() for s in re.split(r"[。！？\n]", text) if s.strip()]
     label = clean_label(waypoint)
     first = next(
@@ -124,26 +70,14 @@ def _short_fact(waypoint: dict) -> str:
     if not first:
         return ""
     candidate = _fit_fact_clause(first)
-    # Only usable as the "{fact}の{name}" noun-phrase modifier (see
-    # overview_script.py's via_batches insertion) when it actually ends in a
-    # connector that attaches that way - で/な (the "〜でのX"/"〜なX" pattern,
-    # e.g. "歴史ある寺院での常行寺") or a bare の. A full predicate clause
-    # ("小さなお寺ですが") or a plain verb ("…として知られる") doesn't, and
-    # gluing "の" onto one of those reads as broken Japanese
-    # ("ですがの常行寺", "知られるの加太春日神社"). Safer to fall back to the
-    # bare name for this one than ship broken grammar.
     return candidate if re.search(r"[でなの]$", candidate) else ""
 
 
 def is_inaccessible(waypoint: dict) -> bool:
-    """A place on the course that can't be visited any more (the editor's "Closed" type): never walked to, told
-    after the stop-bys with its own narration as the reason ({closed})."""
     return bool(waypoint.get("inaccessible"))
 
 
 def on_route(waypoint: dict) -> bool:
-    """A waypoint the walker actually goes to (an unconnected stop-by is only
-    seen from the route)."""
     return not is_inaccessible(waypoint) and not (waypoint.get("isStopBy") and not waypoint.get("connectToRoute"))
 
 
@@ -181,8 +115,6 @@ def _hops_km(points: List[List[float]]):
 
 
 def split_crossings(points: List[List[float]], mode: str) -> List[dict]:
-    """The leg as [{"mode", "km"}] pieces: one piece, unless a walking leg
-    hides a boat crossing (see CROSSING_*), which splits it walk/ferry/walk."""
     whole = [{"mode": mode, "km": _length_km(points)}]
     if mode != "walking" or len(points) < CROSSING_MIN_HOPS + 1:
         return whole
@@ -209,9 +141,6 @@ def split_crossings(points: List[List[float]], mode: str) -> List[dict]:
 
 
 def _terrain_ascent_m(from_wp: dict, to_wp: dict, cache: dict) -> Optional[float]:
-    """Metres climbed on a leg whose elevation the app read from the map's terrain tiles when it saved (legAscentM), which
-    is how a routed leg gets one. Trusted only while the leg is the one it was measured on: legAscentKey is the leg's
-    route cache key, and the leg's key in .routecache.json must still be that one (a moved stop or a new mode changes it)."""
     from services.vdoprocessing.videopipeline.helpers import _find_leg_cache_key
 
     metres, key = from_wp.get("legAscentM"), from_wp.get("legAscentKey")
@@ -221,9 +150,6 @@ def _terrain_ascent_m(from_wp: dict, to_wp: dict, cache: dict) -> Optional[float
 
 
 def _leg_ascent_m(from_wp: dict, to_wp: dict, cache: Optional[dict] = None) -> Optional[float]:
-    """Metres climbed on the leg: from the elevation recorded with its drawn line (Waypoint.customRouteEle, parallel to
-    [from, *customRoute, to]), else from the terrain lookup saved with the project (_terrain_ascent_m); None when neither
-    fits. Recorded elevation is smoothed first, so GPS jitter does not add up to a climb."""
     from services.vdoprocessing.pydeckrecorder.elevation import cumulative_m, fill_gaps, smooth
 
     nodes = from_wp.get("customRoute") or []
@@ -284,13 +210,6 @@ def _group_stopbys(waypoints: List[dict]) -> Tuple[Dict[int, int], Dict[int, Lis
 
 
 def stopby_holds(project: dict) -> Tuple[Dict[int, float], float]:
-    """({id(waypoint): seconds}, start seconds): how long the overview freezes
-    at a waypoint that hosts a batch of stop-by cards, the same way the
-    renderer groups them (SpatialRenderer._attach_stopby_groups): each real
-    waypoint hosts the stop-bys after it, unless the first of them is
-    connected, which then hosts the rest. A host freezes for the post-arrival
-    hold + its own card + STOPBY_BATCH_SECONDS per stop-by
-    (overview.py's _hold_frames); the start pin only plays the batch."""
     settings = project.get("settings", {})
     post = float(settings.get("post_arrival_hold_seconds", 1.0))
     waypoints = [w for w in project.get("waypoints", []) if isinstance(w, dict)]
@@ -304,10 +223,6 @@ def stopby_holds(project: dict) -> Tuple[Dict[int, float], float]:
         count = groups.get(id(w), 0)
         if not count:
             continue
-        # Only STOPBY_BATCH_MAX_HELD of them get a held card in the actual
-        # render (overview.py's _hold_frames / overview_animation.py's
-        # _play_stopby_batch) — mirror that cap here so the script's own
-        # time budget matches what the video actually holds for.
         held = min(count, tuning.STOPBY_BATCH_MAX_HELD)
         if w is waypoints[0]:
             start = held * tuning.STOPBY_BATCH_SECONDS
@@ -321,8 +236,6 @@ def _leg_pieces(
     a: dict, b: dict, points: List[List[float]], km: float, set_mode: str, mode: str, cache: dict, speeds: Dict[str, float]
 ) -> Tuple[List[dict], Optional[float]]:
     """(the leg's pieces with their minutes, the climb in metres when it is a plain walk)."""
-    # Only a routed line can hide a crossing: a hand-drawn one ("draw")
-    # is as sparse as the user clicked it, and "direct" is a straight line.
     raw_pieces = split_crossings(points, mode) if set_mode == mode else [{"mode": mode, "km": km}]
     # Climb is counted only for a plain walk (no boat pieces to share it with).
     ascent = _leg_ascent_m(a, b, cache) if mode == "walking" and len(raw_pieces) == 1 else None
@@ -363,8 +276,6 @@ def _brief_leg(
         "winding": bool(straight > 0.05 and km / straight >= WINDING_RATIO),
         "passes": [],
         "is_return": b is route[-1] and "return" in (b.get("label") or "").lower(),
-        # seconds the overview freezes on arriving at `to` (a stop-by batch)
-        # and the stop-bys whose cards it shows then
         "hold_at_to": round(holds.get(id(b), 0.0), 2),
         "batch": list(stopby_holds.names.get(id(b), [])),
         "batch_facts": list(stopby_holds.facts.get(id(b), [])),
@@ -387,11 +298,6 @@ def _attach_passes(legs: List[dict], seen_only: List[dict]) -> None:
 
 
 def build_brief(project: dict, routing_cache: Optional[dict] = None) -> dict:
-    """{"start": label, "legs": [...], "total_km", "total_minutes"}. Each leg:
-    {"from", "to", "to_number" (the overview's {n} for the stop it reaches, or
-    None), "mode", "km", "minutes", "pieces": [{"mode", "km", "minutes"}] (more
-    than one when a walk includes a boat crossing), "heading", "winding",
-    "passes": [labels], "is_return"}."""
     from services.localization.overview_script import visible_waypoints
 
     cache = routing_cache or {}
@@ -485,8 +391,6 @@ def _trip(brief: dict, legs: List[dict], is_first: bool) -> dict:
         "hold_at_to": last.get("hold_at_to", 0.0),
         "batch": list(last.get("batch", [])),
         "legs": len(legs),
-        # (host, [stop-bys], [each one's own short fact, "" when none
-        # written]) for every batch shown on the way
         "via_batches": [
             (l["to"], l["batch"], l.get("batch_facts") or [""] * len(l["batch"]))
             for l in legs[:-1] if l.get("batch")
@@ -498,13 +402,6 @@ def _trip(brief: dict, legs: List[dict], is_first: bool) -> dict:
 
 
 def journeys(brief: dict, stops: Optional[set] = None) -> List[dict]:
-    """The legs grouped into the trips between the overview stops the walker
-    stops at (`stops`: their numbers; default every numbered stop): from the
-    start (or a stop) to the next, and from the last to the end. Places passed
-    on the way are `via`; `via_hold` is how long the map freezes on the way
-    (stop-by batches there, and at the start for the first trip), `hold_at_to`
-    the freeze on arriving. Same shape as a leg, so `transition_text` tells
-    either."""
     groups: List[List[dict]] = [[]]
     for leg in brief["legs"]:
         groups[-1].append(leg)
@@ -520,8 +417,6 @@ def _minutes_phrase(minutes: int) -> str:
     return f"{minutes}分ほど" if minutes < 60 else f"{minutes // 60}時間{minutes % 60}分ほど" if minutes % 60 else f"{minutes // 60}時間ほど"
 
 
-# (lead, how the walk ends) for a walking leg, rotated per leg so five legs
-# in a row don't all say "次は…へ。…歩くと、…です。"
 _WALK_WORDINGS = [
     ("次は{h}へ。", "{time}歩くと、{to}です。"),
     ("続いて{h}へ。", "{time}進むと、{to}に着きます。"),
@@ -545,19 +440,9 @@ def _crossing_texts(leg: dict, pieces: List[dict], passes: str, arrive: str) -> 
 
 
 def transition_texts(leg: dict, variant: int = 0) -> List[str]:
-    """Ways to tell one leg from its facts only, longest first: the fallback
-    when no model is used or its text fails the checks. The long form names
-    what is passed on the way; the shortest only where it goes. `variant`
-    picks the walking wording; leg["longest"] adds a "longest stretch" lead."""
     to = leg["to"]
     arrive = "へ戻ります" if leg["is_return"] else "へ向かいます"
     via = leg.get("via") or []
-    # Every via/passes name, never truncated: this used to cap at the first
-    # 2 (via[:2]/passes[:2]), silently dropping any further waypoint from
-    # ever being named ANYWHERE in the script if this leg's own "through"
-    # variant (below) also didn't fit the character budget and lost out to
-    # this fallback. A waypoint not chosen as its own numbered stop by
-    # plan_budget still deserves to be named once, here.
     passes = (
         f"{'や'.join(via)}に立ち寄りながら、" if via
         else f"{'や'.join(leg['passes'])}を眺めながら、" if leg["passes"] else ""
@@ -577,13 +462,7 @@ def transition_texts(leg: dict, variant: int = 0) -> List[str]:
     if leg["is_return"]:
         return [f"最後は、{passes}{time}歩いて{to}{arrive}。", f"{time}歩いて{to}{arrive}。", short]
     road = "曲がりくねった道を" if leg["winding"] else ""
-    # Past several stops: name them all, so the line lasts while the walker
-    # goes by each one (a bare "南西へ33分ほど" is over before the second).
     through = [f"{leg['heading']}へ。{'、'.join(via)}を通って、{time}で{to}へ。"] if len(via) > 1 else []
-    # A winding leg's road phrase can push the longest candidate just over
-    # its budget, dropping straight to the much shorter "heading+time+へ"
-    # one below and leaving most of that budget unused - this middle tier
-    # (same sentence, no road phrase) catches that case.
     lead, walk = _WALK_WORDINGS[variant % len(_WALK_WORDINGS)]
     lead = lead.format(h=leg["heading"])
     walk = walk.format(time=time, to=to)
@@ -594,16 +473,6 @@ def transition_texts(leg: dict, variant: int = 0) -> List[str]:
 
 
 def transition_text(leg: dict, limit: Optional[int] = None, variant: int = 0) -> str:
-    """The longest of `transition_texts` that fits in about `limit` characters
-    (the shortest when none does) - but never one that drops a via/passes
-    name the longer candidates named: some of transition_texts's own
-    shorter fallbacks (e.g. the walk/boat/walk branch's "船で13分渡り、Xへ"
-    variant) exist for legs with NO via/passes at all, yet still get
-    offered as a fallback even when one exists, silently dropping the only
-    place this leg's own via/passes waypoint would ever be named. Filters
-    to only the candidates that still name everyone first; only falls back
-    to the unfiltered list if somehow none do (shouldn't happen -
-    transition_texts's own longest candidate always includes them)."""
     texts = transition_texts(leg, variant)
     required = list(leg.get("via") or []) + list(leg.get("passes") or [])
     if required:
@@ -615,11 +484,5 @@ def transition_text(leg: dict, limit: Optional[int] = None, variant: int = 0) ->
     if fit is not None:
         return fit
     if required:
-        # None of the full-detail named candidates fit even loosely (they
-        # carry mode/time/distance breakdowns on top of every name) -
-        # rather than either falling through to texts[-1] (which drops
-        # every name, defeating the guarantee above) or keeping a
-        # far-over-budget sentence, name everyone in the fewest words:
-        # just the names and the destination.
         return f"{'、'.join(required)}を経て、{leg['to']}へ。"
     return texts[-1]

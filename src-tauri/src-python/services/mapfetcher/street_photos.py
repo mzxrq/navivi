@@ -1,3 +1,4 @@
+# Notes: .agents/pymap/services/mapfetcher/street_photos.md
 """Street-level photos at a leg's turns, from Mapillary (CC-BY-SA, credited on each photo)."""
 
 import io
@@ -51,8 +52,6 @@ def _pick(images: List[Dict], lat: float, lon: float, bearing: float) -> Optiona
 
 
 def _download(content: bytes, path: Path, username: Optional[str] = None) -> None:
-    """Saved as a CARD_ASPECT image: the photo filling the top, the credit in a dark strip under it,
-    so the card shows all of it (no cover crop cutting the credit off) and nothing covers the photo."""
     from services.mapfetcher.graphicengine.base import _GraphicsEngineBase
     from services.vdoprocessing.outrocard import _load_font
 
@@ -78,9 +77,6 @@ def _download(content: bytes, path: Path, username: Optional[str] = None) -> Non
 
 
 def _photo_turns(turns: List[Dict]) -> List[Dict]:
-    """The turns worth a photo (and its API calls): one per run of turns less than ZIGZAG_M apart (a zigzag
-    is one photo), the sharpest of the run, and only a real turn (TURN_DEG, read as 曲がって, not a bend
-    read as 寄って) that is not at either stop, whose own photo is on screen there."""
     groups: List[List[Dict]] = []
     for turn in turns:
         if turn["at"] < NEAR_STOP_M or turn["to_end"] < NEAR_STOP_M:
@@ -100,10 +96,6 @@ def _save_index(path: Path, index: Dict[str, Optional[str]]) -> None:
 
 
 def turn_photos(points: List[List[float]], cache_dir: Path, token: str) -> List[Dict]:
-    """[{"lat", "lon", "popup_image"}] for each photo-worthy turn of the leg [[lat, lon], ...] that has coverage.
-
-    index.json remembers each turn's answer (a file name, or None for no coverage), so an unchanged
-    route makes no requests at all; failed requests are not remembered and retry on the next run."""
     cache_dir.mkdir(parents=True, exist_ok=True)
     index_path = cache_dir / "index.json"
     index = _load_index(index_path)
@@ -176,8 +168,6 @@ def card_title(label: Optional[str]) -> str:
 
 
 def clear_of(photos: List[Dict], views: List[Dict], meters: float) -> List[Dict]:
-    """The automatic turn photos that are not within `meters` of a street view the user placed (that corner
-    already has its photo)."""
     return [
         p for p in photos
         if all(_meters(p["lat"], p["lon"], v["lat"], v["lon"]) > meters for v in views)
@@ -202,10 +192,6 @@ def _meters_to_segment(lat: float, lon: float, a, b) -> float:
 def street_view_landmarks(
     street_views: List[Dict], legs_latlon: List[List[List[float]]], project_dir, cues: Optional[List[List[tuple]]] = None,
 ) -> List[List[Dict]]:
-    """The project's street view waypoints (job_config `street_views`) as pop-up photo cards, per leg: each goes to the
-    one leg whose track passes nearest, within tuning.STREET_VIEW_MAX_OFF_ROUTE_M. On a leg they are in the order the
-    walker passes them; the n-th takes the leg's n-th {view} cue (`cues[leg]`: [(piece, show s, hide s)]) and pops in
-    and out on the voice, the rest pop in at their spot for the turn-photo time."""
     from services import tuning
 
     out: List[List[Dict]] = [[] for _ in legs_latlon]
@@ -237,8 +223,6 @@ def street_view_landmarks(
 
 
 def attach_cue_spans(cards: List[Dict], spans: List[tuple]) -> List[Dict]:
-    """A named span ({view:X}, 5th item X) takes the card whose name is or contains X; the other spans go to the other
-    cards in walk order. Span: (piece, show, hide[, wait[, name]]). Cards with no span keep their spot."""
     free, unnamed = list(cards), []
     for cue in spans or []:
         name = str(cue[4]).strip() if len(cue) > 4 and cue[4] else ""
@@ -265,9 +249,6 @@ def _attach(card: Dict, cue: tuple) -> None:
 
 
 def view_cue_spans(times: Dict[str, float], piece: int, kind: str = "view") -> List[tuple]:
-    """[(piece, show, hide)] from one narration's measured cue times (view1/viewend1, …; kind "turn": turn1/…), in
-    order: kept to STREET_VIEW_MIN … MAX seconds, and never running into the next card's show time. A {view wait}
-    (viewwait1, …) adds a 4th item, True: the walker waits at the card's spot."""
     from services import tuning
 
     spans = []

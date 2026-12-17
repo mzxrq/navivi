@@ -1,11 +1,4 @@
-"""
-Subtitle Service (subtitle.py)
----------------------------------------------------------------------------
-Builds sound-synchronized subtitle cues (.srt) from TTS narration text and
-its already-computed pause/duration analysis (see tts.AudioProcessor).
-Standalone, reusable — no dependency on VideoEditor/JobConfig/ComfyUI.
----------------------------------------------------------------------------
-"""
+# Notes: .agents/pymap/services/localization/subtitle.md
 
 from __future__ import annotations
 
@@ -31,16 +24,6 @@ _ABBREVIATION_POINT = re.compile(r"\b(%s)\." % "|".join(ABBREVIATIONS))
 # [Config] Default subtitle style for libass/FFmpeg `force_style` override
 @dataclass(frozen=True)
 class SubtitleStyle:
-    """
-    Maps to libass's `force_style` override syntax for the FFmpeg
-    `subtitles` filter. Color fields use ASS's native &HAABBGGRR hex format
-    (note: BLUE-GREEN-RED order, NOT RGB — a common gotcha).
-
-    Quick reference for common colors (AA=00 fully opaque, FF fully
-    transparent):
-      White:  &H00FFFFFF   Black:  &H00000000
-      Yellow: &H0000FFFF   Red:    &H000000FF
-    """
 
     font_name: str = "Yu Gothic UI"  # Windows-bundled, handles JP + Latin
     font_size: int = 14  # libass units, scales with video res
@@ -54,12 +37,6 @@ class SubtitleStyle:
     border_style: int = 1  # 1 = outline+shadow, 3 = opaque background box
     outline: float = 2.0  # outline thickness in px
     shadow: float = 0.5  # drop-shadow distance in px
-    # [HACK] [Subtitle] FFmpeg's `subtitles` filter converts .srt to an old-style SSA
-    # script (v4.00, not v4.00+/ASS), so this uses OLD SSA \a numbering, NOT the modern
-    # ASS \an numpad convention most references describe — they only agree on the
-    # bottom row: bottom 1/2/3, top 5/6/7 (ASS numpad would be 7/8/9), middle
-    # 9/10/11 (ASS numpad would be 4/5/6). Verified empirically: introclip.py's
-    # centered title needed 10, not 5, to actually land center-screen.
     alignment: int = 2  # bottom-center
     margin_v: int = 10  # vertical margin from frame edge, px
     margin_l: Optional[int] = None  # left margin; None keeps libass's default
@@ -124,17 +101,6 @@ class TextSegmenter:
 
 # [Subtitle] SpeakingTimelineMapper: maps pure speaking-time onto real timeline
 class SpeakingTimelineMapper:
-    """
-    Maps a budget of pure speaking-time (excluding silent pauses) onto the
-    real wall-clock timeline of an audio clip.
-
-    TTS speech rate is roughly constant per character for a fixed voice,
-    but `pauses` means the clip isn't a uniform speaking stream. Naively
-    dividing total_duration evenly across clauses can place subtitle text
-    inside a silence. Instead we build the complementary SPEAKING intervals
-    (gaps between pauses) and walk clause-duration requests across only
-    those intervals.
-    """
 
     def __init__(self, total_duration: float, pauses: List[Dict[str, float]]):
         self.total_duration = total_duration
@@ -155,15 +121,6 @@ class SpeakingTimelineMapper:
         return intervals
 
     def allocate(self, speaking_durations: List[float]) -> List[Tuple[float, float]]:
-        """
-        Walks requested speaking-time spans (one per clause) across the
-        speaking intervals in order, returning (start, end) on the REAL
-        timeline with pauses automatically skipped.
-
-        Two-pointer merge: O(c + p), c = clauses, p = pauses — each
-        speaking interval and each clause span is advanced past at most
-        once; no nested loop over the cross product.
-        """
         if not self._speaking_intervals:
             return [(0.0, 0.0) for _ in speaking_durations]
 
@@ -211,8 +168,6 @@ def spoken_weight(text: str) -> int:
 def _pause_alignment_table(
     n: int, last: int, rate: float, prefix: List[int], miss: List[float], max_group: int, spoken,
 ) -> Tuple[List[List[float]], List[List[Optional[Tuple[int, int]]]]]:
-    """The DP table of align_to_pauses: the cheapest cost of fitting the first k clauses ending at node b,
-    and where that came from (clause count, node)."""
     inf = float("inf")
     best = [[inf] * (last + 1) for _ in range(n + 1)]
     back: List[List[Optional[Tuple[int, int]]]] = [[None] * (last + 1) for _ in range(n + 1)]
@@ -258,9 +213,6 @@ def _spans_from_table(
 def align_to_pauses(
     weights: List[int], speech: List[Tuple[float, float]], max_group: int = 6, unsnapped_cost: float = 1.0,
 ) -> Optional[List[Tuple[float, float]]]:
-    """Places clause boundaries in the voice's real pauses, choosing the pauses whose
-    spans best match each clause's spoken length (DP over clause count x pause).
-    Clauses with no pause between them share a span by weight. None if it can't fit."""
     n = len(weights)
     if n == 0 or not speech:
         return None
@@ -305,11 +257,7 @@ class SubtitleBuilder:
             return []
 
         mapper = SpeakingTimelineMapper(duration_seconds, pauses)
-        # [NOTE] [Subtitle] Falls back to even per-clause division when the mapper finds no non-pause
-        # (speaking) intervals at all, avoiding a divide-by-zero in the char-proportional allocation below.
         if mapper.total_speaking_time <= 0:
-            # Degenerate case (entirely silent clip) — even fallback
-            # instead of a division by zero.
             per_clause = duration_seconds / len(clauses)
             spans = [
                 (i * per_clause, (i + 1) * per_clause) for i in range(len(clauses))
@@ -356,11 +304,6 @@ class SRTDocument:
 
 
 def caption_style(settings: Optional[dict] = None) -> SubtitleStyle:
-    """The look of burned-in captions: font, size, text colour and box colour come from the project's
-    settings (`subtitle_*`), the box shape and position from tuning.CAPTION_*. `settings` can be the
-    project's settings or the `subtitle_style` block the editor writes into timeline.json; anything
-    missing falls back to the defaults. In box mode libass fills the box with the OUTLINE colour, which
-    is why `subtitle_outline_color` is the box colour here."""
     settings = settings or {}
     side = round(tuning.CAPTION_PLAY_RES_X * (1 - tuning.CAPTION_MAX_WIDTH) / 2)
     return SubtitleStyle(

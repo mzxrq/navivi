@@ -1,5 +1,4 @@
-"""Final step: build the end-of-video "places visited" outro (scrolling cards
-by default, or the single-frame grid)."""
+# Notes: .agents/pymap/services/vdoprocessing/videopipeline/outro_step.md
 
 from collections import Counter
 from pathlib import Path
@@ -18,10 +17,6 @@ def _outro_style(settings: dict) -> str:
 
 
 def _route_frame_size(video_dir: Path) -> Optional[Tuple[int, int]]:
-    """The frame size most of the project's route clips have - what the
-    final export sizes the whole video to (see VideoExporter._timeline_size)
-    - so the outro can be drawn at that size instead of being stretched up
-    to it. None when there are no route clips yet."""
     from services.vdoprocessing.vdoexporter import VideoExporter
 
     sizes = [VideoExporter._video_size(p) for p in sorted((video_dir / "route").glob("*.mp4"))]
@@ -30,8 +25,6 @@ def _route_frame_size(video_dir: Path) -> Optional[Tuple[int, int]]:
 
 
 def _edited_heading_sizes(timeline_path: Path) -> dict:
-    """{"title_size", "subtitle_size"} of the outro text item as the timeline editor left it (the scrapbook keeps
-    that much room above its cards); {} when there is none."""
     import json
 
     try:
@@ -59,8 +52,6 @@ def _timeline_outro_item(timeline_path: Path) -> Optional[dict]:
 
 
 def title_layer(item: dict, size: Tuple[int, int]):
-    """The text item drawn by the export's own renderer (write_caption_ass + ffmpeg's subtitles filter) as an RGBA
-    image: rendered on black and on white, its alpha is what the two differ by. None when it can't be drawn."""
     import subprocess
     import tempfile
 
@@ -93,8 +84,6 @@ def title_layer(item: dict, size: Tuple[int, int]):
 
 
 def _outro_heading(job_config: JobConfigManager) -> dict:
-    """The intro's words with the outro's own look: text styles settings.outro_*_style (never the intro's;
-    unset = the defaults), the box behind the title settings.outro_header_height (1080-line px) / outro_header_color."""
     from .intro_step import intro_heading
 
     settings = job_config.get("settings", {}) or {}
@@ -138,9 +127,6 @@ def _themed_outro(config_path: Path, settings: dict, waypoints: list, style: str
 
 
 def outro_text_item(project_config_path: str) -> Optional[dict]:
-    """The scroll outro's kicker + title + subtitle as a text-track item over its pinned box, ending where
-    the logo end card starts (`trim_end` seconds before the clip's end; the timeline uses it). None when
-    the outro is off or not a scroll (the grid burns its text)."""
     from services.vdoprocessing.introclip import DEFAULT_KICKER_STYLE, DEFAULT_SUBTITLE_STYLE, DEFAULT_TITLE_STYLE
     from services.vdoprocessing.outrocard import end_card_seconds, header_height_1080
 
@@ -190,9 +176,6 @@ def outro_text_item(project_config_path: str) -> Optional[dict]:
         # Drawn into the clip (render_outro_clip), so the logo card's barn door closes over it with the paper.
         item["burned_in"] = True
         return item
-    # The cards scroll the full frame, so the box behind the title is what hides them. It starts as tall as
-    # the title block (the old pinned box); settings.outro_header_color / outro_header_height seed it and
-    # the timeline editor's "Box behind" changes it.
     has_route = False
     if settings.get("outro_route_info", tuning.DEFAULT_OUTRO_ROUTE_INFO):
         try:
@@ -209,10 +192,6 @@ def outro_text_item(project_config_path: str) -> Optional[dict]:
 
 
 def render_outro_clip(project_config_path: str) -> Optional[str]:
-    """Builds the project's outro clip: the project name plus a numbered
-    card for every waypoint with a popup image (scrolling, or one held grid). Returns None (never raises) if there are no waypoints with an
-    image or generation fails — an outro is optional, not something that
-    should hard-fail a pipeline run."""
     config_path = Path(project_config_path)
     if not config_path.exists():
         logger.warning("Outro step: no project config found at %s — skipping.", config_path)

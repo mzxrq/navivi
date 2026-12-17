@@ -1,7 +1,4 @@
-"""The shape of a banner or page section, in fractions of its box. No shape = rectangle.
-
-`{"kind": "ellipse"}` or `{"kind": "polygon", "points": [[x, y], ...], "round": r}`; `round` is a share of the box's
-shorter side. src/features/page/shapes.ts is the same rule for the editor."""
+# Notes: .agents/pymap/services/shapes.md
 from __future__ import annotations
 
 import math

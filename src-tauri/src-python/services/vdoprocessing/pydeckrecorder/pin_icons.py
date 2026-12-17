@@ -1,5 +1,4 @@
-"""Pin, landmark and place-name label icons for the pydeck route pages (overview pins, leg start/destination
-pins, stop-by dots), as deck.gl layers or SVG data URLs."""
+# Notes: .agents/pymap/services/vdoprocessing/pydeckrecorder/pin_icons.md
 
 from __future__ import annotations
 
@@ -27,12 +26,6 @@ def _landmark_layers(
     avoid: Optional[List[Tuple[float, float]]] = None, mpp: Optional[float] = None,
     space: Optional["LabelSpace"] = None,
 ) -> List[pdk.Layer]:
-    """landmarks: [{"lat", "lon", ("label")}, ...] -- small unnumbered brown
-    dots with a plain label beside them, matching the reference video's
-    landmark markers (e.g. a named junction/torii passed along the way):
-    visually distinct from, and smaller than, the numbered orange pins
-    real stops get. Used both for job_config.json stop-by waypoints
-    (overview) and a leg's merged-in mid_markers (residential)."""
     if not landmarks:
         return []
     dots = [{"lon": lm["lon"], "lat": lm["lat"]} for lm in landmarks if not lm.get("inaccessible")]
@@ -60,9 +53,6 @@ def _landmark_layers(
             "IconLayer", id=f"{id_prefix}-closed", data=closed, get_icon="icon", get_position="[lon, lat]",
             get_size=22, size_units="'pixels'", pickable=False,
         ))
-    # Same stadium pill every other place label uses (see
-    # _label_pill_svg_url) rather than a TextLayer's own square background,
-    # so a landmark's name reads as the same kind of thing as a waypoint's.
     layers.extend(
         _label_pill_layer(
             [
@@ -78,39 +68,16 @@ def _landmark_layers(
     return layers
 
 
-# A teardrop map-pin (tip pointing straight down at its anchor point),
-# colored to match the overview's own numbered waypoint pins (fill
-# [230, 80, 20], white ring) rather than
-# its own separate palette -- same flat orange fill, white outline, plus a
-# soft drop shadow for the raised, "sitting on the map" look a flat
-# scatterplot dot doesn't have. The inner circle is cut out via
-# fill-rule="evenodd" (a true hole, not a solid white disc), so the map
-# shows through it exactly like a standard pin icon's punched-out center.
 _TEARDROP_PIN_W, _TEARDROP_PIN_H = 384, 512
-# Matches draw_marker's own hole_radius = radius * 0.65, against the
-# 192-unit head radius this path is drawn at.
 _PIN_HOLE_R = 192 * 0.65
 
 
 def _bgr_to_hex(bgr) -> str:
-    """tuning.py's pin colors are OpenCV BGR triples (what the overview's
-    own cv2 drawing takes); SVG needs RGB hex."""
     b, g, r = (int(c) for c in bgr[:3])
     return f"#{r:02x}{g:02x}{b:02x}"
 
 
 def _teardrop_pin_svg_url(fill_hex: str, glyph: str = "") -> str:
-    """One pin icon as an SVG data URL: `fill_hex` teardrop body, white
-    outline, a SOLID white center disc with `glyph` ("S"/"E"/a visit-order
-    number) in near-black inside it, plus a drop shadow.
-
-    Built per pin rather than as one shared constant because the overview's
-    pins differ in BOTH color and glyph from stop to stop. The center disc
-    is deliberately filled (the pin used to punch a real hole through to the
-    map via fill-rule="evenodd") -- draw_marker fills it so the glyph reads
-    against the pin's own color instead of against whatever map tile happens
-    to sit underneath.
-    """
     glyph_svg = (
         '<text x="192" y="192" text-anchor="middle" dominant-baseline="central" '
         'font-family="Noto Sans JP, sans-serif" font-weight="700" '
@@ -137,18 +104,11 @@ def _teardrop_pin_svg_url(fill_hex: str, glyph: str = "") -> str:
     return "data:image/svg+xml;charset=utf-8," + urllib.parse.quote(svg)
 
 
-# This leg's departure ("S") and arrival ("E") pins, in the overview's own
-# start-green / end-red so both videos' pins read as the same system. Used
-# when the caller doesn't pass the overview's own pin for either end (see
-# _leg_pin_url).
 _START_PIN_URL = _teardrop_pin_svg_url(_bgr_to_hex(tuning.START_PIN_COLOR), "S")
 _DEST_PIN_URL = _teardrop_pin_svg_url(_bgr_to_hex(tuning.END_PIN_COLOR), "E")
 
 
 def _leg_pin_url(pin: Optional[Dict], fallback: str) -> str:
-    """The pin icon for one end of a leg: the overview's own glyph and color
-    for that waypoint ({"glyph": "S"/"3"/"E", "color": BGR}), so a leg reads
-    as "pin 1 -> pin 2" of the overview; `fallback` when not given."""
     if not pin or not pin.get("glyph") or pin.get("color") is None:
         return fallback
     # The user's own pin picture (same 384x512 canvas, so the layer code is unchanged).
@@ -157,9 +117,6 @@ def _leg_pin_url(pin: Optional[Dict], fallback: str) -> str:
         return icon["url"]
     return _teardrop_pin_svg_url(_bgr_to_hex(pin["color"]), str(pin["glyph"]))
 
-# Place-name label pill geometry, in SVG units (the icon is rendered at
-# whatever pixel height its layer's get_size asks for, so these only set the
-# label's own proportions).
 _LABEL_FONT_SIZE = 40
 _LABEL_H = 72
 _LABEL_PAD_X = 30
@@ -168,25 +125,7 @@ _LABEL_PAD_X = 30
 def _label_pill_svg_url(
     text: str, bg: str = "rgba(204,98,86,0.92)", fg: str = "#FFFFFF"
 ) -> Tuple[str, int]:
-    """A place name on the accent-colored tag -- a rounded rect, less round than the old full-stadium pill --
-    as an SVG data URL.
-
-    Rendered as an ICON rather than a TextLayer `background` because that
-    background is strictly rectangular -- deck.gl has no corner radius for
-    it -- and as an icon rather than a DOM overlay because an icon is a real
-    map layer: it tracks the camera through the intro/outro zooms on its
-    own, where a DOM overlay would have to be re-projected by hand every
-    frame.
-
-    Its width is ESTIMATED from the text (CJK glyphs are full-width, Latin
-    roughly half) since the pill has to be sized before the browser ever
-    measures the string -- a few units of slack in the padding covers the
-    estimate being a little off either way. Returns (data url, width) --
-    the caller needs that width for the icon's own descriptor.
-    """
     def _glyph_w(ch: str) -> float:
-        # CJK/kana/full-width punctuation occupy a full em; almost
-        # everything else in a place name (ASCII, spaces) about half.
         return 1.0 if ord(ch) > 0x2E7F else 0.55
 
     text_w = sum(_glyph_w(c) for c in text) * _LABEL_FONT_SIZE
@@ -213,8 +152,6 @@ def _fit_meters_per_px(path: List[Tuple[float, float]]) -> float:
 
 
 class LabelSpace:
-    """The pills already placed on one frame, in pixels from a fixed point, so the next pill can keep off them.
-    Shared by every `_label_pill_layer` call of the same render; each only knows the route, not the other pills."""
 
     GAP = 6  # px kept between two pills
     ROWS = 3  # how far out a pill may stack to find a free spot
@@ -249,17 +186,12 @@ def label_offset(
     lat: float, lon: float, w: float, h: float, path: List[Tuple[float, float]], mpp: float,
     below: float, above: float, side: float, space: Optional[LabelSpace] = None,
 ) -> Tuple[float, float]:
-    """Pixel offset (x right, y down) of a w x h pill's centre from its point: below, above, right or left of it,
-    whichever covers the least of `path` [(lat, lon)] (ties keep that order). With a `space`, a spot already
-    holding a pill is skipped and the pill is stacked a row further out instead; the spot taken is recorded."""
     k = math.cos(math.radians(lat))
     pts = [((p_lon - lon) * 111320 * k / mpp, (lat - p_lat) * 110540 / mpp) for p_lat, p_lon in path]
     samples = []
     for (ax, ay), (bx, by) in zip(pts, pts[1:]):
         n = max(1, int(math.hypot(bx - ax, by - ay) / 3))
         samples += [(ax + (bx - ax) * i / n, ay + (by - ay) * i / n) for i in range(n + 1)]
-    # Row 0 is the four spots touching the point; each further row stacks one pill-height (or width) further out,
-    # for a name that would otherwise sit on one already placed.
     rows = []
     for step in range(LabelSpace.ROWS if space else 1):
         dy, dx = step * (h + LabelSpace.GAP), step * (w + LabelSpace.GAP)
@@ -271,9 +203,6 @@ def label_offset(
         ]
         rows += [(step, b) for b in base]
         if step == 0 and space:
-            # A small nudge off each row-0 spot, same row (it still reads as sitting right against the point) --
-            # tried before stacking a whole row further out, which read as the pill floating away from its pin
-            # for a line it only barely clipped.
             nudge = LabelSpace.GAP * 3
             rows += [
                 (0, (x0 + nx, y0 + ny, x1 + nx, y1 + ny))
@@ -288,8 +217,6 @@ def label_offset(
         x0, y0, x1, y1 = rows[hits.index(min(hits))][1]
         return (x0 + x1) / 2, (y0 + y1) / 2
     ox, oy = space.at(lat, lon)
-    # A free spot always beats a crowded one; then the nearest row, and only then the least of the route covered,
-    # so a lone pill still lands exactly where it used to.
     taken = [space.hits(b[0] + ox, b[1] + oy, b[2] + ox, b[3] + oy) for _, b in rows]
     best = min(range(len(rows)), key=lambda i: (taken[i], rows[i][0], hits[i]))
     x0, y0, x1, y1 = rows[best][1]
@@ -302,16 +229,6 @@ def _label_pill_layer(
     avoid: Optional[List[Tuple[float, float]]] = None, clear_above: int = 0, clear_side: int = 0,
     mpp: Optional[float] = None, space: Optional[LabelSpace] = None,
 ) -> List[pdk.Layer]:
-    """One IconLayer of place-name pills. `entries`: [{"lat", "lon",
-    "text"}, ...]. Without `avoid` each pill hangs just BELOW its own point
-    rather than covering the pin standing above it. `pixel_offset_y`: the
-    gap (pixels) between the point and the pill's top edge -- 0 is fine for a teardrop pin, whose own tip already sits
-    exactly at the point, but a small round marker (e.g. a landmark dot,
-    which is CENTERED on the point) needs a positive offset or the pill's
-    top edge cuts straight through the dot instead of sitting below it.
-    `avoid`: the route [(lat, lon)]; each pill then goes below, above
-    (`clear_above` px over the point, past the pin) or beside it
-    (`clear_side` px), wherever it hides the least of the route line."""
     # `mpp`: the camera's real metres per pixel when the caller knows it (else estimated from the path).
     mpp = (mpp or _fit_meters_per_px(avoid)) if avoid and len(avoid) > 1 else None
     data = []

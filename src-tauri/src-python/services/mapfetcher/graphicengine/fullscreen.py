@@ -1,5 +1,4 @@
-"""Fullscreen popup scale-up transition, B-roll playback, and the consolidated
-freeze -> scale -> optional B-roll -> hold -> fade sequence."""
+# Notes: .agents/pymap/services/mapfetcher/graphicengine/fullscreen.md
 
 import math
 from collections import deque
@@ -17,8 +16,6 @@ _POPUP_RATIO = 16.0 / 9.0
 
 
 def _crop_to_popup_ratio(pop_img: np.ndarray) -> np.ndarray:
-    """Center-crops the popup image to a fixed 16:9 ratio (trimming whichever axis is oversized) so it fills the
-    frame with no letterboxing once scaled up."""
     ph, pw = pop_img.shape[:2]
     current_ratio = pw / float(ph)
     if current_ratio > _POPUP_RATIO:
@@ -35,11 +32,6 @@ def _crop_to_popup_ratio(pop_img: np.ndarray) -> np.ndarray:
 def _scale_up_frames(
     base_frame: np.ndarray, hi_res_popup: np.ndarray, box: Tuple[int, int, int, int], scale_frames: int,
 ) -> List[np.ndarray]:
-    """The card growing from its small box (x, y, w, h) to the whole frame over `scale_frames` frames.
-
-    [NOTE] [Animation] Cubic ease-out (1 - (1-progress)^3): fast at the start, settling gently into the
-    fullscreen size instead of a linear, mechanical-feeling scale.
-    """
     h, w = base_frame.shape[:2]
     start_x, start_y, target_img_w, target_img_h = box
     frames = []
@@ -57,10 +49,6 @@ def _scale_up_frames(
 
         resized_popup = cv2.resize(hi_res_popup, (curr_w, curr_h))
 
-        # Rack-focus blur: sharp at rest, blurred while mid-scale — the
-        # snap from small card to fullscreen reads as a deliberate
-        # whip/zoom rather than a plain resize. Blur strength eases out
-        # to 0 as the scale-up finishes.
         blur_amount = int(31 * (1.0 - ease))
         if blur_amount > 0:
             k = blur_amount | 1  # cv2.GaussianBlur needs an odd kernel size
@@ -78,12 +66,6 @@ def _scale_up_frames(
 
 
 def _cover_crop(frame: np.ndarray, target_w: int, target_h: int) -> np.ndarray:
-    """"Cover" scaling: scales by the LARGER of the two ratios so the frame fully fills target_w x target_h with
-    no letterboxing, then center-crops the overflow off whichever axis ends up oversized.
-
-    [NOTE] [Animation] Rounded UP (ceil, not truncated) so the scaled frame can never come out a pixel short of
-    target_w/target_h and leave a sliver of whatever's behind it exposed at the crop's edge.
-    """
     fh, fw = frame.shape[:2]
     scale = max(target_w / fw, target_h / fh)
     new_w, new_h = math.ceil(fw * scale), math.ceil(fh * scale)
@@ -122,12 +104,6 @@ class FullscreenPopup:
         pop_img = _crop_to_popup_ratio(pop_img)
         hi_res_popup = cv2.resize(pop_img, (w, h))
 
-        # Same geometry render_popup_box itself used to draw the card this
-        # is scaling up from (including its beside_box, when the card was
-        # placed by _layout_beside_popups) — using a different box here
-        # (as this used to, with its own hardcoded size/position guesses)
-        # let the growing image start from a visibly different spot than
-        # the small card actually sat at.
         box_x, box_y, total_w, total_h = self.engine.cards.popup_card_geometry(
             popup_info, w, h
         )
@@ -170,8 +146,6 @@ class FullscreenPopup:
 
         cap = cv2.VideoCapture(video_path)
         target_h, target_w = exit_frame.shape[:2]
-        # Streamed, not read whole first: a minute of 1080p is ~11 GB of frames. Only the fade-out's frames wait.
-        # [NOTE] [Animation] Cross-fades the B-roll's own first/last frames into the enter/exit frame it's sandwiched between, so the cut to/from the video isn't a hard jump. Capped at a third of the clip so a very short clip doesn't fade across its entire runtime.
         n = int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)  # 0 or negative when the file doesn't say (browser .webm)
         fade_frames = min(int(0.5 * fps), n // 3) if n > 0 else int(0.5 * fps)
         tail: deque = deque()
@@ -224,14 +198,6 @@ class FullscreenPopup:
         transition_cfg: Dict[str, float],
         exit_frame: np.ndarray,
     ) -> Tuple[np.ndarray, bool]:
-        """Confirm the popup's current position and photo (a brief static
-        hold on the small card, confirm_seconds) -> gradually resize it to
-        fill the screen (scale_seconds, ~2-3s by default — slow and
-        deliberate rather than a snap cut) -> progressive blur, then cut
-        (blur_seconds, ~0.5s). A B-roll video (popup_video), when set,
-        takes over immediately once the scale finishes instead of the
-        blur-and-cut; otherwise the caller's own next beat follows the
-        blur."""
         freeze_frame = self.engine.cards.render_popup_box(base_frame, popup_info)
         confirm_t = transition_cfg.get("confirm_seconds", 0.4)
         scale_t = transition_cfg.get("scale_seconds", 2.5)

@@ -1,3 +1,4 @@
+# Notes: .agents/pymap/services/tts/ffmpeg_tools.md
 """FFmpeg/FFprobe binary resolution, media probing, and the narration speed filter."""
 
 from __future__ import annotations
@@ -127,8 +128,6 @@ def apply_speed(wav: bytes, speed: float) -> bytes:
     """Applies the narration speed to a finished line (Qwen3-TTS has no speed control of its own)."""
     if abs(speed - 1.0) < SPEED_UNCHANGED_TOLERANCE:
         return wav
-    # [NOTE] [TTS] ffmpeg can't seek back to fill in a WAV's sizes when it writes to a pipe, so it leaves them as
-    # 0xFFFFFFFF and the line reads as ~24 hours long. Write to a file so the header is finished.
     with tempfile.TemporaryDirectory() as tmp:
         out_path = Path(tmp) / "sped.wav"
         result = subprocess.run(

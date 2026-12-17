@@ -1,3 +1,4 @@
+# Notes: .agents/pymap/services/hudtheme/model.md
 """Route data -> what the themed cards show. Pure functions, apart from reading the theme folders."""
 
 from __future__ import annotations
@@ -43,14 +44,10 @@ def normalize_mode(mode: str) -> str:
 
 
 def _theme_folders() -> Dict[str, Path]:
-    """id -> folder of every "theme" add-on, the built-in ones (services/addons/builtin) first; a user add-on of the same
-    id replaces the built-in one."""
     return {i: f for i, f in addons.data_folders("theme").items() if (f / "theme.json").is_file()}
 
 
 def builtin_theme_folders() -> List[Path]:
-    """The built-in themes' folders in id order, whether or not a user add-on replaces one: the render fingerprint hashes
-    their files (layout.fingerprint)."""
     if not addons.BUILTIN_DIR.is_dir():
         return []
     found = []
@@ -137,8 +134,6 @@ def _text_on(panel: str) -> str:
 
 
 def _on_panel(colors: Dict) -> Dict[str, str]:
-    """What is drawn on the banner panel follows the panel, so a light or custom panel stays readable:
-    edge is the words' color, line the icons' ink on their disc."""
     text = _text_on(colors["panel"])
     return {"edge": text, "line": colors["panel"]}
 
@@ -162,9 +157,6 @@ def _theme_font(folder: Path, name) -> str:
 
 
 def load_theme(theme_id: str, dark: bool = False, scene: Optional[str] = None, palette: Optional[Dict] = None) -> Dict:
-    """A theme's colors and artwork; `dark` lays its "dark" colors over them (the project's light/dark setting).
-    `scene` names a picture to show instead of the theme's own, with its pattern and outro backdrop if it has them.
-    `palette` ({"colors", "mode_colors"}: a custom theme, saved with the project) is laid over whatever results."""
     folder = _theme_folders().get(theme_id)
     if folder is None:
         raise FileNotFoundError(f"no theme '{theme_id}' (have {', '.join(theme_ids())})")
@@ -224,8 +216,6 @@ def _is_numbered(glyph: str) -> bool:
 
 
 def stopby_marks(counts: Sequence[int]) -> List[List[str]]:
-    """How many stop-bys each leg has, in route order -> each leg's marks, "+1", "+2" … counted on through
-    the whole route (a plus, so none reads as a numbered stop)."""
     out, last = [], 0
     for n in counts:
         out.append([f"+{i}" for i in range(last + 1, last + n + 1)])
@@ -239,8 +229,6 @@ def is_dark(settings: Dict) -> bool:
 
 
 def notice_colors(theme: Dict) -> Optional[Tuple[Tuple[int, ...], Tuple[int, ...]]]:
-    """(body, text) RGBA for the app's stop-by / closed banners (engine.hud.stopby_notice_colors); None in the light
-    themes, which keep the app's white card."""
     if not theme["dark"]:
         return None
     body, text = (tuple(int(theme[k][i:i + 2], 16) for i in (1, 3, 5)) for k in ("paper", "ink"))
@@ -262,8 +250,6 @@ def rename(segments: Sequence[Segment], names: Dict) -> List[Segment]:
 
 
 def route_segments(cum: Sequence[float], modes: Sequence[str], stops: Sequence[Stop]) -> List[Segment]:
-    """The route as runs of one travel mode, each with its numbered stops. `cum` is the distance at each
-    path point and `modes` that point's mode."""
     if not len(cum):
         return []
     total = float(cum[-1])

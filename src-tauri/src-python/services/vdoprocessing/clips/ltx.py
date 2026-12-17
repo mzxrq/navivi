@@ -1,5 +1,4 @@
-"""An LTXV camera move (the `ltx` add-on), tried again on a fresh server when it fails, then the 3D photo. The cache
-key stays here, so a kept clip is found with or without the add-on."""
+# Notes: .agents/pymap/services/vdoprocessing/clips/ltx.md
 
 from __future__ import annotations
 
@@ -51,8 +50,5 @@ def key_bytes(pan: str) -> Optional[bytes]:
         f"|{tuning.ATTRACTION_SECOND_SHOT_MIN_SOURCE_PX}|{tuning.LTXV_FREE_MOVE_FALLBACK}"
         f"|{tuning.LTXV_SMALL_PHOTO_WALK_FALLBACK}|{tuning.ATTRACTION_AI_SURROUNDINGS}")
     if pan == "walkin":
-        # Frozen at the 2026-10-07 walk-in settings: the free walk's QC thresholds,
-        # retries and unused walk variants must not throw away clips already made
-        # (every tweak rebuilt all 7 walks). Add only settings that change the render.
         parts.append('|walkthrough,walkthroughleft,walkthroughright,walkin,walkai|parallax|0.6|1.8|0.008|0.006|0.5|True|1.6|0.5|0.5|0.03|2|0.2|20.0|walkqc3')
     return "".join(parts).encode("utf-8")

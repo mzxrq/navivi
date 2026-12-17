@@ -1,5 +1,4 @@
-"""Zoom In / Zoom Out in the "dolly" style: a 3D photo move from the upscaled photo. (Named after the removed jump cut
-style; the dispatch goldens record this name.)"""
+# Notes: .agents/pymap/services/vdoprocessing/clips/jump_cut.md
 
 from __future__ import annotations
 

@@ -1,10 +1,4 @@
-"""Step 2: Generate TTS narration audio.
-
-This is the TTS domain's core module — services/cli/tts_commands.py is a
-thin wrapper around generate_waypoint_audio()/stop_tts_server() below,
-rather than reimplementing narration-field resolution and filename
-conventions on its own (which is how the TTS audio filename scheme ended
-up independently re-derived in four different places)."""
+# Notes: .agents/pymap/services/vdoprocessing/videopipeline/audio_step.md
 
 import asyncio
 import json
@@ -30,36 +24,26 @@ from .helpers import (
 
 
 def is_unvisited_stopby(waypoint: dict) -> bool:
-    """A stop-by the walker never goes to (see stopby_visits.visits_stopby), so
-    it gets no narration audio and no attraction video."""
     from services.vdoprocessing.stopby_visits import visits_stopby
 
     return isinstance(waypoint, dict) and bool(waypoint.get("isStopBy")) and not visits_stopby(waypoint)
 
 
 def is_skipped(waypoint: dict) -> bool:
-    """The editor's "Skip in Video Export": only a pip card as the walker
-    passes - no narration audio, no attraction video, no stop."""
     return isinstance(waypoint, dict) and bool(waypoint.get("skipAssetGeneration"))
 
 
 def is_passed_only(waypoint: dict) -> bool:
-    """The walker never stops here (an unconnected stop-by, or a waypoint
-    skipped in video export): no narration audio and no attraction video."""
     return is_unvisited_stopby(waypoint) or is_skipped(waypoint)
 
 
 def no_narration_stop(waypoint: dict) -> bool:
-    """Nothing to tell or show at this place: no attraction narration and no video of its own. It gets no
-    attraction clip; its photo only pops up as a card in its legs (no fullscreen), and the walk goes on."""
     # Only a narration left empty in the editor (the app always saves the field): a config without it keeps a clip.
     return ("attractionNarration" in waypoint and not (waypoint["attractionNarration"] or "").strip()
             and not (waypoint.get("videos") or []))
 
 
 def no_attraction(waypoint: dict) -> bool:
-    """is_passed_only, except a Closed place: never walked to, but its attraction video (speaking its narration)
-    plays before the leg that passes it (timeline_step). Never for a place with nothing to tell (no_narration_stop)."""
     if no_narration_stop(waypoint):
         return True
     return is_passed_only(waypoint) and (is_skipped(waypoint) or not waypoint.get("inaccessible"))
@@ -73,12 +57,6 @@ def passed_only_reason(waypoint: dict) -> str:
     return "closed, can't be visited" if waypoint.get("inaccessible") else "stop-by not connected to the route"
 
 
-# Whether a leg speaks only its route (arriving) narration. On when the
-# project makes attraction videos (the pipeline sets it, see
-# set_route_only_legs): each waypoint's attraction clip plays its
-# attractionNarration, so the leg speaking it too played the same text twice,
-# back to back. Off (the CLI modes, or attraction videos turned off): the leg
-# carries both, since nothing else would speak the attraction text.
 _ROUTE_ONLY_LEGS = False
 
 
@@ -88,9 +66,6 @@ def set_route_only_legs(on: bool) -> None:
 
 
 def has_own_attraction_clip(waypoint: dict) -> bool:
-    """The waypoint gets an attraction clip that speaks its attraction text:
-    it has that text and a photo (attraction_step makes clips from
-    popup_image), and the walker actually goes there."""
     return (
         isinstance(waypoint, dict)
         and not no_attraction(waypoint)
@@ -100,12 +75,6 @@ def has_own_attraction_clip(waypoint: dict) -> bool:
 
 
 def base_narration_script(waypoint: dict, route_only: Optional[bool] = None) -> Optional[str]:
-    """The narration the user wrote for a waypoint, timing cue tags included
-    (see localization/cues.py). The waypoint editor writes narration as
-    separate arriving/attraction legs (see WaypointEditor.tsx);
-    "script"/"narration"/"voiceover" are only for older job_config.json files
-    that predate that split. With route-only legs (see _ROUTE_ONLY_LEGS) a
-    waypoint with its own attraction clip keeps only its arriving part."""
     if route_only is None:
         route_only = _ROUTE_ONLY_LEGS
     arriving = (waypoint.get("arrivingNarration") or "").strip()
@@ -119,8 +88,6 @@ def base_narration_script(waypoint: dict, route_only: Optional[bool] = None) -> 
 
 
 def raw_narration_script(waypoint: dict) -> Optional[str]:
-    """The narration with its cue tags: the version narration_step stored
-    (attached in memory as `_cued_script`) when there is one, else the user's."""
     return waypoint.get("_cued_script") or base_narration_script(waypoint)
 
 
@@ -130,9 +97,6 @@ def waypoint_cue_key(waypoint: dict, pos: int) -> str:
 
 
 def apply_cued_scripts(waypoints: list, project_dir) -> int:
-    """Attaches each waypoint's stored cued script to the in-memory waypoint as
-    `_cued_script`. job_config.json itself is never touched. Returns how many
-    cued scripts."""
     from .narration_step import CueStore
 
     store = CueStore(project_dir)
@@ -153,9 +117,6 @@ OVERVIEW_CUE_KEY = "overview"
 
 
 def overview_tagged_script(project_config: dict, project_dir) -> str:
-    """The overview narration with its cue tags: the version narration_step
-    stored (auto-placed {n} / {go}) when it was made from this exact script,
-    else the user's own."""
     from .narration_step import CueStore
 
     base = project_config.get("overview_narration") or ""
@@ -175,10 +136,6 @@ def finale_script(project_config: dict) -> str:
 
 
 def overview_pieces(project_config: dict, project_dir) -> Tuple[Optional[str], str]:
-    """(opening, rest) of the tagged overview narration. When the voice starts on the intro, the opening
-    (before {start}) is voiced on its own, so editing it re-voices only the intro and the overview's
-    audio and cues stay as they were (its render is reused); the rest starts with {start}. (None, whole
-    script) when there is no intro voice or no opening."""
     tagged = overview_tagged_script(project_config, project_dir)
     settings = project_config.get("settings") or {}
     if (
@@ -194,21 +151,10 @@ def overview_pieces(project_config: dict, project_dir) -> Tuple[Optional[str], s
 
 
 def _resolve_narration_script(waypoint: dict) -> Optional[str]:
-    """The spoken text of a waypoint's narration: its script without cue tags.
-    TTS and subtitles both go through this, so a tag is never read aloud or
-    burned onto the video."""
     return clean_text(raw_narration_script(waypoint)).strip() or None
 
 
 def _resolve_attraction_narration_script(waypoint: dict) -> Optional[str]:
-    """The attraction clip's OWN narration — attractionNarration alone (or
-    the legacy "narration" fallback), deliberately never arrivingNarration.
-    Distinct from _resolve_narration_script, which combines both for the
-    waypoint's arrival/leg audio: reusing that combined audio on the
-    attraction clip would replay the arrival narration there too, which is
-    wrong even when attractionNarration IS set, and especially wrong when
-    it's blank — the combined script is then 100% arrival narration, with
-    nothing about the attraction at all."""
     text = clean_text(waypoint.get("attractionNarration") or waypoint.get("narration") or "").strip()
     return text or None
 
@@ -254,9 +200,6 @@ LATIN_CHUNKING = 2
 
 
 def _text_marks(audio_path, fingerprint: Dict[str, Any]) -> Dict[str, Any]:
-    """What a clip's note must record beyond the voice: the high/low patterns of its dictionary words, and for a
-    non-Japanese clip how its text was chunked and, for Qwen3, the language it was read in. Empty for a Japanese
-    clip without patterns, so clips made before these marks stay valid."""
     from services.tts import pitch_accent
     from services.tts.ttsengine import qwen3_language
 
@@ -284,8 +227,6 @@ def _write_voice_note(audio_path, client: Any) -> None:
 
 
 def require_some_voice(waypoints: list, audio_data: dict) -> None:
-    """Fails the run when stops have scripts but not one voice clip was made (a dead or unreachable voice
-    server): every stop's TTS failure is only logged, so the render used to finish silent as a success."""
     scripted = any(
         isinstance(wp, dict) and (_resolve_narration_script(wp) or _resolve_attraction_narration_script(wp))
         for wp in waypoints
@@ -322,8 +263,6 @@ def merge_pronunciation(shared: Optional[list], project: Optional[list]) -> list
 
 
 def project_dictionary(settings: dict) -> list:
-    """The pronunciation words a project's narration uses: the app-wide ones plus its own (as the single-stop
-    retakes use them; with the project's alone, a full render re-voiced their audio without the app-wide words)."""
     return merge_pronunciation(settings.get("global_pronunciation_dictionary"), settings.get("pronunciation_dictionary"))
 
 
@@ -332,9 +271,6 @@ def _all_hiragana(text: str) -> bool:
 
 
 def _kanji_first(entry: dict) -> bool:
-    """An auto word the analyser already reads the same way goes to the voice in kanji, which keeps its intonation; the place-name
-    check hears it back and only a misread one is retaken spelled out (三輪神社 said みらじんじゃ). A ruins name is always spelled
-    out: in a sentence the analyser reads its 寺跡 じせき even when it reads the name alone right."""
     from services import tuning
     from services.localization import japanese_words
 
@@ -345,8 +281,6 @@ def _kanji_first(entry: dict) -> bool:
 
 
 def _spoken_form(entry: dict) -> Optional[str]:
-    """How a dictionary word is spelled out for the voice, or None when it has no reading.
-    A hiragana reading is spoken in katakana, so the engines take it as one word instead of splitting it."""
     from services.localization import japanese_words
 
     word, reading = entry.get("word"), entry.get("reading")
@@ -362,8 +296,6 @@ def _spoken_form(entry: dict) -> Optional[str]:
 
 
 def _replace_words(text: str, word: str, spoken: str) -> str:
-    """`word` -> `spoken` only where it is whole words: 場 → バ must not turn 場所 into バ所 (2026-10-23).
-    Without the analyser, every occurrence as before."""
     from services.localization.japanese_words import get_tagger
 
     tagger = get_tagger()
@@ -389,8 +321,6 @@ def apply_pronunciation_dictionary(text: str, dictionary: list) -> str:
     if not text or not dictionary:
         return text
     english = not is_japanese(text)
-    # Longest words first, so 三段壁 is replaced before a shorter entry such as 三段 can cut into it.
-    # Typed entries can carry stray spaces ("Kisshousouji "), which glue or miss the word.
     entries = [{**e, "word": (e.get("word") or "").strip(), "reading": (e.get("reading") or "").strip()} for e in dictionary if isinstance(e, dict)]
     for entry in sorted(entries, key=lambda e: len(e["word"]), reverse=True):
         if japanese_names.is_sounds(entry["reading"]):
@@ -423,14 +353,6 @@ async def generate_attraction_audio_for_waypoint(
     retake: bool = False,
     redo_pieces: Optional[List[int]] = None,
 ) -> Optional[Dict[str, Any]]:
-    """`retake` / `redo_pieces`: see _speak. Generates (or reuses) one waypoint's attraction-only TTS audio, in
-    its own "04_attraction_" filename namespace (see
-    helpers.attraction_audio_filename) so it's never confused with — or
-    accidentally overwritten by — that same waypoint's combined arrival+
-    attraction audio (helpers.waypoint_audio_filename). Returns None (no
-    audio, no subtitle, nothing muxed) when attractionNarration is blank —
-    the attraction clip should stay silent rather than inherit whatever
-    text the arrival narration happens to carry."""
     script = _resolve_attraction_narration_script(waypoint)
     if not script:
         return None
@@ -516,12 +438,6 @@ async def generate_overview_audio(
     retake: Optional[str] = None,
     redo_pieces: Optional[List[int]] = None,
 ) -> Optional[Dict[str, Any]]:
-    """Generates (or reuses) the TTS audio for job_config.json's top-level
-    "overview_narration" script (OverviewPanel.tsx). When the voice starts on
-    the intro, its opening is a separate file (overview_pieces), returned under
-    "intro". Returns None when the field is empty/missing. `retake` ("intro" or
-    "overview"): that file gets a new take even when its words are unchanged;
-    only its sentences at `redo_pieces` (voice_pieces.listing order) when given."""
     opening, rest = overview_pieces(project_config, project_dir)
     args = (project_config, client, processor, output_dir, force, pronunciation_dict)
 
@@ -552,8 +468,6 @@ async def _speak(
     client: Any, tts_script: str, audio_filename: str, project_dir=None, retake: bool = False,
     redo_pieces: Optional[List[int]] = None,
 ) -> str:
-    """Voices a narration file, reusing its kept sentences (voice_pieces.py) when `project_dir` is given.
-    `retake`: a new take past every cache; with `redo_pieces`, only those sentences, the rest keep their audio."""
     from services.tts import pitch_accent, voice_pieces
 
     folder = pieces_dir(project_dir, audio_filename) if project_dir is not None else None
@@ -579,10 +493,6 @@ async def _voice_piece(
     output_dir: Path, force: bool, pronunciation_dict: list, retake: bool = False,
     redo_pieces: Optional[List[int]] = None, project_dir=None,
 ) -> Optional[Dict[str, Any]]:
-    """One overview narration file: reused while its spoken text and voice are unchanged. When the text changed,
-    only the edited sentences are voiced again: its sentences are kept in the project (voice_pieces.py,
-    .navivi/voice_pieces/<file>). `retake`: an unchanged file is voiced anew past every cache, so it differs from
-    the last take; with `redo_pieces`, only those sentences are."""
     script = clean_text(tagged).strip()
     if not script:
         return None
@@ -612,8 +522,6 @@ async def _voice_piece(
         _write_voice_note(audio_path, client)
 
     analysis = processor.analyze_pauses(audio_path)
-    # Where each cue ({start}, {1}, {2}, {end}, {scene}) falls in the real audio: the
-    # overview animation lands its stops on them (overview.py), the intro its scene cuts.
     clean, cues = strip_cues(tagged)
     cue_seconds = measured_cue_times(
         audio_path, cues, clean, analysis.get("duration_seconds", 0.0), analysis.get("pauses", []),
@@ -634,8 +542,6 @@ def _spoken_text_path(audio_path) -> Path:
 
 
 def _keep_old_voice(audio_path, tts_script: str) -> bool:
-    """NAVIVI_KEEP_VOICE=1: a recording on disk is kept although its text changed, and its note is
-    updated so later runs keep it too. shortcut: an env var for a one-off run, a setting if users need it."""
     if os.environ.get("NAVIVI_KEEP_VOICE") != "1" or not output_is_valid(audio_path):
         return False
     try:
@@ -647,10 +553,6 @@ def _keep_old_voice(audio_path, tts_script: str) -> bool:
 
 
 def _spoken_text_matches(audio_path, script: str, waypoint: dict, tts_script: Optional[str] = None) -> bool:
-    """Whether the audio already on disk speaks `script` (as `tts_script`, after
-    the pronunciation dictionary). Audio made before this note existed spoke
-    the full arriving + attraction text without the dictionary, so without a
-    note that is what it is taken to say."""
     tts_script = script if tts_script is None else tts_script
     note = _spoken_text_path(audio_path)
     try:
@@ -675,12 +577,6 @@ async def generate_waypoint_audio(
     retake: bool = False,
     redo_pieces: Optional[List[int]] = None,
 ) -> Dict[str, Any]:
-    """`retake` / `redo_pieces`: see _speak. Generates (or, if already present and not `force`, reuses) one
-    waypoint's TTS audio and its pause/duration analysis. Raises ValueError
-    if the waypoint has no narration text — callers decide whether that
-    should abort (CLI, fail-fast) or be padded over and continued past
-    (the pipeline's generate_audio(), which needs every waypoint
-    represented, narrated or not)."""
     if not isinstance(waypoint, dict):
         raise ValueError(f"Waypoint {idx} must be an object")
 
@@ -775,10 +671,6 @@ def _existing_overview_piece(
 
 
 def existing_audio_data(project_config_path: str) -> dict:
-    """The result generate_audio() would give, built only from the narration
-    audio already on disk: no TTS server is started and nothing is generated (a
-    missing clip counts as silent). For the stand-alone overview / residential
-    commands, which must still follow the narration (its length and cues)."""
     from services.tts.ttsengine import AudioProcessor
 
     config_path = Path(project_config_path)
@@ -816,9 +708,6 @@ def existing_audio_data(project_config_path: str) -> dict:
 
 
 def stop_tts_server() -> None:
-    """Force-stops the TTS server immediately after use — its idle timeout
-    would otherwise keep it loaded in VRAM, contending with the attraction
-    step's ComfyUI/SDXL pipeline right after."""
     from services.tts.ttsengine import stop_all_tts_servers
     stop_all_tts_servers()
 
@@ -838,10 +727,6 @@ def _no_audio_data() -> dict:
 
 
 class _VoiceRun:
-    """One generate_audio call: the narration made so far (index-aligned with the waypoints) and what makes it.
-
-    The lists fill as the run goes, so a failure midway can still hand back what was already made.
-    """
 
     def __init__(self, force: bool):
         self.force = force
@@ -857,12 +742,6 @@ class _VoiceRun:
         self.overview_cue_times: Dict[str, float] = {}
         self.intro_voice: Optional[Dict[str, Any]] = None  # the opening's own file (overview_pieces)
         self.overview_text: Optional[str] = None
-        # Shared across the overview call AND both waypoint loops (arrival+attraction combined, then
-        # attraction-only) — restarting only within one loop's own `idx % 4` used to reset the count back
-        # to zero the moment the second loop started, so a project with ~19-20 narrated waypoints ran
-        # roughly double the TTS calls with real restarts only happening in the first half, then went
-        # 15-20+ calls straight through the second half with no restart at all -- long enough for the TTS
-        # server to exhaust RAM/VRAM on a CPU run and hang/crash partway through.
         self.tts_call_count = 0
 
     def configure(self, config_path: Path, output_audio_dir: Optional[str]) -> None:
@@ -899,8 +778,6 @@ class _VoiceRun:
         }
 
     def pad_to_waypoints(self) -> None:
-        """[NOTE] [TTS] Pads out to one entry per waypoint (rather than discarding) so a mid-loop failure still
-        returns whatever audio was already generated, index-aligned with the waypoints."""
         pad_count = max(0, len(self.waypoints) - len(self.audio_durations))
         self.audio_durations.extend([0.0] * pad_count)
         self.audio_pauses.extend([[]] * pad_count)
@@ -912,8 +789,6 @@ class _VoiceRun:
 
     async def _maybe_restart_tts_server(self) -> None:
         self.tts_call_count += 1
-        # Low RAM: restart the server right now instead of waiting for
-        # the every-4-calls schedule below.
         if (tuning.free_ram_gb() or float("inf")) < tuning.MIN_FREE_RAM_GB:
             logger.info("Low RAM - restarting TTS server to clear it...")
             self.client.stop_server()
@@ -990,10 +865,6 @@ class _VoiceRun:
         for idx, wp in enumerate(self.waypoints):
             label = wp.get("label", f"Waypoint {idx + 1}") if isinstance(wp, dict) else f"Waypoint {idx + 1}"
 
-            # Check upfront, before ever showing "Generating..." or
-            # touching the TTS server — a waypoint with no narration
-            # text has nothing to generate, so skip it outright instead
-            # of attempting (and silently failing) the call.
             if not isinstance(wp, dict) or is_passed_only(wp) or not _resolve_narration_script(wp):
                 passed = isinstance(wp, dict) and is_passed_only(wp)
                 logger.info(
@@ -1006,10 +877,6 @@ class _VoiceRun:
                 self._silent_leg()
                 continue
 
-            # Proactively restart the TTS server every 4 calls (shared
-            # counter with the attraction-only loop and the overview call)
-            # to prevent RAM/VRAM exhaustion on long CPU runs. It will
-            # auto-restart on the next call.
             await self._maybe_restart_tts_server()
 
             tracker.show(f"Generating TTS {idx + 1}/{len(self.waypoints)}: {label}")
@@ -1020,16 +887,9 @@ class _VoiceRun:
             self.audio_durations.append(clip["duration_seconds"])
             self.audio_pauses.append(clip["pauses"])
             self.audio_paths.append(clip["audio_path"])
-            # Subtitles are built by subtitle_step.build_subtitles() from
-            # these audio_paths, not here.
             self.subtitle_paths.append(None)
 
     async def _speak_attractions(self) -> None:
-        """Each waypoint's own ATTRACTION-only narration (see _resolve_attraction_narration_script).
-
-        Its own pass rather than interleaved with the arrival one, since it needs to run (and correctly append
-        None) regardless of whether that pass's `continue` branches fired for this same waypoint.
-        """
         for idx, wp in enumerate(self.waypoints):
             if not isinstance(wp, dict) or no_attraction(wp) or not _resolve_attraction_narration_script(wp):
                 self.attraction_audio_paths.append(None)
@@ -1061,8 +921,6 @@ class _VoiceRun:
                 self.attraction_audio_durations.append(0.0)
 
     async def speak_all(self) -> None:
-        """[NOTE] [TTS] Awaits each narration in order, so despite being async the TTS calls run fully
-        sequentially, not concurrently."""
         await self._speak_overview()
         await self._speak_finale()
         await self._speak_legs()
@@ -1075,17 +933,6 @@ def generate_audio(
     output_audio_dir: Optional[str] = None,
     force: bool = False,
 ) -> dict:
-    """
-    Generates Irodori TTS audio based on the parsed route, via the same
-    IrodoriTTSClient + AudioProcessor pair services/cli/tts_commands.py's
-    test_tts/test_tts_all use (both now go through generate_waypoint_audio()
-    above, rather than each maintaining their own copy of this logic).
-
-    Checkpointing: if a waypoint's audio file already exists (unless
-    `force`), the TTS call is skipped — but the file is still re-analyzed
-    via AudioProcessor so audio_durations/audio_pauses stay populated for
-    downstream steps.
-    """
     logger.info("Step 2: Generating TTS audio for config: %s", project_config_path)
     run = _VoiceRun(force)
 
@@ -1114,11 +961,6 @@ def generate_audio(
         warn_user("voice")
         return _no_audio_data()
     except Exception as e:
-        # exc_info=True (not just "%s", e) because some exceptions on this
-        # path (httpx.ConnectTimeout, bare RuntimeError()) stringify to ""
-        # -- without the traceback those produce a log line reading "...
-        # encountered an error: " with nothing after the colon, no way to
-        # tell what actually happened.
         logger.error(
             "Step 2 failed: TTS Audio generation encountered an error: %s: %s",
             type(e).__name__, e, exc_info=True,

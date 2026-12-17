@@ -1,3 +1,4 @@
+# Notes: .agents/pymap/services/vdoprocessing/spatial_renderer/walk_state.md
 """The walk's running state and the writers that dress each frame."""
 
 from dataclasses import dataclass, field
@@ -30,8 +31,6 @@ _MIN_RETIME_DELTA_FRAMES = 2  # a re-time (and a stretch worth re-timing) is at 
 
 
 class _NoticeWriter:
-    """Passes frames to `video` through the cluster zoom, then draws the stop-by notice over them while
-    it is active, so every write path (walk, holds, batches) shows both."""
 
     def __init__(self, video: VideoExporter, renderer):
         self._video = video
@@ -66,12 +65,6 @@ class _Beat:
 
 @dataclass
 class _WalkClock:
-    """The walk's own timeline. `wait` replays the current path frame that many
-    more times (a cued stop's hold, its popup still fading in) so the picture
-    stays in step with the voice. After a stop (its wait, card hold or
-    stop-by cards) `catch_up_due` re-times the walk to the NEXT cued stop once,
-    within _CATCH_UP_RANGE of its planned pace, so it never rushes or crawls
-    (an unreachable cue just lands a little late/early)."""
     path: np.ndarray
     cum: Optional[np.ndarray]
     wait: int = 0
@@ -117,14 +110,8 @@ class _WalkState:
     prev_cx: Optional[int] = None
     prev_cy: Optional[int] = None
     seq_ptr: int = 0
-    # [NOTE] [Animation] path_history index of the most recently reached waypoint: the boundary
-    # between "earlier, completed legs" (kept visible) and "the current leg" (hidden while its
-    # arrival popup shows).
     last_leg_boundary: int = 0
     arrival_count: int = 0
-    # [NOTE] [Animation] Last frame's pins + route with no popup card baked in, captured only on
-    # the final iteration: self.last_frame can carry a card mid fade-out, which the recap would
-    # bake into its background and then draw again on top (a ghosted double image).
     pre_popup_frame: Optional[np.ndarray] = None
     # Stays None if the walk has no frames at all (the card-hold tail checks it).
     frame_before_popups: Optional[np.ndarray] = None
@@ -136,8 +123,6 @@ class _WalkState:
 def _retime_walk(
     clock: _WalkClock, index: int, active_popups: List[Dict], frames_written: int, fps: int,
 ) -> None:
-    """Re-times the walk from `index` to the next cued stop so it arrives on
-    its cue (within _CATCH_UP_RANGE); later stops' expected frames shift with it."""
     ahead = [
         ap for ap in active_popups
         if known(PlaceTiming.from_popup(ap).cue_frame) is not None

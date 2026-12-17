@@ -1,5 +1,4 @@
-"""A photo's AI wide frame: the photo in the middle with SDXL-outpainted surroundings (ATTRACTION_AI_SURROUNDINGS),
-used by the LTXV moves; and the upscaled copy of a small photo. (Named after the removed jump cut style.)"""
+# Notes: .agents/pymap/services/vdoprocessing/jump_cut.md
 
 import subprocess
 from pathlib import Path
@@ -21,8 +20,6 @@ _AI_SUFFIX = (
 
 
 def upscaled_photo(image_path: str, config_path: Optional[Path]) -> str:
-    """The photo's upscaled copy, upscaling it first if it hasn't been yet.
-    The photo itself when it is big enough, upscale is off, or it fails."""
     from services.vdoprocessing.videopipeline.helpers import output_is_valid
     from services.vdoprocessing.videopipeline.upscale_step import (
         cached_path, needs_upscale, upscale_waypoint_images,
@@ -57,9 +54,6 @@ def _ring_mask(w: int, h: int, feather: int) -> Image.Image:
 
 
 def outpaint_wide(photo: Image.Image, out_w: int, out_h: int) -> Image.Image:
-    """out_w x out_h: the photo (cover-framed) at JUMP_CUT_TIGHT in the middle,
-    SDXL fills the ring, then the real photo is pasted back over the middle.
-    Raises on any failure."""
     from services.vdoprocessing import local_pan_generator as lpg
 
     if not lpg._cuda_available():
@@ -95,8 +89,6 @@ def _outpaint_file(photo_path: str, out_w: int, out_h: int, out_path: str) -> No
 
 
 def _run_outpaint(photo_path: str, out_w: int, out_h: int, out_path: str) -> None:
-    """In a child process: SDXL's RAM only comes back to Windows when it exits
-    (in-process, 7.5 GB stayed held and starved the LTXV walk after it)."""
     import sys
 
     root = Path(__file__).resolve().parents[2]
@@ -119,9 +111,6 @@ def ai_wide_path(photo_path: str, out_w: int, out_h: int) -> Path:
 
 
 def ai_wide(photo_path: str, out_w: int, out_h: int) -> Optional[Image.Image]:
-    """The photo's outpainted wide frame at out_w x out_h, None when off or on
-    any failure. Kept once per photo at LTXV size (a rerun skips SDXL); other
-    sizes are scaled from it with the real photo pasted back sharp."""
     if not tuning.ATTRACTION_AI_SURROUNDINGS:
         return None
     try:

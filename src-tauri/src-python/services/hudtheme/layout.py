@@ -1,6 +1,4 @@
-"""Where each themed card goes, and in which style: built-in defaults, then the theme's "layout", then the
-project's HUD data: settings.hud in job_config.json (older projects: a hud.json beside it; see docs/themed-card-styles.md).
-"""
+# Notes: .agents/pymap/services/hudtheme/layout.md
 
 from __future__ import annotations
 
@@ -48,8 +46,6 @@ class Entry(NamedTuple):
 OVERVIEW_HEIGHT = 568
 LEG_HEIGHT = 600
 DEFAULTS: Dict[str, Entry] = {
-    # the course overview
-    # Bigger so the figures and labels read on a phone; the modes bar sits under the (taller) totals card.
     "title": Entry("top-left", 16, 14, scale=1.4),
     "totals": Entry("bottom-right", 16, 14, scale=1.45),
     "modes": Entry("bottom-left", 16, 14, scale=1.45),  # walk / ferry, one to a row
@@ -75,8 +71,6 @@ COUNTER_SOURCES = ("distance_walked", "distance_left", "time_left", "elevation",
                    "route_distance_left", "route_time_left",  # this leg and every later one
                    "leg_distance", "leg_time", "next_stop", "prev_stop", "time_elapsed", "progress", "heading", "heading_degrees",
                    "elevation_points")
-# A text item may show a stop's own words instead of typed ones: `source` is which (cards.waypoint_texts); "mode_name" is
-# the travel mode as a tag in its color (cards.custom_card).
 TEXT_SOURCES = ("place_name", "recent_place", "route_script", "attraction_script", "description", "photo_credit", "mode_name")
 _FIXED = {"notices": ("scale", "style")}  # the app draws its banners itself
 
@@ -116,8 +110,6 @@ def _style(name: str, value) -> dict:
 
 
 def _items(name: str, value) -> Optional[tuple]:
-    """A banner's items, each {type, x, y, w, h} (fractions of the banner; counters also need a source), or None when
-    `value` is not a list. A bad item is dropped with a warning, the rest stay."""
     if not isinstance(value, list):
         return None
     kept = []
@@ -205,8 +197,6 @@ def merge(*layouts) -> Dict[str, Entry]:
 
 
 def custom_for(entries: Dict[str, Entry], where: str, kind: Optional[str] = None) -> Tuple[str, ...]:
-    """The user-made banners shown on "legs", "stops", "overview" or "ending", in layout order. "both" is legs and
-    stops; "all" is every one. `kind` (a stop's kind, model.wp_kind) drops those set for other kinds; None keeps all."""
     both = where in ("legs", "stops")
     return tuple(n for n, e in entries.items() if n.startswith(CUSTOM_PREFIX)
                  and (e.on in (where, "all") or e.on == "both" and both)
@@ -214,8 +204,6 @@ def custom_for(entries: Dict[str, Entry], where: str, kind: Optional[str] = None
 
 
 def place(entry: Entry, size: Tuple[float, float], frame: Tuple[float, float], unit: float) -> Tuple[float, float]:
-    """Top-left corner, in video px, of a card `size` video px big on a `frame` that has `unit` video px per
-    artboard px. Never off the frame."""
     vertical, horizontal = entry.anchor.split("-")
     dx, dy, (w, h), (width, height) = entry.x * unit, entry.y * unit, size, frame
     x = dx if horizontal == "left" else width - w - dx if horizontal == "right" else (width - w) / 2 + dx
@@ -224,8 +212,6 @@ def place(entry: Entry, size: Tuple[float, float], frame: Tuple[float, float], u
 
 
 def _stored(project_dir) -> Tuple[Optional[Dict], Optional[Path]]:
-    """The project's HUD data and the old hud.json it came from (None when it came from the project's settings).
-    job_config.json `settings.hud` wins; a project that has only a hud.json (made by an older version) still reads it."""
     try:
         settings = json.loads((Path(project_dir) / "job_config.json").read_text(encoding="utf-8-sig")).get("settings")
     except (OSError, ValueError, AttributeError):
@@ -243,8 +229,6 @@ def _stored(project_dir) -> Tuple[Optional[Dict], Optional[Path]]:
 
 
 def read(project_dir) -> Optional[Dict]:
-    """The project's HUD data (settings.hud, else an old hud.json) as {"theme", "layout"}, plus "scene" (a picture) and
-    "names" (the strip's labels) when set; None (the classic look) when there is none, or it names no theme."""
     data, path = _stored(project_dir)
     path = path or "settings.hud"
     if data is None:
@@ -269,8 +253,6 @@ def read(project_dir) -> Optional[Dict]:
 
 
 def fingerprint(project_dir) -> Optional[str]:
-    """Changes whenever a themed video would look different: hud.json, any style or theme file. None when the
-    project is not themed."""
     found = read(project_dir)
     if found is None:
         return None
@@ -281,8 +263,6 @@ def fingerprint(project_dir) -> Optional[str]:
         digest.update(json.dumps(data, sort_keys=True, ensure_ascii=False).encode("utf-8"))
     if str(found.get("scene", "")).lower().endswith(model.PHOTO_SUFFIXES):
         files.append(Path(found["scene"]))  # swapping the photo's contents changes the look too
-    # The built-in card designs and themes are hashed in the order they always were, without their addon.json, so a
-    # fingerprint made before they became add-on folders is the same one (tests/test_hud_fingerprint.py).
     built_in = model.builtin_theme_folders()
     add_ons = (*styles.addon_folders(), *(f for f in addons.data_folders("theme").values() if f not in built_in),
                 *addons.data_folders("component").values())  # incl. addon.json

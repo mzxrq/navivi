@@ -1,9 +1,4 @@
-"""One text-look shape shared by the intro title, intro subtitle and burned captions.
-
-Mirrors the frontend's TextStyle (src/types/index.ts) so a single font editor
-can drive all three. Sizes are pixels on a 1920x1080 frame; colours are CSS
-hex. Bad or unknown fields fall back to the default instead of failing a render.
-"""
+# Notes: .agents/pymap/services/localization/text_style.md
 
 from __future__ import annotations
 
@@ -21,8 +16,6 @@ _GLOW_MIN_PX = 1.0  # TextStyle.shadow's default: an untouched style keeps its p
 
 
 def parse_color(value: Any) -> Optional[Tuple[RGB, Optional[float]]]:
-    """Returns ((r, g, b), opacity or None) from "#RGB", "#RRGGBB", "#RRGGBBAA",
-    [r, g, b], or ASS "&H[AA]BBGGRR" (what the old subtitle settings stored)."""
     if isinstance(value, (list, tuple)) and len(value) == 3:
         try:
             return tuple(max(0, min(255, int(c))) for c in value), None  # type: ignore[return-value]
@@ -128,9 +121,6 @@ def _break_index(rest: str, max_chars: int, target: int) -> tuple:
 
 
 def wrap_line(line: str, max_chars: int) -> List[str]:
-    """Splits one line into balanced lines of at most `max_chars` characters,
-    at a space when there is one, else between characters (Japanese).
-    Mirrors wrapLine in src/utils/textStyle.ts."""
     if max_chars <= 0 or len(line) <= max_chars:
         return [line]
     count = -(-len(line) // max_chars)
@@ -233,9 +223,6 @@ class TextStyle:
         return replace(self, **changes)
 
     def has_glow(self) -> bool:
-        """The editor draws the shadow as a blurred halo around the text (CSS `text-shadow: 0 0 blur`), but
-        libass's \\shad is a hard offset copy, so a shadow wider than the untouched default's _GLOW_MIN_PX is
-        exported as a glow layer under the text instead (to_glow_tags; the text itself then takes \\shad0)."""
         return not self.background and self.shadow > _GLOW_MIN_PX
 
     def _font_tags(self) -> str:
@@ -255,10 +242,6 @@ class TextStyle:
         )
 
     def to_glow_tags(self) -> str:
-        """Override tags for the glow event drawn just under the text: the same line in the shadow colour, its
-        border grown and blurred. `shadow_feather` 0 / 50 / 100 % gives (border, blur) = (r, 0) / (r/2, r/4, the
-        old fixed look) / (r/3, 5r/6), straight lines between. The border never goes to 0: with no border libass
-        blurs the glyph fill instead, which hides under the text and leaves almost no halo."""
         glow = f"&H{_bgr(self.shadow_color)}&"
         border_k, blur_k = glow_shape(self.shadow_feather)
         border = self.outline_width + self.shadow * border_k
@@ -270,15 +253,11 @@ class TextStyle:
         )
 
     def with_installed_font(self, fallback: str) -> "TextStyle":
-        """Swap a font that isn't installed for `fallback`, rather than letting
-        libass pick an arbitrary substitute."""
         from services.localization.fonts import resolve_font_family
 
         return replace(self, font_family=resolve_font_family(self.font_family, fallback))
 
     def to_ass_style_line(self, name: str, drawn_box: bool = False) -> str:
-        """A v4.00+ [V4+ Styles] line in 1080-line units (PlayResY: 1080), for captions.
-        `drawn_box`: the box is drawn as its own shape, so this style is the bare text."""
         if drawn_box:
             outline_color, back_color, border_style = _ass_color(self.outline_color), _ass_color(self.shadow_color), 1
             outline, shadow = 0.0, 0.0

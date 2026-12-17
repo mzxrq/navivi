@@ -1,12 +1,4 @@
-"""Attraction work for one photo in a short-lived child process.
-
-Everything a photo loads (depth and LaMa for 3D keyframes or the fallback,
-RapidOCR for sign lock, whole clips of frames for the walk checks) stays held
-by a Python process until it exits - in the pipeline it grew to 7.6 GB and
-starved the next LTXV shot (2026-10-07). One child per job hands it all back to
-Windows. The child stops if the pipeline that started it goes away (cancel),
-and stops the ComfyUI server it started, so nothing keeps running on the GPU.
-"""
+# Notes: .agents/pymap/services/vdoprocessing/clip_worker.md
 
 import json
 import os
@@ -26,8 +18,6 @@ _ROOT = Path(__file__).resolve().parents[2]
 
 
 def run(job: Dict[str, Any], work_dir: Path) -> Dict[str, Any]:
-    """Runs `job` ({"kind": "clip" | "signlock", ...}) in a child and returns
-    its result. Raises when the child fails or leaves no result."""
     from services.vdoprocessing.comfyui_i2v_client import _kill_process_tree
 
     work_dir.mkdir(parents=True, exist_ok=True)

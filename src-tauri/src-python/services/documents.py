@@ -1,7 +1,4 @@
-"""Plain text out of a document the user attached to the assistant (PDF, Word, text).
-
-[NOTE] [Assistant] Everything is read on this PC. .docx needs no library (it is a zip of XML); .pdf uses pypdf.
-"""
+# Notes: .agents/pymap/services/documents.md
 
 from __future__ import annotations
 
@@ -58,12 +55,6 @@ def _docx_text(path: Path) -> str:
     return "\n".join(lines)
 
 
-# ── Layout-aware PDF reading ──
-# [NOTE] [Assistant] pypdf's plain extract_text() returns text in the order the file stores it. A brochure or map sheet
-# stores its map labels first and the story column later, so a model reading it lists "Fujito Tunnel" and "Pay attention
-# to the fork" as places. Here every text fragment keeps its position: long lines that line up form columns of prose
-# (read top to bottom, left to right, indents start paragraphs); everything else (map labels, legends, captions) goes in
-# a separate section that says it is not in travel order.
 
 PROSE_MIN_CHARS = 35  # a line this long is a sentence, not a label
 COLUMN_MIN_LINES = 3  # fewer aligned prose lines than this is a caption, not a column
@@ -170,8 +161,6 @@ def _column_chain(col: list[dict], items: list[dict]) -> tuple[list[str], float,
 
 
 def _course_times(items: list[dict]) -> tuple[list[str], set[int]]:
-    """A "Course Times" box (stop, minutes, stop, minutes...) drawn as columns: its text fragments are scattered in the
-    file, but their positions give the chain back. Returns (["A -> 15 min. -> B -> ..."], ids of the items used) or ([], set())."""
     times = sorted((i for i in items if _TIME.match(i["text"])), key=lambda i: -i["y"])
     if len(times) < 3:
         return [], set()
@@ -227,8 +216,6 @@ def _column_paragraphs(col: list[dict], items: list[dict], used: set[int]) -> li
     top, bottom = max(i["y"] for i in col), min(i["y"] for i in col)
     pitch = sorted(abs(a["y"] - b["y"]) for a, b in zip(col, col[1:]))
     gap = (pitch[len(pitch) // 2] if pitch else 10.0) * 1.8
-    # short lines that start at the column's left edge inside its vertical span are its headings and bullets; a
-    # label further right is on the map, even where the box would reach it
     members = list(col) + [
         i for i in items
         if id(i) not in {id(c) for c in col} and abs(i["x"] - left) <= COLUMN_X_TOLERANCE and bottom - gap <= i["y"] <= top + gap and len(i["text"]) < PROSE_MIN_CHARS
