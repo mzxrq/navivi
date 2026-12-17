@@ -243,7 +243,7 @@ export function TitleBar() {
     <>
       <div
         data-tauri-drag-region
-        className="absolute top-0 inset-x-0 h-10 z-100000 flex items-center justify-between select-none shrink-0 bg-zinc-50/85 dark:bg-zinc-950/85 backdrop-blur-xl border-b border-zinc-200/80 dark:border-white/10 transition-colors"
+        className="absolute top-0 inset-x-0 h-10 z-100000 flex items-center justify-between select-none shrink-0 bg-frame transition-colors"
       >
         <div className="flex items-center gap-0.5 h-full shrink-0 pl-2">
           <div className="relative" ref={menuRef}>
@@ -426,7 +426,7 @@ export function TitleBar() {
           data-tauri-drag-region
           className="absolute inset-y-0 left-1/2 -translate-x-1/2 max-w-[40%] flex items-center justify-center pointer-events-none"
         >
-          <span className="truncate text-[12px] font-medium text-zinc-700 dark:text-zinc-300">
+          <span className="truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">
             {currentView === "title_screen" ? (
               <Trans>Projects</Trans>
             ) : currentView === "new_project" ? (
@@ -505,12 +505,12 @@ export function TitleBar() {
             <Tip label={t`App Settings`} align="end" />
           </button>
 
-          <div className="flex h-full text-zinc-500 dark:text-zinc-400">
+          <div className="flex h-full items-center gap-1 pr-2 text-zinc-500 dark:text-zinc-400">
             <button
               type="button"
               onClick={() => handleWindow("minimize")}
               aria-label={t`Minimize`}
-              className="h-full w-11 flex items-center justify-center hover:bg-black/5 hover:text-zinc-900 dark:hover:bg-white/10 dark:hover:text-white transition-colors"
+              className={windowButton}
             >
               <Minus className="w-4 h-4" />
             </button>
@@ -518,7 +518,7 @@ export function TitleBar() {
               type="button"
               onClick={() => handleWindow("maximize")}
               aria-label={t`Maximize`}
-              className="h-full w-11 flex items-center justify-center hover:bg-black/5 hover:text-zinc-900 dark:hover:bg-white/10 dark:hover:text-white transition-colors"
+              className={windowButton}
             >
               <Square className="w-3 h-3" />
             </button>
@@ -526,7 +526,7 @@ export function TitleBar() {
               type="button"
               onClick={() => handleWindow("close")}
               aria-label={t`Close`}
-              className="h-full w-11 flex items-center justify-center hover:bg-red-500 hover:text-white transition-colors"
+              className={`${windowButton} hover:bg-red-500! hover:text-white!`}
             >
               <X className="w-4 h-4" />
             </button>
@@ -577,8 +577,11 @@ export function TitleBar() {
   );
 }
 
+const windowButton =
+  "flex items-center justify-center size-8 rounded-full hover:bg-zinc-900/10 hover:text-zinc-900 dark:hover:bg-white/10 dark:hover:text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-navi/40";
+
 const barButton =
-  "group/tool relative flex items-center justify-center w-8 h-7 rounded-lg text-zinc-500 hover:bg-zinc-200/70 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/10 dark:hover:text-zinc-100 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-navi/40 disabled:opacity-35 disabled:pointer-events-none";
+  "group/tool relative flex items-center justify-center size-8 rounded-full text-zinc-500 hover:bg-zinc-200/70 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/10 dark:hover:text-zinc-100 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-navi/40 disabled:opacity-35 disabled:pointer-events-none";
 
 function MenuItem({
   onClick,

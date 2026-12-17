@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { getVersion } from "@tauri-apps/api/app";
+import { useState } from "react";
+import { useAppVersion } from "../../hooks/useAppVersion";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { appConfig } from "../../config/constants";
@@ -23,7 +23,7 @@ function LinkButton({ url, label }: { url: string; label: string }) {
 }
 
 export function AboutPanel() {
-  const [version, setVersion] = useState(appConfig.version);
+  const version = useAppVersion();
   const [copied, setCopied] = useState(false);
   const { info, phase, error } = useUpdate();
   const latest = info?.latestVersion ?? "";
@@ -36,10 +36,6 @@ export function AboutPanel() {
         : info.available
           ? info.notes || t`A new version is available.`
           : t`Navivi is up to date.`;
-
-  useEffect(() => {
-    getVersion().then((v) => v && setVersion(v)).catch(() => {});
-  }, []);
 
   const details = `Navivi ${version}\n${navigator.userAgent}\n${navigator.language}`;
   const copyDetails = async () => {

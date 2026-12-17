@@ -54,6 +54,15 @@ export function AssistantChat({ variant }: { variant: "hero" | "panel" }) {
     setPicked((p) => [...p, ...paths.filter((x) => !p.includes(x))]);
   };
 
+  const attachRef = useRef(attach);
+  attachRef.current = attach;
+  useEffect(() => {
+    if (!hero) return;
+    const run = () => void attachRef.current();
+    window.addEventListener("assistant-attach", run);
+    return () => window.removeEventListener("assistant-attach", run);
+  }, [hero]);
+
   const needsAi = !settings.ai_features_enabled;
   const facts = briefFacts(brief);
   const starters = [
@@ -120,8 +129,8 @@ export function AssistantChat({ variant }: { variant: "hero" | "panel" }) {
 
           {ready && phase === "idle" && (
             <div className="mb-3 rounded-xl border border-navi/30 bg-navi/5">
-              <div className="flex items-start justify-between gap-3 px-3.5 pt-3">
-                <div className="min-w-0">
+              <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 px-3.5 pt-3">
+                <div className="min-w-0 flex-1 basis-28">
                   <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
                     <Trans>Ready to build</Trans>
                   </div>
@@ -201,7 +210,7 @@ export function AssistantChat({ variant }: { variant: "hero" | "panel" }) {
           </div>
 
           {messages.length === 0 && hero && (
-            <div className="mt-3 flex flex-wrap justify-center gap-2">
+            <div className="mt-3 flex flex-wrap justify-start gap-2">
               {starters.map(({ icon: Icon, label, prompt }) => (
                 <button
                   key={label}
