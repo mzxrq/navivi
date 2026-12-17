@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+from pathlib import Path
 
 from PIL import Image
 
@@ -136,3 +137,57 @@ def test_the_sink_feeds_the_trace_through_a_cut(tmp_path, monkeypatch):
 
     assert trace["seconds"] == [0.0, 0.1, 0.2, 0.3, 0.4]  # from the leg's first frame, across the cut
     assert trace["clip_starts"] == [0.0, 0.3]  # where each clip begins, so a clip's own time is seconds - its start
+
+
+def _reuse(tmp_path, monkeypatch, *, cards, force=False):
+    """_reusable_leg_files for a themed leg rendered before cards were files (its stored hud part is the old one)."""
+    from types import SimpleNamespace
+
+    from services.vdoprocessing import route2vdo
+    from services.vdoprocessing.route2vdo import RouteAnimator, _LegPlan
+
+    clip = tmp_path / "02_waypoint_01_a.mp4"
+    clip.write_bytes(b"x")
+    (tmp_path / "02_waypoint_01_inputs.json").write_text(
+        json.dumps({"fingerprint": "fp", "parts": {"route_inputs": "r", "hud": "old"}}), encoding="utf-8")
+    if cards:
+        (tmp_path / "02_waypoint_01_a.cards.json").write_text("{}", encoding="utf-8")
+    monkeypatch.setattr(route2vdo, "_output_is_valid", lambda p: True)
+    monkeypatch.setattr(route2vdo, "_leg_fingerprint_parts", lambda *a, **k: {"route_inputs": "r"})
+    monkeypatch.setattr(route2vdo, "stash_leg", lambda *a: None)
+    monkeypatch.setattr(route2vdo, "restore_leg", lambda *a: [])
+    themed = SimpleNamespace(sidecar=tmp_path / "02_waypoint_01_banners.json", fingerprint="new",
+                             cards_path=tmp_path / "02_waypoint_01_a.cards.json")
+    plan = _LegPlan(kwargs={}, num=1, prefix="02_waypoint_01_", output_path=str(clip), connected_ids=[], dest_id=None,
+                    themed=themed, legacy_hud="old")
+    animator = SimpleNamespace(out_dir=tmp_path, config={"checkpoint_enabled": True, "force_clean_legs": force})
+    return RouteAnimator._reusable_leg_files(animator, plan, [], "a", {}, "fp")
+
+
+def test_a_finished_leg_with_baked_cards_is_kept(tmp_path, monkeypatch):
+    assert _reuse(tmp_path, monkeypatch, cards=False).files
+
+
+def test_make_cards_editable_renders_a_baked_leg_again(tmp_path, monkeypatch):
+    reuse = _reuse(tmp_path, monkeypatch, cards=False, force=True)
+
+    assert reuse.files == [] and reuse.parts["hud"] == "new"
+
+
+def test_a_leg_with_a_card_file_follows_its_hud_fingerprint(tmp_path, monkeypatch):
+    assert _reuse(tmp_path, monkeypatch, cards=True).files == []  # clean legs compare the clean hud: the stored one is stale
+
+
+def test_a_new_themed_leg_renders_clean_without_page_sections():
+    from types import SimpleNamespace
+
+    from services.vdoprocessing.route2vdo import RouteAnimator
+
+    animator = SimpleNamespace(config={"hud": {"theme": "sea", "layout": {}}})
+    ctx = SimpleNamespace(leg_totals=[(1.0, 60)], wp_by_id={})
+    banners = Path("banners.json")
+
+    clean = RouteAnimator._themed_leg_hud(animator, ctx, 0, "walking", [{"mode": "walking"}], None, banners)
+    old = RouteAnimator._themed_leg_hud(animator, ctx, 0, "walking", [{"mode": "walking"}], None, banners, clean=False)
+
+    assert clean.sidecar == banners and old.sidecar is None
