@@ -78,7 +78,30 @@ def test_the_trace_covers_every_frame_and_logs_the_window(tmp_path, monkeypatch)
     assert trace["share"][-1] == trace["share"][-2]  # a hold frame repeats the last state
 
 
-def test_the_sink_reports_every_frame_it_writes():
+def test_the_rail_picture_is_the_whole_rail_at_each_step(tmp_path, monkeypatch):
+    colors = {"bar": (200, 0, 0, 255), "walked": (0, 200, 0, 255), "walker": (0, 0, 200, 255)}
+
+    def fake(cards, scale):  # the bar, its walked line and the traveller as flat colors
+        pad = 2 * round(render.PAD * scale)
+        return [Image.new("RGBA", tuple(round(v * scale) + pad for v in ((668, 64) if "width:44px" not in c.html else (44, 44))),
+                          colors["walker" if "width:44px" in c.html else "walked" if "stroke-width=\"7\"" in c.html else "bar"])
+                for c in cards]
+
+    monkeypatch.setattr(render, "render_cards", fake)
+    hud = _leg(tmp_path, monkeypatch)
+    monkeypatch.setattr(render, "render_cards", fake)
+
+    hud.write_banners([0.0, 0.5, 1.0])
+
+    assert hud._rail is None  # nothing of the rail is left to the video
+    states = {c["name"]: c["states"] for c in json.loads(hud.cards_path.read_text(encoding="utf-8"))["cards"]}["leg_rail"]
+    pictures = {k: Image.open(tmp_path / f).convert("RGBA") for k, f in states.items()}
+    walked = lambda image: sum(1 for p in image.getdata() if p == colors["walked"])
+    assert walked(pictures["0"]) < walked(pictures["50"]) < walked(pictures["100"])  # the line grows with the walk
+    assert any(p == colors["walker"] for p in pictures["50"].getdata())  # the traveller is in the picture
+
+
+def test_the_sink_feeds_the_trace_through_a_cut(tmp_path, monkeypatch):
     class _Proc:
         class stdin:
             write = staticmethod(lambda data: None)
@@ -87,11 +110,29 @@ def test_the_sink_reports_every_frame_it_writes():
             async def drain():
                 pass
 
+    async def _nothing():
+        pass
+
+    async def _spawn(path):
+        return _Proc, "tmp"
+
+    hud, fps = _leg(tmp_path, monkeypatch), 10
     sink = FrameSink.__new__(FrameSink)
-    sink.proc_ref, sink.frame_state, seen = {"proc": _Proc}, {"count": 0, "last": None}, []
-    sink.on_write = seen.append
+    sink.output_path, sink.fps, sink.produced_paths = str(tmp_path / "leg.mp4"), fps, [str(tmp_path / "leg.mp4")]
+    sink.proc_ref, sink.frame_state = {"proc": _Proc}, {"count": 0, "last": None, "cuts": 0, "clip_start": 0}
+    sink.finalize, sink._spawn_ffmpeg = _nothing, _spawn
+    hud.watch(sink, fps)
 
-    for _ in range(3):
-        asyncio.run(sink.write(b"x"))
+    async def run():
+        for _ in range(3):
+            await sink.write(b"x")
+        await sink.cut()
+        for _ in range(2):
+            await sink.write(b"x")
 
-    assert seen == [0, 1, 2]
+    asyncio.run(run())
+    hud.write_trace()
+    trace = json.loads(hud.cards_path.read_text(encoding="utf-8"))["trace"]
+
+    assert trace["seconds"] == [0.0, 0.1, 0.2, 0.3, 0.4]  # from the leg's first frame, across the cut
+    assert trace["clip_starts"] == [0.0, 0.3]  # where each clip begins, so a clip's own time is seconds - its start

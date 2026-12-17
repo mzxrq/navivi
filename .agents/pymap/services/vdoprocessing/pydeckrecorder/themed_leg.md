@@ -51,10 +51,11 @@ Draws every shown card (the built-in ones, the user-made banners, the compass) a
 state (`_states`: next by window, remaining and the rail by walked share in `_REMAINING_STEPS` steps, the compass by
 heading), and lists them in `cards_path` (`<clip>.cards.json`: version, frame, cards with `by`, `states`, place and size,
 trace). Placed on the 1920x1080 page, built-in cards included (the leg's own frame may be narrower); built-in cards
-come in at once, only user-made banners keep their `anim`. The rail is drawn stepped, without the layered walker.
+come in at once, only user-made banners keep their `anim`. A layered rail (bar, walked line, traveller) is laid together per step into one picture (`_draw_rail`).
 The old sidecar keeps only the user-made banners and the compass, for `page_compose`.
-`trace`: seconds, share, heading and window of every frame the leg writes. `FrameSink.on_write` calls `log_frame` for
-each one, so the opening, arrival and hold frames repeat the last state `show` set.
+`trace`: seconds, share, heading and window of every frame the leg writes, from the leg's first frame across the clips a
+stop-by pause cuts it into (one card file per leg, named for the first clip; `clip_starts` lists where each clip begins).
+`watch` hooks `FrameSink.on_write` to `log_frame` for each frame, so the opening, arrival and hold frames repeat the last state `show` set.
 
 ## ThemedLegHud.items
 

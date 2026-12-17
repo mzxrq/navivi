@@ -639,7 +639,7 @@ async def _record_leg(
     proc_ref, produced_paths, frame_state = sink.proc_ref, sink.produced_paths, sink.frame_state
     _finalize_clip, _cut_to_new_clip = sink.finalize, sink.cut
     if getattr(themed, "sidecar", None):
-        sink.on_write = lambda count: themed.log_frame(count / fps)
+        themed.watch(sink, fps)
     rings: List[Ring] = []
 
     async def _write_frame(frame: bytes):

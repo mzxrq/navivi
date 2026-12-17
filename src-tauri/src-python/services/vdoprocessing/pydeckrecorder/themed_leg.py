@@ -91,6 +91,7 @@ class ThemedLegHud:
         self.window_trace: Dict[float, Tuple[int, int]] = {}  # ...and the (before, coming) stops the next card names
         self._now: Tuple[float, int, Tuple[int, int]] = (0.0, 0, (0, 1))  # share, heading step, window of the last show
         self.windows: List[Tuple[int, int]] = [(0, 1)]
+        self.clip_starts: Set[float] = set()  # seconds into the leg at which each clip it was cut into begins
         self.cards_path = cards_file or (sidecar.with_suffix(".cards.json") if sidecar else None)
         self._heading_steps: List[int] = [0]
         self._banners: List[Dict] = []  # the old file's: custom banners and the compass, for page_compose
@@ -319,6 +320,36 @@ class ThemedLegHud:
             return "share", {str(k): (k / _REMAINING_STEPS, 0.0, (0, 1)) for k in steps}
         return "none", {"0": (0.0, 0.0, (0, 1))}
 
+    def _draw_states(self, name: str, wanted: Dict[str, Tuple], scale: float) -> Tuple[Dict[str, str], Tuple[int, int]]:
+        """Saves one picture per state key next to the sidecar (equal cards share one); returns the file names and the picture size."""
+        line = _RAIL_LINE.search(self._rail_card("bar").html) if name == "leg_rail" else None
+        if line:  # a layered rail: the bar, the walked line cut off at the traveller, and the traveller, laid together
+            return self._draw_rail([float(v) for v in line.groups()], wanted, scale)
+        made = {key: self._card(name, *state) for key, state in wanted.items()}
+        drawn = {}  # card html -> its (key, card)
+        for key, card in made.items():
+            drawn.setdefault(card.html, (key, card))
+        files = {}
+        for (html, (key, _)), picture in zip(drawn.items(), render.render_cards([c for _, c in drawn.values()], scale)):
+            file = self.sidecar.with_name(f"{self.sidecar.stem}_{name}_{key}.png")
+            picture.save(file)
+            files[html] = (file.name, picture.size)
+        return {key: files[card.html][0] for key, card in made.items()}, next(iter(files.values()))[1]
+
+    def _draw_rail(self, rail: List[float], wanted: Dict[str, Tuple], scale: float) -> Tuple[Dict[str, str], Tuple[int, int]]:
+        x0, x1, line_y = rail
+        bar, walked, walker = render.render_cards([self._rail_card(layer) for layer in ("bar", *_RAIL_LAYERS)], scale)
+        pad, states = render.PAD * scale, {}
+        for key, (share, _, _) in wanted.items():
+            at = (x0 + (x1 - x0) * share) * scale
+            picture = bar.convert("RGBA")
+            picture.alpha_composite(walked.convert("RGBA").crop((0, 0, round(pad + at), walked.height)))
+            picture.alpha_composite(walker.convert("RGBA"), (round(pad + at - walker.width / 2), round(pad + line_y * scale - walker.height / 2)))
+            file = self.sidecar.with_name(f"{self.sidecar.stem}_leg_rail_{key}.png")
+            picture.save(file)
+            states[key] = file.name
+        return states, bar.size
+
     def write_banners(self, shares: Sequence[float] = ()) -> None:
         unit = 1080 / layout.LEG_HEIGHT
         frame = (1080 * 16 / 9, 1080)  # the cards go over the whole page, not over the leg's own (maybe narrower) frame
@@ -330,19 +361,10 @@ class ThemedLegHud:
                 if not entry.show or (name == "compass" and not self.compass):
                     continue
                 scale, (by, wanted) = unit * entry.scale, self._states(name, shares)
-                made = {key: self._card(name, *state) for key, state in wanted.items()}
-                drawn = {}  # card html -> its (key, card): equal cards share a picture
-                for key, card in made.items():
-                    drawn.setdefault(card.html, (key, card))
-                files = {}
-                for (html, (key, _)), picture in zip(drawn.items(), render.render_cards([c for _, c in drawn.values()], scale)):
-                    file = self.sidecar.with_name(f"{self.sidecar.stem}_{name}_{key}.png")
-                    picture.save(file)
-                    files[html] = (file.name, picture.size)
-                width, height = next(iter(files.values()))[1]
+                states, (width, height) = self._draw_states(name, wanted, scale)
                 pad = render.PAD * scale
                 x, y = layout.place(entry, (width - 2 * pad, height - 2 * pad), frame, unit)
-                found.append({"name": name, "by": by, "states": {key: files[card.html][0] for key, card in made.items()},
+                found.append({"name": name, "by": by, "states": states,
                               "x": round(x - pad), "y": round(y - pad), "width": width, "height": height,
                               "anim": entry.anim if name in self.custom else "none"})
         finally:
@@ -357,7 +379,8 @@ class ThemedLegHud:
         times = sorted(self.trace)
         trace = {"seconds": times, "share": [self.trace[t] for t in times],
                  "heading": [self.heading_trace.get(t, 0) for t in times],
-                 "window": [list(self.window_trace.get(t, (0, 1))) for t in times]}
+                 "window": [list(self.window_trace.get(t, (0, 1))) for t in times],
+                 "clip_starts": sorted(self.clip_starts)}
         write_json_atomic(self.sidecar, {"banners": self._banners, "trace": trace}, indent=None)
         write_json_atomic(self.cards_path, {"version": 1, "frame": [1920, 1080], "cards": self._cards, "trace": trace},
                           indent=None)
@@ -367,10 +390,15 @@ class ThemedLegHud:
         if self.sidecar and self._cards:
             self._write_sidecar()
 
-    def log_frame(self, seconds: float) -> None:
+    def watch(self, sink, fps: float) -> None:
+        """Logs every frame `sink` writes. Seconds count from the leg's first frame, across the clips a stop-by pause cuts it into."""
+        sink.on_write = lambda count: self.log_frame(count / fps, sink.frame_state["clip_start"] / fps)
+
+    def log_frame(self, seconds: float, clip_start: float = 0.0) -> None:
         """Notes the cards' state for the frame written at `seconds`; frames written without a show (opening, holds) repeat the last."""
         at = round(seconds, 4)
         self.trace[at], self.heading_trace[at], self.window_trace[at] = self._now
+        self.clip_starts.add(round(clip_start, 4))
 
     def items(self, share: float, heading: float, window: Tuple[int, int], seconds: float = 1e9) -> List[List]:
         placed = {}
