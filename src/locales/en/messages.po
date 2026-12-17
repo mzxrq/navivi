@@ -163,8 +163,10 @@ msgstr "{0} s dissolve"
 msgid "{0} selected"
 msgstr "{0} selected"
 
+#. placeholder {0}: s.stops
 #. placeholder {0}: waypoints.length
 #: src/components/ui/StatusBar.tsx:222
+#: src/components/view/ProjectManager.tsx:349
 #: src/features/map/components/GenerateDialog.tsx:154
 msgid "{0} stops"
 msgstr "{0} stops"
@@ -362,6 +364,7 @@ msgstr "1 minute"
 msgid "1 photo could not be converted and was skipped."
 msgstr "1 photo could not be converted and was skipped."
 
+#: src/components/view/ProjectManager.tsx:349
 #: src/features/map/components/GenerateDialog.tsx:154
 msgid "1 stop"
 msgstr "1 stop"
@@ -1008,7 +1011,7 @@ msgid "Apply to all titles like this"
 msgstr "Apply to all titles like this"
 
 #. placeholder {0}: modalState.project?.name
-#: src/components/view/ProjectManager.tsx:657
+#: src/components/view/ProjectManager.tsx:666
 msgid "Are you sure you want to remove <0>{0}</0> from your recent list? The original files will remain on your computer."
 msgstr "Are you sure you want to remove <0>{0}</0> from your recent list? The original files will remain on your computer."
 
@@ -1418,7 +1421,7 @@ msgstr "Cancel"
 #: src/components/ui/AutoDirectorModal.tsx:323
 #: src/components/ui/AutoDirectorModal.tsx:368
 #: src/components/ui/ExportCsvDialog.tsx:100
-#: src/components/ui/ExportProjectDialog.tsx:89
+#: src/components/ui/ExportProjectDialog.tsx:87
 #: src/components/ui/NewProject.tsx:401
 #: src/components/ui/render/BackgroundPill.tsx:75
 #: src/components/ui/render/WizardHeader.tsx:52
@@ -1433,8 +1436,8 @@ msgstr "Cancel"
 #: src/components/ui/setup/SetupGate.tsx:129
 #: src/components/ui/UnsavedChanges.tsx:35
 #: src/components/view/LanguageVersionDialog.tsx:91
-#: src/components/view/ProjectManager.tsx:643
-#: src/components/view/ProjectManager.tsx:708
+#: src/components/view/ProjectManager.tsx:652
+#: src/components/view/ProjectManager.tsx:717
 #: src/components/view/ProjectSettingsModal.tsx:134
 #: src/features/editor/ExportDialog.tsx:126
 #: src/features/editor/VoicePiecesDialog.tsx:119
@@ -1847,7 +1850,7 @@ msgstr "Compass"
 msgid "Compass on stop maps"
 msgstr "Compass on stop maps"
 
-#: src/components/view/ProjectManager.tsx:716
+#: src/components/view/ProjectManager.tsx:725
 msgid "Confirm"
 msgstr "Confirm"
 
@@ -2047,12 +2050,12 @@ msgstr "Could not look for photos: {0}"
 msgid "Could not make that again: {message}"
 msgstr "Could not make that again: {message}"
 
-#: src/components/view/ProjectManager.tsx:674
+#: src/components/view/ProjectManager.tsx:683
 msgid "Could not make the version: {message}"
 msgstr "Could not make the version: {message}"
 
 #: src/components/ui/TitleBar.tsx:340
-#: src/components/view/ProjectManager.tsx:289
+#: src/components/view/ProjectManager.tsx:291
 msgid "Could not open file location"
 msgstr "Could not open file location"
 
@@ -2086,7 +2089,7 @@ msgstr "Could not read the saved timeline. A copy was kept as timeline.json.bak.
 msgid "Could not redo that: {0}"
 msgstr "Could not redo that: {0}"
 
-#: src/components/view/ProjectManager.tsx:115
+#: src/components/view/ProjectManager.tsx:117
 msgid "Could not render project directly: "
 msgstr "Could not render project directly: "
 
@@ -2544,7 +2547,7 @@ msgid "Don't Save"
 msgstr "Don't Save"
 
 #: src/components/ui/ExportCsvDialog.tsx:94
-#: src/components/ui/ExportProjectDialog.tsx:83
+#: src/components/ui/ExportProjectDialog.tsx:81
 #: src/components/ui/render/FinishedView.tsx:80
 #: src/components/ui/setup/SetupGate.tsx:74
 #: src/features/editor/ExportDialog.tsx:120
@@ -2664,7 +2667,7 @@ msgstr "Driving"
 msgid "Drop photos or GPS files to plot route"
 msgstr "Drop photos or GPS files to plot route"
 
-#: src/components/view/ProjectManager.tsx:234
+#: src/components/view/ProjectManager.tsx:236
 #: src/features/editor/EditorView.tsx:559
 #: src/features/editor/Inspector.tsx:753
 #: src/features/map/hooks/useStopMenus.ts:279
@@ -2676,11 +2679,11 @@ msgstr "Duplicate"
 msgid "Duplicate banner"
 msgstr "Duplicate banner"
 
-#: src/components/view/ProjectManager.tsx:696
+#: src/components/view/ProjectManager.tsx:705
 msgid "Duplicate Project"
 msgstr "Duplicate Project"
 
-#: src/components/view/ProjectManager.tsx:730
+#: src/components/view/ProjectManager.tsx:739
 msgid "Duplicate Project Name"
 msgstr "Duplicate Project Name"
 
@@ -2934,12 +2937,12 @@ msgstr "Export CSV..."
 msgid "Export failed: {0}"
 msgstr "Export failed: {0}"
 
-#: src/components/ui/ExportProjectDialog.tsx:73
+#: src/components/ui/ExportProjectDialog.tsx:71
 msgid "Export for sharing"
 msgstr "Export for sharing"
 
 #: src/components/ui/TitleBar.tsx:302
-#: src/components/view/ProjectManager.tsx:265
+#: src/components/view/ProjectManager.tsx:267
 msgid "Export for sharing..."
 msgstr "Export for sharing..."
 
@@ -2951,7 +2954,7 @@ msgstr "Export layout file…"
 msgid "Export video"
 msgstr "Export video"
 
-#: src/components/ui/ExportProjectDialog.tsx:92
+#: src/components/ui/ExportProjectDialog.tsx:90
 msgid "Export…"
 msgstr "Export…"
 
@@ -2991,7 +2994,7 @@ msgstr "Fades into the next clip"
 msgid "Failed"
 msgstr "Failed"
 
-#: src/components/view/ProjectManager.tsx:210
+#: src/components/view/ProjectManager.tsx:212
 msgid "Failed to duplicate project"
 msgstr "Failed to duplicate project"
 
@@ -3013,11 +3016,11 @@ msgstr "Failed to generate script"
 msgid "Failed to invoke Python render: {err}"
 msgstr "Failed to invoke Python render: {err}"
 
-#: src/components/view/ProjectManager.tsx:154
+#: src/components/view/ProjectManager.tsx:156
 msgid "Failed to load demo route"
 msgstr "Failed to load demo route"
 
-#: src/components/view/ProjectManager.tsx:129
+#: src/components/view/ProjectManager.tsx:131
 msgid "Failed to load project: "
 msgstr "Failed to load project: "
 
@@ -3050,11 +3053,11 @@ msgstr "Failed to read project file"
 msgid "Failed to read project folder"
 msgstr "Failed to read project folder"
 
-#: src/components/view/ProjectManager.tsx:212
+#: src/components/view/ProjectManager.tsx:214
 msgid "Failed to remove project"
 msgstr "Failed to remove project"
 
-#: src/components/view/ProjectManager.tsx:208
+#: src/components/view/ProjectManager.tsx:210
 msgid "Failed to rename project"
 msgstr "Failed to rename project"
 
@@ -3066,7 +3069,7 @@ msgstr "Failed to save project."
 msgid "Failed to save settings"
 msgstr "Failed to save settings"
 
-#: src/components/view/ProjectManager.tsx:214
+#: src/components/view/ProjectManager.tsx:216
 msgid "Failed to update project"
 msgstr "Failed to update project"
 
@@ -3115,7 +3118,7 @@ msgstr "Fetch the overview map image to check how the route is framed"
 msgid "Fetching..."
 msgstr "Fetching..."
 
-#: src/components/view/ProjectManager.tsx:550
+#: src/components/view/ProjectManager.tsx:559
 msgid "File Path"
 msgstr "File Path"
 
@@ -3433,7 +3436,7 @@ msgstr "Green"
 msgid "Grid"
 msgstr "Grid"
 
-#: src/components/view/ProjectManager.tsx:445
+#: src/components/view/ProjectManager.tsx:454
 msgid "Grid View"
 msgstr "Grid View"
 
@@ -3633,8 +3636,8 @@ msgstr "In the next stop's arriving script, these cues set when the card pops in
 msgid "In the overview, the marker waits here while the narration describes this place. Off: it walks on."
 msgstr "In the overview, the marker waits here while the narration describes this place. Off: it walks on."
 
-#: src/components/ui/ExportProjectDialog.tsx:115
-#: src/components/ui/ExportProjectDialog.tsx:121
+#: src/components/ui/ExportProjectDialog.tsx:113
+#: src/components/ui/ExportProjectDialog.tsx:119
 msgid "Include rendered video clips"
 msgstr "Include rendered video clips"
 
@@ -3920,7 +3923,7 @@ msgstr "Kokoro-82M has a few built-in voices, Japanese and English, and takes a 
 msgid "Kokoro-82M needs a one-time setup: a small separate Python environment and the model files (about 2 GB in all). It takes a few minutes and needs an internet connection. It continues in the background if you close this window."
 msgstr "Kokoro-82M needs a one-time setup: a small separate Python environment and the model files (about 2 GB in all). It takes a few minutes and needs an internet connection. It continues in the background if you close this window."
 
-#: src/components/view/ProjectManager.tsx:420
+#: src/components/view/ProjectManager.tsx:429
 msgid "Kyoto Demo Route"
 msgstr "Kyoto Demo Route"
 
@@ -3949,7 +3952,7 @@ msgstr "Language of the text in the video"
 msgid "Larger map tiles for a crisper picture. They take longer to download."
 msgstr "Larger map tiles for a crisper picture. They take longer to download."
 
-#: src/components/view/ProjectManager.tsx:553
+#: src/components/view/ProjectManager.tsx:562
 msgid "Last Opened"
 msgstr "Last Opened"
 
@@ -4281,7 +4284,7 @@ msgstr "Main line"
 msgid "Make a language version"
 msgstr "Make a language version"
 
-#: src/components/view/ProjectManager.tsx:247
+#: src/components/view/ProjectManager.tsx:249
 msgid "Make a language version..."
 msgstr "Make a language version..."
 
@@ -4330,7 +4333,7 @@ msgstr "Make this smooth"
 msgid "Make this stop's files again"
 msgstr "Make this stop's files again"
 
-#: src/components/ui/ExportProjectDialog.tsx:118
+#: src/components/ui/ExportProjectDialog.tsx:116
 msgid "Makes the file much larger. Without them the other person renders the clips again."
 msgstr "Makes the file much larger. Without them the other person renders the clips again."
 
@@ -4512,10 +4515,10 @@ msgstr "Models and engines you can download"
 msgid "More"
 msgstr "More"
 
-#: src/components/view/ProjectManager.tsx:532
-#: src/components/view/ProjectManager.tsx:533
-#: src/components/view/ProjectManager.tsx:609
-#: src/components/view/ProjectManager.tsx:610
+#: src/components/view/ProjectManager.tsx:541
+#: src/components/view/ProjectManager.tsx:542
+#: src/components/view/ProjectManager.tsx:618
+#: src/components/view/ProjectManager.tsx:619
 msgid "More actions"
 msgstr "More actions"
 
@@ -4726,11 +4729,11 @@ msgid "New points go after point {0}. Click it again to add at the end."
 msgstr "New points go after point {0}. Click it again to add at the end."
 
 #: src/components/ui/TitleBar.tsx:351
-#: src/components/view/ProjectManager.tsx:385
+#: src/components/view/ProjectManager.tsx:394
 msgid "New Project"
 msgstr "New Project"
 
-#: src/components/view/ProjectManager.tsx:729
+#: src/components/view/ProjectManager.tsx:738
 msgid "New Project Name"
 msgstr "New Project Name"
 
@@ -4857,7 +4860,7 @@ msgstr "No points yet"
 msgid "No recent activity"
 msgstr "No recent activity"
 
-#: src/components/view/ProjectManager.tsx:475
+#: src/components/view/ProjectManager.tsx:484
 msgid "No recent projects"
 msgstr "No recent projects"
 
@@ -5040,7 +5043,7 @@ msgstr "On: moves are made with AI on the graphics card (ComfyUI). Off: a 3D pho
 msgid "One CSV file per table, saved into the folder you pick. They open in Excel or Google Sheets. Files with the same name there are replaced."
 msgstr "One CSV file per table, saved into the folder you pick. They open in Excel or Google Sheets. Files with the same name there are replaced."
 
-#: src/components/ui/ExportProjectDialog.tsx:107
+#: src/components/ui/ExportProjectDialog.tsx:105
 msgid "One file you can send to someone, or keep as a backup. It holds the route, scripts, photos, your own videos, music and the narration audio. Map tiles and old versions are left out."
 msgstr "One file you can send to someone, or keep as a backup. It holds the route, scripts, photos, your own videos, music and the narration audio. Map tiles and old versions are left out."
 
@@ -5087,11 +5090,11 @@ msgstr "Opacity"
 msgid "Open"
 msgstr "Open"
 
-#: src/components/view/ProjectManager.tsx:364
+#: src/components/view/ProjectManager.tsx:373
 msgid "Open a project or start a new one"
 msgstr "Open a project or start a new one"
 
-#: src/components/view/ProjectManager.tsx:375
+#: src/components/view/ProjectManager.tsx:384
 msgid "Open a single project file (.nvv or .zip archive)"
 msgstr "Open a single project file (.nvv or .zip archive)"
 
@@ -5127,7 +5130,7 @@ msgstr "Open music folder"
 msgid "Open or create a project first, then import into it."
 msgstr "Open or create a project first, then import into it."
 
-#: src/components/view/ProjectManager.tsx:223
+#: src/components/view/ProjectManager.tsx:225
 msgid "Open Project"
 msgstr "Open Project"
 
@@ -5143,7 +5146,7 @@ msgstr "Open Project Folder"
 msgid "Open Project Folder..."
 msgstr "Open Project Folder..."
 
-#: src/components/view/ProjectManager.tsx:378
+#: src/components/view/ProjectManager.tsx:387
 msgid "Open project..."
 msgstr "Open project..."
 
@@ -5605,7 +5608,7 @@ msgstr "Position and size"
 msgid "Position and size (% of the frame)"
 msgstr "Position and size (% of the frame)"
 
-#: src/components/view/ProjectManager.tsx:423
+#: src/components/view/ProjectManager.tsx:432
 msgid "Pre-configured sample project"
 msgstr "Pre-configured sample project"
 
@@ -5648,7 +5651,7 @@ msgstr "Progress (%)"
 msgid "Project"
 msgstr "Project"
 
-#: src/components/view/ProjectManager.tsx:204
+#: src/components/view/ProjectManager.tsx:206
 msgid "Project duplicated"
 msgstr "Project duplicated"
 
@@ -5656,12 +5659,12 @@ msgstr "Project duplicated"
 msgid "Project duplicated successfully"
 msgstr "Project duplicated successfully"
 
-#: src/components/ui/ExportProjectDialog.tsx:73
+#: src/components/ui/ExportProjectDialog.tsx:71
 msgid "Project exported"
 msgstr "Project exported"
 
 #: src/components/ui/TitleBar.tsx:131
-#: src/components/view/ProjectManager.tsx:126
+#: src/components/view/ProjectManager.tsx:128
 msgid "Project loaded successfully"
 msgstr "Project loaded successfully"
 
@@ -5676,15 +5679,15 @@ msgid "Project name"
 msgstr "Project name"
 
 #: src/components/ui/SaveAs.tsx:126
-#: src/components/view/ProjectManager.tsx:547
+#: src/components/view/ProjectManager.tsx:556
 msgid "Project Name"
 msgstr "Project Name"
 
-#: src/components/view/ProjectManager.tsx:187
+#: src/components/view/ProjectManager.tsx:189
 msgid "Project removed from recent list"
 msgstr "Project removed from recent list"
 
-#: src/components/view/ProjectManager.tsx:199
+#: src/components/view/ProjectManager.tsx:201
 msgid "Project renamed successfully"
 msgstr "Project renamed successfully"
 
@@ -5696,7 +5699,7 @@ msgstr "Project saved"
 msgid "Project saved to {fileName}"
 msgstr "Project saved to {fileName}"
 
-#: src/components/view/ProjectManager.tsx:260
+#: src/components/view/ProjectManager.tsx:262
 #: src/features/map/components/Sidebar.tsx:317
 #: src/features/map/components/Sidebar.tsx:318
 msgid "Project settings"
@@ -5728,7 +5731,7 @@ msgstr "Kyoto Sightseeing"
 
 #: src/components/ui/TitleBar.tsx:323
 #: src/components/ui/TitleBar.tsx:431
-#: src/components/view/ProjectManager.tsx:361
+#: src/components/view/ProjectManager.tsx:370
 msgid "Projects"
 msgstr "Projects"
 
@@ -5774,15 +5777,15 @@ msgstr "Quick Export"
 msgid "Quick Export Complete!"
 msgstr "Quick Export Complete!"
 
-#: src/components/view/ProjectManager.tsx:278
+#: src/components/view/ProjectManager.tsx:280
 msgid "Quick Render"
 msgstr "Quick Render"
 
-#: src/components/view/ProjectManager.tsx:112
+#: src/components/view/ProjectManager.tsx:114
 msgid "Quick Render complete for "
 msgstr "Quick Render complete for "
 
-#: src/components/view/ProjectManager.tsx:110
+#: src/components/view/ProjectManager.tsx:112
 msgid "Quick Render started for "
 msgstr "Quick Render started for "
 
@@ -5850,7 +5853,7 @@ msgstr "Reading (Furigana)"
 msgid "Reading guessed automatically. Click to keep it as yours: the voice is then always given this reading instead of guessing from the kanji."
 msgstr "Reading guessed automatically. Click to keep it as yours: the voice is then always given this reading instead of guessing from the kanji."
 
-#: src/components/view/ProjectManager.tsx:350
+#: src/components/view/ProjectManager.tsx:359
 msgid "Reading Project File..."
 msgstr "Reading Project File..."
 
@@ -5881,7 +5884,7 @@ msgstr "Ready to build"
 #~ msgstr "Recap marker style"
 
 #: src/components/ui/ColorPicker.tsx:300
-#: src/components/view/ProjectManager.tsx:434
+#: src/components/view/ProjectManager.tsx:443
 msgid "Recent"
 msgstr "Recent"
 
@@ -5962,7 +5965,7 @@ msgstr "Reload Application"
 #: src/components/ui/settings/OnlineAiSettings.tsx:226
 #: src/components/ui/settings/PronunciationTab.tsx:289
 #: src/components/ui/settings/PronunciationTab.tsx:290
-#: src/components/view/ProjectManager.tsx:651
+#: src/components/view/ProjectManager.tsx:660
 #: src/features/assistant/AssistantChat.tsx:180
 #: src/features/editor/EditorView.tsx:577
 #: src/features/editor/Inspector.tsx:641
@@ -5989,7 +5992,7 @@ msgstr "Remove all {0} stops?"
 msgid "Remove all {count} via points"
 msgstr "Remove all {count} via points"
 
-#: src/components/view/ProjectManager.tsx:295
+#: src/components/view/ProjectManager.tsx:297
 msgid "Remove from List"
 msgstr "Remove from List"
 
@@ -6021,7 +6024,7 @@ msgstr "Remove music"
 msgid "Remove narration"
 msgstr "Remove narration"
 
-#: src/components/view/ProjectManager.tsx:634
+#: src/components/view/ProjectManager.tsx:643
 msgid "Remove Project"
 msgstr "Remove Project"
 
@@ -6046,11 +6049,11 @@ msgstr "Remove via point"
 msgid "Remove video"
 msgstr "Remove video"
 
-#: src/components/view/ProjectManager.tsx:229
+#: src/components/view/ProjectManager.tsx:231
 msgid "Rename"
 msgstr "Rename"
 
-#: src/components/view/ProjectManager.tsx:694
+#: src/components/view/ProjectManager.tsx:703
 msgid "Rename Project"
 msgstr "Rename Project"
 
@@ -6195,7 +6198,7 @@ msgid "Retry"
 msgstr "Retry"
 
 #: src/components/ui/TitleBar.tsx:344
-#: src/components/view/ProjectManager.tsx:283
+#: src/components/view/ProjectManager.tsx:285
 #: src/features/map/components/stopEditor/PhotosTab.tsx:79
 #: src/features/map/components/WaypointVideos.tsx:59
 msgid "Reveal in File Explorer"
@@ -6436,7 +6439,7 @@ msgstr "Save Settings"
 msgid "Save the project before creating a version"
 msgstr "Save the project before creating a version"
 
-#: src/components/ui/ExportProjectDialog.tsx:60
+#: src/components/ui/ExportProjectDialog.tsx:58
 msgid "Save the project first"
 msgstr "Save the project first"
 
@@ -6764,7 +6767,7 @@ msgstr "Show elevation and 3D buildings"
 msgid "Show elevation profile"
 msgstr "Show elevation profile"
 
-#: src/components/ui/ExportProjectDialog.tsx:80
+#: src/components/ui/ExportProjectDialog.tsx:78
 msgid "Show file"
 msgstr "Show file"
 
@@ -7332,7 +7335,7 @@ msgstr "System Log"
 msgid "System Logs & Notifications"
 msgstr "System Logs & Notifications"
 
-#: src/components/view/ProjectManager.tsx:446
+#: src/components/view/ProjectManager.tsx:455
 msgid "Table View"
 msgstr "Table View"
 
@@ -7352,7 +7355,7 @@ msgstr "Tauri Window API error:"
 #~ msgid "Tell me about the trip and I will find the places, put them on the map and write a script for each stop."
 #~ msgstr "Tell me about the trip and I will find the places, put them on the map and write a script for each stop."
 
-#: src/components/view/ProjectManager.tsx:406
+#: src/components/view/ProjectManager.tsx:415
 msgid "Templates"
 msgstr "Templates"
 
@@ -7531,11 +7534,11 @@ msgstr "The narration is ready. If its length changed, make the clip again so it
 #~ msgid "The natural voice needs a one-time setup: a separate Python environment and the model files (about 3 GB, more with a graphics card). It takes several minutes and needs an internet connection. Keep this window open while it runs."
 #~ msgstr "The natural voice needs a one-time setup: a separate Python environment and the model files (about 3 GB, more with a graphics card). It takes several minutes and needs an internet connection. Keep this window open while it runs."
 
-#: src/components/view/ProjectManager.tsx:679
+#: src/components/view/ProjectManager.tsx:688
 msgid "The new version is ready. {untranslated} texts could not be translated and are still in the old language: check them before generating."
 msgstr "The new version is ready. {untranslated} texts could not be translated and are still in the old language: check them before generating."
 
-#: src/components/view/ProjectManager.tsx:680
+#: src/components/view/ProjectManager.tsx:689
 msgid "The new version is ready. Read the translation, then generate it."
 msgstr "The new version is ready. Read the translation, then generate it."
 
@@ -7752,19 +7755,19 @@ msgstr "This project"
 msgid "This project already has assets"
 msgstr "This project already has assets"
 
-#: src/components/view/ProjectManager.tsx:101
+#: src/components/view/ProjectManager.tsx:103
 msgid "This project is archived. Please open it first to render"
 msgstr "This project is archived. Please open it first to render"
 
-#: src/components/view/ProjectManager.tsx:238
+#: src/components/view/ProjectManager.tsx:240
 msgid "This project is still an archive file. Open it once, then duplicate it."
 msgstr "This project is still an archive file. Open it once, then duplicate it."
 
-#: src/components/view/ProjectManager.tsx:270
+#: src/components/view/ProjectManager.tsx:272
 msgid "This project is still an archive file. Open it once, then export."
 msgstr "This project is still an archive file. Open it once, then export."
 
-#: src/components/view/ProjectManager.tsx:251
+#: src/components/view/ProjectManager.tsx:253
 msgid "This project is still an archive file. Open it once, then make a version of it."
 msgstr "This project is still an archive file. Open it once, then make a version of it."
 
@@ -8703,7 +8706,7 @@ msgstr "You already have a template with this name."
 msgid "You can do this later in Settings > Setup"
 msgstr "You can do this later in Settings > Setup"
 
-#: src/components/view/ProjectManager.tsx:478
+#: src/components/view/ProjectManager.tsx:487
 msgid "You don't have any recent workspaces. Create a new project or open an existing .nvv file to get started."
 msgstr "You don't have any recent workspaces. Create a new project or open an existing .nvv file to get started."
 
