@@ -1,3 +1,4 @@
+# Notes: .agents/pymap/services/addons/registry.md
 """Finds add-ons on disk. Reading only: nothing here imports an add-on's code."""
 
 from __future__ import annotations
@@ -16,9 +17,6 @@ class Found:
 
 
 def scan(builtin: Path, user: Iterable[Path] = ()) -> Found:
-    """Built-in add-ons first, then each user folder in order. A user add-on may replace a built-in of the same id
-    only if both are data add-ons: a user folder must never take over built-in code. Two user add-ons with one id:
-    the first wins, the second is a problem."""
     addons: dict[str, Manifest] = {}
     problems: dict[str, str] = {}
     builtin_ids: set[str] = set()

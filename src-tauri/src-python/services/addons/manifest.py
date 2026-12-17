@@ -1,5 +1,4 @@
-"""Reads and checks an add-on's addon.json. One plain message per bad field. Reading only: nothing here imports
-an add-on's code (docs/ADDON_PLAN.md section 5)."""
+# Notes: .agents/pymap/services/addons/manifest.md
 
 from __future__ import annotations
 
@@ -13,8 +12,6 @@ from services.addon_sdk import API_VERSION
 
 KINDS = ("theme", "card-style", "storyboard", "component", "scene", "voice", "clip-effect", "script-writer", "importer", "language-pack", "helper")
 DATA_KINDS = ("theme", "card-style", "storyboard", "component")
-# The `api` numbers this app accepts. Policy (docs/addons/README.md): a breaking change raises API_VERSION and the core keeps
-# the previous number for one release, i.e. this becomes `frozenset({API_VERSION, API_VERSION - 1})` for that release.
 SUPPORTED_API = frozenset({API_VERSION})
 _ID = re.compile(r"[a-z0-9][a-z0-9-]*")
 _ENTRY = re.compile(r"[A-Za-z_]\w*(\.[A-Za-z_]\w*)*:[A-Za-z_]\w*")  # module:Class, never a path
