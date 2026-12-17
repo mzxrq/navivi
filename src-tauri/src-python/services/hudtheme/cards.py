@@ -1,7 +1,4 @@
-"""What each themed card shows, handed to its style file (styles.py; the built-in ones are in addons/builtin/default-cards/).
-
-Names are the user's own text: the templates escape them. Theme files are ours and go in as they are (Markup).
-"""
+# Notes: .agents/pymap/services/hudtheme/cards.md
 
 from __future__ import annotations
 
@@ -67,9 +64,6 @@ def title_card(theme: Dict, title: str, loop: bool, start: str, end: str, labels
 def totals_card(theme: Dict, distance_km: float, seconds: float, labels: Dict, remaining: bool = False,
                 leg: bool = False, style: str = styles.DEFAULT,
                 most: Optional[Tuple[float, float]] = None, photo: Optional[str] = None, mode: str = "") -> Card:
-    """The whole route's distance and time, or (on a leg) what is left of them. `leg`: the leg video's top-right
-    banner, this leg's own numbers, without the picture. `most`: the (km, seconds) a counting-down card starts
-    at. `photo`: model.photo_scene() of the place ahead, the picture of what is left. `mode`: the leg's travel mode."""
     words, key = labels["themed_hud"], "leg" if leg else "remaining" if remaining else "total"
     angle = 2 * math.pi * min(seconds / 3600.0 / 12.0, 0.9999)  # the clock face's wedge
     most_km, most_seconds = most or (distance_km, seconds)
@@ -102,9 +96,6 @@ def mode_bar(theme: Dict, modes: Sequence[Tuple[str, float, float]], labels: Dic
 
 def strip_card(theme: Dict, segments: Sequence[model.Segment], start: str, end: str,
                style: str = styles.DEFAULT, walked: bool = False, bare: bool = False) -> Card:
-    """The whole route as a schematic. The progress along it is drawn over this picture, frame by frame (see
-    model.strip_x). Each segment's `start` and `end` are its share (0..1) of the strip's line. `walked`: the picture
-    with the route travelled, for a style with data-walked; `bare`: without its ferry (etc.) pictures."""
     spans = model.strip_spans(segments, 0.0, 1.0)
     found = [{"mode": s.mode, "color": _mode_color(theme, s.mode), "glyphs": s.glyphs, "place": s.place,
               "start": left, "end": right} for s, (left, right) in zip(segments, spans)]
@@ -118,8 +109,6 @@ def ferry_card(theme: Dict, style: str = styles.DEFAULT) -> Card:
 
 def next_card(theme: Dict, glyph: str, name: str, previous_glyph: str, previous: str, labels: Dict,
               off_route: bool = False, style: str = styles.DEFAULT) -> Card:
-    """The place coming up, its circle coloured as its map pin. A stop-by not connected to the route is
-    announced as an extra sight instead of the next stop. A stop-by's card does not name the place before."""
     words = labels["themed_hud"]
     if str(glyph)[:1] in ("+", "・"):
         previous_glyph = previous = ""
@@ -129,8 +118,6 @@ def next_card(theme: Dict, glyph: str, name: str, previous_glyph: str, previous:
 
 
 def place_card(theme: Dict, glyph: str, name: str, style: str = styles.DEFAULT) -> Card:
-    """An attraction clip's place name, top left: the next-stop card's little brother, the stop's number in its
-    pin color."""
     return _card("place", style, theme, 220, 64, glyph=str(glyph or ""), name=str(name or ""))
 
 
@@ -144,9 +131,6 @@ def compass_card(theme: Dict, heading: float, labels: Dict, style: str = styles.
 def leg_rail_card(theme: Dict, from_glyph: str, to_glyph: str, share: float,
                   vias: Sequence[Tuple[float, str]] = (), mode: str = "walking",
                   style: str = styles.DEFAULT, layer: str = "bar") -> Card:
-    """One leg: the stop left behind, the one ahead, the stop-bys between, and the traveller `share` of the way.
-    `layer`: a style with a data-rail line draws the "bar", the "walked" part of it and the "walker" apart, so the
-    video can move them without drawing them again."""
     mode = model.normalize_mode(mode)
     icon = _MODE_ICON_SVG.get(mode, _MODE_ICON_SVG["walking"]).replace("#111", theme["icon"])
     width, height = (44, 44) if layer == "walker" else (668, 64)
@@ -157,8 +141,6 @@ def leg_rail_card(theme: Dict, from_glyph: str, to_glyph: str, share: float,
 
 
 def waypoint_texts(wp: Dict, before: Optional[Dict] = None) -> Dict[str, str]:
-    """A stop's words for text items (layout.TEXT_SOURCES): its name and its scripts, with the {cue} tags taken out.
-    `before`: the stop the walker came from, whose name is "recent_place"."""
     from services.localization.cues import strip_cues
 
     from services.vdoprocessing.photo_credit import credit_text
@@ -252,8 +234,6 @@ def _item_css(item: Dict, text: str, width: float, height: float) -> str:
 
 
 def custom_card(theme: Dict, entry, values: Dict, style: str = styles.DEFAULT) -> Card:
-    """A user-made banner (layout.Entry with items). `values`: "glyph" (the stop number), "kind" (the stop's kind, model.wp_kind), "mode", "photo" (a
-    model.photo_scene), "counters" ({source: text}) and "texts" (waypoint_texts); an item whose value is missing is left out."""
     width, height = int(entry.w or 276), int(entry.h or 80)
     shown, entry_h, width_px = [], (entry.h or 80) - 6, int(entry.w or 276)
     for item in entry.items:

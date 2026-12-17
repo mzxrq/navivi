@@ -1,5 +1,4 @@
-"""Rings sent out by a place with no attraction narration as a walking leg reaches it, so the quiet stretch still
-moves. Drawn on the captured frame, so they run on the video's frames, whatever the screenshot took."""
+# Notes: .agents/pymap/services/vdoprocessing/pydeckrecorder/ripple.md
 from typing import List, Tuple
 
 import cv2

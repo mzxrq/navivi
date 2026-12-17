@@ -1,10 +1,4 @@
-"""The user's own image as a map pin (settings.routeMarker / waypoint customMarker).
-
-Shared by the 2D renderer (cv2 frames) and the pydeck leg clips (IconLayer data URLs).
-A marker value is "" (the built-in teardrop), "/defaults/markers/*.svg" (the editor's
-bundled presets: the video keeps its teardrop for those) or a path to the user's file.
-Anything missing or unreadable resolves to None, so the caller falls back to the teardrop.
-"""
+# Notes: .agents/pymap/services/mapfetcher/graphicengine/pinimage.md
 
 from __future__ import annotations
 
@@ -22,8 +16,6 @@ logger = setup_logger("PinImage")
 
 SPRITE_MAX_PX = 256
 MAX_FILE_BYTES = 25 * 1024 * 1024
-# The pydeck pins are 384x512 images (pedestrian.py's teardrop); an image pin is
-# composited onto the same canvas so the layer's size and anchor code stay as they are.
 DECK_CANVAS = (384, 512)
 
 _ALPHA_SOLID = 250
@@ -101,8 +93,6 @@ def _to_bgra(img: np.ndarray) -> Optional[np.ndarray]:
 
 
 def _prepare(bgra: np.ndarray) -> np.ndarray:
-    """Trim a transparent icon to its content and give it a white halo; crop an
-    opaque picture to a circle with a white ring (a photo pin)."""
     alpha = bgra[:, :, 3]
     h, w = alpha.shape
     if (alpha < _ALPHA_SOLID).mean() > 0.005:
@@ -139,8 +129,6 @@ def _prepare(bgra: np.ndarray) -> np.ndarray:
 
 
 def _rasterize_svgs(paths: List[str]) -> Dict[str, np.ndarray]:
-    """SVG files as BGRA, drawn by one headless Chromium (the renderer already needs it); a failed one is left out.
-    Runs in its own thread so it works with or without an asyncio loop on the caller."""
     shots: Dict[str, bytes] = {}
 
     def work() -> None:
@@ -192,8 +180,6 @@ def preload_pins(paths: Iterable[Optional[str]]) -> None:
 
 
 def load_pin(path: Optional[str], drawn: Optional[np.ndarray] = None) -> Optional[PinSprite]:
-    """The sprite for a marker file (cached by path, size and modified time), or None.
-    `drawn` is an SVG already rasterized (preload_pins)."""
     if not path:
         return None
     try:
@@ -229,8 +215,6 @@ def load_pin(path: Optional[str], drawn: Optional[np.ndarray] = None) -> Optiona
 
 
 def deck_icon(path: Optional[str]) -> Optional[Dict]:
-    """A pydeck IconLayer icon for a marker file: the pin on a transparent
-    384x512 canvas, tip at the bottom centre, as a PNG data URL."""
     sprite = load_pin(path)
     if sprite is None:
         return None
@@ -250,8 +234,6 @@ def deck_icon(path: Optional[str]) -> Optional[Dict]:
 
 
 def blit_pin(frame: np.ndarray, sprite: PinSprite, cx: int, cy: int, box_w: int, box_h: int) -> None:
-    """Alpha-blend the sprite onto a BGR(A) frame with its bottom centre at (cx, cy)
-    (the spot the pin marks), scaled to fit box_w x box_h; clipped at the frame edges."""
     img = sprite.fitted(box_w, box_h)
     h, w = img.shape[:2]
     x0, y0 = int(cx) - w // 2, int(cy) - h
@@ -267,8 +249,6 @@ def blit_pin(frame: np.ndarray, sprite: PinSprite, cx: int, cy: int, box_w: int,
 
 
 def marker_inputs_hash(config: Optional[dict], base_dir: Optional[str] = None) -> Optional[str]:
-    """A short hash of the pin pictures a render would use (path, size, mtime), or None when
-    there are none, so a project without custom pins keeps the checkpoint it already has."""
     import hashlib
     import json
 

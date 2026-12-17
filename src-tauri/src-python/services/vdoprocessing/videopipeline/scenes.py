@@ -1,8 +1,4 @@
-"""The intro, the outro and the finale as `Scene`s (docs/ADDON_PLAN.md Phase 3.2).
-
-Each wraps the step that already makes the clip and answers in `Clip`s, so the pipeline runs them the way a scene
-runner will (3.3). The steps keep their own on/off checks (`enable_intro`, `enable_outro`, `enable_finale`) and never
-raise: a scene that could not be made returns no clips and the video goes on without it."""
+# Notes: .agents/pymap/services/vdoprocessing/videopipeline/scenes.md
 
 from __future__ import annotations
 
@@ -24,9 +20,6 @@ def _clips(path, kind: str, scene: str) -> list:
 
 
 def _made(ctx: SceneContext, scene: str, path, kind: str = "route") -> list:
-    """The scene's clip: finished (narration, captions, texts) when the earlier stages left their result on the note board
-    as `ctx.shared["narration"]` (see `timeline_step.legs_clips`), else bare, as the pipeline still hands the timeline's
-    name-based adapter only paths (the runner, docs/superpowers/plans/2026-12-09-clip-runner.md)."""
     if "narration" in ctx.shared:
         from .timeline_step import scene_clips
 
@@ -77,9 +70,6 @@ class FinaleScene:
 
 
 def _route_paths(ctx: SceneContext) -> list:
-    """The overview and every leg come out of ONE render (`render_route_video`: the route geometry, the map tile and the
-    checkpoint are shared), made by whichever of the two scenes runs first and kept on the note board for the other.
-    `ctx.shared["route"]` holds that render's arguments."""
     if "route_paths" not in ctx.shared:
         from .render_step import render_route_video
 
@@ -103,11 +93,6 @@ class OverviewScene:
 
 
 class LegsScene:
-    """Every leg piece in travel order with the attraction clips beside the legs that arrive at them.
-
-    `ctx.shared["narration"]` (what the earlier stages made, see `timeline_step.legs_clips`) makes the clips complete:
-    their narration, captions, texts and the dissolves between legs. Without it they are bare, as the pipeline still
-    hands the timeline's name-based adapter only paths (the runner, docs/superpowers/plans/2026-12-09-clip-runner.md)."""
 
     def plan(self, ctx: SceneContext) -> ScenePlan:
         return ScenePlan()
@@ -119,8 +104,6 @@ class LegsScene:
 
         paths = [p for p in _route_paths(ctx) if Path(p).name != _OVERVIEW_FILENAME]
         if "narration" in ctx.shared:
-            # A leg cut into pieces by a stop-by gets each piece's own target narration (leg_pieces.py), padding the piece
-            # first where that narration runs longer; the clips are then made from the padded files.
             narration = ctx.shared["narration"]
             paths, narration["leg_narration_splits"] = compute_leg_narration_splits(
                 paths, narration.get("audio_paths"), narration.get("subtitle_paths"), narration.get("waypoints"), str(ctx.project_dir))
@@ -129,9 +112,6 @@ class LegsScene:
 
 
 class AttractionsScene:
-    """A video per stop photo (ComfyUI/Wan2.2 or the CPU move), made before the route is rendered because the intro and
-    the legs read them. They are placed beside the legs that arrive at them, so this scene is not an entry of the
-    project's scene list. `ctx.shared["attractions"]`: the narration lengths and paths of the attraction clips."""
 
     def plan(self, ctx: SceneContext) -> ScenePlan:
         from .helpers import attraction_videos_enabled
@@ -145,9 +125,6 @@ class AttractionsScene:
 
 
 class SubCourseScene:
-    """The sub course: its own voice, clips and timeline, added after the main course. It returns no clips: its
-    `timeline.json` path goes on the note board as "sub_timeline" and `append_sub_course` merges it.
-    shortcut: until the runner places clips itself, the merge stays on the finished timeline file."""
 
     def plan(self, ctx: SceneContext) -> ScenePlan:
         return ScenePlan()
@@ -162,8 +139,6 @@ class SubCourseScene:
 
 
 def builtin_scene(addon_id: str):
-    """A scene that ships as a built-in add-on (`services/addons/builtin/<id>`), made through the registry the way a
-    user's would be. A missing or broken one stops the render before any work: the video would silently lack its legs."""
     from services import addons
     from services.addons.loader import load
 

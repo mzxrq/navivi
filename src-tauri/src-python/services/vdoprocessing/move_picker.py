@@ -1,10 +1,4 @@
-"""Picks an attraction photo's second shot from what the photo shows, instead
-of at random (ATTRACTION_SECOND_SHOT = "auto").
-
-CPU only: the Depth-Anything map the 3D photo already uses, plus edge
-density. Each candidate move is scored from a few measurements; near-ties
-are broken by a seed from the photo, so a rerun picks the same move.
-"""
+# Notes: .agents/pymap/services/vdoprocessing/move_picker.md
 
 import random
 from dataclasses import dataclass
@@ -57,9 +51,6 @@ def measure(photo_bgr: np.ndarray, depth: np.ndarray) -> Features:
     texture = cv2.GaussianBlur(edges, (0, 0), 6)
     sky = (depth < 0.08) & (texture < np.percentile(texture, 40)) & (ny < 0.2)
 
-    # Interest: what stands out (spectral-residual saliency), weighted to the
-    # middle (where people frame the subject); the nearest things are usually
-    # ground or a cut-off foreground branch.
     centre = np.exp(-(nx ** 2 + ny ** 2) / 0.6)
     interest = _saliency(gray) * centre * (1 - 0.7 * (depth > 0.8)) * ~sky
     interest[ny > 0.85] *= 0.3
@@ -72,8 +63,6 @@ def measure(photo_bgr: np.ndarray, depth: np.ndarray) -> Features:
     tall = float(np.abs(gx).sum() / (np.abs(gy).sum() + 1e-6))
     open_view = float(np.clip(sky.mean() + ((depth < 0.2) & ~sky).mean() - 0.25, 0, 1))
 
-    # Path: in the central half, a far opening that isn't sky, with near
-    # ground climbing into it - a street, a corridor, steps, a gate.
     far = (1 - depth) * ~sky
     col_far = far[int(h * 0.35):int(h * 0.75)].mean(axis=0)
     col_far = np.convolve(col_far, np.ones(w // 8) / (w // 8), mode="same")

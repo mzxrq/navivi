@@ -1,25 +1,4 @@
-"""Cue tags for an overview narration the user wrote themselves.
-
-A hand-written overview script has no {n} / {go} tags, so the walk cannot stop
-at a waypoint while the voice describes it. This places them with plain rules,
-never changing a word of the script:
-
-    {n}   before the first sentence that names visible waypoint n (in route
-          order: a name mentioned before the previous stop's is a passing
-          mention, not the stop's description)
-    {go}  before the first later sentence of that stop's passage that sets
-          off for somewhere else ("次は…", "ここから…"): the stop is described
-          until there, then the walker heads on
-    {start} before "これが全体のルートです。" (the map appears and the route is
-          traced; the opening before it plays over the intro, and its names are
-          not stops)
-    {extras} before "黒色で示した地点は…" (the stop-bys appear; not stops either)
-    {closed} before "赤色で示した地点は…" (the closed places appear, after the stop-bys)
-
-Tags the user wrote win: a script with any {n} keeps its own, and one with any
-{go} keeps its own. After a {start} of their own, nothing is placed or searched in
-the opening before it.
-"""
+# Notes: .agents/pymap/services/localization/overview_cues.md
 
 from __future__ import annotations
 
@@ -71,10 +50,6 @@ def is_transition(sentence: str) -> bool:
 
 
 def add_scene_cues(script: Optional[str], shares: Sequence[float]) -> Optional[str]:
-    """`script` with a {scene} before each sentence of the opening (the part before {start}) that
-    starts the text-led intro's next scene, so the opening is split in `shares` (each scene's part of
-    the intro) by spoken length. Unchanged when the opening already has a {scene}, has no {start},
-    or has too few sentences to give every scene one."""
     if not script or "{scene}" in script or "{start}" not in script or len(shares) < 2:
         return script
     at = script.index("{start}")
@@ -113,8 +88,6 @@ def _named_starts(sentences: List[str], labels: Sequence[str], after: int, limit
     """Sentence index -> the stop number whose description starts there, found by the stops' names."""
     starts: dict = {}
     for n, label in enumerate(labels, start=1):
-        # The full name first: a short form (加太 for 加太駅) is often also
-        # the town's name, so it only counts when the full one never appears.
         mentions = []
         for variants in (name_variants(label)[:1], name_variants(label)):
             mentions = [
@@ -123,8 +96,6 @@ def _named_starts(sentences: List[str], labels: Sequence[str], after: int, limit
             ]
             if mentions:
                 break
-        # "次は常行寺へ向かいます" only announces the place: its description
-        # is the next sentence naming it (the announcement if none does).
         hit = next((i for i in mentions if not is_transition(sentences[i])), None)
         if hit is None and mentions:
             hit = mentions[0]
@@ -167,9 +138,6 @@ def numbers_in_opening(script: Optional[str]) -> bool:
 def auto_tag_overview(
     script: Optional[str], labels: Sequence[str], skip: FrozenSet[str] = frozenset(),
 ) -> Optional[str]:
-    """`script` with {n} / {go} tags placed; `labels[i]` is visible waypoint
-    i + 1's name. `skip` names the kinds not to add ("n", "go", "start",
-    "extras", "closed"). Returns the script unchanged when nothing could be placed."""
     if not script:
         return script
     tagged = _place_tags(script, labels)
@@ -191,9 +159,6 @@ def _place_tags(script: str, labels: Sequence[str]) -> str:
         opening, body = "", script
     kept = opening + start
     sentences = _sentences(body)
-    # "これが全体のルートです。": the map appears there, so the opening before it plays
-    # over the intro, and the route is traced from there ({start}).
-    # "黒色で示した地点は…": the stop-bys appear ({extras}); their names are not stops.
     pivot = None if start else _first_sentence_matching(sentences, _ROUTE_PIVOT)  # where our {start} goes
     # "{start}これが全体のルートです。" is the course layout whoever wrote the {start}.
     layout_at = 0 if start and sentences and _ROUTE_PIVOT.search(sentences[0]) else pivot
@@ -227,9 +192,6 @@ def _place_tags(script: str, labels: Sequence[str]) -> str:
 
 
 def _tag_route_names(sentences: List[str], first: int, limit: int, labels: Sequence[str], add_go: bool) -> List[str]:
-    """The course layout's route sentences (sentences[first:limit]) with {n}
-    right before each stop's name, found in route order (the trace reaches a
-    place as its name is said), and {go} after each sentence that names one."""
     out = list(sentences)
     i, cursor = first, 0
     for n, label in enumerate(labels, start=1):
@@ -267,9 +229,6 @@ def _with_marks(sentences: List[str], marks: dict) -> str:
 
 
 def cue_name_mismatches(script: Optional[str], labels: Sequence[str]) -> List[tuple]:
-    """[(n, what the script says after {n}, stop n's name)] for each {n} not followed by stop n's name
-    (`labels[n - 1]`, see visible_waypoints): a script written before stops were added, removed or
-    connected puts every later cue on the wrong place."""
     out = []
     for m in re.finditer(r"\{(\d+)\}", script or ""):
         n = int(m.group(1))

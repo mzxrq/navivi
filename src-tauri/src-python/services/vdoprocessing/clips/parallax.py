@@ -1,5 +1,4 @@
-"""The depth-parallax move over the photo: CPU, nothing generated. What a project set to CPU clips makes for every
-preset, and what the other effects fall back to when they fail."""
+# Notes: .agents/pymap/services/vdoprocessing/clips/parallax.md
 
 from __future__ import annotations
 

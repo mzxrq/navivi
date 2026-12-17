@@ -1,14 +1,4 @@
-"""Step 2c: upscales waypoint photos smaller than the video frame, so the
-fullscreen pop-ups and Wan's input aren't soft.
-
-ESRGAN in the bundled ComfyUI, one photo per job. Kept inside 8 GB of VRAM:
-the input is shrunk to IMAGE_UPSCALE_MAX_SIDE / scale first, the node tiles
-at 512 px and assembles its output on the CPU, and a photo goes to a CPU
-Lanczos resize instead when free VRAM is under IMAGE_UPSCALE_MIN_FREE_VRAM_MB
-or the model can't be had (tuning.IMAGE_UPSCALE_MODEL, downloaded on first
-use from tuning.IMAGE_UPSCALE_MODELS). Results are cached by content under
-assets/image/upscaled/ and listed in map.json; the originals are untouched
-(services/config/upscaled_images.py swaps the paths on load)."""
+# Notes: .agents/pymap/services/vdoprocessing/videopipeline/upscale_step.md
 
 import hashlib
 import json
@@ -80,8 +70,6 @@ def _download(url: str, dest: Path) -> None:
 
 
 def ensure_model() -> Optional[Path]:
-    """The upscale model's path, downloading it first if it's missing.
-    None when it can't be had (unknown name, offline, bad checksum)."""
     path = _model_path()
     if path.is_file():
         return path
@@ -180,8 +168,6 @@ def _waypoint_images(config: dict, anchor: Path) -> List[str]:
 
 
 def _upscale_photo(client, src: str, out: Path, result: dict) -> None:
-    """Upscales one photo into `out`: on the GPU (ComfyUI) when it can, else on the CPU. Counts how it went
-    in `result`; a photo that cannot be upscaled keeps its original."""
     try:
         done = False
         if client is not None:
@@ -212,8 +198,6 @@ def _upscale_photo(client, src: str, out: Path, result: dict) -> None:
 
 
 def upscale_waypoint_images(config_file_path: str, force: bool = False) -> dict:
-    """Writes upscaled copies of the project's small waypoint photos and
-    map.json. Returns counts plus the original -> upscaled map."""
     config_path = Path(config_file_path)
     project_dir = config_path.parent
     config = json.loads(config_path.read_text(encoding="utf-8"))
@@ -238,8 +222,6 @@ def upscale_waypoint_images(config_file_path: str, force: bool = False) -> dict:
         from services.vdoprocessing.comfyui_i2v_client import ComfyUII2VClient
 
         client = ComfyUII2VClient()
-        # Only when a photo really goes to ComfyUI: an all-cached run used to
-        # interrupt another process's job on the shared server.
         if force or any(not output_is_valid(cached_path(project_dir, p)) for p in todo):
             client.clear_queue()
 

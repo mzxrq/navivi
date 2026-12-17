@@ -1,8 +1,4 @@
-"""Voice library for the Irodori TTS server: reference audio files in its
-voices/ folder, each one a cloneable voice named by its filename stem.
-
-Plain file operations, so listing/adding/deleting never starts the server.
-The server rescans the folder on every request."""
+# Notes: .agents/pymap/services/tts/voices.md
 
 from __future__ import annotations
 

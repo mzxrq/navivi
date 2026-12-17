@@ -1,12 +1,4 @@
-"""Puts the leg video and the stop's pictures side by side (docs/superpowers/plans/2026-12-09-page-layout.md, phase 3).
-
-`layout.sections` (services/page_layout.py) say where each kind of clip sits on the frame. The video is still a row of
-clips one after another; a leg clip goes into its section and every other section holds a still: the last frame of the
-latest clip of that kind before it, else the first frame of the next one, else black. The composed clip has the same
-length, sound, narration, captions and texts, so the timeline treats it as the clip it replaces. Only legs ("route") and
-attraction clips take part; the intro, overview, finale and outro stay full frame.
-shortcut: stills are held, not played; a section that plays its own clip at the same time as another would need the
-timeline to carry two video lanes."""
+# Notes: .agents/pymap/services/vdoprocessing/videopipeline/page_compose.md
 
 from __future__ import annotations
 
@@ -89,8 +81,6 @@ def _fit(index: str, box: tuple, fit: str, label: str, crop: Optional[dict] = No
 
 
 def _leg_banners(path: str) -> Optional[dict]:
-    """The user-made banners a leg wrote beside its clip (themed_leg.write_banners) with the seconds into the leg this
-    file starts at (a leg cut at a stop-by is several files), or None."""
     match = _LEG_NUMBER.search(Path(path).name)
     if not match:
         return None
@@ -114,8 +104,6 @@ def _leg_banners(path: str) -> Optional[dict]:
 
 
 def _banner_list(banner: dict, trace: dict, folder: Path, offset: float, fps: float, seconds: float, out: Path) -> Path:
-    """The concat list of a banner's pictures, one entry per run of frames showing the same one: the figure follows
-    the walked share at that moment of the leg."""
     times, shares, headings = trace.get("seconds") or [], trace.get("share") or [], trace.get("heading") or []
     keys = sorted(int(k) for k in banner["states"])
     runs = []
@@ -244,8 +232,6 @@ def _key(clips: list, sections: list, index: int, holds: dict, banners: Optional
 
 
 def compose(clips: list, project_dir: str, config: Optional[dict] = None) -> list:
-    """`clips` with each leg and attraction clip replaced by its side-by-side version when the project has sections.
-    A clip that cannot be composed (ffmpeg missing or failing) stays as it was, with a warning."""
     if config is None:
         try:
             config = json.loads((Path(project_dir) / "job_config.json").read_text(encoding="utf-8-sig"))

@@ -1,3 +1,4 @@
+# Notes: .agents/pymap/services/vdoprocessing/spatial_renderer/overview_plan.md
 """The walk overview's plan: its stops, labels and how the walk is timed to the narration."""
 
 import json
@@ -46,8 +47,6 @@ _DEFAULT_INTRO_FREEZE_SECONDS = 3.0  # used when the start popup sets no freeze_
 _INTRO_CLEAN_HOLD_FRACTION_OF_FREEZE = 0.5  # clean-beat hold, as a fraction of intro_freeze_sec
 
 
-# [NOTE] The walk never waits past this for the narration's {start} cue: a long opening line would otherwise hold
-# the walker on the clean map well past the intro card's own freeze; the voice finishes it over the moving map.
 _MAX_INTRO_WALK_START_SECONDS = 3.0
 
 
@@ -105,11 +104,6 @@ class _IntroCards(NamedTuple):
 
 
 def _estimate_frame(scale: _PathScale, point_index: int) -> int:
-    """Frame at which the walker has travelled this waypoint's share of the route.
-
-    [NOTE] A pure 1D lookup of "how far travelled" on the speed-weighted path (cum_smooth_dist), with no notion of
-    XY position, so a curve passing physically close to some OTHER point earlier can't fool it. Falls back to a
-    frame-count fraction when there is no mode data to have produced cum_smooth_dist."""
     frac = scale.raw_cum[point_index] / scale.raw_total
     if scale.cum_smooth_dist is not None:
         target_dist = frac * scale.total_smooth_dist
@@ -118,8 +112,6 @@ def _estimate_frame(scale: _PathScale, point_index: int) -> int:
 
 
 def _initial_walk(points, smooth_path, cum_smooth_dist, total_smooth_dist) -> _Walk:
-    """Each waypoint's fraction of the route's physical length is taken over the raw polyline, so a route that
-    loops or self-crosses doesn't affect it."""
     arr = np.asarray(smooth_path, dtype=float)
     raw_seg = np.hypot(
         np.diff([p[0] for p in points]), np.diff([p[1] for p in points])
@@ -159,8 +151,6 @@ def _intro_cue_walk_frames(popups: List, audio_cues: Dict, config: Dict, fps: in
 
 
 def _cue_walk_timing(popups: List, audio_cues: Dict, config: Dict, fps: int, num_frames: int) -> Tuple[int, int]:
-    """(walk_start_frames, num_frames) once the narration's {start}/{n}/{end} cues (seconds of the real audio, see
-    overview_timing.py) are taken in. Nothing is sped up to make the video match the length of the voice."""
     walk_start_frames = _intro_cue_walk_frames(popups, audio_cues, config, fps)
     needed = animation_frames(audio_cues, walk_start_frames, fps)
     if needed and "end" in audio_cues and not any(str(k).isdigit() for k in audio_cues):
@@ -206,9 +196,6 @@ def _clean_labels(labels: List, points: List, start_label, end_label) -> List:
 
 
 def _route_latlon_samples(smooth_path, extent, w: int, h: int):
-    """[NOTE] Stashed for _render_ending_highlight, which redraws the route on its own close-up tile (another
-    extent): reprojected from this animated path's pixels via THIS render's extent, the only one they mean anything
-    against. None without an extent (the highlight then draws no line)."""
     if extent is None:
         return None
     return [
@@ -232,9 +219,6 @@ def _build_active_popups(points: List, popups: List, cleaned_labels: List) -> Li
 
 
 def _reproject_popups(active_popups: List[Dict], extent, w: int, h: int) -> None:
-    """[NOTE] points[i] is the nearest point on the RECORDED TRACK, which is visibly off for a stop-by seen from a
-    distance and measurably off even for a visited waypoint (sparse or road-snapped track). Each waypoint's own
-    lat/lng (render_step.py's route_popups) is reprojected onto this same background so it sits where it really is."""
     for ap in active_popups:
         lat, lng = ap["data"].get("lat"), ap["data"].get("lng")
         if lat is None or lng is None:
@@ -244,9 +228,6 @@ def _reproject_popups(active_popups: List[Dict], extent, w: int, h: int) -> None
 
 
 def _number_popups(active_popups: List[Dict], points: List) -> None:
-    """1-based visit order for each pin; the start (index 0) and stop-bys take no number (they show "S" / "+1"), and
-    a return stop shows the number of the stop it comes back to — only the course overview times it, on that number said again.
-    Matches the map editor's own MapArea.tsx normalIndex."""
     order = 0
     popup_places = [ap["data"] for ap in active_popups]
     for seq, ap in enumerate(active_popups):
@@ -264,8 +245,6 @@ def _number_popups(active_popups: List[Dict], points: List) -> None:
 
 
 def _apply_job_overrides(active_popups: List[Dict], job_waypoints: List[Dict]) -> None:
-    """[NOTE] job_config's "waypoints" lines up 1:1, in order, with active_popups (both include start and end), so
-    they are zipped by enumerate() position — NOT by popup["index"], which is a position in the animated path."""
     for i, popup in enumerate(active_popups):
         if i >= len(job_waypoints):
             continue
@@ -302,8 +281,6 @@ def _set_cue_waits(active_popups: List[Dict], stop_popup: Optional[Dict], audio_
 
 
 def _cap_legs(walk: _Walk, active_popups: List[Dict], cap_frames: int, fps: int) -> _Walk:
-    """No leg between two waypoints (start and end included) animates for longer than cap_frames: a longer one is
-    played faster."""
     if cap_frames <= 0:
         return walk
     n = walk.scale.num_frames
@@ -356,8 +333,6 @@ def _warped_total_frames(
         # The way back ends when the voice gets there (the ending then plays over the closing line).
         end_in_walk = int(round(audio_cues["end"] * fps)) - lead_frames
         total_out = max(max(target_frames.values()) + MIN_STOP_GAP_FRAMES, min(room, end_in_walk))
-    # The way back is never cut shorter than its natural pace sped up MAX_WALK_SPEEDUP times (and one leg cap): a
-    # voice that got there early leaves the ending to absorb it, not a walker that jumps home in a few frames.
     last_n = max(target_frames, key=target_frames.get)
     natural_back = len(walk.arr) - 1 - natural_frames[last_n]
     min_back = int(natural_back / MAX_WALK_SPEEDUP)
@@ -371,8 +346,6 @@ def _retime_to_cues(
     audio_cues: Dict, walk_start_frames: int, num_frames: int, fps: int, cap_frames: int,
     post_arrival_hold_seconds: float,
 ) -> _Walk:
-    """Retime the walk so each stop is reached when its cue is spoken: the traveler speeds up / slows down between
-    stops (route shape kept)."""
     natural_frames = {
         ap["order"]: _estimate_frame(walk.scale, ap["index"])
         for ap in active_popups
@@ -386,8 +359,6 @@ def _retime_to_cues(
     ]
     hold_before = {n: sum(h for f, h in hosts if f < frame) for n, frame in natural_frames.items()}
     start_batch = _start_batch_frames(start_popup, fps)
-    # The leg cap shortened the natural path, but each cued stop still has its own time (and is itself no more
-    # than one cap after the last): the walk may be stretched back out to the length the cues need.
     room = max(len(walk.arr), num_frames)
     target_frames = stop_targets(
         natural_frames, audio_cues, walk_start_frames + start_batch, fps,
@@ -418,12 +389,6 @@ def _expected_frame(arr: np.ndarray, px: float, py: float, search_from: int, sea
 
 
 def _match_expected_frames(active_popups: List[Dict], walk: _Walk) -> None:
-    """Each waypoint's own true position in the path's time-sequence ("expected_frame"), not just "is the dot
-    pixel-close to this pin now", which a route that loops back near a pin before reaching it would satisfy far too
-    early. _estimate_frame (distance-based, immune to self-crossing) picks the anchor; the nearest-XY search only
-    fine-tunes within a small window around it — an open-ended forward search grabbed a closer-but-wrong later
-    crossing (waypoint 7's card showing while the traveler passed the END pin first). Never before the previous
-    waypoint's own match."""
     n = walk.scale.num_frames
     last_matched_frame = 0
     search_margin = max(
@@ -443,8 +408,6 @@ def _match_expected_frames(active_popups: List[Dict], walk: _Walk) -> None:
 
 
 def _set_leg_display_seconds(active_popups: List[Dict], stop_popup: Optional[Dict], fps: int) -> None:
-    """A flow-through popup lasts from its own expected frame to the next waypoint's (not a fixed freeze_seconds
-    regardless of the leg), so "2 to 3" shows popup 2 until 3 is reached."""
     triggerable = [
         ap for ap in active_popups
         if ap["index"] != 0 and (not stop_popup or ap["index"] != stop_popup["index"])
@@ -452,8 +415,6 @@ def _set_leg_display_seconds(active_popups: List[Dict], stop_popup: Optional[Dic
     triggerable.sort(key=lambda ap: PlaceTiming.from_popup(ap).expected_frame)
     stop_expected_frame = PlaceTiming.from_popup(stop_popup).expected_frame if stop_popup else None
     min_leg_frames = int(fps * max(_MIN_LEG_DISPLAY_SECONDS, tuning.POPUP_MIN_DISPLAY_SECONDS))
-    # Capped at POPUP_FREEZE_SECONDS_MAX like every other popup duration: the last stop before a long return leg
-    # would otherwise show its card across that whole stretch.
     max_leg_frames = int(fps * tuning.POPUP_FREEZE_SECONDS_MAX)
     for i, ap in enumerate(triggerable):
         this_frame = PlaceTiming.from_popup(ap).expected_frame

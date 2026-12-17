@@ -1,11 +1,4 @@
-"""
-Stays (stays.py)
----------------------------------------------------------------------------
-Reads any GPS file GPSBabel understands (GPX, NMEA, FIT, TCX, KML, ...) for
-the import dialog, and finds the places the track stayed at: runs of points
-that keep within `radius_m` of their centre for at least `min_stay_sec`.
----------------------------------------------------------------------------
-"""
+# Notes: .agents/pymap/services/gpsparser/stays.md
 
 import io
 import math
@@ -38,9 +31,6 @@ def detect_stays(
     radius_m: float = DEFAULT_RADIUS_M,
     min_stay_sec: float = DEFAULT_MIN_STAY_SEC,
 ) -> List[Dict[str, Any]]:
-    """Stays as {lat, lon, start_index, end_index, start_sec, end_sec}. start_sec/end_sec are each
-    point's time span (a point the GPS sat on spans its whole dwell). Uses the median point so
-    jitter spikes don't drag the centre; two stays at the same place split by a short wander merge."""
     n = len(lat)
     stays: List[Dict[str, Any]] = []
     i = 0

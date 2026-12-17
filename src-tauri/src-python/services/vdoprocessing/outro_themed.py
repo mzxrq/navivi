@@ -1,5 +1,4 @@
-"""The themed scroll outro: one place at a time, held, then every box cross-fades to the next at once.
-Used for a project with a themed hud.json; otherwise outrocard.py draws its own scroll."""
+# Notes: .agents/pymap/services/vdoprocessing/outro_themed.md
 
 from __future__ import annotations
 
@@ -21,8 +20,6 @@ from services.vdoprocessing.route_inputs import same_place, stopby_labels
 
 _HEIGHT = 600  # the layout's height; video px = layout px * height / 600
 _SEEK_JS = "t => document.getAnimations().forEach(a => { a.pause(); a.currentTime = t * 1000; })"
-# A description keeps its size: its box grows with it, from 3 lines to the 7 that still fit the screen. The boxes
-# (152 to 440 down, further with a description) then sit a little under the banner (bottom 152), less so if too tall.
 _GROW_JS = """() => {
     let bottom = 440;
     for (const text of document.querySelectorAll('.desc')) {
@@ -60,8 +57,6 @@ def _description(waypoint: Dict[str, Any]) -> str:
 def themed_screens(
     waypoints: List[Dict[str, Any]], brief: Optional[Dict[str, Any]], stopbys: bool = True, closed: bool = True,
 ) -> List[Screen]:
-    """Every stop in route order, described or not; `stopbys` (stops skipped in video export too) and `closed`
-    places as the outro storyboard says. A place come back to gets one screen: the visit with the description."""
     places = [w for w in waypoints if isinstance(w, dict) and "lat" in w]
     listed = {id(w): badge for badge, w in outrocard._route_badges(places)}
     labels = stopby_labels(places)
@@ -147,8 +142,6 @@ def outro_theme(project_dir: Path, settings: Dict, waypoints: List[Dict], style:
 
 
 def _photo_uri(path: Optional[str], width: float, scale: float, whole: bool = False) -> str:
-    """The photo as a data URI at the size it is shown (the page loads no files); "" for the theme's picture.
-    `whole`: uncropped, for a theme's own page, whose boxes have other shapes."""
     if not path:
         return ""
     try:
@@ -247,8 +240,6 @@ def capture_backdrop(html: str, size: Tuple[int, int], font: str = "") -> Image.
 
 
 def title_lines(heading: Dict, board: storyboard.OutroBoard) -> Dict:
-    """`heading` with the banner's lines in the storyboard's order: "location", "title", "subtitle" or "none" on
-    each of top (small), center (large) and bottom (small); any other word keeps that line's usual one."""
     words = {"location": heading.get("kicker"), "title": heading.get("title"), "subtitle": heading.get("subtitle"),
              "none": ""}
     lines = (("kicker", board.title_top, "location"), ("title", board.title_center, "title"),

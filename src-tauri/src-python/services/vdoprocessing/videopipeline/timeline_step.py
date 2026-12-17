@@ -1,3 +1,4 @@
+# Notes: .agents/pymap/services/vdoprocessing/videopipeline/timeline_step.md
 """Step 6: Assemble timeline.json — the final clip order (video + audio + subtitles)."""
 
 import json
@@ -15,15 +16,7 @@ from services.projectfiles import write_json_atomic
 
 # [NOTE] [Core] Waypoint index embedded in attraction clip filenames, e.g. "04_attraction_03_Kabutoyama.mp4" -> waypoint index 3 (matches attraction_step.py's `f"04_attraction_{idx:02d}_{safe_label}.mp4"`).
 _ATTRACTION_RE = re.compile(r"04_attraction_(\d+)_")
-# Residential-leg clip's embedded 1-based departure-waypoint RAW position
-# (matches waypoints.py's chunk_filename and render_step.py's own
-# RESIDENTIAL_LEG_RE) — used to look up that leg's narration by position
-# instead of a blind per-clip counter, which stop-by leg-merging (a leg can
-# skip over a merged-away stop-by) would otherwise throw out of sync with
-# audio_paths/subtitle_paths.
 from .leg_pieces import _RESIDENTIAL_LEG_RE, piece_entry, piece_leg  # noqa: E402
-# Overview clip's fixed filename — hardcoded the same way in
-# route2vdo.py/overview.py (no shared tuning.py constant for it).
 _OVERVIEW_FILENAME = "01_overview.mp4"
 
 
@@ -36,9 +29,6 @@ def _read_waypoints(project_dir: str) -> list:
 
 
 def _unvisited_stopbys(waypoints: list) -> set:
-    """0-based positions of waypoints the walker only passes (unconnected
-    stop-bys, and waypoints skipped in video export) and return stops (their leg ends on a photo card): no
-    attraction clip."""
     from .audio_step import no_attraction
     from .render_look import _is_return_stop
 
@@ -52,8 +42,6 @@ def _waypoint_ids(project_dir: str, waypoints: Optional[list] = None) -> dict:
 
 
 def _piece_target(source: str, waypoint_ids: dict) -> Optional[int]:
-    """0-based position of the waypoint a leg piece walks toward, from the
-    leg's _pieces.json (written by route2vdo.py), or None if unknown."""
     entry = piece_entry(source)
     if entry:
         return waypoint_ids.get(entry[1])
@@ -130,17 +118,11 @@ def _duration(path: Optional[str]) -> float:
 
 
 def _clip_length(video: Optional[str], audio: Optional[str], audio_offset: float) -> float:
-    """Clip length as the editor and exporter lay it out: video, held for the narration and the
-    exporter's AUDIO_END_HOLD_SECONDS after it (each track's `duration`, which the export then uses as is)."""
     narration = audio_offset + _duration(audio) + tuning.AUDIO_END_HOLD_SECONDS if audio else 0.0
     return max(_MIN_SEGMENT, _duration(video), narration)
 
 
 def _group_route_clips(route_pairs: list) -> tuple:
-    """The route clips sorted into the intro, the overview, and the legs (by leg number, in order of appearance).
-
-    Returns (intro pair, overview pair, {leg number: [(source, burned)]}, leg numbers in order).
-    """
     intro_pair, overview_pair = None, None
     legs_by_number: dict[int, list[tuple[str, str]]] = {}
     leg_order: list[int] = []
@@ -161,12 +143,6 @@ def _group_route_clips(route_pairs: list) -> tuple:
 
 
 def _attractions_by_waypoint(attraction_pairs: list, unvisited: set) -> dict:
-    """0-based waypoint index -> its attraction clips (see _ATTRACTION_RE).
-
-    Unmatched entries fall under key -1 and are still shown, just at the
-    end (right before outro) instead of next to a leg they can't be
-    matched to.
-    """
     attractions_by_idx: dict[int, list[tuple[str, str]]] = {}
     for source, burned in attraction_pairs:
         match = _ATTRACTION_RE.search(Path(source).name)
@@ -178,9 +154,6 @@ def _attractions_by_waypoint(attraction_pairs: list, unvisited: set) -> dict:
 
 
 class _Step(NamedTuple):
-    """One clip of the legs plan, in play order. `index` is the leg's number (route) or the attraction's 0-based waypoint
-    (attraction); -1 when the file name has none. `dissolves` is set for a leg whose end view hands over to the next leg
-    (see `_dissolves_into_next`)."""
 
     kind: str
     source: str
@@ -196,8 +169,6 @@ def _dissolves_into_next(source: str) -> bool:
 
 
 def _legs_sequence(leg_order: list, legs_by_number: dict, attractions_by_idx: dict, waypoint_ids) -> list:
-    """The legs scene's clips in play order: per leg (in travel order) its pieces, each followed by the attraction clip
-    of the waypoint it walks toward. This is the one place the legs plan reads file names and sidecars."""
     ordered: list[_Step] = []
     placed: set[int] = set()
     arrived: set[int] = set()
@@ -217,8 +188,6 @@ def _legs_sequence(leg_order: list, legs_by_number: dict, attractions_by_idx: di
         if start_pos >= 0 and (start_pos not in arrived or all(t is None for t in targets)):
             add_attraction(start_pos)
         if targets[-1] is not None:
-            # Stop-bys the leg passes without a piece of their own come before
-            # it, so the leg is still followed directly by its destination's video.
             for skipped in range(start_pos + 1, targets[-1]):
                 if skipped not in targets:  # a piece's own target follows that piece
                     add_attraction(skipped)
@@ -252,12 +221,6 @@ class _ClipAudio:
             return None, None
         # 1-based leg number; audio_paths/subtitle_paths are 0-based (00 = the separate start point's leg).
         idx = leg - 1
-        # A leg cut into multiple pieces (connectToRoute stop-by mid-leg
-        # pause) has each piece's own TARGET waypoint's narration resolved
-        # by leg_pieces.compute_leg_narration_splits, keyed by that piece's
-        # own (possibly narration-padded) stem — source_name here already
-        # reflects that padding, since pipeline.py replaces video_paths
-        # with the padded result before this function ever sees it.
         split = self.leg_narration_splits.get(stem)
         if split is not None:
             return split
@@ -272,13 +235,6 @@ class _ClipAudio:
         return audio_path, subtitle_path
 
     def for_attraction(self, idx: int) -> tuple[Optional[str], Optional[str]]:
-        # [NOTE] [Core] Attraction clips index audio/subtitles directly by
-        # the waypoint index (not a running counter), since attraction videos
-        # aren't necessarily produced in waypoint order. Reads attraction_audio_paths/
-        # attraction_subtitle_paths (the clip's OWN attractionNarration-
-        # only audio — see audio_step.generate_attraction_audio_for_waypoint),
-        # NOT the combined arrival+attraction audio_paths/subtitle_paths
-        # above, which belong to the residential leg's own narration.
         if idx < 0:  # an attraction file with no waypoint number
             return None, None
         if not (idx < len(self.attraction_audio_paths)) or not self.attraction_audio_paths[idx]:
@@ -293,8 +249,6 @@ class _ClipAudio:
 
 
 def _voice_over_intro_cues(overview_subtitle_path: Optional[str], overview_voice_start: float, intro_pair) -> dict:
-    """The overview voice starting on the intro (`overview_voice_start` seconds in): its captions go on
-    whichever of the two clips they fall in (one across the cut is split in two)."""
     intro_len = _clip_length(intro_pair[1], None, 0.0)
     voice_cues: dict = {"intro": [], "overview": []}
     for cue in _read_srt(overview_subtitle_path):
@@ -343,8 +297,6 @@ class _TrackBuilder:
         self.outro_text = outro_text
         self.place_label_look = place_label_look
         self.photo_credit_look = photo_credit_look
-        # The overview voice starting on the intro (overview_voice_start seconds in): it is placed at that
-        # timeline time, and its captions go on whichever of the two clips they fall in.
         self.voice_over_intro = bool(
             overview_voice_start is not None and intro_pair and has_overview and overview_audio_path
         )
@@ -371,10 +323,6 @@ class _TrackBuilder:
         if kind == "route":
             return self.audio.for_leg(index, Path(source_or_name).stem) if index is not None else (None, None)
         if kind == "overview":
-            # No per-clip index to look up (there's exactly one overview
-            # clip) — its narration audio is already muxed directly into
-            # the video by render_step.py, this is just recorded here for
-            # the editor UI, same as every other track's audio_path.
             return self.overview_audio_path, self.overview_subtitle_path
         return self.audio.for_attraction(index) if index is not None else (None, None)
 
@@ -393,8 +341,6 @@ class _TrackBuilder:
         outro_text = self.outro_text
         shown = {k: v for k, v in outro_text.items() if k != "trim_end"}
         end = max(0.5, length - float(outro_text.get("trim_end") or 0.0))
-        # Starts with the outro, its box fading in with the dissolve (below) instead of popping up over the
-        # previous clip's held last frame; as the last cards go under it, it wipes away top -> bottom.
         if has_previous and isinstance(shown.get("box"), dict):
             shown["box"] = {**shown["box"], "fade_in": tuning.ENDING_FADE_SECONDS}
         if not shown.get("burned_in"):  # a burned-in title (scrapbook) goes under the logo doors with the video
@@ -402,8 +348,6 @@ class _TrackBuilder:
         return {"start": 0.0, "end": round(end, 3), **shown}
 
     def _attraction_text_items(self, source_or_name: str, index: int, length: float, audio_path: Optional[str]) -> list:
-        """An attraction's place name (when its clip was finalized without it) and its photo credits. A themed
-        project's name item carries its card's picture (hudtheme/clip_card.py)."""
         from services.vdoprocessing.place_label import place_text_item, unburned_place_label
 
         items = []
@@ -429,8 +373,6 @@ class _TrackBuilder:
         return items
 
     def _stop_banner_items(self, source_or_name: str, index: int, length: float) -> list:
-        """The user-made banners meant for attraction clips, as picture text items over the whole clip (the exporter lays
-        them over the frame, so they work with or without the page layout)."""
         from services.hudtheme import cards, clip_card, model
         from services.vdoprocessing.vdoexporter import VideoExporter
 
@@ -464,8 +406,6 @@ class _TrackBuilder:
         return clip_texts
 
     def clip(self, kind: str, source_or_name: str, burned: str, has_previous: bool, index: Optional[int] = None) -> Clip:
-        """The clip with everything worked out from its file name and the files beside it (cues and texts relative to it).
-        `index`: a leg's number or an attraction's waypoint, from the legs plan (`_legs_sequence`); None for the other scenes."""
         source_name = Path(source_or_name).name
         is_intro = source_name == tuning.INTRO_OUTPUT_FILENAME
         audio_path, subtitle_path = self._audio_for(kind, source_name, source_or_name, index)
@@ -473,8 +413,6 @@ class _TrackBuilder:
         # The user's own footage keeps its sound beside the clip when they asked for it.
         extra_audio, extra_volume = self._footage_sound(kind, source_or_name), 0.5
 
-        # Seconds the narration starts into the clip (a leg's opening
-        # before the walker moves) - applied at export; 0 otherwise.
         audio_offset = read_audio_offset(source_or_name) if audio_path and kind == "route" else 0.0
         # The opening narration's own file plays on the intro; the overview's own voice starts a little in.
         if is_intro and self.intro_audio_path:
@@ -497,16 +435,11 @@ class _TrackBuilder:
             path=burned, kind=kind, duration=length, audio_path=audio_path, audio_offset=audio_offset,
             subtitle_path=subtitle_path, subtitles=clip_cues, texts=clip_texts, extra_audio_path=extra_audio,
             extra_audio_volume=extra_volume if extra_audio else None,
-            # Timeline seconds the narration starts at, wherever the clip is
-            # (render_from_timeline mixes it in as unlinked_audio).
             audio_start=round(self.overview_voice_start, 3) if free_voice else None,
         )
 
 
 def _leg_dissolves(clips: list, steps: list, seconds: float) -> None:
-    """Sets the dissolve between two legs joined at a return stop. Never between a leg and an attraction clip: the leg
-    ends on the clip's own first frame (route2vdo.py). Two legs joined at a return stop share their camera there
-    (pedestrian.py `end_view_path`): the dissolve only swaps the route lines and cards over the same map."""
     if seconds > 0:
         for k in range(len(clips) - 1):
             if steps[k].kind == "route" and steps[k + 1].kind == "route" and steps[k].dissolves:
@@ -536,13 +469,6 @@ def _scene_builder(project_dir: str, narration: dict) -> tuple:
 
 
 def scene_clips(scene: str, project_dir: str, path: Optional[str], narration: dict) -> list:
-    """The finished `Clip` of the intro, overview, finale or outro scene (none when `path` is None): its narration,
-    captions and texts worked out. The overview voice that starts on the intro is shared by two scenes: both read the
-    same `overview_voice_start`, `overview_audio_path`, `overview_subtitle_path` and the intro's `intro_path` from
-    `narration`, so each takes the captions that fall in its own clip. What the clip dissolves into belongs to the
-    runner (the next scene). An outro that ends up first in the video has no clip before it to dissolve from: the
-    runner clears the `fade_in` of its title box then (`has_previous` is assumed here).
-    shortcut: the kind and the name-based sidecars are read from the file names."""
     if not path:
         return []
     builder, _ = _scene_builder(project_dir, narration)
@@ -553,18 +479,6 @@ def scene_clips(scene: str, project_dir: str, path: Optional[str], narration: di
 
 
 def legs_clips(project_dir: str, leg_paths: list, narration: dict) -> list:
-    """The legs scene's finished `Clip`s: every leg piece with each attraction clip placed beside the leg that arrives at
-    it, their narration, captions and texts worked out, and the dissolves between legs. What the last clip dissolves
-    into (the outro) belongs to the next scene, so the runner sets it.
-
-    `narration` is what the earlier stages made: `attraction_videos`, `audio_paths`, `subtitle_paths`,
-    `attraction_audio_paths`, `attraction_subtitle_paths`, `leg_narration_splits`, `waypoints` (as the run started),
-    `dissolve_seconds`, `place_label_look`, `photo_credit_look`, and for `scene_clips` also `intro_path`, `intro_audio_path`,
-    `intro_subtitle_path`, `intro_text`, `outro_text`, `overview_audio_path`, `overview_subtitle_path`,
-    `overview_audio_offset`, `overview_voice_start`; all optional.
-    shortcut: the clips are still found by file name (`_group_route_clips`,
-    `_legs_sequence`); a leg that hands its own order and narration to the scene comes later
-    (docs/superpowers/plans/2026-12-09-clip-runner.md)."""
     builder, waypoints = _scene_builder(project_dir, narration)
     _, _, legs_by_number, leg_order = _group_route_clips([(p, p) for p in leg_paths])
     attractions = _attractions_by_waypoint([(p, p) for p in narration.get("attraction_videos") or []], _unvisited_stopbys(waypoints))

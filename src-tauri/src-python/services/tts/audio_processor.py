@@ -1,3 +1,4 @@
+# Notes: .agents/pymap/services/tts/audio_processor.md
 """Wave pause analysis, silence synthesis, and audio file concatenation."""
 
 from __future__ import annotations
@@ -48,12 +49,6 @@ def _pause_entry(start: float, end: float) -> Dict[str, float]:
 def _scan_pauses(
     audio_np: np.ndarray, framerate: int, silence_threshold: int, min_pause_duration: float
 ) -> List[Dict[str, float]]:
-    """Pause intervals of `audio_np`: runs of quiet windows at least `min_pause_duration` long.
-
-    [NOTE] [TTS] Sliding-window peak-amplitude scan: a chunk below silence_threshold
-    opens a pause, the first chunk back above it closes one — only pauses
-    meeting min_pause_duration are kept, so brief dips in loudness don't register.
-    """
     chunk_size = int(framerate * PAUSE_SCAN_WINDOW_SECONDS)
     pauses: List[Dict[str, float]] = []
     in_pause = False

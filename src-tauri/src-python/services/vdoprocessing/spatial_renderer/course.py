@@ -1,10 +1,4 @@
-"""The "course" overview (settings.overview_style "course"): the whole route is
-shown at once, then traced from the start while each stop's photo card pops in
-beside it and stays, a stats card slides in with the totals, and the stop-bys
-appear last. Timed by the course script's cues: {start} (the trace starts),
-{n} (stop n reached; with {go} cues, only {go} stops are timed, at their {go}),
-{end} (trace done, stats card) and {extras} (stop-bys).
-"""
+# Notes: .agents/pymap/services/vdoprocessing/spatial_renderer/course.md
 
 import math
 import tempfile
@@ -91,8 +85,6 @@ class CourseOverview:
         bounding_box: Optional[Dict[str, float]] = None,
         preview_only: bool = False,
     ) -> str:
-        """Renders the course overview video; with `preview_only`, just its last frame (laid out exactly as the video
-        is) to a PNG beside `overview_path`, no GL captures and no video, for a quick look at the badges."""
         # An earlier render's spots: a new scene can get a dead one's id().
         _SPOT_SCHEDULES.clear()
         self.__dict__.pop("_spot_centers", None)
@@ -113,14 +105,10 @@ class CourseOverview:
         extras = sorted(timing.stopbys + timing.closed, key=lambda ap: ap["index"])  # only those with a cue
         panels = self._course_panels(
             summary, w, h, on_route, timing, total_points, total_smooth_dist, cum, modes)
-        # The drawn path resampled every few px: a ferry leg is one long segment whose raw points are
-        # only its ends, so a badge or card on the middle of it counted as covering no route.
         dense = densify(path)
         self._course_route_px = dense  # zoomed cards keep off the route too (_zoom_card_place)
         obstacles = dense if route_obstacle_arr is None or not len(route_obstacle_arr) else np.vstack(
             [dense, route_obstacle_arr])
-        # The stop-by / closed notices are callouts on the map now (notice_callouts.py), not banners at the foot: their
-        # old places are given back to the cards.
         themed = panels.themed
         notices_wanted = themed is None or themed.show_notices
         if themed is not None and themed.show_notices:
@@ -203,8 +191,6 @@ class CourseOverview:
     def _course_modes(
         self, points: List, on_route: List[Dict], total: float, cum: np.ndarray, mode_breakpoints,
     ) -> List[str]:
-        """Travel mode along the drawn path: each stop pinned to its own place on it, the raw route's mode read in
-        between (by share of the whole route; the island walk showed the boat until the return)."""
         raw = np.hypot(np.diff([p[0] for p in points]), np.diff([p[1] for p in points]))
         raw_cum = np.concatenate([[0.0], np.cumsum(raw)])
         raw_total = float(raw_cum[-1]) or 1.0
@@ -219,8 +205,6 @@ class CourseOverview:
         self, summary: Optional[Dict], w: int, h: int, on_route: List[Dict], timing: _Timing,
         total_points: int, total_smooth_dist: float, cum: Sequence[float] = (), modes: Sequence[str] = (),
     ) -> _Panels:
-        """Everything fixed on the frame, and `reserved`: the boxes the cards are laid out clear of (the
-        top bar, the stats card, the progress rail and the stop-by notices)."""
         summary = self.settings.course_summary or summary  # the numbers the script speaks
         leg_stops = self._course_leg_stops(on_route, total_points)
         margin = int(h * 0.03)
@@ -234,8 +218,6 @@ class CourseOverview:
             return _Panels(None, None, None, None, margin, 0, [], themed.closed_offset, themed.reserved, [], themed)
         summary_card = None
         if summary:
-            # The discs-and-chips template unless the theme names a design: the corners already hold the top bar's
-            # panels, and a third accent panel there was one too many (summary_card_style is the walk's).
             themed = tuning.overview_theme(self.settings.theme).get("card_style")
             draw = self.renderer.graphics.summary.render_summary_card if themed else self.renderer.graphics.summary.columns.create_summary_card_circles
             summary_card = draw(
@@ -301,8 +283,6 @@ class CourseOverview:
         return rail_marks
 
     def _reserve_notices(self, reserved: List, timing: _Timing, w: int, h: int) -> int:
-        """Adds the stop-by notice (bottom left) and the closed-place one beside it to `reserved`;
-        returns the closed notice's x offset."""
         closed_offset = 0
         if timing.stopbys:
             box = self.renderer.graphics.hud.stopby_notice_box(w, h)
@@ -317,9 +297,6 @@ class CourseOverview:
         self, on_route: List[Dict], extras: List[Dict], returns: Set[int], stop_popup: Optional[Dict],
         reserved: List, route_obstacle_arr: np.ndarray, w: int, h: int, route_line: Optional[np.ndarray] = None,
     ) -> Tuple[List[Dict], Dict[int, Dict]]:
-        """(laid_out, cards by index): one card per place with a photo, at its one spot and size for the whole video
-        ("stay_box" / "stay_scale", laid out as the walk's: _layout_ring_cards), clear of the headline, the stats card
-        and the stop-by notice. A stop-by's card pops in with its pin at {extras}."""
         card_popups = [ap for ap in on_route + extras if ap["data"].get("popup_image") and id(ap) not in returns]
         if self.renderer._is_loop_route and stop_popup is not None:
             card_popups = [ap for ap in card_popups if ap is not stop_popup]
@@ -336,8 +313,6 @@ class CourseOverview:
         self, extras: List[Dict], cards: Dict[int, Dict], laid_out: List[Dict], on_route: List[Dict],
         w: int, h: int,
     ) -> Tuple[Dict[int, Optional[np.ndarray]], Dict[int, Tuple[int, int]]]:
-        """(sprites, positions) of the names beside the stop-by pins. A name goes beside the pin only where
-        no card names it, on the first side clear of the cards, pins and earlier labels."""
         labels = {
             id(ap): None if ap["index"] in cards else self._course_label_sprite(ap.get("label") or "")
             for ap in extras
@@ -379,10 +354,6 @@ class CourseOverview:
     def _course_plate_state(
         self, scene: _Scene, t: float, extras_at: Optional[float] = None, back_at: float = math.inf,
     ):
-        """What is on the cards-and-pins layer at `t`; the layer is only rebuilt when this changes.
-        A card fades in when the trace reaches its place and stays. With "Cards stay up" off it closes when the next
-        one pops, and every card is back at its spot from `back_at` (the trace is done).
-        From `extras_at` the walked stops' cards fade back to _BADGE_DIM."""
         pop = tuning.COURSE_CARD_POP_SECONDS
         stays = self.renderer.layout._cards_stay()
         times = sorted(PlaceTiming.from_popup(ap).course_at for ap in scene.laid_out)
@@ -475,8 +446,6 @@ class CourseOverview:
 
     @staticmethod
     def _spot_schedule(scene: _Scene) -> List[Tuple[int, float, float]]:
-        """(index, from, to) of every spotlight, one at a time: a card's turn starts at its voice cue, or when the one
-        before it has finished (its card stays hidden until then). Every card gets a turn; a crowd shortens the turns."""
         cache = _SPOT_SCHEDULES
         if id(scene) not in cache:
             free, out = -math.inf, []
@@ -536,10 +505,6 @@ class CourseOverview:
         return self.renderer.graphics.cards.render_popup_box(plate, grown, alpha=alpha, skip_line=True)
 
     def _course_overlay(self, scene: _Scene, state, route_bg: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
-        """Cards and pins as their own layer: drawn over black and over white,
-        whose difference is each pixel's opacity. Blended over the traced
-        route, so the trace shows through their soft shadows (pasting every
-        changed pixel used to bring back the untraced line around each card)."""
         self._spot_rect = None
         self._course_shown = frozenset(state[0]) - ({state[6][0]} if state[6] else set())
 
@@ -616,8 +581,6 @@ class CourseOverview:
         timing: _Timing, panels: _Panels, heading: _Heading, total_smooth_dist: float,
         view: Optional[Tuple[float, float, float]] = None, zoomed=None,
     ) -> np.ndarray:
-        """One frame: the map layer, then the panels. At a zoomed `view`, `zoomed` (view, GL map, scene, plate
-        state) redraws the map layer on the real map there; without it the whole-map layer is cropped to `view`."""
         path = trace.path
         dist = distance_at(timing.anchors, t)
         k = int(np.searchsorted(trace.cum, dist))
@@ -717,8 +680,6 @@ class CourseOverview:
 
     @staticmethod
     def _course_rail_left(t: float, timing: _Timing, panels: _Panels) -> Optional[int]:
-        """Where the rail starts at `t`: the margin, until the stop-by / closed notices come up at the
-        bottom left; then it shrinks, as each fades in, to the room right of the last one."""
         return rail_left(panels.margin, [
             (right, _smoothstep((t - at) / _NOTICE_FADE_SECONDS)) for at, right in panels.rail_notices if t >= at])
 

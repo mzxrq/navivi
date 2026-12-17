@@ -1,6 +1,4 @@
-"""The "map" overview (settings.overview_style "map"): the walk overview, with each main stop's photo popping up
-big and then sliding over to its leg card (from → to, distance, time, mode, climb). The slide itself is drawn
-by GraphicsEngine.render_popup_box (see popup_box.slide_to_card); this gives each stop its card."""
+# Notes: .agents/pymap/services/vdoprocessing/spatial_renderer/map_style.md
 
 from typing import Dict, List, Optional
 
@@ -16,8 +14,6 @@ CARD_SIZE = (768, 432)  # the pop-up's 16:9 photo area
 
 
 def attach_leg_cards(active_popups: List[Dict], job_config_path: Optional[str], graphics, fps: int) -> None:
-    """Stamps "leg_card_bgr" (BGR, CARD_SIZE) on every main stop's data that ends a leg, and a bigger card
-    scale; stop-bys that aren't on the route keep the plain small card."""
     from services.localization.route_brief import load_brief
     from services.vdoprocessing.outrocard import _leg_detail_card
 

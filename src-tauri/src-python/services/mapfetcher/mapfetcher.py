@@ -1,10 +1,4 @@
-"""
-MapFetcher Service (mapfetcher.py)
----------------------------------------------------------------------------
-Orchestrates geographic data parsing and image downloading.
-Imports core geometry and tile downloading from map_engine.py.
----------------------------------------------------------------------------
-"""
+# Notes: .agents/pymap/services/mapfetcher/mapfetcher.md
 
 from __future__ import annotations
 
@@ -42,12 +36,6 @@ def _haversine_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
 
 
 def _boundary_positions(waypoints: List[Dict], merge_stopbys: bool) -> List[int]:
-    """Which sorted-waypoint POSITIONS act as leg boundaries.
-
-    With merge_stopbys on, a stop-by strictly between two boundaries merges into the leg
-    spanning them instead of starting its own; the trip's first/last waypoint is always a
-    boundary. A waypoint skipped in video export is never one either: the walker passes it
-    (a pip card, see pedestrian.py's pip_only path)."""
     last = len(waypoints) - 1
 
     def _is_boundary(i: int, wp: Dict) -> bool:
@@ -61,8 +49,6 @@ def _boundary_positions(waypoints: List[Dict], merge_stopbys: bool) -> List[int]
 
 
 def _unwrap_popup_image(wp: Dict) -> Optional[str]:
-    """job_config stores popup_image as a LIST (the UI's multi-image field); the image loader
-    downstream only matches a plain path string."""
     pi = wp.get("popup_image")
     if isinstance(pi, list) and pi:
         return str(pi[-1])
@@ -80,17 +66,10 @@ def _stopby_marker(wp: Dict, row_idx: int) -> Dict:
     return {
         "row_idx": row_idx,
         "label": wp.get("label"),
-        # [NOTE] [Map] The waypoint's own coordinate, so a stop-by only observed from the trail
-        # (island, viewpoint across water) is drawn where it is, not at the nearest track row.
         "lat": wp.get("lat"),
         "lng": wp.get("lng", wp.get("lon")),
-        # The walk pauses here (stopby_visits: connected, or any stop-by with a photo in the
-        # "course" overview type). A Closed place is never walked to, but the leg stops on its
-        # fullscreen photo too.
         "connect_to_route": visits_stopby(wp) or bool(wp.get("inaccessible")),
         "inaccessible": bool(wp.get("inaccessible")),  # a closed place: a red × dot
-        # The waypoint's stable job_config id: route2vdo resolves its RAW position in
-        # job_config's "waypoints" (not a position in this padded copy).
         "waypoint_id": wp.get("id"),
         "popup_image": _unwrap_popup_image(wp),
         "freeze_seconds": _capped_freeze(wp.get("freeze_seconds")),
@@ -103,10 +82,6 @@ def _stopby_marker(wp: Dict, row_idx: int) -> Dict:
 
 
 def _build_segments(waypoints: List[Dict], wp_indices: List[int], merge_stopbys: bool) -> List[Tuple]:
-    """(start_row, end_row, arrival_wp, departure_wp, merged stop-by markers) per leg.
-
-    Each segment carries its own waypoint dicts, since merging boundaries breaks positional
-    indexing into `waypoints`."""
     boundary_positions = _boundary_positions(waypoints, merge_stopbys)
     segments = []
     for bi in range(len(boundary_positions) - 1):
@@ -159,10 +134,6 @@ def _plan_leg_jobs(
         place_label,
     )
 
-    # [NOTE] [Map] Straight-line distance between the leg's own pins gates the wide establishing
-    # shot (tuning.RESIDENTIAL_WIDE_MIN_DISTANCE_M). Deliberately NOT the path distance: a short
-    # leg can wind a long way, but with close pins the wide and tight tiles land at nearly the
-    # same zoom anyway.
     leg_lat1, leg_lon1 = route_df.iloc[seg_start][["latitude", "longitude"]]
     leg_lat2, leg_lon2 = route_df.iloc[seg_end][["latitude", "longitude"]]
     leg_pin_distance_m = _haversine_m(leg_lat1, leg_lon1, leg_lat2, leg_lon2)
@@ -223,11 +194,6 @@ def _fetch_job(downloader: TileDownloader, job: Dict, output_size: Tuple[int, in
 
 
 def _fetch_all_tiles(downloader: TileDownloader, jobs: List[Dict], output_size: Tuple[int, int]):
-    """Fetch every chunk's map tile through a small thread pool.
-
-    [NOTE] [Map] Pure network wait (the GIL is released), so fetches overlap; TileDownloader keeps
-    no per-call mutable state, so sharing it is safe. The worker count (tuning.py) stays modest to
-    clear the provider's rate limiting; its wait/retry backoff still applies per call."""
     total_jobs = len(jobs)
     tracker.begin_substeps(total_jobs)
     extents: List[Optional[Tuple[float, float, float, float]]] = [None] * total_jobs
@@ -290,9 +256,6 @@ def _chunk_points_labels_popups(job: Dict, res_extent, output_size: Tuple[int, i
 
 
 def _mid_markers(job: Dict, chunk_points: List) -> List[Dict]:
-    """Merged-in stop-bys in this chunk, drawn as a pin as the traveler passes (waypoints.py's
-    mid_marker_pins), separate from the leg-arrival popup. connect_to_route and popup_image must
-    both be carried through, or a connected stop-by's fullscreen photo pause never triggers."""
     return [
         {
             "row_idx": m["row_idx"],
@@ -330,8 +293,6 @@ def _assemble_chunk(job: Dict, res_extent, wide_extent, output_size: Tuple[int, 
         "points": chunk_points,
         "labels": chunk_labels,
         "popups": chunk_popups,
-        # [NOTE] [Map] Endpoint ids from the leg's own waypoint dicts: labels can repeat in one
-        # project (a route through the same city twice), ids are unambiguous.
         "start_waypoint_id": job["start_wp"].get("id"),
         "end_waypoint_id": job["wp"].get("id"),
         "leg_idx": job["leg_idx"],
@@ -357,8 +318,6 @@ class MapFetcher:
         max_zoom: int = 20,
         raster: bool = False,
     ):
-        """The overview's background map: the deck.gl page seen straight down (GPU), or an error that says why not.
-        `raster` (stitched tiles, CPU) is only for a picture that is not the video: a preview."""
         # ---------------------------------------------------------------------
         # DYNAMIC PATH FIX: Route the overview map to the central map-image directory
         # ---------------------------------------------------------------------
@@ -407,23 +366,6 @@ class MapFetcher:
         merge_stopbys: bool = tuning.DEFAULT_MERGE_STOPBY_WAYPOINTS,
         leg_index: Optional[int] = None,
     ) -> List[Dict]:
-        """Core orchestrator logic utilizing the dedicated Downloader and Geometry classes.
-
-        `leg_index`: when given, only that ONE leg (0-indexed, in travel
-        order, AFTER stop-by merging is applied) is planned/fetched at all
-        -- every other leg's map tile fetch is skipped entirely, not just
-        excluded from the returned sequence. Applied right after `segments`
-        is built below (the point stop-by merging has already resolved),
-        so the leg numbering here always matches the final, merged leg
-        count a caller would see in the full (unfiltered) result.
-
-        `merge_stopbys` (default from tuning.DEFAULT_MERGE_STOPBY_WAYPOINTS):
-        when True, a stop-by waypoint ("isStopBy": true) does NOT get its own
-        leg/tile boundary — it merges into whichever real-to-real leg it
-        falls inside, surfacing only as a "mid_markers" entry on that leg's
-        first chunk's sequence_data (a pin drawn as the traveler passes, no
-        popup/summary-card). When False, every stop-by is a full leg
-        boundary exactly like a real waypoint (the old behavior)."""
         sequence_data = []
 
         # DYNAMIC PATH FIX: Route all residential chunks to the central map-image directory
@@ -463,8 +405,6 @@ class MapFetcher:
             ),
         )
 
-        # Pass 1: plan every chunk across every leg (CPU-only) so pass 2 can fetch them all
-        # through a thread pool instead of one leg at a time.
         jobs: List[Dict] = []
         for leg_idx, segment in enumerate(segments):
             jobs.extend(
@@ -474,8 +414,6 @@ class MapFetcher:
         # Pass 2: the slow, network-bound tile fetches.
         extents, wide_extents = _fetch_all_tiles(self.downloader, jobs, output_size)
 
-        # Pass 3: assemble in the ORIGINAL leg/chunk order (the pool finishes in any order, but
-        # video assembly needs route order).
         for job_index, job in enumerate(jobs):
             sequence_data.append(
                 _assemble_chunk(job, extents[job_index], wide_extents[job_index], output_size)

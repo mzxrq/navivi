@@ -1,8 +1,4 @@
-"""The overview's frame-by-frame animation loop — split out of overview.py
-(render_overview itself) so that file is left holding just the setup
-(labels, path building, intro beat) and wrap-up (recap, summary, ending
-highlight). The loop's per-frame steps are the `_walk_*` / `_arrive_*`
-helpers below, passing their shared state through `_WalkState`."""
+# Notes: .agents/pymap/services/vdoprocessing/spatial_renderer/overview_animation.md
 
 import math
 from typing import Dict, List, Optional, Sequence, Tuple
@@ -44,11 +40,6 @@ class WalkAnimation:
         active_popups: List[Dict],
         total_points: int,
     ) -> np.ndarray:
-        """Background + route line (respecting hide_route_on_popup) + pins
-        for ONLY already-arrived waypoints — used for the arrival pause and
-        popup when hide_upcoming_pins_on_popup is on, so a route with many
-        stops doesn't bury the one that just triggered under a scatter of
-        still-ahead pins."""
         base = current_bg.copy()
         if self.renderer.hide_route_on_popup:
             self.renderer.graphics.draw.draw_path(
@@ -74,9 +65,6 @@ class WalkAnimation:
     def _walk_zoomed_frame(
         self, s: "_WalkState", camera: WalkCamera, zoom: Tuple, view: Tuple[float, float, float], ease: float,
     ) -> np.ndarray:
-        """The walk redrawn on the map at `view`: route, pins and walker at their zoomed places but their own size, and
-        the cards fading from their spots to clear ones by their zoomed pins (8.18, zoom_card_alphas); a card whose pin
-        is out of the zoomed view is gone meanwhile. The Route map's arriving card does the same at its own size."""
         h, w = s.current_bg.shape[:2]
         path = camera.frames.get(view_key(view))
         if path and path != camera.image[0]:  # frames holding one view share its image
@@ -134,8 +122,6 @@ class WalkAnimation:
     def _walk_zoom_spot(
         self, s: "_WalkState", camera: WalkCamera, zoom: Tuple, popup: Dict, w: int, h: int,
     ) -> Tuple[int, int]:
-        """Where `popup`'s card goes while zoomed on `zoom`, at its closest view. Every card up during that zoom whose
-        pin is in view is placed together, so each keeps one spot for the whole zoom."""
         key = (zoom, popup["index"])
         if key not in camera.spots:
             hold = zoom[2:]
@@ -160,8 +146,6 @@ class WalkAnimation:
     def _walk_zoom_big_spot(
         self, s: "_WalkState", camera: WalkCamera, zoom: Tuple, popup: Dict, w: int, h: int,
     ) -> Optional[Tuple[int, int]]:
-        """Where the Route map's arriving card goes while zoomed on `zoom`: clear of the zoomed pins, the route and
-        the spots of the zoom's other cards. None when there is no room."""
         key = (zoom, "big", popup["index"])
         if key not in camera.spots:
             self._walk_zoom_spot(s, camera, zoom, popup, w, h)  # places the zoom's standing cards first
@@ -185,12 +169,6 @@ class WalkAnimation:
         return camera.spots[key]
 
     def _apply_hud(self, frame: np.ndarray) -> np.ndarray:
-        """Persistent overview top bar: the project's title, and what is left
-        of the route over the whole route (once the walk has an actual
-        position to measure from). Drawn through _NoticeWriter.write so every
-        frame this loop writes gets it, regardless of which branch (walk,
-        holds, batches) produced it — same reasoning as the stop-by notice
-        it's drawn alongside."""
         themed = getattr(self.renderer, "_walk_themed", None)
         if themed is not None:
             frame = frame.copy()
@@ -268,9 +246,6 @@ class WalkAnimation:
         self, frame: np.ndarray, carried: List[Dict], w: int, h: int,
         route_obstacles: Optional[np.ndarray], total_points: int, fps: int,
     ) -> np.ndarray:
-        """`frame` with the cards in `carried` drawn on it for one frame (each
-        at its own place in its fade envelope, counting down); the ones done
-        are dropped from `carried` in place."""
         if not carried:
             return frame
         frame, survivors = self.renderer.stage._composite_baked_popups(
@@ -300,25 +275,7 @@ class WalkAnimation:
         standing_cards: Sequence[Dict] = (),
         camera: Optional[WalkCamera] = None,
     ) -> Optional[np.ndarray]:
-        """Drives the traveler along `smooth_path`, triggering pins/popups
-        (`standing_cards`: the intro's cards, up from the first frame) as it goes, and writes every frame to `video`. Mutates `self.renderer.last_frame`
-        and each popup dict's own "triggered" state in place (active_popups
-        is a list of dicts shared with the caller) rather than returning
-        them. Returns pre_popup_frame — the last frame's plain map+pins
-        plate (no popup cards baked in), captured right before the final
-        frame if there's a stop_popup to arrive at, used afterward by the
-        recap and the ending highlight's own lead-in zoom. None if there's
-        no stop_popup."""
-        # Waypoints placed close together can otherwise trigger back-to-back and pop the
-        # current card out almost as soon as it appeared: this floor guarantees at least this
-        # many frames between triggers, set far enough in the past not to block the first.
         min_trigger_gap_frames = int(fps * tuning.OVERVIEW_POPUP_MIN_TRIGGER_GAP_SECONDS)
-        # [NOTE] [Animation] Real waypoints must pop up STRICTLY in route order: expected_frame +
-        # proximity alone let a later pin satisfy both while the traveler is only passing near it
-        # on a looping route. `sequential_popups` + `seq_ptr` gate each one on every waypoint
-        # ahead of it having arrived. A HOSTED stop-by is excluded outright: _play_stopby_batch
-        # triggers it, and leaving it here let seq_ptr stick on it forever, blocking every later
-        # waypoint. Only a hostless loose stop-by still reaches the loop (pop-on-proximity).
         sequential_popups = [
             ap for ap in active_popups
             if ap["index"] != 0
@@ -374,9 +331,6 @@ class WalkAnimation:
     def _walk_one_frame(
         self, s: _WalkState, clock: _WalkClock, current_frame: int, path_point,
     ) -> None:
-        """One frame of the walk: move the dot, queue/trigger arrivals, draw
-        pins and flowing cards, and write the frame (or, on an arrival, the
-        whole hold it starts)."""
         if s.is_video:
             self._read_video_frame(s)
         frame = s.current_bg.copy()
@@ -386,18 +340,12 @@ class WalkAnimation:
         if not s.is_video:
             self.renderer.graphics.draw.draw_path(frame, s.path_history, s.mode_history)
 
-        # [NOTE] [Animation] Detected BEFORE the pin/popup drawing so a waypoint's pin and card
-        # appear on the very frame it's reached; detecting after left them invisible until the
-        # next frame drew fresh.
         cx, cy = s.path_history[-1]
         px, py = s.path_history[-2] if len(s.path_history) > 1 else s.path_history[-1]
         beat = _Beat(current_frame, cx, cy, px, py, mode)
         s.last_beat = beat
         at_end = current_frame == len(s.smooth_path) - 1
 
-        # [NOTE] [Animation] stop_popup (the "E" pin) is excluded from the proximity loop (the
-        # recap/ending highlight handle its arrival), but the pin drawing keys off "arrived", so
-        # flag it here or its pin never shows on the main map.
         if s.stop_popup and not s.stop_popup["data"]["triggered"] and at_end:
             s.stop_popup["data"]["triggered"] = True
             s.stop_popup["data"]["arrived"] = True
@@ -412,12 +360,8 @@ class WalkAnimation:
         if not s.is_video:
             self._draw_walk_pins(s, frame, at_end)
 
-        # [NOTE] [Animation] Only the last iteration's pre-popup frame is read (by the recap), so
-        # skip the full-resolution copy on every other frame.
         if s.stop_popup and at_end:
             s.pre_popup_frame = frame.copy()
-        # The clean plate BEFORE any flowing card goes on: a freeze/batch holds it for seconds,
-        # and a stale still-fading card baked into it would show next to the new stop's card.
         s.frame_before_popups = frame
         self._trim_cards_for_return(s, triggered_popup)
         frame, s.baked_popups = self.renderer.stage._composite_baked_popups(
@@ -446,8 +390,6 @@ class WalkAnimation:
         s.current_bg = vid_frame
 
     def _track_mode(self, s: _WalkState, current_frame: int) -> str:
-        """The travel mode at this frame; records it (with the leg color, when
-        the route has per-leg colors) and the HUD's progress fraction."""
         leg_color = None
         if s.cum is not None:
             frac = s.cum[current_frame] / s.total_dist
@@ -473,10 +415,6 @@ class WalkAnimation:
         )
 
     def _frame_without_current_leg(self, s: _WalkState) -> Optional[np.ndarray]:
-        """[NOTE] [Animation] "Point to point" snapshot for hide_route_on_popup: every earlier
-        leg stays drawn, only the CURRENT one (since the last waypoint) is left off, so
-        arriving doesn't erase the route travelled so far. Built separately from the walk
-        frame because pins must render on top of the route line there."""
         if s.is_video or not self.renderer.hide_route_on_popup:
             return None
         frame_no_route = s.current_bg.copy()
@@ -489,15 +427,11 @@ class WalkAnimation:
         return frame_no_route
 
     def _draw_arrived_pins(self, s: _WalkState, frame: np.ndarray) -> None:
-        """Every waypoint is shown once up front on the intro frame, but from
-        here on a pin only reappears once the traveler reaches it."""
         for wp in s.active_popups:
             if wp["data"].get("arrived") or wp["index"] == 0 or known(CardState.from_popup(wp).standing):
                 self.renderer.pins.draw(frame, wp, s.n_points, scale=self.renderer.pins.pop_scale(wp, self.renderer.stage._pop_now, s.fps))
 
     def _draw_walk_pins(self, s: _WalkState, frame: np.ndarray, at_end: bool) -> None:
-        # The recap draws a plain dot per stop, so it gets the plate from BEFORE the
-        # teardrop pins go on (dots over pins would leave each teardrop sticking out).
         if s.stop_popup and at_end:
             # The map faded back with the route redrawn on it (see plain_recap_plate).
             self.renderer._recap_plate = self.renderer.stage.plain_recap_plate(
@@ -506,10 +440,6 @@ class WalkAnimation:
         self._draw_arrived_pins(s, frame)
 
     def _trim_cards_for_return(self, s: _WalkState, triggered_popup: Optional[Dict]) -> None:
-        """Once every real waypoint has been QUEUED, only the final destination is
-        ahead (the "Return" stretch: just line, pins and banner), so every card but
-        the last stop's is cleared, with no fade. `triggered_popup is None` lets
-        the frame the last waypoint itself triggers play out normally."""
         if triggered_popup is None and s.seq_ptr >= len(s.sequential_popups) and not self.renderer.layout._cards_stay():
             last_stop = s.sequential_popups[-1] if s.sequential_popups else None
             s.baked_popups = [b for b in s.baked_popups if b["popup"] is last_stop]

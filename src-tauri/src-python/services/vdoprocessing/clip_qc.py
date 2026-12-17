@@ -1,10 +1,4 @@
-"""Finds where a generated attraction shot stops being its photo.
-
-Each frame is matched to the photo (SIFT + RANSAC homography: the camera
-move), then cut into patches; a patch the photo doesn't have near the spot the
-camera model maps it to is content Wan made up - an invented sign, a hand, a
-person. Parallax only shifts patches a little, so real camera motion passes.
-"""
+# Notes: .agents/pymap/services/vdoprocessing/clip_qc.md
 
 from typing import List, Optional, Tuple
 
@@ -91,8 +85,6 @@ def _patch_verdict(
 
 
 def frame_problems(frame: np.ndarray, ref: _Reference) -> Tuple[float, int, float]:
-    """(share of patches not found in the photo, size of the biggest
-    connected group of them, share of patches mapping outside the photo)."""
     small = _small(frame)
     gray = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY)
     lab = cv2.cvtColor(small, cv2.COLOR_BGR2LAB).astype(np.float32)
@@ -161,13 +153,6 @@ def first_bad_frame(
 
 
 def scene_lost_frame(frames: List[np.ndarray], photo: np.ndarray, step: int = 3) -> Optional[int]:
-    """First frame (checked every `step`) sharing too few features with the photo
-    to still be the same place, or looking past its edge, None if all is well.
-    Epipolar inliers, not a homography: a real walk changes perspective.
-    Calibrated 2026-10-07: test23's station walk kept >= 15 of 254 inliers and
-    <= 4% of the frame outside the photo, 西ノ庄駅's <= 13%; the invented
-    forest corridor fell to 8 of 647 at 1.0 s; the 葛城第二経塚 walk turned onto an
-    invented road, 21% outside at 1.5 s and climbing."""
     if not frames:
         return None
     h, w = frames[0].shape[:2]
@@ -206,9 +191,6 @@ def scene_lost_frame(frames: List[np.ndarray], photo: np.ndarray, step: int = 3)
 
 
 def forward_push(frames: List[np.ndarray]) -> float:
-    """How far a clip moves forward: summed frame-to-frame zoom, in percent.
-    2026-10-07: test23's walk ~103, 西ノ庄駅's ~83; 猿坂峠's (stood still) ~2,
-    葛城第二経塚's (turned sideways) ~7."""
     small = [cv2.cvtColor(cv2.resize(f, (320, 180), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2GRAY) for f in frames]
     ys, xs = np.mgrid[0:180:8, 0:320:8]
     pts = np.stack([xs.ravel(), ys.ravel()], 1).astype(np.float32)

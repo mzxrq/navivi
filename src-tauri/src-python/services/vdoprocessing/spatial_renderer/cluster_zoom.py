@@ -1,6 +1,4 @@
-"""The overview camera's zoom in on a cluster of stops, shared by every overview style (course.py times it by its
-trace, overview_animation.py by its walker): which stops make a cluster, the view that frames it, the GL map
-captured at each view, and the cards placed in it (docs/OVERVIEW_RULES.md 8.9, 8.18)."""
+# Notes: .agents/pymap/services/vdoprocessing/spatial_renderer/cluster_zoom.md
 
 import math
 import os
@@ -27,10 +25,6 @@ def cluster_views(
     stops: List[Tuple[float, float, float]], path: np.ndarray, cum: np.ndarray, w: int, h: int, within: float,
     min_stops: int, max_zoom: float,
 ) -> List[Tuple[float, float, float, float, float]]:
-    """(first distance, last distance, zoom, crop x, crop y) per cluster along the route. `stops` is (distance along
-    `path`, screen x, y) of each; a cluster is `min_stops` or more of them in route order, each `within` px of the
-    next on screen. The view frames the stretch of route between the cluster's first and last stop (framing the cards
-    too left only ~1.17x, 2026-11-21): the cards move inside it while zoomed (_place_zoom_cards)."""
     top, bottom = tuning.COURSE_TOP_BAND_FRACTION * h, tuning.COURSE_BOTTOM_BAND_FRACTION * h
     band_h, pad = h - top - bottom, 0.06 * h
     ordered = sorted(stops)
@@ -82,8 +76,6 @@ def view_key(view: Tuple[float, float, float]) -> Tuple[float, float, float]:
 def gl_view_state(
     view: Tuple[float, float, float], extent: Tuple[float, float, float, float], base_zoom: float, w: int, h: int,
 ) -> Tuple[float, float, float]:
-    """The deck.gl (longitude, latitude, zoom) that shows the crop `view` of the base frame, whose Web
-    Mercator `extent` (min_x, max_x, min_y, max_y) is drawn at `base_zoom` (pydeck_overview.compute_pydeck_view)."""
     from services.mapfetcher.mapgeometry import EARTH_RADIUS_METERS, _inverse_mercator_y
 
     s, x0, y0 = view
@@ -101,8 +93,6 @@ def moved_to(ap: Dict, view: Tuple[float, float, float]) -> Dict:
     out["x"], out["y"] = int(round((ap["x"] - x0) * s)), int(round((ap["y"] - y0) * s))
     place = Place.from_popup(ap)
     if place.pin_x is not ABSENT:
-        # The declutter nudge keeps its own pixel size: scaled with the zoom, a pin pushed off its stop read as
-        # detached from the route line it sits on.
         Place.stamp(out, pin_x=out["x"] + place.pin_x - ap["x"], pin_y=out["y"] + place.pin_y - ap["y"])
     return out
 
@@ -114,9 +104,6 @@ def pin_head_box(graphics, px: float, py: float) -> Tuple[float, float, float, f
 
 
 class WalkCamera:
-    """The walk's camera: it eases in on a cluster (cluster_views) as the walker comes up to it, holds while the
-    walker passes it or waits there, and eases back out once it has left. Counted in written frames, so a hold
-    on the voice keeps it in."""
 
     def __init__(self, clusters: List[Tuple], fps: int, within: float, route: Optional[np.ndarray] = None,
                  reserved=()):
@@ -140,8 +127,6 @@ class WalkCamera:
         return [self.view(zoom, k) for zoom in self.clusters for k in range(1, self.steps + 1)]
 
     def step(self, cum: np.ndarray, index: int) -> Optional[Tuple[Tuple, Tuple[float, float, float], float]]:
-        """(cluster, view, ease 0..1) for the next frame, the walker at `cum[index]` along its path; None on the
-        whole map."""
         here, ahead = cum[index], cum[min(index + self.steps, len(cum) - 1)]  # `ahead`: where it is an ease from now
 
         def passing(zoom: Tuple) -> bool:
@@ -166,8 +151,6 @@ class ClusterZoom:
         self, views: List[Tuple[float, float, float]], bounding_box: Optional[Dict[str, float]],
         w: int, h: int, out_dir: str,
     ) -> Dict[Tuple[float, float, float], str]:
-        """The GL map (no route, no pins) captured at each zoomed view, saved under `out_dir`: {view key: file}.
-        Empty with no Mapbox key or when the capture fails; the zoom then crops the base frame instead."""
         from services.mapbox_token import resolve_mapbox_token
         from services.mapfetcher.maplanguage import resolve_map_style
         from services.mapfetcher.pydeck_overview import _capture_zoom_raw, compute_pydeck_view
@@ -205,10 +188,6 @@ class ClusterZoom:
         self, group: List[Dict], order: List[int], pins_shown: List[Dict], hold: Tuple[float, float, float],
         route: Optional[np.ndarray], reserved, w: int, h: int,
     ) -> Dict[int, Tuple[int, int, float]]:
-        """{popup index: (x, y, scale)} of a zoom's cards at their own size in the zoomed view `hold`, as on the
-        whole map: round their pins (card_spots), clear of the panels, every pin in `pins_shown`, the route and
-        each other; where no free layout works, each at the nearest clear spot to its pin (the ring search), in `order`
-        (the order they pop)."""
         s, x0, y0 = hold
 
         def at(p: Dict) -> Tuple[float, float]:

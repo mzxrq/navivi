@@ -1,3 +1,4 @@
+# Notes: .agents/pymap/services/vdoprocessing/pydeckrecorder/leg_overlay.md
 """The walking leg's on-screen furniture (banner, cards, compass), put on the page once before recording."""
 
 from __future__ import annotations
@@ -22,10 +23,6 @@ def banner_of(
     route_chain: Optional[List[str]], stopby_chain: Optional[List[List[Any]]],
     chain_badges: Optional[Tuple[Optional[str], Optional[str]]],
 ) -> Banner:
-    # [NOTE] [HUD] One banner: numbered places and the stop-bys between them, in walk order
-    # (a stop-by is [name, index of the chain place it comes before, lat, lon]). Items are
-    # (text, badge, is_stopby). The banner shows one stretch at a time: from the last stop-by passed
-    # (else the start) to the next one (else the end), switched in `_draw_walker_frame`.
     items: List[Tuple[str, Optional[str], bool]] = []
     badges = ([chain_badges[0]] + [None] * (len(route_chain) - 2) + [chain_badges[1]]
               if route_chain and len(route_chain) >= 2 and chain_badges else [None] * len(route_chain or []))

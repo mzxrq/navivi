@@ -1,10 +1,4 @@
-"""Google Fonts for the font picker: a catalog per language, and a per-user install.
-
-The catalog is Google Fonts' public metadata (no API key), cached a week. Installing
-downloads the family's regular and bold TTFs through the css2 API (an old user agent
-gets TTF instead of WOFF2) into the per-user font folder, registers them under HKCU
-and announces them, so libass and the app see them without admin rights.
-"""
+# Notes: .agents/pymap/services/localization/google_fonts.md
 
 from __future__ import annotations
 

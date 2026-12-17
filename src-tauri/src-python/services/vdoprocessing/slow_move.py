@@ -1,12 +1,4 @@
-"""Fills an attraction clip's gap before its narration ends with a slow camera
-move over its own last frame, instead of freezing that frame.
-
-A Wan clip covers only a few seconds (tuning.COMFYUI_MAX_FRAMES, times
-COMFYUI_EXTEND_MAX_SEGMENTS); longer narration used to hold the last frame
-still for the rest. Continuing the preset's direction as a plain 2D move on
-that frame keeps the picture moving without generating anything new, so it
-cannot drift or invent objects the way extra Wan segments do.
-"""
+# Notes: .agents/pymap/services/vdoprocessing/slow_move.md
 
 import math
 import random
@@ -25,19 +17,10 @@ from services.vdoprocessing.video_frames import raw_encoder_command
 
 logger = setup_logger("SlowMove")
 
-# The presets that get a slow tail (every editor move; "none" is a still).
-# The tail itself doesn't follow the preset: each clip picks a random gentle
-# drift (see _random_drift), always on a slow push-in, which keeps the frame
-# edges out of view while drifting. Zoom In/Out are jump cuts and hold instead.
-# Dollies too since they became LTXV (2026-10-07): a 4 s dolly-out then sat
-# frozen for 6.4 s of 西ノ庄駅's narration.
 _MOVING = {"panright", "panleft", "panup", "pandown", "walkin", "walkback", "zoomin", "zoomout"}
 
 
 def _random_drift(rng: random.Random) -> tuple:
-    """(dx, dy, zoom per second): a random direction, a random share of the
-    push-in's margin (so it never shows an edge) and a random speed around
-    tuning.ATTRACTION_SLOW_MOVE_ZOOM_PER_SEC."""
     angle = rng.uniform(0.0, 2.0 * math.pi)
     strength = rng.uniform(0.3, 1.0)
     rate = tuning.ATTRACTION_SLOW_MOVE_ZOOM_PER_SEC * rng.uniform(0.75, 1.25)
@@ -50,9 +33,6 @@ def is_moving_preset(camera_pan) -> bool:
 
 
 def _progress(t: float, gap: float, ease: float = 1.0) -> float:
-    """Seconds' worth of movement done by time t of a gap-long move: full
-    speed from the join (so it carries straight on from the clip), slowing
-    linearly to a stop over the last `ease` seconds."""
     ease = min(ease, gap)
     cruise = gap - ease
     if t <= cruise:
@@ -94,11 +74,6 @@ def _scale_about_centre(frame: np.ndarray, scale: float) -> np.ndarray:
 
 
 def zoom_out_scales(gap: float, fps: float, frames: int):
-    """(the whole clip's starting zoom, [zoom of each tail frame]): the tail
-    eases from that zoom back to exactly 1.0 (the full picture) - full speed
-    from the join, slowing to a stop at the end (see _progress). The zoom is
-    tuning.ATTRACTION_SLOW_MOVE_ZOOM_PER_SEC's worth of the gap, at most
-    ATTRACTION_SLOW_MOVE_MAX_ZOOM_OUT."""
     travel = _progress(gap, gap)
     total = min(tuning.ATTRACTION_SLOW_MOVE_ZOOM_PER_SEC * travel, tuning.ATTRACTION_SLOW_MOVE_MAX_ZOOM_OUT)
     start = 1.0 + total
@@ -107,10 +82,6 @@ def zoom_out_scales(gap: float, fps: float, frames: int):
 
 
 def _extend_with_zoom_out(video_path: str, gap: float, output_path: str) -> Optional[str]:
-    """video_path shown slightly zoomed in, then a slow centred zoom-out over
-    its last frame back to the full picture, lasting `gap` seconds. The Wan
-    part and the tail go through the same scaling, so the join doesn't move
-    by even a pixel. One encode, no separate tail file."""
     from services.tts.ttsengine import FFmpegManager
 
     fps = _fps(video_path)
@@ -160,8 +131,6 @@ def _extend_with_zoom_out(video_path: str, gap: float, output_path: str) -> Opti
 
 
 def _extend_with_photo(video_path: str, photo_path: str, gap: float, output_path: str) -> Optional[str]:
-    """video_path dissolving into the original photo (cover-framed to the clip),
-    held still for the remaining `gap` seconds."""
     from services.tts.ttsengine import FFmpegManager
 
     cap = cv2.VideoCapture(video_path)
@@ -198,9 +167,6 @@ def _extend_with_photo(video_path: str, photo_path: str, gap: float, output_path
 
 
 def _extend_with_reverse(video_path: str, gap: float, output_path: str) -> Optional[str]:
-    """video_path followed by itself played backwards, then forwards again, and so on (a boomerang)
-    until `gap` more seconds have passed. Each join is the same frame, so nothing jumps; the repeated
-    frame at a join is dropped. One re-encode of the joined list."""
     import tempfile
 
     from services.tts.ttsengine import FFmpegManager
@@ -270,8 +236,6 @@ def _write_push_in_tail(
             margin_x = (scale - 1.0) * w / 2 * 0.9
             margin_y = (scale - 1.0) * h / 2 * 0.9
             cx, cy = w / 2 + dx * margin_x, h / 2 + dy * margin_y
-            # Sub-pixel affine (scale about the moving centre), so a very
-            # slow move glides instead of stepping a whole pixel at a time.
             m = np.array(
                 [[scale, 0.0, w / 2 - scale * cx], [0.0, scale, h / 2 - scale * cy]],
                 dtype=np.float32,
@@ -292,11 +256,6 @@ def extend_with_slow_move(
     video_path: str, target_duration: float, camera_pan, output_path: str,
     rng: Optional[random.Random] = None, photo_path: Optional[str] = None,
 ) -> Optional[str]:
-    """video_path followed by a slow move over its last frame (or, with style
-    "photo", the original photo held still), lasting until target_duration.
-    Returns output_path, or None when there is nothing to add, the preset
-    doesn't move, or anything fails (the caller then keeps the old last-frame
-    hold)."""
     key = normalize_camera_pan(camera_pan)
     if key not in _MOVING:
         return None

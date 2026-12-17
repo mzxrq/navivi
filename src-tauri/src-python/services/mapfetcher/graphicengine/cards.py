@@ -1,3 +1,4 @@
+# Notes: .agents/pymap/services/mapfetcher/graphicengine/cards.md
 """End-of-video summary stat card and generic card compositing."""
 
 from typing import Dict, List, Optional, Tuple
@@ -13,21 +14,9 @@ from services.mapfetcher.graphicengine.summary_columns import ColumnCards
 from services.mapfetcher.graphicengine.summary_taskbar import TaskbarCard
 
 
-# The card-relevant labels (mode names, "distance"/"total", the taskbar
-# card's title) are a subset of tuning.LABELS_JA — the single combined
-# assets/config/labels_ja.json every on-video Japanese string lives in
-# (also used directly by render_step.py/overview.py/outrocard.py for their
-# own waypoint_fallback/start_prefix/stop_prefix keys).
 
-# The only two keys that are themselves dicts (mode -> label) — every other
-# key is a flat string, so a shallow "override replaces the whole value"
-# merge would let a project's settings.summary_card_labels override ONE
-# mode's name/duration label but silently drop every other mode's, unless
-# those two are merged one level deeper instead.
 _NESTED_LABEL_KEYS = ("mode_name", "mode_duration_label")
 
-# Light-theme palette, kept for callers outside the engine; card methods
-# read the active theme from self.ui (tuning.UI_THEMES).
 _CARD_BG_COLOR: Tuple[int, int, int, int] = tuning.UI_THEMES["light"]["card_bg"]
 _CARD_TEXT_COLOR: Tuple[int, int, int, int] = tuning.UI_THEMES["light"]["card_text"]
 _CARD_LABEL_COLOR: Tuple[int, int, int, int] = tuning.UI_THEMES["light"]["card_label"]
@@ -36,10 +25,6 @@ _TOTAL_ACCENT_COLOR: Tuple[int, int, int, int] = _CARD_TEXT_COLOR
 
 
 def merge_summary_card_labels(overrides: Optional[Dict]) -> Dict:
-    """Merges a job_config.json settings.summary_card_labels override (any
-    subset of keys, including a partial mode_name/mode_duration_label) over
-    the current project's language catalog (services/video_text.py) —
-    never mutates either input."""
     merged = video_text.current_labels()
     if not overrides:
         return merged
@@ -52,8 +37,6 @@ def merge_summary_card_labels(overrides: Optional[Dict]) -> Dict:
 
 
 def _blend_card(out: np.ndarray, card_bgra: np.ndarray, x0: int, y0: int, alpha: float) -> None:
-    """Alpha-blends `card_bgra` onto `out` at (x0, y0) in place: the card's own per-pixel alpha channel
-    together with the caller-supplied fade-in/out `alpha`, so the card can both have soft edges and fade as a whole."""
     ch, cw = card_bgra.shape[:2]
     card_bgr, card_alpha = (
         card_bgra[:, :, :3].astype(np.float32),
@@ -104,12 +87,6 @@ class SummaryCards:
         icon_text_gap: float,
         line_gap: float,
     ) -> float:
-        """One stat group in the "icon on the left, label/value stacked to
-        its right" style (matches the reference walking-time/distance pill
-        card): the icon sits centered on the vertical midline of its two
-        text lines, rather than the icon+label sharing a row with the value
-        centered separately underneath. Returns the group's total width so
-        callers can lay out multiple groups left-to-right."""
         label_w = draw.textlength(label, font=font_label)
         value_w = draw.textlength(value, font=font_value)
         label_ascent, _ = font_label.getmetrics()
@@ -124,12 +101,6 @@ class SummaryCards:
         )
         return icon_size + icon_text_gap + max(label_w, value_w)
 
-    # Every summary-card display string (mode names, "distance"/"total"
-    # labels, the taskbar card's title) lives in assets/config/labels_ja.json
-    # by default, layered with this project's own job_config.json
-    # settings.summary_card_labels override (see self.engine.summary_card_labels,
-    # set in GraphicsEngineBase.__init__) — instance methods, not static, so
-    # they can actually see that per-project override.
     def _mode_duration_label(self, mode: str) -> str:
         labels = getattr(self.engine, "summary_card_labels", None) or video_text.current_labels()
         return labels["mode_duration_label"].get((mode or "").lower(), labels["duration_fallback"])
@@ -144,15 +115,6 @@ class SummaryCards:
             getattr(self.engine, "summary_card_labels", None) or video_text.current_labels(), seconds)
 
     def _mode_accent(self, mode: str) -> Tuple:
-        """Same color the route line itself uses for this mode
-        (MODE_COLORS), pre-reversed so it comes out correct after the
-        canvas-wide BGR swap at the end — ties each mode's stat
-        column/row back to its own line color on the map instead of
-        every one sharing one generic accent. "total" isn't a real
-        travel mode with a line color of its own, so it always gets the
-        same neutral dark color instead (self.engine.ui["card_text"]) — never one
-        of the vivid per-mode accents, so it can't end up looking like
-        whichever mode happens to also be that hue (walking's blue, say)."""
         if mode == "total":
             return self.engine.ui["card_text"]
         return tuple(reversed(self.engine.MODE_COLORS.get(mode, self.engine.line_color))) + (255,)
@@ -161,16 +123,6 @@ class SummaryCards:
     def _add_card_shadow(
         canvas: Image.Image, radius_px: float, tint_rgb: Tuple[int, int, int], scale: int,
     ) -> Image.Image:
-        """Wraps a finished card canvas in the same soft, color-tinted
-        "elevated card" drop shadow every popup card already gets (see
-        popup_box.py's render_popup_box) — the summary card was the one
-        card in the whole video with no shadow of its own, so next to a
-        popup card on screen it read as pasted flat rather than floating
-        above the map the same way. Grows the canvas by the shadow's own
-        padding (matching popup_box's blur radius/offset, scaled to this
-        card's own 2x supersampling) rather than shadowing in place, so
-        the blur has room to fall off past the card's edge instead of
-        being clipped by the original canvas bounds."""
         pad = 16 * scale
         offset_y = 8 * scale
         blur = 10 * scale
@@ -202,24 +154,15 @@ class SummaryCards:
                 columns.append(
                     (self._mode_name_ja(mode), mode.lower(), dist, mode_duration.get(mode, 0.0))
                 )
-        # A single mode's own column already IS the total (same distance,
-        # same time) — appending "Total" too would just repeat it. Only
-        # add it when there's more than one mode to actually total up, or
-        # none at all (nothing else to show).
         if not mode_breakdown or len(mode_breakdown) > 1:
             columns.append((self.engine.summary_card_labels["total_label"], "total", distance_km, duration_seconds))
         return columns
 
     def _summary_pill(self, column: Tuple[str, str, float, float], border_rgba: tuple, scale: int):
-        """The single-mode card: a light, fully-rounded "pill" — icon on the left of each stat, its
-        label/value stacked to the right. Returns (canvas, corner radius px)."""
         bg_color = self.engine.ui["card_bg"]
         text_color, label_color = self.engine.ui["card_text"], self.engine.ui["card_label"]
         icon_color = self.engine.ui["card_text"]
 
-        # Bold, not regular — Noto Sans's regular weight read as too
-        # thin for this small a caption; size/color still separate it
-        # from the (also bold) value below it.
         font_label = self.engine._load_font(
             self.engine.FONT_CANDIDATES_BOLD, tuning.SUMMARY_CARD_LABEL_FONT_SIZE * scale
         )
@@ -233,15 +176,8 @@ class SummaryCards:
         icon_text_gap = 14 * scale
         line_gap = 12 * scale
         group_gap = 46 * scale
-        # Margin around the content — was a fixed 560x150 box regardless
-        # of how little a 2-tile pill actually needs, reading as mostly
-        # empty padding. Sized to the content instead, with just enough
-        # margin to keep the rounded corners/border from crowding it.
         margin_x, margin_y = 34 * scale, 22 * scale
 
-        # Measured on a throwaway canvas (real canvas doesn't exist yet
-        # — its size depends on this measurement) so the whole row can
-        # be centered once the actual card is created at content size.
         probe_draw = ImageDraw.Draw(Image.new("RGBA", (1, 1)))
         label_ascent, _ = font_label.getmetrics()
         value_ascent, _ = font_value.getmetrics()
@@ -373,18 +309,10 @@ class SummaryCards:
             )
 
     def _summary_modes(self, columns: list, w: int, h: int, border_rgba: tuple, scale: int):
-        """The multi-mode card: the same light "residential" theme as the single-mode pill (white glass, dark
-        text, thin neutral border); only the layout (one column per mode) differs. Returns (canvas, corner radius px)."""
         bg_color = self.engine.ui["card_bg"]
         text_color, label_color = self.engine.ui["card_text"], self.engine.ui["card_label"]
         divider_color = self.engine.ui["divider"]
 
-        # Mode header ("Draw"/"Walking"/"Driving"/"Total") is Regular —
-        # LINE Seed JP's regular weight reads fine at this size, unlike
-        # the old Kosugi Maru default this comment used to justify Bold
-        # for. Kept bold for the per-column time caption below it
-        # (font_label_time) and the big distance value, so those two
-        # still stand out from the plain mode name above them.
         font_label = self.engine._load_font(
             self.engine.FONT_CANDIDATES_REGULAR, tuning.SUMMARY_CARD_LABEL_FONT_SIZE * scale
         )
@@ -399,16 +327,6 @@ class SummaryCards:
         icon_text_gap = 6 * scale
         stat_icon_d = 15 * scale
 
-        # Card width used to be a fixed 560px split evenly across
-        # however many columns there were — fine for 2-3 columns, but a
-        # 4+ column trip (e.g. Draw/Walking/Driving/Total) squeezed each
-        # column well below what its own value/time text actually
-        # needed, so neighboring columns' text ran together with no gap
-        # between them. Size each column to fit its own widest line
-        # instead (same content-driven approach the single-mode pill
-        # card above already uses), then every column gets the same
-        # width — the widest one's — so the divider lines still land
-        # evenly.
         num_columns = len(columns)
         col_content_w = self._mode_column_width(
             columns, font_label, font_label_time, font_value_2, stat_icon_d, icon_text_gap
@@ -427,23 +345,10 @@ class SummaryCards:
             outline=border_rgba if self.engine.card_border_thickness else None,
             width=self.engine.card_border_thickness * scale,
         )
-        # label_gap was 6*scale — the icon and the mode label ("Draw",
-        # "Walking", ...) sat almost touching with no visible breathing
-        # room, unlike the single-mode pill card's own label/value gap
-        # (line_gap = 12*scale) above. Matched to that same spacing.
         label_gap = 12 * scale
         value_gap = 18 * scale
         row_gap = 36 * scale
 
-        # The icon/label/value/time stack used to anchor near the top
-        # (icon_cy fixed at 32*scale) regardless of the card's actual
-        # height, leaving the value and time rows crowded near the top
-        # border with a lot of unused space below them. Center the
-        # whole stack in the card instead, so it has even breathing
-        # room from both the top and bottom borders. Mirrors the same
-        # relative offsets the per-column drawing below uses, just
-        # measured from icon_cy = 0 first to find where icon_cy should
-        # actually land.
         icon_top_rel = -icon_size / 2
         content_bottom_rel = (
             icon_size / 2 + label_gap + value_gap + row_gap + stat_icon_d
@@ -467,33 +372,16 @@ class SummaryCards:
         mode_duration: Optional[Dict[str, float]] = None,
         card_size=(560, 190),
     ) -> np.ndarray:
-        """A dark glass stat card for the end of the overview video: one
-        column per travel mode actually used (icon, distance, time), plus a
-        final Total column. A single-mode trip only shows Total, since one
-        mode column would just repeat it."""
         w, h = card_size
         scale = 2
         columns = self._summary_columns(distance_km, duration_seconds, mode_breakdown, mode_duration)
-        # BGR, like every other color in job_config.json's settings —
-        # reversed here since the canvas is RGBA->BGR swapped as a
-        # whole at the end (see _mode_accent's own comment).
         border_rgba = tuple(reversed(self.engine.card_border_color)) + (255,)
 
-        # A single mode gets a light, fully-rounded "pill" card — icon on
-        # the left of each stat, its label/value stacked to the right —
-        # matching the reference walking-time/distance design. Multi-mode
-        # trips keep the denser dark glass card with one column per mode,
-        # since that layout (mode header + big number + small time row)
-        # doesn't fit the pill style once there's more than one stat pair.
         if len(columns) == 1:
             canvas, card_radius_px = self._summary_pill(columns[0], border_rgba, scale)
         else:
             canvas, card_radius_px = self._summary_modes(columns, w, h, border_rgba, scale)
 
-        # Same elevated-card shadow every popup card gets — see
-        # _add_card_shadow's own comment on why the summary card was
-        # missing one. Grows the canvas, so w/h are recomputed from its
-        # new size before the final downscale.
         canvas = self._add_card_shadow(canvas, card_radius_px, border_rgba[:3], scale)
         w, h = canvas.size[0] // scale, canvas.size[1] // scale
 
@@ -505,11 +393,6 @@ class SummaryCards:
         self, distance_km: float, duration_seconds: float, mode_breakdown: Optional[Dict[str, float]],
         mode_duration: Optional[Dict[str, float]], row_gap: int, scale: int,
     ) -> Tuple[List[List[Tuple]], int]:
-        """(blocks of (icon drawer, text, color) rows, the gap between blocks) of the stacked card.
-
-        A single-mode trip (or no mode_breakdown at all) is two rows: a walking figure beside the total
-        distance, a clock beside the total duration; more than one mode gets a block per mode plus a Total block.
-        """
         mode_duration = mode_duration or {}
         if bool(mode_breakdown) and len(mode_breakdown) > 1:
             blocks: List[List[Tuple]] = []
@@ -552,21 +435,6 @@ class SummaryCards:
         mode_breakdown: Optional[Dict[str, float]] = None,
         mode_duration: Optional[Dict[str, float]] = None,
     ) -> np.ndarray:
-        """Third summary-card template: the user's own sketch — stacked
-        rows, each just an icon and a number, no captions explaining what
-        each one is (create_summary_card's pill/column and
-        create_summary_card_taskbar's notification flyout both spell that
-        out with a label; this one assumes the viewer already knows).
-
-        A single-mode trip (or no mode_breakdown at all) is two rows: a
-        walking figure beside the total distance, a clock beside the total
-        duration, both in plain text color — that single mode already IS
-        the total, same reasoning create_summary_card's own single-column
-        pill uses. More than one mode gets a "route mode" block per mode
-        (distance row, then duration row, each colored in that mode's own
-        route-line accent — see _mode_accent) plus a Total block in
-        self.engine.ui["card_text"], the same color language create_summary_card's
-        multi-column layout already uses, just as rows instead of columns."""
         scale = 2
 
         font_value = self.engine._load_font(
@@ -578,9 +446,6 @@ class SummaryCards:
         margin_x, margin_y = 26 * scale, 20 * scale
         border_rgba = tuple(reversed(self.engine.card_border_color)) + (255,)
 
-        # blocks: a list of rows, each (icon_fn, text, color); the
-        # (slightly larger) gap between blocks can be told apart from the
-        # (smaller) gap between a mode's own distance/time rows.
         blocks, block_gap = self._stacked_blocks(
             distance_km, duration_seconds, mode_breakdown, mode_duration, row_gap, scale
         )
@@ -616,18 +481,6 @@ class SummaryCards:
         return np.array(canvas)[:, :, [2, 1, 0, 3]]
 
     def render_summary_card(self, card_size: Optional[Tuple[int, int]] = None, **kwargs) -> np.ndarray:
-        """Shared dispatch point for every summary-card call site: picks
-        create_summary_card (the original wide pill/column card), the
-        narrow notification-flyout create_summary_card_taskbar, the
-        minimal two-row create_summary_card_stacked (icon + number, no
-        labels), or create_summary_card_columns (columns again, colored per
-        mode, but a tall icon spanning the label+value inside each one —
-        the user's own sketch), based on self.engine.summary_card_style, which
-        GraphicsEngine sets from job_config.json's settings.summary_card_style
-        (default "glass" — see tuning.DEFAULT_SUMMARY_CARD_STYLE). Call
-        sites should use this instead of calling any create_summary_card*
-        method directly, so a project can opt into a different template
-        without every call site needing its own if/else."""
         style = getattr(self.engine, "summary_card_style", tuning.DEFAULT_SUMMARY_CARD_STYLE)
         out_scale = kwargs.pop("out_scale", 1.0)
         banner_theme = kwargs.pop("banner_theme", False)
@@ -662,11 +515,6 @@ class SummaryCards:
             kwargs.pop("title", None)
             kwargs.pop("max_title_width", None)
             return self.create_summary_card_stacked(**kwargs)
-        # create_summary_card (the pill/column style) has no concept of a
-        # custom header title — a caller passing `title` (e.g. a per-leg
-        # "{from} → {to}" route line) only meant it for the taskbar
-        # template; silently drop it here rather than raising a
-        # TypeError for an unexpected keyword.
         kwargs.pop("title", None)
         kwargs.pop("max_title_width", None)
         if card_size is not None:
@@ -683,8 +531,6 @@ class SummaryCards:
         slide_offset_y: float = 0.0,
         margin_y: Optional[int] = None,
     ) -> np.ndarray:
-        """`margin_y` (default: `margin`) is the gap to the top/bottom edge, which may be negative
-        to cancel the card image's own transparent padding."""
         out = frame.copy()
         h, w = out.shape[:2]
         ch, cw = card_bgra.shape[:2]
@@ -700,17 +546,8 @@ class SummaryCards:
         x = margin if "left" in corner else w - cw - margin
         edge_y = margin if margin_y is None else margin_y
         y = edge_y if "top" in corner else h - ch - edge_y
-        # Positive slide_offset_y pushes the card DOWN below its resting
-        # spot — animating this from a large value down to 0 (and back up
-        # on exit) is the "pop up from the bottom" entrance/exit, without
-        # needing a separate drawing path: it's the exact same composite,
-        # just offset, so the fade above still applies identically.
         y += int(slide_offset_y)
         x0, y0 = x, y
-        # A slid-down card can partially (or fully) fall below the frame
-        # — clip the blend region to what's actually still on-screen
-        # rather than letting a negative-height/out-of-bounds slice
-        # silently no-op or raise.
         src_y0 = max(0, -y0)
         src_x0 = max(0, -x0)
         dst_y0 = max(0, y0)

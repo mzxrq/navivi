@@ -1,5 +1,4 @@
-"""The overview map's framing: padding by route size, the bands kept clear for captions, the bounding box,
-map images dropped when the map language changes, and the course overview's extra config."""
+# Notes: .agents/pymap/services/vdoprocessing/videopipeline/overview_framing.md
 
 import math
 from pathlib import Path
@@ -30,19 +29,11 @@ def _merc_lat(y: float) -> float:
 
 
 def _crowd_padding(padding: float, stops: int) -> float:
-    """Widens `padding` for a route with many stops: each one wants a card
-    or a pill badge in clear space, and the span alone doesn't know how many
-    there are (see tuning.OVERVIEW_PADDING_CROWD_STOPS)."""
     extra = max(0, stops - tuning.OVERVIEW_PADDING_CROWD_STOPS)
     return min(padding + extra * tuning.OVERVIEW_PADDING_PER_CROWD_STOP, tuning.OVERVIEW_PADDING_MAX)
 
 
 def _adaptive_overview_padding(route_df: pd.DataFrame, stops: int = 0) -> float:
-    """Picks the overview map's padding_factor from the route's own
-    bounding-box diagonal distance (km) — see tuning.OVERVIEW_PADDING_BY_SPAN_KM —
-    then widens it for the number of stops that need room on screen.
-    Falls back to the old flat 10% if the span can't be computed (e.g. a
-    single-point route)."""
     try:
         min_lat, max_lat = route_df["latitude"].min(), route_df["latitude"].max()
         min_lon, max_lon = route_df["longitude"].min(), route_df["longitude"].max()
@@ -68,8 +59,6 @@ OVERVIEW_FRAME_SIZE = (1920, 1080)
 def _reserve_overview_bands(
     bbox: dict, frame_size: tuple[int, int], top_px: float, bottom_px: float
 ) -> dict:
-    """Grows `bbox` to the frame's aspect (Web Mercator) so the route fits between
-    a top band of `top_px` and a bottom band of `bottom_px`, centered in that gap."""
     w, h = frame_size
     usable_h = max(1.0, h - top_px - bottom_px)
 
@@ -89,8 +78,6 @@ def _reserve_overview_bands(
 
 
 def _widen(bbox: dict, factor: float) -> dict:
-    """`bbox` scaled by `factor` about its centre in Web Mercator, so the old box is the middle of the new
-    frame (the course video's opening zoom crops back to it)."""
 
     y0, y1 = _merc_y(bbox["min_lat"]), _merc_y(bbox["max_lat"])
     cy, half_y = (y0 + y1) / 2, (y1 - y0) * factor / 2
@@ -103,9 +90,6 @@ _MAP_LANGUAGE_STAMP = ".map_language"
 
 
 def purge_map_images_on_language_change(project_dir, language: Optional[str]) -> bool:
-    """Deletes the project's map pictures (overview and each leg's tile) when the map
-    language they were made for is not the current one; they are fetched again right
-    after. The language is remembered in a small file beside them. True when purged."""
     folder = Path(project_dir) / "assets" / "image" / "map"
     stamp = folder / _MAP_LANGUAGE_STAMP
     current = str(language or "")
@@ -132,8 +116,6 @@ def purge_map_images_on_language_change(project_dir, language: Optional[str]) ->
 
 
 def overview_bounding_box(fetcher, route_df: pd.DataFrame, project_config: dict, project_dir=None) -> dict:
-    """The overview map's box: the route padded by its span; in the "course"
-    style also clear of the headline above, and both styles clear of the subtitles below."""
     stops = len(project_config.get("waypoints") or ())
     bbox = fetcher.get_bounding_box(
         route_df, padding_factor=_adaptive_overview_padding(route_df, stops)
@@ -160,8 +142,6 @@ def overview_bounding_box(fetcher, route_df: pd.DataFrame, project_config: dict,
 
 
 def _course_config(project_config: dict, config_path: Path) -> dict:
-    """The overview type, plus what the "course" overview needs from the route:
-    the stats card's numbers (the same the script speaks)."""
     style = overview_style(project_config)
     if style != "course":
         return {"overview_style": style}

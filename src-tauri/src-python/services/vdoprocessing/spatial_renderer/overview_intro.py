@@ -1,3 +1,4 @@
+# Notes: .agents/pymap/services/vdoprocessing/spatial_renderer/overview_intro.md
 """The overview's opening: the intro cards before the walk starts."""
 
 from typing import Dict, List, Optional
@@ -21,8 +22,6 @@ class OverviewIntro:
     def _ov_make_intro_cards(
         self, start_popup: Dict, stop_popup: Optional[Dict], w: int, h: int, route_obstacle_arr: np.ndarray
     ) -> List[Dict]:
-        """The start (and, with a photo, the stop) preview cards, laid out beside their own pins and moved above
-        them where there is room."""
         if _spots_decided(start_popup):  # the cards stand where they stay, at the video's one size
             return [self.owner.renderer.layout.walk_card_hud(p, 0, 0, None, None) for p in _standing_cards(start_popup, stop_popup)]
         intro_card_scale = self.owner.settings.intro_card_scale
@@ -46,8 +45,6 @@ class OverviewIntro:
             else None
         )
         intro_cards = [temp_sp] + ([temp_ep] if temp_ep else [])
-        # Laid out together so they can't overlap, with a wide search radius (the default ~260px settled on spots
-        # overlapping another pin: there is no "stay near the traveler" need on this one-off intro).
         self.owner.renderer.layout._layout_recap_popups(
             [{"popup": c, "frames_left": 1} for c in intro_cards], w, h,
             card_w=footprint_w, card_h=footprint_h,
@@ -86,16 +83,9 @@ class OverviewIntro:
         stop_popup: Optional[Dict], n_points: int, route_obstacle_arr: np.ndarray, w: int, h: int, fps: int,
         preview_recap_only: bool,
     ) -> np.ndarray:
-        """The intro beats: the map and every pin alone, then the start/stop cards. Returns the frame the walk picks
-        up from: with cards that stay, the cards faded in at their spots; otherwise they slide in, hold and slide
-        out onto the clean map. The intro always shows plain pip cards: "fullscreen" is only honored by the
-        end-of-video zoom (_render_ending_highlight)."""
         intro_freeze_sec = _intro_freeze_seconds(start_popup)
         intro_cards = self._ov_make_intro_cards(start_popup, stop_popup, w, h, route_obstacle_arr)
         start_popup["data"]["triggered"] = True
-        # Pin drawing keys off "arrived" (set the instant a waypoint is reached), not "triggered" (which for other
-        # waypoints only flips after the popup clears the min-trigger-gap cooldown): the start is reached from
-        # frame one. stop_popup is left untouched: temp_ep is only a preview COPY.
         start_popup["data"]["arrived"] = True
         # Every marker up front, so the whole route's stops are visible before the animation begins.
         for wp in active_popups:

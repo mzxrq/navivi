@@ -1,5 +1,4 @@
-"""Reading a clip's frames and the ffmpeg command that encodes raw frames: what the per-frame clip filters share
-(colour match, sign lock, slow move, the 3D photo move)."""
+# Notes: .agents/pymap/services/vdoprocessing/video_frames.md
 
 import hashlib
 import os
@@ -44,10 +43,6 @@ def raw_encoder_command(width: int, height: int, fps: float, out_path: str, crf:
 
 
 def clip_end_frames(clip_path: str, out_dir: str) -> Optional[Tuple[str, str]]:
-    """(first frame, last frame) of a clip as PNGs in `out_dir`, or None when either cannot be read.
-
-    Each file is named after its own picture, so a remade clip gives new names and the legs showing it re-render.
-    """
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     frames = []

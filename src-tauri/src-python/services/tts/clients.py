@@ -1,5 +1,4 @@
-"""TTS engine clients: the shared server client, Kokoro (the built-in voice) and the factory that picks one.
-Irodori and Qwen3 are add-on packages (the repo's addons/ folder) built on these classes."""
+# Notes: .agents/pymap/services/tts/clients.md
 
 from __future__ import annotations
 
@@ -37,8 +36,6 @@ PACKAGED_VOICES = {"irodori": "natural voice (Irodori)", "qwen3": "balanced voic
 
 
 class ServerVoiceClient(_LocalServerClient):
-    """What every voice with a local server shares: one text becomes chunks, takes, retakes, cache and one wav.
-    A subclass gives the server (`_SERVER_DIR`, `_spawn_server`, ...) and `call_api`."""
 
     _ENGINE: ClassVar[str] = ""
 
@@ -46,8 +43,6 @@ class ServerVoiceClient(_LocalServerClient):
 
     # [NOTE] [TTS] A forced regeneration ("Redo voice") must not get the same stored take back, so it skips the read; it still writes the new one.
     bypass_cache: bool = False
-    # Where the file being spoken keeps its sentences (voice_pieces.py), the voice they must match, and the
-    # sentences to speak anew (picked in the editor); set by audio_step for the overview narration.
     pieces_dir: Optional[Path] = None
     pieces_voice: Optional[dict] = None
     redo_texts: frozenset = frozenset()
@@ -64,9 +59,6 @@ class ServerVoiceClient(_LocalServerClient):
         self.output_dir = output_dir
         self.output_dir.mkdir(parents=True, exist_ok=True)
         self.base_url = base_url
-        # Built once per client (not per call) — TTSConfig is frozen and
-        # validated in __post_init__, so every later generate_speech() call
-        # just reuses it instead of re-validating speed on every request.
         self.config = config or TTSConfig()
 
     # --- one request ------------------------------------------------------
@@ -97,8 +89,6 @@ class ServerVoiceClient(_LocalServerClient):
     # --- one chunk: retakes for cut-off words, misread names, wrong pitch ---
 
     async def _speak_chunk(self, text: str, split: bool = True) -> List[bytes]:
-        """A chunk's audio. A take that stops mid-word (cached or new) is retaken; if every take
-        does, the chunk is spoken in halves, and only then is the least-cut take kept."""
         best: Optional[Tuple[float, bytes]] = None
         bypass = self.bypass_cache
         try:
@@ -125,8 +115,6 @@ class ServerVoiceClient(_LocalServerClient):
         return [best[1]]
 
     async def _with_names_heard(self, text: str, audio: bytes) -> bytes:
-        """`audio`, or a retake when the voice misread a place name in it; the take with the fewest misses is kept.
-        A misread name left in kanji is spelled out for the retakes."""
         from services.tts import name_check
 
         if not tuning.TTS_NAME_CHECK or not name_check.expected_names(text):
@@ -215,8 +203,6 @@ class ServerVoiceClient(_LocalServerClient):
 
     async def _speak_text(self, text: str) -> List[bytes]:
         """Every take of `text`, chunk by chunk; the sentences are kept beside the file for the editor."""
-        # A long text in one request overloads the GPU (see tuning.TTS_DEVICE): speak it in short chunks
-        # (split_text_for_tts), one request at a time, and join them with a short random gap.
         chunks = split_text_for_tts(text, *chunk_limits(text))
         if len(chunks) > 1:
             logger.info("TTS text of %d characters split into %d chunk(s).", len(text), len(chunks))
@@ -247,8 +233,6 @@ class ServerVoiceClient(_LocalServerClient):
 
     @staticmethod
     def _write_parts(takes: List[bytes], file_path: Path, parts: List[str]) -> Tuple[Optional[int], Optional[int]]:
-        """Writes each take to its own part file (added to `parts` as it goes, so a failure still cleans up);
-        returns the audio format of the first one."""
         sample_rate: Optional[int] = None
         channels: Optional[int] = None
         for i, take in enumerate(takes):
@@ -265,8 +249,6 @@ class ServerVoiceClient(_LocalServerClient):
         processor: AudioProcessor, parts: List[str], gaps: List[str], file_path: Path,
         sample_rate: Optional[int], channels: Optional[int],
     ) -> List[str]:
-        """The part files with a short, randomized pause after every sentence but the last
-        (nothing to breathe before at the very end). Gap files are added to `gaps`."""
         interleaved: List[str] = []
         for i, part in enumerate(parts):
             interleaved.append(part)
@@ -317,11 +299,6 @@ class ServerVoiceClient(_LocalServerClient):
 
 
 class VenvVoiceClient(ServerVoiceClient):
-    """An engine that runs as a small server of its own, in a venv of its own.
-
-    The venv is bin/<Engine>-TTS/.venv, put there by the engine's setup. A subclass gives `server_script()`, the file beside it.
-    Everything else (chunking, gaps, the shared phrase cache, server reuse across processes) is ServerVoiceClient's.
-    """
 
     _SERVER_SCRIPT: ClassVar[str] = ""
     _SERVER_PORT: ClassVar[int] = 0
@@ -428,8 +405,6 @@ class KokoroTTSClient(VenvVoiceClient):
 
 
 def qwen3_language(text: str) -> str:
-    """The language Qwen3 reads a line in: Japanese when it has any kana or kanji, else English (an English
-    narration read as Japanese comes out with a heavy Japanese accent)."""
     from services.localization.localization import is_japanese
 
     return "Japanese" if is_japanese(text) else "English"
@@ -442,10 +417,6 @@ def qwen3_device() -> str:
 
 
 def _addon_client(manifest: Any, config: Any, settings: Optional[Dict[str, Any]], output_dir: Path) -> Any:
-    """A voice add-on's engine, ready for the pipeline. It raises (before the run, like a missing Kokoro voice) when the
-    add-on is not enabled or is not a voice engine: a silent fallback to another voice would be the wrong narration.
-    The pipeline remakes narration when a clip's voice fingerprint changes, so the add-on's version and settings are
-    folded into the fingerprint's engine name; `config` is what the preview and the fingerprint read."""
     import json
 
     from services.addon_sdk import VoiceEngine

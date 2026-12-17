@@ -1,5 +1,4 @@
-"""The walk itself: one frame per step of the walker, pausing on stop-bys and cards, with the camera hopping to the
-next stretch after a stop-by. The opening comes before it and the arrival after (pedestrian._record_leg)."""
+# Notes: .agents/pymap/services/vdoprocessing/pydeckrecorder/leg_walk.md
 
 from __future__ import annotations
 
@@ -30,8 +29,6 @@ from .themed_leg import ThemedLegHud
 
 
 def _stops_passed(banner_pass: List[int], index: int) -> int:
-    """How many stop-bys the walk has left behind at frame `index`; `banner_pass`: the frame that reaches each. On
-    that frame (and while its photo holds the walk there) the next-stop card still names it."""
     return bisect.bisect_left(banner_pass, index)
 
 
@@ -77,71 +74,29 @@ class Walker:
         self.zoom_views: List[tuple] = []  # camera moves still to play, one per walking frame
         self.all_trail_points = self.df_raw[["lon", "lat"]].values.tolist()
 
-        # Connected stop-by photo pauses (see render_residential_leg_
-        # pydeck's `landmarks` docstring): a merged-in stop-by with
-        # "connectToRoute" true AND its own photo gets a full
-        # fullscreen-pause moment the instant the walker reaches it,
-        # not just the plain static dot every other landmark gets.
-        # Triggered on whichever walking-loop frame's own position
-        # lands closest to that stop-by's coordinates.
         self.stopby_triggers, self.pip_triggers, self.wait_triggers, self.timed_views = plan_triggers(
             self.landmarks, smooth_df, self.wait_spots, self.clip.fps)
 
-        # Every trigger index on this leg, connected or not, in
-        # order. A pip popup now keeps the walker moving through
-        # real path frames while its card is up (see
-        # `_play_stopby_photo_pause`'s pip_only branch) -- with two
-        # trigger points close together (an unconnected landmark
-        # sitting right before a connected stop-by, say), that walk-
-        # through could otherwise land PAST the next trigger's own
-        # index before the outer loop ever checks it, silently
-        # skipping that stop-by's pause/cut entirely. Passed to the
-        # pip call below as a hard ceiling so it never advances past
-        # whatever comes next.
         self.all_trigger_indices = sorted(
             set(self.stopby_triggers) | set(self.pip_triggers) | set(self.wait_triggers))
         self.route_lonlat = list(zip(smooth_df["lon"], smooth_df["lat"]))
         # cards keep off the line already walked too
         self.route_lonlat += [(p[1], p[0]) for p in self.prior_trail or []]
 
-        # remaining_km's own total (its value at frame 0, before any
-        # distance has been walked) -- the SMOOTH path's cumulative
-        # length, which is not necessarily equal to total_leg_km (the
-        # RAW polyline's length): linearly resampling lon/lat between
-        # sparse raw points cuts corners on any sharp turn or loop,
-        # shortening (or occasionally lengthening) the smooth path
-        # relative to the raw one. On a leg with a tight loop (like a
-        # small-island stop-by circuit) that gap can be large enough
-        # that subtracting a SMOOTH remaining-distance from the RAW
-        # total below would land on the wrong raw point entirely --
-        # exactly where bisect crosses the loop's densely-packed raw
-        # points, a small km error jumps `n_pts` by a visible chunk,
-        # reading as the blue trail blinking ahead of (or behind) the
-        # walker dot right at the loop.
         self.smooth_total_km = float(self.remaining_km.iloc[0]) if len(self.remaining_km) else 0.0
         self.frame_total = len(smooth_df)
 
-        # The frame where the walker is nearest each stop-by (never before the one ahead of it): the banner
-        # moves on to the next stretch from there. [] = no switching.
         if self.banner_stop_items and self.stopby_frames_ok:
             for s in self.stopby_chain:
                 near = int(((smooth_df["lat"] - s[2]) ** 2 + (smooth_df["lon"] - s[3]) ** 2).to_numpy().argmin())
                 walk.banner_pass.append(max(near, walk.banner_pass[-1] if walk.banner_pass else 0))
 
-        # {frame: places with nothing to tell the walker is nearest there}; one popping up without a walk
-        # to it rings as its card does (leg_followers.py).
         for lm in self.landmarks or []:
             if lm.get("quiet") and lm.get("pops_after") is None and lm.get("lat") is not None:
                 near = ((smooth_df["lat"] - lm["lat"]) ** 2 + (smooth_df["lon"] - lm["lon"]) ** 2)
                 walk.ring_at.setdefault(int(near.to_numpy().argmin()), []).append(lm)
 
     async def draw_frame(self, index: int):
-        """Draws/writes exactly one walking frame at `index` and
-        returns its PNG bytes, or None if ffmpeg crashed (sets
-        `state.crashed` too). Its own method so a pip popup's own
-        advance-while-showing-the-card beat (see
-        `_play_stopby_photo_pause`) can call this too, instead of
-        freezing the walker."""
         walk, hud, page = self.state, self.hud, self.clip.page
         row_df, leg_dist_km, segment_colors = self.clip.smooth_df, self.leg_dist_km, self.segment_colors
         walker_color, smooth_total_km = self.walker_color, self.smooth_total_km
@@ -152,20 +107,6 @@ class Walker:
         hud.themed_now["seconds"] = self.frame_state["count"] / self.clip.fps  # a banner's "anim"
         row = row_df.iloc[index]
         rem_km = float(self.remaining_km.iloc[index])
-        # Trail must end exactly where the walker dot actually is
-        # -- picking raw points by ANIMATION-FRAME fraction (the
-        # old `index / total_frames` approach) assumes frames and
-        # raw route points advance in lockstep, which they don't
-        # (smooth_df is a separately time-based resampling), so
-        # the blue trail could visibly run ahead of or behind the
-        # dot. Selecting raw points by actual DISTANCE traveled
-        # so far, then appending the dot's own real position as
-        # the trail's final vertex, keeps the two in exact sync --
-        # but only once that traveled distance is expressed as a
-        # FRACTION of the smooth path's own total and rescaled
-        # onto the raw path's total (see smooth_total_km above),
-        # rather than mixed directly across the two different
-        # length scales.
         traveled_frac = max(0.0, min(1.0, 1.0 - rem_km / smooth_total_km)) if smooth_total_km > 0 else 0.0
         traveled_km = traveled_frac * (self.total_leg_km or 0.0)
         n_pts = bisect.bisect_right(leg_dist_km, traveled_km) if leg_dist_km else 0
@@ -262,10 +203,6 @@ class Walker:
     async def _stop_at(self, stopby_lm: Dict, index: int) -> None:
         """A connected stop-by: its photo, the cards that pop up after it, then the hop to the next stretch."""
         voice, followers, frame_state = self.voice, self.followers, self.frame_state
-        # Arrived early: the walker stands here, with the small
-        # photo card up, until this piece's narration is done;
-        # then the card grows to fullscreen.
-        # (the small photo card is up while it waits)
         wait_s = float(stopby_lm.get("wait_seconds") or 0.0)
         cuts_before = frame_state["cuts"]
         await self._pause(
@@ -280,9 +217,6 @@ class Walker:
                 await voice.open_piece()
             await followers.play(stopby_lm.get("waypoint_id"), index, self.state.camera)
 
-        # Glide to the NEXT segment's framing for the new clip.
-        # (the piece's opening - photo beat and hop - is measured
-        # below, once the hop is done, as this piece's voice delay)
         await self._hop_to_next_stretch(index)
 
         if frame_state["cuts"] > cuts_before:
@@ -388,12 +322,6 @@ class Walker:
             if png_bytes is None:
                 break
             walk.last_png = png_bytes
-            # Throttled (every 5 frames, not every single one) so
-            # the CLI's live status line actually moves DURING a
-            # leg's render instead of sitting frozen on whatever
-            # static "rendering leg N" text route2vdo.py's own
-            # per-leg tracker call left it on for the whole
-            # multi-minute walk.
             if index % 5 == 0 or index == frame_total - 1:
                 pct = int(100 * (index + 1) / frame_total) if frame_total else 100
                 tracker.show(f"{self.dest_label}: walking frame {index + 1}/{frame_total} ({pct}%)")
@@ -434,15 +362,6 @@ class Walker:
 
             pip_lm = self.pip_triggers.get(index)
             if pip_lm is not None:
-                # Unconnected landmark: no camera hop, and no leg cut unless it is a stop-by with a
-                # narration piece of its own (a street photo is "passing" and never cuts) --
-                # the walker keeps moving under the pip card itself
-                # (see `_play_stopby_photo_pause`'s pip_only branch),
-                # so it hands back whichever frame index it actually
-                # got to instead of the one it started on. Capped at
-                # the NEXT trigger's own index (see
-                # `all_trigger_indices`) so a nearby stop-by right
-                # after this pip never gets walked straight past.
                 next_trigger = next(
                     (k for k in self.all_trigger_indices if k > index), frame_total
                 )
@@ -452,8 +371,6 @@ class Walker:
                     advance_frame=self.draw_frame, frame_index=index + 1, frame_total=next_trigger,
                     avoid_lonlat=self.route_lonlat,
                 )
-                # It cut: this new piece needs its own voice delay, or the one beside it stays whatever
-                # an earlier render left there (a stale sidecar made that piece's narration start late).
                 if frame_state["cuts"] > cuts_before:
                     await voice.open_piece()
                 continue

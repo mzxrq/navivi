@@ -1,3 +1,4 @@
+# Notes: .agents/pymap/services/vdoprocessing/spatial_renderer/leg_intro.md
 """A 2D leg's opening: the wide view, its cards and summary."""
 
 from typing import Dict, List
@@ -18,12 +19,6 @@ class LegIntro:
     def _play_leg_wide_intro(
         self, video: VideoExporter, res_data: Dict, current_bg: np.ndarray, fps: int
     ) -> None:
-        """Holds this leg's wide establishing shot, then crossfades (scale-
-        free — both tiles already share the same canvas size) into the
-        close/tight tile the rest of this leg's clip will animate on top
-        of. A no-op when this res_data has no wide tile (only a leg's
-        first chunk ever does — see mapfetcher.py's is_first_chunk_of_leg)
-        or the wide tile can't be read/doesn't match current_bg's size."""
         wide_path = res_data.get("wide_img_path")
         if not wide_path:
             return
@@ -31,10 +26,6 @@ class LegIntro:
         if wide_bg is None:
             return
         if wide_bg.shape[:2] != current_bg.shape[:2]:
-            # Both tiles are fetched at the same output_size, but
-            # current_bg may have been snapped to even dimensions after
-            # the wide tile was already saved — resize rather than skip
-            # the whole intro over a 1px mismatch.
             wide_bg = cv2.resize(wide_bg, (current_bg.shape[1], current_bg.shape[0]))
 
         hold_frames = max(1, int(tuning.RESIDENTIAL_WIDE_HOLD_SECONDS * fps))
@@ -84,8 +75,6 @@ class LegIntro:
     def _play_intro_popups(
         self, pb: _LegPlayback, scene: _LegScene, route_preview_frame: np.ndarray, freeze: float,
     ) -> np.ndarray:
-        """Holds the departure and arrival pins (each with a leader-lined photo card) on the still map before the
-        route animates; returns the frame as the new preview base."""
         intro_frame = route_preview_frame.copy()
         popup_cards = self._intro_popup_cards(scene)
         if popup_cards:
@@ -105,12 +94,6 @@ class LegIntro:
     def _play_intro_summary(
         self, pb: _LegPlayback, scene: _LegScene, route_preview_frame: np.ndarray, timing: _LegTiming,
     ) -> _IntroCard:
-        """Slides this leg's summary card up before the traveler moves, so the viewer knows where it is headed.
-
-        [NOTE] Only the entrance plays here; hold and exit are composited onto the real animation's first
-        frames (_composite_intro_card). The hold covers the whole animation, so the exit frames are reserved
-        but never reached: the arrival cuts to its own fresh summary.
-        """
         card = self.owner._leg_summary_card(scene.res_data, pb.real_duration, scene.res_mode)
         self.owner._play_leg_summary_card(
             pb.video, route_preview_frame, card, pb.fps, pb.fade_sec, pb.clip_hold_sec,

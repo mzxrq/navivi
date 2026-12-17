@@ -1,3 +1,4 @@
+# Notes: .agents/pymap/services/cli/scene_commands.md
 """Scene list actions for the frontend (main.py scene_list, scene_list_check, card_styles): the rules live in scene_list.py only."""
 
 import json
@@ -12,8 +13,6 @@ _LABELS = {sl.INTRO: "Intro", sl.OVERVIEW: "Overview map", sl.LEGS: "Legs", sl.F
 
 
 def scene_list(payload: Dict[str, Any]) -> Dict[str, Any]:
-    """{"job_config": path, "settings"?: the editor's unsaved settings}: the project's scenes (its own list, else the
-    default), and the ones left out."""
     config = json.loads(Path(str(payload.get("job_config") or "")).read_text(encoding="utf-8"))
     if isinstance(payload.get("settings"), dict):
         config["settings"] = {**(config.get("settings") or {}), **payload["settings"]}

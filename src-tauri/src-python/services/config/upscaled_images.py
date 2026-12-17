@@ -1,6 +1,4 @@
-"""Points waypoint photo paths at their upscaled copies (see
-videopipeline/upscale_step.py), in memory only. map.json lists original ->
-upscaled; job_config.json itself always keeps the original paths."""
+# Notes: .agents/pymap/services/config/upscaled_images.md
 
 import json
 from pathlib import Path
@@ -55,8 +53,6 @@ def load_map(project_dir) -> Dict[str, str]:
 
 
 def apply_upscaled_images(data: Dict[str, Any], project_dir) -> Dict[str, str]:
-    """Swaps each waypoint photo for its upscaled copy where one exists.
-    Returns {upscaled: original} so the caller can undo it before saving."""
     if not isinstance(data, dict) or not upscale_enabled(data.get("settings", {})):
         return {}
     anchor = Path(project_dir)

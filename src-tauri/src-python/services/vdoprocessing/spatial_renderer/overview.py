@@ -1,9 +1,4 @@
-"""The overview map render entry point: sets up the route (labels, speed-
-weighted path, intro beat), delegates the frame-by-frame animation to
-_OverviewAnimationMixin, then closes out with the recap/summary/ending
-highlight. The mode-breakpoint/path-pacing helpers live in
-overview_pacing.py and the animation loop itself in overview_animation.py —
-both split out of this file to keep it to the setup/wrap-up orchestration."""
+# Notes: .agents/pymap/services/vdoprocessing/spatial_renderer/overview.md
 
 import functools
 import json
@@ -93,9 +88,6 @@ class WalkOverview:
         return walk + max(1, int(tuning.POPUP_FADE_SECONDS * fps))
 
     def _render_sub_course_part(self, video, fps: int, clean_bg: np.ndarray, route_frame: np.ndarray) -> None:
-        """After the main course's summary: the main route stays, faded, the marker sets off again from the branch
-        stop along the sub course (config "sub_course_overview", render_step._sub_overview_frame), then its own
-        summary card (main start -> sub course end)."""
         sub = self.settings.sub_course
         if not sub or len(sub.get("points") or []) < 2:
             return
@@ -153,8 +145,6 @@ class WalkOverview:
         return current_bg, w, h
 
     def _ov_reset_hud(self, summary: Optional[Dict]) -> None:
-        """The persistent top bar (title; what is left over the whole route), drawn per frame by
-        overview_animation.py's _NoticeWriter; each piece is skipped when its value is missing."""
         self.renderer._hud_total_distance_km = (summary or {}).get("total_distance_km")
         self.renderer._hud_total_duration_seconds = (summary or {}).get("total_duration_seconds")
         self.renderer._hud_title = self.settings.title or (
@@ -165,9 +155,6 @@ class WalkOverview:
         self.renderer.graphics.hud.equal_stopby_notices, self.renderer.graphics.hud.stopby_notice_colors = False, None
 
     def _ov_walk_theme(self, summary: Optional[Dict], w: int, h: int):
-        """The walk overview's title and totals in the project's hud.json design, or None (no hud.json, another
-        overview style, an unknown theme): then the plain top bar is drawn. Totals sit bottom right here, and the
-        recap's summary card goes top right (_ov_reserved_boxes)."""
         hud = self.settings.hud
         if not hud or self.settings.style != "walk":
             return None
@@ -204,8 +191,6 @@ class WalkOverview:
         return active_popups
 
     def _ov_attach_groups(self, active_popups: List[Dict], fps: int) -> None:
-        """Which stop-bys ride along with which stop (see _attach_stopby_groups). Closed places (red ×) never stop
-        the walk: they pop up as it passes, then all come in together at {closed} at the end."""
         sb = storyboard_for(self.renderer.config)
         self.renderer._walk_notices = any(ap["data"].get("is_stopby") or ap["data"].get("inaccessible") for ap in active_popups)
         self.renderer._closed_popups = []
@@ -218,8 +203,6 @@ class WalkOverview:
             attach_leg_cards(active_popups, self.settings.leg_route_path, self.renderer.graphics, fps)
 
     def _ov_style_badges(self, active_popups: List[Dict], total_points: int) -> None:
-        """Card border = the waypoint's own pin color, and its badge shows the glyph its pin does ("S", "E", "+1" or
-        its visit number). Set once here: nearly every card downstream starts from a .copy() of these entries."""
         for ap in active_popups:
             pin_label, pin_color_for_border, _ = self.renderer.pins.label_and_color(ap, total_points)
             # None for a plain numbered pin not yet "arrived" (see pins.color): fall back to the base color.
@@ -230,8 +213,6 @@ class WalkOverview:
                 LeaderStyle.stamp(ap, leader_line_color=tuning.STOPBY_PIN_COLOR, leader_dashed=True)
 
     def _ov_obstacle_arrays(self, points: List, active_popups: List[Dict]):
-        """(route_avoid_points, route_obstacle_arr, recap_obstacle_arr): the static footprint (full route line + every
-        pin), computed once from the whole route so a waypoint's card lands in the same corner whenever it triggers."""
         # pin_x/pin_y (set by pins.declutter) are the lookup key, so this stays right if pins get nudged apart.
         route_avoid_points = list(points) + [
             Place.from_popup(p).pin for p in active_popups
@@ -251,8 +232,6 @@ class WalkOverview:
         return route_avoid_points, route_obstacle_arr, recap_obstacle_arr
 
     def _ov_reserved_boxes(self, summary: Optional[Dict], w: int, h: int):
-        """(summary_card, reserved_boxes): built up front so the cards laid out later keep off the summary card's
-        bottom-right corner and the fixed spot of the "passing a stop-by" / "closed place" notice."""
         summary_card = None
         self.renderer._walk_themed = self._ov_walk_theme(summary, w, h)
         if self.renderer._walk_themed is not None and self.renderer._walk_modes_art is not None:
@@ -313,8 +292,6 @@ class WalkOverview:
         return summary_card, reserved_boxes
 
     def _walk_rail_marks(self, active_popups: List[Dict], walk: _Walk, n_points: int) -> List[Tuple]:
-        """The progress rail's ticks for the walk: the course's, one per stop on the route, at the share of the walk
-        where the walker reaches it. Stop-bys it only passes get none."""
         cum = walk.scale.cum_smooth_dist
         if cum is None:
             return []
@@ -333,10 +310,6 @@ class WalkOverview:
         self, active_popups: List[Dict], stop_popup: Optional[Dict], w: int, h: int,
         reserved_boxes: List, route_obstacle_arr: np.ndarray, route_path=None, n_points: int = 0,
     ) -> None:
-        """One spot and size per place, for the whole video (storyboards with cards_stay): stamps "stay_box" and
-        "stay_scale" on one popup per place that has a photo, round the groups of pins and off the route
-        (`route_path`, the drawn line) and the HUD. Every other popup gets "no_card" and shows its pin only.
-        "card_scale" is left alone."""
         if not storyboard_for(self.renderer.config).cards_stay:
             return
         line = None  # the drawn route, which the leaders keep off; the obstacle array carries other points too
@@ -371,9 +344,6 @@ class WalkOverview:
         self, active_popups: List[Dict], n_points: int, w: int, h: int, reserved_boxes: List,
         route_obstacle_arr: Optional[np.ndarray],
     ) -> None:
-        """Gives every card that stays its pin's number badge, and then, by the storyboard's stop_card_spotlight: the
-        spot its spotlight card rests at (spotlight.py), clear of the HUD and notices, the route, the pins and the
-        other cards; or the name inside the photo of the card as it is (walk_card_hud)."""
         spotlit = storyboard_for(self.renderer.config).stop_card_spotlight
         carded = [ap for ap in active_popups if known(CardSpot.from_popup(ap).stay_box)]
         mask = spotlight.route_mask(route_obstacle_arr, w, h)
@@ -431,8 +401,6 @@ class WalkOverview:
         return WalkCamera(clusters, job.fps, within, densify(walk.path), reserved_boxes)
 
     def _ov_recap_preview_plate(self, current_bg, walk: _Walk, mode_breakpoints):
-        """The plate the walk stashes at its last frame, built straight from the background since no walk ran, with
-        each point's own travel mode so ferry and car legs are colored as in the real render."""
         cum_smooth_dist, total_smooth_dist = walk.scale.cum_smooth_dist, walk.scale.total_smooth_dist
         modes = (
             [
@@ -471,8 +439,6 @@ class WalkOverview:
         self, video, audio_cues: Dict, start_popup: Optional[Dict], stop_popup: Optional[Dict],
         outro_hold_sec: float, fps: int,
     ) -> _Ending:
-        """With narration the ending lasts as long as its closing line: the summary hold and the last pause stretch
-        or shrink so the video ends with the voice (overview_timing.fit_ending)."""
         end_pause_sec = self.settings.pause
         audio_seconds = self.settings.audio_seconds
         zoom_follows = self.renderer.ending._ending_zoom_follows(stop_popup)
@@ -539,13 +505,9 @@ class WalkOverview:
         self, video, w: int, h: int, fps: int, stop_popup, start_popup, pre_popup_frame, bounding_box,
         audio_cues: Dict, audio_seconds: float,
     ) -> bool:
-        # However fit_ending split the remaining voice, what's STILL left after the summary hold is what the
-        # highlight needs to stay up for.
         remaining_for_highlight = (
             audio_seconds - video.frames_written / fps if audio_seconds and audio_cues else None
         )
-        # The {distance} cue is a direct audio measurement: a floor, so the highlight can't let go before that
-        # line is spoken even if the whole-duration estimate drifted.
         distance_cue = audio_cues.get("distance") if audio_cues else None
         if distance_cue is not None:
             distance_remaining = distance_cue - video.frames_written / fps
@@ -625,10 +587,6 @@ class WalkOverview:
         return result
 
     def _ov_begin_checkpoint(self, bg_path: str, overview_path: str, render_args: Dict):
-        """Fingerprint the inputs and decide whether the finished file is reused (last_overview_reused: a reused
-        file already has its end hold, so the caller must not add another). Returns the callable that records the
-        fingerprint once the file is final. Reused only while its own inputs are unchanged, so an edit to one leg's
-        narration no longer re-renders the whole overview."""
         inputs_path = self.renderer.out_dir / "01_overview.inputs.json"
         fingerprint_parts = _overview_fingerprint_parts(
             self.renderer.config, self.renderer._get_job_config(), bg_path, render_args
@@ -658,8 +616,6 @@ class WalkOverview:
         return num_frames, audio_cues, walk_start_frames
 
     def _ov_plan_path(self, points: List, point_modes, point_colors, extent, w: int, h: int, num_frames: int):
-        """(smooth_path, mode_breakpoints, cum_smooth_dist, total_smooth_dist); also stashes the color breakpoints
-        and the lat/lon route the ending highlight redraws."""
         smooth_path, mode_breakpoints, cum_smooth_dist, total_smooth_dist = (
             build_overview_path(
                 points, point_modes, num_frames, self.renderer._mode_speed_factor, self.renderer._default_mode_speed_factor)

@@ -1,6 +1,4 @@
-"""A sharpened copy of a photo, for the picture ComfyUI animates (settings.upscale_popup_images,
-the editor's "Sharpen photos"). A photo the upscale step already enlarged is sharp enough and is
-left alone; a photo that was big enough to skip it is only sharpened here."""
+# Notes: .agents/pymap/services/vdoprocessing/photo_sharpen.md
 
 import hashlib
 from pathlib import Path
@@ -19,8 +17,6 @@ def sharpened_dir(project_dir) -> Path:
 
 
 def sharpened_photo(path: str, project_dir) -> str:
-    """The cached sharpened PNG of `path`, made first if needed; `path` itself when it is already an
-    upscaled copy or anything goes wrong."""
     source = Path(path)
     try:
         if upscale_dir(project_dir) in source.resolve().parents:

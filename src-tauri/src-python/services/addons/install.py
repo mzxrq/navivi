@@ -1,7 +1,4 @@
-"""Unpacks a .nvaddon (a zip) into the user's add-on folder, and removes one. Nothing is imported or run.
-
-The archive is untrusted (docs/ADDON_PLAN.md section 5, rule 3): every name is checked before anything is written,
-and the bytes are counted as they are copied, because the sizes a zip declares can lie."""
+# Notes: .agents/pymap/services/addons/install.md
 
 from __future__ import annotations
 
@@ -23,11 +20,6 @@ _BAD_CHARS = re.compile(r'[\x00-\x1f<>:"|?*]')  # ":" also opens an NTFS alterna
 
 def install(archive: Path, addons_dir: Path, allow_code: bool = False, taken: frozenset = frozenset(),
             expect_id: str | None = None, prepare: Callable[[Manifest], None] | None = None) -> Manifest:
-    """Installs `archive`; an add-on of the same id is replaced only after the new one has been checked.
-    One that runs code (a voice, a scene...) is refused unless `allow_code`: the app asks the user first, and refused
-    when its id is in `taken` (a built-in or other code add-on the registry would reject it for, so it never loads).
-    With `expect_id`, an archive holding any other id is refused. `prepare` runs on the checked add-on before anything
-    is replaced: if it raises, the installed version stays."""
     addons_dir.mkdir(parents=True, exist_ok=True)
     try:
         bundle = zipfile.ZipFile(archive)
@@ -63,8 +55,6 @@ def install(archive: Path, addons_dir: Path, allow_code: bool = False, taken: fr
 
 
 def remove(addon_id: str, addons_dir: Path, found) -> None:
-    """Deletes an installed add-on's folder. Only a folder directly inside `addons_dir` that holds a valid add-on
-    of this id: never a built-in one, never a path made from the argument."""
     manifest = found.addons.get(addon_id)
     if manifest is None or manifest.folder.parent.resolve() != addons_dir.resolve() or manifest.folder.is_symlink():
         raise ManifestError(f"{addon_id}: no installed add-on of this id")

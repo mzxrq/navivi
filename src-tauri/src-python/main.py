@@ -1,15 +1,4 @@
-"""
-main.py
----------------------------------------------------------------------------
-CLI entry point for the GPS-to-navigation-video pipeline.
-
-Every isolated pipeline command (GPS parsing, TTS, attraction videos,
-subtitles, video rendering/concat) lives in services/cli/ —
-this file is just the argv dispatch on top of them, plus the two
-whole-pipeline commands (full_pipeline, render_timeline) that live in
-services/vdoprocessing/videopipeline/.
----------------------------------------------------------------------------
-"""
+# Notes: .agents/pymap/main.md
 
 import os
 import sys
@@ -48,11 +37,6 @@ except Exception as _exc:
 
 
 def split_mode_payload(argv: list) -> list:
-    """run_python_blueprint hands over ONE payload argument, so the app sends "tts 3 --force" as a single
-    string: split it back into arguments. Only a stage call (argv[1] is a job_config.json path) is split;
-    every named command (get_furigana, import_gps_track, install_google_font, the voice and image actions,
-    full_pipeline, ...) keeps its payload whole, so a new command needs no entry here. A JSON payload is
-    never split either."""
     if (
         len(argv) == 3
         and argv[1].lower().endswith(".json")
@@ -103,9 +87,6 @@ if __name__ == "__main__":
         sys.argv[2] = sys.stdin.buffer.read().decode("utf-8")
     sys.argv = split_mode_payload(sys.argv)
 
-    # [NOTE] [Core] --force can appear anywhere on the command line (it's a
-    # flag, not a positional arg) — strip it out before any positional
-    # parsing below so waypoint_index/output_dir parsing is unaffected.
     force_arg = "--force" in sys.argv
     if force_arg:
         sys.argv = [arg for arg in sys.argv if arg != "--force"]
@@ -120,10 +101,6 @@ if __name__ == "__main__":
     try:
         command_arg = sys.argv[1]
 
-        # [NOTE] [Furigana] Lightweight utility action: given a JSON array of
-        # kanji strings (argv[2]), returns a JSON object mapping each word to
-        # its pykakasi-derived hiragana reading.  Used by the frontend
-        # Pronunciation Dictionary to auto-fill readings for detected kanji.
         if command_arg == "get_furigana":
             from services.localization.japanese_words import reading_of
             words = json.loads(sys.argv[2]) if len(sys.argv) > 2 else []
@@ -131,8 +108,6 @@ if __name__ == "__main__":
             print(json.dumps({"success": True, "readings": readings}, ensure_ascii=False))
             sys.exit(0)
 
-        # Reads a GPS file for the import dialog: track points, named waypoints, and the places it stayed at.
-        # argv[2] is JSON: {"path", "radius_m"?, "min_stay_sec"?}.
         if command_arg == "import_gps_track":
             from services.gpsparser.stays import DEFAULT_MIN_STAY_SEC, DEFAULT_RADIUS_M, import_track
             args = json.loads(sys.argv[2]) if len(sys.argv) > 2 else {}
@@ -141,16 +116,12 @@ if __name__ == "__main__":
             print(json.dumps({"success": True, **track}, ensure_ascii=False))
             sys.exit(0)
 
-        # Words with kanji in a script (whole words, not single kanji), each with its reading.
-        # argv[2] is the script text itself.
         if command_arg == "extract_words":
             from services.localization.japanese_words import analyze_words
             text = sys.argv[2] if len(sys.argv) > 2 else ""
             print(json.dumps({"success": True, "words": analyze_words(text)}, ensure_ascii=False))
             sys.exit(0)
 
-        # Place names in the scripts with their readings, for the automatic furigana.
-        # argv[2] is JSON: {"text": all scripts, "names": the project's place names}.
         if command_arg == "extract_place_words":
             from services.localization.japanese_words import analyze_place_words
             args = json.loads(sys.argv[2]) if len(sys.argv) > 2 else {}
@@ -164,8 +135,6 @@ if __name__ == "__main__":
             result = read_document(sys.argv[2] if len(sys.argv) > 2 else "")
             print(json.dumps(result, ensure_ascii=False))
             sys.exit(0)  # a failure is still a normal reply the chat shows, not a crashed run
-        # How long a typed overview script is when spoken, from the project's own voice speed and route.
-        # argv[2] is JSON: {"config": job_config.json path, "text": the script}. Read-only, no model.
         if command_arg == "overview_length":
             from services.cli.script_commands import overview_length
             args = json.loads(sys.argv[2]) if len(sys.argv) > 2 else {}
@@ -203,8 +172,6 @@ if __name__ == "__main__":
             ))
             sys.exit(0)
 
-        # Voice library (list/add/delete/preview): argv[2] is a JSON payload,
-        # stdout is one JSON object. See services/cli/voice_commands.py.
         from services.cli.voice_commands import VOICE_ACTIONS, run_voice_action
         if command_arg in VOICE_ACTIONS:
             payload = json.loads(sys.argv[2]) if len(sys.argv) > 2 and sys.argv[2].strip() else {}
@@ -218,8 +185,6 @@ if __name__ == "__main__":
             print(json.dumps(reply, ensure_ascii=False))
             sys.exit(0 if reply.get("success") else 1)
 
-        # Add-ons: list, install a .nvaddon, remove one. argv[2] is a JSON payload, stdout one JSON object; a failure
-        # is {"success": false, "error"} with exit 1. See services/cli/addon_commands.py.
         from services.cli.addon_commands import ADDON_ACTIONS, run_addon_action
         if command_arg in ADDON_ACTIONS:
             payload = json.loads(sys.argv[2]) if len(sys.argv) > 2 and sys.argv[2].strip() else {}
@@ -241,8 +206,6 @@ if __name__ == "__main__":
             print(json.dumps(system_info()))
             sys.exit(0)
 
-        # Photo import (HEIC to JPEG): argv[2] is a JSON payload, stdout one JSON object.
-        # See services/cli/image_commands.py.
         from services.cli.image_commands import IMAGE_ACTIONS, run_image_action
         if command_arg in IMAGE_ACTIONS:
             payload = json.loads(sys.argv[2]) if len(sys.argv) > 2 and sys.argv[2].strip() else {}
@@ -278,22 +241,11 @@ if __name__ == "__main__":
             # [NOTE] [Core] output_dir_arg is always derived from job_config.json's directory_path here — every mode below shares the same "<project>/video" output dir, none of them take it as a separate CLI argument.
             job_config_arg = command_arg
             output_dir_arg = _output_dir_from_config(job_config_arg)
-            # Route (overview/residential) and attraction outputs get their
-            # own subfolders under output_dir_arg instead of sharing one
-            # flat folder — see helpers.project_route_video_dir/
-            # project_attraction_video_dir.
             route_dir_arg = str(Path(output_dir_arg) / "route")
             attraction_dir_arg = str(Path(output_dir_arg) / "attraction")
             mode_arg = sys.argv[2] if len(sys.argv) > 2 else "overview"
-            # The single-stop modes see stop-bys the way the full pipeline does
-            # (the "course" overview type visits every stop-by with a photo).
             _set_stopby_visits(job_config_arg)
 
-            # [NOTE] [Core] Each branch below is one isolated pipeline step
-            # (see services/cli/'s own module docstrings / test_*
-            # docstrings) — run individually so a change scoped to one
-            # stage doesn't require re-running the whole pipeline just to
-            # check it.
             if mode_arg == "gps":
                 # [NOTE] [GPS] Step 1 only: parses raw_track.gpx into a cleaned route + summary, no media generated.
                 result = test_gps(job_config_arg)
@@ -320,19 +272,12 @@ if __name__ == "__main__":
                 # [NOTE] [Animation] One walking leg made again (argv[3]: the NN of its 02_waypoint_NN_* clips), every other leg worked out but not rendered.
                 result = test_residential_video(job_config_arg, route_dir_arg, force=force_arg, leg_file=int(sys.argv[3]))
             elif mode_arg == "tts":
-                # [NOTE] [TTS] Generates narration audio for ONE waypoint (index from argv[3], default 0).
-                # None (not output_dir_arg, which is assets/video) so test_tts
-                # falls back to its own project_audio_dir default (assets/
-                # audio) -- passing output_dir_arg here used to put TTS test
-                # output in the video folder instead of the audio one.
                 waypoint_index_arg = int(sys.argv[3]) if len(sys.argv) > 3 else 0
                 result = test_tts(job_config_arg, None, waypoint_index_arg, force=force_arg, retake=retake_arg)
             elif mode_arg == "tts-all":
                 # [NOTE] [TTS] The pipeline's whole TTS step: overview, every leg and every attraction narration, plus cue times.
                 result = test_tts_all(job_config_arg, None, force=force_arg)
             elif mode_arg == "overview-tts":
-                # [NOTE] [TTS] Generates only the overview narration audio.
-                # --retake=intro|overview[:2,5]: that file (or those of its sentences) gets a new take even when its words are unchanged.
                 result = test_overview_tts(job_config_arg, None, force=force_arg, retake=retake_arg)
             elif mode_arg == "attraction-tts":
                 # [NOTE] [TTS] Generates the attraction-only narration audio for ONE waypoint (index from argv[3], default 0).
@@ -356,8 +301,6 @@ if __name__ == "__main__":
                 result = test_attraction_finalize(
                     job_config_arg, attraction_dir_arg, waypoint_index_arg
                 )
-            # [NOTE] [Core] intro/outro are on-demand CLI test hooks mirroring the
-            # pipeline's own render_intro_clip/render_outro_clip steps.
             elif mode_arg == "intro":
                 result = test_intro_video(job_config_arg, output_dir_arg)
             elif mode_arg == "outro":

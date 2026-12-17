@@ -1,10 +1,4 @@
-"""An attraction clip's place-name label, recorded beside the clip as <clip>.label.json.
-
-When the label rides on the editor's text track (tuning.ATTRACTION_LABEL_ON_TEXT_TRACK)
-the clip is finalized without it and the sidecar says so; the timeline then
-adds a text item for it. Clips finalized before that have no sidecar and keep
-their burned-in label, so they never get a second one.
-"""
+# Notes: .agents/pymap/services/vdoprocessing/place_label.md
 
 from __future__ import annotations
 
@@ -36,8 +30,6 @@ def unburned_place_label(video_path) -> Optional[str]:
     return str(data["text"])
 
 
-# The look of today's burned label (tuning.ATTRACTION_LABEL_*: libass 288-line
-# units x 3.75 = 1080p px): top-left, bold, thin outline, shown the whole clip.
 DEFAULT_PLACE_LOOK = {
     "position": "top",
     "margin_v": 10,
@@ -50,8 +42,6 @@ _LOOK_KEYS = ("position", "margin_v", "align", "margin_h", "animation")
 
 
 def place_text_item(text: str, look: Optional[dict] = None) -> dict:
-    """A text-track item for a place name, in the project's saved look
-    (settings.place_label_look, set by the editor's "Apply to all") or the default."""
     look = {**DEFAULT_PLACE_LOOK, **(look if isinstance(look, dict) else {})}
     item = {"kind": "place", **{k: look[k] for k in _LOOK_KEYS if k in look}}
     item["title"] = {"text": text}
