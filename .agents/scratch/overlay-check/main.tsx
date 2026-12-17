@@ -73,7 +73,15 @@ function Driver() {
     }
     if (params.get("editor") === "demo") {
       const seg = (id: string, label: string, kind: string, dur: number, extra: any = {}) => ({ id, label, kind, video: `assets/video/${label}.mp4`, videoDuration: dur, trimIn: 0, trimOut: dur, audioOffset: 0, volume: 1, muted: false, fadeIntoNext: 0, ...extra });
+      // ?cards=demo: legs with leg cards, to try the all-legs prompt.
+      const cards = params.get("cards") === "demo";
+      if (cards) ws.updateSettings({ hud: { theme: "demo", layout: {} } });
+      const card = (id: string, segmentId: string, name: string, x: number, y: number, w: number, h: number) => ({
+        id, segmentId, start: 0, end: 12, track: 1, kind: "card", path: "C:/p/n01.png", x, y, width: w, height: h,
+        card: { name, by: "window", states: { "0-1": "C:/p/n01.png", "1-2": "C:/p/n12.png", "2-3": "C:/p/n23.png" }, trace: "C:/p/leg.cards.json", clipStart: 0, drawn: [w, h] },
+      });
       setTimeline({
+        ...(cards ? { overlays: [card("k1", "s2", "next", 60, 50, 480, 160), card("k2", "s4", "next", 60, 50, 480, 160), card("k3", "s2", "leg_rail", 60, 900, 900, 90)] } : {}),
         segments: [
           seg("s0", "00_intro", "intro", 8),
           seg("s1", "01_overview", "overview", 20, { audio: "a.wav", audioDuration: 18, audioOffset: 1 }),

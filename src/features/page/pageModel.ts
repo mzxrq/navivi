@@ -287,6 +287,20 @@ export function hudWithBuiltin(hud: Record<string, unknown>, shown: boolean): Re
   return { ...hud, layout };
 }
 
+/** `hud` with a leg card's place as the default for new videos: its box in px of the 1080-high frame becomes a top-left anchor and offsets on the leg board; `scale` follows a resize (width against the drawn width). */
+export function hudWithCardBox(hud: Record<string, unknown>, name: string, box: { x: number; y: number; width: number; drawnWidth: number; hidden?: boolean }): Record<string, unknown> {
+  const layout = { ...((hud.layout as Record<string, Entry>) ?? {}) };
+  const { show: _was, ...rest } = layout[name] ?? {};
+  const k = boardOf("legs").h / 1080;
+  const scale = num(rest.scale, GHOST_CARDS.find((c) => c.name === name)?.scale ?? 1);
+  layout[name] = {
+    ...rest, anchor: "top-left", x: Math.round(box.x * k), y: Math.round(box.y * k),
+    ...(box.drawnWidth > 0 && box.width !== box.drawnWidth ? { scale: round(scale * (box.width / box.drawnWidth)) } : {}),
+    ...(box.hidden ? { show: false } : {}),
+  };
+  return { ...hud, layout };
+}
+
 /** `hud` with its `custom…` cards replaced by `banners`; every other key and card is kept as it was. */
 export function hudWithBanners(hud: Record<string, unknown>, banners: Banner[]): Record<string, unknown> {
   const layout = Object.fromEntries(Object.entries((hud.layout as Record<string, Entry>) ?? {}).filter(([id]) => !id.startsWith(CUSTOM_PREFIX)));

@@ -7,7 +7,10 @@ import { useWorkspace } from "../../hooks/useWorkspace";
 import { useUI } from "../../hooks/useUI";
 import { Copy, FileText, Film, ImageIcon, Images, Layers, LinkIcon, Maximize, Mic, Music, Plus, RotateCcw, Scissors, Sparkles, Square, Subtitles, Trash2, Type, UnlinkIcon, Video, VolumeX, Undo2, ZoomIn, ZoomOut } from "../../components/ui/icons";
 import { addOverlay, drawOverlay, makeOverlay, patchOverlay, removeOverlay, videoOverlay, type OverlayKind } from "./overlays";
-import type { Item } from "../page/pageModel";
+import { hudWithCardBox, type Item } from "../page/pageModel";
+import { AllLegsDialog, type AllLegsChoice } from "./AllLegsDialog";
+import { applyToLegs } from "./cards";
+import type { Overlay } from "./model";
 import { useStopRegen } from "../../hooks/useStopRegen";
 import { RegenQueueCard } from "./RegenQueueCard";
 import { VoicePiecesDialog, type PiecesSource } from "./VoicePiecesDialog";
@@ -68,7 +71,7 @@ const toolButton =
   "group/tool relative flex items-center justify-center w-8 h-8 rounded-lg text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/5 disabled:opacity-40 disabled:pointer-events-none transition-colors";
 
 export function EditorView() {
-  const { timeline, setTimeline, metadata, autoLoadTimeline, waypoints } = useWorkspace();
+  const { timeline, setTimeline, metadata, autoLoadTimeline, waypoints, settings, updateSettings } = useWorkspace();
   const { showToast, isBackgroundBusy, isRendering } = useUI();
   const { busy: regenBusy, waiting: regenWaiting, regenerate, regenerateClip, regenerateLeg, stopInfo } = useStopRegen();
   const regenLabel = ({ index, kind }: { index: number | RouteClip; kind: string }) => {
@@ -396,6 +399,20 @@ export function EditorView() {
       }),
     ]);
 
+  // A card edited on the preview or in the panel applies to its leg at once; then it is asked whether every leg follows.
+  const [cardAsk, setCardAsk] = useState<{ id: string; patch: Partial<Overlay> } | null>(null);
+  const editCard = (id: string, patch: Partial<Overlay>) => {
+    commit(patchOverlay(latestTimeline.current, id, patch));
+    setCardAsk({ id, patch });
+  };
+  const answerCard = ({ scope, asDefault }: AllLegsChoice) => {
+    const o = latestTimeline.current.overlays?.find((x) => x.id === cardAsk?.id);
+    setCardAsk(null);
+    if (!o?.card || !cardAsk) return;
+    if (scope === "all") commit(applyToLegs(latestTimeline.current, o.card.name, cardAsk.patch));
+    if (asDefault && settings.hud) updateSettings({ hud: hudWithCardBox(settings.hud, o.card.name, { x: o.x, y: o.y, width: o.width, drawnWidth: o.card.drawn[0], hidden: o.hidden }) });
+  };
+
   const nudge = (id: string, dx: number, dy: number) => {
     const o = timeline.overlays?.find((x) => x.id === id);
     if (o) commit(patchOverlay(timeline, id, { x: o.x + dx, y: o.y + dy }));
@@ -699,6 +716,7 @@ export function EditorView() {
           <ZoomIn className="w-4 h-4" />
           <Tip label={t`Zoom in`} align="end" />
         </button>
+        {cardAsk && <AllLegsDialog onChoose={answerCard} onClose={() => setCardAsk(null)} />}
         {regenBusy && <RegenQueueCard busy={regenBusy} waiting={regenWaiting} label={regenLabel} />}
         <button
           type="button"
@@ -724,7 +742,7 @@ export function EditorView() {
           />
         )}
         <div className="flex-1 min-w-0 flex flex-col bg-zinc-50 dark:bg-[#09090b]">
-          <Preview timeline={view} projectDir={dir} selection={selection} onSelect={setSelection} commit={commit} />
+          <Preview timeline={view} projectDir={dir} selection={selection} onSelect={setSelection} commit={commit} onCardEdit={editCard} />
         </div>
         <aside className="w-72 shrink-0 flex flex-col min-h-0 border-l border-zinc-200 dark:border-white/5">
           <Inspector
@@ -737,6 +755,7 @@ export function EditorView() {
             onRemoveCues={removeCues}
             onSaveSrt={saveSrt}
             onRedrawOverlay={redrawOverlay}
+            onCardEdit={editCard}
           />
         </aside>
       </div>

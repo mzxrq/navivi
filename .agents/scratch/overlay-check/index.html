@@ -6,9 +6,10 @@
   window.__listeners = {};
   let cbId = 0;
   window.__TAURI_INTERNALS__ = {
-    convertFileSrc: (p) => "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"400\" height=\"300\"><rect width=\"400\" height=\"300\" fill=\"%237aa6c2\"/><text x=\"20\" y=\"160\" font-size=\"28\" fill=\"white\">${p}</text></svg>`),
+    convertFileSrc: (p) => "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"400\" height=\"300\"><rect width=\"400\" height=\"300\" fill=\"%237aa6c2\"/><text x=\"20\" y=\"160\" font-size=\"28\" fill=\"white\">${p}</text></svg>`) + "#",
     transformCallback(cb) { const id = ++cbId; window["_cb" + id] = cb; return id; },
     invoke: async (cmd, args) => {
+      if (cmd === "plugin:fs|read_text_file" && /[.]cards[.]json$/.test(args.path)) return Array.from(new TextEncoder().encode(JSON.stringify({ trace: { seconds: [0, 4, 8], share: [0, 0.4, 0.8], heading: [0, 0, 0], window: [[0, 1], [1, 2], [2, 3]], clip_starts: [0] } })));
       if (location.search.includes("assets=demo")) {
         const dirs = {
           "assets/audio": ["02_waypoint_01_a.wav", "02_waypoint_02_b.wav", "04_attraction_01_a.wav"],

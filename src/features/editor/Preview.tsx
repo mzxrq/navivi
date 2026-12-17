@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { t } from "@lingui/core/macro";
 import { Pause, Play, SkipBack } from "../../components/ui/icons";
 import { Tip } from "../../components/ui/Tip";
-import { cardOf, DEFAULT_EXTRA_VOLUME, fadeIns, layout, narrationStart, placedCues, placedTexts, PlacedText, segmentAt, trimmedLength, TimelineData } from "./model";
+import { cardOf, DEFAULT_EXTRA_VOLUME, fadeIns, layout, narrationStart, Overlay, placedCues, placedTexts, PlacedText, segmentAt, trimmedLength, TimelineData } from "./model";
 import { hexToRgb } from "../../utils/color";
 import { formatTime, mediaUrl, player, usePlayerTime, usePlaying } from "./player";
 import { OverlayLayer } from "./overlays";
@@ -30,6 +30,7 @@ interface PreviewProps {
   selection: Selection;
   onSelect: (s: Selection) => void;
   commit: (t: TimelineData) => void;
+  onCardEdit?: (id: string, patch: Partial<Overlay>) => void;
 }
 
 
@@ -253,7 +254,7 @@ function Timecode({ total }: { total: number }) {
   );
 }
 
-export function Preview({ timeline, projectDir, selection, onSelect, commit }: PreviewProps) {
+export function Preview({ timeline, projectDir, selection, onSelect, commit, onCardEdit }: PreviewProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const fadeRef = useRef<HTMLVideoElement>(null);
   const voiceRef = useRef<HTMLAudioElement>(null);
@@ -522,7 +523,7 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit }: P
               {t`Add a video to start`}
             </div>
           )}
-          <OverlayLayer timeline={timeline} projectDir={projectDir} selection={selection} onSelect={onSelect} commit={commit} />
+          <OverlayLayer timeline={timeline} projectDir={projectDir} selection={selection} onSelect={onSelect} commit={commit} onCardEdit={onCardEdit} />
           <SubtitleOverlay cues={cues} />
           <TextOverlay texts={texts} covers={covers} projectDir={projectDir} />
         </div>

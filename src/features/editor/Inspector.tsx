@@ -12,6 +12,7 @@ import {
   ArrowUp,
   Copy,
   Download,
+  EyeOff,
   Music,
   Trash2,
 } from "../../components/ui/icons";
@@ -66,6 +67,7 @@ import {
 } from "./model";
 import { formatTime, player, usePlayerTime } from "./player";
 import { patchOverlay, removeOverlay, reorderOverlay } from "./overlays";
+import { scaleCards } from "./cards";
 import { BannerItemsEditor } from "../page/BannerItemsEditor";
 import { ARTBOARD, type Item } from "../page/pageModel";
 import { selectedCueIds, type Selection } from "./TimelinePane";
@@ -82,6 +84,7 @@ interface InspectorProps {
   onRemoveCues: (ids: string[]) => void;
   onSaveSrt: () => void;
   onRedrawOverlay: (id: string, items: Item[]) => void;
+  onCardEdit: (id: string, patch: Partial<Overlay>) => void;
 }
 
 const input =
@@ -502,6 +505,41 @@ function TextLookSection({ text, timeline, commit }: { text: TextClip; timeline:
   );
 }
 
+const TEXT_SIZES = () => [
+  { id: "1", label: t`Normal` },
+  { id: "1.25", label: t`Large` },
+  { id: "1.5", label: t`Extra large` },
+];
+
+/** A leg card: hide it, and the text size of every card (one setting, `hud.text_scale`; the pictures follow at once and are redrawn sharper at the next render). */
+function CardSection({ overlay, p }: { overlay: PlacedOverlay; p: InspectorProps }) {
+  const { settings, updateSettings, setIsDirty } = useWorkspace();
+  const scale = Number(settings.hud?.text_scale) || 1;
+  return (
+    <Section title={t`Card`}>
+      {settings.hud && (
+        <div className="space-y-1.5">
+          <div className="text-[12px] text-zinc-500 dark:text-zinc-400">{t`Text size`}</div>
+          <Segmented<string>
+            compact
+            className="w-full"
+            value={String(scale)}
+            options={TEXT_SIZES()}
+            onChange={(v) => {
+              updateSettings({ hud: { ...settings.hud, text_scale: Number(v) } });
+              p.commit(scaleCards(p.timeline, scale, Number(v)));
+              setIsDirty(true);
+            }}
+          />
+        </div>
+      )}
+      <button type="button" className={iconButton} onClick={() => { p.onCardEdit(overlay.id, { hidden: true }); p.onSelect(null); }}>
+        <EyeOff className="w-3.5 h-3.5" /> <Trans>Hide</Trans>
+      </button>
+    </Section>
+  );
+}
+
 function OverlaySection({ overlay, placed, p }: { overlay: PlacedOverlay; placed: PlacedSegment[]; p: InspectorProps }) {
   const [designing, setDesigning] = useState(false);
   const patch = (change: Partial<Overlay>) => p.commit(patchOverlay(p.timeline, overlay.id, change));
@@ -530,6 +568,7 @@ function OverlaySection({ overlay, placed, p }: { overlay: PlacedOverlay; placed
           />
         </Section>
       )}
+      {overlay.card && <CardSection overlay={overlay} p={p} />}
       {(overlay.kind === "banner" || overlay.kind === "text") && (
         <div className="px-1.5">
           <button type="button" className={iconButton} onClick={() => setDesigning(true)}>

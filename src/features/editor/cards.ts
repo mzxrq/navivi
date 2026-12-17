@@ -112,3 +112,22 @@ export async function resolveCardPaths<T extends { overlays?: Overlay[] }>(t: T,
   );
   return { ...t, overlays };
 }
+
+/** `patch` on every card overlay named `cardName`, on every leg. */
+export function applyToLegs<T extends { overlays?: Overlay[] }>(timeline: T, cardName: string, patch: Partial<Overlay>): T {
+  if (!timeline.overlays?.some((o) => o.card?.name === cardName)) return timeline;
+  return { ...timeline, overlays: timeline.overlays.map((o) => (o.card?.name === cardName ? { ...o, ...patch } : o)) };
+}
+
+export const TEXT_SCALES = [1, 1.25, 1.5];
+
+/** Every card (picture, drawn size and box) grown or shrunk from text size `from` to `to`, keeping its top-left corner; redrawn sharper at the next render. */
+export function scaleCards<T extends { overlays?: Overlay[] }>(timeline: T, from: number, to: number): T {
+  if (from === to || !timeline.overlays?.some((o) => o.card)) return timeline;
+  const k = to / from;
+  const r = (n: number) => Math.round(n * k);
+  return {
+    ...timeline,
+    overlays: timeline.overlays.map((o) => (o.card ? { ...o, width: r(o.width), height: r(o.height), card: { ...o.card, drawn: [r(o.card.drawn[0]), r(o.card.drawn[1])] } } : o)),
+  };
+}
