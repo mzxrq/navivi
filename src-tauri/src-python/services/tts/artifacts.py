@@ -1,10 +1,4 @@
-"""Removes the stray "あ" the Irodori TTS sometimes emits inside a pause.
-
-Seen at the comma pauses of a sentence: a burst of 40-80 ms, about as loud as speech, sitting alone
-between two stretches of silence (real words are longer and sit inside phrases). It is not speech,
-so it is silenced (with a short fade so the edit itself doesn't click) and nothing else changes:
-the file keeps its length and every other sample.
-"""
+# Notes: .agents/pymap/services/tts/artifacts.md
 
 import os
 import wave
@@ -27,8 +21,6 @@ _FADE_SECONDS = 0.004
 
 
 def find_stray_bursts(samples: np.ndarray, sample_rate: int) -> List[Tuple[int, int]]:
-    """(start, end) sample ranges of short sounds isolated by silence. `samples` is mono float in -1..1.
-    The file's start and end count as silence."""
     window = max(1, int(sample_rate * _WINDOW_SECONDS))
     frames = samples[: len(samples) // window * window].reshape(-1, window)
     if not len(frames):
@@ -54,9 +46,6 @@ def find_stray_bursts(samples: np.ndarray, sample_rate: int) -> List[Tuple[int, 
     found: List[Tuple[int, int]] = []
     gap = int(min_gap)
     for a, b in runs:
-        # Truly silent on both sides: 「セ」 before a devoiced キ (セキヒョウ) is a short vowel too, but the
-        # consonants after it are quieter than speech, not silent.
-        # Up to _FADE_WINDOWS each side are the burst's own fade (a "sh" hiss fades in over 20 ms).
         lo, hi = a, b
         while lo > 0 and a - lo < _FADE_WINDOWS and not quiet[lo - 1]:
             lo -= 1
@@ -68,9 +57,6 @@ def find_stray_bursts(samples: np.ndarray, sample_rate: int) -> List[Tuple[int, 
 
 
 def trim_edge_silence(wav: bytes, keep_seconds: float, threshold_db: float) -> bytes:
-    """A take with its leading and trailing silence cut to `keep_seconds` (quieter than `threshold_db`
-    below full scale), so the pause between sentences is the join's gap, not the server's padding.
-    The take unchanged when it can't be read or is all silence."""
     import io
 
     try:
@@ -97,9 +83,6 @@ def trim_edge_silence(wav: bytes, keep_seconds: float, threshold_db: float) -> b
 
 
 def shorten_word_gaps(wav: bytes, min_seconds: float, max_seconds: float, keep_seconds: float, threshold_db: float) -> bytes:
-    """A take with every silence inside it of `min_seconds` … `max_seconds` cut down to `keep_seconds`: Kokoro's English
-    voice hesitates before an unfamiliar word ("stroll along | the Katsuragi no Michi", 0.12-0.23 s), while its comma
-    pauses are ~0.45 s and stay. The take unchanged when it can't be read or has no such gap."""
     import io
 
     try:
@@ -144,9 +127,6 @@ def shorten_word_gaps(wav: bytes, min_seconds: float, max_seconds: float, keep_s
 
 
 def cut_off_ratio(wav: bytes) -> float:
-    """How loud a take's last 80 ms is against its speech level (90th percentile of 20 ms windows),
-    trailing digital silence (the server's end pad) ignored. Measured: <=0.12 for lines that end
-    properly, 0.44 for one cut mid-word. 0.0 when it can't be read."""
     import io
 
     try:

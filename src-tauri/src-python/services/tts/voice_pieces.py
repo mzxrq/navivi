@@ -1,8 +1,4 @@
-"""The sentences one narration file is made of, kept in the project (.navivi/voice_pieces/<file>/).
-
-pieces.json lists them in order: {"voice": the voice fingerprint, "pieces": [{"text", "takes": [file, ...]}]}; each take
-is a WAV named by its content hash. A file voiced again reuses every sentence whose text and voice are unchanged, so
-only edited sentences (or ones picked in the editor, see `redo`) are spoken again, on any computer the project is on."""
+# Notes: .agents/pymap/services/tts/voice_pieces.md
 
 import hashlib
 import json
@@ -27,8 +23,6 @@ def _manifest(folder: Path) -> Dict[str, Any]:
 
 
 def load(folder: Path, voice: Optional[dict], locked_only: bool = False) -> Dict[str, List[bytes]]:
-    """{sentence text: its takes} for the kept sentences spoken with `voice`; {} when the voice changed.
-    `locked_only`: just the ones locked in the editor (they survive a forced remake)."""
     data = _manifest(folder)
     if data.get("voice") != voice:
         return {}
@@ -44,8 +38,6 @@ def load(folder: Path, voice: Optional[dict], locked_only: bool = False) -> Dict
 
 
 def save(folder: Path, voice: Optional[dict], pieces: List[tuple]) -> None:
-    """Keeps `pieces` [(text, [take bytes])] as the file's sentences; takes no piece uses any more are removed.
-    A locked sentence stays locked while its text and takes are unchanged."""
     folder = Path(folder)
     old = _manifest(folder)
     locked = {
@@ -75,8 +67,6 @@ def save(folder: Path, voice: Optional[dict], pieces: List[tuple]) -> None:
 
 
 def listing(folder: Path) -> List[Dict[str, Any]]:
-    """The kept sentences in order: [{"text", "path"}] (path = the first take). The editor reads pieces.json itself
-    (src/features/editor/VoicePiecesDialog.tsx) and mirrors this."""
     folder = Path(folder)
     return [
         {"text": p["text"], "path": str(folder / p["takes"][0])}

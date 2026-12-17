@@ -1,3 +1,4 @@
+# Notes: .agents/pymap/services/tts/tts_config.md
 """Narration-synthesis settings: the TTSConfig dataclass and the job_config.json -> TTSConfig mapping."""
 
 from __future__ import annotations
@@ -13,16 +14,6 @@ logger = setup_logger("TTSEngine")
 
 @dataclass(frozen=True)
 class TTSConfig:
-    """Narration-synthesis parameters sent to the Irodori TTS server.
-
-    Covers the request's named fields (model/voice/speed/response_format)
-    directly; anything beyond that — the server's ~30 advanced sampling
-    knobs (cfg_scale, seed, chunking, ...) — goes through `extra_options`
-    and is forwarded verbatim as the request's `irodori` sub-object, so this
-    class doesn't have to mirror each one by hand to stay "fully configurable".
-    Built once per client/call (frozen, validated up front) rather than
-    re-validated on every request.
-    """
 
     model: str = tuning.TTS_MODEL
     voice: str = tuning.TTS_VOICE
@@ -83,11 +74,6 @@ def _kokoro_config(tts: Dict[str, Any], speed: float) -> TTSConfig:
 
 
 def tts_config_from_settings(settings: Optional[Dict[str, Any]]) -> TTSConfig:
-    """Builds a TTSConfig from job_config.json's settings.
-
-    Reads settings.tts.engine/voice/kokoro_voice/speed/quality and hardware_spec_override;
-    an unknown value falls back to its tuning.py default with a warning.
-    """
     from services.tts import voices
 
     settings = settings or {}
