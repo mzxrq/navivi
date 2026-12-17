@@ -796,12 +796,13 @@ class RouteAnimator:
             output_path=str(self.out_dir / f"{leg_glob_prefix}{safe_suffix}.mp4"),
             connected_ids=connected_landmark_ids, dest_id=res_data.get("end_waypoint_id"),
             themed=self._themed_leg_hud(ctx, i, leg_mode, res_sequence, leg_kwargs.get("dest_popup_image"),
-                                        self.out_dir / f"{leg_glob_prefix}banners.json"),
+                                        self.out_dir / f"{leg_glob_prefix}banners.json",
+                                        self.out_dir / f"{leg_glob_prefix}{safe_suffix}.cards.json"),
         )
 
     def _themed_leg_hud(
         self, ctx: "_ResContext", i: int, leg_mode: str, res_sequence: List[Dict], photo: Optional[str] = None,
-        banners: Optional[Path] = None,
+        banners: Optional[Path] = None, cards_file: Optional[Path] = None,
     ):
         """The leg's themed HUD for a project with a `hud` config, else None (the classic HUD)."""
         hud = self.config.get("hud")
@@ -820,7 +821,7 @@ class RouteAnimator:
             after=(sum(km for km, _ in later), sum(s for _, s in later)),
             stopby_glyphs=_stopby_pin_numbers(res_sequence[i]), photo=photo,
             # With sections, user-made banners are laid over the composed frame instead (page_layout, timeline_step).
-            sidecar=banners if sections_for(self.config, "leg") else None,
+            sidecar=banners if sections_for(self.config, "leg") else None, cards_file=cards_file,
             texts=cards.waypoint_texts(ctx.wp_by_id.get(res_sequence[i].get("end_waypoint_id")) or {},
                                        ctx.wp_by_id.get(res_sequence[i].get("start_waypoint_id"))),
             kind=model.wp_kind(ctx.wp_by_id.get(res_sequence[i].get("end_waypoint_id")) or {}),
@@ -933,7 +934,7 @@ class RouteAnimator:
             keep = {Path(p).resolve() for p in leg_paths}
             keep |= {Path(p).with_suffix(".timing.json").resolve() for p in leg_paths}
             if plan.themed is not None and plan.themed.sidecar:
-                keep.add(plan.themed.sidecar.resolve())  # just written by this render: not stale
+                keep.update((plan.themed.sidecar.resolve(), plan.themed.cards_path.resolve()))  # just written: not stale
             if leg_kwargs.get("end_view_path"):
                 keep.add(Path(leg_kwargs["end_view_path"]).resolve())  # just written for the next leg: not stale
             for old in stale_leg_files:

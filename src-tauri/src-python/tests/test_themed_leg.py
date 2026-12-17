@@ -332,10 +332,11 @@ def test_the_walked_share_is_recorded_per_moment_and_written_beside_the_banners(
 
     for n, share in enumerate([0.0, 0.25, 0.5]):
         asyncio.run(hud.show(Page(), share, 0.0, (0, 1), n / 10))
+        hud.log_frame(n / 10)
     hud.write_trace()
 
     data = json.loads(side.read_text())
-    assert data["trace"] == {"seconds": [0.0, 0.1, 0.2], "share": [0.0, 0.25, 0.5], "heading": [0, 0, 0]}
+    assert data["trace"] == {"seconds": [0.0, 0.1, 0.2], "share": [0.0, 0.25, 0.5], "heading": [0, 0, 0], "window": [[0, 1]] * 3}
     assert len(data["banners"][0]["states"]) > 5 and set(data["banners"][0]["states"].values()) <= {p.name for p in tmp_path.glob("*.png")}
 
 

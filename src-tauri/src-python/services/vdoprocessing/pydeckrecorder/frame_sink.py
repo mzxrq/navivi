@@ -8,6 +8,7 @@ from services import tuning
 
 
 class FrameSink:
+    on_write = None  # called with the index of each frame about to be written (every frame of the leg, held ones too)
 
     def __init__(self, output_path: str, fps: int):
         from services.vdoprocessing.vdoeditor import FFmpegEngine
@@ -44,6 +45,8 @@ class FrameSink:
         return proc, temp_path
 
     async def write(self, png_bytes: bytes) -> None:
+        if self.on_write:
+            self.on_write(self.frame_state["count"])
         self.proc_ref["proc"].stdin.write(png_bytes)
         await self.proc_ref["proc"].stdin.drain()
         self.frame_state["count"] += 1

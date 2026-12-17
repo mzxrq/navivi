@@ -47,9 +47,14 @@ event loop.
 
 ## ThemedLegHud.write_banners
 
-Draws each user-made banner as pictures beside the leg (one per figure it shows, as `prepare` does for the
-cards) and lists them in the sidecar with where they go; `page_compose` lays them over the composed frame, the
-picture changing with `trace` (the walked share at each moment, written by write_trace).
+Draws every shown card (the built-in ones, the user-made banners, the compass) as pictures beside the leg, one per
+state (`_states`: next by window, remaining and the rail by walked share in `_REMAINING_STEPS` steps, the compass by
+heading), and lists them in `cards_path` (`<clip>.cards.json`: version, frame, cards with `by`, `states`, place and size,
+trace). Placed on the 1920x1080 page, built-in cards included (the leg's own frame may be narrower); built-in cards
+come in at once, only user-made banners keep their `anim`. The rail is drawn stepped, without the layered walker.
+The old sidecar keeps only the user-made banners and the compass, for `page_compose`.
+`trace`: seconds, share, heading and window of every frame the leg writes. `FrameSink.on_write` calls `log_frame` for
+each one, so the opening, arrival and hold frames repeat the last state `show` set.
 
 ## ThemedLegHud.items
 
