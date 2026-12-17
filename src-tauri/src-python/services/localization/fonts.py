@@ -1,9 +1,4 @@
-"""Installed font families, so a style never names a font libass would silently swap.
-
-Reads the 'name' table of every font in the Windows system and per-user font
-folders (fontTools, already a dependency). Both the English and localized
-family names count, since libass/DirectWrite match either (Meiryo / メイリオ).
-"""
+# Notes: .agents/pymap/services/localization/fonts.md
 
 from __future__ import annotations
 
@@ -27,8 +22,6 @@ FONT_LANGUAGES = ("ja", "en")
 _CP_LATIN1, _CP_LATIN2, _CP_JAPANESE, _CP_CHINESE, _CP_KOREAN, _CP_SYMBOL = 0, 1, 17, 18, 19, 31
 _CP_CJK = range(17, 22)
 _KANA = (0x3042, 0x30A2)  # あ ア
-# A Latin font that isn't pan-European may still be made for another script (Thai, Arabic,
-# Javanese, Yi...): this many letters of another script, or symbols, rule it out.
 _MAX_OTHER_LETTERS = 30
 _MAX_SYMBOLS = 300
 
@@ -55,8 +48,6 @@ def _language(font) -> Optional[str]:
     has = lambda bit: bool(pages & (1 << bit))
     cmap = font.getBestCmap() or {}
     if has(_CP_JAPANESE):
-        # Chinese fonts carry kana too but don't claim the Japanese code page; a Korean one
-        # that does is left out unless it is pan-CJK (Chinese as well).
         if has(_CP_KOREAN) and not has(_CP_CHINESE):
             return None
         return "ja" if all(c in cmap for c in _KANA) else None
@@ -117,9 +108,6 @@ def _families_in(path: Path) -> Iterable[tuple]:
 
 @lru_cache(maxsize=1)
 def _scan() -> tuple:
-    """(lower-cased name in any language -> display family,
-    lower-cased name -> [(file, face number, bold, italic)],
-    display family -> language, families installed per user, i.e. downloaded)."""
     index: Dict[str, str] = {}
     faces: Dict[str, list] = {}
     downloaded = set()
@@ -180,8 +168,6 @@ def find_font_family(name: str) -> Optional[str]:
 
 @lru_cache(maxsize=32)
 def font_file(family: str, bold: bool = False) -> Optional[tuple]:
-    """(path, face index) of the installed face of `family` closest to regular
-    or bold weight, for drawing with PIL; None when it isn't installed."""
     from fontTools.ttLib import TTCollection, TTFont
 
     wanted = (family or "").strip().casefold()
@@ -214,8 +200,6 @@ def font_file(family: str, bold: bool = False) -> Optional[tuple]:
 
 
 def resolve_font_family(name: str, fallback: str) -> str:
-    """`name` if installed, else `fallback` (logged). Unknown when no font folder
-    can be read (non-Windows): trust the name rather than override it."""
     if not _index() or find_font_family(name):
         return name
     logger.warning("Font %r is not installed; using %r instead.", name, fallback)

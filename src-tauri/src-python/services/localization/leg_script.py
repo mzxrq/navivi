@@ -1,7 +1,4 @@
-"""Turn-by-turn leg scripts for the "course" style (the user's reference, see
-.agents/scratch/course-type/reference_scripts.md): each stop's arriving script
-gives the way from the previous stop, read off the leg's own line; its
-attraction script opens by naming the place."""
+# Notes: .agents/pymap/services/localization/leg_script.md
 
 import math
 import re
@@ -19,8 +16,6 @@ from services.localization.route_brief import (
 )
 from services.localization.route_brief import heading as route_heading
 
-# Douglas-Peucker tolerances tried in turn until the leg has at most MAX_TURNS
-# turns: GPS wiggles and a road's gentle curves are not turns.
 SIMPLIFY_STEPS_M = (12.0, 20.0, 35.0, 60.0, 100.0, 160.0)
 MAX_TURNS = 8
 MERGE_M = 20.0  # bends closer than this are one turn
@@ -93,9 +88,6 @@ def _turns_at(line: List[tuple]) -> List[dict]:
 
 
 def leg_turns(points: List[List[float]]) -> dict:
-    """The leg's turns, each with the heading it leaves on and how far it runs:
-    {"heading": first heading, "first_run": metres, "turns": [{"angle",
-    "heading", "run", "to_end"}], "length": metres}."""
     xy = _xy(points)
     line, turns = xy, []
     for tolerance in SIMPLIFY_STEPS_M:
@@ -184,8 +176,6 @@ def walking_directions(origin: str, to: str, points: List[List[float]], variant:
     return "".join(sentences)
 
 
-# The brief arriving script: 2-5 sentences (start, a long straight, at most two
-# real turns or one summary of many, arrival), worded differently at each stop.
 BRIEF_STARTS = (
     "{origin}から{heading}へ{far}歩きます。",
     "{origin}を出て、まずは{heading}へ向かいます。",
@@ -197,8 +187,6 @@ BRIEF_ARRIVALS = ("{to}が見えてきます。", "その先に{to}がありま�
                   "{to}はすぐ先です。", "{to}に到着です。")
 BRIEF_ARRIVALS_AFTER_TURN = ("{to}が見えてきます。", "{to}はすぐそこです。", "{to}が目の前です。")
 BRIEF_MAX_TURNS = 2
-# Many turns, told as one line; the first sentence already gave the heading. Varied per stop: one line repeated at
-# every leg sounded mechanical (2026-10-23).
 BRIEF_MANY_TURNS = ("何度か角を曲がりながら進んでいきます。", "いくつかの角を折れて、道を進みます。",
                     "曲がり角の多い道を抜けていきます。", "角をいくつか曲がりながら歩いていきます。")
 
@@ -242,8 +230,6 @@ def _brief_walk(origin: str, to: str, points: List[List[float]], variant: int) -
 
 
 def brief_directions(origin: str, to: str, mode: str, pieces: List[dict], points: List[List[float]], variant: int = 0) -> str:
-    """The way to go in 2-5 sentences: the heading, how far it feels, the
-    main turns only and, off foot, how it is travelled."""
     heading = route_heading(*points[0], *points[-1]) if len(points) > 1 else ""
     toward = f"{heading}へ" if heading else ""
     if mode in ("ferry", "boat"):
@@ -330,10 +316,6 @@ def _between(points: List[List[float]], start: tuple, end: tuple) -> List[List[f
 
 
 def _arrivals(project: dict, waypoints: List[dict], route: List[dict], cache: dict) -> Dict[int, str]:
-    """{id(waypoint): arriving text}. An unconnected stop-by is told from the
-    previous stop to where the leg passes nearest it; when the walk pauses
-    there (stopby_visits: the course style, with a photo), the next stop is
-    told from the stop-by, as after a connected one."""
     from services.localization.overview_script import overview_style
     from services.vdoprocessing.storyboard import of as storyboard_of
 
@@ -364,8 +346,6 @@ def _arrivals(project: dict, waypoints: List[dict], route: List[dict], cache: di
 
 
 def build_leg_scripts(project: dict, cache: Optional[dict] = None) -> List[Dict]:
-    """[{"id", "name", "arriving", "attraction"}] for every waypoint: the
-    suggested text, None where nothing should change. Nothing is written."""
     cache = cache or {}
     waypoints = [w for w in project.get("waypoints", []) if isinstance(w, dict) and "lat" in w]
     route = [w for w in waypoints if on_route(w)]
