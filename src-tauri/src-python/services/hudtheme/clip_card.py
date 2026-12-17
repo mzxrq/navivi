@@ -1,5 +1,4 @@
-"""An attraction clip's place name as a themed card: a picture kept in the project, which the timeline's place
-item carries so the editor shows it and the export lays it over the clip."""
+# Notes: .agents/pymap/services/hudtheme/clip_card.md
 
 from __future__ import annotations
 
@@ -46,8 +45,6 @@ def _draw(card: cards.Card, scale: float, path: Path) -> None:
 
 
 def place_picture(project_dir, name: str, glyph: str, frame: Tuple[int, int]) -> Optional[Dict]:
-    """{"path", "x", "y", "width", "height", "text"} of the card for a clip `frame` px big; {} when the layout
-    hides it; None when the name stays plain text (a classic project, or the card could not be drawn)."""
     project_dir = Path(project_dir)
     hud = layout.read(project_dir)
     if hud is None:
@@ -79,9 +76,6 @@ def place_picture(project_dir, name: str, glyph: str, frame: Tuple[int, int]) ->
 
 def banner_pictures(project_dir, glyph: str, mode: str, photo: Optional[str], frame: Tuple[int, int],
                     texts: Optional[Dict[str, str]] = None, kind: str = "normal") -> List[Dict]:
-    """The user-made banners that show on attraction clips ("on": "stops" / "both"), each as the place card is:
-    {"name", "anim", "path", "x", "y", "width", "height"}. The stop's number, travel mode and photo fill the items that
-    ask for them; counters have nothing to count on a stop and are left out. [] for a classic project."""
     project_dir = Path(project_dir)
     hud = layout.read(project_dir)
     if hud is None:
