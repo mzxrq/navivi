@@ -70,6 +70,7 @@ export {
   Puzzle,
   FolderOpen,
   LayoutGrid,
+  Gauge,
   List, //Map, Clock //TitleScreen
   Cpu,
   Check, // EngineSelect

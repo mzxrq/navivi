@@ -477,7 +477,7 @@ msgstr "この名前のボイスはすでにあります。"
 msgid "A Windows component is missing"
 msgstr "Windows のコンポーネントが見つかりません"
 
-#: src/components/ui/AppSettings.tsx:125
+#: src/components/ui/AppSettings.tsx:131
 msgid "About"
 msgstr "このアプリについて"
 
@@ -763,7 +763,7 @@ msgstr "設定 > AIモデルで{0}のAPIキーを追加してください"
 msgid "Add your own token in Settings. A free Mapbox account is enough, and the token stays on this PC."
 msgstr "設定でご自身のトークンを追加してください。無料の Mapbox アカウントで十分で、トークンはこの PC にだけ保存されます。"
 
-#: src/components/ui/AppSettings.tsx:124
+#: src/components/ui/AppSettings.tsx:130
 msgid "Add-ons"
 msgstr "アドオン"
 
@@ -827,7 +827,7 @@ msgstr "この写真はAIクリップにする"
 msgid "AI features"
 msgstr "AI 機能"
 
-#: src/components/ui/AppSettings.tsx:121
+#: src/components/ui/AppSettings.tsx:128
 msgid "AI models"
 msgstr "AI モデル"
 
@@ -961,7 +961,7 @@ msgstr "やり直したものは、タイムラインエディタで作業して
 msgid "API key"
 msgstr "API キー"
 
-#: src/components/ui/AppSettings.tsx:119
+#: src/components/ui/AppSettings.tsx:127
 msgid "API keys"
 msgstr "API キー"
 
@@ -970,7 +970,7 @@ msgstr "API キー"
 msgid "App Settings"
 msgstr "アプリ設定"
 
-#: src/components/ui/AppSettings.tsx:118
+#: src/components/ui/AppSettings.tsx:126
 msgid "Appearance"
 msgstr "外観"
 
@@ -1746,8 +1746,8 @@ msgstr "クリップを並べ替え、フェードと字幕を追加しました
 msgid "Clones a voice from a recording in about a third of the natural voice's time. By {0}, {1}."
 msgstr "録音から声をクローンします。生成にかかる時間はナチュラルの約3分の1です。{0}、{1}。"
 
-#: src/components/ui/AppSettings.tsx:190
-#: src/components/ui/AppSettings.tsx:191
+#: src/components/ui/AppSettings.tsx:202
+#: src/components/ui/AppSettings.tsx:203
 #: src/components/ui/AutoDirectorModal.tsx:295
 #: src/components/ui/AutoDirectorModal.tsx:296
 #: src/components/ui/AutoDirectorModal.tsx:311
@@ -3285,7 +3285,7 @@ msgstr "文字がある端に、横幅いっぱいで表示します。高さは
 msgid "Full-screen photos"
 msgstr "全画面の写真"
 
-#: src/components/ui/AppSettings.tsx:117
+#: src/components/ui/AppSettings.tsx:125
 msgid "General"
 msgstr "一般"
 
@@ -5247,7 +5247,7 @@ msgstr "アウトロのスタイル"
 msgid "Overview"
 msgstr "全体"
 
-#: src/components/ui/settings/ProjectTab.tsx:13
+#: src/components/ui/AppSettings.tsx:119
 msgid "Overview and outro"
 msgstr "オーバービューとアウトロ"
 
@@ -5272,7 +5272,7 @@ msgstr "全体表示の速度"
 msgid "Pace"
 msgstr "ペース"
 
-#: src/components/ui/settings/ProjectTab.tsx:11
+#: src/components/ui/AppSettings.tsx:117
 #: src/components/ui/settings/VideoLookSettings.tsx:150
 msgid "Pace and camera"
 msgstr "ペースとカメラ"
@@ -5281,7 +5281,7 @@ msgstr "ペースとカメラ"
 msgid "Page background"
 msgstr "ページの背景"
 
-#: src/components/ui/settings/ProjectTab.tsx:15
+#: src/components/ui/AppSettings.tsx:121
 #: src/features/page/PageLayoutButton.tsx:12
 #: src/features/page/PageLayoutEditor.tsx:209
 #: src/features/page/PageLayoutEditor.tsx:222
@@ -5416,7 +5416,7 @@ msgstr "写真"
 msgid "Photos & Images"
 msgstr "写真と画像"
 
-#: src/components/ui/settings/ProjectTab.tsx:12
+#: src/components/ui/AppSettings.tsx:118
 msgid "Photos and cards"
 msgstr "写真とカード"
 
@@ -5629,7 +5629,6 @@ msgid "Progress (%)"
 msgstr "進捗（%）"
 
 #: src/components/ui/AboutPanel.tsx:84
-#: src/components/ui/AppSettings.tsx:114
 msgid "Project"
 msgstr "プロジェクト"
 
@@ -5692,8 +5691,8 @@ msgid "Project Settings"
 msgstr "プロジェクト設定"
 
 #: src/components/ui/settings/ProjectTab.tsx:19
-msgid "Project settings groups"
-msgstr "プロジェクト設定のグループ"
+#~ msgid "Project settings groups"
+#~ msgstr "プロジェクト設定のグループ"
 
 #: src/components/view/ProjectSettingsModal.tsx:114
 msgid "Project settings saved"
@@ -5721,7 +5720,7 @@ msgstr "プロジェクト"
 msgid "Projects that use this layout keep it."
 msgstr "このレイアウトを使っているプロジェクトは、そのまま変わりません。"
 
-#: src/components/ui/AppSettings.tsx:115
+#: src/components/ui/AppSettings.tsx:123
 msgid "Pronunciation"
 msgstr "発音辞書"
 
@@ -6246,7 +6245,7 @@ msgstr "丸み"
 msgid "Route"
 msgstr "ルート"
 
-#: src/components/ui/settings/ProjectTab.tsx:10
+#: src/components/ui/AppSettings.tsx:116
 msgid "Route and map"
 msgstr "ルートと地図"
 
@@ -6684,12 +6683,12 @@ msgstr "{0} をセットアップ中"
 msgid "Setting up…"
 msgstr "セットアップ中…"
 
-#: src/components/ui/AppSettings.tsx:141
-#: src/components/ui/AppSettings.tsx:146
+#: src/components/ui/AppSettings.tsx:149
+#: src/components/ui/AppSettings.tsx:154
 msgid "Settings"
 msgstr "設定"
 
-#: src/components/ui/AppSettings.tsx:123
+#: src/components/ui/AppSettings.tsx:129
 #: src/components/ui/TitleBar.tsx:433
 msgid "Setup"
 msgstr "セットアップ"
@@ -7799,6 +7798,10 @@ msgstr "このバージョンはもう利用できません"
 msgid "This version needs newer media tools"
 msgstr "このバージョンには新しいメディアツールが必要です"
 
+#: src/components/ui/AppSettings.tsx:134
+msgid "This video"
+msgstr "この動画"
+
 #: src/features/editor/MediaPanel.tsx:60
 msgid "This video cannot be read."
 msgstr "この動画を読み込めません。"
@@ -8271,7 +8274,7 @@ msgstr "中継点 {0} · 右クリックで操作"
 msgid "Via point {0} of {count}"
 msgstr "中継点 {0} / {count}"
 
-#: src/components/ui/settings/ProjectTab.tsx:9
+#: src/components/ui/AppSettings.tsx:115
 #: src/components/ui/setup/ComponentsChecklist.tsx:278
 #: src/features/editor/EditorView.tsx:75
 #: src/features/editor/EditorView.tsx:113
@@ -8352,7 +8355,7 @@ msgstr "1文を録り直す"
 msgid "Voice and photo clip"
 msgstr "音声と写真クリップ"
 
-#: src/components/ui/settings/ProjectTab.tsx:14
+#: src/components/ui/AppSettings.tsx:120
 msgid "Voice and subtitles"
 msgstr "音声と字幕"
 
