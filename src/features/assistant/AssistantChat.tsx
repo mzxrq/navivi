@@ -210,7 +210,7 @@ export function AssistantChat({ variant }: { variant: "hero" | "panel" }) {
           </div>
 
           {messages.length === 0 && hero && (
-            <div className="mt-3 flex flex-wrap justify-center gap-2">
+            <div className="mt-3 flex flex-wrap justify-start gap-2">
               {starters.map(({ icon: Icon, label, prompt }) => (
                 <button
                   key={label}

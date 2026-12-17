@@ -53,8 +53,10 @@ export function SelectedPanel({ project, stats, onOpen, onNew, onQuickRender, on
         </div>
       ) : (
         <>
-          <ProjectThumb project={project} className="shrink-0 rounded-xl short:hidden" />
-          <h2 className="break-words text-xl font-bold leading-7 text-zinc-900 dark:text-zinc-100">{project.name}</h2>
+          <div className="flex shrink-0 flex-col gap-3 short:flex-row short:items-center">
+            <ProjectThumb project={project} className="shrink-0 rounded-xl short:w-24" />
+            <h2 className="min-w-0 break-words text-xl font-bold leading-7 short:text-lg short:leading-6 text-zinc-900 dark:text-zinc-100">{project.name}</h2>
+          </div>
           {rows.length > 0 && (
             <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm leading-5">
               {rows.map((r) => (
@@ -73,7 +75,7 @@ export function SelectedPanel({ project, stats, onOpen, onNew, onQuickRender, on
             </button>
             <div className="grid grid-cols-2 gap-2">
               {actions.map((a, i) => (
-                <button key={a.label} type="button" onClick={a.onClick} className={`${raisedPill} min-h-10 px-2 py-1 text-[13px] leading-4 ${i === actions.length - 1 && actions.length % 2 === 1 ? "col-span-2" : ""}`}>
+                <button key={a.label} type="button" onClick={a.onClick} className={`${raisedPill} min-h-10 whitespace-nowrap px-1 text-[13px] ${i === actions.length - 1 && actions.length % 2 === 1 ? "col-span-2" : ""}`}>
                   {a.label}
                 </button>
               ))}
