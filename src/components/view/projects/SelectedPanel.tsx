@@ -45,10 +45,10 @@ export function SelectedPanel({ project, stats, onOpen, onNew, onQuickRender, on
         <div className="flex flex-1 flex-col items-center justify-center gap-3 rounded-2xl bg-tile px-4 py-8 text-center">
           <Map className="size-7 text-zinc-400" />
           <p className={`text-[13px] ${mutedText}`}>
-            <Trans>Start a new video and it shows up here.</Trans>
+            <Trans>Start a new project and it shows up here.</Trans>
           </p>
           <button type="button" onClick={onNew} className={`${accentPill} h-10 px-5 text-[13px]`}>
-            <Trans>New video</Trans>
+            <Trans>New project</Trans>
           </button>
         </div>
       ) : (
@@ -73,9 +73,9 @@ export function SelectedPanel({ project, stats, onOpen, onNew, onQuickRender, on
             <button type="button" onClick={onOpen} className={`${accentPill} h-12 text-[15px]`}>
               <Trans>Open</Trans>
             </button>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 gap-2 min-[1300px]:grid-cols-2">
               {actions.map((a, i) => (
-                <button key={a.label} type="button" onClick={a.onClick} className={`${raisedPill} min-h-10 whitespace-nowrap px-1 text-[13px] ${i === actions.length - 1 && actions.length % 2 === 1 ? "col-span-2" : ""}`}>
+                <button key={a.label} type="button" onClick={a.onClick} className={`${raisedPill} min-h-10 short:min-h-9 whitespace-nowrap px-1 text-[13px] ${i === actions.length - 1 && actions.length % 2 === 1 ? "min-[1300px]:col-span-2" : ""}`}>
                   {a.label}
                 </button>
               ))}

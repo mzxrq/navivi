@@ -2,7 +2,7 @@ import { useLingui } from "@lingui/react";
 import { t } from "@lingui/core/macro";
 import { ACCENTS, accentLabel } from "../../../config/accents";
 import { useTheme } from "../../../hooks/useTheme";
-import { LayoutGrid, Route, Settings } from "../../ui/icons";
+import { LayoutGrid, Settings } from "../../ui/icons";
 import { Tip } from "../../ui/Tip";
 import { focusRing } from "./styles";
 
@@ -15,8 +15,8 @@ export function ProjectsRail({ onAbout, onSettings }: { onAbout: () => void; onS
   const settings = t`Settings`;
   return (
     <nav aria-label={t`Projects`} className="row-span-2 flex flex-col items-center gap-2 rounded-[20px] bg-panel py-3">
-      <button type="button" onClick={onAbout} aria-label={about} className={`group/tool relative mb-2 flex size-10 items-center justify-center rounded-full bg-navi text-on-accent transition hover:brightness-110 ${focusRing}`}>
-        <Route className="size-5" strokeWidth={2.6} />
+      <button type="button" onClick={onAbout} aria-label={about} className={`group/tool relative mb-2 flex size-10 items-center justify-center rounded-full bg-raised transition hover:brightness-95 dark:hover:brightness-125 ${focusRing}`}>
+        <img src="/navivi.svg" alt="" className="size-6" />
         <Tip label={about} align="start" />
       </button>
       <span aria-current="page" className="flex size-10 items-center justify-center rounded-xl bg-raised text-zinc-900 dark:text-zinc-100" title={t`Projects`}>

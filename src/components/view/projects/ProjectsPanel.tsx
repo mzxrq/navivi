@@ -93,7 +93,7 @@ export function ProjectsPanel({ projects, stats, selectedPath, viewMode, onViewM
             <Trans>You don't have any recent workspaces. Create a new project or open an existing .nvv file to get started.</Trans>
           </p>
           <button type="button" onClick={onNew} className={`mt-2 inline-flex h-10 items-center rounded-full bg-navi px-5 text-[13px] font-bold text-on-accent hover:brightness-110 ${focusRing}`}>
-            <Trans>New video</Trans>
+            <Trans>New project</Trans>
           </button>
         </div>
       ) : (

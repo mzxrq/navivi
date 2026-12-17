@@ -9,32 +9,32 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 
 #. js-lingui-explicit-id
-#: src/config/accents.ts:18
+#: src/config/accents.ts:21
 msgid "Navi Blue"
 msgstr "Navi青色"
 
 #. js-lingui-explicit-id
-#: src/config/accents.ts:19
+#: src/config/accents.ts:22
 msgid "Emerald"
 msgstr "エメラルド色"
 
 #. js-lingui-explicit-id
-#: src/config/accents.ts:20
+#: src/config/accents.ts:23
 msgid "Violet"
 msgstr "紫色"
 
 #. js-lingui-explicit-id
-#: src/config/accents.ts:21
+#: src/config/accents.ts:24
 msgid "Amber"
 msgstr "アンバー色"
 
 #. js-lingui-explicit-id
-#: src/config/accents.ts:22
+#: src/config/accents.ts:25
 msgid "Rose"
 msgstr "ローズ色"
 
 #. js-lingui-explicit-id
-#: src/config/accents.ts:23
+#: src/config/accents.ts:26
 msgid "Pink"
 msgstr "ピンク"
 
@@ -706,7 +706,7 @@ msgid "Add stops to the sub course"
 msgstr "サブコースに地点を追加"
 
 #: src/components/ui/NewProject.tsx:199
-#: src/components/view/projects/NewVideoPanel.tsx:18
+#: src/components/view/projects/NewVideoPanel.tsx:16
 msgid "Add stops yourself"
 msgstr "地点を自分で追加"
 
@@ -1020,7 +1020,7 @@ msgid "Apply to all titles like this"
 msgstr "同じ種類のタイトルすべてに適用"
 
 #. placeholder {0}: modalState.project?.name
-#: src/components/view/ProjectManager.tsx:445
+#: src/components/view/ProjectManager.tsx:444
 msgid "Are you sure you want to remove <0>{0}</0> from your recent list? The original files will remain on your computer."
 msgstr "本当に <0>{0}</0> を最近のプロジェクトから削除しますか？元のファイルはコンピュータ上に残ります。"
 
@@ -1366,7 +1366,7 @@ msgstr "配置"
 msgid "Bring forward"
 msgstr "前面へ移動"
 
-#: src/components/view/projects/NewVideoPanel.tsx:20
+#: src/components/view/projects/NewVideoPanel.tsx:18
 msgid "Brochure"
 msgstr "パンフレット"
 
@@ -1449,8 +1449,8 @@ msgstr "キャンセル"
 #: src/components/ui/setup/SetupGate.tsx:129
 #: src/components/ui/UnsavedChanges.tsx:35
 #: src/components/view/LanguageVersionDialog.tsx:91
-#: src/components/view/ProjectManager.tsx:431
-#: src/components/view/ProjectManager.tsx:496
+#: src/components/view/ProjectManager.tsx:430
+#: src/components/view/ProjectManager.tsx:495
 #: src/components/view/ProjectSettingsModal.tsx:134
 #: src/features/editor/ExportDialog.tsx:126
 #: src/features/editor/VoicePiecesDialog.tsx:119
@@ -1863,7 +1863,7 @@ msgstr "コンパス"
 msgid "Compass on stop maps"
 msgstr "地点マップのコンパス"
 
-#: src/components/view/ProjectManager.tsx:504
+#: src/components/view/ProjectManager.tsx:503
 msgid "Confirm"
 msgstr "確認"
 
@@ -2063,7 +2063,7 @@ msgstr "写真を探せませんでした: {0}"
 msgid "Could not make that again: {message}"
 msgstr "作り直せませんでした: {message}"
 
-#: src/components/view/ProjectManager.tsx:462
+#: src/components/view/ProjectManager.tsx:461
 msgid "Could not make the version: {message}"
 msgstr "言語バージョンを作成できませんでした: {message}"
 
@@ -2651,7 +2651,7 @@ msgstr "ドラッグでナレーションをずらす"
 msgid "Draw"
 msgstr "描画"
 
-#: src/components/view/projects/NewVideoPanel.tsx:18
+#: src/components/view/projects/NewVideoPanel.tsx:16
 msgid "Draw on a map"
 msgstr "地図に描く"
 
@@ -2697,11 +2697,11 @@ msgstr "複製"
 msgid "Duplicate banner"
 msgstr "バナーを複製"
 
-#: src/components/view/ProjectManager.tsx:484
+#: src/components/view/ProjectManager.tsx:483
 msgid "Duplicate Project"
 msgstr "プロジェクトを複製"
 
-#: src/components/view/ProjectManager.tsx:518
+#: src/components/view/ProjectManager.tsx:517
 msgid "Duplicate Project Name"
 msgstr "複製するプロジェクト名"
 
@@ -3424,7 +3424,7 @@ msgstr "消えかた"
 msgid "Goes with the voice"
 msgstr "音声と一緒に作り直し"
 
-#: src/components/view/projects/NewVideoPanel.tsx:19
+#: src/components/view/projects/NewVideoPanel.tsx:17
 msgid "GPS file"
 msgstr "GPSファイル"
 
@@ -3443,7 +3443,7 @@ msgid "GPS/Text Files"
 msgstr "GPS/テキストファイル"
 
 #: src/components/ui/NewProject.tsx:204
-#: src/components/view/projects/NewVideoPanel.tsx:19
+#: src/components/view/projects/NewVideoPanel.tsx:17
 msgid "GPX, FIT, TCX or KML"
 msgstr "GPX・FIT・TCX・KML"
 
@@ -4735,7 +4735,7 @@ msgstr "Navivi は PowerShell で、ollama.com の公式インストーラーを
 #~ msgid "Needs a powerful graphics card and is not part of the installer yet. Until then, attraction clips pan across the photo."
 #~ msgstr "高性能なグラフィックスカードが必要で、まだインストーラーには含まれていません。それまでは、アトラクションのクリップは写真の上をパンします。"
 
-#: src/components/view/projects/NewVideoPanel.tsx:20
+#: src/components/view/projects/NewVideoPanel.tsx:18
 msgid "Needs AI (Settings)"
 msgstr "AIが必要（設定）"
 
@@ -4756,11 +4756,19 @@ msgstr "新しい名前"
 msgid "New points go after point {0}. Click it again to add at the end."
 msgstr "新しい点は点{0}の後ろに追加されます。もう一度クリックすると末尾に追加します。"
 
+#: src/components/view/ProjectManager.tsx:358
+#: src/components/view/projects/NewVideoPanel.tsx:21
+#: src/components/view/projects/NewVideoPanel.tsx:23
+#: src/components/view/projects/ProjectsPanel.tsx:96
+#: src/components/view/projects/SelectedPanel.tsx:51
+msgid "New project"
+msgstr "新しいプロジェクト"
+
 #: src/components/ui/TitleBar.tsx:351
 msgid "New Project"
 msgstr "新規プロジェクト"
 
-#: src/components/view/ProjectManager.tsx:517
+#: src/components/view/ProjectManager.tsx:516
 msgid "New Project Name"
 msgstr "新しいプロジェクト名"
 
@@ -4782,8 +4790,8 @@ msgstr "新しいテンプレート名"
 #: src/components/view/projects/NewVideoPanel.tsx:25
 #: src/components/view/projects/ProjectsPanel.tsx:96
 #: src/components/view/projects/SelectedPanel.tsx:51
-msgid "New video"
-msgstr "新しい動画"
+#~ msgid "New video"
+#~ msgstr "新しい動画"
 
 #: src/components/ui/CuePopover.tsx:92
 msgid "Next one"
@@ -5400,7 +5408,7 @@ msgstr "この場所で一時停止"
 msgid "Pause on the stop map"
 msgstr "地点マップで一時停止"
 
-#: src/components/view/projects/NewVideoPanel.tsx:20
+#: src/components/view/projects/NewVideoPanel.tsx:18
 msgid "PDF or Word"
 msgstr "PDFまたはWord"
 
@@ -6013,7 +6021,7 @@ msgstr "アプリを再読み込み"
 #: src/components/ui/settings/OnlineAiSettings.tsx:226
 #: src/components/ui/settings/PronunciationTab.tsx:289
 #: src/components/ui/settings/PronunciationTab.tsx:290
-#: src/components/view/ProjectManager.tsx:439
+#: src/components/view/ProjectManager.tsx:438
 #: src/features/assistant/AssistantChat.tsx:189
 #: src/features/editor/EditorView.tsx:577
 #: src/features/editor/Inspector.tsx:641
@@ -6072,7 +6080,7 @@ msgstr "音楽を削除"
 msgid "Remove narration"
 msgstr "ナレーションを削除"
 
-#: src/components/view/ProjectManager.tsx:422
+#: src/components/view/ProjectManager.tsx:421
 msgid "Remove Project"
 msgstr "プロジェクトを削除"
 
@@ -6101,7 +6109,7 @@ msgstr "動画を削除"
 msgid "Rename"
 msgstr "名前を変更"
 
-#: src/components/view/ProjectManager.tsx:482
+#: src/components/view/ProjectManager.tsx:481
 msgid "Rename Project"
 msgstr "プロジェクト名を変更"
 
@@ -7120,8 +7128,12 @@ msgid "Start"
 msgstr "開始"
 
 #: src/components/view/projects/SelectedPanel.tsx:48
-msgid "Start a new video and it shows up here."
-msgstr "新しい動画を作ると、ここに表示されます。"
+msgid "Start a new project and it shows up here."
+msgstr "新しいプロジェクトを作ると、ここに表示されます。"
+
+#: src/components/view/projects/SelectedPanel.tsx:48
+#~ msgid "Start a new video and it shows up here."
+#~ msgstr "新しい動画を作ると、ここに表示されます。"
 
 #: src/features/map/hooks/useStopMenus.ts:259
 msgid "Start a sub course here"
@@ -7421,9 +7433,8 @@ msgstr "Tauri Window APIエラー"
 #~ msgstr "旅の内容を教えてください。場所を見つけて地図に置き、各地点のスクリプトを書きます。"
 
 #: src/components/view/ProjectManager.tsx:339
-#: src/components/view/ProjectManager.tsx:387
-#: src/components/view/ProjectManager.tsx:389
-#: src/components/view/projects/NewVideoPanel.tsx:46
+#: src/components/view/ProjectManager.tsx:386
+#: src/components/view/ProjectManager.tsx:388
 msgid "Templates"
 msgstr "テンプレート"
 
@@ -7602,11 +7613,11 @@ msgstr "ナレーションができました。長さが変わった場合は、
 #~ msgid "The natural voice needs a one-time setup: a separate Python environment and the model files (about 3 GB, more with a graphics card). It takes several minutes and needs an internet connection. Keep this window open while it runs."
 #~ msgstr "自然な声には初回のみのセットアップが必要です。専用の Python 環境とモデルファイル（約3GB、グラフィックスカードがある場合はそれ以上）を用意します。数分かかり、インターネット接続が必要です。完了するまでこのウィンドウを開いたままにしてください。"
 
-#: src/components/view/ProjectManager.tsx:467
+#: src/components/view/ProjectManager.tsx:466
 msgid "The new version is ready. {untranslated} texts could not be translated and are still in the old language: check them before generating."
 msgstr "新しいバージョンができました。{untranslated} 件のテキストは翻訳されず元の言語のままです。生成する前に確認してください。"
 
-#: src/components/view/ProjectManager.tsx:468
+#: src/components/view/ProjectManager.tsx:467
 msgid "The new version is ready. Read the translation, then generate it."
 msgstr "新しいバージョンができました。翻訳を確認してから生成してください。"
 
@@ -8336,7 +8347,7 @@ msgstr "既定の字幕スタイルを使用しています。ここでの変更
 #: src/components/ui/AboutPanel.tsx:58
 #: src/components/ui/AboutPanel.tsx:67
 #: src/components/ui/AboutPanel.tsx:87
-#: src/components/view/ProjectManager.tsx:409
+#: src/components/view/ProjectManager.tsx:408
 msgid "Version {version}"
 msgstr "バージョン {version}"
 

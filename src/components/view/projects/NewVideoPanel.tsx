@@ -3,26 +3,24 @@ import { Trans } from "@lingui/react/macro";
 import { AssistantChat } from "../../../features/assistant/AssistantChat";
 import { focusRing, panel } from "./styles";
 import { PanelHeader } from "./PanelHeader";
-import { TemplateTile } from "./TemplateTile";
 
 type Props = {
   aiReady: boolean | null;
   onDraw: () => void;
   onGpsFile: () => void;
   onBrochure: () => void;
-  onDemo: () => void;
 };
 
-export function NewVideoPanel({ aiReady, onDraw, onGpsFile, onBrochure, onDemo }: Props) {
+export function NewVideoPanel({ aiReady, onDraw, onGpsFile, onBrochure }: Props) {
   const tiles = [
     { name: t`Draw on a map`, hint: t`Add stops yourself`, onClick: onDraw, off: false },
     { name: t`GPS file`, hint: t`GPX, FIT, TCX or KML`, onClick: onGpsFile, off: false },
     { name: t`Brochure`, hint: aiReady ? t`PDF or Word` : t`Needs AI (Settings)`, onClick: onBrochure, off: !aiReady },
   ];
   return (
-    <section aria-label={t`New video`} className={`${panel} overflow-y-auto custom-scrollbar`}>
+    <section aria-label={t`New project`} className={`${panel} overflow-y-auto custom-scrollbar`}>
       <PanelHeader>
-        <Trans>New video</Trans>
+        <Trans>New project</Trans>
       </PanelHeader>
       {aiReady && (
         <div className="shrink-0">
@@ -41,12 +39,6 @@ export function NewVideoPanel({ aiReady, onDraw, onGpsFile, onBrochure, onDemo }
             <span className="line-clamp-2 text-xs leading-4 text-zinc-600 dark:text-zinc-400">{tile.hint}</span>
           </button>
         ))}
-      </div>
-      <h3 className="mt-1 flex h-6 shrink-0 items-center text-sm font-semibold text-zinc-700 dark:text-zinc-300">
-        <Trans>Templates</Trans>
-      </h3>
-      <div className="shrink-0">
-        <TemplateTile onClick={onDemo} />
       </div>
     </section>
   );

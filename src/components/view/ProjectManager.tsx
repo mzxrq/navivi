@@ -355,7 +355,7 @@ export function ProjectManager() {
               <Trans>Open project...</Trans>
             </button>
             <button type="button" onClick={handleNewProject} className={`${accentPill} h-12 whitespace-nowrap px-6 text-sm`}>
-              <Plus className="size-4" /> <Trans>New video</Trans>
+              <Plus className="size-4" /> <Trans>New project</Trans>
             </button>
           </div>
 
@@ -367,7 +367,6 @@ export function ProjectManager() {
               handleNewProject();
             }}
             onBrochure={() => (aiReady ? emitAppEvent("assistant-attach") : openSettings("general"))}
-            onDemo={handleOpenDemo}
           />
 
           {tab === "projects" ? (
