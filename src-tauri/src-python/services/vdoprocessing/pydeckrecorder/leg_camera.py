@@ -1,5 +1,4 @@
-"""Camera framing and screen projection for the pydeck route pages: fitting a view to a path, the leg
-margins kept clear of the HUD, lon/lat -> pixel projection and where a photo card can sit."""
+# Notes: .agents/pymap/services/vdoprocessing/pydeckrecorder/leg_camera.md
 
 from __future__ import annotations
 
@@ -20,10 +19,6 @@ def _merc_y(lat: float, scale: float) -> float:
 
 
 def _ease_in_out_cubic(t: float) -> float:
-    """Standard ease-in-out cubic (0..1 -> 0..1) -- used to shape the
-    top-down/chase-cam transitions (see `topdown_transition_seconds` on
-    render_residential_leg_pydeck) so they read as a smooth cinematic
-    camera move rather than a linear ramp."""
     t = max(0.0, min(1.0, t))
     return 4 * t * t * t if t < 0.5 else 1 - pow(-2 * t + 2, 3) / 2
 
@@ -40,32 +35,14 @@ def _fit_view_for_path(
     bottom_margin_px: float = 100.0,
     top_margin_px: float = 100.0,
 ) -> Tuple[float, float, float]:
-    """Center (lon, lat) and Mapbox GL zoom that fits every point of
-    `lons`/`lats` inside `output_size`, padded by `padding_frac` on each
-    side -- the "locked" camera framing used for a leg's whole walking
-    animation (see render_residential_leg_pydeck's locked-camera
-    docstring): unlike `follow_zoom` (sized for a close, street-level
-    chase-cam), this is sized to keep the ENTIRE leg's path on screen at
-    once. `top_margin_px`/`bottom_margin_px` keep taller clear bands (the
-    corner banners, the burned-in caption) and center the path between them."""
     lat_min, lat_max = min(lats), max(lats)
     lon_min, lon_max = min(lons), max(lons)
     lat_span = lat_max - lat_min
 
     if pitch > 0:
         pitch_rad = math.radians(min(pitch, 75.0))
-        # A pitched camera shrinks the horizontal field of view at the bottom
-        # of the screen due to perspective. We must pad the bounding box
-        # proportionately more to keep the bottom corners in frame.
-        # cos(pitch) exactly models the horizontal squeeze at the target plane.
-        # proportionately more to keep the bottom corners in frame, but scale
-        # the effect down so it doesn't zoom out *too* far and make the path tiny.
         padding_frac += ((1.0 / math.cos(pitch_rad)) - 1.0) * 0.4
 
-        # It also shifts the vertical center of the visible ground plane far
-        # upwards. We counteract this by pulling the camera's target coordinate
-        # south (downwards), so the bounding box remains centered in the
-        # trapezoidal visible area instead of clinging to the bottom edge.
         lat_shift_frac = math.sin(pitch_rad) * 0.2
         lat_min -= lat_span * lat_shift_frac
         lat_max -= lat_span * lat_shift_frac
@@ -80,16 +57,6 @@ def _fit_view_for_path(
     lon_span_m = max((lon_max - lon_min) * meters_per_deg_lon, 1.0)
 
     out_w, out_h = output_size
-    # `padding_frac` alone only pads the path's own geographic bounding box
-    # by a PERCENTAGE of its span -- fine for a long leg, but the start/dest
-    # pins and their name pills take up a FIXED number of screen pixels
-    # (the pin extends ~80px above its point, its label pill another ~40px
-    # below), so on a short/tight leg a percentage of a small span still
-    # isn't enough actual pixels to keep them on screen -- the marker at
-    # the bbox edge gets clipped by the frame. Subtracting this fixed pixel
-    # margin from the usable width/height (on top of the existing
-    # percentage padding) guarantees that much real screen space around the
-    # path regardless of how small its own span is.
     _marker_margin_px = float(tuning.LEG_FRAME_SIDE_MARGIN_PX)
     bottom_margin_px = max(_marker_margin_px, bottom_margin_px)
     top_margin_px = max(_marker_margin_px, top_margin_px)
@@ -104,8 +71,6 @@ def _fit_view_for_path(
         _WEBMERCATOR_EARTH_CIRCUMFERENCE_M * lon_scale * usable_w / (_WEBMERCATOR_TILE_PX * lon_span_m * pad)
     )
     zoom = min(zoom_for_lat, zoom_for_lon)
-    # Shift the camera so the path sits centered between the two margins
-    # (south when the bottom band is taller).
     shift_px = (bottom_margin_px - top_margin_px) / 2.0
     if shift_px:
         meters_per_px = _WEBMERCATOR_EARTH_CIRCUMFERENCE_M * lon_scale / (_WEBMERCATOR_TILE_PX * 2.0 ** zoom)
@@ -114,8 +79,6 @@ def _fit_view_for_path(
 
 
 def _view_keeping_pin(view, lons, lats, pin, output_size, pitch: float = 0.0, **fit) -> Tuple[float, float, float]:
-    """`view` (lon, lat, zoom), unless the `pin` (lon, lat) of a stop outside the stretch would show half cut or
-    pressed against the frame's edge: then the view that takes it in with the stretch (`lons`, `lats`)."""
     x, y = _project_lonlat_to_px(*pin, *view, output_size, pitch=pitch)
     w, h = output_size
     k = h / 1080.0  # a pin is 60 wide and stands 60 above its point, at 1080 lines
@@ -131,10 +94,6 @@ _FRAME_STOPBY_MAX_M = 500.0
 
 
 def _framed_points(df_raw, lo: int, hi: int, landmarks) -> Tuple[List[float], List[float]]:
-    """(lons, lats) of the path rows `lo:hi` plus every stop-by within _FRAME_STOPBY_MAX_M of the
-    route whose nearest path row falls in that stretch, so a stop-by seen from the route is inside
-    the leg's camera frame too. Not one popped up at a stop ("pops_after"): the camera flies out to it there, and
-    keeping it in the walk's frame as well shrank the route."""
     part = df_raw.iloc[lo:hi]
     lons, lats = part["lon"].tolist(), part["lat"].tolist()
     for lm in (landmarks or []):
@@ -151,14 +110,10 @@ def _framed_points(df_raw, lo: int, hi: int, landmarks) -> Tuple[List[float], Li
     return lons, lats
 
 
-# Top clearance for a leg's locked framing, measured to a pin's POINT: the corner banners (24px down,
-# ~70px tall), a 16px gap, then the 60px pin standing above its point. tuning.LEG_FRAME_TOP_MARGIN_PX.
 _LEG_TOP_MARGIN_PX = float(tuning.LEG_FRAME_TOP_MARGIN_PX)
 
 
 def _leg_bottom_margin_px(bottom_reserve_px: float) -> float:
-    """Bottom margin for a leg's locked framing: the caption band plus room
-    for the start pin's name pill under its point."""
     return max(
         float(tuning.LEG_FRAME_SIDE_MARGIN_PX),
         float(bottom_reserve_px or 0.0) + float(tuning.LEG_FRAME_BOTTOM_PIN_PX),
@@ -171,13 +126,6 @@ def _project_lonlat_to_px(
     output_size: Tuple[int, int],
     pitch: float = 0.0,
 ) -> Tuple[float, float]:
-    """Screen pixel a (lon, lat) point projects to under a north-up
-    Mapbox GL view centered on (view_lon, view_lat) at `zoom`, with an
-    optional camera `pitch` (tilt).
-    
-    This matches the Web Mercator projection and 3D camera model deck.gl
-    uses, allowing a marker's on-screen position to be accurately computed
-    in Python (so HTML overlays can be perfectly anchored to it)."""
     scale = _WEBMERCATOR_TILE_PX * (2.0 ** zoom)
 
     def merc_x(lon_: float) -> float:
@@ -216,10 +164,6 @@ def _recenter_view_for_target_px(
     view_lon: float, view_lat: float, zoom: float,
     output_size: Tuple[int, int],
 ) -> Tuple[float, float]:
-    """The (view_lon, view_lat) that puts (lon, lat) at `target_px` under this same `zoom`, north-up
-    (pitch=0) -- the exact inverse of `_project_lonlat_to_px`'s flat-projection branch, used to slide
-    the arrival camera so the destination pin lands at a fixed screen spot instead of wherever the
-    whole-leg locked frame happened to leave it (so its popup card has guaranteed room above it)."""
     scale = _WEBMERCATOR_TILE_PX * (2.0 ** zoom)
 
     def merc_x(lon_: float) -> float:
@@ -242,15 +186,6 @@ def _recenter_view_for_target_px(
 def _clear_card_spot(
     route_px, mx, my, w, h, gap, margin, out_w, out_h, obstacles=(), prefer_top: bool = False,
 ) -> Tuple[float, float]:
-    """(left, top) of a w x h card beside the marker at (mx, my): first off every on-screen prop in
-    `obstacles` (left, top, w, h), then covering the fewest route points, then with the shortest leader.
-    Above first (the old spot), then below, right, left, diagonals; the leader grows only when the near spots hit a prop
-    or the route.
-
-    `prefer_top`: the caller already made sure there's nothing ELSE in the way up there (e.g. the arrival
-    camera recenter below, which exists for exactly this) -- so once the plain "above" spot clears actual
-    screen furniture, take it even if the route line runs under it, instead of letting a few covered route
-    points bump the card off to a side where it no longer reads as sitting on top of the pin."""
     pad = 10.0  # the route line's own width
     spots = [
         (ring, s)
@@ -282,14 +217,10 @@ def _clear_card_spot(
 
 
 def _joined_zoom(fit: float, prev: float) -> float:
-    """The zoom of a leg that carries on from the one before: `prev` (a pure slide) while the leg fits at it and is
-    not too small (within tuning.LEG_KEEP_ZOOM_SLACK of `fit`), else the leg's own `fit`."""
     return prev if fit - tuning.LEG_KEEP_ZOOM_SLACK <= prev <= fit else fit
 
 
 def _piece_glide(start, fit, frames: int) -> list:
-    """The camera's (lon, lat, zoom) per frame from `start` into the next stop-by piece's `fit` framing: a straight
-    eased glide, zooming only as far as _joined_zoom needs."""
     end = (fit[0], fit[1], _joined_zoom(fit[2], start[2]))
     steps = (_ease_in_out_cubic((i + 1) / frames) for i in range(frames))
     return [tuple(a + (b - a) * t for a, b in zip(start, end)) for t in steps]

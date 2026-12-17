@@ -1,19 +1,4 @@
-"""Outro/end-card clip generator: the project title plus a numbered card for
-every waypoint that has a popup image, as the video's closing clip. Two
-styles (tuning.DEFAULT_OUTRO_STYLE / settings.outro_style):
-
-- "scroll": cards three to a row in a centred column that slowly scrolls up,
-  credits-style, under the pinned title until every card has faded out, then
-  the logos alone, centred.
-- "grid": one composited frame, every card squeezed onto a single screen,
-  held for a fixed duration.
-- "scrapbook": the stops' photos drop onto paper as polaroids, then a round
-  stamp with the title, distance and travel time; then the logo end card.
-
-Standalone (PIL-only compositing + a plain ffmpeg `-loop 1` hold), reusing
-the same bundled Japanese-capable fonts as graphicengine/base.py rather
-than duplicating font-candidate lists.
-"""
+# Notes: .agents/pymap/services/vdoprocessing/outrocard.md
 
 from __future__ import annotations
 
@@ -104,9 +89,6 @@ def _wrap_at(draw: ImageDraw.ImageDraw, text: str, breaks: List[int], font: Free
 def _name_lines(
     draw: ImageDraw.ImageDraw, name: str, font_candidates, size: int, min_size: int, max_width: float
 ) -> Tuple[List[str], FreeTypeFont, int]:
-    """A card's name on one line, else two split at a space or bracket, else between words, shrinking toward
-    `min_size` until a split fits; else three lines wrapped at those breaks; at `min_size` it splits where the line
-    fills and cuts the rest with "…"."""
     font = _load_font(font_candidates, size)
     if draw.textlength(name, font=font) <= max_width:
         return [name], font, size
@@ -140,11 +122,6 @@ def _center_text(
 def _rounded_thumbnail(
     image_path: str, size: tuple, radius: int = _CORNER_RADIUS,
 ) -> Optional[Image.Image]:
-    """Loads image_path, center-crops to size's aspect ratio, resizes, and
-    applies rounded corners via an alpha mask. Returns None if the image
-    can't be read."""
-    # [NOTE] [Animation] Center-crop to the target aspect first, then resize, so
-    # thumbnails fill their cell without letterboxing or distortion.
     try:
         src = ImageOps.exif_transpose(Image.open(image_path)).convert("RGB")  # phone photos are stored sideways + a tag
     except Exception as exc:
@@ -231,8 +208,6 @@ def _svg_image(path: Path, height: int) -> Image.Image:
 
 
 def trimmed_logo(path: Path, height: int) -> Optional[Image.Image]:
-    """The logo cropped to its ink (near-white margins dropped) and scaled to
-    `height`; None when it can't be read or is blank."""
     try:
         if path.suffix.lower() == ".svg":
             src = _svg_image(path, height * 4)  # oversized: it is trimmed, then scaled down
@@ -251,9 +226,6 @@ def trimmed_logo(path: Path, height: int) -> Optional[Image.Image]:
 
 
 def _logo_plate(px, max_width: Optional[int] = None) -> Optional[Image.Image]:
-    """Every logo in LOGO_DIR, trimmed and scaled to one height, side by side,
-    together on one rounded plate if OUTRO_LOGO_PLATE_COLOR is set; None when
-    there are none. Scaled down as a whole when wider than `max_width`."""
     plate = _logo_row(px)
     if plate is not None and max_width and plate.width > max_width:
         plate = plate.resize(
@@ -398,8 +370,6 @@ def _build_frame(
     if not shown:
         return canvas
 
-    # [NOTE] [Map] Column count grows with card count (capped at OUTRO_GRID_COLS_MAX);
-    # cell size is then derived to fill the fixed canvas rather than a fixed cell grid.
     cols = min(tuning.OUTRO_GRID_COLS_MAX, len(shown))
     rows = math.ceil(len(shown) / cols)
     margin = tuning.OUTRO_CARD_MARGIN
@@ -440,8 +410,6 @@ def _draw_scroll_card(
         )
     _draw_badge(page, (x + badge_r + px(8), y + badge_r + px(8)), idx + 1, badge_font, badge_r)
 
-    # A long name first shrinks (down to OUTRO_SCROLL_LABEL_MIN_FONT_SIZE)
-    # to fit the card's width, and is only cut with "…" past that.
     text = str(wp.get("label", f"{video_text.current_labels()['waypoint_fallback']} {idx + 1}"))
     font = label_font
     font_size = label_size
@@ -467,20 +435,6 @@ def _build_scroll_page(
     project_name: str, waypoints: List[Dict[str, Any]], size: Tuple[int, int],
     brief: Optional[Dict[str, Any]] = None, heading: Optional[Dict[str, Any]] = None,
 ) -> Image.Image:
-    """One tall page `size[0]` wide: the title block on top, then EVERY card
-    (no OUTRO_MAX_CARDS cap - scrolling is what makes a long list fit),
-    tuning.OUTRO_SCROLL_COLS to a row inside a centred container
-    (OUTRO_SCROLL_SIDE_PADDING either side), each a rounded thumbnail with
-    its number badge and bold name underneath. One empty screen follows the
-    content, so scrolling to the page's bottom carries every card off the
-    top.
-
-    With a route `brief` (route_brief.build_brief) that has legs, the page is
-    the route timeline instead (see _build_route_page).
-
-    Drawn at the finished video's own size (tuning's px values are for the
-    704-high canvas and scale with it): an outro drawn small and stretched
-    up by the export has soft text that judders as it moves."""
     if brief and brief.get("legs"):
         return _build_route_page(project_name, waypoints, size, brief, heading)
     width, height = size
@@ -562,8 +516,6 @@ def _style_font(style, size: int) -> FreeTypeFont | Any:
 
 
 def header_height_1080(heading: Optional[Dict[str, Any]], has_route: bool) -> float:
-    """The pinned box's height without a custom one, in 1080-line px: what _build_scroll_page /
-    _build_route_page give `page.info["header_h"]` at a 1080-high frame."""
     k = 1080 / _CANVAS_H
     if not has_route:
         return (_HEADER_HEIGHT - 10) * k
@@ -576,10 +528,6 @@ def header_height_1080(heading: Optional[Dict[str, Any]], has_route: bool) -> fl
 
 
 def _header_box(heading: Optional[Dict[str, Any]], height: int, natural: int, minimum: int = 0):
-    """(pinned header height px, its fill colour) for the outro's title box. `heading["header_height"]`
-    (settings.outro_header_height, in 1080-line units like the text sizes) replaces `natural`, but never
-    goes under `minimum` (the title would be cut off) or over 80% of the frame (some card has to show); `heading["header_color"]` is a colour
-    (settings.outro_header_color) or None for the page's own background."""
     from services.localization.text_style import parse_color
 
     heading = heading or {}
@@ -597,9 +545,6 @@ def _heading_lines(
     subtitle_style: Optional[Dict[str, Any]], height: int,
     kicker: str = "", kicker_style: Optional[Dict[str, Any]] = None,
 ) -> List[Tuple[str, Any, int]]:
-    """(text, TextStyle, size px) for the kicker, title and subtitle, styled like
-    the intro's (settings.intro_*_style over its defaults). Intro sizes are in
-    1080-line units."""
     from services.vdoprocessing.introclip import DEFAULT_KICKER_STYLE, DEFAULT_SUBTITLE_STYLE, DEFAULT_TITLE_STYLE
 
     lines = []
@@ -645,9 +590,6 @@ def _heading_height(lines: List[Tuple[str, Any, int]], k: float) -> int:
 
 
 def route_cards(legs: List[Dict[str, Any]]) -> List[Tuple[str, Optional[int]]]:
-    """The route page's cards as (badge, leg index): S for the start (None), then each leg's destination 1, 2 ...
-    with the last E. A leg back to a place already reached (a return stop) gets none, so a trip that ends where
-    it began shows S only."""
     from services.vdoprocessing.route_inputs import same_place
 
     def at(p) -> Dict[str, Any]:
@@ -671,8 +613,6 @@ def _route_rows(
     brief: Dict[str, Any], legs: List[Dict[str, Any]], cards: list, cols: int,
 ) -> List[Tuple[str, List[Any]]]:
     """The route page's rows as (kind, items): the leg cards, then the stop-bys and the closed places, each with a title row."""
-    # Leg cards OUTRO_ROUTE_COLS to a row; after the last one, a title and
-    # every stop-by in route order (the start pin's first) as shorter cards.
     rows: List[Tuple[str, List[Any]]] = [
         ("legs", list(range(n, min(n + cols, len(cards))))) for n in range(0, len(cards), cols)
     ]
@@ -702,8 +642,6 @@ def _row_tops(
 
 
 class _RouteCardPainter:
-    """Draws the route page's leg cards: the destination's photo, its name and where the leg started,
-    and the travel mode, distance and time on the right."""
 
     def __init__(
         self, page: Image.Image, draw: ImageDraw.ImageDraw, engine, waypoints: List[Dict[str, Any]],
@@ -871,10 +809,6 @@ def _build_route_page(
     project_name: str, waypoints: List[Dict[str, Any]], size: Tuple[int, int],
     brief: Dict[str, Any], heading: Optional[Dict[str, Any]] = None,
 ) -> Image.Image:
-    """The route page: the title, the trip summary, then one card per leg,
-    OUTRO_ROUTE_COLS to a row (the destination's photo, its name and where the
-    leg started, and the travel mode, distance and time on the right). The
-    page ends just below the last row."""
     width, height = size
     k = height / _CANVAS_H
 
@@ -1077,8 +1011,6 @@ def _draw_summary(
     page: Image.Image, engine, brief: Dict[str, Any], px, x0: int, box_w: int,
     top: int, panel_h: int,
 ) -> None:
-    """A row of stat tiles (distance, time, places, longest leg), then, on a
-    trip with more than one travel mode, each mode's distance, time and share."""
     draw = ImageDraw.Draw(page)
     small_font = _load_font(_GraphicsEngineBase.FONT_CANDIDATES_REGULAR, px(14))
     legend_font = _load_font(_GraphicsEngineBase.FONT_CANDIDATES_BOLD, px(tuning.OUTRO_LEG_FONT_SIZE))
@@ -1107,25 +1039,11 @@ def _scroll_offsets(
     distance: int, fps: int, scale: float = 1.0, end_hold: Optional[float] = None,
     start_hold: Optional[float] = None,
 ) -> List[int]:
-    """The page's top offset for every frame: a hold on the first screen, a
-    scroll that moves the SAME whole number of pixels every frame (with a
-    short whole-step ease in and out), then a short hold at the end.
-
-    A whole, constant step is what keeps moving text readable: a speed that
-    isn't a whole number of px per frame alternates short and long steps
-    (5, 6, 5, 6 ...), and the eye reads that uneven motion as judder.
-    `scale` is the page's size relative to the 704-high canvas the tuning
-    speed is given for. No scroll at all - one OUTRO_DURATION_SECONDS hold -
-    when there is nothing to scroll."""
     if distance <= 0:
         return [0] * max(1, int(round(tuning.OUTRO_DURATION_SECONDS * fps)))
     step = max(1, int(round(tuning.OUTRO_SCROLL_SPEED_PX * scale / fps)))
-    # A page too long for OUTRO_SCROLL_MAX_SECONDS at this pace takes bigger
-    # (still constant) steps instead.
     step = max(step, math.ceil(distance / (tuning.OUTRO_SCROLL_MAX_SECONDS * fps)))
 
-    # Ease: whole steps growing evenly up to the cruising step, over at most
-    # half a second (1, 2, 3, 4 for a step of 5).
     n = min(step - 1, fps // 2)
     ramp = [max(1, int(round(step * (i + 1) / (n + 1)))) for i in range(n)]
     while ramp and 2 * sum(ramp) > distance:
@@ -1133,8 +1051,6 @@ def _scroll_offsets(
     cruise, rest = divmod(distance - 2 * sum(ramp), step)
     steps = ramp + [step] * cruise + ramp[::-1]
     if rest:
-        # The leftover (< one step) as one small step where the ease-out
-        # begins, where a shorter step reads as part of the slowdown.
         steps.insert(len(ramp) + cruise, rest)
 
     if start_hold is None:
@@ -1153,8 +1069,6 @@ def _scroll_offsets(
 def _end_card(
     size: Tuple[int, int], background: Optional[Image.Image] = None, text_color=tuning.OUTRO_SUBTITLE_COLOR,
 ) -> Optional[np.ndarray]:
-    """The logos under a small "Powered by" title, centred on the background
-    (the outro's plain colour unless given); None without logos."""
     width, height = size
     k = height / _CANVAS_H
 
@@ -1193,16 +1107,12 @@ def _scroll_distance(page_px: np.ndarray, header_h: int, bg: np.ndarray) -> int:
 def _scroll_frame_maker(page_px: np.ndarray, header_h: int, pinned: bool, bg: np.ndarray, size: Tuple[int, int], k: float):
     """`frame_at(top)`: the page cropped at `top`, its pinned title kept and its edges faded into the background."""
     width, height = size
-    # Per-row blend weight toward the background: 1 at the box / bottom edge,
-    # 0 once OUTRO_SCROLL_EDGE_FADE_PX in.
     fade = max(1, int(round(tuning.OUTRO_SCROLL_EDGE_FADE_PX * k)))
     ramp = np.clip(1.0 - np.arange(fade, dtype=np.float32) / fade, 0.0, 1.0)
     header = page_px[:header_h].astype(np.float32) if pinned else np.broadcast_to(bg, (header_h, width, 3))
 
     def frame_at(top: int) -> np.ndarray:
         frame = page_px[top: top + height].astype(np.float32)
-        # The fade grows in over the first `fade` px of scrolling, so nothing
-        # is dimmed while the page sits on its first screen.
         if pinned:
             band = frame[header_h: header_h + fade]
             band += (bg - band) * (ramp[: len(band)] * min(1.0, top / fade))[:, None, None]
@@ -1226,14 +1136,8 @@ def _write_scroll_clip(
     page: Image.Image, output_path: Path, fps: int, size: Tuple[int, int],
     start_hold: Optional[float] = None,
 ) -> bool:
-    """Crops the tall page frame by frame at each _scroll_offsets offset, with
-    the title (the page's top `header_h` rows) pinned in a box that the cards
-    fade out under (no box when the page is not `pinned`), and pipes the raw frames straight into ffmpeg. Once every
-    card is gone the title fades into the logo end card."""
     width, height = size
     k = height / _CANVAS_H
-    # Not pinned: the title is a timeline text item whose box covers these same top rows. They are kept
-    # plain background, so nothing shows there once that box ends, and the scroll ends when the cards are under it.
     pinned = bool(page.info.get("pinned", True))
     header_h = int(page.info.get("header_h", 0))
     page_px = np.asarray(page, dtype=np.uint8)
@@ -1280,9 +1184,6 @@ def _pipe_frames(frames, output_path: Path, fps: int, size: Tuple[int, int]) -> 
 
 
 def scrapbook_layout(count: int, size: Tuple[int, int], top: float = 0.0, position: float = 0.5):
-    """(card width, [(cx, cy, degrees)] per card, (cx, cy, radius) of the stamp): a loose grid below `top`
-    (px kept for the heading), rows snaking left-right-left with the cell after the last card kept for the stamp, columns chosen so the cards
-    come out as big as possible. `position`: where the cards sit in the room left below `top`, 0 = top, 1 = bottom."""
     width, height = size
     rng = random.Random(7)
     best = None
@@ -1388,8 +1289,6 @@ def _stamp(radius: int, lines: List[str]) -> Image.Image:
 
 
 def _foot(length: float, color) -> Image.Image:
-    """One right footprint, toes up, like the 👣 icon: the front of the foot leaning out, the heel apart below it.
-    Drawn at 4x and shrunk, so its edges stay smooth."""
     w, h = max(6, int(length * 0.46)), max(10, int(length))
     big = Image.new("RGBA", (w * 4, h * 4), (0, 0, 0, 0))
     d = ImageDraw.Draw(big)
@@ -1400,8 +1299,6 @@ def _foot(length: float, color) -> Image.Image:
 
 
 def _footsteps(a, b, bend: float, color, foot: float, step: float, trim: float = 0.0) -> List[Tuple[Image.Image, int, int]]:
-    """(image, left, top) of each footprint walking from a to b along a gentle curve (the bend is a share of its
-    length, sideways), in walking order, left and right in turn, each turned the way it walks; none in the last `trim` px."""
     (x1, y1), (x2, y2) = a, b
     qx, qy = (x1 + x2) / 2 - (y2 - y1) * bend, (y1 + y2) / 2 + (x2 - x1) * bend
     n = max(8, int(math.hypot(x2 - x1, y2 - y1) / 3))
@@ -1449,8 +1346,6 @@ def seal_text(title: str) -> str:
 
 
 def decor_spots(width: int, k: float, lines: List[Tuple[str, Any, float]]) -> Tuple[float, float, float]:
-    """x of the sun, the torii and the pine sprig's centre: at 20 / 30 / 80% of the width, pushed outward (to the
-    frame's edge at most) when a long heading (English) would reach them; the seal widens the heading's right side."""
     probe = ImageDraw.Draw(Image.new("L", (1, 1)))
     half = max((probe.textlength(t, font=f) / 2 for t, f, _ in lines), default=0.0)
     seal_w = max(f.size for _, f, _ in lines) * 1.1 + 28 * k if lines and seal_text(lines[0][0]) else 0.0
@@ -1521,9 +1416,6 @@ def _draw_scenery(
 
 
 def _heading_decor(width: int, top: float, k: float, lines: List[Tuple[str, Any, float]]) -> Image.Image:
-    """What sits behind and around the scrapbook's heading: soft mountain ridges fading out above the cards, a red
-    sun, a small torii on the ridge, a pine sprig, and a red seal beside the heading's biggest line (seal_text).
-    `lines`: (text, font, centre y) of each heading line. Drawn at 2x and shrunk, so the edges stay smooth."""
     z = _DECOR_ZOOM
     h = int(top + 30 * k)
     img = Image.new("RGBA", (width * z, h * z), (0, 0, 0, 0))
@@ -1556,11 +1448,6 @@ _SCRAPBOOK_STAMP_SECONDS = 0.25  # the stamp landing
 
 
 def _scrapbook_heading(heading: Optional[Dict[str, Any]], height: int) -> tuple:
-    """(heading lines to burn into the video, the band's height, the decor's heading lines, the sizes).
-
-    The title and subtitle across the top: a text-track item the editor can restyle (outro_step), or burned
-    in (burn_text) when the caller wants them in the video. Either way the cards keep below their band.
-    """
     k = height / 1080
     sizes = [(heading or {}).get(f"{w}_size") or d for w, d in zip(("title", "subtitle"), SCRAPBOOK_HEADING_SIZES)]
     head = [(t, f) for t, f in (
@@ -1591,10 +1478,6 @@ def _scrapbook_base(
     paper_bg: Image.Image, size: Tuple[int, int], top: float, k: float, head: list, decor_lines: list, sizes: list,
     heading: Optional[Dict[str, Any]],
 ) -> Tuple[Image.Image, Optional[Image.Image]]:
-    """(the page with its heading band, the band without the title or None).
-
-    The band without the title is what the editor's preview covers the burned title with, to draw the live one.
-    """
     width, _height = size
     base = paper_bg.convert("RGBA")
     if top:
@@ -1622,9 +1505,6 @@ def _scrapbook_base(
 
 
 def _scrapbook_timeline(cards: list, k: float, sx: float, sy: float, sr: float) -> Tuple[list, list, float, float]:
-    """The journey's timing: footprints walk from each card's spot to the next, and the card pops up when they get
-    there; after the last one they walk on to the stamp. Returns (when each card pops, (time, footprint) as the
-    walk reaches it, when the stamp lands, the clip's end)."""
     feet = dict(foot=26 * k, step=30 * k)
     walk = min(tuning.OUTRO_SCRAPBOOK_WALK_SECONDS, 6.0 / max(1, len(cards)))
     pop_at, marks = [], []  # when each card pops; (time, footprint) as the walk reaches it
@@ -1682,8 +1562,6 @@ def _write_scrapbook_clip(
     output_path: Path, fps: int, size: Tuple[int, int], colors: Optional[Dict[str, Any]] = None,
     heading: Optional[Dict[str, Any]] = None, cover_path: Optional[Path] = None,
 ) -> bool:
-    """Footprints walk the route across the paper and each stop's polaroid (S, 1, 2 … E) pops up as they reach it, then a round stamp with the title,
-    distance and travel time lands in the bottom-right cell; then the logo end card, as after the scroll."""
     width, height = size
     stops = [(badge, wp) for badge, wp in _route_badges(waypoints) if _first_image(wp)][: tuning.OUTRO_MAX_CARDS]
     head, top, decor_lines, sizes = _scrapbook_heading(heading, height)
@@ -1737,8 +1615,6 @@ def _scrapbook_compose(scene: _ScrapbookScene) -> Image.Image:
 
 
 def _scrapbook_land(scene: _ScrapbookScene, t: float, walked: int, landed: int) -> Tuple[int, int, bool]:
-    """Paints the footprints reached and the polaroids that have finished popping by `t` onto the trail and the
-    pile; (footprints painted, cards landed, whether anything changed)."""
     changed = False
     while walked < len(scene.marks) and t >= scene.marks[walked][0]:
         im, x, y = scene.marks[walked][1]
@@ -1786,9 +1662,6 @@ def _scrapbook_frames(scene: _ScrapbookScene, fps: int):
 
 
 def _route_badges(waypoints: List[Dict[str, Any]]) -> List[Tuple[str, Dict[str, Any]]]:
-    """The route's stops (stop-bys only when connected) as (S / 1 / 2 … / E, waypoint), numbered as the overview
-    pins are (route_inputs.stop_is_numbered): a stop-by shows its "+N" (counted over every stop-by of the route,
-    listed here or not), a closed place "×", a return stop the number of the stop it comes back to."""
     from services.vdoprocessing.route_inputs import returns_to, stop_is_numbered, stopby_labels
 
     stopbys = stopby_labels(waypoints)
@@ -1885,8 +1758,6 @@ def _draw_leg_modes(d: ImageDraw.ImageDraw, engine, leg: Dict[str, Any], labels:
 def _leg_detail_card(
     engine, leg: Dict[str, Any], ends: Tuple[Tuple[str, str], Tuple[str, str]], size: Tuple[int, int], marker_rgb,
 ) -> Image.Image:
-    """The route map pop-up's other side: from → to, the leg's distance and time big, then its modes (icon, name,
-    distance) and its climb. Drawn to fill the pop-up's photo area."""
     w, h = size
     k = h / 432
     labels = video_text.current_labels()
@@ -1933,19 +1804,6 @@ def generate_outro_clip(
     settings: Optional[Dict[str, Any]] = None,
     themed: Optional[Tuple[Dict[str, Any], list]] = None,
 ) -> Optional[str]:
-    """`themed` (theme, screens: outro_themed.py) draws the scroll as one screen per described place; if that
-    fails, today's scroll is drawn instead.
-    `settings` (the project's) give the scrapbook and map styles their pin and route colours and summary cards.
-    Builds the outro in `style` ("scroll" or "grid" - see the module
-    docstring) as an mp4; duration_sec is the grid's hold (the scroll's own
-    length follows the page). `size` is the finished video's frame size,
-    which the scroll is drawn at (default: the 1280x704 canvas). `brief`
-    (route_brief.build_brief) adds the per-leg route and trip summary, under
-    `heading` (intro_step.intro_heading: kicker, title, subtitle and their
-    styles, the intro's).
-    Returns the output path, or None (logged,
-    never raises) on any failure — an outro is a nice-to-have, not something
-    that should hard-fail a pipeline run."""
     from services.vdoprocessing import outro_themed  # it imports this module
 
     waypoints_with_image = [wp for wp in waypoints if wp.get("popup_image")]

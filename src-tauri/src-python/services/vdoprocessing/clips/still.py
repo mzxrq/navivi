@@ -1,5 +1,4 @@
-"""The editor's "None" preset: the photo itself, held still (the duration fit then holds it until the narration ends).
-No ComfyUI. Cropped to fill the attraction frame, same size and fps as a Wan clip."""
+# Notes: .agents/pymap/services/vdoprocessing/clips/still.md
 
 from __future__ import annotations
 

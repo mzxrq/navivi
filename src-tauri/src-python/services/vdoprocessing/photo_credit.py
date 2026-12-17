@@ -1,6 +1,4 @@
-"""A photo's credit over the attraction clip while that photo is on screen: a text-track item (editable in the
-editor) in a small dark box at the bottom left or right. The credit is typed per photo in the stop editor
-(waypoint imageCredits[path].text, corner); a photo found online without one shows its author and license."""
+# Notes: .agents/pymap/services/vdoprocessing/photo_credit.md
 
 from pathlib import Path
 from typing import List, Optional
@@ -39,9 +37,6 @@ def credit_text_item(text: str, corner: str = "right", look: Optional[dict] = No
 def credit_items(
     waypoint: dict, clip_seconds: float, look: Optional[dict] = None, cuts: Optional[List[float]] = None,
 ) -> List[dict]:
-    """One item per credited photo of a stop's attraction clip, over that photo's part of it: from one {next} cue
-    (`cuts`, as img2vdo.photo_shares cuts the clip) to the next, else an equal share. Own footage plays first and
-    takes the place of the photos it replaces (`photos_kept`), so the rest keep their slot in the clip."""
     if not isinstance(waypoint, dict):
         return []
     from services.vdoprocessing.user_videos import footage_shares, photos_kept, video_seconds

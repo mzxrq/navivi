@@ -1,5 +1,4 @@
-"""Where a walking leg's frames go: an ffmpeg process fed JPEG screenshots, which a stop-by's photo pause can
-cut into a further "_cont{n}" file mid-leg (the page keeps running, only the sink changes)."""
+# Notes: .agents/pymap/services/vdoprocessing/pydeckrecorder/frame_sink.md
 
 import asyncio
 import os
@@ -9,9 +8,6 @@ from services import tuning
 
 
 class FrameSink:
-    """`proc_ref` is the current clip ({"proc", "temp_path", "real_path"}), `produced_paths` every clip so far,
-    `frame_state` the frames written ({"count", "last", "cuts", "clip_start"}): the opening's length (see
-    start_cue_seconds) is measured from it, not predicted."""
 
     def __init__(self, output_path: str, fps: int):
         from services.vdoprocessing.vdoeditor import FFmpegEngine
@@ -31,12 +27,6 @@ class FrameSink:
         return sink
 
     async def _spawn_ffmpeg(self, out_path: str):
-        # Encodes into a private temp file in out_path's own directory
-        # (same convention as VideoExporter, which the overview/waypoints
-        # renderers already use), not out_path itself -- see
-        # `finalize`, the only place that ever touches out_path, so
-        # a render killed mid-stream leaves only that throwaway temp file
-        # behind instead of a half-written/corrupted final video.
         from services.vdoprocessing.vdoexporter import VideoExporter
 
         temp_path = VideoExporter._make_temp_path(out_path)
@@ -60,12 +50,6 @@ class FrameSink:
         self.frame_state["last"] = png_bytes
 
     async def finalize(self) -> None:
-        """Closes the CURRENT clip's ffmpeg process and, only once it's
-        confirmed a clean exit, atomically renames its temp file onto its
-        real target path -- the one moment that real path is ever touched.
-        A crash/nonzero exit instead deletes the temp file, leaves whatever
-        was already at the real path untouched and raises: the caller must not
-        record that older file as this render's result."""
         from services.vdoprocessing.vdoexporter import _replace_with_retry
 
         proc_ref = self.proc_ref
@@ -88,10 +72,6 @@ class FrameSink:
         Path(self.proc_ref["temp_path"]).unlink(missing_ok=True)
 
     async def cut(self) -> None:
-        """Finalizes the current file and opens a fresh one for `write` -- see
-        `_play_stopby_photo_pause`, the only caller. The continuation keeps
-        this leg's "02_waypoint_{N:02d}_" prefix with a "_cont{n}" suffix, so
-        timeline_step.py's filename parse still resolves it to this leg."""
         await self.finalize()
         stem, ext = os.path.splitext(self.output_path)
         new_path = f"{stem}_cont{len(self.produced_paths) + 1}{ext}"

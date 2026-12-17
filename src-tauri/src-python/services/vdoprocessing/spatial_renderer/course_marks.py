@@ -1,3 +1,4 @@
+# Notes: .agents/pymap/services/vdoprocessing/spatial_renderer/course_marks.md
 """The course overview's rings, permit notice and zoomed map."""
 
 import math
@@ -23,8 +24,6 @@ class CourseMarks:
         self.owner = owner
 
     def _course_ripples(self, scene: _Scene, timing: _Timing) -> List[Tuple[float, int, int, Tuple]]:
-        """(time, x, y, color) of each ring: every stop-by and closed place as it comes up, the start as the trace
-        gets back to it, and from the permit warning to the end, again and again, the places it is about."""
         starts = [ap for ap in scene.on_route if ap["index"] == 0]
         goal_at = max(timing.stats_at, timing.trace_end)
         rings = [(goal_at, ap) for ap in starts] + [(PlaceTiming.from_popup(ap).course_at, ap) for ap in scene.extras]
@@ -72,10 +71,6 @@ class CourseMarks:
     def _course_notice_callouts(
         self, scene: _Scene, timing: _Timing, panels: _Panels, path: np.ndarray, w: int, h: int,
     ) -> Optional[NoticeCallouts]:
-        """The stop-by and closed-place callouts, or None when the video has neither. Their banners are added to the
-        boxes the spotlight keeps off."""
-        # A notice waits for the first of its own places to show its card (its big red x; the pin dot alone is easy to
-        # miss): up any earlier, the closed one read as being about the stop-bys appearing just then.
         turns = {index: start for index, start, _ in self.owner._spot_schedule(scene)}
         kinds = [(kind, max(at, min(turns.get(ap["index"], PlaceTiming.from_popup(ap).course_at) for ap in group)),
                   [(ap["index"], _pin_of(ap), _card_box(scene, self.owner.renderer.graphics, ap)) for ap in group]) for kind, at, group in (
@@ -119,8 +114,6 @@ class CourseMarks:
     def _zoom_card_place(
         self, card: Dict, scene: _Scene, t: float, view: Tuple[float, float, float], reserved, w: int, h: int,
     ) -> Tuple[int, int, float]:
-        """(x, y, scale) of a card's spot while zoomed, at the zoom's closest view (kept for the whole zoom, so the card
-        follows its pin without jumping). Every card in view during one zoom is placed together (_place_zoom_cards)."""
         zoom = self._zoom_at(t)
         hold = tuple(zoom[2:]) if zoom else view
         cache = self.owner.__dict__.setdefault("_zoom_card_sides", {})
@@ -141,10 +134,6 @@ class CourseMarks:
         self, i: int, t: float, view: Tuple[float, float, float], gl_bg: np.ndarray, scene: _Scene, state,
         trace: _Trace, timing: _Timing, heading: _Heading, k: int, head, reserved=(),
     ) -> np.ndarray:
-        """The map layer of a zoomed frame, drawn on the map at `view` instead of cropped from the base frame: the
-        route, trace, pins and walker at their zoomed places but their own size, and the cards at their own size,
-        fading from their spots to clear ones by their zoomed pins and back; a card whose pin is out of the zoomed
-        view is gone meanwhile (zoom_card_alphas)."""
         s, x0, y0 = view
         h, w = gl_bg.shape[:2]
 

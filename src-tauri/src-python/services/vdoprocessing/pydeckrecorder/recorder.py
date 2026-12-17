@@ -1,13 +1,8 @@
+# Notes: .agents/pymap/services/vdoprocessing/pydeckrecorder/recorder.md
 """Route-line GeoJSON features of the leg renderer (pedestrian.py)."""
 
 
 def _route_linestring_feature(coords_lonlat: list, line_color: list) -> dict:
-    """A single-feature GeoJSON FeatureCollection wrapping `coords_lonlat`
-    (already [lon, lat] pairs, matching GeoJSON's own axis order) as a
-    LineString -- the shape pdk.Layer("GeoJsonLayer", ...) expects for its
-    `data`. `line_color` rides along in "properties" rather than as a
-    layer-level constant so get_line_color can read it per-feature the way
-    GeoJsonLayer is designed to be driven."""
     return {
         "type": "FeatureCollection",
         "features": [
@@ -21,9 +16,6 @@ def _route_linestring_feature(coords_lonlat: list, line_color: list) -> dict:
 
 
 def _route_gradient_feature(coords_lonlat: list, segment_colors: list) -> dict:
-    """Like `_route_linestring_feature`, but one colour per segment (`segment_colors[i]` colours point i -> i+1):
-    runs of equal colour become one LineString feature, neighbours sharing their joint vertex so the line stays
-    unbroken. Fewer segment colours than segments reuse the last one (a trail's partial tail segment)."""
     n = len(coords_lonlat)
     if n < 2 or not segment_colors:
         return {"type": "FeatureCollection", "features": []}

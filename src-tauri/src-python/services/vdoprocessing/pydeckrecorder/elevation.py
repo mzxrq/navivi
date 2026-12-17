@@ -1,10 +1,4 @@
-"""Steepness colouring for the route line in the video.
-
-[NOTE] [Heatmap] Mirrors src/utils/elevation.ts on purpose (same smoothing window, slope span, cap and colour
-ramp) so the video's gradient matches the editor's. Pure functions, no I/O: the app writes each track point's
-elevation into raw_track.gpx (GPSBabel's csv keeps it as `height`), the pipeline hands a leg's heights in and the
-renderer asks for one colour per segment.
-"""
+# Notes: .agents/pymap/services/vdoprocessing/pydeckrecorder/elevation.md
 
 import math
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
@@ -12,8 +6,6 @@ from typing import Callable, Dict, List, Optional, Sequence, Tuple
 SMOOTH_WINDOW_M = 60.0
 SLOPE_SPAN_M = 60.0
 SLOPE_CAP_PCT = 40.0
-# GPSBabel rounds to whole metres; a leg that varies less than this has no elevation worth colouring
-# (the app writes a constant 35 m when it has none).
 MIN_RELIEF_M = 1.0
 
 # percent slope -> colour (blue downhill, green flat, red uphill)
@@ -171,10 +163,6 @@ def profile_card(
     latlon: Sequence[Sequence[float]], ele: Optional[Sequence[float]], size: Tuple[int, int], title: str,
     colors: Dict[str, str], max_points: int = 240,
 ) -> Optional[Tuple[str, Callable[[float], Tuple[float, float]]]]:
-    """The leg's elevation profile as an SVG card (title, "1.2 km · +61 m · −29 m", the curve in the heatmap's
-    colours over a soft fill, and a marker <g id="elev-marker"> drawn at the start), plus a function from the
-    share of the leg walked (0..1) to the marker's (x, y) in the card. None without usable elevation.
-    `colors`: CSS colours for "text", "label", "fill"."""
     seg_colors = leg_segment_colors(latlon, ele)
     if seg_colors is None:
         return None

@@ -1,11 +1,4 @@
-"""An attraction clip as a few short Wan shots, each started from the original
-photo with a different camera move (tuning.ATTRACTION_SHOT_MOVES), each cut
-where clip_qc finds it stops being the photo, easing to a stop before a hard
-cut. Whatever narration is left is a depth-parallax move over the photo.
-
-Every shot starts from the photo, so nothing drifts from shot to shot the way
-last-frame chaining did.
-"""
+# Notes: .agents/pymap/services/vdoprocessing/shot_builder.md
 
 import math
 import shutil
@@ -35,9 +28,6 @@ def shot_moves(preset: str) -> List[str]:
 
 
 def settle(frames: List[np.ndarray], fps: float, max_frames: Optional[int] = None) -> List[np.ndarray]:
-    """frames whose last ATTRACTION_SHOT_SETTLE_SECONDS play over twice as
-    long, slowing to a stop (frames blended), then a short hold. Trimmed from
-    the end first if the result would exceed max_frames."""
     src = max(1, round(tuning.ATTRACTION_SHOT_SETTLE_SECONDS * fps))
     hold = round(tuning.ATTRACTION_SHOT_HOLD_SECONDS * fps)
     if max_frames is not None:
@@ -67,8 +57,6 @@ def _write(frames: List[np.ndarray], fps: float, path: str) -> None:
     if not frames:
         raise ValueError("There are no frames to write.")
     h, w = frames[0].shape[:2]
-    # [NOTE] ffmpeg's messages go to a file, not a pipe nobody reads while frames are being written: a flood of warnings
-    # would fill the pipe and hang both processes.
     err = tempfile.TemporaryFile()
     proc = subprocess.Popen(
         [
@@ -141,8 +129,6 @@ def build_shots(
     wan_shot: Callable[[str, str, str, float], None] = _wan_shot,
     parallax: Optional[Callable[..., str]] = None,
 ) -> str:
-    """Writes the clip to output_path (1920x1080, tuning.COMFYUI_FPS) lasting
-    duration_sec. Raises only if nothing at all could be made."""
     if parallax is None:
         from services.vdoprocessing.parallax_generator import generate_parallax_clip as parallax
     from services.vdoprocessing.parallax_generator import OUT_H, OUT_W

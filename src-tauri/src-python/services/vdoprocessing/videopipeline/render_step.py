@@ -1,10 +1,4 @@
-"""Step 4: Render the visual map animation, synced to audio timing.
-
-Its parts live beside it: leg_sequence.py (each leg's render entry and the
-stops' pop-up data), animator_config.py (the renderer's config),
-render_look.py (pin glyphs/colors, look options), render_checkpoint.py (the
-render manifest) and overview_framing.py (overview padding, bands, bounding
-box)."""
+# Notes: .agents/pymap/services/vdoprocessing/videopipeline/render_step.md
 
 import json
 from pathlib import Path
@@ -42,16 +36,10 @@ from .render_checkpoint import (
 from .render_look import _project_color
 
 
-# Fallback real-world speed (km/h) used when a leg's own mode has no
-# configured speed AND there's no configured "car" speed to fall back to
-# either (see mode_speed_kmh.get(mode) or mode_speed_kmh.get("car", ...)
-# below).
 _FALLBACK_CAR_SPEED_KMH = 70.0
 
 _SECONDS_PER_HOUR = 3600.0
 
-# Overview animation pacing bounds/rates — see the "Pace the overview off
-# the route itself" comment further down for the full rationale.
 _OVERVIEW_MIN_DURATION_SECONDS = 24.0
 _OVERVIEW_MAX_DURATION_SECONDS = 180.0
 _OVERVIEW_SECONDS_PER_LEG = 8.0
@@ -91,12 +79,6 @@ def _read_routing_cache(config_path: Path) -> dict:
 
 
 def _speed_tables(settings: dict) -> tuple[dict, dict]:
-    """(mode_speed_kmh, animation_speed_kmh).
-
-    mode_speed_kmh is the real-world REPORTED speed per mode (the summary card's duration estimate);
-    animation_speed_kmh only weights each residential leg's ON-SCREEN duration. Every mode shares one
-    pace except walking and ferry (tuning.py's WALKING/FERRY_ANIMATION_SPEED_FACTOR, applied the same
-    way by SpatialRendererBase for the overview render)."""
     mode_speed_kmh = {
         **SpatialRenderer._DEFAULT_MODE_SPEED_KMH,
         **{
@@ -125,10 +107,6 @@ def _speed_tables(settings: dict) -> tuple[dict, dict]:
 
 
 def _mode_totals(route_df, point_modes: list, mode_speed_kmh: dict) -> tuple[dict, dict, float]:
-    """(km per mode, seconds per mode, total km).
-
-    Time is distance / configured mode speed, not GPS timestamps: a recorded track often has pauses
-    (a lunch break while "walking") baked in that would inflate the summary card's duration."""
     mode_breakdown: dict[str, float] = {}
     mode_duration: dict[str, float] = {}
     total_distance_km = 0.0
@@ -152,8 +130,6 @@ def _mode_totals(route_df, point_modes: list, mode_speed_kmh: dict) -> tuple[dic
 
 
 def _leg_stats(route_df, wp_indices: list) -> list[dict]:
-    """leg_stats[i] is the leg leaving waypoints[i] (arriving at i + 1), on raw GPS timestamps since
-    these show per-arrival right after the recorded leg."""
     has_timestamp = "timestamp" in route_df.columns
     leg_stats: list[dict] = []
     for leg_idx in range(len(wp_indices) - 1):
@@ -187,8 +163,6 @@ def _leg_stats(route_df, wp_indices: list) -> list[dict]:
 
 
 def _leg_modes(wp_indices: list, waypoints: list, point_modes: list) -> list[str]:
-    """One travel mode per leg (the waypoint's own routeMode, else the GPS-derived mode at the leg's
-    start), so on-screen time is weighted by speed: a long fast ferry must not outweigh a short walk."""
     seg_modes = []
     for seg_i in range(max(0, len(wp_indices) - 1)):
         leg_mode = (
@@ -205,10 +179,6 @@ def _leg_modes(wp_indices: list, waypoints: list, point_modes: list) -> list[str
 
 def _overview_duration(wp_indices: list, total_distance_km: float, settings: dict,
                        overview_audio_duration: Optional[float]) -> float:
-    """The overview's length is paced off the route (a baseline per leg plus time per km, clamped,
-    divided by settings.overview_speed_multiplier) and stretched to cover its narration plus a short
-    tail, since the later `-shortest` mux would otherwise cut the voice's end.
-    ("duration_seconds" is the per-stop hold, never the overview's length.)"""
     num_legs = max(1, len(wp_indices) - 1) if wp_indices else 1
     base_overview_duration = max(
         _OVERVIEW_MIN_DURATION_SECONDS,
@@ -267,11 +237,6 @@ def _write_render_manifest(manifest_path: Path, output_video_dir: str, output_pa
 
 
 def _load_project_config(project_config_path: str):
-    """(project_config, config_path, job_config_mgr).
-
-    Loaded through JobConfigManager (not json.load) so every path in the file is normalized to
-    absolute: a hand-edited/copied project's RELATIVE image path would otherwise be resolved against
-    the process CWD and its popup card silently never render."""
     project_config = {}
     config_path = Path(project_config_path)
     job_config_mgr: Optional[JobConfigManager] = None
@@ -297,8 +262,6 @@ def _fetch_overview(job_config_mgr, config_path: Path, route_df, project_config:
     logger.info("Step 4: Computing bounding box and fetching overview map tile...")
     tracker.show("Fetching overview map tile...")
 
-    # The job_config is passed explicitly so the tile cache lands under THIS project's directory_path
-    # even when this runs as its own process without process_gps having initialized the singleton.
     fetcher = MapFetcher(job_config=job_config_mgr or JobConfigManager(str(config_path)))
 
     purge_map_images_on_language_change(config_path.parent, project_config.get("map_language"))
@@ -366,8 +329,6 @@ def _route_stats(route_df, geo: _RouteGeometry, settings: dict) -> _RouteStats:
 
 def _build_res_sequence(route_df, ov: _Overview, geo: _RouteGeometry, stats: _RouteStats, project_config: dict,
                         config_path: Path, marker_base_dir: str, audio_and_mode: tuple) -> tuple[list, list]:
-    """(the residential leg sequence, each leg's on-screen seconds). `audio_and_mode` is
-    (audio_durations, audio_pauses, render_mode, leg_index)."""
     audio_durations, audio_pauses, render_mode, leg_index = audio_and_mode
     settings = project_config.get("settings", {})
     waypoints = project_config.get("waypoints", [])
@@ -428,31 +389,6 @@ def render_route_video(
     leg_index: Optional[int] = None,
     leg_file: Optional[int] = None,
 ) -> list[str]:
-    """Generates the visual map animation using synced audio timing.
-
-    Checkpointing: a manifest of the output paths of the last successful render plus a content hash
-    of its inputs (_render_checkpoint_key) is written to `.render_manifest.json` in output_video_dir.
-    If every listed path is still a valid file and the inputs hash the same, the render is skipped
-    and those paths returned; any of those failing re-renders, same as `force`.
-
-    The manifest is only READ and WRITTEN when render_mode == "both" (run_full_pipeline's call). A
-    standalone "overview"/"residential" call (the editor's "recreate this video" actions) always
-    regenerates, and must not write a manifest listing only half the outputs that a later
-    full_pipeline run would wrongly trust.
-
-    render_mode: "overview" skips the residential leg sequence entirely; "residential" still fetches
-    the overview tile (route_points/img_w/img_h are shared) but skips the overview animation; "both"
-    renders everything.
-
-    `overview_audio_duration`: the overview narration's synthesized length, used only to size the
-    overview render so it is never shorter than its voice. Every clip produced here stays silent;
-    narration is muxed only at final export (VideoExporter.concat_from_timeline) so the NLE editor
-    can edit video and audio independently.
-
-    `leg_index`: renders only that ONE leg of the residential sequence (0-indexed in travel order);
-    no effect on the overview. None renders every leg. `leg_file`: every leg is worked out
-    (neighbours: street views, the walk going on) but only that file's leg is rendered.
-    """
     logger.info("Step 4: Rendering Video Engine — starting.")
 
     manifest_path = Path(output_video_dir) / _RENDER_MANIFEST_NAME
@@ -495,8 +431,6 @@ def render_route_video(
     )
     output_paths = _render_project(ctx, cleaned_route, route_df)
 
-    # [NOTE] [Editor] Narration is deliberately never muxed into these clips: timeline.json carries
-    # video and audio as independent tracks, muxed once at final export (concat_from_timeline).
     tracker.clear()
     logger.info("Step 4 complete: %d video file(s) produced.", len(output_paths))
 
@@ -573,8 +507,6 @@ def _render_project(ctx: _RenderCtx, cleaned_route: dict, route_df) -> list[str]
         point_modes=geo.point_modes,
         point_colors=geo.point_colors,
         render_mode=ctx.render_mode,
-        # The bbox/extent the overview background was fetched with, for the pydeck zoom-in intro and
-        # for re-projecting a stop-by pin from its own lat/lng onto this exact image.
         overview_bounding_box=ov.bbox,
         overview_extent=ov.extent,
     )
@@ -623,8 +555,6 @@ def _make_animator(ctx: _RenderCtx, overview_duration: float, seg_durations: lis
 
 def _sub_overview_frame(sub: dict, route_df, wp_indices: list, summary: dict, mode_speed_kmh: dict,
                         extent, img_w: int, img_h: int) -> dict:
-    """The sub course on the overview's own image: its track and stops in pixels, plus its summary card's numbers:
-    the main course from its start to the branch stop, then the sub course (what someone taking it walks)."""
     lat = np.array([p[0] for p in sub["track"]])
     lon = np.array([p[1] for p in sub["track"]])
     sub_km = float(np.nansum(GPSMath.haversine_vectorized(lat[:-1], lon[:-1], lat[1:], lon[1:])))

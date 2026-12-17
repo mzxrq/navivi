@@ -1,8 +1,4 @@
-"""What the map renderer reads from a run's config, by name, with each setting's default.
-
-A view, not a copy: the pipeline adds cue times, totals and paths to the same dict after the renderer is built, so
-every property reads the dict as it is at that moment. Values keep the form the renderer has always used them in.
-"""
+# Notes: .agents/pymap/services/vdoprocessing/overview_settings.md
 
 from typing import Any, Dict, List, Optional
 

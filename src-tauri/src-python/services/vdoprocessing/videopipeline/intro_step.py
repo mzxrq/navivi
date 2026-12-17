@@ -1,7 +1,4 @@
-"""Build a short title intro from a random waypoint image (Ken Burns
-zoom-in + centered title) — needs only job_config's waypoints, so it has no
-dependency on any other step's rendered output.
-"""
+# Notes: .agents/pymap/services/vdoprocessing/videopipeline/intro_step.md
 
 from pathlib import Path
 from typing import List, Optional
@@ -13,10 +10,6 @@ from .helpers import logger, project_attraction_video_dir, project_video_dir
 
 
 def plan_intro_seconds(settings: dict, cue_times: Optional[dict], audio_seconds: float) -> Optional[float]:
-    """How long the intro lasts when the overview voice starts on it: the fade
-    from black plus the voice's opening (up to its {start} cue), within
-    INTRO_MIN..MAX_SECONDS; the default slideshow length when the script has no
-    {start}. None when the voice doesn't start on the intro (setting off, no voice)."""
     if not audio_seconds or not settings.get("overview_voice_over_intro", tuning.DEFAULT_OVERVIEW_VOICE_OVER_INTRO):
         return None
     start = (cue_times or {}).get("start")
@@ -35,20 +28,11 @@ def plan_intro_seconds(settings: dict, cue_times: Optional[dict], audio_seconds:
 
 
 def intro_voice_seconds(voice_seconds: float) -> float:
-    """The intro's length when the opening narration is its own file: the fade from black, the voice,
-    a short breath after it; whole frames, so the overview's cache stays stable."""
     seconds = max(tuning.INTRO_MIN_SECONDS, tuning.INTRO_VOICE_LEAD_SECONDS + voice_seconds + tuning.INTRO_VOICE_TAIL_SECONDS)
     return round(seconds * tuning.INTRO_FPS) / tuning.INTRO_FPS
 
 
 def place_overview_voice(settings: dict, audio_data: dict, use_cues: bool, render) -> dict:
-    """Builds the intro (`render(seconds, cue_times)` -> clip path or None) and places the overview voice:
-    the intro's length and scene cues, and the overview's cues and audio length as seen from the overview
-    clip's start. The opening as its own file (audio_step.overview_pieces): the intro lasts that voice and
-    the overview's voice starts INTRO_MAP_LEAD_SECONDS in, so editing the opening never moves the
-    overview; with no intro clip the opening plays at the overview's start and its voice follows. One
-    older file: the intro lasts up to the {start} cue and the overview's cues shift back by it
-    (`voice_start`: timeline seconds that voice starts at)."""
     overview_cues = audio_data.get("overview_cue_times") if use_cues else None
     overview_audio = audio_data.get("overview_audio_duration") or 0.0
     intro_voice = audio_data.get("intro_voice") if audio_data.get("overview_audio_path") else None
@@ -90,8 +74,6 @@ def intro_style(settings: dict) -> str:
 
 
 def scene_cuts(cue_times: Optional[dict]) -> List[float]:
-    """Intro seconds of the opening's {scene} cues (scene2, scene3, ...): the voice starts
-    INTRO_VOICE_LEAD_SECONDS into the intro."""
     cuts, n = [], 2
     while f"scene{n}" in (cue_times or {}):
         cuts.append(tuning.INTRO_VOICE_LEAD_SECONDS + float(cue_times[f"scene{n}"]))
@@ -100,9 +82,6 @@ def scene_cuts(cue_times: Optional[dict]) -> List[float]:
 
 
 def photo_cuts(cue_times: Optional[dict], waypoints: list) -> List[tuple]:
-    """[(intro seconds, photo path)] for the opening's {photo:X} cues, in order: X is a stop's name (or part of
-    it), its first photo is used; {photo:X#3} uses its 3rd (the first when it has fewer). An X matching no stop
-    with a photo is skipped (logged)."""
     cuts = []
     for key, seconds in sorted((cue_times or {}).items(), key=lambda kv: kv[1]):
         if not str(key).startswith("photo") or ":" not in str(key):
@@ -138,14 +117,6 @@ def render_intro_clip(
     project_config_path: str, duration_sec: Optional[float] = None, attraction_videos: Optional[List[str]] = None,
     cue_times: Optional[dict] = None,
 ) -> Optional[str]:
-    """Builds the project's intro clip: a randomly-chosen waypoint popup
-    image (a fresh pick every call), animated with a gradual zoom-in and
-    the project's name burned in, centered. Returns None (never raises) if
-    no waypoint has a popup image or generation fails — an intro is
-    optional, not something that should hard-fail a pipeline run.
-    `duration_sec` fits it to that length (plan_intro_seconds). The text-led
-    styles (settings.intro_style) use `attraction_videos` (None: whatever is in
-    the project's attraction folder) and cut where the voice says {scene} (`cue_times`)."""
     config_path = Path(project_config_path)
     if not config_path.exists():
         logger.warning("Intro step: no project config found at %s — skipping.", config_path)
@@ -206,9 +177,6 @@ def place_count(waypoints) -> int:
 
 
 def intro_heading(job_config: JobConfigManager) -> dict:
-    """Kicker (settings.intro_location), title and subtitle shared by the intro
-    and the outro. The subtitle gets " · N places" (か所 in Japanese) unless settings.intro_place_count
-    is false."""
     settings = job_config.get_settings() or {}
     title = job_config.get("video_title") or job_config.get("project_name", "") or ""
     subtitle = (job_config.get("video_subtitle", "") or "").strip()
@@ -227,9 +195,6 @@ def intro_heading(job_config: JobConfigManager) -> dict:
 
 
 def intro_text_item(project_config_path: str) -> Optional[dict]:
-    """The intro's kicker + title + subtitle as a text-track item: each line's
-    text and its style (settings.intro_*_style). Times are filled in by
-    the timeline, which spans it over the intro clip."""
     config_path = Path(project_config_path)
     if not config_path.exists():
         return None
@@ -248,8 +213,6 @@ def intro_text_item(project_config_path: str) -> Optional[dict]:
 
 
 def cued_heading(item: dict, cue_times: Optional[dict]) -> dict:
-    """The heading shown from the opening's {open} until its {close} (the voice starts
-    INTRO_VOICE_LEAD_SECONDS into the intro); unchanged without them."""
     lead = tuning.INTRO_VOICE_LEAD_SECONDS
     times = {k: round(lead + float(v), 3) for k, v in (cue_times or {}).items() if k in ("open", "close")}
     if not times:
@@ -265,9 +228,6 @@ def cued_heading(item: dict, cue_times: Optional[dict]) -> dict:
 def intro_text_items(
     project_config_path: str, use_llm: bool = True, duration_sec: Optional[float] = None, cue_times: Optional[dict] = None,
 ) -> List[dict]:
-    """The intro's text-track items: the heading (intro_text_item) for the slideshow; for a text-led
-    style one item per scene with its line (intro_lines) and look (INTRO_STYLE_SCENES[...]["text"]),
-    timed inside its scene."""
     config_path = Path(project_config_path)
     if not config_path.exists():
         return []

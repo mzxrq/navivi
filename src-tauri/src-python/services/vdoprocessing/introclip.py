@@ -1,17 +1,4 @@
-"""Intro clip generator: picks waypoint popup images in route order, renders
-a slow Ken Burns zoom-in over each, crossfades them into one slideshow, and
-burns the project's name centered on top — used as the first clip in a
-project's video.
-
-Standalone (no dependency on VideoEditor/JobConfig) — reuses SubtitleStyle's
-libass force_style formatting (services/localization/subtitle.py) and
-FFmpegManager's binary resolution (services/tts/ttsengine.py) rather than
-duplicating either. The zoom geometry (cover-fit crop + ease-in-out) mirrors
-local_pan_generator.py's, kept as a small standalone copy here rather than
-importing that module — it pulls in torch/diffusers/transformers at import
-time for its (unrelated) AI-outpaint path, which would be a heavy, slow
-dependency to load just for three lines of crop math.
-"""
+# Notes: .agents/pymap/services/vdoprocessing/introclip.md
 
 from __future__ import annotations
 
@@ -40,9 +27,6 @@ from services.localization.text_style import _bgr as _ass_bgr
 
 logger = setup_logger("IntroClip")
 
-# Centered, bold, larger than a normal subtitle line — this is a title card,
-# not a caption. Keeps the same outline/shadow approach as SubtitleStyle's
-# default so it stays readable over any busy background photo.
 _TITLE_STYLE = SubtitleStyle(
     font_size=tuning.INTRO_TITLE_FONT_SIZE,
     primary_color=f"&H00{_ass_bgr(tuning.INTRO_TITLE_COLOR)}",
@@ -79,10 +63,6 @@ DEFAULT_KICKER_STYLE = TextStyle(
 
 
 def _read_image_safe(path: str) -> Optional[np.ndarray]:
-    """cv2.imread chokes on non-ASCII Windows paths — read the bytes
-    ourselves and decode, same workaround graphicengine/base.py uses."""
-    # [HACK] [Animation] cv2.imread can't handle non-ASCII Windows paths; decode
-    # from an in-memory buffer instead of letting it open the path itself.
     try:
         with open(path, "rb") as f:
             chunk = f.read()
@@ -97,8 +77,6 @@ def _ease_in_out(t: float) -> float:
 
 
 def _cover_fit(sw: int, sh: int, out_aspect: float):
-    """Largest out_aspect-shaped region that fits inside an sw x sh image —
-    i.e. the crop size for a center-crop "cover" fit (no letterboxing)."""
     if sw / sh > out_aspect:
         fit_h = sh
         fit_w = int(fit_h * out_aspect)
@@ -115,9 +93,6 @@ def _render_zoom_in(
     dim: float = tuning.INTRO_IMAGE_DIM_FACTOR,
     sat: float = 1.0,
 ) -> None:
-    """Renders a Ken Burns move over a still image: the visible crop goes from
-    zoom[0] to zoom[1] (ease-in-out) while its centre drifts by `pan` (a
-    fraction of the free crop room, from -pan to +pan), then dims/desaturates."""
     out_w, out_h = tuning.INTRO_WIDTH, tuning.INTRO_HEIGHT
     # Shrunk once (area filter) to about twice the frame, so the per-frame warp below never aliases.
     fit_w, fit_h = _cover_fit(image_bgr.shape[1], image_bgr.shape[0], out_w / out_h)
@@ -154,8 +129,6 @@ def _render_zoom_in(
 
 
 def _render_clip_slice(src: str, out: str, duration_sec: float, dim: float, sat: float) -> None:
-    """`duration_sec` from the middle of a video clip (its own camera move is the motion), cover-fit to
-    the intro size, dimmed and desaturated; held on its last frame if the clip is shorter."""
     try:
         length = float(FFmpegManager.get_media_duration(src))
     except Exception:
@@ -193,12 +166,7 @@ def xfade_offsets(durations: List[float], crossfade_sec: float) -> List[float]:
 def _crossfade_chain(
     clip_paths: List[str], durations: List[float], crossfade_sec: float, output_path: str
 ) -> None:
-    """Chains N same-resolution clips (durations[i] seconds each) into one
-    video, each crossfading into the next via ffmpeg's `xfade` filter. Raises
-    RuntimeError on failure — the caller decides how to handle that."""
     if len(clip_paths) == 1:
-        # [NOTE] [Transition] A single clip has nothing to crossfade into — skip
-        # straight to a copy rather than building a degenerate one-input filter graph.
         shutil.copy2(clip_paths[0], output_path)
         return
 
@@ -207,8 +175,6 @@ def _crossfade_chain(
     for p in clip_paths:
         inputs += ["-i", p]
 
-    # [NOTE] [Transition] Each xfade offset is computed against the running
-    # cumulative timeline, chaining N clips through N-1 successive xfade filters.
     filter_parts = []
     prev_label = "0:v"
     for i, offset in enumerate(xfade_offsets(durations, crossfade_sec), start=1):
@@ -247,9 +213,6 @@ def stacked_line_ys(
     cy: int, kicker_size: int, title_size: int, subtitle_size: int,
     has_kicker: bool, has_title: bool, has_subtitle: bool,
 ) -> Tuple[int, int, int]:
-    """(kicker_y, title_y, subtitle_y) centres. Title + subtitle sit as they always
-    have; a kicker goes above the top line and the whole block shifts down by half
-    that gap. Mirrors stackedLineYs in src/utils/textStyle.ts."""
     if has_title and has_subtitle:
         title_y, sub_y = cy - int(subtitle_size * 0.6), cy + int(title_size * 0.6)
     else:
@@ -265,10 +228,6 @@ def stacked_line_ys(
 def apply_line_margins(
     position: str, ys: Tuple[int, int, int], margins: Tuple[float, float, float], has: Tuple[bool, bool, bool],
 ) -> Tuple[int, int, int]:
-    """`ys` (kicker, title, subtitle centres) with each shown line's "space above" (`margins`, 1080-line px,
-    may be negative) added to it and to every line under it. A top block keeps its first line where it was
-    (that line's own margin moves the whole block down), a bottom block keeps its last line, a middle
-    block stays centred. Mirrors applyLineMargins in src/utils/textStyle.ts."""
     added, running = [], 0.0
     for m, shown in zip(margins, has):
         if shown:
@@ -285,10 +244,6 @@ def text_block_center_y(
     has_title: bool, has_subtitle: bool, frame_h: int = 1080,
     kicker_size: int = 0,
 ) -> int:
-    """Vertical centre of a title + subtitle block placed at the top, middle or
-    bottom of the frame, `margin_px` from that edge. The block's height follows
-    title_events' stacking; kicker_size > 0 adds a kicker line above.
-    Mirrors textBlockCenterY in src/utils/textStyle.ts."""
     if position not in ("top", "bottom"):
         return frame_h // 2
     if has_title and has_subtitle:
@@ -314,11 +269,6 @@ def line_motion(
     which: str, animation: Optional[str], delay: Optional[float], group_animation: Optional[str], duration_sec: float,
     paired: bool = True,
 ) -> Tuple[str, float]:
-    """(animation, delay) for the title or subtitle line. A line's own setting
-    wins; else the item-wide "fade"/"none"; else the intro's: the title pops in
-    at once, the kicker fades in with it, the subtitle rises in
-    INTRO_SUBTITLE_DELAY_SECONDS later (at once when it's shown alone).
-    Mirrors lineMotion in src/utils/textStyle.ts."""
     if animation not in TEXT_ANIMATIONS:
         default = {"title": "pop", "kicker": "fade"}.get(which, "rise")
         animation = group_animation if group_animation in ("fade", "none") else default
@@ -370,18 +320,8 @@ def title_events(
     position: str = "middle",
     margins: Tuple[float, float, float] = (0.0, 0.0, 0.0),
 ) -> List[Tuple[float, float, str]]:
-    """(start, end, text with override tags) for a title + subtitle block (plus
-    an optional small kicker line above) whose `align` edge (left/center/right)
-    sits at cx, centred vertically on cy.
-    Each line has its own animation ("pop", "rise", "fade", "none") and enters
-    `delay` seconds after the item starts, leaving as long before it ends
-    (title_motion / subtitle_motion / kicker_motion: {"animation", "delay"}; see line_motion).
-    `margins`/`position`: see apply_line_margins.
-    Used by the intro and by text items on the editor's text track."""
     duration_sec = max(0.0, end_sec - start_sec)
     an = _ALIGN_AN.get(align, 5)
-    # Braces open override tags and backslashes start escapes — strip them
-    # from arbitrary project-name text rather than escaping.
     clean = lambda t: (t or "").replace("{", "").replace("}", "").replace("\\", "")
     safe_title, safe_subtitle, safe_kicker = clean(title), clean(subtitle), clean(kicker)
 
@@ -422,8 +362,6 @@ def _write_title_ass(
     title_style: TextStyle = DEFAULT_TITLE_STYLE,
     subtitle_style: TextStyle = DEFAULT_SUBTITLE_STYLE,
 ) -> Path:
-    """Writes a throwaway .ass (not .srt) spanning the whole intro, with the
-    animated title + subtitle from title_events."""
     events = [
         f"Dialogue: Marked=0,{_format_ass_timestamp(a)},{_format_ass_timestamp(b)},Default,,0000,0000,0000,,{text}\n"
         for a, b, text in title_events(
@@ -466,8 +404,6 @@ def _pick_images(waypoints: List[Dict[str, Any]], count: int) -> List[str]:
 
 
 def _write_logo_badge(video_dir: Path, run_id: str) -> Optional[Path]:
-    """INTRO_LOGO_FILE under a small "Powered by" line on a white rounded
-    badge, as a PNG for ffmpeg to overlay; None when unset or unreadable."""
     if not tuning.INTRO_LOGO_FILE:
         return None
     logo = trimmed_logo(LOGO_DIR / tuning.INTRO_LOGO_FILE, tuning.INTRO_LOGO_HEIGHT)
@@ -490,9 +426,6 @@ def _write_logo_badge(video_dir: Path, run_id: str) -> Optional[Path]:
 
 
 def fitted_layout(duration_sec: float, available: int) -> Tuple[int, float]:
-    """(photos, seconds per photo) for an intro of `duration_sec` from up to
-    `available` photos: about INTRO_PER_IMAGE_SECONDS each, at most
-    INTRO_MAX_IMAGE_COUNT, each long enough for its crossfades."""
     cf = tuning.INTRO_CROSSFADE_SECONDS
     n = max(1, min(available, tuning.INTRO_MAX_IMAGE_COUNT, round(duration_sec / tuning.INTRO_PER_IMAGE_SECONDS)))
     while n > 1 and (duration_sec + (n - 1) * cf) / n < 2 * cf:
@@ -501,9 +434,6 @@ def fitted_layout(duration_sec: float, available: int) -> Tuple[int, float]:
 
 
 def cued_layout(duration_sec: float, cuts: List[Tuple[float, str]]) -> List[Tuple[Optional[str], float]]:
-    """[(photo or None for a free pick, clip seconds)] for {photo:X} cues at `cuts` [(seconds, photo)]: each
-    photo crossfades in starting at its cue. Before a late first cue a free photo shows; cues closer than two
-    crossfades to the previous one (or to the end) are dropped."""
     cf = tuning.INTRO_CROSSFADE_SECONDS
     gap = max(2 * cf, tuning.INTRO_MIN_SHOT_SECONDS)
     starts: List[Tuple[float, Optional[str]]] = []
@@ -538,15 +468,6 @@ def generate_intro_clip(
     photo_cuts: Optional[List[Tuple[float, str]]] = None,
     photo_motion: bool = True,
 ) -> Optional[str]:
-    """Picks up to INTRO_IMAGE_COUNT distinct waypoint popup images
-    (a fresh pick every call), renders a slow zoom-in over each, crossfades
-    them into one slideshow, and burns project_name centered on top with a
-    fade in/out at the very start/end. Returns the output path, or None
-    (logged, never raises) if there are no waypoint images or generation
-    fails — an intro is a nice-to-have, not something that should hard-fail
-    a pipeline run. `duration_sec` fits the intro to that length (the overview
-    voice's opening, see intro_step.plan_intro_seconds). `photo_cuts` [(seconds,
-    photo)] (the opening's {photo:X} cues) choose the photos and when each comes in."""
     plan = _plan_intro_clips(waypoints, duration_sec, photo_cuts)
     if plan is None:
         return None
@@ -571,8 +492,6 @@ def generate_intro_clip(
             logger.error("Intro: none of the picked images could be read.")
             return None
 
-        # [NOTE] [Animation] A picture failing to read shrinks the slideshow, so the total
-        # is counted over the clips that actually rendered.
         total_sec = sum(rendered_secs) - (len(rendered_secs) - 1) * crossfade_sec
         _crossfade_chain(per_clip_raw_paths, rendered_secs, crossfade_sec, str(combined_path))
 
@@ -627,8 +546,6 @@ def _render_intro_zooms(
     image_paths: List[str], clip_secs: List[float], video_dir: Path, run_id: str, photo_motion: bool,
     raw_paths: List[str], rendered_secs: List[float],
 ) -> None:
-    """Zoom clip per readable photo; appends to `raw_paths` / `rendered_secs` as it goes (the caller's
-    cleanup must see the files written before a failure)."""
     for idx, (image_path, clip_sec) in enumerate(zip(image_paths, clip_secs)):
         image = _read_image_safe(image_path)
         if image is None:
@@ -649,9 +566,6 @@ def _title_burn_filter(title_path: Path) -> str:
 
 
 def _finish_intro(combined_path: Path, total_sec: float, base: str, video_dir: Path, run_id: str, output_path: Path) -> bool:
-    """Fade from/to black + the logo badge over the joined scenes, written to a temp file and swapped in.
-    Cut to exactly `total_sec` (padded with its last frame if the joins came out a frame short): the
-    overview voice is shifted by the intro's length, so a frame's wobble would re-render the overview."""
     fade_sec = tuning.INTRO_FADE_SECONDS
     fades = (
         f"fade=t=in:st=0:d={fade_sec:.2f},"
@@ -689,8 +603,6 @@ def _finish_intro(combined_path: Path, total_sec: float, base: str, video_dir: P
 
 
 def _frame_at(path: str, fraction: float, length: float) -> Optional[np.ndarray]:
-    """A photo, or the frame `fraction` of the way into a `length`-second video (through ffmpeg: cv2
-    can't open non-ASCII paths)."""
     if Path(path).suffix.lower() not in _VIDEO_EXTS:
         return _read_image_safe(path)
     try:
@@ -719,8 +631,6 @@ def edge_density(image_bgr: np.ndarray) -> float:
 
 
 def pick_scenes(densities: Dict[str, float], count: int = 2) -> List[str]:
-    """[close-up, wide, middle...]: the most detailed source, the plainest, then a mid one for the title
-    scene; sources repeat when there are fewer than `count`."""
     ranked = sorted(densities, key=lambda p: densities[p], reverse=True)
     if not ranked:
         return []
@@ -744,10 +654,6 @@ def _source_seconds(src: str) -> float:
 
 
 def plan_shots(seconds: float, main: str, pool: List[str], lengths: Dict[str, float], cf: float, scene: int) -> List[str]:
-    """The sources a scene of `seconds` plays: `main`, plus clips taken from `pool` (busiest first; the
-    close-up scene takes from the busy end, the wide one from the plain end, others from the middle)
-    until every shot's equal share fits inside its clip, but never below INTRO_MIN_SHOT_SECONDS a shot (a short
-    clip then holds its last frame instead). Takes them out of `pool`."""
     shots = [main]
     while (pool and (seconds + (len(shots) - 1) * cf) / len(shots) > min(lengths.get(s, 0.0) for s in shots)
            and (seconds + len(shots) * cf) / (len(shots) + 1) >= tuning.INTRO_MIN_SHOT_SECONDS):
@@ -756,8 +662,6 @@ def plan_shots(seconds: float, main: str, pool: List[str], lengths: Dict[str, fl
 
 
 def raw_footage(attraction_videos: List[str]) -> List[str]:
-    """One kept raw generation (raw_<clip stem>_<key>.mp4, beside the clip) per stop: the camera move
-    alone, with no label, hold or slow-move tail."""
     raws = []
     for clip in attraction_videos:
         if clip:
@@ -780,9 +684,6 @@ def is_transport_stop(clip: str, waypoint_count: int) -> bool:
 
 
 def photo_clips(clip: str) -> List[str]:
-    """The kept raw clips of a multi-photo attraction clip, one per photo in photo order (its _inputs record's
-    keys); [] for a one-photo clip or when any is missing. The finished clip changes photo partway, so a slice
-    of it in the intro could show one photo for a moment and then swap; these show one photo each."""
     folder, stem = Path(clip).parent, Path(clip).stem
     try:
         keys = json.loads((folder / "_inputs" / f"{stem}.json").read_text(encoding="utf-8")).get("keys") or []
@@ -797,8 +698,6 @@ def _scene_sources(waypoints: List[Dict[str, Any]], attraction_videos: List[str]
 
     scenic = [p for p in attraction_videos if p and not is_transport_stop(p, len(waypoints))]
     attraction_videos = scenic or attraction_videos
-    # The finished attraction videos (colour-matched, framed by the stop's camera preset). Older ones
-    # have the place name burned in; those stops use their kept raw generation instead.
     clips = [p for p in attraction_videos if p and Path(p).is_file()]
     clean = [p for p in clips if unburned_place_label(p) is not None]
     sources = [one for p in clean for one in (photo_clips(p) or [p])] + raw_footage([p for p in clips if p not in clean])
@@ -826,11 +725,6 @@ def joined_seconds(scenes: List[Dict[str, Any]]) -> float:
 
 
 def styled_scenes(style: str, duration_sec: Optional[float] = None, cuts: Optional[List[float]] = None) -> List[Dict[str, Any]]:
-    """INTRO_STYLE_SCENES[style] lasting `duration_sec` (the overview voice's opening, see
-    intro_step.plan_intro_seconds). `cuts`: intro seconds where scene 2, 3... take over (the voice's
-    {scene} cues), each crossfade centred on its cut; fewer cuts than scene changes: the scenes after
-    the last cut share the rest of the intro by their usual lengths. Without cuts every scene stretches
-    by the same factor. Cuts that leave a scene shorter than two crossfades are ignored."""
     scenes = tuning.INTRO_STYLE_SCENES[style]
     if not duration_sec:
         return [dict(s) for s in scenes]
@@ -853,8 +747,6 @@ def scene_overrides(
     scenes: List[Dict[str, Any]], photo_cuts: Optional[List[Tuple[float, str]]], waypoints: List[Dict[str, Any]],
     attraction_videos: List[str],
 ) -> Dict[int, List[Tuple[float, str]]]:
-    """{scene index: [(seconds into the scene, source)]} for {photo:X} cues: the scene a cue falls in plays that
-    stop's attraction clip, else its photo, from the cue on; two or more cues in one scene play one after another."""
     starts = scene_starts([s["seconds"] for s in scenes], tuning.INTRO_CROSSFADE_SECONDS)
     out: Dict[int, List[Tuple[float, str]]] = {}
     for t, photo in photo_cuts or []:
@@ -874,9 +766,6 @@ def scene_overrides(
 
 
 def cued_shots(seconds: float, cued: List[Tuple[float, str]], cf: float) -> List[Tuple[str, float]]:
-    """[(source, shot seconds)] for a scene of `seconds` with cues [(seconds into the scene, source)]: the first
-    plays from the scene's start, each later one crossfades in at its cue. A cue that would leave a shot shorter
-    than INTRO_MIN_SHOT_SECONDS (or two crossfades) is dropped. The shots, crossfaded, last exactly `seconds`."""
     gap = max(2 * cf, tuning.INTRO_MIN_SHOT_SECONDS)
     kept = [(0.0, cued[0][1])]
     for at, src in cued[1:]:
@@ -897,11 +786,6 @@ def generate_styled_intro(
     photo_cuts: Optional[List[Tuple[float, str]]] = None,
     photo_motion: bool = True,
 ) -> Optional[str]:
-    """`photo_cuts` [(seconds, photo)] ({photo:X} cues) choose the footage of the scene each falls in.
-    `photo_motion` False (settings.intro_photo_motion): photos are held still; video clips keep their own move.
-    A text-led intro (tuning.INTRO_STYLE_SCENES[style]): a close-up scene, then a wide one, from the
-    attraction clips (else the waypoint photos), crossfaded, faded from/to black, with the logo badge.
-    The lines ride on the timeline's text track (intro_step.intro_text_items). None (logged) on failure."""
     scenes = styled_scenes(style, duration_sec, cuts)
     densities, stills, lengths = _survey_sources(_scene_sources(waypoints, attraction_videos))
     picks = pick_scenes(densities, len(scenes))
@@ -945,8 +829,6 @@ def generate_styled_intro(
 
 
 def _survey_sources(sources: List[str]) -> Tuple[Dict[str, float], Dict[str, np.ndarray], Dict[str, float]]:
-    """(edge densities, held-photo frames, lengths) of the scene sources; a held-photo clip is drawn like a
-    photo (zoom/pan) and never runs out."""
     densities: Dict[str, float] = {}
     stills: Dict[str, np.ndarray] = {}
     lengths: Dict[str, float] = {}
@@ -969,8 +851,6 @@ def _render_scene(
     lengths: Dict[str, float], stills: Dict[str, np.ndarray], video_dir: Path, run_id: str, photo_motion: bool,
     raws: List[str],
 ) -> bool:
-    """Renders scene `idx` to its `.intro_raw_<run>_<idx>.mp4` (its shots crossfaded when there are several);
-    False when a photo can't be read. Appends every file it writes to `raws` for the caller's cleanup."""
     cf = tuning.INTRO_CROSSFADE_SECONDS
     raw = str(video_dir / f".intro_raw_{run_id}_{idx}.mp4")
     if len(scene_cues) > 1:  # several {photo:X} cues in this scene: each from its cue

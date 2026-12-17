@@ -1,10 +1,4 @@
-"""
-Route to Video Animator (route2vdo.py)
----------------------------------------------------------------------------
-Main Orchestrator. Parses CLI arguments and JSON data, then routes
-the drawing commands to the Spatial renderer.
----------------------------------------------------------------------------
-"""
+# Notes: .agents/pymap/services/vdoprocessing/route2vdo.md
 
 from __future__ import annotations
 
@@ -36,44 +30,21 @@ from services.projectfiles import output_is_valid as _output_is_valid, read_json
 # Logging configuration
 logger = setup_logger("RouteAnimator")
 
-# Shared fallback defaults — reused both as the initial GraphicsEngine
-# config value and later as the CLI --thickness/--radius/--summary-hold
-# fallback when neither the CLI flag nor the route JSON's settings supply
-# one. Named here so both use sites can't silently drift apart.
 DEFAULT_LINE_THICKNESS = 7  # thin traced route (editorial look), not a highway (was 10)
 # [NOTE] [Config] 16 is the GraphicsEngine floor (it draws max(16, r) + 3 px); a larger default was clamped to it anyway.
 DEFAULT_MARKER_RADIUS = 16
 DEFAULT_SUMMARY_HOLD_SECONDS = 4.0
 
-# Bump when the leg rendering code changes what it draws (v2: stop-by
-# photos always go fullscreen, image_display ignored; v3: legs open on the
-# departure photo, not the destination's; v4: HUD card is the overview's
-# summary card; v5: framing clears the corner banners and the caption;
-# v6: the card's Total counts down the whole trip, not just the leg;
-# v7: leg card numbers are the overview card's own per-leg numbers;
-# v8: stop-bys are framed too, and the summary card sits lower;
-# v9: the 3D leg HUD card sits as low as the 2D one).
 LEG_RENDER_VERSION = 43  # v43: legs end and open on the attraction clip's own frames, limited color range; v42: the leg before's line fades away as the camera settles; v41: stop-by pins show +1, +2 …; v40: every leg slides on from the leg before, zooming only when needed; v39: the card's second column reads 残り (what is left), no empty banner bar at the start; v38: the direction/turn-by-turn HUD card is removed entirely -- didn't work out; v36: the direction arrow moves to bottom-left (above the elevation card's own spot), not bottom-right; v35: the badge's digit goes heavier still (900 + a thin matching text-stroke) since 700 still read thin at this small size; v34: that card sits a bit closer to the label again (108px, not 140); v31: a leg's opening/arrival photo card keeps clear of the pin's name label too, not just the pin itself; v30: the chain pill's circle badge is bigger and vertically centered against the place text; v29: the chain pill drops its 出発/到着 text prefix for a start/end circle badge (the pin's own S/E/number glyph); v28: a stop-by's photo card keeps further off its marker so it doesn't land on the marker's own name pill; v27: the carried-over photo card's leader line stops short of the marker like the others, instead of crossing its label; v26: the chain, progress and destination banners merge into one top bar, with a "stop N of total" progress segment; v25: place names keep off each other, stacking a row further out when every spot beside their point is taken; v24: at a stop with no attraction script the photo card rides along the slide (setting quiet_stop_transition); v23: photo cards keep off the route before keeping the leader short; v22: {view wait} times count from the {start} cue; v21: name tags placed with the real camera scale; v20: cards keep off the kept walked line; v19: a leg continuing the walk slides at the zoom of the leg before; v18: quicker opening/closing zoom (LEG_ZOOM_SECONDS); v17: a leg after a stop with no narration continues the walk; v16: fullscreen photo shrinks in 0.25 s, street view cards show their name; v15: legs joined at a stop with no narration continue from the same frame; v14: no automatic turn photo within 50 m of a placed street view; v13: a leg's own photo card sits off the route line (2026-11-09)
 # Bumped when the heatmap legs' elevation profile card changes (only those legs re-render; v1: the card).
 LEG_ELEVATION_CARD_VERSION = 2
 # Bumped when the top-left stop chain's layout changes (only legs that show one re-render).
 LEG_CHAIN_FIT_VERSION = 1
-# Bumped when the camera move to a far stop-by changes (only legs with one re-render; v1: fly out and back,
-# v2: the leg's frame no longer stops at it; v3: the walk's frame no longer widens to hold it).
 LEG_FAR_STOPBY_VERSION = 3
-# A leg is reused unless its waypoints' route inputs (see route_inputs.py) or
-# the render version changed, or its files are missing. Not "latlon": the app
-# can save a different line for the same waypoints.
 _LEG_CHECKPOINT_PARTS = ("route_inputs", "render_version", "photos", "video_text", "kw.leg_elevations", "return_stop", "closed", "quiet_stopby", "ripple", "stopby_reopen", "pops_after", "join", "hud")
-# The stops' names on the leg's banner and its narration timing (fix.md #9). Compared only when the leg's
-# record has them, so a leg rendered before these were checked is not re-rendered for it.
 _LEG_RECORDED_PARTS = ("kw.route_chain", "kw.target_duration_seconds", "kw.start_cue_seconds", "kw.arrival_wait_seconds")
 
 def _split_stopby_chain(res_data: Dict[str, Any]) -> Tuple[List[str], List[List[Any]]]:
-    """(the leg's numbered places in travel order, its stop-bys as [name, index of the chain place they come before,
-    lat, lon]): the banner shows the stop-bys inline, in the order walked, and switches as the walker passes each.
-    lat/lon come from the leg's per-point lats/lons (labels run parallel to them) and are None when they don't line up.
-    The destination always stays in the chain."""
     labels = res_data.get("labels") or []
     flags = res_data.get("stopbys") or []
     lats, lons = res_data.get("lats"), res_data.get("lons")
@@ -100,8 +71,6 @@ def _stopby_pin_numbers(res_data: Dict[str, Any]) -> List[str]:
 
 
 def _legs_join(prev: Dict[str, Any], nxt: Dict[str, Any]) -> bool:
-    """Whether `nxt` can carry on from `prev`'s last frame: both are drawn by the street-level renderer and `nxt`
-    starts where `prev` ended."""
     from services.vdoprocessing.pydeckrecorder.geomath import haversine_km
 
     ends = []
@@ -132,8 +101,6 @@ def _measured_leg_km(res_data: Dict[str, Any]) -> float:
 
 
 def _brief_leg_stats(res_data: Dict[str, Any], brief_legs: List[Dict[str, Any]]) -> Optional[Tuple[float, float]]:
-    """(km, seconds) the overview card counts for this leg: its brief legs from
-    the start waypoint to the end one (several when a connected stop-by splits it)."""
     by_from = {l.get("from_id"): l for l in brief_legs if l.get("from_id")}
     wp, end = res_data.get("start_waypoint_id"), res_data.get("end_waypoint_id")
     km = minutes = 0.0
@@ -152,8 +119,6 @@ def _brief_leg_stats(res_data: Dict[str, Any], brief_legs: List[Dict[str, Any]])
 def _leg_distance_and_seconds(
     res_data: Dict[str, Any], mode_speed_kmh: Dict[str, float], brief_legs: List[Dict[str, Any]],
 ) -> Tuple[float, float]:
-    """A leg's (km, seconds) as the overview card counts them; legs it has no
-    match for (a synthetic start/end leg) are measured at the same speeds."""
     stats = _brief_leg_stats(res_data, brief_legs)
     if stats:
         return stats
@@ -164,9 +129,6 @@ def _leg_distance_and_seconds(
 
 
 def _leg_fingerprint(leg_latlon, dest_label, leg_kwargs: Dict[str, Any]) -> str:
-    """Hash of everything a residential leg's clip is rendered from (its
-    route piece, destination and every render argument - walk length,
-    photos, cue timing)."""
     import hashlib
 
     def plain(obj):
@@ -184,8 +146,6 @@ def _leg_fingerprint(leg_latlon, dest_label, leg_kwargs: Dict[str, Any]) -> str:
 def _leg_fingerprint_parts(
     leg_latlon, dest_label, leg_kwargs: Dict[str, Any], route_inputs: Optional[str] = None,
 ) -> Dict[str, str]:
-    """Short hash per fingerprint input, stored beside the fingerprint so a
-    mismatch can name what changed."""
     import hashlib
 
     def h(obj) -> str:
@@ -228,10 +188,6 @@ def _leg_fingerprint_parts(
         parts["quiet_stopby"] = h(quiet)  # a stop-by whose narration was emptied re-renders only the legs passing it
     if quiet or leg_kwargs.get("ripple_dest"):
         parts["ripple"] = h([quiet, bool(leg_kwargs.get("ripple_dest")), 2])  # their places send out a ring (v2: once)
-    # A connected or walked-past stop-by cuts the leg and the next piece opens on its photo and a camera move; only
-    # those legs re-render when that opening changes (v3: a brief re-open and a shorter hop, which delayed the
-    # narration; v4: the camera moves only when the next stretch doesn't fit the frame; v5: a glide, no zoom-out hop; v6: the next-stop card stays on the stop-by; v7: the
-    # destination's pin is not left at the frame's edge).
     reopen = [lm.get("label") for lm in leg_kwargs.get("landmarks") or []
               if (lm.get("connect_to_route") and lm.get("popup_image")) or lm.get("walk_seconds") is not None]
     if reopen:
@@ -256,10 +212,6 @@ def leg_changed_parts(leg_parts: Dict[str, str], old_parts: Dict[str, str]) -> L
 
 
 def cut_landmark_ids(mid_markers: List[Dict[str, Any]]) -> List[Optional[str]]:
-    """The stop-bys a leg is cut at, in order: one with a photo that exists and a narration piece of its own
-    (connected or not). Must match what actually cuts (stopby_pause: `walk_seconds` set, see leg_sequence's
-    marker_plans) - listing one that does not cut shifts every piece onto the stop before it and drops the
-    destination's narration off the end, leaving the leg silent."""
     return [
         m.get("waypoint_id")
         for m in mid_markers
@@ -283,8 +235,6 @@ def stash_leg(files: List[Path], variant_dir: Path) -> None:
 
 
 def leg_clips(folder: Path, pattern: str = "*.mp4") -> List[Path]:
-    """A leg's finished pieces in play order (X, X_cont2, ..., X_cont10): leg_pieces.py's "_padded" copies left
-    out, and sorted by piece number (as text, _cont10 came before _cont2 and got the wrong narration)."""
     def piece(p: Path) -> int:
         m = re.search(r"_cont(\d+)$", p.stem)
         return int(m.group(1)) if m else 1
@@ -302,8 +252,6 @@ def pieces_complete(files: List[Path]) -> bool:
 
 
 def restore_leg(variant_dir: Path, inputs_name: str, leg_parts: Dict[str, str], current: List[Path], out_dir: Path) -> List[Path]:
-    """When the leg's kept variant was rendered from these inputs (a setting switched off and back on), swaps it in:
-    the current files become the kept variant. Returns the restored clips; [] when there is nothing to restore."""
     kept = _stored_leg_inputs(variant_dir / inputs_name).get("parts") or {}
     clips = leg_clips(variant_dir)
     if not kept or not clips or leg_changed_parts(leg_parts, kept):
@@ -365,29 +313,12 @@ class RouteAnimator:
     def __init__(self, config: Dict[str, Any]):
         self.config = config
 
-        # NOTE: `self.config` here is already the flattened settings dict
-        # render_route_video builds (animator_config) — it has no nested
-        # "settings" key of its own, so a `self.config.get("settings", {})`
-        # lookup (the old code) always fell through to `{}` and silently
-        # discarded whatever settings.map_font_size/card_border_* a project
-        # actually configured. Read the keys directly off self.config.
         map_font_size = self.config.get("map_font_size", 24) if self.config else 24
 
         # 1. Initialize the Core Graphics Engine
         self.graphics = GraphicsEngine(
             line_color=self.config.get("line_color", (243, 150, 33)),  # BGR blue
             line_thickness=self.config.get("line_thickness", DEFAULT_LINE_THICKNESS),
-            # Was hardcoded to (0, 0, 255)/(0, 0, 220) here — both pure red
-            # in BGR — completely independent of (and inconsistent with)
-            # tuning.DEFAULT_MARKER_COLOR's own blue default. Since a
-            # project's job_config.json rarely sets "marker_color"
-            # explicitly, every not-yet-arrived numbered pin (and every
-            # popup card border, which falls back to this same color —
-            # see PinPainter.color/label_and_color) rendered red
-            # instead of the intended blue in every real render. Falling
-            # back to the SAME tuning.py defaults GraphicsEngineBase
-            # itself already uses keeps this consistent regardless of
-            # which one actually ends up supplying the color.
             marker_color=self.config.get("marker_color", tuning.DEFAULT_MARKER_COLOR),
             arrived_marker_color=self.config.get(
                 "arrived_marker_color", tuning.DEFAULT_ARRIVED_MARKER_COLOR
@@ -410,11 +341,6 @@ class RouteAnimator:
                 "summary_card_style", tuning.DEFAULT_SUMMARY_CARD_STYLE
             ),
             summary_card_labels=self.config.get("summary_card_labels"),
-            # Per-mode line colors: the pipeline puts {"walking": <the
-            # project's own Route Line color>} here when the project
-            # picked one, so the ordinary leg follows the map-appearance
-            # panel instead of tuning.py's walking blue — see
-            # render_step.py's _mode_line_color_overrides.
             mode_line_colors=self.config.get("mode_line_colors"),
             theme=tuning.resolve_ui_theme(self.config),
         )
@@ -495,9 +421,6 @@ class RouteAnimator:
             Path(video_path).with_name(f"temp_frozen_{Path(video_path).name}")
         )
 
-        # [HACK] [Editor] FFmpeg has no native "hold last frame" operation on
-        # an already-encoded clip, so tpad's clone mode re-encodes the whole
-        # file just to duplicate the final frame for hold_seconds.
         cmd = [
             runtime_paths.ffmpeg_exe() or "ffmpeg",
             "-y", *tuning.ffmpeg_log_args(),
@@ -522,8 +445,6 @@ class RouteAnimator:
             logger.warning("Failed to freeze video end. Skipping freeze frame.")
 
     def _mapbox_token(self) -> Optional[str]:
-        """The app's token (NAVIVI_MAPBOX_TOKEN), else what a project saved by an older version still carries in its
-        job_config.json settings (this animator's own config is a curated subset without it), else the old env names."""
         try:
             settings = (self.spatial_renderer._get_job_config() or {}).get("settings")
         except Exception:
@@ -531,11 +452,6 @@ class RouteAnimator:
         return resolve_mapbox_token(settings if isinstance(settings, dict) else None)
 
     def _leg_hud_card_png(self, mode: str, leg: Tuple[float, float], after: Tuple[float, float]):
-        """PNG renderer for the pydeck leg's distance/time card, drawn with
-        the same summary card the overview uses. The walker's remaining share
-        of the line is shown as that share of `leg` (km, seconds), the
-        overview card's own numbers for this leg. Total = what is left of
-        this leg plus every later leg (`after`), so it counts down over the trip."""
         import cv2
 
         def render(distance_km: float, duration_seconds: float, arrived: bool = False, share: float = 1.0) -> bytes:
@@ -560,18 +476,6 @@ class RouteAnimator:
         return render
 
     def _render_residential_pydeck(self, res_sequence: List[Dict], fps: int) -> List[str]:
-        """GeoJsonLayer-driven alternative to LegMapRenderer.render_waypoints (flat top-down): a pedestrian-scale
-        chase camera, one clip per leg.
-
-        Reuses each res_sequence entry's own real `lats`/`lons` (already resolved by render_step.py, including
-        ferry-leg cached geometry and stop-by-merged legs) and mirrors waypoints.py's
-        `02_waypoint_{start_pos+1:02d}_{safe_suffix}.mp4` filename convention so downstream audio-muxing/timeline
-        lookups (which parse that number back out of the filename) keep working unmodified.
-
-        Mixed per leg: a leg whose mode is in tuning.RESIDENTIAL_2D_FALLBACK_MODES (currently just airplane) is handed
-        to the flat 2D renderer for that leg alone; render_waypoints names its output from the leg's own `start_pos`,
-        so it gets the same filename it would have had in a full-sequence run.
-        """
         raw_job_config, wp_by_id, waypoint_id_to_idx, attraction_dir = self._read_res_job_config()
         from services.config.sub_course import main_route_lonlat
 
@@ -580,8 +484,6 @@ class RouteAnimator:
         brief_legs = self._course_brief_legs()
         leg_totals = [_leg_distance_and_seconds(r, mode_speed_kmh, brief_legs) for r in res_sequence]
         output_paths = []
-        # Street view waypoints: a pop-up photo card on the leg passing nearest, timed by its {view} cues.
-        # shortcut: a one-leg re-render only weighs that leg, so a street view near its ends can land on it; fine for now.
         job_config_path = self.config.get("res_route_path")
         street_views = street_view_landmarks(
             raw_job_config.get("street_views") or [],
@@ -626,10 +528,6 @@ class RouteAnimator:
         return output_paths
 
     def _read_res_job_config(self) -> Tuple[Dict[str, Any], Dict[Any, Dict[str, Any]], Dict[str, int], Optional[Path]]:
-        """(raw job_config, waypoints by id, id -> RAW 0-based index in job_config's "waypoints", attraction dir).
-        [NOTE] The index is the one helpers.attraction_output_filename names a waypoint's attraction video with. It is
-        built here, not from render_step's res_waypoints (which can have a synthetic start/end PREPENDED and shift every
-        position by one), so a connected stop-by's attraction lookup matches the file the pipeline produced."""
         waypoint_id_to_idx: Dict[str, int] = {}
         attraction_dir = None
         raw_job_config: Dict[str, Any] = {}
@@ -689,8 +587,6 @@ class RouteAnimator:
             "connect_to_route": bool(m.get("connect_to_route", False)),
             # Only when set: other legs' landmarks (and fingerprints) stay as they were.
             **({"inaccessible": True} if m.get("inaccessible") else {}),
-            # Nothing to tell here: its photo only pops up as a card, never fullscreen (as a normal stop with
-            # no_narration_stop / `quiet_stop_transition`).
             **({"quiet": True} if no_narration_stop(ctx.wp_by_id.get(m.get("waypoint_id")) or {}) else {}),
             "popup_image": m.get("popup_image"),
             "freeze_seconds": m.get("freeze_seconds"),
@@ -732,13 +628,9 @@ class RouteAnimator:
         return landmarks
 
     def _leg_photos(self, ctx: "_ResContext", res_data: Dict[str, Any]) -> "_LegPhotos":
-        """The photos that open and close a leg. render_step stashes the destination's popup as the LAST entry of the
-        leg's "popups" (a clip only ever ends its route on the arrival stop)."""
         from services.vdoprocessing.videopipeline.audio_step import no_narration_stop
 
         dest_popup = next((p for p in (res_data.get("popups") or []) if p), None) or {}
-        # With attraction videos on the leg shows the first image (swapped below for the clip's own first frame),
-        # else the last one.
         dest_popup_image = (
             dest_popup.get("popup_image")
             if self.config.get("enable_attraction_videos", True)
@@ -746,8 +638,6 @@ class RouteAnimator:
         ) or dest_popup.get("popup_image_last") or dest_popup.get("popup_image")
         dest_freeze_seconds = dest_popup.get("freeze_seconds")
         dest_narration_seconds = dest_popup.get("audio_duration")
-        # A return stop only pops its photo up as a card (its place had its fullscreen visit already); so does a
-        # place with nothing to tell (no attraction clip follows): the walk goes on.
         dest_wp = ctx.wp_by_id.get(res_data.get("end_waypoint_id"))
         dest_quiet = dest_wp is not None and no_narration_stop(dest_wp)
         dest_image_display = "pip" if res_data.get("dest_is_return") or dest_quiet else "fullscreen"
@@ -781,15 +671,10 @@ class RouteAnimator:
         landmarks: List[Dict[str, Any]], photos: "_LegPhotos",
     ) -> Dict[str, Any]:
         chain, stopbys = _split_stopby_chain(res_data)
-        # Narration-synced video length (else a paced distance fallback, see render_step's res_sequence build); real
-        # legs run from meters to kilometers, so literal walking pace would make clips seconds to HOURS long. The HUD's
-        # remaining-time estimate stays real-world.
         target_duration = res_data.get("travel_duration") or res_data.get("segment_duration")
         return dict(
             mode=leg_mode,
             travel_speed_kmh=_reported_speed_kmh(ctx.mode_speed_kmh, leg_mode),
-            # No reserve for the burned caption's band: it squeezed tall/vertical legs for little benefit
-            # (LEG_FRAME_BOTTOM_PIN_PX already keeps the start pin's own label clear).
             bottom_reserve_px=0,
             walker_color=res_data.get("line_color"),
             target_duration_seconds=target_duration,
@@ -838,8 +723,6 @@ class RouteAnimator:
         self, leg_kwargs: Dict[str, Any], ctx: "_ResContext", i: int, res_data: Dict[str, Any],
         res_sequence: List[Dict], photos: "_LegPhotos", prev_end_view: Optional[str], leg_glob_prefix: str,
     ) -> None:
-        """How this leg opens and closes against its neighbours: it carries on from the leg before's last camera
-        (setting quiet_stop_transition "zoom" turns that off, except at return stops)."""
         from services.vdoprocessing.videopipeline.audio_step import no_narration_stop
 
         # A return stop's photo never opens a leg fullscreen.
@@ -857,8 +740,6 @@ class RouteAnimator:
         slides_on = slide and _legs_join(res_data, next_leg)
         if return_pair or slides_on:
             leg_kwargs["end_view_path"] = str(self.out_dir / f"{leg_glob_prefix}endview.json")
-        # Marks a join the timeline cuts (the same frame on both sides, and between this leg's own pieces): a
-        # dissolve over a moving camera showed two maps at once.
         no_fade = self.out_dir / f"{leg_glob_prefix}nofade"
         if slide and (photos.dest_quiet or slides_on):
             no_fade.touch()
@@ -892,9 +773,6 @@ class RouteAnimator:
         leg_latlon: List, dest_label: str, leg_mode: str, prev_end_view: Optional[str],
     ) -> "_LegPlan":
         landmarks = self._leg_landmarks(ctx, i, res_data, leg_mode, leg_latlon)
-        # Each connectToRoute landmark cuts the leg into one more piece, piece[k] being the walk TOWARD landmark[k] (the
-        # last piece targets the leg's destination). Written as a sidecar JSON so leg_pieces.py's narration split knows
-        # which waypoint's narration belongs to which piece.
         connected_landmark_ids = cut_landmark_ids(res_data.get("mid_markers", []))
         photos = self._leg_photos(ctx, res_data)
         safe_suffix = (
@@ -905,8 +783,6 @@ class RouteAnimator:
         )
         leg_file_num = res_data.get("start_pos")
         leg_file_num = (leg_file_num + 1) if leg_file_num is not None else (i + 1)
-        # A connected stop-by can split ONE leg into several files sharing this "02_waypoint_{N:02d}_" prefix, so
-        # "already rendered" is checked by the whole prefix.
         leg_glob_prefix = f"02_waypoint_{leg_file_num:02d}_"
         leg_kwargs = self._leg_base_kwargs(ctx, res_data, leg_mode, landmarks, photos)
         if photos.dest_quiet:
@@ -972,9 +848,6 @@ class RouteAnimator:
     def _reusable_leg_files(
         self, plan: "_LegPlan", leg_latlon: List, dest_label: str, res_data: Dict[str, Any], leg_fingerprint: str,
     ) -> "_LegReuse":
-        """Files to reuse, stale files to remove after a re-render, ignored changes and the leg's parts. Existing files are only reused
-        when they match what they were rendered from: a bare existence check kept legs rendered with an old walk
-        timing forever."""
         leg_kwargs, leg_file_num, leg_glob_prefix = plan.kwargs, plan.num, plan.prefix
         fingerprint_path = self.out_dir / f"{leg_glob_prefix}inputs.json"
         existing_leg_files = (
@@ -1044,8 +917,6 @@ class RouteAnimator:
             self._write_piece_plan(plan, [str(p) for p in existing_leg_files])
             return [str(p) for p in existing_leg_files]
 
-        # render_residential_leg_pydeck always returns a LIST: a connected stop-by's pause can cut one leg into
-        # several files sharing this prefix ("_cont{n}" per cut); leg_pieces.py splits the leg's narration across them.
         leg_paths = render_residential_leg_pydeck(
             leg_latlon, dest_label, plan.output_path,
             themed=plan.themed,
@@ -1087,12 +958,8 @@ class RouteAnimator:
         )
 
     def _hold_overview_end(self, overview_path: str) -> None:
-        """Skips the extra hold when the clip already ended itself on a blur-out (that blur is its last frame) or
-        was reused."""
         hold_seconds = self.config.get("summary_hold", DEFAULT_SUMMARY_HOLD_SECONDS)
         if self.config.get("overview_audio_seconds") and self.config.get("overview_cue_seconds"):
-            # Narrated: the renderer already fitted the ending to the voice (overview_timing.fit_ending); a fixed
-            # hold would run past it. Only an unspoken gap left (the voice still going) is held - the mux holds that too.
             rendered = getattr(self.spatial_renderer, "last_rendered_seconds", None)
             hold_seconds = max(
                 0.0, float(self.config["overview_audio_seconds"]) - float(rendered or 0.0)
@@ -1118,16 +985,6 @@ class RouteAnimator:
         render_mode: str = "both",
         **kwargs,
     ) -> List[str]:
-        """Main rendering orchestrator. Decides which rendering engine to use.
-
-        render_mode ("both"/"overview"/"residential") gates which of the
-        two output videos actually gets rendered — "residential" skips the
-        overview animation entirely (render_overview is never even called,
-        so none of its compute is paid for); "overview" relies on
-        render_step.py having already left res_sequence empty, but is also
-        checked explicitly here so a caller that passes render_mode
-        without also gating res_sequence itself still gets isolated
-        output."""
         if not os.path.exists(img_path):
             logger.error(f"Background path does not exist: {img_path}")
             raise FileNotFoundError(f"Background path does not exist: {img_path}")
@@ -1156,11 +1013,6 @@ class RouteAnimator:
                 self._commit_overview_checkpoint()
                 output_paths.append(overview_path)
 
-        # [NOTE] [Core] Render each waypoint-to-waypoint leg. The GeoJsonLayer
-        # PyDeck chase camera (top-down overview -> tilted follow, per leg)
-        # is now the DEFAULT residential engine — set use_pydeck_pedestrian
-        # to false in a project's settings to opt back into the flat 2D
-        # SpatialRenderer.
         if res_sequence and render_mode != "overview":
             if self.config.get("use_pydeck_pedestrian", True):
                 logger.info(
@@ -1196,8 +1048,6 @@ def _parse_args() -> argparse.Namespace:
 
 
 def _apply_job_config_labels(output: str, res_labels: List) -> None:
-    """[HACK] [IO] Walks up from the output dir looking for job_config.json since this CLI has no direct reference
-    to the job — swallows any read failure and just falls back to the raw route labels."""
     try:
         out_path = Path(output)
         job_paths = [

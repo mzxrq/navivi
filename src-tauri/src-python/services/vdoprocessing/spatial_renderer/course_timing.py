@@ -1,3 +1,4 @@
+# Notes: .agents/pymap/services/vdoprocessing/spatial_renderer/course_timing.md
 """When things happen in the course overview: the trace, the zooms and the reveals."""
 
 import math
@@ -40,13 +41,6 @@ def trace_anchors(
     end_at: Optional[float],
     legs: int,
 ) -> List[Tuple]:
-    """(seconds, distance along the route) the trace passes through, in order.
-    `stop_dists` is (cue seconds or None, distance[, stops]) per place in route
-    order; places without a cue are passed on the way. A cued place with
-    stops=False (named mid-sentence, no {go}) becomes (seconds, distance, False):
-    the trace goes through it without slowing. (seconds, distance, True, until)
-    arrives at `seconds` and waits there until `until`. Without any cue the trace runs
-    COURSE_SECONDS_PER_LEG per leg, within COURSE_TRACE_MIN..MAX_SECONDS."""
     anchors: List[Tuple] = [(route_at, 0.0)]
     for cue, dist, *rest in stop_dists:
         if cue is None or dist <= anchors[-1][1]:
@@ -63,8 +57,6 @@ def trace_anchors(
     if end_at is not None and end_at > anchors[-1][0] + _MIN_ANCHOR_GAP_SECONDS:
         arrive = float(end_at)
         if len(anchors) > 1 and anchors[-1][1] < total_dist:
-            # The last stretch goes at the pace so far (2..LAST_LEG_MAX_SECONDS) and rests at the end;
-            # stretching it to the end cue made a short walk crawl while the voice talked on.
             pace = anchors[-1][1] / max(1e-6, anchors[-1][0] - route_at)
             take = min(_LAST_LEG_MAX_SECONDS, max(2.0, (total_dist - anchors[-1][1]) / max(1e-6, pace)))
             arrive = min(arrive, anchors[-1][0] + take)
@@ -82,8 +74,6 @@ def trace_anchors(
 
 
 def hold_before_slow_stretches(anchors: List[Tuple], share: float = tuning.COURSE_MIN_PACE_SHARE) -> List[Tuple]:
-    """A stretch slower than `share` of the trace's average pace (places close together, named seconds apart)
-    waits where it starts and then goes at that pace, still arriving on time, instead of crawling."""
     span = anchors[-1][0] - anchors[0][0] if len(anchors) > 1 else 0.0
     if span <= 0 or share <= 0:
         return anchors
@@ -101,8 +91,6 @@ def hold_before_slow_stretches(anchors: List[Tuple], share: float = tuning.COURS
 
 
 def stop_distances(path: np.ndarray, cum: np.ndarray, places: List[Tuple[float, float]], tol: float = 6.0) -> List[float]:
-    """Distance along `path` of each place, in route order: the first point after the previous place's where
-    the path passes it (within `tol` px of its closest pass from there on)."""
     out, last = [], 0
     for x, y in places:
         rest = path[last:]
@@ -126,17 +114,11 @@ def _card_box(scene, graphics, ap: Dict) -> Optional[Tuple[float, float, float, 
 
 
 def pin_reveal_time(reached: float, said: float, route_at: float, window: float = tuning.COURSE_CUE_WINDOW_SECONDS) -> float:
-    """When a stop's pin shows: when the voice names it (`said`), or when the trace gets there
-    if that is within `window` seconds after; never earlier than the voice, never later than the window."""
     said = max(route_at, float(said))
     return min(max(reached, said), said + window)
 
 
 def relax_anchors(anchors: List[Tuple], window: float = tuning.COURSE_CUE_WINDOW_SECONDS, passes: int = 30) -> List[Tuple]:
-    """Eases the pace between cues: a place the trace only passes may be reached up to
-    `window` seconds AFTER its cue (never before: a pin should not show ahead of the voice),
-    which evens out the speed before and after it. Settling stops, the start and the end keep
-    their times, so every cue still lands within 0..window seconds."""
     times = [float(a[0]) for a in anchors]
     cues = list(times)
     for _ in range(passes):
@@ -166,8 +148,6 @@ def _ease(s: float, settle_from: bool, settle_to: bool) -> float:
 
 
 def distance_at(anchors: List[Tuple], t: float) -> float:
-    """How far the trace has got at `t` seconds: it settles on each stop and
-    sets off again, and goes straight through a passed place (a 3-tuple anchor)."""
     if t <= anchors[0][0]:
         return anchors[0][1]
     for a, b in zip(anchors, anchors[1:]):
@@ -244,10 +224,6 @@ class _Heading:
 def zoom_view(
     t: float, zooms: List[Tuple[float, float, float, float, float]], w: int, h: int,
 ) -> Optional[Tuple[float, float, float]]:
-    """(zoom, crop x, crop y) of the camera at `t` in base-frame pixels, or None at the whole map. The opening
-    eases out from the route's own framing (the middle 1/COURSE_OPEN_ZOOM of the wider map, see
-    overview_framing._widen); later it eases in on each group of stops while the trace runs through it
-    (dense_zooms). The GL map is captured at this view, or the base frame is cropped to it (_crop_zoom)."""
     open_seconds = _TIMINGS["open_zoom_seconds"]
     if t < open_seconds:
         s = tuning.COURSE_OPEN_ZOOM + (1.0 - tuning.COURSE_OPEN_ZOOM) * _smoothstep(t / open_seconds)
@@ -270,9 +246,6 @@ def dense_zooms(
     stops: List[Tuple[float, float, float]], path: np.ndarray, cum: np.ndarray, anchors: List[Tuple], w: int, h: int,
     within: float, max_zoom: float = tuning.COURSE_DENSE_ZOOM_MAX, min_stops: int = _STORYBOARD.cluster_min_stops,
 ) -> List[Tuple[float, float, float, float, float]]:
-    """(time in, time out, zoom, crop x, crop y) per cluster of stops along the route (cluster_views): the trace
-    reaches the cluster's first stop at `time in` and leaves its last at `time out`. A cluster the camera cannot
-    ease into after the opening (or after the zoom before it) stays on the whole map."""
     ease = tuning.COURSE_DENSE_EASE_SECONDS
     out: List[Tuple[float, float, float, float, float]] = []
     for d0, d1, s, cx, cy in cluster_views(stops, path, cum, w, h, within, min_stops, max_zoom):
@@ -301,8 +274,6 @@ def zoom_exit_limits(
     zooms: List[Tuple[float, float, float, float, float]], path: np.ndarray, cum: np.ndarray, anchors: List[Tuple],
     w: int, h: int, margin: float = 90.0,
 ) -> List[float]:
-    """Per zoom, the latest time its zoom-out may end: the trace head's exit from the view less the ease (inf when
-    it never leaves), searched from the group's own end."""
     ease = tuning.COURSE_DENSE_EASE_SECONDS
     out = []
     for _t_in, t_out, s, x0, y0 in zooms:
@@ -315,8 +286,6 @@ def release_zooms_before_exit(
     zooms: List[Tuple[float, float, float, float, float]], path: np.ndarray, cum: np.ndarray, anchors: List[Tuple],
     w: int, h: int, margin: float = 90.0,
 ) -> List[Tuple[float, float, float, float, float]]:
-    """`zooms` with each one let go early enough that its zoom-out is done before the trace head (a ferry
-    leaving the pier) leaves the zoomed view, but never before the group's last stop is reached."""
     limits = zoom_exit_limits(zooms, path, cum, anchors, w, h, margin)
     return [(t_in, max(t_in, min(t_out, limit)), s, x0, y0)
             for (t_in, t_out, s, x0, y0), limit in zip(zooms, limits)]
@@ -335,9 +304,6 @@ def _split_popups(
     extras = [ap for ap in active_popups if _is_loose(ap)]
     stop_popup = next((ap for ap in active_popups if ap["index"] == total_points - 1), None)
 
-    # [NOTE] [Course] In route order, the first place after the previous stop where the path passes it (within a
-    # few px of its closest pass). Estimating it from its share of the raw route first put the island loop's
-    # stops (and a pier passed twice) at the wrong pass.
     for ap, dist in zip(on_route, stop_distances(path, cum, [(ap["x"], ap["y"]) for ap in on_route])):
         PlaceTiming.stamp(ap, course_dist=0.0 if ap["index"] == 0 else dist)
     if stop_popup is not None:
@@ -353,8 +319,6 @@ def _split_popups(
 
 
 def _return_stops(numbered: List[Dict], on_route: List[Dict], stop_popup: Optional[Dict], is_loop: bool) -> Set[int]:
-    """ids of the stops that draw no pin or card of their own. A return stop ("Add return stop": a copy of an
-    earlier stop, same place) is still walked to on its cue, but not drawn over the original."""
     returns = {
         id(ap) for ap in numbered
         if any(same_place(ap["data"], b["data"]) for b in on_route[:on_route.index(ap)])
@@ -365,9 +329,6 @@ def _return_stops(numbered: List[Dict], on_route: List[Dict], stop_popup: Option
 
 
 def _arrive_cue(ap: Dict, cues: Dict, any_go: bool) -> Tuple:
-    """A {go} stop is reached when its name is said and the walker waits there until {go} (arriving at {go}
-    spread the walk over the whole description: a crawl between close stops). A stop named without a {go} is
-    passed at the second its name is said."""
     name = cues.get(ap["cue_key"])
     if not any_go:
         return (name, PlaceTiming.from_popup(ap).course_dist)
@@ -430,8 +391,6 @@ def _course_timing(
 def hold_for_goal(
     anchors: List[Tuple], last_stop: float, totals_at: float, goal_at: float, total: float,
 ) -> List[Tuple]:
-    """The voice gives the totals before it names the goal: the trace is at the last stop by then (at its own cue,
-    if it has an earlier one), waits there, and runs the last stretch as the goal is said."""
     arrive = totals_at - 0.5
     arrive = next((a[0] for a in anchors if abs(a[1] - last_stop) < 1e-6 and a[0] < arrive), arrive)
     before = [a for a in anchors if a[1] < last_stop - 1e-6 and a[0] < arrive - _MIN_ANCHOR_GAP_SECONDS]
@@ -472,13 +431,9 @@ def _set_reveal_times(
     for ap in on_route:
         PlaceTiming.stamp(ap, course_at=timing.route_at if ap["index"] == 0
                           else _reveal_time(timing.anchors, PlaceTiming.from_popup(ap).course_dist))
-        # A pin and its card appear when the voice names the stop: never before, and
-        # at most COURSE_CUE_WINDOW_SECONDS after, wherever the trace is by then.
         said = cues.get(ap.get("cue_key"))
         if said is not None and ap["index"] != 0 and ap is not stop_popup:
             PlaceTiming.stamp(ap, course_at=pin_reveal_time(PlaceTiming.from_popup(ap).course_at, said, timing.route_at))
-    # Each kind's pins come one at a time across their own sentence (to the next kind's cue, or the end),
-    # so the still map after the trace keeps moving with the voice instead of popping all at once.
     spans = ((timing.stopbys, timing.extras_at, timing.closed_at), (timing.closed, timing.closed_at, None))
     for group, at, until in spans:
         start = at if at is not None else timing.end_at

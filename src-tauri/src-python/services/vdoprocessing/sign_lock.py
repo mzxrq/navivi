@@ -1,11 +1,4 @@
-"""Pastes the photo's real signs back over a generated clip.
-
-Video models redraw kanji as kanji-like shapes. The photo's text regions are
-found once (RapidOCR detection only), tracked into every frame by SIFT matches
-in the surrounding area, and the photo's own pixels are warped over them with
-a soft edge and the frame's colours. Frames where a sign can't be tracked keep
-the generated pixels.
-"""
+# Notes: .agents/pymap/services/vdoprocessing/sign_lock.md
 
 import subprocess
 from pathlib import Path
@@ -138,9 +131,6 @@ def track(photo: np.ndarray, frames: List[np.ndarray], rect: Rect,
 
 
 def _snap(template: np.ndarray, gray: np.ndarray, quad: np.ndarray, src: np.ndarray) -> Optional[np.ndarray]:
-    """quad refined by ECC alignment of the photo's sign onto the frame; None
-    when it doesn't line up (correlation under SIGN_LOCK_MIN_CORR) - a drifted
-    track would otherwise paste a ghost sign beside the real board."""
     ph, pw = template.shape[:2]
     H0 = cv2.getPerspectiveTransform(_corners((0, 0, pw, ph)), quad.astype(np.float32))
     seen = cv2.warpPerspective(gray, np.linalg.inv(H0), (pw, ph)).astype(np.float32)
@@ -160,8 +150,6 @@ def _snap(template: np.ndarray, gray: np.ndarray, quad: np.ndarray, src: np.ndar
 
 
 def _follow(prev_gray: np.ndarray, gray: np.ndarray, quad: np.ndarray, src: np.ndarray) -> Optional[np.ndarray]:
-    """quad carried from the previous frame by optical flow around it - once
-    the model has redrawn the sign too far for a match against the photo."""
     h, w = gray.shape[:2]
     x0, y0 = np.maximum(quad.min(0) - (quad.max(0) - quad.min(0)) * 0.5, 0).astype(int)
     x1, y1 = np.minimum(quad.max(0) + (quad.max(0) - quad.min(0)) * 0.5, [w, h]).astype(int)
@@ -182,8 +170,6 @@ def _follow(prev_gray: np.ndarray, gray: np.ndarray, quad: np.ndarray, src: np.n
 
 
 def smooth_track(quads: List[Optional[np.ndarray]]) -> List[Optional[np.ndarray]]:
-    """Fills gaps up to SIGN_LOCK_MAX_GAP frames and averages the corners over
-    SIGN_LOCK_SMOOTH frames either side, so the pasted sign doesn't jitter."""
     n = len(quads)
     known = [i for i, q in enumerate(quads) if q is not None]
     filled: List[Optional[np.ndarray]] = list(quads)
@@ -204,8 +190,6 @@ def smooth_track(quads: List[Optional[np.ndarray]]) -> List[Optional[np.ndarray]
 
 
 def fade_weights(quads: List[Optional[np.ndarray]]) -> List[float]:
-    """1 inside a tracked run, ramping to 0 over SIGN_LOCK_FADE_FRAMES toward
-    an untracked frame (clip ends don't count)."""
     n, f = len(quads), max(1, tuning.SIGN_LOCK_FADE_FRAMES)
     gaps = [i for i, q in enumerate(quads) if q is None]
     out = []
@@ -269,8 +253,6 @@ def _encode_locked(frames: list, photo: np.ndarray, tracks: list, fps: float, ou
 
 
 def lock_signs(video_path: str, photo_path: str) -> bool:
-    """Rewrites video_path in place with the photo's signs pasted back.
-    Returns False (clip untouched) when off, nothing to lock, or on failure."""
     if not tuning.SIGN_LOCK:
         return False
     try:

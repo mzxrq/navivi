@@ -1,15 +1,4 @@
-"""Cinematic 3D camera move over the real photo: nothing is generated, so
-nothing can appear, move or warp, and signs stay sharp.
-
-Depth-Anything-V2 (tuning.PARALLAX_DEPTH_MODEL) estimates depth once and the
-photo is split into depth layers, far to near. Each layer keeps its own
-per-pixel depth and has what nearer layers hid filled in (classical
-inpainting), so a near object can slide past without stretching. Every frame
-re-projects the layers through a camera that trucks/dollies (near things move
-and grow more), with motion blur, a focus pull from the foreground onto the
-subject, a light vignette and film grain. Prototype:
-services/model/depth_parallax_pan.py.
-"""
+# Notes: .agents/pymap/services/vdoprocessing/parallax_generator.md
 
 import math
 import subprocess
@@ -62,8 +51,6 @@ def _ease(t: float) -> float:
 
 
 def camera(preset: str, p: float) -> Tuple[float, float, float]:
-    """(tx, ty, tz) at eased progress p: truck in frame widths/heights for a
-    depth weight of 1, dolly as extra scale for a depth weight of 1."""
     a, z, drift = tuning.PARALLAX_PAN, tuning.PARALLAX_ZOOM, tuning.PARALLAX_ARC
     push = tuning.PARALLAX_PAN_PUSH * p
     if preset == "panright":
@@ -80,8 +67,6 @@ def camera(preset: str, p: float) -> Tuple[float, float, float]:
 
 
 def walk_camera(t: float, seconds: float) -> Tuple[float, float, float, float]:
-    """(tx, ty, tz, roll degrees) at time share t of a POV walk: a steady dolly
-    forward, the view dipping on every step, swaying and rolling every two."""
     steps = math.pi * tuning.PARALLAX_WALK_STEPS_PER_SEC * seconds * t
     p = t * t / 0.3 if t < 0.15 else t - 0.075  # brief start-up, then a steady pace
     return (
@@ -125,8 +110,6 @@ _lama = None
 
 
 def _lama_model():
-    """The LaMa TorchScript model on the CPU, downloaded on first use; None
-    when it can't be had."""
     global _lama
     if _lama is not None:
         return _lama or None
@@ -182,9 +165,6 @@ def _lama_fill(image: np.ndarray, hole: np.ndarray) -> Optional[np.ndarray]:
 
 
 def _fill(image: np.ndarray, hole: np.ndarray, learned: bool = False) -> np.ndarray:
-    """image with `hole` (uint8 mask) filled from its surroundings. `learned`:
-    LaMa when available (photo texture); otherwise OpenCV's Telea at a
-    quarter size (fine for depth, smears on photos)."""
     h, w = image.shape[:2]
     if learned:
         filled = _lama_fill(image, hole)
@@ -209,14 +189,8 @@ class _Layer:
 
 
 def build_layers(image: np.ndarray, depth: np.ndarray, count: int) -> List[_Layer]:
-    """Far to near. Layer k shows everything at least as near as its range
-    (alpha), with anything nearer than its range filled in behind, so what a
-    nearer layer reveals as it moves is layer k's own surroundings."""
     depth8 = (depth * 255).astype(np.uint8)
     if count == 2:
-        # Split at the natural foreground/background break, so a pole or a
-        # sign stays whole in one layer instead of being torn between two.
-        # The sky (near 0) is left out, or the break found is sky vs scene.
         ground = depth8[depth8 > 20]
         if ground.size == 0 or ground.min() == ground.max():
             return [_Layer(image, depth, np.ones(depth.shape, np.float32))]  # nothing to split
@@ -224,8 +198,6 @@ def build_layers(image: np.ndarray, depth: np.ndarray, count: int) -> List[_Laye
         edges = np.array([0.0, cut / 255.0, 1.0])
     else:
         edges = np.quantile(depth, np.linspace(0, 1, count + 1))
-    # Generous fill margin: soft depth edges otherwise leave a ghost copy of
-    # the near object in the layer behind it.
     pad = max(5, round(image.shape[1] / 120))
     kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * pad + 1, 2 * pad + 1))
     layers = []
@@ -245,12 +217,8 @@ def build_layers(image: np.ndarray, depth: np.ndarray, count: int) -> List[_Laye
 
 
 class _Projector:
-    """Per-clip constants: each output pixel's spot in the covered photo, and
-    each layer's depth weight there."""
 
     def __init__(self, layers: List[_Layer], rigid: bool = False):
-        """rigid: each layer moves as one flat card at its median depth, so a
-        sign spanning a depth gradient can't shear."""
         sh, sw = layers[0].depth.shape
         self.cx, self.cy = sw / 2, sh / 2
         u, v = np.meshgrid(np.arange(OUT_W, dtype=np.float32), np.arange(OUT_H, dtype=np.float32))
@@ -322,8 +290,6 @@ def _vignette() -> np.ndarray:
 
 
 def _focus_depths(depth: np.ndarray) -> Tuple[float, float]:
-    """(start, end): the nearest things in view, then the subject - the
-    middle of the frame, where the main building or sign usually sits."""
     h, w = depth.shape
     centre = depth[int(h * 0.3):int(h * 0.7), int(w * 0.3):int(w * 0.7)]
     return float(np.percentile(depth, 95)), float(np.median(centre))
@@ -353,9 +319,6 @@ def render_views(
 
 
 def render_views_to_files(image_path: str, cams: List[Tuple[float, ...]], margin: float, out_paths: List[str]) -> None:
-    """render_views in a child process, each view saved as a PNG: depth and LaMa
-    RAM only goes back to Windows when the process exits (in the pipeline it
-    stayed held, 7.6 GB, and starved the next LTXV shot - 2026-10-07)."""
     import json
     import sys
     from pathlib import Path

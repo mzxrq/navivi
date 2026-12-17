@@ -1,9 +1,4 @@
-"""A walking leg's HUD in a themed design: next stop, leg banner, compass, progress rail and what is left.
-
-The cards are drawn as pictures before the walk is recorded (in the sandboxed, script-free renderer, so a style
-file never runs in the map page) and swapped into the page as <img> as the numbers change. The classic HUD is
-only hidden, so the code that writes to it keeps working.
-"""
+# Notes: .agents/pymap/services/vdoprocessing/pydeckrecorder/themed_leg.md
 
 from __future__ import annotations
 
@@ -28,9 +23,6 @@ _GAP_PX = 12  # artboard px kept between the rail and the remaining card
 _MIN_RAIL_SCALE = 0.4
 _PIN_ABOVE_PX, _NAME_BELOW_PX = 60.0, 40.0  # a map pin stands this far above its point, its name pill below
 _MAX_BAND = 0.36  # of the frame height: the most the cards at one edge keep the route out of
-# Artboard sizes the map's name pills keep clear of (the next-stop card grows with its name: allow for a long one).
-# [NOTE] next: 144 = a two-line name (the card clamps it there) over the "Previous" row; 104 left a long English
-# name's card covering its own pin.
 _ROOM = {"next": (480, 144), "leg_banner": (276, 80), "compass": (84, 114), "leg_rail": (668, 64),
          "remaining": (276, 76)}  # remaining: 372 wide with a photo
 _HIDE_CLASSIC = ("#hud-banner, #hud-chain, #hud-stopcount, #hud-card, #hud-card-img, #hud-compass-wrap "
@@ -87,11 +79,6 @@ class ThemedLegHud:
         stopby_glyphs: Sequence[str] = (), photo: Optional[str] = None, sidecar: Optional[Path] = None,
         texts: Optional[Dict[str, str]] = None, kind: str = "normal",
     ):
-        """`leg` and `after`: (km, seconds) of this leg and of every later one. `stopby_glyphs`: what the map pin
-        of each of the banner's stop-bys shows ("+n"), in banner order. `photo`: the destination's picture file.
-        `texts`: the destination's name and scripts for text items (cards.waypoint_texts); `kind`: its kind (model.wp_kind), which picks the banners.
-        `sidecar`: with the page layout on (sections), where the user-made banners are written instead of drawn in the
-        leg's picture: a section would squeeze or crop them, and they may cross its edge (write_banners)."""
         self.theme = model.load_theme(theme_id, bool(hud.get("dark")), hud.get("scene"), hud.get("palette"))
         self.entries = layout.merge(self.theme["layout"], hud.get("layout"))
         if sidecar:  # the page layout is on: the leg video is the map and its route alone; the HUD is the banners, laid over the page
@@ -137,8 +124,6 @@ class ThemedLegHud:
     # --- what each card says -------------------------------------------------
 
     def places_of(self, banner_items: Sequence[Tuple], dest: str, badges: Sequence, off_route: Set[str]) -> List[Place]:
-        """The leg's banner items (text, badge, is stop-by) with the glyph each card shows. `badges`: the start's
-        and the destination's."""
         found, glyphs = [], iter(self.stopby_glyphs)
         numbered = [i for i, item in enumerate(banner_items) if not item[2]]
         for i, (text, badge, is_stopby) in enumerate(banner_items):
@@ -194,8 +179,6 @@ class ThemedLegHud:
         return self.places[first].glyph if first != last else ""
 
     def _counters(self, share: float, window: Optional[Tuple[int, int]] = None) -> Dict[str, str]:
-        """What each counter source reads with `share` of this leg walked (layout.COUNTER_SOURCES).
-        `window`: the banner's (before, coming) stop indexes, as the "next" card reads them."""
         km, seconds = self.leg
         found = {"distance_walked": _fmt_distance(share * km), "distance_left": _fmt_distance((1 - share) * km),
                  "time_left": video_text.format_duration(self.labels, (1 - share) * seconds),
@@ -234,9 +217,6 @@ class ThemedLegHud:
     # --- pictures and places -------------------------------------------------
 
     def margins(self, frame: Tuple[int, int], top: float, bottom: float) -> Tuple[float, float]:
-        """`top` and `bottom`, the camera's usual clear bands (video px), grown so the route and its pins stay out
-        from under the wide cards. The compass, narrow and at the side, does not count, nor does a card hud.json puts
-        in the middle; one put far from its edge takes at most _MAX_BAND of the frame."""
         most = frame[1] * _MAX_BAND
         for name in self.names:
             edge = self.entries[name].anchor.split("-")[0]
@@ -268,8 +248,6 @@ class ThemedLegHud:
         shares: Sequence[float], headings: Sequence[float], windows: Sequence[Tuple[int, int]],
         compass: bool = True, heights: Optional[Sequence[float]] = None,
     ) -> None:
-        """Draws every picture the walk can show, in one browser pass per size. Blocking: call it off the
-        event loop."""
         self.labels = video_text.current_labels()
         self.frame, self.unit = frame, frame[1] / layout.LEG_HEIGHT
         self.places, self.vias, self.compass = places, list(vias), compass
@@ -322,9 +300,6 @@ class ThemedLegHud:
             self.write_banners(shares)
 
     def write_banners(self, shares: Sequence[float] = ()) -> None:
-        """Draws each user-made banner as pictures beside the leg (one per figure it shows, as `prepare` does for the
-        cards) and lists them in the sidecar with where they go; `page_compose` lays them over the composed frame, the
-        picture changing with `trace` (the walked share at each moment, written by write_trace)."""
         unit, found = 1080 / layout.LEG_HEIGHT, []
         frame = (1080 * 16 / 9, 1080)  # the banners go over the whole page, not over the leg's own (maybe narrower) frame
         for name in self.custom:
@@ -383,9 +358,6 @@ class ThemedLegHud:
             self._write_sidecar()
 
     def items(self, share: float, heading: float, window: Tuple[int, int], seconds: float = 1e9) -> List[List]:
-        """[name, src, left, top, width, height, pad] of every card whose picture or place changed; the rail's
-        walked layer adds how much of its right side is cut off. `seconds`: how far into the clip, for a user-made
-        banner that comes in (hud.json "anim"): it adds the cut (None) and the opacity."""
         placed = {}
         for name in self.names:
             card = self._card(name, share, heading, window)

@@ -1,3 +1,4 @@
+# Notes: .agents/pymap/services/vdoprocessing/pydeckrecorder/browser.md
 """One headless browser on a local page, for the leg recorder and the overview's map captures."""
 
 import os
@@ -11,8 +12,6 @@ SETTLE_MS = 2500  # basemap tiles stream in after load: without this a first sho
 
 @asynccontextmanager
 async def open_page(html_path: str, html_dir: str, output_size, **context_options):
-    """Serves `html_dir`, opens `html_path` at `output_size` and lets the map settle. Yields (page, server port);
-    the browser and the server are closed on the way out, error or not."""
     from playwright.async_api import async_playwright
 
     server, port = start_local_server(html_dir)

@@ -1,6 +1,4 @@
-"""The course overview's stop-by and closed-place notices, shown like the permit warning: the map dims except round
-the places concerned and the notice sits beside the biggest group of them. The closed notice cross-fades in over the
-stop-by one."""
+# Notes: .agents/pymap/services/vdoprocessing/spatial_renderer/notice_callouts.md
 
 from contextlib import nullcontext
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
@@ -39,8 +37,6 @@ def _free_spot(
     pin: Tuple[float, float], size: Tuple[int, int], avoid: Sequence[Box], route: Sequence[Box], w: int, h: int,
     edge: int, pad: int,
 ) -> Tuple[int, int]:
-    """The spot for a `size` notice that covers nothing in `avoid`; among those, the least of the route, then the
-    nearest to `pin`. Every spot is tried. With no clear one at all, the one covering least."""
     bw, bh = size
     x, y = (v.ravel() for v in np.meshgrid(np.arange(edge, w - bw - edge + 1, 8), np.arange(edge, h - bh - edge + 1, 8)))
     hard = _covered(avoid, w, h, pad, x, y, bw, bh)
@@ -51,9 +47,6 @@ def _free_spot(
 
 
 class NoticeCallouts:
-    """`kinds`: (kind "stopby" / "closed", the time it comes in, [(card index, pin, card box or None)]), in time
-    order. `avoid`: the HUD, every card shown by then and every pin, none of which a notice may cover; `route`: the
-    line, covered only if there is no other room."""
 
     def __init__(
         self, graphics, kinds: Sequence[Tuple], avoid: List[Box], route: List[Box], w: int, h: int,
@@ -97,8 +90,6 @@ class NoticeCallouts:
         self, frame: np.ndarray, t: float, shown: frozenset = frozenset(), lit: Optional[Box] = None,
         hide: float = 0.0, marker_color=tuning.STOPBY_PIN_COLOR,
     ) -> np.ndarray:
-        """`shown`: card indices drawn now; `lit`: another box to keep bright (the spotlight card); `hide` 0..1: how
-        far the permit warning has taken over."""
         cross = tuning.NOTICE_CROSSFADE_SECONDS
         up = [smoothstep((t - at) / cross) for _, at, _, _, _ in self.kinds]
         # each notice gives way to the next one as that comes in

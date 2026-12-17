@@ -1,13 +1,4 @@
-"""The finale before the outro: the last stop's photo appears as a small pinned card first, then that same
-card's picture grows to fill the frame — the hand-off into the next beat — before the camera pulls back from
-there until the whole route is in view (real map tiles every frame: pydeck_overview's ending push-in, played
-backwards). Nothing walks.
-
-It lands on the overview's own recap picture, drawn the same way that screen is: the route in the project's
-colour, each stop a pin, and every stop's card laid out by the overview's own layout (pin and card styles, and
-whether the photo shrinks, come from storyboards/finale.json). Three things carry the data in as it arrives - the
-route unspools backwards out of the close-up, then each badge lands in turn from the first stop on, and the
-summary card's distance and time tick up to the real figures. Then the outro cuts in."""
+# Notes: .agents/pymap/services/vdoprocessing/videopipeline/finale_step.md
 
 import csv
 import json
@@ -49,25 +40,14 @@ def route_latlon(project_dir: Path) -> List[Tuple[float, float]]:
     return out
 
 
-# The route finishes drawing itself this far into the pull-back, leaving the
-# rest of it for the stops' own badges to come in over.
 _ROUTE_DRAW_FRACTION = 0.7
 # One stop's badge after another, and how long each takes to fade in.
 _BADGE_STEP_SECONDS = 0.12
 _BADGE_FADE_SECONDS = 0.25
-# The summary card's distance and time tick up over this long, finishing with
-# the last badge.
 _COUNT_UP_SECONDS = 1.1
 
 
 def _stop_colors(badge: str, settings: dict) -> Tuple[int, int, int]:
-    """The RGB a stop's dot takes, by the same roles the overview's pins use
-    (pins.py's label_and_color): S green, E purple, a stop-by brown, a
-    closed place red, everything else the colour a reached stop's pin ends
-    the overview in. Read through render_look's own _project_color, which
-    knows the app writes these settings as RGB while the renderers draw in
-    BGR — outrocard's reader assumes BGR and hands back the project's own
-    colours channel-swapped (its cyan route arrives as orange)."""
     from .render_look import _arrived_marker_color, _project_color
 
     bgr = tuning.STOPBY_PIN_COLOR if is_stopby_label(badge) else {
@@ -122,14 +102,6 @@ def _draw_stop_pins(engine, frame, extent, stops, pin_shape: str, spots=None) ->
 def _map_frame(
     engine, frame_bgr, extent, route, stops, line_bgr, line_px, drawn: float, pin_shape: str = "teardrop",
 ) -> Image.Image:
-    """One map frame of the pull-back, overlaid the way the overview's recap
-    screen is: the route in the project's own colour under a white halo, and
-    each stop marked by its numbered pin, or a plain dot (`pin_shape` "dot"); it stays on under the cards.
-    `drawn` (0-1) is how much of the
-    route is on yet: it unspools BACKWARDS, from the last stop the camera
-    opens on toward the start, so the walk replays out of the close-up
-    instead of creeping in from off-screen. Each stop's dot lands as the
-    line reaches it."""
     h, w = frame_bgr.shape[:2]
     from services.mapfetcher.mapgeometry import RouteGeometryProcessor as G
 
@@ -150,11 +122,6 @@ def _map_frame(
 
 
 def _recap_badges(engine, stops, extent, size, reserved, route_px, card_style: str = "pill", named: bool = False):
-    """Every stop's card, laid out by the overview's own layouts with this clip's graphics engine. "pill": the
-    recap's slim capsules, no-overlap lattice, no leader lines (_layout_recap_cards), in the order the recap
-    would reveal them. "popup": the overview's pop-up cards with straight leaders (_layout_ring_cards).
-    `named`: the walk overview's recap cards (bigger, the name inside the photo, the pin's number on the corner).
-    [] for a stop set it can't place."""
     from services.mapfetcher.mapgeometry import RouteGeometryProcessor as G
 
     from services.vdoprocessing.route_inputs import same_place
@@ -165,8 +132,6 @@ def _recap_badges(engine, stops, extent, size, reserved, route_px, card_style: s
     for stop, (pin_x, pin_y) in zip(stops, spots):
         if not stop["photo"]:
             continue
-        # One badge per PLACE, as the overview recap (_recap_popup_set): a return stop, or a loop's E back at
-        # S, is a second visit to a place already badged. A stop-by is always its own place.
         if not is_stopby_label(stop["badge"]):
             if any(same_place(stop, p) for p in places):
                 continue
@@ -205,8 +170,6 @@ def _recap_badges(engine, stops, extent, size, reserved, route_px, card_style: s
             for card in cards:
                 BadgeStyle.clear(card, recap_line_color=True)  # each leader in its pin's color, as the overview's recap
             return cards
-        # No leader lines, as every other recap (the badge's number and its dot's colour are the tie): with
-        # them the badges were all strung along the top, their lines crossing the whole map.
         return layout.pills._layout_recap_cards(popups, w, h, reserved_boxes=reserved, route_obstacles=route_px,
                                           leaders=False)
     except Exception as exc:  # a layout that can't place them is no reason to lose the clip
@@ -215,9 +178,6 @@ def _recap_badges(engine, stops, extent, size, reserved, route_px, card_style: s
 
 
 def _with_badges(img: Image.Image, engine, badges, alphas, draw_pins: Optional[Callable] = None) -> Image.Image:
-    """`img` with each badge drawn at its own alpha, lines first and then the
-    capsules — the recap's own order, so no line lands on top of a badge.
-    `draw_pins(frame)` redraws the pins between the two, so no line runs over a pin."""
     frame = cv2.cvtColor(np.asarray(img), cv2.COLOR_RGB2BGR)
     shown = [(b, a) for b, a in zip(badges, alphas) if a > 0.01]
     for badge, alpha in shown:
@@ -258,8 +218,6 @@ def finale_voice(project_config: dict, project_dir: Path) -> Optional[Tuple[Path
 
 
 def _graphics(settings: dict):
-    """The engine this clip draws its badges and summary card with, set up
-    the way the overview sets its own up so both look the same."""
     from services.mapfetcher.graphicengine import GraphicsEngine
 
     return GraphicsEngine(
@@ -270,9 +228,6 @@ def _graphics(settings: dict):
 
 
 def _summary_card(engine, config_path: Path):
-    """render(fraction) -> BGRA summary card for the whole route, the one the
-    overview ends on. `fraction` (0-1) scales the distance and the times, so
-    the finale can tick them up to the real figures. None without a brief."""
     try:
         from services.localization.overview_script import course_summary
         from services.localization.route_brief import load_brief
@@ -316,8 +271,6 @@ def _named_cards(settings: dict) -> bool:
 
 
 def _overview_hud(settings: dict, config_path: Path, project_dir: Path, engine, route_px, stops, extent, size):
-    """The overview recap's themed furniture (title, totals, travel modes, route strip) on this clip's view, or
-    None (storyboard hud "summary", no hud.json, or it can't be drawn): the plain summary card is used then."""
     if storyboard.finale(settings).hud != "overview":
         return None
     try:
@@ -380,8 +333,6 @@ def _last_stop_photo(last: dict, project_dir: Path):
 
 
 def _finale_badges(waypoints: list, settings: dict) -> list:
-    """(glyph, waypoint) of what the finale marks, in route order: the route's stops (S, 1, 2 … E), and every
-    stop-by ("+N") and closed place ("×") only as the storyboard asks."""
     from services.vdoprocessing.outrocard import _route_badges
     from services.vdoprocessing.route_inputs import stopby_labels
 
@@ -401,8 +352,6 @@ def _finale_badges(waypoints: list, settings: dict) -> list:
 
 
 def _finale_stops(badges, route, project_dir: Path, settings: dict) -> list:
-    """Each stop as the recap knows it: where it is, the colour its dot takes, the glyph and photo its badge
-    shows, and the point along the track the drawing route reaches it at (so its dot lands then)."""
     from services.vdoprocessing.outrocard import _first_image
 
     stops, order = [], 0
@@ -507,8 +456,6 @@ def _clip_key(
 def _pull_back_maps(
     settings: dict, route, stops: list, size, fps: int, lat, lon, room_for_hud: bool = False, start_view=None,
 ) -> tuple:
-    """(frames, maps): the pydeck pull-back, close-up first, and each frame overlaid with the route and stops.
-    `start_view` (lon, lat, zoom): the walk's last camera, which it then starts on, in the walk's map style."""
     lats, lons = [p[0] for p in route], [p[1] for p in route]
     pad_lat, pad_lon = (max(lats) - min(lats)) * 0.12 + 1e-4, (max(lons) - min(lons)) * 0.12 + 1e-4
     bbox = {"min_lat": min(lats) - pad_lat, "max_lat": max(lats) + pad_lat, "min_lon": min(lons) - pad_lon, "max_lon": max(lons) + pad_lon}
@@ -531,8 +478,6 @@ def _pull_back_maps(
         map_style=resolve_map_style(settings, "mapbox/outdoors-v12" if start_view else "mapbox/streets-v12"),
         route_latlon=route, end_view=start_view,
     )[::-1]  # pulls back: the close-up first
-    # [NOTE] The overview's own route colour, read the way render_look reads it (the app writes RGB), not the
-    # way outrocard does, which hands back the project's cyan as orange.
     from .render_look import _project_color
 
     line_bgr = _project_color(settings, "line_color", tuning.MODE_LINE_COLORS["walking"])
@@ -587,8 +532,6 @@ class _Scene(NamedTuple):
 
 
 def _shrinks(settings: dict, end_stop: dict) -> bool:
-    """The fullscreen photo follows the end stop's attraction clip. A stop without narration only had its pop-up
-    card, so the finale carries on from that, unless the storyboard's shrink_without_voice says to shrink anyway."""
     from .audio_step import no_narration_stop
 
     return storyboard.finale(settings).shrink_without_voice or not no_narration_stop(end_stop)
@@ -598,8 +541,6 @@ def _build_scene(
     settings: dict, config_path: Path, photo_path: Path, route, stops: list, frames: list, maps: list,
     size, fps: int, lat, lon, hold_seconds: float,
 ) -> _Scene:
-    """Loads the photo and the graphics, and lays every stop's card out on the view the pull-back ends on
-    exactly as the overview lays them out."""
     from services.mapfetcher.mapgeometry import RouteGeometryProcessor as G
 
     out_w, out_h = size
@@ -654,9 +595,6 @@ def _with_card(scene: _Scene, base: Image.Image, box, scale: float, alpha: float
 
 
 def _pull_back_frames(scene: _Scene):
-    """Opens on the held fullscreen photo, which the pull-back then shrinks back onto its pin and fades off it
-    (without `scene.shrink`, it holds the map with the card already on its pin, then pulls back; with
-    `scene.handoff` it holds that picture instead and fades it into the map)."""
     out_w, out_h = scene.size
     shrink = max(1, int(len(scene.maps) * 0.35))
     fade = max(1, int(len(scene.maps) * 0.3))
@@ -684,8 +622,6 @@ def _pull_back_frames(scene: _Scene):
 
 
 def _hold_frames(scene: _Scene):
-    """The whole route in shot: each stop's badge arrives in turn, the summary card fades in and its distance
-    and time tick up to the real figures, and the finished picture (the recap's) is held."""
     fps, badges, card_render = scene.fps, scene.badges, scene.card_render
     step = max(1, int(_BADGE_STEP_SECONDS * fps))
     badge_fade = max(1, int(_BADGE_FADE_SECONDS * fps))

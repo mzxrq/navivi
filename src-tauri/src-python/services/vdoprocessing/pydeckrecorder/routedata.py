@@ -1,3 +1,4 @@
+# Notes: .agents/pymap/services/vdoprocessing/pydeckrecorder/routedata.md
 """Route interpolation and pydeck HTML patching helpers."""
 
 import math
@@ -10,10 +11,6 @@ from services.mapfetcher.maplanguage import current_map_language, style_localize
 
 
 def arrival_time_fraction(frac: float, seconds: float, slow_seconds: float, end_speed: float = 0.4) -> float:
-    """When (as a fraction of a walk lasting `seconds`) the walker reaches
-    `frac` of its distance, if it walks at full speed and then slows down
-    evenly to `end_speed` of it over the last `slow_seconds` (at most half the
-    walk). It still arrives at 1.0: only the pace inside the walk changes."""
     if slow_seconds <= 0 or seconds <= 0 or frac <= 0 or frac >= 1:
         return min(1.0, max(0.0, frac))
     a = max(0.5, 1.0 - slow_seconds / seconds)  # time fraction where slowing starts
@@ -35,17 +32,6 @@ def interpolate_route_data(
     segment_plan: "list[tuple[int, float]] | None" = None,
     arrival_slow_seconds: float = 0.0,
 ) -> pd.DataFrame:
-    """`segment_plan`: [(last raw point index of a segment, seconds it takes)]
-    in route order, covering the whole leg. Each segment then takes exactly its
-    own time (constant speed inside it), so a leg cut at stop-bys can give every
-    piece its own length. None: one constant speed over the whole leg.
-    `arrival_slow_seconds`: the walker slows down over this long before each
-    stop (see arrival_time_fraction); 0 keeps a constant speed."""
-    # [NOTE] [Animation] Each raw route point gets a timestamp proportional
-    # to its cumulative distance along the leg (not evenly spaced in time),
-    # so a constant-speed vehicle really does move at constant speed once
-    # resampled below -- dense stretches of raw points don't slow the
-    # animation down relative to sparse ones.
     if segment_plan and total_leg_km > 0:
         times = []
         seg = 0
@@ -68,16 +54,10 @@ def interpolate_route_data(
     else:
         df_raw["time_sec"] = np.linspace(0, leg_duration, num=len(df_raw))
 
-    # [NOTE] [Animation] interp1d requires strictly distinct x-values;
-    # duplicate lon/lat points (stationary GPS samples, or two points close
-    # enough to round to the same time_sec) would otherwise raise.
     df_raw = df_raw.drop_duplicates(subset=["time_sec"], keep="first").reset_index(
         drop=True
     )
 
-    # Resample onto a fixed number of evenly-spaced-in-TIME frames --
-    # this is what actually turns the raw route polyline into per-frame
-    # positions for the animation loop.
     interp_lon = interp1d(
         df_raw["time_sec"],
         df_raw["lon"],
@@ -108,12 +88,6 @@ def patch_pydeck_html(html_path: str):
     with open(html_path, "r", encoding="utf-8") as f:
         content = f.read()
 
-    # [HACK] [Map] pydeck's generated HTML keeps its Deck instance in a
-    # local const/let, unreachable from outside the inline script -- string
-    # patching the generated variable declaration is the only hook available
-    # to expose it as window.deckgl, which renderer.py's page.evaluate calls
-    # depend on for every frame. Three alternate patterns are covered since
-    # pydeck's own template has changed which one it emits across versions.
     content = content.replace("const deckgl =", "window.deckgl =")
     content = content.replace("let deckgl =", "window.deckgl =")
     content = content.replace(
@@ -132,10 +106,6 @@ def patch_pydeck_html(html_path: str):
     if localizer:
         content = content.replace("<head>", "<head>\n" + localizer, 1)
 
-    # pydeck's bundled createDeck() JS doesn't expose an attributionControl
-    # option to turn off from here, so the "© Mapbox © OpenStreetMap Improve
-    # this map" strip it always adds is hidden via CSS instead -- it has no
-    # place in a rendered video frame.
     content = content.replace(
         "</head>",
         '<style>.mapboxgl-ctrl-attrib, .mapboxgl-ctrl-logo, '

@@ -1,6 +1,4 @@
-"""The spotlight, shared by the course overview and the walk / map overviews: as a stop's card pops up it grows from
-its small card to a big one with the name inside its photo (a phone shows the small cards' photos but cannot read a
-name at their size), rests in a free spot clear of the banners, notices, pins and route, then settles back."""
+# Notes: .agents/pymap/services/vdoprocessing/spatial_renderer/spotlight.md
 
 from __future__ import annotations
 
@@ -22,8 +20,6 @@ def smoothstep(x: float) -> float:
 
 
 def phase(elapsed: float, start: float = 0.0, end: Optional[float] = None) -> float:
-    """0..1 through a spotlight that runs from `start` to `end` seconds (SPOTLIGHT_SECONDS long by default): up over
-    the ease, held at 1, down over the ease."""
     end = start + tuning.SPOTLIGHT_SECONDS if end is None else end
     x = elapsed - start
     if x < 0 or elapsed >= end:
@@ -77,9 +73,6 @@ def pick_center(
     origin: Tuple[float, float], size: Tuple[int, int], frame: Tuple[int, int], pins: Sequence[Box],
     others: Sequence[Box], banned: Sequence[Box], integral: Optional[np.ndarray],
 ) -> Tuple[float, float]:
-    """Where a `size` card rests: of every spot in the frame that is clear of the `banned` boxes (banners, notices),
-    one off the pins, then off the route line, then off other cards, and then the nearest to `origin` (its small card's
-    centre). Pins come first: with the banners up, a wide card can have room off the route only on top of pins."""
     (w, h), (gw, gh), (ox, oy) = frame, size, origin
     s = h / 1080.0
     margin, top, bottom = int(0.03 * h), int(0.22 * h), h - int(0.03 * h)
