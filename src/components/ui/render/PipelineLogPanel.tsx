@@ -93,7 +93,7 @@ export function PipelineLogPanel({ log, isRunning, isOpen, onToggleOpen }: Pipel
       <div className="flex items-center gap-2 pl-4 pr-2 py-2 border-b border-zinc-800/80 text-zinc-400 shrink-0 select-none">
         <SquareTerminal className="w-3.5 h-3.5 shrink-0" />
         <span className="text-[11px] font-semibold tracking-wide uppercase truncate">
-          <Trans>Pipeline Log</Trans>
+          <Trans>Details</Trans>
         </span>
         {isRunning && (
           <span className="w-1.5 h-1.5 rounded-full bg-navi-500 animate-pulse shrink-0" />

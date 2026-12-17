@@ -638,7 +638,7 @@ msgstr "Add at the playhead"
 msgid "Add English voices"
 msgstr "Add English voices"
 
-#: src/features/editor/TimelinePane.tsx:894
+#: src/features/editor/TimelinePane.tsx:900
 msgid "Add layer"
 msgstr "Add layer"
 
@@ -1124,8 +1124,8 @@ msgid "Auto-skipped (Quick Export)"
 msgstr "Auto-skipped (Quick Export)"
 
 #: src/components/ui/render/WizardHeader.tsx:87
-msgid "Auto-stitched Video"
-msgstr "Auto-stitched Video"
+#~ msgid "Auto-stitched Video"
+#~ msgstr "Auto-stitched Video"
 
 #: src/features/map/components/OverviewNarration.tsx:257
 msgid "Auto-write"
@@ -1138,14 +1138,26 @@ msgstr "Auto-Write"
 #. placeholder {0}: info.label
 #. placeholder {1}: info.label
 #: src/components/ui/settings/OnlineAiSettings.tsx:399
-msgid "Auto-Write sends the prompt, the place name and its location facts to {0}. Generate Assets also sends your stops' names and scripts to {1} when it drafts the overview narration. Nothing is sent before then, and usage is billed to your own account there."
-msgstr "Auto-Write sends the prompt, the place name and its location facts to {0}. Generate Assets also sends your stops' names and scripts to {1} when it drafts the overview narration. Nothing is sent before then, and usage is billed to your own account there."
+msgid "Auto-Write sends the prompt, the place name and its location facts to {0}. Create video also sends your stops' names and scripts to {1} when it drafts the overview narration. Nothing is sent before then, and usage is billed to your own account there."
+msgstr "Auto-Write sends the prompt, the place name and its location facts to {0}. Create video also sends your stops' names and scripts to {1} when it drafts the overview narration. Nothing is sent before then, and usage is billed to your own account there."
+
+#. placeholder {0}: info.label
+#. placeholder {1}: info.label
+#: src/components/ui/settings/OnlineAiSettings.tsx:399
+#~ msgid "Auto-Write sends the prompt, the place name and its location facts to {0}. Generate Assets also sends your stops' names and scripts to {1} when it drafts the overview narration. Nothing is sent before then, and usage is billed to your own account there."
+#~ msgstr "Auto-Write sends the prompt, the place name and its location facts to {0}. Generate Assets also sends your stops' names and scripts to {1} when it drafts the overview narration. Nothing is sent before then, and usage is billed to your own account there."
 
 #. placeholder {0}: info.label
 #. placeholder {1}: info.label
 #: src/components/ui/settings/OnlineAiSettings.tsx:398
-msgid "Auto-Write sends the prompt, the place name, its location facts and the stop's photos to {0}. Generate Assets also sends your stops' names and scripts to {1} when it drafts the overview narration. Nothing is sent before then, and usage is billed to your own account there."
-msgstr "Auto-Write sends the prompt, the place name, its location facts and the stop's photos to {0}. Generate Assets also sends your stops' names and scripts to {1} when it drafts the overview narration. Nothing is sent before then, and usage is billed to your own account there."
+msgid "Auto-Write sends the prompt, the place name, its location facts and the stop's photos to {0}. Create video also sends your stops' names and scripts to {1} when it drafts the overview narration. Nothing is sent before then, and usage is billed to your own account there."
+msgstr "Auto-Write sends the prompt, the place name, its location facts and the stop's photos to {0}. Create video also sends your stops' names and scripts to {1} when it drafts the overview narration. Nothing is sent before then, and usage is billed to your own account there."
+
+#. placeholder {0}: info.label
+#. placeholder {1}: info.label
+#: src/components/ui/settings/OnlineAiSettings.tsx:398
+#~ msgid "Auto-Write sends the prompt, the place name, its location facts and the stop's photos to {0}. Generate Assets also sends your stops' names and scripts to {1} when it drafts the overview narration. Nothing is sent before then, and usage is billed to your own account there."
+#~ msgstr "Auto-Write sends the prompt, the place name, its location facts and the stop's photos to {0}. Generate Assets also sends your stops' names and scripts to {1} when it drafts the overview narration. Nothing is sent before then, and usage is billed to your own account there."
 
 #: src/features/editor/EditorView.tsx:382
 msgid "B-roll (whole frame)"
@@ -1226,7 +1238,7 @@ msgstr "Banner theme"
 #~ msgid "Banners need a themed look (a hud.json in the project folder)."
 #~ msgstr "Banners need a themed look (a hud.json in the project folder)."
 
-#: src/features/editor/TimelinePane.tsx:741
+#: src/features/editor/TimelinePane.tsx:747
 msgid "Banners, images and video over the picture"
 msgstr "Banners, images and video over the picture"
 
@@ -1351,8 +1363,12 @@ msgid "Browse installed"
 msgstr "Browse installed"
 
 #: src/components/ui/render/WizardHeader.tsx:74
-msgid "Build Assets"
-msgstr "Build Assets"
+msgid "Build"
+msgstr "Build"
+
+#: src/components/ui/render/WizardHeader.tsx:74
+#~ msgid "Build Assets"
+#~ msgstr "Build Assets"
 
 #: src/features/map/components/OverviewNarration.tsx:264
 msgid "Built from the route facts alone, with no AI model"
@@ -1514,8 +1530,8 @@ msgid "Chapters copied"
 msgstr "Chapters copied"
 
 #: src/components/ui/render/WizardHeader.tsx:82
-msgid "Check Audio & Video"
-msgstr "Check Audio & Video"
+#~ msgid "Check Audio & Video"
+#~ msgstr "Check Audio & Video"
 
 #: src/components/ui/AboutPanel.tsx:78
 msgid "Check for updates"
@@ -2119,6 +2135,7 @@ msgstr "Counters roll over the leg; with the page layout on they show where the 
 msgid "Course introduction"
 msgstr "Course introduction"
 
+#: src/features/editor/TimelinePane.tsx:147
 #: src/features/page/PageLayoutEditor.tsx:416
 msgid "Course overview"
 msgstr "Course overview"
@@ -2139,6 +2156,10 @@ msgstr "Create a copy of this workspace"
 msgid "Create project"
 msgstr "Create project"
 
+#: src/features/map/components/Sidebar.tsx:348
+msgid "Create video"
+msgstr "Create video"
+
 #: src/components/ui/NewProject.tsx:223
 msgid "create-new-route"
 msgstr "Create New Route"
@@ -2150,8 +2171,14 @@ msgstr "Set your starting coordinates and routing behavior"
 #. placeholder {0}: built.name
 #. placeholder {1}: built.waypoints.length
 #: src/hooks/useAssistant.tsx:292
-msgid "Created \"{0}\" with {1} stops and their scripts.{missed} Review them, then press Generate Assets."
-msgstr "Created \"{0}\" with {1} stops and their scripts.{missed} Review them, then press Generate Assets."
+msgid "Created \"{0}\" with {1} stops and their scripts.{missed} Review them, then press Create video."
+msgstr "Created \"{0}\" with {1} stops and their scripts.{missed} Review them, then press Create video."
+
+#. placeholder {0}: built.name
+#. placeholder {1}: built.waypoints.length
+#: src/hooks/useAssistant.tsx:292
+#~ msgid "Created \"{0}\" with {1} stops and their scripts.{missed} Review them, then press Generate Assets."
+#~ msgstr "Created \"{0}\" with {1} stops and their scripts.{missed} Review them, then press Generate Assets."
 
 #: src/hooks/useAssistant.tsx:259
 msgid "Created \"{name}\" from your GPX file. Write the stop scripts with the script button on each stop."
@@ -2161,6 +2188,10 @@ msgstr "Created \"{name}\" from your GPX file. Write the stop scripts with the s
 #: src/components/ui/AutoDirectorModal.tsx:244
 msgid "Created {0} stops from the document."
 msgstr "Created {0} stops from the document."
+
+#: src/components/ui/render/GeneratingView.tsx:48
+msgid "Creating video..."
+msgstr "Creating video..."
 
 #: src/features/map/components/stopEditor/PhotosTab.tsx:163
 #: src/features/map/components/stopEditor/PhotosTab.tsx:164
@@ -2292,7 +2323,7 @@ msgstr "Delete {0}"
 msgid "Delete {0} subtitles"
 msgstr "Delete {0} subtitles"
 
-#: src/features/editor/TimelinePane.tsx:525
+#: src/features/editor/TimelinePane.tsx:531
 msgid "Delete {name} and everything on it ({count})"
 msgstr "Delete {name} and everything on it ({count})"
 
@@ -2305,8 +2336,8 @@ msgstr "Delete Anchor"
 msgid "Delete and generate"
 msgstr "Delete and generate"
 
-#: src/features/editor/TimelinePane.tsx:524
-#: src/features/editor/TimelinePane.tsx:529
+#: src/features/editor/TimelinePane.tsx:530
+#: src/features/editor/TimelinePane.tsx:535
 msgid "Delete layer {name}"
 msgstr "Delete layer {name}"
 
@@ -2390,6 +2421,7 @@ msgstr "Destination"
 #: src/components/ui/AboutPanel.tsx:100
 #: src/components/ui/AboutPanel.tsx:116
 #: src/components/ui/render/BackgroundPill.tsx:100
+#: src/components/ui/render/PipelineLogPanel.tsx:96
 #: src/components/ui/render/PipelineLogPanel.tsx:110
 msgid "Details"
 msgstr "Details"
@@ -2537,11 +2569,11 @@ msgstr "Done drawing"
 msgid "Done. Tell me more, or press Create project."
 msgstr "Done. Tell me more, or press Create project."
 
-#: src/features/editor/TimelinePane.tsx:839
+#: src/features/editor/TimelinePane.tsx:845
 msgid "Double-click to add a subtitle"
 msgstr "Double-click to add a subtitle"
 
-#: src/features/editor/TimelinePane.tsx:781
+#: src/features/editor/TimelinePane.tsx:787
 msgid "Double-click to add a title"
 msgstr "Double-click to add a title"
 
@@ -2566,7 +2598,7 @@ msgstr "Downloading"
 msgid "Drafting narration..."
 msgstr "Drafting narration..."
 
-#: src/features/editor/TimelinePane.tsx:880
+#: src/features/editor/TimelinePane.tsx:886
 msgid "Drag audio here from the media panel"
 msgstr "Drag audio here from the media panel"
 
@@ -2594,7 +2626,7 @@ msgstr "Drag to shape the curve coming into this point"
 msgid "Drag to shape the curve leaving this point"
 msgstr "Drag to shape the curve leaving this point"
 
-#: src/features/editor/TimelinePane.tsx:701
+#: src/features/editor/TimelinePane.tsx:707
 msgid "Drag to shift the narration"
 msgstr "Drag to shift the narration"
 
@@ -2771,6 +2803,7 @@ msgstr "End at the main destination"
 msgid "End pin"
 msgstr "End pin"
 
+#: src/features/editor/TimelinePane.tsx:147
 #: src/features/page/PageLayoutEditor.tsx:48
 #: src/features/page/PageLayoutEditor.tsx:416
 msgid "Ending"
@@ -2949,7 +2982,7 @@ msgstr "Fade into next clip"
 #~ msgid "Fade into the stop's clip"
 #~ msgstr "Fade into the stop's clip"
 
-#: src/features/editor/TimelinePane.tsx:661
+#: src/features/editor/TimelinePane.tsx:667
 msgid "Fades into the next clip"
 msgstr "Fades into the next clip"
 
@@ -3092,6 +3125,7 @@ msgstr "Fill"
 
 #: src/components/ui/render/RenderWarnings.tsx:11
 #: src/components/view/SceneListEditor.tsx:16
+#: src/features/editor/TimelinePane.tsx:147
 msgid "Finale"
 msgstr "Finale"
 
@@ -3262,8 +3296,8 @@ msgid "Generate assets"
 msgstr "Generate assets"
 
 #: src/features/map/components/Sidebar.tsx:348
-msgid "Generate Assets"
-msgstr "Generate Assets"
+#~ msgid "Generate Assets"
+#~ msgstr "Generate Assets"
 
 #: src/features/map/components/OverviewPanel.tsx:130
 #: src/features/map/components/OverviewPanel.tsx:131
@@ -3283,12 +3317,12 @@ msgstr "Generate the video first"
 #~ msgstr "Generated clips"
 
 #: src/components/ui/render/GeneratingView.tsx:47
-msgid "Generating Assets (Quick Export Mode)..."
-msgstr "Generating Assets (Quick Export Mode)..."
+#~ msgid "Generating Assets (Quick Export Mode)..."
+#~ msgstr "Generating Assets (Quick Export Mode)..."
 
 #: src/components/ui/render/GeneratingView.tsx:48
-msgid "Generating Assets..."
-msgstr "Generating Assets..."
+#~ msgid "Generating Assets..."
+#~ msgstr "Generating Assets..."
 
 #: src/components/ui/render/BackgroundPill.tsx:39
 msgid "Generating in the background"
@@ -3412,7 +3446,7 @@ msgstr "Hard cut"
 msgid "Hardware mode"
 msgstr "Hardware mode"
 
-#: src/features/editor/TimelinePane.tsx:831
+#: src/features/editor/TimelinePane.tsx:837
 msgid "Has its own style"
 msgstr "Has its own style"
 
@@ -3770,6 +3804,7 @@ msgstr "Interface"
 #: src/components/view/SceneListEditor.tsx:13
 #: src/features/editor/EditorView.tsx:76
 #: src/features/editor/ExportDialog.tsx:31
+#: src/features/editor/TimelinePane.tsx:147
 #: src/features/map/components/OverviewPanel.tsx:112
 msgid "Intro"
 msgstr "Intro"
@@ -4089,6 +4124,10 @@ msgstr "Listen"
 msgid "Listen (a new take each time)"
 msgstr "Listen (a new take each time)"
 
+#: src/components/ui/render/WizardHeader.tsx:82
+msgid "listen and watch each part"
+msgstr "listen and watch each part"
+
 #: src/features/editor/VoicePiecesDialog.tsx:58
 #~ msgid "Listen to each one, tick the ones to redo. The others keep their voice."
 #~ msgstr "Listen to each one, tick the ones to redo. The others keep their voice."
@@ -4335,8 +4374,8 @@ msgstr "Making the walking clip again. This can take a few minutes."
 msgid "Making this clip again. This can take a few minutes."
 msgstr "Making this clip again. This can take a few minutes."
 
-#: src/features/editor/TimelinePane.tsx:664
-#: src/features/editor/TimelinePane.tsx:666
+#: src/features/editor/TimelinePane.tsx:670
+#: src/features/editor/TimelinePane.tsx:672
 #: src/features/map/components/stopEditor/StopHeader.tsx:182
 msgid "Making this stop again..."
 msgstr "Making this stop again..."
@@ -4546,7 +4585,7 @@ msgstr "Moving attraction videos"
 
 #: src/features/editor/ExportDialog.tsx:104
 #: src/features/editor/Inspector.tsx:879
-#: src/features/editor/TimelinePane.tsx:863
+#: src/features/editor/TimelinePane.tsx:869
 msgid "Music"
 msgstr "Music"
 
@@ -4700,7 +4739,7 @@ msgid "New stops go to the sub course"
 msgstr "New stops go to the sub course"
 
 #: src/features/editor/EditorView.tsx:626
-#: src/features/editor/TimelinePane.tsx:461
+#: src/features/editor/TimelinePane.tsx:467
 msgid "New subtitle"
 msgstr "New subtitle"
 
@@ -4753,7 +4792,7 @@ msgstr "No add-ons match your search."
 msgid "no bold"
 msgstr "no bold"
 
-#: src/features/editor/TimelinePane.tsx:687
+#: src/features/editor/TimelinePane.tsx:693
 msgid "No clips yet"
 msgstr "No clips yet"
 
@@ -5005,6 +5044,10 @@ msgstr "One CSV file per table, saved into the folder you pick. They open in Exc
 msgid "One file you can send to someone, or keep as a backup. It holds the route, scripts, photos, your own videos, music and the narration audio. Map tiles and old versions are left out."
 msgstr "One file you can send to someone, or keep as a backup. It holds the route, scripts, photos, your own videos, music and the narration audio. Map tiles and old versions are left out."
 
+#: src/components/ui/render/WizardHeader.tsx:87
+msgid "one finished video"
+msgstr "one finished video"
+
 #: src/components/ui/AppSettings.tsx:1013
 #~ msgid "One line at a time"
 #~ msgstr "One line at a time"
@@ -5044,6 +5087,10 @@ msgstr "Opacity"
 msgid "Open"
 msgstr "Open"
 
+#: src/components/view/ProjectManager.tsx:364
+msgid "Open a project or start a new one"
+msgstr "Open a project or start a new one"
+
 #: src/components/view/ProjectManager.tsx:375
 msgid "Open a single project file (.nvv or .zip archive)"
 msgstr "Open a single project file (.nvv or .zip archive)"
@@ -5061,8 +5108,8 @@ msgid "Open dictionary…"
 msgstr "Open dictionary…"
 
 #: src/components/view/ProjectManager.tsx:378
-msgid "Open File..."
-msgstr "Open File..."
+#~ msgid "Open File..."
+#~ msgstr "Open File..."
 
 #: src/features/editor/ExportDialog.tsx:141
 msgid "Open folder"
@@ -5095,6 +5142,10 @@ msgstr "Open Project Folder"
 #: src/components/ui/TitleBar.tsx:357
 msgid "Open Project Folder..."
 msgstr "Open Project Folder..."
+
+#: src/components/view/ProjectManager.tsx:378
+msgid "Open project..."
+msgstr "Open project..."
 
 #: src/features/assistant/AssistantChat.tsx:77
 msgid "Open settings"
@@ -5350,7 +5401,7 @@ msgstr "Photo clips"
 msgid "Photo credit"
 msgstr "Photo credit"
 
-#: src/features/editor/TimelinePane.tsx:788
+#: src/features/editor/TimelinePane.tsx:794
 msgid "Photo credits"
 msgstr "Photo credits"
 
@@ -5358,7 +5409,7 @@ msgstr "Photo credits"
 msgid "Photo credits (Wikimedia Commons), to include where you publish the video:"
 msgstr "Photo credits (Wikimedia Commons), to include where you publish the video:"
 
-#: src/features/editor/TimelinePane.tsx:793
+#: src/features/editor/TimelinePane.tsx:799
 msgid "Photo credits typed in the stop editor appear here after Generate"
 msgstr "Photo credits typed in the stop editor appear here after Generate"
 
@@ -5459,8 +5510,8 @@ msgid "Pins and lines"
 msgstr "Pins and lines"
 
 #: src/components/ui/render/PipelineLogPanel.tsx:96
-msgid "Pipeline Log"
-msgstr "Pipeline Log"
+#~ msgid "Pipeline Log"
+#~ msgstr "Pipeline Log"
 
 #: src/components/ui/CaptionStyleFields.tsx:210
 #: src/components/ui/CaptionStyleFields.tsx:245
@@ -5617,8 +5668,8 @@ msgstr "Project loaded successfully"
 #: src/components/ui/TitleBar.tsx:323
 #: src/components/ui/TitleBar.tsx:431
 #: src/components/view/ProjectManager.tsx:361
-msgid "Project Manager"
-msgstr "Project Manager"
+#~ msgid "Project Manager"
+#~ msgstr "Project Manager"
 
 #: src/components/ui/NewProject.tsx:240
 msgid "Project name"
@@ -5674,6 +5725,12 @@ msgstr "Project Title"
 #: src/components/ui/NewProject.tsx:248
 msgid "project-name-placeholder"
 msgstr "Kyoto Sightseeing"
+
+#: src/components/ui/TitleBar.tsx:323
+#: src/components/ui/TitleBar.tsx:431
+#: src/components/view/ProjectManager.tsx:361
+msgid "Projects"
+msgstr "Projects"
 
 #: src/features/page/LayoutTemplates.tsx:105
 msgid "Projects that use this layout keep it."
@@ -5736,6 +5793,10 @@ msgstr "Quick Export: Stitching and exporting video automatically..."
 #: src/hooks/useRenderSession.ts:632
 msgid "quickExportToastMsg2"
 msgstr "Stitching videos together and exporting..."
+
+#: src/components/ui/render/GeneratingView.tsx:47
+msgid "Quickly creating video..."
+msgstr "Quickly creating video..."
 
 #: src/components/ui/settings/HudThemePicker.tsx:24
 msgid "Quiet text"
@@ -6010,8 +6071,8 @@ msgid "Rendering"
 msgstr "Rendering"
 
 #: src/components/ui/render/WizardHeader.tsx:75
-msgid "Rendering & Synthesis"
-msgstr "Rendering & Synthesis"
+#~ msgid "Rendering & Synthesis"
+#~ msgstr "Rendering & Synthesis"
 
 #: src/hooks/useRenderSession.ts:289
 msgid "Rendering Media & Animations{prog}..."
@@ -6034,7 +6095,7 @@ msgstr "Replace"
 msgid "Replace existing voice"
 msgstr "Replace existing voice"
 
-#: src/features/editor/TimelinePane.tsx:680
+#: src/features/editor/TimelinePane.tsx:686
 msgid "Replace picture"
 msgstr "Replace picture"
 
@@ -6141,13 +6202,15 @@ msgid "Reveal in File Explorer"
 msgstr "Reveal in File Explorer"
 
 #: src/components/ui/render/BackgroundPill.tsx:100
+#: src/components/ui/render/OnHoldPill.tsx:64
+#: src/components/ui/render/WizardHeader.tsx:79
 msgid "Review"
 msgstr "Review"
 
 #: src/components/ui/render/OnHoldPill.tsx:64
 #: src/components/ui/render/WizardHeader.tsx:79
-msgid "Review Assets"
-msgstr "Review Assets"
+#~ msgid "Review Assets"
+#~ msgstr "Review Assets"
 
 #: src/components/ui/render/BackgroundPill.tsx:64
 msgid "Review them, or carry on in the timeline editor."
@@ -6166,11 +6229,11 @@ msgstr "Right-click the leg to clear via points"
 #~ msgid "Right-click to add a banner, text or an image"
 #~ msgstr "Right-click to add a banner, text or an image"
 
-#: src/features/editor/TimelinePane.tsx:759
+#: src/features/editor/TimelinePane.tsx:765
 msgid "Right-click to add a banner, text, an image or a video"
 msgstr "Right-click to add a banner, text, an image or a video"
 
-#: src/features/editor/TimelinePane.tsx:693
+#: src/features/editor/TimelinePane.tsx:699
 msgid "Right-click: every narration's sentences"
 msgstr "Right-click: every narration's sentences"
 
@@ -6519,8 +6582,8 @@ msgid "Select"
 msgstr "Select"
 
 #: src/components/view/ProjectManager.tsx:364
-msgid "Select a recent route or create a new workspace to begin"
-msgstr "Select a recent route or create a new workspace to begin"
+#~ msgid "Select a recent route or create a new workspace to begin"
+#~ msgstr "Select a recent route or create a new workspace to begin"
 
 #: src/components/ui/ContextMenu.tsx:396
 #: src/features/map/components/GenerateDialog.tsx:221
@@ -7226,7 +7289,7 @@ msgstr "Subtitle lines in the timeline"
 #: src/features/editor/EditorView.tsx:674
 #: src/features/editor/ExportDialog.tsx:103
 #: src/features/editor/Inspector.tsx:866
-#: src/features/editor/TimelinePane.tsx:813
+#: src/features/editor/TimelinePane.tsx:819
 #: src/features/map/components/GenerateDialog.tsx:56
 #: src/features/map/components/stopEditor/StopHeader.tsx:53
 msgid "Subtitles"
@@ -7867,7 +7930,7 @@ msgstr "Title card at the start of the video"
 msgid "Title on the overview"
 msgstr "Title on the overview"
 
-#: src/features/editor/TimelinePane.tsx:777
+#: src/features/editor/TimelinePane.tsx:783
 msgid "Titles"
 msgstr "Titles"
 
@@ -8062,7 +8125,7 @@ msgstr "Unlink from voice"
 msgid "Unlink narration"
 msgstr "Unlink narration"
 
-#: src/features/editor/TimelinePane.tsx:701
+#: src/features/editor/TimelinePane.tsx:707
 msgid "Unlinked: drag it anywhere"
 msgstr "Unlinked: drag it anywhere"
 
@@ -8236,7 +8299,7 @@ msgstr "Via point {0} of {count}"
 #: src/features/editor/EditorView.tsx:75
 #: src/features/editor/EditorView.tsx:113
 #: src/features/editor/EditorView.tsx:526
-#: src/features/editor/TimelinePane.tsx:630
+#: src/features/editor/TimelinePane.tsx:636
 msgid "Video"
 msgstr "Video"
 
@@ -8337,6 +8400,10 @@ msgstr "Voice name"
 msgid "Voice-over for the route map at the start"
 msgstr "Voice-over for the route map at the start"
 
+#: src/components/ui/render/WizardHeader.tsx:75
+msgid "voice, clips and map"
+msgstr "voice, clips and map"
+
 #: src/features/map/components/OverviewNarration.tsx:158
 #: src/features/map/components/OverviewNarration.tsx:228
 msgid "Voice: {voiceSeconds} s"
@@ -8414,6 +8481,10 @@ msgstr "Walk the route: a walker travels the map and stops at each place. Whole 
 #: src/components/ui/VideoLookSettings.tsx:208
 #~ msgid "Walk the route: each stop's card stays on the map once it pops up, instead of fading as the walker moves on."
 #~ msgstr "Walk the route: each stop's card stays on the map once it pops up, instead of fading as the walker moves on."
+
+#: src/features/editor/TimelinePane.tsx:147
+msgid "Walk to {name}"
+msgstr "Walk to {name}"
 
 #: src/components/ui/settings/HudThemePicker.tsx:25
 #: src/components/ui/settings/VideoLookSettings.tsx:67

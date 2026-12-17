@@ -358,11 +358,11 @@ export function ProjectManager() {
             <header className="flex flex-wrap items-end justify-between gap-4 mb-8">
               <div>
                 <h1 className="text-[22px] font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
-                  <Trans>Project Manager</Trans>
+                  <Trans>Projects</Trans>
                 </h1>
                 <p className="mt-1 text-[13px] text-zinc-500 dark:text-zinc-400">
                   <Trans>
-                    Select a recent route or create a new workspace to begin
+                    Open a project or start a new one
                   </Trans>
                 </p>
               </div>
@@ -375,7 +375,7 @@ export function ProjectManager() {
                   title={t`Open a single project file (.nvv or .zip archive)`}
                 >
                   <FolderOpen className="w-4 h-4 text-zinc-400" />{" "}
-                  <Trans>Open File...</Trans>
+                  <Trans>Open project...</Trans>
                 </button>
                 <button
                   type="button"

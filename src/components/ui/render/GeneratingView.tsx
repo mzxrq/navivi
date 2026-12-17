@@ -44,8 +44,8 @@ export function GeneratingView({ session }: { session: RenderSession }) {
 
           <h3 className="text-2xl short:text-xl font-bold text-zinc-900 dark:text-zinc-100 mb-2">
             {settings.quick_export
-              ? t`Generating Assets (Quick Export Mode)...`
-              : t`Generating Assets...`}
+              ? t`Quickly creating video...`
+              : t`Creating video...`}
           </h3>
 
           <div className="mt-4 short:mt-2 px-5 py-3 bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 rounded-xl flex items-center justify-between gap-4 w-full max-w-md">

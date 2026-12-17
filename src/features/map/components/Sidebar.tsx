@@ -345,7 +345,7 @@ export function Sidebar() {
               </>
             ) : (
               <>
-                <Film className="w-4 h-4" /> <Trans>Generate Assets</Trans>
+                <Film className="w-4 h-4" /> <Trans>Create video</Trans>
               </>
             )}
           </button>
