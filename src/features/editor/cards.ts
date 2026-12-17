@@ -1,0 +1,108 @@
+import { readTextFile } from "@tauri-apps/plugin-fs";
+import type { Overlay } from "./model";
+
+export const CARD_FRAME: [number, number] = [1920, 1080];
+// One layer for every card: the first track above V2 (track 0).
+export const CARD_TRACK = 1;
+
+export interface CardRef {
+  name: string;
+  by: "window" | "share" | "heading" | "none";
+  // State key -> absolute picture path.
+  states: Record<string, string>;
+  // Absolute path of the leg's `.cards.json`; its trace runs in the leg's time.
+  trace: string;
+  // Where in the leg's trace this entry's clip begins: trace time = clipStart + seconds into the entry.
+  clipStart: number;
+}
+
+export interface Trace {
+  seconds: number[];
+  share: number[];
+  heading: number[];
+  window: [number, number][];
+  clip_starts: number[];
+}
+
+const traces = new Map<string, Promise<Trace>>();
+
+export function cardTrace(path: string): Promise<Trace> {
+  let t = traces.get(path);
+  if (!t) {
+    t = readTextFile(path).then((s) => (JSON.parse(s) as { trace: Trace }).trace);
+    t.catch(() => traces.delete(path));
+    traces.set(path, t);
+  }
+  return t;
+}
+
+/** A render rewrites the card files: forget what was read. */
+export const clearCardTraces = () => traces.clear();
+
+/** The card's picture at `seconds` of the leg's trace (the nearest sample at or before it). */
+export function cardStateAt(card: Pick<CardRef, "by" | "states">, trace: Trace, seconds: number): string {
+  let lo = 0;
+  for (let hi = trace.seconds.length - 1; lo < hi; ) {
+    const mid = (lo + hi + 1) >> 1;
+    if (trace.seconds[mid] <= seconds) lo = mid;
+    else hi = mid - 1;
+  }
+  // Python's themed_leg._states keys: "a-b", the heading step, the share in whole percent, "0".
+  const key =
+    card.by === "window" ? trace.window[lo]?.join("-")
+    : card.by === "heading" ? String(trace.heading[lo])
+    : card.by === "share" ? String(Math.round(Math.min(1, Math.max(0, trace.share[lo])) * 100))
+    : "0";
+  const states = card.states;
+  if (key !== undefined && key in states) return states[key];
+  // A key the card file did not draw: the nearest number, else the first picture.
+  const n = Number(key);
+  const keys = Object.keys(states);
+  const near = Number.isFinite(n) ? keys.reduce<string | undefined>((b, k) => (b === undefined || Math.abs(Number(k) - n) < Math.abs(Number(b) - n) ? k : b), undefined) : undefined;
+  return states[near ?? keys[0]] ?? "";
+}
+
+/** One overlay for a `cards` entry of a timeline.json track (the leg's own card, over the whole entry). */
+export function cardOverlay(c: any, segmentId: string, clipStart: number, length: number, id: string): Overlay {
+  const states: Record<string, string> = c.states ?? {};
+  return {
+    id,
+    segmentId,
+    start: 0,
+    end: length,
+    track: CARD_TRACK,
+    kind: "card",
+    path: Object.values(states)[0] ?? "",
+    x: Number(c.x) || 0,
+    y: Number(c.y) || 0,
+    width: Number(c.width) || 0,
+    height: Number(c.height) || 0,
+    ...(c.anim === "fade" || c.anim === "slide" ? { animIn: c.anim } : {}),
+    card: { name: String(c.name), by: c.by ?? "none", states, trace: String(c.trace ?? ""), clipStart },
+  };
+}
+
+const cardKey = (o: Overlay) => `${o.card?.trace}|${o.card?.name}`;
+
+/** The fresh render's cards with the team's place, size and hiding from the old card of the same leg and name. */
+export function carryCards(prev: Overlay[] | undefined, fresh: Overlay[]): Overlay[] {
+  const old = new Map((prev ?? []).filter((o) => o.card).map((o) => [cardKey(o), o]));
+  return fresh.map((o) => {
+    const m = old.get(cardKey(o));
+    return m ? { ...o, x: m.x, y: m.y, width: m.width, height: m.height, ...(m.hidden ? { hidden: true } : {}) } : o;
+  });
+}
+
+/** The timeline with every card's picture and trace path put through `resolve` (project moved, .nvv imported). */
+export async function resolveCardPaths<T extends { overlays?: Overlay[] }>(t: T, resolve: (p: string) => Promise<string>): Promise<T> {
+  if (!t.overlays?.some((o) => o.card)) return t;
+  const overlays = await Promise.all(
+    t.overlays.map(async (o) => {
+      if (!o.card) return o;
+      const entries = await Promise.all(Object.entries(o.card.states).map(async ([k, p]) => [k, await resolve(p)] as const));
+      const states = Object.fromEntries(entries);
+      return { ...o, path: Object.values(states)[0] ?? o.path, card: { ...o.card, states, trace: await resolve(o.card.trace) } };
+    }),
+  );
+  return { ...t, overlays };
+}

@@ -1,4 +1,5 @@
 import type { ProjectSettings, TextStyle } from "../../types";
+import { type CardRef, CARD_FRAME, cardOverlay, carryCards } from "./cards";
 
 export type SegmentKind = "intro" | "overview" | "route" | "attraction" | "outro" | "custom";
 
@@ -129,8 +130,11 @@ export interface Overlay {
   start: number;
   end: number;
   track?: number;
-  kind: "image" | "banner" | "text" | "video";
+  kind: "image" | "banner" | "text" | "video" | "card";
   path: string;
+  // A leg card (cards.ts): `path` is its first picture; the one that shows comes from the leg's trace.
+  card?: CardRef;
+  hidden?: boolean;
   // A video's: the second of it that shows at `start`, and its whole length.
   trimIn?: number;
   videoDuration?: number;
@@ -728,7 +732,7 @@ export function placedOverlays(timeline: TimelineData, placed: PlacedSegment[]):
   const height = (o: Overlay) => -rows.indexOf(`video:${o.track ?? 0}`);
   return (timeline.overlays ?? []).flatMap((o) => {
     const p = bySegment.get(o.segmentId);
-    if (!p || p.length - o.start < 0.05 || isOff(timeline, `video:${o.track ?? 0}`)) return [];
+    if (!p || o.hidden || p.length - o.start < 0.05 || isOff(timeline, `video:${o.track ?? 0}`)) return [];
     const runsOut = o.kind === "video" && o.videoDuration ? o.start + o.videoDuration - (o.trimIn ?? 0) : Infinity;
     return [{ ...o, globalStart: p.start + o.start, globalEnd: p.start + Math.min(o.end, p.length, runsOut) }];
   }).sort((a, b) => height(a) - height(b)); // a track higher up the timeline is drawn over a lower one
@@ -1027,6 +1031,7 @@ export function toManifest(projectName: string, timeline: TimelineData, captionS
       ? {
           overlays: placedOverlays(timeline, placed).map((o) => ({
             ...(o.kind === "video" ? { kind: o.kind, trimIn: o.trimIn ?? 0 } : {}),
+            ...(o.kind === "card" ? { kind: o.kind, card: o.card, frame: CARD_FRAME } : {}),
             path: o.path,
             start: o.globalStart,
             end: o.globalEnd,
@@ -1161,7 +1166,9 @@ export function carryOverLooks(prev: TimelineData, next: TimelineData): Timeline
   }
 
   const newFor = new Map([...oldFor].map(([id, old]) => [old.id, id]));
-  const overlays = prev.overlays?.flatMap((o) => (newFor.has(o.segmentId) ? [{ ...o, segmentId: newFor.get(o.segmentId)! }] : []));
+  // The new render's cards, with the team's look; the old cards of a leg are the render's to make again.
+  const hand = prev.overlays?.flatMap((o) => (!o.card && newFor.has(o.segmentId) ? [{ ...o, segmentId: newFor.get(o.segmentId)! }] : []));
+  const overlays = [...(hand ?? []), ...carryCards(prev.overlays, next.overlays?.filter((o) => o.card) ?? [])];
 
   return { ...next, segments, subtitles, texts, music: next.music ?? prev.music, ...soundFields(prev), ...(overlays?.length ? { overlays } : {}) };
 }
@@ -1271,7 +1278,13 @@ export function mergeRender(prev: TimelineData, next: TimelineData): TimelineDat
   }
 
   const kept = new Set(segments.map((s) => s.id));
-  const overlays = prev.overlays?.filter((o) => kept.has(o.segmentId));
+  const mine = new Map<string, string>(); // the render's clip id -> the user's clip of it
+  for (const old of prev.segments) {
+    const made = old.own ? undefined : fresh.get(key(sourceOf(old)));
+    if (made && !mine.has(made.id)) mine.set(made.id, old.id);
+  }
+  const cards = (looks.overlays ?? []).filter((o) => o.card).map((o) => ({ ...o, segmentId: mine.get(o.segmentId) ?? o.segmentId }));
+  const overlays = [...(prev.overlays ?? []).filter((o) => !o.card), ...cards].filter((o) => kept.has(o.segmentId));
   const merged = { segments, subtitles, texts, music: prev.music, ...soundFields(prev), customized: true, removed: [...removed], ...(overlays?.length ? { overlays } : {}) };
   if (!revoiced.length) return merged;
   // The render times a clip's subtitles and texts over the whole clip; a split one shows them on the piece they fall in.
@@ -1301,6 +1314,7 @@ export async function timelineFromPipeline(
   const segments: Segment[] = [];
   const subtitles: SubtitleCue[] = [];
   const texts: TextClip[] = [];
+  const overlays: Overlay[] = [];
   for (const t of tracks) {
     if (!t.file_path || t.type === "static_popup") continue;
     let audio: string | undefined = t.audio_path || undefined;
@@ -1340,6 +1354,8 @@ export async function timelineFromPipeline(
       const end = Math.min(limit, Number(c.end) || 0);
       if (c.text && end - start >= 0.05) subtitles.push({ id: newId(), segmentId: seg.id, start, end, text: String(c.text) });
     }
+    // A clean leg's cards: one overlay each on this entry, timed in the leg's trace from `clip_start`.
+    for (const c of Array.isArray(t.cards) ? t.cards : []) overlays.push(cardOverlay(c, seg.id, Number(t.clip_start) || 0, limit, newId()));
     // Text-track items (the intro's title + subtitle), relative to the clip like the cues.
     const line = (l: any): TextLine => ({
       text: String(l?.text ?? ""),
@@ -1373,5 +1389,5 @@ export async function timelineFromPipeline(
         });
     }
   }
-  return { ...emptyTimeline(), segments, subtitles, texts };
+  return { ...emptyTimeline(), segments, subtitles, texts, ...(overlays.length ? { overlays } : {}) };
 }
