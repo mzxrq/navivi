@@ -21,7 +21,7 @@ _LEG_NUMBER = re.compile(r"02_waypoint_(\d+)_")
 
 KIND_OF_CLIP = {"route": "leg_video", "attraction": "pic"}
 PAGE_OF_KIND = {"route": "leg", "attraction": "stop"}
-COMPOSE_VERSION = 3 # bump when the composition changes, so composed clips are made again
+COMPOSE_VERSION = 4# bump when the composition changes, so composed clips are made again
 
 
 def plan(clips: list, sections: list) -> list:
@@ -85,6 +85,8 @@ def _leg_banners(path: str) -> Optional[dict]:
     if not match:
         return None
     folder, number = Path(path).parent, int(match.group(1))
+    if next(folder.glob(f"02_waypoint_{number:02d}_*.cards.json"), None):  # a clean leg: its cards are timeline layers
+        return None
     try:
         data = json.loads((folder / f"02_waypoint_{number:02d}_banners.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):

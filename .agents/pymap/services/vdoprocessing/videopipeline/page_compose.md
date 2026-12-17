@@ -18,6 +18,8 @@ timeline to carry two video lanes.
 
 The user-made banners a leg wrote beside its clip (themed_leg.write_banners) with the seconds into the leg this
 file starts at (a leg cut at a stop-by is several files), or None.
+A clean leg (a `<first clip stem>.cards.json` beside its clips, ThemedLegHud) gets None: its cards are timeline layers,
+so page_compose neither draws them nor composes the leg for them. A baked leg (no card file) keeps its banners.
 
 ## _banner_list
 

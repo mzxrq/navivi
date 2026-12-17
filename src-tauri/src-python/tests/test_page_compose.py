@@ -130,6 +130,22 @@ def test_a_banner_comes_in_and_a_leg_without_a_section_still_gets_it(tmp_path):
     assert early[0] < 120 and late[0] > 200  # fading in from nothing, then whole
 
 
+@pytest.mark.skipif(not (shutil.which("ffmpeg") and shutil.which("ffprobe")), reason="needs ffmpeg")
+def test_a_clean_leg_gets_no_banners_from_the_page_and_none_at_all_without_a_section(tmp_path):
+    leg = _leg_with_banner(tmp_path)
+    (tmp_path / "02_waypoint_01_leg.cards.json").write_text("{}", encoding="utf-8")  # the timeline carries the cards
+    clips = [Clip(path=str(leg), kind="route", duration=2.0)]
+
+    out = page_compose.compose(clips, str(tmp_path), {"layout": side_by_side()})
+    assert out[0].path != str(leg)  # composed for its page layout
+    assert _pixel(tmp_path, out[0].path, 0.5, (240, 60))[1] > 100  # the leg plays in its half
+    r, g, b = _pixel(tmp_path, out[0].path, 0.5, (120, 60))  # where the banner would be: black
+    assert r < 60 and g < 60 and b < 60
+
+    only_pictures = {"sections": [s for s in side_by_side()["sections"] if s["kind"] == "pic"]}
+    assert page_compose.compose(clips, str(tmp_path), {"layout": only_pictures})[0].path == str(leg)
+
+
 def test_each_page_composes_with_its_own_sections(tmp_path, monkeypatch):
     seen = {}
     monkeypatch.setattr(page_compose, "_key", lambda clips, sections, index, holds, banners=None: f"k{index}")
