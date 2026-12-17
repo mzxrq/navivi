@@ -11,6 +11,7 @@ import { CheckCircle, Folder, Loader2 } from "./icons";
 import { Dialog, dialogButton } from "./Dialog";
 import { Switch } from "./Switch";
 import { call } from "../../services/backend";
+import { formatSize } from "../../utils/formatSize";
 
 // Opened with: emitAppEvent("export-project", { dir?, name? })
 // No `dir` means the project that is open in the editor (it is saved first).
@@ -18,9 +19,6 @@ interface Target {
   dir?: string;
   name?: string;
 }
-
-const formatSize = (bytes: number) =>
-  bytes >= 1024 ** 3 ? `${(bytes / 1024 ** 3).toFixed(1)} GB` : `${Math.max(0.1, bytes / 1024 ** 2).toFixed(1)} MB`;
 
 export function ExportProjectDialog() {
   const { metadata, saveProject } = useWorkspace();

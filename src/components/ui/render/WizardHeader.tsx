@@ -71,20 +71,20 @@ export function WizardHeader({ session }: { session: RenderSession }) {
         {[
           {
             id: "generating",
-            label: t`Build Assets`,
-            desc: t`Rendering & Synthesis`,
+            label: t`Build`,
+            desc: t`voice, clips and map`,
           },
           {
             id: "verifying",
-            label: t`Review Assets`,
+            label: t`Review`,
             desc: settings.quick_export
               ? t`Auto-skipped (Quick Export)`
-              : t`Check Audio & Video`,
+              : t`listen and watch each part`,
           },
           {
             id: "finished",
             label: t`Export`,
-            desc: t`Auto-stitched Video`,
+            desc: t`one finished video`,
           },
         ].map((s, i, steps) => {
           const stepIndex = [

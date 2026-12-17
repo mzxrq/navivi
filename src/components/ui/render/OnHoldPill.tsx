@@ -61,7 +61,7 @@ export function OnHoldPill({ session }: { session: RenderSession }) {
             onClick={() => setIsRenderCollapsed(false)}
             className="px-3 py-1.5 rounded-lg text-xs font-semibold text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
           >
-            <Trans>Review Assets</Trans>
+            <Trans>Review</Trans>
           </button>
           <button
             onClick={handleResumeGeneration}

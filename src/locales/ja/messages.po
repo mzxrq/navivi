@@ -163,8 +163,10 @@ msgstr "{0}秒のディゾルブ"
 msgid "{0} selected"
 msgstr "{0}件を選択中"
 
+#. placeholder {0}: s.stops
 #. placeholder {0}: waypoints.length
 #: src/components/ui/StatusBar.tsx:222
+#: src/components/view/ProjectManager.tsx:349
 #: src/features/map/components/GenerateDialog.tsx:154
 msgid "{0} stops"
 msgstr "{0} 地点"
@@ -362,6 +364,7 @@ msgstr "1分"
 msgid "1 photo could not be converted and was skipped."
 msgstr "1枚の写真を変換できなかったため、スキップしました。"
 
+#: src/components/view/ProjectManager.tsx:349
 #: src/features/map/components/GenerateDialog.tsx:154
 msgid "1 stop"
 msgstr "1か所"
@@ -474,7 +477,7 @@ msgstr "この名前のボイスはすでにあります。"
 msgid "A Windows component is missing"
 msgstr "Windows のコンポーネントが見つかりません"
 
-#: src/components/ui/AppSettings.tsx:125
+#: src/components/ui/AppSettings.tsx:131
 msgid "About"
 msgstr "このアプリについて"
 
@@ -634,7 +637,7 @@ msgstr "再生位置に追加"
 msgid "Add English voices"
 msgstr "英語ボイスを追加"
 
-#: src/features/editor/TimelinePane.tsx:894
+#: src/features/editor/TimelinePane.tsx:900
 msgid "Add layer"
 msgstr "レイヤーを追加"
 
@@ -760,7 +763,7 @@ msgstr "設定 > AIモデルで{0}のAPIキーを追加してください"
 msgid "Add your own token in Settings. A free Mapbox account is enough, and the token stays on this PC."
 msgstr "設定でご自身のトークンを追加してください。無料の Mapbox アカウントで十分で、トークンはこの PC にだけ保存されます。"
 
-#: src/components/ui/AppSettings.tsx:124
+#: src/components/ui/AppSettings.tsx:130
 msgid "Add-ons"
 msgstr "アドオン"
 
@@ -824,7 +827,7 @@ msgstr "この写真はAIクリップにする"
 msgid "AI features"
 msgstr "AI 機能"
 
-#: src/components/ui/AppSettings.tsx:121
+#: src/components/ui/AppSettings.tsx:128
 msgid "AI models"
 msgstr "AI モデル"
 
@@ -958,7 +961,7 @@ msgstr "やり直したものは、タイムラインエディタで作業して
 msgid "API key"
 msgstr "API キー"
 
-#: src/components/ui/AppSettings.tsx:119
+#: src/components/ui/AppSettings.tsx:127
 msgid "API keys"
 msgstr "API キー"
 
@@ -967,7 +970,7 @@ msgstr "API キー"
 msgid "App Settings"
 msgstr "アプリ設定"
 
-#: src/components/ui/AppSettings.tsx:118
+#: src/components/ui/AppSettings.tsx:126
 msgid "Appearance"
 msgstr "外観"
 
@@ -1004,7 +1007,7 @@ msgid "Apply to all titles like this"
 msgstr "同じ種類のタイトルすべてに適用"
 
 #. placeholder {0}: modalState.project?.name
-#: src/components/view/ProjectManager.tsx:657
+#: src/components/view/ProjectManager.tsx:666
 msgid "Are you sure you want to remove <0>{0}</0> from your recent list? The original files will remain on your computer."
 msgstr "本当に <0>{0}</0> を最近のプロジェクトから削除しますか？元のファイルはコンピュータ上に残ります。"
 
@@ -1120,8 +1123,8 @@ msgid "Auto-skipped (Quick Export)"
 msgstr "自動スキップ (クイックエクスポート)"
 
 #: src/components/ui/render/WizardHeader.tsx:87
-msgid "Auto-stitched Video"
-msgstr "自動結合された動画"
+#~ msgid "Auto-stitched Video"
+#~ msgstr "自動結合された動画"
 
 #: src/features/map/components/OverviewNarration.tsx:257
 msgid "Auto-write"
@@ -1134,14 +1137,26 @@ msgstr "自動作成"
 #. placeholder {0}: info.label
 #. placeholder {1}: info.label
 #: src/components/ui/settings/OnlineAiSettings.tsx:399
-msgid "Auto-Write sends the prompt, the place name and its location facts to {0}. Generate Assets also sends your stops' names and scripts to {1} when it drafts the overview narration. Nothing is sent before then, and usage is billed to your own account there."
-msgstr "自動作成では、プロンプト、地点名、位置情報が{0}に送信されます。アセットを生成で概要ナレーションの下書きを作るときも、各地点の名前とスクリプトが{1}に送信されます。それ以前に送信されることはなく、利用料金はそちらのご自身のアカウントに請求されます。"
+msgid "Auto-Write sends the prompt, the place name and its location facts to {0}. Create video also sends your stops' names and scripts to {1} when it drafts the overview narration. Nothing is sent before then, and usage is billed to your own account there."
+msgstr "自動作成では、プロンプト、地点名、位置情報が{0}に送信されます。動画を作成で概要ナレーションの下書きを作るときも、各地点の名前とスクリプトが{1}に送信されます。それ以前に送信されることはなく、利用料金はそちらのご自身のアカウントに請求されます。"
+
+#. placeholder {0}: info.label
+#. placeholder {1}: info.label
+#: src/components/ui/settings/OnlineAiSettings.tsx:399
+#~ msgid "Auto-Write sends the prompt, the place name and its location facts to {0}. Generate Assets also sends your stops' names and scripts to {1} when it drafts the overview narration. Nothing is sent before then, and usage is billed to your own account there."
+#~ msgstr "自動作成では、プロンプト、地点名、位置情報が{0}に送信されます。アセットを生成で概要ナレーションの下書きを作るときも、各地点の名前とスクリプトが{1}に送信されます。それ以前に送信されることはなく、利用料金はそちらのご自身のアカウントに請求されます。"
 
 #. placeholder {0}: info.label
 #. placeholder {1}: info.label
 #: src/components/ui/settings/OnlineAiSettings.tsx:398
-msgid "Auto-Write sends the prompt, the place name, its location facts and the stop's photos to {0}. Generate Assets also sends your stops' names and scripts to {1} when it drafts the overview narration. Nothing is sent before then, and usage is billed to your own account there."
-msgstr "自動作成では、プロンプト、地点名、位置情報、地点の写真が{0}に送信されます。アセットを生成で概要ナレーションの下書きを作るときも、各地点の名前とスクリプトが{1}に送信されます。それ以前に送信されることはなく、利用料金はそちらのご自身のアカウントに請求されます。"
+msgid "Auto-Write sends the prompt, the place name, its location facts and the stop's photos to {0}. Create video also sends your stops' names and scripts to {1} when it drafts the overview narration. Nothing is sent before then, and usage is billed to your own account there."
+msgstr "自動作成では、プロンプト、地点名、位置情報、地点の写真が{0}に送信されます。動画を作成で概要ナレーションの下書きを作るときも、各地点の名前とスクリプトが{1}に送信されます。それ以前に送信されることはなく、利用料金はそちらのご自身のアカウントに請求されます。"
+
+#. placeholder {0}: info.label
+#. placeholder {1}: info.label
+#: src/components/ui/settings/OnlineAiSettings.tsx:398
+#~ msgid "Auto-Write sends the prompt, the place name, its location facts and the stop's photos to {0}. Generate Assets also sends your stops' names and scripts to {1} when it drafts the overview narration. Nothing is sent before then, and usage is billed to your own account there."
+#~ msgstr "自動作成では、プロンプト、地点名、位置情報、地点の写真が{0}に送信されます。アセットを生成で概要ナレーションの下書きを作るときも、各地点の名前とスクリプトが{1}に送信されます。それ以前に送信されることはなく、利用料金はそちらのご自身のアカウントに請求されます。"
 
 #: src/features/editor/EditorView.tsx:382
 msgid "B-roll (whole frame)"
@@ -1222,7 +1237,7 @@ msgstr "バナーのテーマ"
 #~ msgid "Banners need a themed look (a hud.json in the project folder)."
 #~ msgstr "バナーにはテーマ付きの見た目（プロジェクトフォルダの hud.json）が必要です。"
 
-#: src/features/editor/TimelinePane.tsx:741
+#: src/features/editor/TimelinePane.tsx:747
 msgid "Banners, images and video over the picture"
 msgstr "映像に重ねるバナー・画像・動画"
 
@@ -1347,8 +1362,12 @@ msgid "Browse installed"
 msgstr "インストール済みを開く"
 
 #: src/components/ui/render/WizardHeader.tsx:74
-msgid "Build Assets"
-msgstr "アセットを構築"
+msgid "Build"
+msgstr "作成"
+
+#: src/components/ui/render/WizardHeader.tsx:74
+#~ msgid "Build Assets"
+#~ msgstr "アセットを構築"
 
 #: src/features/map/components/OverviewNarration.tsx:264
 msgid "Built from the route facts alone, with no AI model"
@@ -1398,7 +1417,7 @@ msgstr "キャンセル"
 #: src/components/ui/AutoDirectorModal.tsx:323
 #: src/components/ui/AutoDirectorModal.tsx:368
 #: src/components/ui/ExportCsvDialog.tsx:100
-#: src/components/ui/ExportProjectDialog.tsx:89
+#: src/components/ui/ExportProjectDialog.tsx:87
 #: src/components/ui/NewProject.tsx:401
 #: src/components/ui/render/BackgroundPill.tsx:75
 #: src/components/ui/render/WizardHeader.tsx:52
@@ -1413,8 +1432,8 @@ msgstr "キャンセル"
 #: src/components/ui/setup/SetupGate.tsx:129
 #: src/components/ui/UnsavedChanges.tsx:35
 #: src/components/view/LanguageVersionDialog.tsx:91
-#: src/components/view/ProjectManager.tsx:643
-#: src/components/view/ProjectManager.tsx:708
+#: src/components/view/ProjectManager.tsx:652
+#: src/components/view/ProjectManager.tsx:717
 #: src/components/view/ProjectSettingsModal.tsx:134
 #: src/features/editor/ExportDialog.tsx:126
 #: src/features/editor/VoicePiecesDialog.tsx:119
@@ -1510,8 +1529,8 @@ msgid "Chapters copied"
 msgstr "チャプターをコピーしました"
 
 #: src/components/ui/render/WizardHeader.tsx:82
-msgid "Check Audio & Video"
-msgstr "オーディオとビデオを確認"
+#~ msgid "Check Audio & Video"
+#~ msgstr "オーディオとビデオを確認"
 
 #: src/components/ui/AboutPanel.tsx:78
 msgid "Check for updates"
@@ -1727,8 +1746,8 @@ msgstr "クリップを並べ替え、フェードと字幕を追加しました
 msgid "Clones a voice from a recording in about a third of the natural voice's time. By {0}, {1}."
 msgstr "録音から声をクローンします。生成にかかる時間はナチュラルの約3分の1です。{0}、{1}。"
 
-#: src/components/ui/AppSettings.tsx:190
-#: src/components/ui/AppSettings.tsx:191
+#: src/components/ui/AppSettings.tsx:202
+#: src/components/ui/AppSettings.tsx:203
 #: src/components/ui/AutoDirectorModal.tsx:295
 #: src/components/ui/AutoDirectorModal.tsx:296
 #: src/components/ui/AutoDirectorModal.tsx:311
@@ -1827,7 +1846,7 @@ msgstr "コンパス"
 msgid "Compass on stop maps"
 msgstr "地点マップのコンパス"
 
-#: src/components/view/ProjectManager.tsx:716
+#: src/components/view/ProjectManager.tsx:725
 msgid "Confirm"
 msgstr "確認"
 
@@ -2027,12 +2046,12 @@ msgstr "写真を探せませんでした: {0}"
 msgid "Could not make that again: {message}"
 msgstr "作り直せませんでした: {message}"
 
-#: src/components/view/ProjectManager.tsx:674
+#: src/components/view/ProjectManager.tsx:683
 msgid "Could not make the version: {message}"
 msgstr "言語バージョンを作成できませんでした: {message}"
 
 #: src/components/ui/TitleBar.tsx:340
-#: src/components/view/ProjectManager.tsx:289
+#: src/components/view/ProjectManager.tsx:291
 msgid "Could not open file location"
 msgstr "ファイルの場所を開けませんでした"
 
@@ -2066,7 +2085,7 @@ msgstr "保存されたタイムラインを読み込めませんでした。コ
 msgid "Could not redo that: {0}"
 msgstr "やり直せませんでした: {0}"
 
-#: src/components/view/ProjectManager.tsx:115
+#: src/components/view/ProjectManager.tsx:117
 msgid "Could not render project directly: "
 msgstr "プロジェクトを直接レンダリングできませんでした: "
 
@@ -2115,6 +2134,7 @@ msgstr "カウンターは区間の進みに合わせて変わります。ペー
 msgid "Course introduction"
 msgstr "コースの紹介"
 
+#: src/features/editor/TimelinePane.tsx:147
 #: src/features/page/PageLayoutEditor.tsx:416
 msgid "Course overview"
 msgstr "コース全体マップ"
@@ -2135,6 +2155,10 @@ msgstr "このワークスペースのコピーを作成"
 msgid "Create project"
 msgstr "プロジェクトを作成"
 
+#: src/features/map/components/Sidebar.tsx:348
+msgid "Create video"
+msgstr "動画を作成"
+
 #: src/components/ui/NewProject.tsx:223
 msgid "create-new-route"
 msgstr "新しいルートを作成"
@@ -2146,8 +2170,14 @@ msgstr "開始座標とルーティング動作を設定"
 #. placeholder {0}: built.name
 #. placeholder {1}: built.waypoints.length
 #: src/hooks/useAssistant.tsx:292
-msgid "Created \"{0}\" with {1} stops and their scripts.{missed} Review them, then press Generate Assets."
-msgstr "「{0}」を {1} か所の立ち寄り先と台本つきで作成しました。{missed} 内容を確認してから「アセットを生成」を押してください。"
+msgid "Created \"{0}\" with {1} stops and their scripts.{missed} Review them, then press Create video."
+msgstr "「{0}」を {1} か所の立ち寄り先と台本つきで作成しました。{missed} 内容を確認してから「動画を作成」を押してください。"
+
+#. placeholder {0}: built.name
+#. placeholder {1}: built.waypoints.length
+#: src/hooks/useAssistant.tsx:292
+#~ msgid "Created \"{0}\" with {1} stops and their scripts.{missed} Review them, then press Generate Assets."
+#~ msgstr "「{0}」を {1} か所の立ち寄り先と台本つきで作成しました。{missed} 内容を確認してから「アセットを生成」を押してください。"
 
 #: src/hooks/useAssistant.tsx:259
 msgid "Created \"{name}\" from your GPX file. Write the stop scripts with the script button on each stop."
@@ -2157,6 +2187,10 @@ msgstr "GPX ファイルから「{name}」を作成しました。各立ち寄�
 #: src/components/ui/AutoDirectorModal.tsx:244
 msgid "Created {0} stops from the document."
 msgstr "ドキュメントから{0}件のスポットを作成しました。"
+
+#: src/components/ui/render/GeneratingView.tsx:48
+msgid "Creating video..."
+msgstr "動画を作成中..."
 
 #: src/features/map/components/stopEditor/PhotosTab.tsx:163
 #: src/features/map/components/stopEditor/PhotosTab.tsx:164
@@ -2288,7 +2322,7 @@ msgstr "{0}を削除"
 msgid "Delete {0} subtitles"
 msgstr "{0} 件の字幕を削除"
 
-#: src/features/editor/TimelinePane.tsx:525
+#: src/features/editor/TimelinePane.tsx:531
 msgid "Delete {name} and everything on it ({count})"
 msgstr "{name} と中身をすべて削除（{count}）"
 
@@ -2301,8 +2335,8 @@ msgstr "アンカーを削除"
 msgid "Delete and generate"
 msgstr "削除して生成"
 
-#: src/features/editor/TimelinePane.tsx:524
-#: src/features/editor/TimelinePane.tsx:529
+#: src/features/editor/TimelinePane.tsx:530
+#: src/features/editor/TimelinePane.tsx:535
 msgid "Delete layer {name}"
 msgstr "レイヤー {name} を削除"
 
@@ -2386,6 +2420,7 @@ msgstr "目的地"
 #: src/components/ui/AboutPanel.tsx:100
 #: src/components/ui/AboutPanel.tsx:116
 #: src/components/ui/render/BackgroundPill.tsx:100
+#: src/components/ui/render/PipelineLogPanel.tsx:96
 #: src/components/ui/render/PipelineLogPanel.tsx:110
 msgid "Details"
 msgstr "詳細"
@@ -2508,7 +2543,7 @@ msgid "Don't Save"
 msgstr "保存しない"
 
 #: src/components/ui/ExportCsvDialog.tsx:94
-#: src/components/ui/ExportProjectDialog.tsx:83
+#: src/components/ui/ExportProjectDialog.tsx:81
 #: src/components/ui/render/FinishedView.tsx:80
 #: src/components/ui/setup/SetupGate.tsx:74
 #: src/features/editor/ExportDialog.tsx:120
@@ -2533,11 +2568,11 @@ msgstr "描画を終了"
 msgid "Done. Tell me more, or press Create project."
 msgstr "準備できました。補足があれば教えてください。よければ「プロジェクトを作成」を押してください。"
 
-#: src/features/editor/TimelinePane.tsx:839
+#: src/features/editor/TimelinePane.tsx:845
 msgid "Double-click to add a subtitle"
 msgstr "ダブルクリックで字幕を追加"
 
-#: src/features/editor/TimelinePane.tsx:781
+#: src/features/editor/TimelinePane.tsx:787
 msgid "Double-click to add a title"
 msgstr "ダブルクリックでタイトルを追加"
 
@@ -2562,7 +2597,7 @@ msgstr "ダウンロード中"
 msgid "Drafting narration..."
 msgstr "ナレーションの草稿を作成中..."
 
-#: src/features/editor/TimelinePane.tsx:880
+#: src/features/editor/TimelinePane.tsx:886
 msgid "Drag audio here from the media panel"
 msgstr "メディアパネルから音声をここにドラッグ"
 
@@ -2590,7 +2625,7 @@ msgstr "ドラッグして、このポイントに入る曲線の形を整えま
 msgid "Drag to shape the curve leaving this point"
 msgstr "ドラッグして、このポイントから出る曲線の形を整えます"
 
-#: src/features/editor/TimelinePane.tsx:701
+#: src/features/editor/TimelinePane.tsx:707
 msgid "Drag to shift the narration"
 msgstr "ドラッグでナレーションをずらす"
 
@@ -2628,7 +2663,7 @@ msgstr "車"
 msgid "Drop photos or GPS files to plot route"
 msgstr "写真またはGPSファイルをドロップしてルートを作成"
 
-#: src/components/view/ProjectManager.tsx:234
+#: src/components/view/ProjectManager.tsx:236
 #: src/features/editor/EditorView.tsx:559
 #: src/features/editor/Inspector.tsx:753
 #: src/features/map/hooks/useStopMenus.ts:279
@@ -2640,11 +2675,11 @@ msgstr "複製"
 msgid "Duplicate banner"
 msgstr "バナーを複製"
 
-#: src/components/view/ProjectManager.tsx:696
+#: src/components/view/ProjectManager.tsx:705
 msgid "Duplicate Project"
 msgstr "プロジェクトを複製"
 
-#: src/components/view/ProjectManager.tsx:730
+#: src/components/view/ProjectManager.tsx:739
 msgid "Duplicate Project Name"
 msgstr "複製するプロジェクト名"
 
@@ -2767,6 +2802,7 @@ msgstr "メインの目的地で終わる"
 msgid "End pin"
 msgstr "終点のピン"
 
+#: src/features/editor/TimelinePane.tsx:147
 #: src/features/page/PageLayoutEditor.tsx:48
 #: src/features/page/PageLayoutEditor.tsx:416
 msgid "Ending"
@@ -2897,12 +2933,12 @@ msgstr "CSVを書き出す..."
 msgid "Export failed: {0}"
 msgstr "エクスポートに失敗しました: {0}"
 
-#: src/components/ui/ExportProjectDialog.tsx:73
+#: src/components/ui/ExportProjectDialog.tsx:71
 msgid "Export for sharing"
 msgstr "共有用に書き出し"
 
 #: src/components/ui/TitleBar.tsx:302
-#: src/components/view/ProjectManager.tsx:265
+#: src/components/view/ProjectManager.tsx:267
 msgid "Export for sharing..."
 msgstr "共有用に書き出し..."
 
@@ -2914,7 +2950,7 @@ msgstr "レイアウトファイルをエクスポート…"
 msgid "Export video"
 msgstr "動画を書き出す"
 
-#: src/components/ui/ExportProjectDialog.tsx:92
+#: src/components/ui/ExportProjectDialog.tsx:90
 msgid "Export…"
 msgstr "書き出し…"
 
@@ -2945,7 +2981,7 @@ msgstr "次のクリップへフェード"
 #~ msgid "Fade into the stop's clip"
 #~ msgstr "地点のクリップへのフェード"
 
-#: src/features/editor/TimelinePane.tsx:661
+#: src/features/editor/TimelinePane.tsx:667
 msgid "Fades into the next clip"
 msgstr "次のクリップへフェードします"
 
@@ -2954,7 +2990,7 @@ msgstr "次のクリップへフェードします"
 msgid "Failed"
 msgstr "失敗"
 
-#: src/components/view/ProjectManager.tsx:210
+#: src/components/view/ProjectManager.tsx:212
 msgid "Failed to duplicate project"
 msgstr "プロジェクトの複製に失敗しました"
 
@@ -2976,11 +3012,11 @@ msgstr "スクリプトの生成に失敗しました"
 msgid "Failed to invoke Python render: {err}"
 msgstr "Pythonレンダリングの呼び出しに失敗しました: {err}"
 
-#: src/components/view/ProjectManager.tsx:154
+#: src/components/view/ProjectManager.tsx:156
 msgid "Failed to load demo route"
 msgstr "デモルートを読み込めませんでした"
 
-#: src/components/view/ProjectManager.tsx:129
+#: src/components/view/ProjectManager.tsx:131
 msgid "Failed to load project: "
 msgstr "プロジェクトの読み込みに失敗しました"
 
@@ -3013,11 +3049,11 @@ msgstr "プロジェクトファイルの読み込みに失敗しました"
 msgid "Failed to read project folder"
 msgstr "プロジェクトフォルダの読み込みに失敗しました"
 
-#: src/components/view/ProjectManager.tsx:212
+#: src/components/view/ProjectManager.tsx:214
 msgid "Failed to remove project"
 msgstr "プロジェクトの削除に失敗しました"
 
-#: src/components/view/ProjectManager.tsx:208
+#: src/components/view/ProjectManager.tsx:210
 msgid "Failed to rename project"
 msgstr "プロジェクト名の変更に失敗しました"
 
@@ -3029,7 +3065,7 @@ msgstr "プロジェクトの保存に失敗しました"
 msgid "Failed to save settings"
 msgstr "設定の保存に失敗しました"
 
-#: src/components/view/ProjectManager.tsx:214
+#: src/components/view/ProjectManager.tsx:216
 msgid "Failed to update project"
 msgstr "プロジェクトの更新に失敗しました"
 
@@ -3078,7 +3114,7 @@ msgstr "全体マップの画像を取得して、ルートの収まり方を確
 msgid "Fetching..."
 msgstr "取得しています..."
 
-#: src/components/view/ProjectManager.tsx:550
+#: src/components/view/ProjectManager.tsx:559
 msgid "File Path"
 msgstr "ファイルパス"
 
@@ -3088,6 +3124,7 @@ msgstr "塗りつぶし"
 
 #: src/components/ui/render/RenderWarnings.tsx:11
 #: src/components/view/SceneListEditor.tsx:16
+#: src/features/editor/TimelinePane.tsx:147
 msgid "Finale"
 msgstr "フィナーレ"
 
@@ -3248,7 +3285,7 @@ msgstr "文字がある端に、横幅いっぱいで表示します。高さは
 msgid "Full-screen photos"
 msgstr "全画面の写真"
 
-#: src/components/ui/AppSettings.tsx:117
+#: src/components/ui/AppSettings.tsx:125
 msgid "General"
 msgstr "一般"
 
@@ -3258,8 +3295,8 @@ msgid "Generate assets"
 msgstr "アセットを生成"
 
 #: src/features/map/components/Sidebar.tsx:348
-msgid "Generate Assets"
-msgstr "アセットを生成"
+#~ msgid "Generate Assets"
+#~ msgstr "アセットを生成"
 
 #: src/features/map/components/OverviewPanel.tsx:130
 #: src/features/map/components/OverviewPanel.tsx:131
@@ -3279,12 +3316,12 @@ msgstr "先に動画を生成してください"
 #~ msgstr "生成したクリップ"
 
 #: src/components/ui/render/GeneratingView.tsx:47
-msgid "Generating Assets (Quick Export Mode)..."
-msgstr "アセットを生成中..."
+#~ msgid "Generating Assets (Quick Export Mode)..."
+#~ msgstr "アセットを生成中..."
 
 #: src/components/ui/render/GeneratingView.tsx:48
-msgid "Generating Assets..."
-msgstr "アセットを生成中..."
+#~ msgid "Generating Assets..."
+#~ msgstr "アセットを生成中..."
 
 #: src/components/ui/render/BackgroundPill.tsx:39
 msgid "Generating in the background"
@@ -3395,7 +3432,7 @@ msgstr "緑"
 msgid "Grid"
 msgstr "グリッド"
 
-#: src/components/view/ProjectManager.tsx:445
+#: src/components/view/ProjectManager.tsx:454
 msgid "Grid View"
 msgstr "グリッド表示"
 
@@ -3408,7 +3445,7 @@ msgstr "カット"
 msgid "Hardware mode"
 msgstr "ハードウェアモード"
 
-#: src/features/editor/TimelinePane.tsx:831
+#: src/features/editor/TimelinePane.tsx:837
 msgid "Has its own style"
 msgstr "個別のスタイルあり"
 
@@ -3595,8 +3632,8 @@ msgstr "次の地点の到着ナレーションに次のキューを入れると
 msgid "In the overview, the marker waits here while the narration describes this place. Off: it walks on."
 msgstr "概要動画で、ナレーションがこの場所を説明している間、マーカーがここで止まります。オフにすると止まらずに進みます。"
 
-#: src/components/ui/ExportProjectDialog.tsx:115
-#: src/components/ui/ExportProjectDialog.tsx:121
+#: src/components/ui/ExportProjectDialog.tsx:113
+#: src/components/ui/ExportProjectDialog.tsx:119
 msgid "Include rendered video clips"
 msgstr "レンダリング済みの動画クリップを含める"
 
@@ -3766,6 +3803,7 @@ msgstr "インターフェース"
 #: src/components/view/SceneListEditor.tsx:13
 #: src/features/editor/EditorView.tsx:76
 #: src/features/editor/ExportDialog.tsx:31
+#: src/features/editor/TimelinePane.tsx:147
 #: src/features/map/components/OverviewPanel.tsx:112
 msgid "Intro"
 msgstr "イントロ"
@@ -3877,7 +3915,7 @@ msgstr "Kokoro-82M には日本語と英語の内蔵ボイスが数種類あり�
 msgid "Kokoro-82M needs a one-time setup: a small separate Python environment and the model files (about 2 GB in all). It takes a few minutes and needs an internet connection. It continues in the background if you close this window."
 msgstr "Kokoro-82Mには1回限りのセットアップが必要です。小さな専用のPython環境とモデルファイル(合計約2 GB)をダウンロードします。数分かかり、インターネット接続が必要です。このウィンドウを閉じてもバックグラウンドで続行されます。"
 
-#: src/components/view/ProjectManager.tsx:420
+#: src/components/view/ProjectManager.tsx:429
 msgid "Kyoto Demo Route"
 msgstr "京都デモルート"
 
@@ -3906,7 +3944,7 @@ msgstr "動画内の文字の言語"
 msgid "Larger map tiles for a crisper picture. They take longer to download."
 msgstr "より大きな地図タイルで、画像が鮮明になります。ダウンロードに時間がかかります。"
 
-#: src/components/view/ProjectManager.tsx:553
+#: src/components/view/ProjectManager.tsx:562
 msgid "Last Opened"
 msgstr "最後に開いた日時"
 
@@ -4081,6 +4119,10 @@ msgstr "聞く"
 msgid "Listen (a new take each time)"
 msgstr "聞く（押すたびに新しい読み）"
 
+#: src/components/ui/render/WizardHeader.tsx:82
+msgid "listen and watch each part"
+msgstr "各パートを見て聞く"
+
 #: src/features/editor/VoicePiecesDialog.tsx:113
 msgid "Listen to each one, tick the ones to redo. The others keep their voice. Lock a good one to keep it even when everything is made again."
 msgstr "1文ずつ聞いて、録り直す文にチェックを入れてください。ほかの文は今の声のままです。良い文はロックすると、全部作り直しても残ります。"
@@ -4230,7 +4272,7 @@ msgstr "メインの線"
 msgid "Make a language version"
 msgstr "言語バージョンを作成"
 
-#: src/components/view/ProjectManager.tsx:247
+#: src/components/view/ProjectManager.tsx:249
 msgid "Make a language version..."
 msgstr "言語バージョンを作成..."
 
@@ -4279,7 +4321,7 @@ msgstr "なめらかにする"
 msgid "Make this stop's files again"
 msgstr "この地点のファイルを作り直す"
 
-#: src/components/ui/ExportProjectDialog.tsx:118
+#: src/components/ui/ExportProjectDialog.tsx:116
 msgid "Makes the file much larger. Without them the other person renders the clips again."
 msgstr "ファイルがかなり大きくなります。含めない場合、受け取った人がクリップを再レンダリングします。"
 
@@ -4323,8 +4365,8 @@ msgstr "歩くクリップを作り直しています。数分かかることが
 msgid "Making this clip again. This can take a few minutes."
 msgstr "このクリップを作り直しています。数分かかることがあります。"
 
-#: src/features/editor/TimelinePane.tsx:664
-#: src/features/editor/TimelinePane.tsx:666
+#: src/features/editor/TimelinePane.tsx:670
+#: src/features/editor/TimelinePane.tsx:672
 #: src/features/map/components/stopEditor/StopHeader.tsx:182
 msgid "Making this stop again..."
 msgstr "この地点を作り直しています..."
@@ -4461,10 +4503,10 @@ msgstr "ダウンロードできるモデルとエンジン"
 msgid "More"
 msgstr "その他"
 
-#: src/components/view/ProjectManager.tsx:532
-#: src/components/view/ProjectManager.tsx:533
-#: src/components/view/ProjectManager.tsx:609
-#: src/components/view/ProjectManager.tsx:610
+#: src/components/view/ProjectManager.tsx:541
+#: src/components/view/ProjectManager.tsx:542
+#: src/components/view/ProjectManager.tsx:618
+#: src/components/view/ProjectManager.tsx:619
 msgid "More actions"
 msgstr "その他の操作"
 
@@ -4528,7 +4570,7 @@ msgstr "動くアトラクション動画"
 
 #: src/features/editor/ExportDialog.tsx:104
 #: src/features/editor/Inspector.tsx:879
-#: src/features/editor/TimelinePane.tsx:863
+#: src/features/editor/TimelinePane.tsx:869
 msgid "Music"
 msgstr "音楽"
 
@@ -4669,11 +4711,11 @@ msgid "New points go after point {0}. Click it again to add at the end."
 msgstr "新しい点は点{0}の後ろに追加されます。もう一度クリックすると末尾に追加します。"
 
 #: src/components/ui/TitleBar.tsx:351
-#: src/components/view/ProjectManager.tsx:385
+#: src/components/view/ProjectManager.tsx:394
 msgid "New Project"
 msgstr "新規プロジェクト"
 
-#: src/components/view/ProjectManager.tsx:729
+#: src/components/view/ProjectManager.tsx:738
 msgid "New Project Name"
 msgstr "新しいプロジェクト名"
 
@@ -4682,7 +4724,7 @@ msgid "New stops go to the sub course"
 msgstr "新しい地点はサブコースに入ります"
 
 #: src/features/editor/EditorView.tsx:626
-#: src/features/editor/TimelinePane.tsx:461
+#: src/features/editor/TimelinePane.tsx:467
 msgid "New subtitle"
 msgstr "新しい字幕"
 
@@ -4735,7 +4777,7 @@ msgstr "検索に一致するアドオンはありません。"
 msgid "no bold"
 msgstr "太字なし"
 
-#: src/features/editor/TimelinePane.tsx:687
+#: src/features/editor/TimelinePane.tsx:693
 msgid "No clips yet"
 msgstr "クリップがありません"
 
@@ -4800,7 +4842,7 @@ msgstr "まだ点がありません"
 msgid "No recent activity"
 msgstr "最近のアクティビティはありません"
 
-#: src/components/view/ProjectManager.tsx:475
+#: src/components/view/ProjectManager.tsx:484
 msgid "No recent projects"
 msgstr "最近のプロジェクトはありません"
 
@@ -4983,9 +5025,13 @@ msgstr "オン: グラフィックボード上のAI（ComfyUI）で動きを作�
 msgid "One CSV file per table, saved into the folder you pick. They open in Excel or Google Sheets. Files with the same name there are replaced."
 msgstr "表ごとに1つのCSVファイルを、選んだフォルダーに保存します。ExcelやGoogleスプレッドシートで開けます。同じ名前のファイルがある場合は置き換えられます。"
 
-#: src/components/ui/ExportProjectDialog.tsx:107
+#: src/components/ui/ExportProjectDialog.tsx:105
 msgid "One file you can send to someone, or keep as a backup. It holds the route, scripts, photos, your own videos, music and the narration audio. Map tiles and old versions are left out."
 msgstr "人に送ったりバックアップにしたりできる1つのファイルです。ルート、台本、写真、ご自身の動画、音楽、ナレーション音声が入ります。地図タイルと過去のバージョンは含まれません。"
+
+#: src/components/ui/render/WizardHeader.tsx:87
+msgid "one finished video"
+msgstr "1本の完成動画"
 
 #: src/components/ui/AppSettings.tsx:1013
 #~ msgid "One line at a time"
@@ -5026,7 +5072,11 @@ msgstr "不透明度"
 msgid "Open"
 msgstr "開く"
 
-#: src/components/view/ProjectManager.tsx:375
+#: src/components/view/ProjectManager.tsx:373
+msgid "Open a project or start a new one"
+msgstr "プロジェクトを開くか、新しく作成します"
+
+#: src/components/view/ProjectManager.tsx:384
 msgid "Open a single project file (.nvv or .zip archive)"
 msgstr "単一のプロジェクトファイル (.nvvまたは.zipアーカイブ)を開く"
 
@@ -5043,8 +5093,8 @@ msgid "Open dictionary…"
 msgstr "辞書を開く…"
 
 #: src/components/view/ProjectManager.tsx:378
-msgid "Open File..."
-msgstr "ファイルを開く..."
+#~ msgid "Open File..."
+#~ msgstr "ファイルを開く..."
 
 #: src/features/editor/ExportDialog.tsx:141
 msgid "Open folder"
@@ -5062,7 +5112,7 @@ msgstr "音楽フォルダを開く"
 msgid "Open or create a project first, then import into it."
 msgstr "先にプロジェクトを開くか作成してから、読み込んでください。"
 
-#: src/components/view/ProjectManager.tsx:223
+#: src/components/view/ProjectManager.tsx:225
 msgid "Open Project"
 msgstr "プロジェクトを開く"
 
@@ -5077,6 +5127,10 @@ msgstr "プロジェクトフォルダを開く"
 #: src/components/ui/TitleBar.tsx:357
 msgid "Open Project Folder..."
 msgstr "フォルダを開く..."
+
+#: src/components/view/ProjectManager.tsx:387
+msgid "Open project..."
+msgstr "プロジェクトを開く..."
 
 #: src/features/assistant/AssistantChat.tsx:77
 msgid "Open settings"
@@ -5193,7 +5247,7 @@ msgstr "アウトロのスタイル"
 msgid "Overview"
 msgstr "全体"
 
-#: src/components/ui/settings/ProjectTab.tsx:13
+#: src/components/ui/AppSettings.tsx:119
 msgid "Overview and outro"
 msgstr "オーバービューとアウトロ"
 
@@ -5218,7 +5272,7 @@ msgstr "全体表示の速度"
 msgid "Pace"
 msgstr "ペース"
 
-#: src/components/ui/settings/ProjectTab.tsx:11
+#: src/components/ui/AppSettings.tsx:117
 #: src/components/ui/settings/VideoLookSettings.tsx:150
 msgid "Pace and camera"
 msgstr "ペースとカメラ"
@@ -5227,7 +5281,7 @@ msgstr "ペースとカメラ"
 msgid "Page background"
 msgstr "ページの背景"
 
-#: src/components/ui/settings/ProjectTab.tsx:15
+#: src/components/ui/AppSettings.tsx:121
 #: src/features/page/PageLayoutButton.tsx:12
 #: src/features/page/PageLayoutEditor.tsx:209
 #: src/features/page/PageLayoutEditor.tsx:222
@@ -5332,7 +5386,7 @@ msgstr "写真クリップ"
 msgid "Photo credit"
 msgstr "写真のクレジット"
 
-#: src/features/editor/TimelinePane.tsx:788
+#: src/features/editor/TimelinePane.tsx:794
 msgid "Photo credits"
 msgstr "写真のクレジット"
 
@@ -5340,7 +5394,7 @@ msgstr "写真のクレジット"
 msgid "Photo credits (Wikimedia Commons), to include where you publish the video:"
 msgstr "写真のクレジット（Wikimedia Commons）。動画を公開する場所に記載してください:"
 
-#: src/features/editor/TimelinePane.tsx:793
+#: src/features/editor/TimelinePane.tsx:799
 msgid "Photo credits typed in the stop editor appear here after Generate"
 msgstr "地点エディターで入力した写真のクレジットは、生成後にここに表示されます"
 
@@ -5362,7 +5416,7 @@ msgstr "写真"
 msgid "Photos & Images"
 msgstr "写真と画像"
 
-#: src/components/ui/settings/ProjectTab.tsx:12
+#: src/components/ui/AppSettings.tsx:118
 msgid "Photos and cards"
 msgstr "写真とカード"
 
@@ -5441,8 +5495,8 @@ msgid "Pins and lines"
 msgstr "ピンと線"
 
 #: src/components/ui/render/PipelineLogPanel.tsx:96
-msgid "Pipeline Log"
-msgstr "パイプラインログ"
+#~ msgid "Pipeline Log"
+#~ msgstr "パイプラインログ"
 
 #: src/components/ui/CaptionStyleFields.tsx:210
 #: src/components/ui/CaptionStyleFields.tsx:245
@@ -5536,7 +5590,7 @@ msgstr "位置とサイズ"
 msgid "Position and size (% of the frame)"
 msgstr "位置とサイズ（画面の%）"
 
-#: src/components/view/ProjectManager.tsx:423
+#: src/components/view/ProjectManager.tsx:432
 msgid "Pre-configured sample project"
 msgstr "事前構成済みのサンプルプロジェクト"
 
@@ -5575,11 +5629,10 @@ msgid "Progress (%)"
 msgstr "進捗（%）"
 
 #: src/components/ui/AboutPanel.tsx:84
-#: src/components/ui/AppSettings.tsx:114
 msgid "Project"
 msgstr "プロジェクト"
 
-#: src/components/view/ProjectManager.tsx:204
+#: src/components/view/ProjectManager.tsx:206
 msgid "Project duplicated"
 msgstr "プロジェクトを複製しました"
 
@@ -5587,35 +5640,35 @@ msgstr "プロジェクトを複製しました"
 msgid "Project duplicated successfully"
 msgstr "プロジェクトが正常に複製されました"
 
-#: src/components/ui/ExportProjectDialog.tsx:73
+#: src/components/ui/ExportProjectDialog.tsx:71
 msgid "Project exported"
 msgstr "プロジェクトを書き出しました"
 
 #: src/components/ui/TitleBar.tsx:131
-#: src/components/view/ProjectManager.tsx:126
+#: src/components/view/ProjectManager.tsx:128
 msgid "Project loaded successfully"
 msgstr "プロジェクトが正常に読み込まれました"
 
 #: src/components/ui/TitleBar.tsx:323
 #: src/components/ui/TitleBar.tsx:431
 #: src/components/view/ProjectManager.tsx:361
-msgid "Project Manager"
-msgstr "プロジェクトマネージャー"
+#~ msgid "Project Manager"
+#~ msgstr "プロジェクトマネージャー"
 
 #: src/components/ui/NewProject.tsx:240
 msgid "Project name"
 msgstr "プロジェクト名"
 
 #: src/components/ui/SaveAs.tsx:126
-#: src/components/view/ProjectManager.tsx:547
+#: src/components/view/ProjectManager.tsx:556
 msgid "Project Name"
 msgstr "プロジェクト名"
 
-#: src/components/view/ProjectManager.tsx:187
+#: src/components/view/ProjectManager.tsx:189
 msgid "Project removed from recent list"
 msgstr "最近のリストからプロジェクトが削除されました"
 
-#: src/components/view/ProjectManager.tsx:199
+#: src/components/view/ProjectManager.tsx:201
 msgid "Project renamed successfully"
 msgstr "プロジェクト名が正常に変更されました"
 
@@ -5627,7 +5680,7 @@ msgstr "プロジェクトが保存されました"
 msgid "Project saved to {fileName}"
 msgstr "プロジェクトを{fileName}に保存しました"
 
-#: src/components/view/ProjectManager.tsx:260
+#: src/components/view/ProjectManager.tsx:262
 #: src/features/map/components/Sidebar.tsx:317
 #: src/features/map/components/Sidebar.tsx:318
 msgid "Project settings"
@@ -5638,8 +5691,8 @@ msgid "Project Settings"
 msgstr "プロジェクト設定"
 
 #: src/components/ui/settings/ProjectTab.tsx:19
-msgid "Project settings groups"
-msgstr "プロジェクト設定のグループ"
+#~ msgid "Project settings groups"
+#~ msgstr "プロジェクト設定のグループ"
 
 #: src/components/view/ProjectSettingsModal.tsx:114
 msgid "Project settings saved"
@@ -5657,11 +5710,17 @@ msgstr "プロジェクトタイトル"
 msgid "project-name-placeholder"
 msgstr "京都観光"
 
+#: src/components/ui/TitleBar.tsx:323
+#: src/components/ui/TitleBar.tsx:431
+#: src/components/view/ProjectManager.tsx:370
+msgid "Projects"
+msgstr "プロジェクト"
+
 #: src/features/page/LayoutTemplates.tsx:105
 msgid "Projects that use this layout keep it."
 msgstr "このレイアウトを使っているプロジェクトは、そのまま変わりません。"
 
-#: src/components/ui/AppSettings.tsx:115
+#: src/components/ui/AppSettings.tsx:123
 msgid "Pronunciation"
 msgstr "発音辞書"
 
@@ -5699,15 +5758,15 @@ msgstr "クイックエクスポート"
 msgid "Quick Export Complete!"
 msgstr "クイックエクスポート完了しました"
 
-#: src/components/view/ProjectManager.tsx:278
+#: src/components/view/ProjectManager.tsx:280
 msgid "Quick Render"
 msgstr "クイックレンダリング"
 
-#: src/components/view/ProjectManager.tsx:112
+#: src/components/view/ProjectManager.tsx:114
 msgid "Quick Render complete for "
 msgstr "クイックレンダリングが完了しました: "
 
-#: src/components/view/ProjectManager.tsx:110
+#: src/components/view/ProjectManager.tsx:112
 msgid "Quick Render started for "
 msgstr "クイックレンダリングが開始されました: "
 
@@ -5718,6 +5777,10 @@ msgstr "クイックエクスポート: 動画を自動的に結合してエク�
 #: src/hooks/useRenderSession.ts:632
 msgid "quickExportToastMsg2"
 msgstr "動画を結合してエクスポートしています..."
+
+#: src/components/ui/render/GeneratingView.tsx:47
+msgid "Quickly creating video..."
+msgstr "動画をすばやく作成中..."
 
 #: src/components/ui/settings/HudThemePicker.tsx:24
 msgid "Quiet text"
@@ -5771,7 +5834,7 @@ msgstr "読み方（フリガナ）"
 msgid "Reading guessed automatically. Click to keep it as yours: the voice is then always given this reading instead of guessing from the kanji."
 msgstr "台本から自動で推定した読みです。クリックするとあなたの読みとして固定され、音声は漢字から推測せず、常にこの読みで話します。"
 
-#: src/components/view/ProjectManager.tsx:350
+#: src/components/view/ProjectManager.tsx:359
 msgid "Reading Project File..."
 msgstr "プロジェクトファイルを読み込み中..."
 
@@ -5802,7 +5865,7 @@ msgstr "作成の準備ができました"
 #~ msgstr ""
 
 #: src/components/ui/ColorPicker.tsx:300
-#: src/components/view/ProjectManager.tsx:434
+#: src/components/view/ProjectManager.tsx:443
 msgid "Recent"
 msgstr "最近のプロジェクト"
 
@@ -5883,7 +5946,7 @@ msgstr "アプリを再読み込み"
 #: src/components/ui/settings/OnlineAiSettings.tsx:226
 #: src/components/ui/settings/PronunciationTab.tsx:289
 #: src/components/ui/settings/PronunciationTab.tsx:290
-#: src/components/view/ProjectManager.tsx:651
+#: src/components/view/ProjectManager.tsx:660
 #: src/features/assistant/AssistantChat.tsx:180
 #: src/features/editor/EditorView.tsx:577
 #: src/features/editor/Inspector.tsx:641
@@ -5910,7 +5973,7 @@ msgstr "{0}地点をすべて削除しますか？"
 msgid "Remove all {count} via points"
 msgstr "中継点 {count} 個をすべて削除"
 
-#: src/components/view/ProjectManager.tsx:295
+#: src/components/view/ProjectManager.tsx:297
 msgid "Remove from List"
 msgstr "リストから削除"
 
@@ -5942,7 +6005,7 @@ msgstr "音楽を削除"
 msgid "Remove narration"
 msgstr "ナレーションを削除"
 
-#: src/components/view/ProjectManager.tsx:634
+#: src/components/view/ProjectManager.tsx:643
 msgid "Remove Project"
 msgstr "プロジェクトを削除"
 
@@ -5967,11 +6030,11 @@ msgstr "中継点を削除"
 msgid "Remove video"
 msgstr "動画を削除"
 
-#: src/components/view/ProjectManager.tsx:229
+#: src/components/view/ProjectManager.tsx:231
 msgid "Rename"
 msgstr "名前を変更"
 
-#: src/components/view/ProjectManager.tsx:694
+#: src/components/view/ProjectManager.tsx:703
 msgid "Rename Project"
 msgstr "プロジェクト名を変更"
 
@@ -5992,8 +6055,8 @@ msgid "Rendering"
 msgstr "レンダリング"
 
 #: src/components/ui/render/WizardHeader.tsx:75
-msgid "Rendering & Synthesis"
-msgstr "レンダリングと音声合成"
+#~ msgid "Rendering & Synthesis"
+#~ msgstr "レンダリングと音声合成"
 
 #: src/hooks/useRenderSession.ts:289
 msgid "Rendering Media & Animations{prog}..."
@@ -6016,7 +6079,7 @@ msgstr "置き換える"
 msgid "Replace existing voice"
 msgstr "既存のボイスを置き換える"
 
-#: src/features/editor/TimelinePane.tsx:680
+#: src/features/editor/TimelinePane.tsx:686
 msgid "Replace picture"
 msgstr "映像を差し替え"
 
@@ -6116,20 +6179,22 @@ msgid "Retry"
 msgstr "再試行"
 
 #: src/components/ui/TitleBar.tsx:344
-#: src/components/view/ProjectManager.tsx:283
+#: src/components/view/ProjectManager.tsx:285
 #: src/features/map/components/stopEditor/PhotosTab.tsx:79
 #: src/features/map/components/WaypointVideos.tsx:59
 msgid "Reveal in File Explorer"
 msgstr "エクスプローラーで表示"
 
 #: src/components/ui/render/BackgroundPill.tsx:100
+#: src/components/ui/render/OnHoldPill.tsx:64
+#: src/components/ui/render/WizardHeader.tsx:79
 msgid "Review"
 msgstr "確認"
 
 #: src/components/ui/render/OnHoldPill.tsx:64
 #: src/components/ui/render/WizardHeader.tsx:79
-msgid "Review Assets"
-msgstr "アセットを確認"
+#~ msgid "Review Assets"
+#~ msgstr "アセットを確認"
 
 #: src/components/ui/render/BackgroundPill.tsx:64
 msgid "Review them, or carry on in the timeline editor."
@@ -6148,11 +6213,11 @@ msgstr "区間を右クリックすると中継点を削除できます"
 #~ msgid "Right-click to add a banner, text or an image"
 #~ msgstr "右クリックでバナー、テキスト、画像を追加"
 
-#: src/features/editor/TimelinePane.tsx:759
+#: src/features/editor/TimelinePane.tsx:765
 msgid "Right-click to add a banner, text, an image or a video"
 msgstr "右クリックでバナー、テキスト、画像、動画を追加"
 
-#: src/features/editor/TimelinePane.tsx:693
+#: src/features/editor/TimelinePane.tsx:699
 msgid "Right-click: every narration's sentences"
 msgstr "右クリック: すべてのナレーションの文"
 
@@ -6180,7 +6245,7 @@ msgstr "丸み"
 msgid "Route"
 msgstr "ルート"
 
-#: src/components/ui/settings/ProjectTab.tsx:10
+#: src/components/ui/AppSettings.tsx:116
 msgid "Route and map"
 msgstr "ルートと地図"
 
@@ -6355,7 +6420,7 @@ msgstr "設定を保存"
 msgid "Save the project before creating a version"
 msgstr "バージョンを作成する前にプロジェクトを保存してください"
 
-#: src/components/ui/ExportProjectDialog.tsx:60
+#: src/components/ui/ExportProjectDialog.tsx:58
 msgid "Save the project first"
 msgstr "先にプロジェクトを保存してください"
 
@@ -6501,8 +6566,8 @@ msgid "Select"
 msgstr "選択"
 
 #: src/components/view/ProjectManager.tsx:364
-msgid "Select a recent route or create a new workspace to begin"
-msgstr "最近のルートを選択するか、新しいワークスペースを作成して開始"
+#~ msgid "Select a recent route or create a new workspace to begin"
+#~ msgstr "最近のルートを選択するか、新しいワークスペースを作成して開始"
 
 #: src/components/ui/ContextMenu.tsx:396
 #: src/features/map/components/GenerateDialog.tsx:221
@@ -6618,12 +6683,12 @@ msgstr "{0} をセットアップ中"
 msgid "Setting up…"
 msgstr "セットアップ中…"
 
-#: src/components/ui/AppSettings.tsx:141
-#: src/components/ui/AppSettings.tsx:146
+#: src/components/ui/AppSettings.tsx:149
+#: src/components/ui/AppSettings.tsx:154
 msgid "Settings"
 msgstr "設定"
 
-#: src/components/ui/AppSettings.tsx:123
+#: src/components/ui/AppSettings.tsx:129
 #: src/components/ui/TitleBar.tsx:433
 msgid "Setup"
 msgstr "セットアップ"
@@ -6683,7 +6748,7 @@ msgstr "標高と3D建物を表示する"
 msgid "Show elevation profile"
 msgstr "標高グラフを表示"
 
-#: src/components/ui/ExportProjectDialog.tsx:80
+#: src/components/ui/ExportProjectDialog.tsx:78
 msgid "Show file"
 msgstr "ファイルを表示"
 
@@ -7208,7 +7273,7 @@ msgstr "タイムライン内の字幕行"
 #: src/features/editor/EditorView.tsx:674
 #: src/features/editor/ExportDialog.tsx:103
 #: src/features/editor/Inspector.tsx:866
-#: src/features/editor/TimelinePane.tsx:813
+#: src/features/editor/TimelinePane.tsx:819
 #: src/features/map/components/GenerateDialog.tsx:56
 #: src/features/map/components/stopEditor/StopHeader.tsx:53
 msgid "Subtitles"
@@ -7251,7 +7316,7 @@ msgstr "システムログ"
 msgid "System Logs & Notifications"
 msgstr "システムログと通知"
 
-#: src/components/view/ProjectManager.tsx:446
+#: src/components/view/ProjectManager.tsx:455
 msgid "Table View"
 msgstr "テーブル表示"
 
@@ -7271,7 +7336,7 @@ msgstr "Tauri Window APIエラー"
 #~ msgid "Tell me about the trip and I will find the places, put them on the map and write a script for each stop."
 #~ msgstr "旅の内容を教えてください。場所を見つけて地図に置き、各地点のスクリプトを書きます。"
 
-#: src/components/view/ProjectManager.tsx:406
+#: src/components/view/ProjectManager.tsx:415
 msgid "Templates"
 msgstr "テンプレート"
 
@@ -7450,11 +7515,11 @@ msgstr "ナレーションができました。長さが変わった場合は、
 #~ msgid "The natural voice needs a one-time setup: a separate Python environment and the model files (about 3 GB, more with a graphics card). It takes several minutes and needs an internet connection. Keep this window open while it runs."
 #~ msgstr "自然な声には初回のみのセットアップが必要です。専用の Python 環境とモデルファイル（約3GB、グラフィックスカードがある場合はそれ以上）を用意します。数分かかり、インターネット接続が必要です。完了するまでこのウィンドウを開いたままにしてください。"
 
-#: src/components/view/ProjectManager.tsx:679
+#: src/components/view/ProjectManager.tsx:688
 msgid "The new version is ready. {untranslated} texts could not be translated and are still in the old language: check them before generating."
 msgstr "新しいバージョンができました。{untranslated} 件のテキストは翻訳されず元の言語のままです。生成する前に確認してください。"
 
-#: src/components/view/ProjectManager.tsx:680
+#: src/components/view/ProjectManager.tsx:689
 msgid "The new version is ready. Read the translation, then generate it."
 msgstr "新しいバージョンができました。翻訳を確認してから生成してください。"
 
@@ -7671,19 +7736,19 @@ msgstr "このプロジェクト"
 msgid "This project already has assets"
 msgstr "このプロジェクトにはすでに素材があります"
 
-#: src/components/view/ProjectManager.tsx:101
+#: src/components/view/ProjectManager.tsx:103
 msgid "This project is archived. Please open it first to render"
 msgstr "このプロジェクトはアーカイブされています。レンダリングするにはまずプロジェクトを開いてください"
 
-#: src/components/view/ProjectManager.tsx:238
+#: src/components/view/ProjectManager.tsx:240
 msgid "This project is still an archive file. Open it once, then duplicate it."
 msgstr "このプロジェクトはまだアーカイブファイルのままです。一度開いてから複製してください。"
 
-#: src/components/view/ProjectManager.tsx:270
+#: src/components/view/ProjectManager.tsx:272
 msgid "This project is still an archive file. Open it once, then export."
 msgstr "このプロジェクトはまだアーカイブファイルのままです。一度開いてから書き出してください。"
 
-#: src/components/view/ProjectManager.tsx:251
+#: src/components/view/ProjectManager.tsx:253
 msgid "This project is still an archive file. Open it once, then make a version of it."
 msgstr "このプロジェクトはまだアーカイブファイルです。一度開いてから、言語バージョンを作成してください。"
 
@@ -7732,6 +7797,10 @@ msgstr "このバージョンはもう利用できません"
 #: src/components/ui/setup/SetupGate.tsx:118
 msgid "This version needs newer media tools"
 msgstr "このバージョンには新しいメディアツールが必要です"
+
+#: src/components/ui/AppSettings.tsx:134
+msgid "This video"
+msgstr "この動画"
 
 #: src/features/editor/MediaPanel.tsx:60
 msgid "This video cannot be read."
@@ -7845,7 +7914,7 @@ msgstr "動画の冒頭に表示するタイトルカード"
 msgid "Title on the overview"
 msgstr "全体表示のタイトル"
 
-#: src/features/editor/TimelinePane.tsx:777
+#: src/features/editor/TimelinePane.tsx:783
 msgid "Titles"
 msgstr "タイトル"
 
@@ -8036,7 +8105,7 @@ msgstr "ナレーションからリンク解除"
 msgid "Unlink narration"
 msgstr "ナレーションのリンクを解除"
 
-#: src/features/editor/TimelinePane.tsx:701
+#: src/features/editor/TimelinePane.tsx:707
 msgid "Unlinked: drag it anywhere"
 msgstr "リンク解除中：自由にドラッグできます"
 
@@ -8205,12 +8274,12 @@ msgstr "中継点 {0} · 右クリックで操作"
 msgid "Via point {0} of {count}"
 msgstr "中継点 {0} / {count}"
 
-#: src/components/ui/settings/ProjectTab.tsx:9
+#: src/components/ui/AppSettings.tsx:115
 #: src/components/ui/setup/ComponentsChecklist.tsx:278
 #: src/features/editor/EditorView.tsx:75
 #: src/features/editor/EditorView.tsx:113
 #: src/features/editor/EditorView.tsx:526
-#: src/features/editor/TimelinePane.tsx:630
+#: src/features/editor/TimelinePane.tsx:636
 msgid "Video"
 msgstr "動画"
 
@@ -8286,7 +8355,7 @@ msgstr "1文を録り直す"
 msgid "Voice and photo clip"
 msgstr "音声と写真クリップ"
 
-#: src/components/ui/settings/ProjectTab.tsx:14
+#: src/components/ui/AppSettings.tsx:120
 msgid "Voice and subtitles"
 msgstr "音声と字幕"
 
@@ -8310,6 +8379,10 @@ msgstr "ボイス名"
 #: src/features/map/components/OverviewNarration.tsx:187
 msgid "Voice-over for the route map at the start"
 msgstr "冒頭のルート地図のナレーション"
+
+#: src/components/ui/render/WizardHeader.tsx:75
+msgid "voice, clips and map"
+msgstr "音声・クリップ・地図"
 
 #: src/features/map/components/OverviewNarration.tsx:158
 #: src/features/map/components/OverviewNarration.tsx:228
@@ -8388,6 +8461,10 @@ msgstr "ルートを歩く：地図上を歩きながら、各地点で止まっ
 #: src/components/ui/VideoLookSettings.tsx:208
 #~ msgid "Walk the route: each stop's card stays on the map once it pops up, instead of fading as the walker moves on."
 #~ msgstr "ルートを歩く: 地点のカードは一度出たら地図に残り、歩き進んでも消えません。"
+
+#: src/features/editor/TimelinePane.tsx:147
+msgid "Walk to {name}"
+msgstr "{name}へ"
 
 #: src/components/ui/settings/HudThemePicker.tsx:25
 #: src/components/ui/settings/VideoLookSettings.tsx:67
@@ -8606,7 +8683,7 @@ msgstr "同じ名前のテンプレートがすでにあります。"
 msgid "You can do this later in Settings > Setup"
 msgstr "あとから 設定 > セットアップ でも行えます"
 
-#: src/components/view/ProjectManager.tsx:478
+#: src/components/view/ProjectManager.tsx:487
 msgid "You don't have any recent workspaces. Create a new project or open an existing .nvv file to get started."
 msgstr "最近のワークスペースはありませんね。新しいプロジェクトを作成するか、既存の.nvvファイルを開いて開始してください"
 

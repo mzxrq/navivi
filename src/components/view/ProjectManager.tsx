@@ -1,4 +1,6 @@
 import { useState, MouseEvent, lazy, Suspense } from "react";
+import { useProjectStats } from "../../hooks/useProjectStats";
+import { formatSize } from "../../utils/formatSize";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { readTextFile, readDir } from "@tauri-apps/plugin-fs";
 import { join, dirname } from "@tauri-apps/api/path";
@@ -340,6 +342,13 @@ export function ProjectManager() {
   };
 
   const projects = recentProjects || [];
+  const stats = useProjectStats(projects.map((p) => p.path));
+  const metaOf = (path: string) => {
+    const s = stats[path];
+    if (!s) return "";
+    const stops = s.stops === undefined ? null : s.stops === 1 ? t`1 stop` : t`${s.stops} stops`;
+    return [stops, s.bytes === undefined ? null : formatSize(s.bytes)].filter(Boolean).join(" · ");
+  };
 
   return (
     <>
@@ -358,11 +367,11 @@ export function ProjectManager() {
             <header className="flex flex-wrap items-end justify-between gap-4 mb-8">
               <div>
                 <h1 className="text-[22px] font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
-                  <Trans>Project Manager</Trans>
+                  <Trans>Projects</Trans>
                 </h1>
                 <p className="mt-1 text-[13px] text-zinc-500 dark:text-zinc-400">
                   <Trans>
-                    Select a recent route or create a new workspace to begin
+                    Open a project or start a new one
                   </Trans>
                 </p>
               </div>
@@ -375,7 +384,7 @@ export function ProjectManager() {
                   title={t`Open a single project file (.nvv or .zip archive)`}
                 >
                   <FolderOpen className="w-4 h-4 text-zinc-400" />{" "}
-                  <Trans>Open File...</Trans>
+                  <Trans>Open project...</Trans>
                 </button>
                 <button
                   type="button"
@@ -523,7 +532,7 @@ export function ProjectManager() {
                               className="mt-0.5 text-[12px] text-zinc-500 dark:text-zinc-400 truncate"
                               title={opened.full}
                             >
-                              {opened.relative}
+                              {[opened.relative, metaOf(project.path)].filter(Boolean).join(" · ")}
                             </p>
                           </div>
                           <button

@@ -320,7 +320,7 @@ export function TitleBar() {
                     </MenuItem>
                     <MenuSeparator />
                     <MenuItem onClick={() => handleSafeNavigation("title_screen")}>
-                      <Trans>Project Manager</Trans>
+                      <Trans>Projects</Trans>
                     </MenuItem>
                     <MenuItem
                       onClick={async () => {
@@ -428,7 +428,7 @@ export function TitleBar() {
         >
           <span className="truncate text-[12px] font-medium text-zinc-700 dark:text-zinc-300">
             {currentView === "title_screen" ? (
-              <Trans>Project Manager</Trans>
+              <Trans>Projects</Trans>
             ) : currentView === "new_project" ? (
               <Trans>Setup</Trans>
             ) : (
