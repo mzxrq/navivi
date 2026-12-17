@@ -12,7 +12,7 @@ vi.mock("../../../src/services/projectfs/paths", () => ({
 }));
 
 import { cardStateAt, cardTrace, clearCardTraces, type Trace } from "../../../src/features/editor/cards";
-import { afterRender, mergeRender, timelineFromEditorState, timelineFromPipeline, toManifest } from "../../../src/features/editor/model";
+import { afterRender, layout, mergeRender, placedOverlays, splitAt, timelineFromEditorState, timelineFromPipeline, toManifest } from "../../../src/features/editor/model";
 import { loadTimelineData } from "../../../src/services/projectfs/timeline";
 
 Object.defineProperty(HTMLMediaElement.prototype, "load", { value() {} });
@@ -92,6 +92,19 @@ describe("loading", () => {
     }
   });
 
+  it("a re-render at a bigger size takes the new size, keeps a moved card's place and a resized card's size", async () => {
+    const prev = await timelineFromPipeline(raw(), probe);
+    prev.overlays = prev.overlays!.map((o) =>
+      o.card!.name === "next" ? { ...o, x: 700 } : o.card!.name === "leg_rail" ? { ...o, width: 900, height: 90 } : o,
+    );
+    const bigger = raw();
+    bigger.video_tracks[0].cards = cards.map((c) => ({ ...c, width: c.width * 2, height: c.height * 2 }));
+    const after = afterRender(prev, await timelineFromPipeline(bigger, probe));
+    const first = (n: string) => after.overlays!.find((o) => o.card!.name === n && o.segmentId === after.segments[0].id)!;
+    expect(first("next")).toMatchObject({ x: 700, width: 600, height: 200 });
+    expect(first("leg_rail")).toMatchObject({ width: 900, height: 90 });
+  });
+
   it("merge puts the cards on the user's own clip ids", async () => {
     const prev = { ...(await timelineFromPipeline(raw(), probe)), customized: true };
     const next = await timelineFromPipeline(raw(), probe);
@@ -105,6 +118,25 @@ describe("loading", () => {
     const c = t.overlays![0].card!;
     expect(c.trace).toBe("C:/new/p/assets/video/route/02_waypoint_01_a.cards.json");
     expect(Object.values(c.states).every((p) => p.startsWith("C:/new/"))).toBe(true);
+  });
+});
+
+describe("trims and splits", () => {
+  it("a left trim moves the trace time of the card", async () => {
+    const t = await timelineFromPipeline(raw(), probe);
+    t.segments[0] = { ...t.segments[0], trimIn: 2 };
+    const { placed } = layout(t);
+    const o = placedOverlays(t, placed).find((x) => x.card?.name === "next" && x.segmentId === t.segments[0].id)!;
+    expect(o.card!.clipStart).toBe(2);
+    expect(toManifest("p", t).overlays![0].card!.clipStart).toBe(2);
+  });
+  it("a split keeps the second piece in step with its video", async () => {
+    const t = await timelineFromPipeline(raw(), probe);
+    const cut = splitAt(t, 4)!;
+    const { placed } = layout(cut);
+    const pieces = placedOverlays(cut, placed).filter((x) => x.card?.name === "next").map((x) => [x.globalStart, x.card!.clipStart]);
+    // piece 1 at 0 from trace 0; piece 2 at 4 from trace 4; the second entry (clip_start 6.5) is unchanged
+    expect(pieces).toEqual([[0, 0], [4, 4], [10, 6.5]]);
   });
 });
 

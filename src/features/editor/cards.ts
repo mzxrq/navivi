@@ -12,8 +12,11 @@ export interface CardRef {
   states: Record<string, string>;
   // Absolute path of the leg's `.cards.json`; its trace runs in the leg's time.
   trace: string;
-  // Where in the leg's trace this entry's clip begins: trace time = clipStart + seconds into the entry.
+  // Where in the leg's trace this entry's clip file begins. Trace time = clipStart + the clip's trimIn + seconds into
+  // the entry; `placedOverlays` folds the trimIn in, so read `clipStart` from there.
   clipStart: number;
+  // The picture size as rendered: a box that differs from it was resized by the team.
+  drawn: [number, number];
 }
 
 export interface Trace {
@@ -78,18 +81,21 @@ export function cardOverlay(c: any, segmentId: string, clipStart: number, length
     width: Number(c.width) || 0,
     height: Number(c.height) || 0,
     ...(c.anim === "fade" || c.anim === "slide" ? { animIn: c.anim } : {}),
-    card: { name: String(c.name), by: c.by ?? "none", states, trace: String(c.trace ?? ""), clipStart },
+    card: { name: String(c.name), by: c.by ?? "none", states, trace: String(c.trace ?? ""), clipStart, drawn: [Number(c.width) || 0, Number(c.height) || 0] },
   };
 }
 
 const cardKey = (o: Overlay) => `${o.card?.trace}|${o.card?.name}`;
 
-/** The fresh render's cards with the team's place, size and hiding from the old card of the same leg and name. */
+/** The fresh render's cards with the team's place and hiding from the old card of the same leg and name, and its size if the team resized it. */
 export function carryCards(prev: Overlay[] | undefined, fresh: Overlay[]): Overlay[] {
   const old = new Map((prev ?? []).filter((o) => o.card).map((o) => [cardKey(o), o]));
   return fresh.map((o) => {
     const m = old.get(cardKey(o));
-    return m ? { ...o, x: m.x, y: m.y, width: m.width, height: m.height, ...(m.hidden ? { hidden: true } : {}) } : o;
+    if (!m) return o;
+    const [dw, dh] = m.card!.drawn ?? [m.width, m.height];
+    const resized = m.width !== dw || m.height !== dh;
+    return { ...o, x: m.x, y: m.y, ...(resized ? { width: m.width, height: m.height } : {}), ...(m.hidden ? { hidden: true } : {}) };
   });
 }
 

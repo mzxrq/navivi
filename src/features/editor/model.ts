@@ -734,7 +734,9 @@ export function placedOverlays(timeline: TimelineData, placed: PlacedSegment[]):
     const p = bySegment.get(o.segmentId);
     if (!p || o.hidden || p.length - o.start < 0.05 || isOff(timeline, `video:${o.track ?? 0}`)) return [];
     const runsOut = o.kind === "video" && o.videoDuration ? o.start + o.videoDuration - (o.trimIn ?? 0) : Infinity;
-    return [{ ...o, globalStart: p.start + o.start, globalEnd: p.start + Math.min(o.end, p.length, runsOut) }];
+    // A trimmed or split-off clip begins later in the leg's trace.
+    const card = o.card ? { card: { ...o.card, clipStart: o.card.clipStart + p.seg.trimIn } } : {};
+    return [{ ...o, ...card, globalStart: p.start + o.start, globalEnd: p.start + Math.min(o.end, p.length, runsOut) }];
   }).sort((a, b) => height(a) - height(b)); // a track higher up the timeline is drawn over a lower one
 }
 
