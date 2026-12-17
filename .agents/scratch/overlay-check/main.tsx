@@ -5,7 +5,7 @@ import "../../../src/App.css";
 import { ThemeProvider } from "../../../src/hooks/useTheme";
 import { WorkspaceProvider, useWorkspace } from "../../../src/hooks/useWorkspace";
 import { UIProvider, useUI } from "../../../src/hooks/useUI";
-import { AssistantProvider } from "../../../src/hooks/useAssistant";
+import { AssistantProvider, useAssistant } from "../../../src/hooks/useAssistant";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { dynamicActivate } from "../../../src/i18n";
@@ -44,6 +44,7 @@ function Driver() {
   const { setCurrentView, setIsRendering, showToast, setEditorMode, setShowAppSettings } = ui;
   const ws = useWorkspace() as any;
   (window as any).__ws = ws;
+  (window as any).__assistant = useAssistant();
   const { setWaypoints, updateMetadata, setRecentProjects, setTimeline } = ws;
   useEffect(() => {
     (window as any).__toast = showToast;

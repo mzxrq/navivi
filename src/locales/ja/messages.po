@@ -4149,6 +4149,10 @@ msgstr "ナレーションにリンク"
 msgid "Linked to clip"
 msgstr "クリップにリンク"
 
+#: src/components/view/projects/ProjectsPanel.tsx:117
+msgid "List view"
+msgstr "リスト表示"
+
 #: src/features/editor/VoicePiecesDialog.tsx:186
 #: src/features/editor/VoicePiecesDialog.tsx:187
 msgid "Listen"
@@ -5122,7 +5126,7 @@ msgstr "不透明度"
 #: src/components/ui/AboutPanel.tsx:102
 #: src/components/ui/AboutPanel.tsx:115
 #: src/components/ui/AboutPanel.tsx:122
-#: src/components/view/projects/SelectedPanel.tsx:72
+#: src/components/view/projects/SelectedPanel.tsx:74
 msgid "Open"
 msgstr "開く"
 
@@ -7397,8 +7401,8 @@ msgid "System Logs & Notifications"
 msgstr "システムログと通知"
 
 #: src/components/view/projects/ProjectsPanel.tsx:117
-msgid "Table View"
-msgstr "テーブル表示"
+#~ msgid "Table View"
+#~ msgstr "テーブル表示"
 
 #: src/components/ui/settings/VideoTab.tsx:45
 msgid "Target FPS"

@@ -59,6 +59,14 @@ describe("ProjectsPanel", () => {
     expect(onOpen).toHaveBeenLastCalledWith(projects[0]);
   });
 
+  it("Enter on the more-actions button does not open the project", () => {
+    const onOpen = vi.fn();
+    render(<Harness onOpen={onOpen} />);
+    const more = card("Shirahama").querySelector("button[aria-label='More actions']") as HTMLElement;
+    fireEvent.keyDown(more, { key: "Enter" });
+    expect(onOpen).not.toHaveBeenCalled();
+  });
+
   it("the search field narrows the list", () => {
     render(<Harness onOpen={() => {}} />);
     fireEvent.change(screen.getByRole("searchbox", { name: "Search projects" }), { target: { value: "arashi" } });

@@ -129,8 +129,8 @@ export function AssistantChat({ variant }: { variant: "hero" | "panel" }) {
 
           {ready && phase === "idle" && (
             <div className="mb-3 rounded-xl border border-navi/30 bg-navi/5">
-              <div className="flex items-start justify-between gap-3 px-3.5 pt-3">
-                <div className="min-w-0">
+              <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 px-3.5 pt-3">
+                <div className="min-w-0 flex-1 basis-28">
                   <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
                     <Trans>Ready to build</Trans>
                   </div>

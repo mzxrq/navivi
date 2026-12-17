@@ -53,7 +53,7 @@ export function ProjectsPanel({ projects, stats, selectedPath, viewMode, onViewM
     onClick: () => onSelect(project),
     onDoubleClick: () => onOpen(project),
     onKeyDown: (e: KeyboardEvent) => {
-      if (e.key === "Enter") onOpen(project);
+      if (e.key === "Enter" && e.target === e.currentTarget) onOpen(project);
     },
     onContextMenu: (e: MouseEvent) => {
       onSelect(project);
@@ -114,7 +114,7 @@ export function ProjectsPanel({ projects, stats, selectedPath, viewMode, onViewM
               {(
                 [
                   { id: "grid", icon: LayoutGrid, label: t`Grid View` },
-                  { id: "list", icon: List, label: t`Table View` },
+                  { id: "list", icon: List, label: t`List view` },
                 ] as const
               ).map(({ id, icon: Icon, label }) => (
                 <button

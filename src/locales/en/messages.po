@@ -4157,6 +4157,10 @@ msgstr "Link to voice"
 msgid "Linked to clip"
 msgstr "Linked to clip"
 
+#: src/components/view/projects/ProjectsPanel.tsx:117
+msgid "List view"
+msgstr "List view"
+
 #: src/features/editor/VoicePiecesDialog.tsx:186
 #: src/features/editor/VoicePiecesDialog.tsx:187
 msgid "Listen"
@@ -5140,7 +5144,7 @@ msgstr "Opacity"
 #: src/components/ui/AboutPanel.tsx:102
 #: src/components/ui/AboutPanel.tsx:115
 #: src/components/ui/AboutPanel.tsx:122
-#: src/components/view/projects/SelectedPanel.tsx:72
+#: src/components/view/projects/SelectedPanel.tsx:74
 msgid "Open"
 msgstr "Open"
 
@@ -7415,8 +7419,8 @@ msgid "System Logs & Notifications"
 msgstr "System Logs & Notifications"
 
 #: src/components/view/projects/ProjectsPanel.tsx:117
-msgid "Table View"
-msgstr "Table View"
+#~ msgid "Table View"
+#~ msgstr "Table View"
 
 #: src/components/ui/settings/VideoTab.tsx:45
 msgid "Target FPS"

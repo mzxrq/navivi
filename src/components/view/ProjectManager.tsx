@@ -307,9 +307,9 @@ export function ProjectManager() {
     openContextMenu({ clientX: rect.right - 4, clientY: rect.bottom + 4 }, projectMenu(project));
   };
 
-  const openSettings = (tab: string) => {
+  const openSettings = (name: string) => {
     setShowAppSettings(true);
-    emitAppEvent("open-app-settings-tab", tab);
+    emitAppEvent("open-app-settings-tab", name);
   };
 
   const projects = recentProjects || [];
