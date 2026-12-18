@@ -1,4 +1,12 @@
-from services.hudtheme.look import Look, page_class, read_look, themed
+import json
+import re
+from pathlib import Path
+
+from services import video_text
+from services.hudtheme import cards, clip_card, layout, model, render
+from services.hudtheme.look import LOOK_CSS, Look, page_class, read_look, themed
+
+JA = video_text.labels_for("ja")
 
 
 def test_missing_or_broken_is_bold():
@@ -24,16 +32,6 @@ def test_bold_untouched_and_classes():
     assert themed(theme, Look()) is theme
     assert page_class(Look()) == ""
     assert page_class(Look(name="minimal", corners="square")) == "look-minimal corners-square"
-
-
-import re
-from pathlib import Path
-
-from services import video_text
-from services.hudtheme import cards, model
-from services.hudtheme.look import LOOK_CSS
-
-JA = video_text.labels_for("ja")
 
 
 def _next(look=None):
@@ -89,3 +87,38 @@ def test_every_palette_caller_passes_the_look():
                  "vdoprocessing/pydeckrecorder/themed_leg.py", "vdoprocessing/spatial_renderer/course_themed.py"):
         for call in re.findall(r"load_theme\([^\n]*", (root / name).read_text(encoding="utf-8")):
             assert "look=" in call, (name, call)
+
+
+def test_the_place_card_cache_key_follows_the_corners(tmp_path):
+    paths = []
+    for corners in ("rounded", "pill"):
+        project = tmp_path / corners
+        project.mkdir()
+        (project / layout.FILE_NAME).write_text(json.dumps({"theme": "light", "cards": {"look": "solid", "corners": corners}}), encoding="utf-8")
+        paths.append(clip_card.place_picture(project, "神社", "1", (1920, 1080))["path"])
+    assert paths[0] != paths[1]
+
+
+class _Page:
+    def route(self, *args):
+        pass
+
+
+class _Browser:
+    def new_page(self, **kwargs):
+        page = _Page()
+        page.set_content = lambda html: setattr(page, "html", html)
+        return page
+
+
+def test_the_page_has_the_look_css_only_for_a_look_class():
+    assert LOOK_CSS in render._new_page(_Browser(), 1.0, look=True).html
+    assert LOOK_CSS not in render._new_page(_Browser(), 1.0).html
+
+
+def test_layout_read_keeps_the_look_and_the_fingerprint_ignores_it(tmp_path):
+    def fp(cards_):
+        (tmp_path / "job_config.json").write_text(json.dumps({"settings": {"hud": {"theme": "light", **({"cards": cards_} if cards_ else {})}}}), encoding="utf-8")
+        return layout.read(tmp_path).get("cards"), layout.fingerprint(tmp_path)
+    (look, plain), (kept, with_look) = fp(None), fp({"look": "glass"})
+    assert look is None and kept == {"look": "glass"} and plain == with_look
