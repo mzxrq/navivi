@@ -6,6 +6,7 @@ import { cardOf, DEFAULT_EXTRA_VOLUME, fadeIns, layout, narrationStart, Overlay,
 import { hexToRgb } from "../../utils/color";
 import { formatTime, mediaUrl, player, usePlayerTime, usePlaying } from "./player";
 import { OverlayLayer } from "./overlays";
+import { CardScopeSwitch } from "./CardScopeSwitch";
 import type { Selection } from "./TimelinePane";
 import { useWorkspace } from "../../hooks/useWorkspace";
 import {
@@ -524,6 +525,11 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
             </div>
           )}
           <OverlayLayer timeline={timeline} projectDir={projectDir} selection={selection} onSelect={onSelect} commit={commit} onCardEdit={onCardEdit} />
+          {selection?.type === "overlay" && timeline.overlays?.some((o) => o.id === selection.id && o.card) && (
+            <div className="absolute top-2 right-2 z-20 w-48 shadow-md rounded-lg bg-white/90 dark:bg-zinc-900/90">
+              <CardScopeSwitch className="w-full" />
+            </div>
+          )}
           <SubtitleOverlay cues={cues} />
           <TextOverlay texts={texts} covers={covers} projectDir={projectDir} />
         </div>

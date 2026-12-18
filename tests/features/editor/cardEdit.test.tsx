@@ -2,9 +2,10 @@
 import { createRoot } from "react-dom/client";
 import { act } from "react";
 import { i18n } from "@lingui/core";
+import { I18nProvider } from "@lingui/react";
 import { describe, expect, it, vi } from "vitest";
 import { applyToLegs, cardLabel, editCard, scaleCards } from "../../../src/features/editor/cards";
-import { AllLegsDialog } from "../../../src/features/editor/AllLegsDialog";
+import { CardScopeSwitch, getCardScope, setCardScope } from "../../../src/features/editor/CardScopeSwitch";
 import { hudWithCardBox } from "../../../src/features/page/pageModel";
 import { layout, placedOverlays, type Overlay } from "../../../src/features/editor/model";
 
@@ -45,21 +46,29 @@ describe("hudWithCardBox", () => {
   });
 });
 
-describe("AllLegsDialog", () => {
-  const open = (onChoose: (c: unknown) => void) => {
-    const host = document.createElement("div");
-    document.body.append(host);
-    act(() => createRoot(host).render(<AllLegsDialog onChoose={onChoose} onClose={() => undefined} />));
+vi.mock("../../../src/services/db", () => ({ db: { appSettings: { get: async () => "all", set: vi.fn(async () => undefined) } } }));
+
+describe("CardScopeSwitch", () => {
+  const host = () => {
+    const el = document.createElement("div");
+    document.body.append(el);
+    act(() => createRoot(el).render(<I18nProvider i18n={i18n}><CardScopeSwitch /></I18nProvider>));
+    return el;
   };
-  const click = (el: Element | null) => act(() => void (el as HTMLElement).click());
-  const buttons = () => [...document.querySelectorAll("button")];
-  it("returns the scope picked and whether it is the default", () => {
-    const pick = vi.fn();
-    open(pick);
-    click(buttons().find((b) => b.textContent === "This leg") ?? null);
-    click(document.querySelector("input[type=checkbox]"));
-    click(buttons().find((b) => b.textContent === "All legs") ?? null);
-    expect(pick.mock.calls).toEqual([[{ scope: "leg", asDefault: false }], [{ scope: "all", asDefault: true }]]);
+  const button = (text: string) => [...document.querySelectorAll("button")].find((b) => b.textContent === text) as HTMLElement;
+  it("starts on This leg, keeps the choice, and opens no dialog", async () => {
+    expect(getCardScope()).toBe("leg");
+    host();
+    expect(button("This leg").getAttribute("aria-pressed")).toBe("true");
+    await act(async () => void (await new Promise((r) => setTimeout(r, 0)))); // the saved choice ("all" in the mock) is read
+    expect(getCardScope()).toBe("all");
+    expect(button("All legs").getAttribute("aria-pressed")).toBe("true");
+    act(() => button("This leg").click());
+    act(() => button("All legs").click());
+    expect(document.querySelector("[role=dialog], .fixed")).toBeNull();
+    const { db } = await import("../../../src/services/db");
+    expect(db.appSettings.set).toHaveBeenCalledWith("card_edit_scope", "all");
+    act(() => setCardScope("leg", false));
   });
 });
 

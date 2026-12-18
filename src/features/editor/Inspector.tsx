@@ -69,8 +69,9 @@ import {
 import { formatTime, player, usePlayerTime } from "./player";
 import { patchOverlay, removeOverlay, reorderOverlay } from "./overlays";
 import { scaleCards } from "./cards";
+import { CardScopeSwitch } from "./CardScopeSwitch";
 import { BannerItemsEditor } from "../page/BannerItemsEditor";
-import { ARTBOARD, type Item } from "../page/pageModel";
+import { ARTBOARD, hudWithCardBox, type Item } from "../page/pageModel";
 import { selectedCueIds, type Selection } from "./TimelinePane";
 
 const percent = (v: number) => `${Math.round(v * 100)}%`;
@@ -518,6 +519,10 @@ function CardSection({ overlay, p }: { overlay: PlacedOverlay; p: InspectorProps
   const scale = Number(settings.hud?.text_scale) || 1;
   return (
     <Section title={t`Card`}>
+      <div className="space-y-1.5">
+        <div className="text-[12px] text-zinc-500 dark:text-zinc-400">{t`Apply to`}</div>
+        <CardScopeSwitch className="w-full" />
+      </div>
       {settings.hud && (
         <div className="space-y-1.5">
           <div className="text-[12px] text-zinc-500 dark:text-zinc-400">{t`Text size`}</div>
@@ -537,6 +542,18 @@ function CardSection({ overlay, p }: { overlay: PlacedOverlay; p: InspectorProps
       <button type="button" className={iconButton} onClick={() => p.onCardEdit(overlay.id, { hidden: !overlay.hidden })}>
         {overlay.hidden ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />} {overlay.hidden ? <Trans>Show</Trans> : <Trans>Hide</Trans>}
       </button>
+      {settings.hud && (
+        <button
+          type="button"
+          className={iconButton}
+          onClick={() => {
+            updateSettings({ hud: hudWithCardBox(settings.hud!, overlay.card!.name, { x: overlay.x, y: overlay.y, width: overlay.width, drawnWidth: overlay.card!.drawn[0], hidden: overlay.hidden }) });
+            setIsDirty(true);
+          }}
+        >
+          <Trans>Set as default for new projects</Trans>
+        </button>
+      )}
     </Section>
   );
 }
@@ -544,6 +561,7 @@ function CardSection({ overlay, p }: { overlay: PlacedOverlay; p: InspectorProps
 function OverlaySection({ overlay, placed, p }: { overlay: PlacedOverlay; placed: PlacedSegment[]; p: InspectorProps }) {
   const [designing, setDesigning] = useState(false);
   const patch = (change: Partial<Overlay>) => p.commit(patchOverlay(p.timeline, overlay.id, change));
+  const place = (change: Partial<Overlay>) => (overlay.card ? p.onCardEdit(overlay.id, change) : patch(change)); // a card's place goes to this leg or all, as "Apply to" says
   const { start: home, length: clipLength } = placed.find((x) => x.seg.id === overlay.segmentId)!;
   const items = (overlay.items ?? []) as Item[];
   const words = items.find((i) => i.type === "text" && !i.source);
@@ -599,13 +617,13 @@ function OverlaySection({ overlay, placed, p }: { overlay: PlacedOverlay; placed
       </Section>
       <Section title={t`Position and size`}>
         <Row label="X">
-          <IntInput value={overlay.x} min={0} max={1920} onCommit={(v) => patch({ x: v })} />
+          <IntInput value={overlay.x} min={0} max={1920} onCommit={(v) => place({ x: v })} />
         </Row>
         <Row label="Y">
-          <IntInput value={overlay.y} min={0} max={1080} onCommit={(v) => patch({ y: v })} />
+          <IntInput value={overlay.y} min={0} max={1080} onCommit={(v) => place({ y: v })} />
         </Row>
         <Row label={t`Width`}>
-          <IntInput value={overlay.width} min={24} max={1920} onCommit={(v) => patch({ width: v, height: Math.round((v * overlay.height) / overlay.width) })} />
+          <IntInput value={overlay.width} min={24} max={1920} onCommit={(v) => place({ width: v, height: Math.round((v * overlay.height) / overlay.width) })} />
         </Row>
         <Row label={t`Opacity`}>
           <Slider label={t`Opacity`} format={percent} value={overlay.opacity ?? 1} min={0.1} max={1} step={0.05} onCommit={(v) => patch({ opacity: v })} />
