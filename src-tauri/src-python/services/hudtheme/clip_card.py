@@ -51,7 +51,7 @@ def place_picture(project_dir, name: str, glyph: str, frame: Tuple[int, int]) ->
         return None
     try:
         theme_id = model.resolve_theme(hud["theme"], [], 0.0)
-        theme = model.load_theme(theme_id, model.is_dark(_settings(project_dir)), palette=hud.get("palette"))
+        theme = model.load_theme(theme_id, model.is_dark(_settings(project_dir)), palette=hud.get("palette"), look=hud.get("cards"))
         entry = layout.merge(theme["layout"], hud.get("layout"))["place"]
         if not entry.show:
             return {}
@@ -83,7 +83,7 @@ def banner_pictures(project_dir, glyph: str, mode: str, photo: Optional[str], fr
     found = []
     try:
         theme_id = model.resolve_theme(hud["theme"], [], 0.0)
-        theme = model.load_theme(theme_id, model.is_dark(_settings(project_dir)), palette=hud.get("palette"))
+        theme = model.load_theme(theme_id, model.is_dark(_settings(project_dir)), palette=hud.get("palette"), look=hud.get("cards"))
         entries = layout.merge(theme["layout"], hud.get("layout"))
         scene = model.photo_scene(photo) if photo and Path(photo).is_file() else None
         unit = FRAME_HEIGHT / layout.LEG_HEIGHT

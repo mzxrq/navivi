@@ -156,7 +156,9 @@ def _theme_font(folder: Path, name) -> str:
     return ""
 
 
-def load_theme(theme_id: str, dark: bool = False, scene: Optional[str] = None, palette: Optional[Dict] = None) -> Dict:
+def load_theme(theme_id: str, dark: bool = False, scene: Optional[str] = None, palette: Optional[Dict] = None, look=None) -> Dict:
+    from services.hudtheme.look import read_look  # look.py imports this module
+
     folder = _theme_folders().get(theme_id)
     if folder is None:
         raise FileNotFoundError(f"no theme '{theme_id}' (have {', '.join(theme_ids())})")
@@ -184,7 +186,7 @@ def load_theme(theme_id: str, dark: bool = False, scene: Optional[str] = None, p
         "scene": _named_scene(scene)
         or (folder / ("scene_dark.svg" if dark else "scene.svg")).read_text(encoding="utf-8"),
         "pattern": _scene_art("pattern", scene) or (folder / "pattern.svg").read_text(encoding="utf-8"),
-        "backdrop": _scene_art("backdrop", scene) or "",
+        "backdrop": _scene_art("backdrop", scene) or "", "look": read_look(look),
     }
 
 

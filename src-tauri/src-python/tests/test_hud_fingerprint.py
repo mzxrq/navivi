@@ -9,7 +9,8 @@ Updated for #71: card text, icons and the compass letter follow the theme, and L
 Re-recorded 2026-12-11: the totals card's figures follow the panel's text color (white on a white panel was unreadable).
 Re-recorded 2026-12-11: the custom banner template takes each item's own style (a built-in design file changed).
 Re-recorded 2026-12-13: Mine lost its page layout template, so it draws the built-in cards again.
-Re-recorded 2026-12-14: a custom banner's stop number is white on its pin (it took the banner's dark text color)."""
+Re-recorded 2026-12-14: a custom banner's stop number is white on its pin (it took the banner's dark text color).
+Re-recorded 2026-12-18: base.css and the Next stop card template follow the card look (settings.hud.cards)."""
 
 import shutil
 from pathlib import Path
@@ -20,10 +21,10 @@ from services import addons
 from services.hudtheme import layout
 
 RECORDED = {
-    "dark": "6a189b87683a6cb9",
-    "light": "2dc68adfbe2818ce",
-    "mine": "4eda97ba73f74f18",
-    "sea": "8be45c1a3b21796f"
+    "dark": "40fb7945a6268dd2",
+    "light": "720d928922083d4c",
+    "mine": "317688ccd0d62dae",
+    "sea": "6de7abd304fb241a"
 }
 
 

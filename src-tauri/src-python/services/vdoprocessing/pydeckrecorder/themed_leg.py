@@ -83,7 +83,7 @@ class ThemedLegHud:
         self._init = {"theme_id": theme_id, "mode": mode, "leg": list(leg), "after": list(after), "stopby_glyphs": list(stopby_glyphs),
                       "photo": photo, "texts": texts or {}, "kind": kind}  # what redraw_cards builds the leg's HUD from
         self._prepared: Dict = {}
-        self.theme = model.load_theme(theme_id, bool(hud.get("dark")), hud.get("scene"), hud.get("palette"))
+        self.theme = model.load_theme(theme_id, bool(hud.get("dark")), hud.get("scene"), hud.get("palette"), look=hud.get("cards"))
         self.entries = self._layer_entries = layout.merge(self.theme["layout"], hud.get("layout"))
         if sidecar:  # the leg video is the map and its route alone; the cards are pictures beside it (write_banners)
             self.entries = {**self.entries, **{n: self.entries[n]._replace(show=False) for n in CARDS if n != "compass"}}

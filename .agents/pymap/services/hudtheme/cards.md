@@ -45,3 +45,6 @@ A stop's words for text items (layout.TEXT_SOURCES): its name and its scripts, w
 
 A user-made banner (layout.Entry with items). `values`: "glyph" (the stop number), "kind" (the stop's kind, model.wp_kind), "mode", "photo" (a
 model.photo_scene), "counters" ({source: text}) and "texts" (waypoint_texts); an item whose value is missing is left out.
+
+## look
+The project's card look (`settings.hud.cards`) is read once by `load_theme(..., look=hud.get("cards"))` into `theme["look"]`. `_card` draws the boxed kinds (`look.BOXED`) with `_in_look(theme)`: `look.themed` colors plus `paper` (modes card), `soft` (previous stop) and `line` (strokes on the icon discs) so they read on the new card; Glass adds an alpha byte (`EB`, 92%) to the panel. `Card.look_class` (`look-solid corners-rounded`, `""` for plain Bold) goes on the page `<body>` in `render.render_cards`; `default-cards/base.css` turns it into the look (a transparent border keeps the templates' 3px layout; Minimal hides the totals picture and the box). Cache keys that hash `card.html` already differ per look because the colors differ; a corners-only change on Bold is the one case the class alone carries, so `clip_card` and `layout_preview` keys do not include it (shortcut: add `look_class` to them if corners-only on Bold must refresh cached pictures).

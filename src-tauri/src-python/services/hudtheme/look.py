@@ -54,5 +54,6 @@ def themed(theme: Dict, look: Look) -> Dict:
 
 def page_class(look: Look) -> str:
     """Classes on the card page; empty when nothing differs from today's drawing."""
-    parts = ([] if look.name == "bold" else [f"look-{look.name}"]) + ([] if look.corners == "rounded" else [f"corners-{look.corners}"])
-    return " ".join(parts)
+    if look.name == "bold":
+        return "" if look.corners == "rounded" else f"corners-{look.corners}"
+    return f"look-{look.name} corners-{look.corners}"

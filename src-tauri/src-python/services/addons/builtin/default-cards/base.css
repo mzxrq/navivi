@@ -20,3 +20,14 @@
 .card .ring { display: inline-block; box-sizing: border-box; width: 19px; height: 19px;
               border: 1.5px solid #fff; border-radius: 50%; font-size: 10px; line-height: 16px; color: #fff;
               text-align: center; vertical-align: middle; margin-right: 4px; white-space: nowrap; }
+
+/* The project's card look (settings.hud.cards), classes on <body> from render.py; colors come from the theme (cards._in_look).
+   !important only where a template sets the property inline: the 3px edge stays as a transparent border so nothing shifts. */
+body[class*="look-"] svg[data-wave] { display: none; }
+body[class*="look-"] .card { border-color: transparent !important; }
+body.look-solid .card { box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+body.look-glass .card { box-shadow: inset 0 0 0 1px rgba(255,255,255,.35), 0 4px 14px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.2); }
+body.look-minimal .card { background: none !important; box-shadow: none; text-shadow: 0 2px 6px rgba(0,0,0,.9), 0 0 2px #000; }
+body.look-minimal .card > svg[viewBox="0 0 372 76"] { display: none; }  /* the figures card's picture and panel */
+body.corners-square .card { border-radius: 4px !important; }
+body.corners-pill .card { border-radius: 999px !important; }

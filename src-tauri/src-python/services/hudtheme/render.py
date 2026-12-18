@@ -123,7 +123,7 @@ def render_cards(cards: Sequence[Card], scale: float) -> List[Image.Image]:
             page = _new_page(browser, scale, next((c.font for c in cards if c.font), ""), next((c.numbers for c in cards if c.numbers), ""))
             out = []
             for card in cards:
-                page.evaluate("html => { document.body.innerHTML = html; }", card.html)
+                page.evaluate("([html, look]) => { document.body.className = look; document.body.innerHTML = html; }", [card.html, card.look_class])
                 # a decorated banner holds a frame; page events never fire with scripts off, so Playwright does the waiting
                 for frame in page.query_selector_all("iframe"):
                     frame.content_frame().wait_for_load_state()

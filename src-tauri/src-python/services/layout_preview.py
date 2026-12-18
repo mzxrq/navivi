@@ -70,7 +70,7 @@ def _banners(project: Path, hud: dict, config: dict, page: str, kind: str, photo
     theme_id = model.resolve_theme(hud.get("theme"), [], 0.0)
     if not theme_id:
         return []
-    theme = model.load_theme(theme_id, model.is_dark(config.get("settings") or {}), palette=hud.get("palette"))
+    theme = model.load_theme(theme_id, model.is_dark(config.get("settings") or {}), palette=hud.get("palette"), look=hud.get("cards"))
     entries = layout.merge(theme["layout"], hud.get("layout"))
     names = [n for n in layout.custom_for(entries, _WHERE[page], kind) if entries[n].show]
     values = {"glyph": "1", "prev_glyph": "S", "mode": "walking", "counters": _COUNTERS, "texts": _TEXTS,
@@ -97,7 +97,7 @@ def _data_url(file: Path, kind: str) -> Dict[str, Any]:
 def overlay_picture(project: Path, config: dict, overlay: Dict[str, Any]) -> Dict[str, Any]:
     hud = layout.read(project) or {}
     theme_id = model.resolve_theme(hud.get("theme"), [], 0.0) or model.theme_ids()[0]
-    theme = model.load_theme(theme_id, model.is_dark(config.get("settings") or {}), palette=hud.get("palette"))
+    theme = model.load_theme(theme_id, model.is_dark(config.get("settings") or {}), palette=hud.get("palette"), look=hud.get("cards"))
     spec = {"w": 360, "h": 90, "items": overlay.get("items") or []}
     if overlay.get("kind") == "text":
         spec["decor"] = "<i></i>"  # a decorated banner has no panel, edge or shadow of its own (cards._look)
