@@ -30,6 +30,7 @@ import {
   dropTarget,
   type DropTarget,
   snapShift,
+  edgeScrollStep,
   snapTime,
   layerCount,
   type LayerKind,
@@ -170,15 +171,33 @@ export function TimelinePane(props: PaneProps) {
     e.stopPropagation();
     const x0 = e.clientX;
     const y0 = e.clientY;
+    const el = scroller.current;
+    const scroll0 = el?.scrollLeft ?? 0;
     let moved = false;
+    let last: PointerEvent | null = null;
+    let frame = 0;
+    const report = (ev: PointerEvent) => onMove((ev.clientX - x0 + (el?.scrollLeft ?? scroll0) - scroll0) / pps, ev);
+    // Held near the left or right edge, the timeline scrolls on and the item follows.
+    const tick = () => {
+      frame = 0;
+      if (!el || !last) return;
+      const r = el.getBoundingClientRect();
+      const before = el.scrollLeft;
+      el.scrollLeft += edgeScrollStep(last.clientX, r.left + LABEL_W, r.right);
+      if (el.scrollLeft === before) return;
+      report(last);
+      frame = requestAnimationFrame(tick);
+    };
     const move = (ev: PointerEvent) => {
-      const dx = ev.clientX - x0;
       // Up or down counts too: tracks, and items going to another track, are dragged that way.
-      if (!moved && Math.hypot(dx, ev.clientY - y0) < 3) return;
+      if (!moved && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 3) return;
       moved = true;
-      onMove(dx / pps, ev);
+      last = ev;
+      report(ev);
+      if (!frame) frame = requestAnimationFrame(tick);
     };
     const up = () => {
+      cancelAnimationFrame(frame);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
       onEnd(moved);
