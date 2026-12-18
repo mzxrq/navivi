@@ -52,3 +52,19 @@ def test_a_file_without_a_draw_record_is_left_alone(tmp_path):
 def test_a_failure_is_one_json_result(tmp_path):
     reply = card_commands.run_card_action("redraw_cards", {"job_config": str(tmp_path / "missing.json")})
     assert reply["success"] is False and reply["error"] and "Traceback" in reply["traceback"]
+
+
+def test_the_text_size_in_job_config_settings_reaches_the_redraw(tmp_path, monkeypatch):
+    _fake(monkeypatch)
+    video = tmp_path / "assets" / "video"
+    video.mkdir(parents=True)
+    leg = _leg(video, {"layout": CUSTOM, "fingerprint": "abc"})
+    before = json.loads(leg.cards_path.read_text(encoding="utf-8"))["cards"]
+    hud = {"theme": "sea", "layout": CUSTOM, "text_scale": 1.5}
+    (tmp_path / "job_config.json").write_text(json.dumps({"project_name": "p", "settings": {"hud": hud}}), encoding="utf-8")
+
+    reply = card_commands.redraw_cards({"job_config": str(tmp_path / "job_config.json")})
+
+    after = json.loads(leg.cards_path.read_text(encoding="utf-8"))["cards"]
+    assert reply == {"success": True, "legs": 1}
+    assert all(a["width"] > b["width"] and a["height"] > b["height"] for a, b in zip(after, before))

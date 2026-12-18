@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
+import { readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { Layers } from "../../components/ui/icons";
@@ -13,28 +14,26 @@ import type { TimelineData } from "./model";
 export const bakedLegCount = (t: Pick<TimelineData, "segments" | "overlays">): number =>
   t.segments.filter((s) => legOf(s) !== null && !t.overlays?.some((o) => o.card && o.segmentId === s.id)).length;
 
-/** A themed project with legs whose cards are part of the video: one button draws those legs again, cards as layers (`force_clean_legs`, for this run only). */
+/** A themed project with legs whose cards are part of the video: one button draws those legs again, cards as layers (`force_clean_legs`, written to the file for this run only). */
 export function CardsBanner() {
-  const { timeline, settings, metadata, updateSettings, saveProject } = useWorkspace();
+  const { timeline, settings, metadata, saveProject } = useWorkspace();
   const { isRendering, setIsRendering, showToast } = useUI();
   const [asking, setAsking] = useState<{ seconds: number | null } | null>(null);
-  const [go, setGo] = useState(false);
-  const flag = !!settings.force_clean_legs;
 
-  // The flag must be in the saved job_config before the render starts, so the save waits for the settings state to hold it.
-  useEffect(() => {
-    if (!go || !flag) return;
-    setGo(false);
-    saveProject().then(() => setIsRendering(true), (e) => showToast(t`Could not start the render: ${String(e instanceof Error ? e.message : e)}`, "error"));
-  }, [go, flag]);
-
-  // One run only: once that render has been seen and is over, later renders keep the clean legs they have.
-  const seen = useRef(false);
-  useEffect(() => {
-    if (!flag) seen.current = false;
-    else if (isRendering) seen.current = true;
-    else if (seen.current) updateSettings({ force_clean_legs: false });
-  }, [flag, isRendering]);
+  // The flag goes only into the job_config.json of this run, after the save and never into the settings: the next save writes the file
+  // from the settings again, so a failed start or a closed app cannot leave it on for a later render.
+  const start = async () => {
+    setAsking(null);
+    try {
+      await saveProject();
+      const file = `${metadata.directory_path}/job_config.json`;
+      const config = JSON.parse(await readTextFile(file));
+      await writeTextFile(file, JSON.stringify({ ...config, settings: { ...config.settings, force_clean_legs: true } }, null, 2));
+      setIsRendering(true);
+    } catch (e) {
+      showToast(t`Could not start the render: ${String(e instanceof Error ? e.message : e)}`, "error");
+    }
+  };
 
   if (!settings.hud || isRendering || bakedLegCount(timeline) === 0) return null;
   const ask = async () => {
@@ -56,7 +55,7 @@ export function CardsBanner() {
           footer={
             <>
               <button type="button" className={dialogButton.secondary} onClick={() => setAsking(null)}>{t`Cancel`}</button>
-              <button type="button" className={dialogButton.primary} onClick={() => { setAsking(null); updateSettings({ force_clean_legs: true }); setGo(true); }}>{t`Make cards editable`}</button>
+              <button type="button" className={dialogButton.primary} onClick={() => void start()}>{t`Make cards editable`}</button>
             </>
           }
         >
