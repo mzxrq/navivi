@@ -60,6 +60,7 @@ import { loadAddons } from "./useAddons";
 import { missingAddonIds, requiredAddonIds } from "../utils/requiredAddons";
 import { UnsavedChanges } from "../components/ui/UnsavedChanges";
 import { emitAppEvent } from "../utils/appEvents";
+import { newProjectLook } from "../features/editor/cardLook";
 
 const WorkspaceContext = createContext<WorkspaceState | undefined>(undefined);
 
@@ -569,6 +570,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       created_at: new Date().toISOString(),
     });
     setSettings(DefaultSettings);
+    void newProjectLook().then((cards) => setSettings((prev) => ({ ...prev, hud: { ...prev.hud, cards } })));
     setRoutingCache({});
     setProjectThumbnail(null);
     setVersions([]);

@@ -27,14 +27,14 @@ export function latestOnly<T>(task: (value: T) => Promise<void>, initial: T): (v
   };
 }
 
-/** After Text size changes (`hud.text_scale`): save it, have Python draw the card pictures again at the new size, and show them. */
+/** After Text size or the card look changes (`hud.text_scale`, `hud.cards`): save it, have Python draw the card pictures again at the new size, and show them. */
 export function useCardRedraw() {
   const { settings, metadata, saveProject, setTimeline } = useWorkspace();
   const { showToast } = useUI();
-  const scale = Number(settings.hud?.text_scale) || 1;
+  const key = JSON.stringify({ text_scale: Number(settings.hud?.text_scale) || 1, cards: settings.hud?.cards ?? null });
   const live = useRef({ dir: metadata.directory_path, saveProject, setTimeline, showToast });
   live.current = { dir: metadata.directory_path, saveProject, setTimeline, showToast };
-  const run = useRef<((v: number) => void) | null>(null);
+  const run = useRef<((v: string) => void) | null>(null);
   run.current ??= latestOnly(async () => {
     const { dir, saveProject: save, setTimeline: set, showToast: toast } = live.current;
     try {
@@ -46,6 +46,6 @@ export function useCardRedraw() {
     } catch (e) {
       toast(t`Could not redraw the cards: ${String(e instanceof Error ? e.message : e)}`, "error");
     }
-  }, scale);
-  useEffect(() => run.current!(scale), [scale]);
+  }, key);
+  useEffect(() => run.current!(key), [key]);
 }

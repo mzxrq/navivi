@@ -91,3 +91,19 @@ describe("the Mapbox and OpenRouteService keys live in the app settings", () => 
     expect(result.current.settings.mapbox_api_key).toBe("pk.early");
   });
 });
+
+describe("a new project's card look", () => {
+  it("starts from my look, else the factory look; opening a project adds none", async () => {
+    const { result } = renderHook(() => useWorkspace(), { wrapper });
+    act(() => result.current.resetWorkspace());
+    await waitFor(() => expect(result.current.settings.hud?.cards).toEqual({ look: "solid", corners: "rounded" }));
+    store.records.my_card_look = { look: "glass" };
+    act(() => result.current.resetWorkspace());
+    await waitFor(() => expect(result.current.settings.hud?.cards).toEqual({ look: "glass" }));
+    vi.mocked(loadRouteCache).mockResolvedValue({});
+    vi.mocked(loadProjectData).mockResolvedValue({ selectedPath: "C:/p", data: { project_id: "p", project_name: "P", directory_path: "C:/p", settings: {}, waypoints: [] } } as never);
+    await act(async () => void (await result.current.loadProject("C:/p", true)));
+    await waitFor(() => expect(result.current.metadata.project_id).toBe("p"));
+    expect(result.current.settings.hud?.cards).toBeUndefined();
+  });
+});
