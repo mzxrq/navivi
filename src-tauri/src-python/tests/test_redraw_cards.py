@@ -1,5 +1,6 @@
 """redraw_cards: the card pictures drawn again for a new text size, under the same names, without the map."""
 
+import hashlib
 import json
 
 from PIL import Image
@@ -56,7 +57,7 @@ def test_a_failure_is_one_json_result(tmp_path):
 
 def test_the_text_size_in_job_config_settings_reaches_the_redraw(tmp_path, monkeypatch):
     _fake(monkeypatch)
-    video = tmp_path / "assets" / "video"
+    video = tmp_path / "assets" / "video" / "route"
     video.mkdir(parents=True)
     leg = _leg(video, {"layout": CUSTOM, "fingerprint": "abc"})
     before = json.loads(leg.cards_path.read_text(encoding="utf-8"))["cards"]
@@ -73,9 +74,9 @@ def test_the_text_size_in_job_config_settings_reaches_the_redraw(tmp_path, monke
 def _pictures(tmp_path, monkeypatch, cards_):
     # A picture whose color follows the card's html and look class, so a look shows in the bytes.
     def fake(cards, scale):
-        return [Image.new("RGBA", (100, 50), (hash((c.html, c.look_class)) % 256, 9, 9, 255)) for c in cards]
+        return [Image.new("RGBA", (100, 50), (hashlib.sha1((c.html + c.look_class).encode()).digest()[0], 9, 9, 255)) for c in cards]
     monkeypatch.setattr(render, "render_cards", fake)
-    video = tmp_path / "assets" / "video"
+    video = tmp_path / "assets" / "video" / "route"
     video.mkdir(parents=True)
     leg = _leg(video, {"layout": CUSTOM, "fingerprint": "abc"})
     hud = {"theme": "sea", "layout": CUSTOM, **({"cards": cards_} if cards_ else {})}
