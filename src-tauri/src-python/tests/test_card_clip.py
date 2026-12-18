@@ -104,3 +104,50 @@ def _frame_color(clip, at):
     raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", str(at), "-i", str(clip), "-frames:v", "1", "-vf", "scale=1:1", "-pix_fmt", "rgba",
                           "-f", "rawvideo", "-"], capture_output=True, check=True).stdout
     return "red" if raw[0] > raw[2] else "blue"
+
+
+def _card_track(duration, clip_start=0.0, trim_in=0.0):
+    card = {"name": "next", "by": "none", "states": {"0": "a.png"}, "trace": "t.json", "x": 5, "y": 6, "width": 40, "height": 20, "anim": "fade"}
+    return {"duration": duration, "clip_start": clip_start, "trim_in": trim_in, "cards": [card, {**card, "name": "leg_rail", "anim": "none"}]}
+
+
+def test_a_pipeline_timeline_gets_one_card_overlay_per_card_at_the_clip_time():
+    found = vdoexporter.track_card_overlays([{"duration": 4.0}, _card_track(10.0, clip_start=3.0, trim_in=1.0)])
+    assert [(o["card"]["name"], o["start"], o["end"], o["card"]["clipStart"]) for o in found] == [("next", 4.0, 14.0, 4.0), ("leg_rail", 4.0, 14.0, 4.0)]
+    assert found[0]["kind"] == "card" and found[0]["animIn"] == "fade" and "animIn" not in found[1]
+    assert (found[0]["x"], found[0]["width"], found[0]["path"]) == (5, 40, "a.png")
+
+
+def test_concat_adds_track_cards_only_when_the_editor_gave_none(monkeypatch):
+    seen = []
+
+    class Stop(Exception):
+        pass
+
+    monkeypatch.setattr(vdoexporter.VideoExporter, "_check_clips_exist", staticmethod(lambda tracks: None))
+    monkeypatch.setattr(vdoexporter.VideoExporter, "_require_ffmpeg", staticmethod(lambda: "ffmpeg"))
+    monkeypatch.setattr(vdoexporter.VideoExporter, "_timeline_size", staticmethod(lambda *a: (1920, 1080)))
+    monkeypatch.setattr(vdoexporter.VideoExporter, "_remove_stale_temp_folders", staticmethod(lambda d: None))
+
+    def grab(ffmpeg, tracks, tmp, size, fps, report, end):
+        seen.append(None)
+        raise Stop
+
+    monkeypatch.setattr(vdoexporter.VideoExporter, "_mux_all_tracks", staticmethod(grab))
+    import tempfile
+    from pathlib import Path
+
+    def run(timeline):
+        captured = {}
+        orig = vdoexporter.VideoExporter._burn_cues
+        monkeypatch.setattr(vdoexporter.VideoExporter, "_burn_cues", staticmethod(lambda t: captured.update(t) or orig(t)))
+        try:
+            vdoexporter.VideoExporter.concat_from_timeline(timeline, str(Path(tempfile.mkdtemp()) / "o.mp4"))
+        except Stop:
+            pass
+        return captured.get("overlays")
+
+    pipeline = {"video_tracks": [_card_track(5.0)]}
+    assert len(run(pipeline) or []) == 2
+    editor = {"video_tracks": [{"duration": 5.0}], "overlays": [{"kind": "card", "card": {"name": "x"}, "start": 0, "end": 5}]}
+    assert run(editor) == editor["overlays"]
