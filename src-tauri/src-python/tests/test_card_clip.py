@@ -151,4 +151,7 @@ def test_concat_adds_track_cards_only_when_the_editor_gave_none(monkeypatch):
     assert len(run(pipeline) or []) == 2
     editor = {"video_tracks": [{"duration": 5.0}], "overlays": [{"kind": "card", "card": {"name": "x"}, "start": 0, "end": 5}]}
     assert run(editor) == editor["overlays"]
-    assert run({"video_tracks": [_card_track(5.0)], "overlays": []}) == []  # an editor export with every card hidden stays without them
+    pipeline_shaped = {"video_tracks": [_card_track(5.0)], "overlays": [], "texts": [], "subtitles": [], "burn_subtitles": True}
+    assert len(run(pipeline_shaped) or []) == 2  # the pipeline writes an (empty) overlays block too
+    hidden = {"video_tracks": [{"duration": 5.0}], "overlays": []}  # an editor export, every card hidden: its tracks carry no cards
+    assert run(hidden) == []

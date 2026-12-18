@@ -1158,8 +1158,9 @@ class VideoExporter:
         report = on_progress or (lambda _pct: None)
         # checked up front, so an unusable logo reserves no progress for a burn and warns once
         timeline_data = {**timeline_data, "logo": _usable_logo(timeline_data.get("logo"))}
-        if "overlays" not in timeline_data:  # an editor manifest has the block (even empty: every card hidden); only a pipeline-written one falls back to the tracks' cards
-            timeline_data = {**timeline_data, "overlays": track_card_overlays(tracks)}
+        overlays = timeline_data.get("overlays") or []
+        if not any(o.get("kind") == "card" for o in overlays):  # the editor's overlays hold the cards it kept; its tracks carry no `cards`, so a hidden card never comes back here
+            timeline_data = {**timeline_data, "overlays": [*overlays, *track_card_overlays(tracks)]}
         burning = bool(VideoExporter._burn_cues(timeline_data) or timeline_data["logo"])
         mux_end, join_end, music_end = (26.0, 49.0, 50.0) if burning else (53.0, 97.0, 99.0)
         report(0.0)
