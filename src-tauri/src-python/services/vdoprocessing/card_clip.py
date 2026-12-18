@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import math
 import subprocess
 from bisect import bisect_right
 from pathlib import Path
@@ -22,7 +23,7 @@ def _state_at(card: dict, trace: dict, seconds: float) -> str:
     elif by == "heading":
         key = str(trace["heading"][i])
     elif by == "share":
-        key = str(round(min(1.0, max(0.0, trace["share"][i])) * 100))
+        key = str(math.floor(min(1.0, max(0.0, trace["share"][i])) * 100 + 0.5))  # half up, like JS Math.round
     else:
         key = "0"
     states = card["states"]
@@ -45,7 +46,9 @@ def card_clip(card: dict, trace: dict, length: float, out_dir: Path) -> Path:
             runs[-1][1] += nxt - at
         else:
             runs.append([picture, nxt - at])
-    key = hashlib.sha1(json.dumps([runs, card.get("width"), card.get("height")]).encode()).hexdigest()[:16]
+    # A redraw keeps the picture names, so what the files hold (mtime, size) is part of the key.
+    seen = [[st.st_mtime_ns, st.st_size] for st in (Path(p).stat() for p, _ in runs)]
+    key = hashlib.sha1(json.dumps([runs, seen, card.get("width"), card.get("height")]).encode()).hexdigest()[:16]
     out = Path(out_dir) / f"card_{key}.mov"
     if out.exists():
         return out

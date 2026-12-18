@@ -79,6 +79,10 @@ class ThemedLegHud:
         stopby_glyphs: Sequence[str] = (), photo: Optional[str] = None, sidecar: Optional[Path] = None,
         texts: Optional[Dict[str, str]] = None, kind: str = "normal", cards_file: Optional[Path] = None,
     ):
+        self.text_scale = float(hud.get("text_scale") or 1)  # the editor's Text size; cards are drawn this much bigger
+        self._init = {"theme_id": theme_id, "mode": mode, "leg": list(leg), "after": list(after), "stopby_glyphs": list(stopby_glyphs),
+                      "photo": photo, "texts": texts or {}, "kind": kind}  # what redraw_cards builds the leg's HUD from
+        self._prepared: Dict = {}
         self.theme = model.load_theme(theme_id, bool(hud.get("dark")), hud.get("scene"), hud.get("palette"))
         self.entries = self._layer_entries = layout.merge(self.theme["layout"], hud.get("layout"))
         if sidecar:  # the leg video is the map and its route alone; the cards are pictures beside it (write_banners)
@@ -260,6 +264,9 @@ class ThemedLegHud:
         self.windows = list(windows)
         self.start_heading = round((headings[0] if headings else 0.0) / _COMPASS_STEP_DEG) * _COMPASS_STEP_DEG % 360
         self._heading_steps = sorted({round(h / _COMPASS_STEP_DEG) * _COMPASS_STEP_DEG % 360 for h in headings} or {0})
+        self._prepared = {"frame": list(frame), "places": [list(p) for p in places], "vias": [list(v) for v in vias],
+                          "compass": compass, "heights": list(heights) if heights else None, "windows": [list(w) for w in windows],
+                          "headings": [headings[0] if headings else 0.0] + [float(h) for h in self._heading_steps]}
         self.heights = list(heights) if heights else None  # per point of the leg's path, for the elevation counter
         self._shown = {}
         self._now = (0.0, self.start_heading, windows[0])
@@ -360,7 +367,7 @@ class ThemedLegHud:
                 entry = self.entries[name]
                 if not entry.show or (name == "compass" and not self.compass):
                     continue
-                scale, (by, wanted) = unit * entry.scale, self._states(name, shares)
+                scale, (by, wanted) = unit * entry.scale * self.text_scale, self._states(name, shares)
                 states, (width, height) = self._draw_states(name, wanted, scale)
                 pad = render.PAD * scale
                 x, y = layout.place(entry, (width - 2 * pad, height - 2 * pad), frame, unit)
@@ -382,7 +389,8 @@ class ThemedLegHud:
                  "window": [list(self.window_trace.get(t, (0, 1))) for t in times],
                  "clip_starts": sorted(self.clip_starts)}
         write_json_atomic(self.sidecar, {"banners": self._banners, "trace": trace}, indent=None)
-        write_json_atomic(self.cards_path, {"version": 1, "frame": [1920, 1080], "cards": self._cards, "trace": trace},
+        draw = {**self._init, **self._prepared, "sidecar": self.sidecar.name}
+        write_json_atomic(self.cards_path, {"version": 1, "frame": [1920, 1080], "cards": self._cards, "trace": trace, "draw": draw},
                           indent=None)
 
     def write_trace(self) -> None:

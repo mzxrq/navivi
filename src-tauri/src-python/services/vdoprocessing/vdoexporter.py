@@ -309,7 +309,7 @@ def overlay_pictures(overlays: list) -> list:
             else:
                 with Image.open(o["path"]) as image:
                     image.verify()
-        except (OSError, SyntaxError, ValueError, KeyError, RuntimeError, Image.DecompressionBombError) as exc:
+        except (OSError, SyntaxError, ValueError, KeyError, IndexError, StopIteration, RuntimeError, Image.DecompressionBombError) as exc:
             logger.warning("overlay skipped: %s", exc)
             warn_user("overlay", Path(str(o.get("path"))).name)
             continue

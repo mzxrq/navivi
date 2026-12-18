@@ -237,6 +237,7 @@ export interface ProjectSettings {
   ai_online_base_url?: string; // only the "Other (OpenAI-compatible)" provider asks for one
   ai_online_send_photos?: boolean; // true unless switched off
   quick_export?: boolean;
+  force_clean_legs?: boolean; // one render only: legs rendered with cards in the video are drawn again with cards as layers (CardsBanner)
   /** Language of the text drawn into the video (HUD, cards, intro/outro labels). "auto" (or unset) follows the language the project was saved in. */
   video_text_language?: VideoTextLanguage;
   hardware_spec_override?: "auto" | "high" | "low";

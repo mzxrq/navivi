@@ -57,6 +57,8 @@ import { ExportDialog } from "./ExportDialog";
 import { footageFrom, MediaPanel, MUSIC_DIR } from "./MediaPanel";
 import { LibraryTrack, MusicPicker } from "./MusicPicker";
 import { Inspector } from "./Inspector";
+import { CardsBanner } from "./CardsBanner";
+import { useCardRedraw } from "./useCardRedraw";
 import { player } from "./player";
 import { Preview } from "./Preview";
 import { cueSelection, Lane, Selection, selectedCueIds, timelineHeight, TimelinePane } from "./TimelinePane";
@@ -80,6 +82,7 @@ export function EditorView() {
     return `${where} · ${what}`;
   };
   const dir = metadata.directory_path;
+  useCardRedraw();
 
   const [draft, setDraft] = useState<TimelineData | null>(null);
   const [cardAsk, setCardAsk] = useState<{ id: string; patch: Partial<Overlay> } | null>(null);
@@ -728,6 +731,8 @@ export function EditorView() {
           <Film className="w-4 h-4" /> <Trans>Export</Trans>
         </button>
       </div>
+
+      <CardsBanner />
 
       <div className="flex flex-1 min-h-0">
         {mediaOpen && dir && (

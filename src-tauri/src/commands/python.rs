@@ -222,6 +222,8 @@ const UTILITY_MODES: &[&str] = &[
     "addon_action",
     // Stateless: the render estimate and the image converter must not kill a running job.
     "estimate", "convert_images",
+    // Redraws the leg cards' pictures from their files; no map, so a running render is not touched.
+    "redraw_cards",
 ];
 
 #[tauri::command]

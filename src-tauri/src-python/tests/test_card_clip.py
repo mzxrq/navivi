@@ -62,6 +62,31 @@ def test_state_choice_matches_the_editor(tmp_path):
     assert [_state_at(window, trace, t) for t in (0.5, 1.99, 2, 3)] == ["w1", "w1", "w2", "w3"]
 
 
+def test_half_a_percent_rounds_up_like_the_editor():
+    from services.vdoprocessing.card_clip import _state_at
+
+    trace = {"seconds": [0], "share": [0.015], "heading": [0], "window": [[0, 1]]}
+    zero = {"by": "share", "states": {"0": "zero", "1": "one"}}
+    assert _state_at(zero, {**trace, "share": [0.005]}, 0) == "one"  # round() would give 0
+
+
+@needs_ffmpeg
+def test_redrawn_pictures_under_the_same_names_make_a_new_clip(tmp_path):
+    states = _pictures(tmp_path, ["0"])
+    trace = {"seconds": [0.0], "share": [0], "heading": [0], "window": [[0, 1]]}
+    card = {"by": "none", "states": states, "clipStart": 0, "width": 40, "height": 20}
+    first = card_clip(card, trace, 1.0, tmp_path / "o")
+    Image.new("RGBA", (80, 40), (0, 255, 0, 255)).save(states["0"])
+    assert card_clip(card, trace, 1.0, tmp_path / "o") != first
+
+
+def test_a_malformed_card_is_skipped_not_fatal(tmp_path):
+    (tmp_path / "leg.cards.json").write_text(json.dumps({"trace": {"seconds": [], "share": [], "heading": [], "window": []}}))
+    card = {"by": "share", "states": {"0": "x.png"}, "trace": str(tmp_path / "leg.cards.json"), "clipStart": 0}
+    item = {"kind": "card", "card": card, "path": "x.png", "start": 0, "end": 2}
+    assert vdoexporter.overlay_pictures([item]) == []
+
+
 @needs_ffmpeg
 def test_a_mid_trace_clip_start_and_a_window_change_land_at_the_right_time(tmp_path):
     states = {"0-1": str(tmp_path / "a.png"), "1-2": str(tmp_path / "b.png")}

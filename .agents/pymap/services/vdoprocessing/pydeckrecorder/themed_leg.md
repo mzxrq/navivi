@@ -62,3 +62,9 @@ stop-by pause cuts it into (one card file per leg, named for the first clip; `cl
 [name, src, left, top, width, height, pad] of every card whose picture or place changed; the rail's
 walked layer adds how much of its right side is cut off. `seconds`: how far into the clip, for a user-made
 banner that comes in (hud.json "anim"): it adds the cut (None) and the opacity.
+
+## ThemedLegHud.text_scale
+
+`hud["text_scale"]` (the editor's Text size, 1 to 2): the cards written by `write_banners` are drawn this much bigger. It is left out of
+`layout.fingerprint`, so a new size redraws pictures (`redraw_cards`) and never re-renders a leg. The card file's `draw` record holds
+what `redraw_cards` needs to build the same HUD again.
