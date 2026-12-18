@@ -2,10 +2,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { t } from "@lingui/core/macro";
 import { Pause, Play, SkipBack } from "../../components/ui/icons";
 import { Tip } from "../../components/ui/Tip";
-import { cardOf, DEFAULT_EXTRA_VOLUME, fadeIns, layout, narrationStart, placedCues, placedTexts, PlacedText, segmentAt, trimmedLength, TimelineData } from "./model";
+import { cardOf, DEFAULT_EXTRA_VOLUME, fadeIns, layout, narrationStart, Overlay, placedCues, placedTexts, PlacedText, segmentAt, trimmedLength, TimelineData } from "./model";
 import { hexToRgb } from "../../utils/color";
 import { formatTime, mediaUrl, player, usePlayerTime, usePlaying } from "./player";
 import { OverlayLayer } from "./overlays";
+import { CardScopeSwitch } from "./CardScopeSwitch";
 import type { Selection } from "./TimelinePane";
 import { useWorkspace } from "../../hooks/useWorkspace";
 import {
@@ -30,6 +31,7 @@ interface PreviewProps {
   selection: Selection;
   onSelect: (s: Selection) => void;
   commit: (t: TimelineData) => void;
+  onCardEdit?: (id: string, patch: Partial<Overlay>) => void;
 }
 
 
@@ -253,7 +255,7 @@ function Timecode({ total }: { total: number }) {
   );
 }
 
-export function Preview({ timeline, projectDir, selection, onSelect, commit }: PreviewProps) {
+export function Preview({ timeline, projectDir, selection, onSelect, commit, onCardEdit }: PreviewProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const fadeRef = useRef<HTMLVideoElement>(null);
   const voiceRef = useRef<HTMLAudioElement>(null);
@@ -522,12 +524,12 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit }: P
               {t`Add a video to start`}
             </div>
           )}
-          <OverlayLayer timeline={timeline} projectDir={projectDir} selection={selection} onSelect={onSelect} commit={commit} />
+          <OverlayLayer timeline={timeline} projectDir={projectDir} selection={selection} onSelect={onSelect} commit={commit} onCardEdit={onCardEdit} />
           <SubtitleOverlay cues={cues} />
           <TextOverlay texts={texts} covers={covers} projectDir={projectDir} />
         </div>
       </div>
-      <div className="flex items-center justify-center gap-2 h-10 shrink-0">
+      <div className="relative flex items-center justify-center gap-2 h-10 shrink-0">
         <button type="button" aria-label={t`Back to start`} onClick={() => player.set({ time: 0, playing: false })} className={transport}>
           <SkipBack className="w-4 h-4" />
           <Tip label={t`Back to start`} />
@@ -542,6 +544,11 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit }: P
           <Tip label={playing ? t`Pause` : t`Play`} kbd="Space" />
         </button>
         <Timecode total={total} />
+        {selection?.type === "overlay" && timeline.overlays?.some((o) => o.id === selection.id && o.card) && ( // beside the transport, never over the picture the cards are dragged on
+          <div className="ml-auto w-48 shrink-0">
+            <CardScopeSwitch className="w-full" />
+          </div>
+        )}
       </div>
     </div>
   );

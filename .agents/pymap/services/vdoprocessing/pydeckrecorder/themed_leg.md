@@ -47,12 +47,24 @@ event loop.
 
 ## ThemedLegHud.write_banners
 
-Draws each user-made banner as pictures beside the leg (one per figure it shows, as `prepare` does for the
-cards) and lists them in the sidecar with where they go; `page_compose` lays them over the composed frame, the
-picture changing with `trace` (the walked share at each moment, written by write_trace).
+Draws every shown card (the built-in ones, the user-made banners, the compass) as pictures beside the leg, one per
+state (`_states`: next by window, remaining and the rail by walked share in `_REMAINING_STEPS` steps, the compass by
+heading), and lists them in `cards_path` (`<clip>.cards.json`: version, frame, cards with `by`, `states`, place and size,
+trace). Placed on the 1920x1080 page, built-in cards included (the leg's own frame may be narrower); built-in cards
+come in at once, only user-made banners keep their `anim`. A layered rail (bar, walked line, traveller) is laid together per step into one picture (`_draw_rail`).
+The old sidecar keeps only the user-made banners and the compass, for `page_compose`.
+`trace`: seconds, share, heading and window of every frame the leg writes, from the leg's first frame across the clips a
+stop-by pause cuts it into (one card file per leg, named for the first clip; `clip_starts` lists where each clip begins).
+`watch` hooks `FrameSink.on_write` to `log_frame` for each frame, so the opening, arrival and hold frames repeat the last state `show` set.
 
 ## ThemedLegHud.items
 
 [name, src, left, top, width, height, pad] of every card whose picture or place changed; the rail's
 walked layer adds how much of its right side is cut off. `seconds`: how far into the clip, for a user-made
 banner that comes in (hud.json "anim"): it adds the cut (None) and the opacity.
+
+## ThemedLegHud.text_scale
+
+`hud["text_scale"]` (the editor's Text size, 1 to 2): the cards written by `write_banners` are drawn this much bigger. It is left out of
+`layout.fingerprint`, so a new size redraws pictures (`redraw_cards`) and never re-renders a leg. The card file's `draw` record holds
+what `redraw_cards` needs to build the same HUD again.

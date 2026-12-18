@@ -235,6 +235,13 @@ Files to reuse, stale files to remove after a re-render, ignored changes and the
 when they match what they were rendered from: a bare existence check kept legs rendered with an old walk
 timing forever.
 
+## RouteAnimator._reusable_leg_files.baked
+
+Every themed leg renders clean now (`sidecar` always set): the clip is the map alone and `<clip>.cards.json` holds the cards. A leg on disk
+with no card file has its cards baked in: it is kept, compared by `_LegPlan.legacy_hud` (the fingerprint it was made with, so nothing
+re-renders for this change) and gets no card items. `force_clean_legs` in the config ("make cards editable") renders such legs again;
+any render of a baked leg records the clean fingerprint.
+
 ## RouteAnimator._run_leg.leg_paths
 
 render_residential_leg_pydeck always returns a LIST: a connected stop-by's pause can cut one leg into

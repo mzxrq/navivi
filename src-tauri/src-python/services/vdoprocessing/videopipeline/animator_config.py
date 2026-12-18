@@ -41,6 +41,8 @@ def _run_options(
         # The overview video type (each with its own script).
         "overview_style": overview_style(project_config),
         "overview_cards_stay": settings.get("overview_cards_stay", True),
+        # One render: legs rendered with their cards baked in are drawn again clean (route2vdo).
+        "force_clean_legs": bool(settings.get("force_clean_legs")),
     }
 
 

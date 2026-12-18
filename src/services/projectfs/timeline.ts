@@ -2,6 +2,7 @@
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { join } from "@tauri-apps/api/path";
 import { exists, readTextFile } from "@tauri-apps/plugin-fs";
+import { clearCardTraces, resolveCardPaths } from "../../features/editor/cards";
 import { afterRender, emptyTimeline, type ExportOptions, timelineFromEditorState, timelineFromPipeline, toManifest } from "../../features/editor/model";
 import type { TextStyle, TimelineData } from "../../types";
 import { toAbsoluteProjectPath, toRelativeProjectPath, writeFileSafely } from "./paths";
@@ -60,9 +61,12 @@ async function readTimelineData(projectDir: string): Promise<{ timeline: Timelin
   const manifestPath = await join(projectDir, "timeline.json");
   if (!(await exists(manifestPath))) return { timeline: emptyTimeline(), fromPipeline: false };
   const raw = JSON.parse(await readTextFile(manifestPath));
+  clearCardTraces();
+  // Card pictures and traces are absolute in the file: resolved like the other paths, for a moved project or an import.
+  const abs = (p: string) => toAbsoluteProjectPath(p, projectDir);
   const saved = timelineFromEditorState(raw);
   // editor_stale: a render rewrote the tracks and kept the editor state beside them.
-  if (saved && !raw.editor_stale) return { timeline: saved, fromPipeline: false };
+  if (saved && !raw.editor_stale) return { timeline: await resolveCardPaths(saved, abs), fromPipeline: false };
 
   const rel = (p: string) => toRelativeProjectPath(p, projectDir);
   for (const track of raw.video_tracks ?? []) {
@@ -82,7 +86,7 @@ async function readTimelineData(projectDir: string): Promise<{ timeline: Timelin
     }
     return durations.get(key) ?? 0;
   });
-  return { timeline, fromPipeline: true, saved: saved ?? undefined };
+  return { timeline: await resolveCardPaths(timeline, abs), fromPipeline: true, saved: saved ? await resolveCardPaths(saved, abs) : undefined };
 }
 
 export async function loadTimelineManifest(projectDir: string): Promise<any | null> {

@@ -279,7 +279,7 @@ def test_a_rerendered_leg_keeps_the_banners_file_it_just_wrote(tmp_path, monkeyp
         out_dir=tmp_path, _reusable_leg_files=lambda *a: _LegReuse([], [sidecar, old], [], {}),
         _leg_hud_card_png=lambda *a, **k: None, _mapbox_token=lambda: "", _write_piece_plan=lambda *a: None,
     )
-    themed = SimpleNamespace(sidecar=sidecar, write_trace=lambda: None)
+    themed = SimpleNamespace(sidecar=sidecar, cards_path=tmp_path / "02_waypoint_02_b.cards.json", write_trace=lambda: None)
     plan = SimpleNamespace(kwargs={"mode": "walking"}, num=2, prefix="02_waypoint_02_", output_path=str(clip), themed=themed)
 
     RouteAnimator._run_leg(animator, SimpleNamespace(leg_totals=[(1.0, 1.0)]), 0, plan, {}, [(34.0, 135.0)], "d")

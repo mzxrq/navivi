@@ -12,6 +12,8 @@ import {
   ArrowUp,
   Copy,
   Download,
+  Eye,
+  EyeOff,
   Music,
   Trash2,
 } from "../../components/ui/icons";
@@ -66,8 +68,10 @@ import {
 } from "./model";
 import { formatTime, player, usePlayerTime } from "./player";
 import { patchOverlay, removeOverlay, reorderOverlay } from "./overlays";
+import { scaleCards } from "./cards";
+import { CardScopeSwitch } from "./CardScopeSwitch";
 import { BannerItemsEditor } from "../page/BannerItemsEditor";
-import { ARTBOARD, type Item } from "../page/pageModel";
+import { ARTBOARD, hudWithCardBox, type Item } from "../page/pageModel";
 import { selectedCueIds, type Selection } from "./TimelinePane";
 
 const percent = (v: number) => `${Math.round(v * 100)}%`;
@@ -82,6 +86,7 @@ interface InspectorProps {
   onRemoveCues: (ids: string[]) => void;
   onSaveSrt: () => void;
   onRedrawOverlay: (id: string, items: Item[]) => void;
+  onCardEdit: (id: string, patch: Partial<Overlay>) => void;
 }
 
 const input =
@@ -502,9 +507,61 @@ function TextLookSection({ text, timeline, commit }: { text: TextClip; timeline:
   );
 }
 
+const TEXT_SIZES = () => [
+  { id: "1", label: t`Normal` },
+  { id: "1.25", label: t`Large` },
+  { id: "1.5", label: t`Extra large` },
+];
+
+/** A leg card: hide it, and the text size of every card (one setting, `hud.text_scale`; the pictures follow at once and are redrawn sharper at the next render). */
+function CardSection({ overlay, p }: { overlay: PlacedOverlay; p: InspectorProps }) {
+  const { settings, updateSettings, setIsDirty } = useWorkspace();
+  const scale = Number(settings.hud?.text_scale) || 1;
+  return (
+    <Section title={t`Card`}>
+      <div className="space-y-1.5">
+        <div className="text-[12px] text-zinc-500 dark:text-zinc-400">{t`Apply to`}</div>
+        <CardScopeSwitch className="w-full" />
+      </div>
+      {settings.hud && (
+        <div className="space-y-1.5">
+          <div className="text-[12px] text-zinc-500 dark:text-zinc-400">{t`Text size`}</div>
+          <Segmented<string>
+            compact
+            className="w-full"
+            value={String(scale)}
+            options={TEXT_SIZES()}
+            onChange={(v) => {
+              updateSettings({ hud: { ...settings.hud, text_scale: Number(v) } });
+              p.commit(scaleCards(p.timeline, scale, Number(v)));
+              setIsDirty(true);
+            }}
+          />
+        </div>
+      )}
+      <button type="button" className={iconButton} onClick={() => p.onCardEdit(overlay.id, { hidden: !overlay.hidden })}>
+        {overlay.hidden ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />} {overlay.hidden ? <Trans>Show</Trans> : <Trans>Hide</Trans>}
+      </button>
+      {settings.hud && (
+        <button
+          type="button"
+          className={iconButton}
+          onClick={() => {
+            updateSettings({ hud: hudWithCardBox(settings.hud!, overlay.card!.name, { x: overlay.x, y: overlay.y, width: overlay.width, drawnWidth: overlay.card!.drawn[0], hidden: overlay.hidden }) });
+            setIsDirty(true);
+          }}
+        >
+          <Trans>Set as default for new projects</Trans>
+        </button>
+      )}
+    </Section>
+  );
+}
+
 function OverlaySection({ overlay, placed, p }: { overlay: PlacedOverlay; placed: PlacedSegment[]; p: InspectorProps }) {
   const [designing, setDesigning] = useState(false);
   const patch = (change: Partial<Overlay>) => p.commit(patchOverlay(p.timeline, overlay.id, change));
+  const place = (change: Partial<Overlay>) => (overlay.card ? p.onCardEdit(overlay.id, change) : patch(change)); // a card's place goes to this leg or all, as "Apply to" says
   const { start: home, length: clipLength } = placed.find((x) => x.seg.id === overlay.segmentId)!;
   const items = (overlay.items ?? []) as Item[];
   const words = items.find((i) => i.type === "text" && !i.source);
@@ -530,6 +587,7 @@ function OverlaySection({ overlay, placed, p }: { overlay: PlacedOverlay; placed
           />
         </Section>
       )}
+      {overlay.card && <CardSection overlay={overlay} p={p} />}
       {(overlay.kind === "banner" || overlay.kind === "text") && (
         <div className="px-1.5">
           <button type="button" className={iconButton} onClick={() => setDesigning(true)}>
@@ -559,13 +617,13 @@ function OverlaySection({ overlay, placed, p }: { overlay: PlacedOverlay; placed
       </Section>
       <Section title={t`Position and size`}>
         <Row label="X">
-          <IntInput value={overlay.x} min={0} max={1920} onCommit={(v) => patch({ x: v })} />
+          <IntInput value={overlay.x} min={0} max={1920} onCommit={(v) => place({ x: v })} />
         </Row>
         <Row label="Y">
-          <IntInput value={overlay.y} min={0} max={1080} onCommit={(v) => patch({ y: v })} />
+          <IntInput value={overlay.y} min={0} max={1080} onCommit={(v) => place({ y: v })} />
         </Row>
         <Row label={t`Width`}>
-          <IntInput value={overlay.width} min={24} max={1920} onCommit={(v) => patch({ width: v, height: Math.round((v * overlay.height) / overlay.width) })} />
+          <IntInput value={overlay.width} min={24} max={1920} onCommit={(v) => place({ width: v, height: Math.round((v * overlay.height) / overlay.width) })} />
         </Row>
         <Row label={t`Opacity`}>
           <Slider label={t`Opacity`} format={percent} value={overlay.opacity ?? 1} min={0.1} max={1} step={0.05} onCommit={(v) => patch({ opacity: v })} />
@@ -760,7 +818,7 @@ export function Inspector(p: InspectorProps) {
     );
   }
 
-  const overlay = selection?.type === "overlay" ? placedOverlays(timeline, placed).find((o) => o.id === selection.id) : undefined;
+  const overlay = selection?.type === "overlay" ? placedOverlays(timeline, placed, true).find((o) => o.id === selection.id) : undefined;
   if (overlay) return <OverlaySection key={overlay.id} overlay={overlay} placed={placed} p={p} />;
   const sound = selection?.type === "sound" ? timeline.sounds?.find((s) => s.id === selection.id) : undefined;
   if (sound) return <SoundSection key={sound.id} sound={sound} p={p} />;

@@ -7,6 +7,7 @@ import { call } from "../../services/backend";
 import { callSidecar } from "../../services/sidecar";
 import { toRelativeProjectPath } from "../../services/fileSystem";
 import { newItem, snapBox, type Item } from "../page/pageModel";
+import { cardStateAt, cardTrace, type Trace } from "./cards";
 import { type Footage, layout, MIN_CUE, newId, Overlay, overlayFrame, placedOverlays, type PlacedOverlay, segmentAt, TimelineData } from "./model";
 import { mediaUrl, usePlayerTime, usePlaying } from "./player";
 import type { Selection } from "./TimelinePane";
@@ -149,10 +150,12 @@ interface LayerProps {
   selection: Selection;
   onSelect: (s: Selection) => void;
   commit: (t: TimelineData) => void;
+  // A card dragged, resized or hidden: the editor asks whether that goes for every leg.
+  onCardEdit?: (id: string, patch: Partial<Overlay>) => void;
 }
 
 /** The overlays on the preview. Paused, one can be clicked, and the selected one dragged and resized. */
-export function OverlayLayer({ timeline, projectDir, selection, onSelect, commit }: LayerProps) {
+export function OverlayLayer({ timeline, projectDir, selection, onSelect, commit, onCardEdit }: LayerProps) {
   const time = usePlayerTime();
   const playing = usePlaying();
   const frame = useRef<HTMLDivElement>(null);
@@ -169,13 +172,24 @@ export function OverlayLayer({ timeline, projectDir, selection, onSelect, commit
   }, []);
 
   const placed = useMemo(() => placedOverlays(timeline, layout(timeline).placed), [timeline]);
+  const [traces, setTraces] = useState<Record<string, Trace>>({});
+  const wanted = [...new Set(placed.flatMap((o) => (o.card?.trace ? [o.card.trace] : [])))].join("|");
+  useEffect(() => {
+    for (const path of wanted ? wanted.split("|") : []) cardTrace(path).then((tr) => setTraces((m) => (m[path] === tr ? m : { ...m, [path]: tr })), () => undefined);
+  }, [wanted]);
+  // A card shows the picture its leg's trace has at the playhead.
+  const pictureOf = (o: PlacedOverlay, at: number) => {
+    const tr = o.card && traces[o.card.trace];
+    return tr ? cardStateAt(o.card!, tr, o.card!.clipStart + at - o.globalStart) || o.path : o.path;
+  };
+  const edit = (o: Overlay, patch: Partial<Overlay>) => (o.card && onCardEdit ? onCardEdit(o.id, patch) : commit(patchOverlay(timeline, o.id, patch)));
   return (
     <div ref={frame} className="absolute inset-0 pointer-events-none">
       {k > 0 &&
         placed.map((o) => {
           if (time < o.globalStart || time >= o.globalEnd) return null;
           const look = overlayFrame(o, time - o.globalStart, o.globalEnd - o.globalStart);
-          const src = mediaUrl(projectDir, o.path);
+          const src = mediaUrl(projectDir, pictureOf(o, time));
           if (!playing && selection?.type === "overlay" && selection.id === o.id) {
             // At its resting place whatever the animation is doing, so it can be grabbed.
             return (
@@ -190,15 +204,15 @@ export function OverlayLayer({ timeline, projectDir, selection, onSelect, commit
                 className="ring-2 ring-navi cursor-move"
                 onDragStop={(_e, d) => {
                   if (Math.abs(d.x - o.x * k) < 1 && Math.abs(d.y - o.y * k) < 1) return;
-                  commit(patchOverlay(timeline, o.id, dropped(o, d.x / k, d.y / k)));
+                  edit(o, dropped(o, d.x / k, d.y / k));
                 }}
                 onResizeStop={(_e, _dir, ref, _delta, pos) =>
-                  commit(patchOverlay(timeline, o.id, {
+                  edit(o, {
                     x: Math.round(pos.x / k),
                     y: Math.round(pos.y / k),
                     width: Math.round(ref.offsetWidth / k),
                     height: Math.round((ref.offsetWidth / k) * (o.height / o.width)),
-                  }))
+                  })
                 }
               >
                 {o.kind === "video" ? (

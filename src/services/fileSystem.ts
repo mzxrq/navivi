@@ -495,6 +495,7 @@ export const loadProjectData = async (forcePath?: string, isFolder = false) => {
   const data = JSON.parse(fileContent);
   data.directory_path = projectDir;
   data.archive_path = null;
+  if (data.settings) delete data.settings.force_clean_legs; // a run option of one render (CardsBanner), never a setting
   if (!data.settings?.hud) {
     const oldHud = await readHud(projectDir); // an older project: its hud.json moves into the settings
     if (oldHud) data.settings = { ...data.settings, hud: oldHud };

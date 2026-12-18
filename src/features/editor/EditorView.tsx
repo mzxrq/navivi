@@ -7,7 +7,10 @@ import { useWorkspace } from "../../hooks/useWorkspace";
 import { useUI } from "../../hooks/useUI";
 import { Copy, FileText, Film, ImageIcon, Images, Layers, LinkIcon, Maximize, Mic, Music, Plus, RotateCcw, Scissors, Sparkles, Square, Subtitles, Trash2, Type, UnlinkIcon, Video, VolumeX, Undo2, ZoomIn, ZoomOut } from "../../components/ui/icons";
 import { addOverlay, drawOverlay, makeOverlay, patchOverlay, removeOverlay, videoOverlay, type OverlayKind } from "./overlays";
-import type { Item } from "../page/pageModel";
+import { type Item } from "../page/pageModel";
+import { getCardScope } from "./CardScopeSwitch";
+import { editCard as editedCard } from "./cards";
+import type { Overlay } from "./model";
 import { useStopRegen } from "../../hooks/useStopRegen";
 import { RegenQueueCard } from "./RegenQueueCard";
 import { VoicePiecesDialog, type PiecesSource } from "./VoicePiecesDialog";
@@ -54,6 +57,8 @@ import { ExportDialog } from "./ExportDialog";
 import { footageFrom, MediaPanel, MUSIC_DIR } from "./MediaPanel";
 import { LibraryTrack, MusicPicker } from "./MusicPicker";
 import { Inspector } from "./Inspector";
+import { CardsBanner } from "./CardsBanner";
+import { useCardRedraw } from "./useCardRedraw";
 import { player } from "./player";
 import { Preview } from "./Preview";
 import { cueSelection, Lane, Selection, selectedCueIds, timelineHeight, TimelinePane } from "./TimelinePane";
@@ -77,6 +82,7 @@ export function EditorView() {
     return `${where} · ${what}`;
   };
   const dir = metadata.directory_path;
+  useCardRedraw();
 
   const [draft, setDraft] = useState<TimelineData | null>(null);
   const [selection, setSelection] = useState<Selection>(null);
@@ -396,6 +402,9 @@ export function EditorView() {
       }),
     ]);
 
+  // A card moved, resized or hidden lands as one commit (one undo step), on its leg or on every leg as the "Apply to" switch says.
+  const editCard = (id: string, patch: Partial<Overlay>) => commit(editedCard(latestTimeline.current, id, patch, getCardScope()));
+
   const nudge = (id: string, dx: number, dy: number) => {
     const o = timeline.overlays?.find((x) => x.id === id);
     if (o) commit(patchOverlay(timeline, id, { x: o.x + dx, y: o.y + dy }));
@@ -710,6 +719,8 @@ export function EditorView() {
         </button>
       </div>
 
+      <CardsBanner />
+
       <div className="flex flex-1 min-h-0">
         {mediaOpen && dir && (
           <MediaPanel
@@ -724,7 +735,7 @@ export function EditorView() {
           />
         )}
         <div className="flex-1 min-w-0 flex flex-col bg-zinc-50 dark:bg-[#09090b]">
-          <Preview timeline={view} projectDir={dir} selection={selection} onSelect={setSelection} commit={commit} />
+          <Preview timeline={view} projectDir={dir} selection={selection} onSelect={setSelection} commit={commit} onCardEdit={editCard} />
         </div>
         <aside className="w-72 shrink-0 flex flex-col min-h-0 border-l border-zinc-200 dark:border-white/5">
           <Inspector
@@ -737,6 +748,7 @@ export function EditorView() {
             onRemoveCues={removeCues}
             onSaveSrt={saveSrt}
             onRedrawOverlay={redrawOverlay}
+            onCardEdit={editCard}
           />
         </aside>
       </div>

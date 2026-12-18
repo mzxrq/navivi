@@ -72,6 +72,8 @@ class Clip:
     audio_start: Optional[float] = None  # timeline seconds a narration that is not tied to its clip starts at
     fade_into_next_seconds: float = 0.0  # a dissolve into the next clip; 0 is a cut
     scene: Optional[str] = None  # id of the scene that made the clip; written to timeline.json when set
+    cards: list = field(default_factory=list)  # a clean leg's card layers (timeline_step._leg_cards)
+    clip_start: Optional[float] = None  # seconds into the leg's card trace where this clip begins
 
 
 @dataclass

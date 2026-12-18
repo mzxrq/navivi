@@ -298,6 +298,7 @@ class _LegPlan(NamedTuple):
     connected_ids: List[Optional[str]]
     dest_id: Optional[str]
     themed: Any = None  # a ThemedLegHud for a themed project
+    legacy_hud: Optional[str] = None  # the hud fingerprint of a leg rendered with its cards baked in
 
 
 class _LegReuse(NamedTuple):
@@ -791,17 +792,21 @@ class RouteAnimator:
         if leg_frame(self.config):  # only when set: a full-frame leg keeps its fingerprint
             leg_kwargs["output_size"] = leg_frame(self.config)
         self._add_leg_joins(leg_kwargs, ctx, i, res_data, res_sequence, photos, prev_end_view, leg_glob_prefix)
+        hud_args = (ctx, i, leg_mode, res_sequence, leg_kwargs.get("dest_popup_image"),
+                    self.out_dir / f"{leg_glob_prefix}banners.json",
+                    self.out_dir / f"{leg_glob_prefix}{safe_suffix}.cards.json")
+        themed = self._themed_leg_hud(*hud_args)
+        legacy = self._themed_leg_hud(*hud_args, clean=False) if themed else None
         return _LegPlan(
             kwargs=leg_kwargs, num=leg_file_num, prefix=leg_glob_prefix,
             output_path=str(self.out_dir / f"{leg_glob_prefix}{safe_suffix}.mp4"),
             connected_ids=connected_landmark_ids, dest_id=res_data.get("end_waypoint_id"),
-            themed=self._themed_leg_hud(ctx, i, leg_mode, res_sequence, leg_kwargs.get("dest_popup_image"),
-                                        self.out_dir / f"{leg_glob_prefix}banners.json"),
+            themed=themed, legacy_hud=legacy.fingerprint if legacy else None,
         )
 
     def _themed_leg_hud(
         self, ctx: "_ResContext", i: int, leg_mode: str, res_sequence: List[Dict], photo: Optional[str] = None,
-        banners: Optional[Path] = None,
+        banners: Optional[Path] = None, cards_file: Optional[Path] = None, clean: bool = True,
     ):
         """The leg's themed HUD for a project with a `hud` config, else None (the classic HUD)."""
         hud = self.config.get("hud")
@@ -819,8 +824,8 @@ class RouteAnimator:
             hud, theme_id, leg_mode, ctx.leg_totals[i],
             after=(sum(km for km, _ in later), sum(s for _, s in later)),
             stopby_glyphs=_stopby_pin_numbers(res_sequence[i]), photo=photo,
-            # With sections, user-made banners are laid over the composed frame instead (page_layout, timeline_step).
-            sidecar=banners if sections_for(self.config, "leg") else None,
+            # clean=False is a leg rendered before cards were files: it keeps the fingerprint it was made with.
+            sidecar=banners if clean or sections_for(self.config, "leg") else None, cards_file=cards_file,
             texts=cards.waypoint_texts(ctx.wp_by_id.get(res_sequence[i].get("end_waypoint_id")) or {},
                                        ctx.wp_by_id.get(res_sequence[i].get("start_waypoint_id"))),
             kind=model.wp_kind(ctx.wp_by_id.get(res_sequence[i].get("end_waypoint_id")) or {}),
@@ -856,14 +861,16 @@ class RouteAnimator:
         if existing_leg_files and not pieces_complete(existing_leg_files):
             logger.info("Residential leg %d is missing a piece — rendering it again.", leg_file_num)
             existing_leg_files = []
-        if existing_leg_files and plan.themed and plan.themed.sidecar and not plan.themed.sidecar.is_file():
+        baked = bool(existing_leg_files and plan.themed and not plan.themed.cards_path.is_file())
+        forced = baked and bool(self.config.get("force_clean_legs"))
+        if existing_leg_files and plan.themed and plan.themed.sidecar and not baked and not plan.themed.sidecar.is_file():
             logger.info("Residential leg %d has no banners file beside it — rendering it again.", leg_file_num)
             existing_leg_files = []  # the page layout's banners and compass are made with the leg
         leg_parts = _leg_fingerprint_parts(
             leg_latlon, dest_label, leg_kwargs, route_inputs=res_data.get("route_inputs"),
         )
         if plan.themed:  # only themed legs record it, so no classic leg renders again
-            leg_parts["hud"] = plan.themed.fingerprint
+            leg_parts["hud"] = plan.legacy_hud if baked and not forced else plan.themed.fingerprint
         stored_inputs = _stored_leg_inputs(fingerprint_path)
         old_parts = stored_inputs.get("parts") or {}
         changed = sorted(k for k in set(leg_parts) | set(old_parts) if leg_parts.get(k) != old_parts.get(k))
@@ -873,8 +880,12 @@ class RouteAnimator:
             path_changed = ["no per-input record from the earlier render"]
         else:
             path_changed = []
+        if forced:
+            path_changed = [*path_changed, "cards"]
         stale_leg_files: List[Path] = []
         if existing_leg_files and path_changed:
+            if baked and plan.themed:
+                leg_parts["hud"] = plan.themed.fingerprint  # the new render is clean
             logger.info(
                 "Residential leg %d path changed since it was rendered (%s) — re-rendering.",
                 leg_file_num, ", ".join(path_changed),
@@ -933,7 +944,7 @@ class RouteAnimator:
             keep = {Path(p).resolve() for p in leg_paths}
             keep |= {Path(p).with_suffix(".timing.json").resolve() for p in leg_paths}
             if plan.themed is not None and plan.themed.sidecar:
-                keep.add(plan.themed.sidecar.resolve())  # just written by this render: not stale
+                keep.update((plan.themed.sidecar.resolve(), plan.themed.cards_path.resolve()))  # just written: not stale
             if leg_kwargs.get("end_view_path"):
                 keep.add(Path(leg_kwargs["end_view_path"]).resolve())  # just written for the next leg: not stale
             for old in stale_leg_files:

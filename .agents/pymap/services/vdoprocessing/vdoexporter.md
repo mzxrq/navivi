@@ -423,3 +423,9 @@ introduces. label_text burns a full-duration top-left caption (see
 burn_static_label) using the SAME output duration as trim_to/
 hold_to, so the label's .srt cue doesn't have to be probed against
 a not-yet-written file.
+
+## overlay_pictures
+
+A card overlay becomes one clip (`card_clip.card_clip`, cached in `.card_clips` beside the card file). The cache key holds each state
+picture's mtime and size, because `redraw_cards` keeps the file names. A card file that is malformed (empty trace, no states) skips
+that card with a warning instead of stopping the export.

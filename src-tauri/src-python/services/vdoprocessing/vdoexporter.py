@@ -1,6 +1,7 @@
 # Notes: .agents/pymap/services/vdoprocessing/vdoexporter.md
 
 from dataclasses import replace
+import json
 import os
 import shutil
 import subprocess
@@ -290,18 +291,42 @@ def banner_anim(anim: Optional[str], start: float, x: int, y: int, width: int, h
     return ",".join(fades), f"{x}:'{y}{''.join(moves)}'" if moves else f"{x}:{y}"
 
 
+def track_card_overlays(tracks: list) -> list:
+    """The leg cards of a timeline the pipeline wrote (a track's `cards` + `clip_start`), as the card overlays the editor's manifest has."""
+    out, at = [], 0.0
+    for track in tracks:
+        length = float(track.get("duration") or 0.0)
+        for card in track.get("cards") or []:
+            states = card.get("states") or {}
+            out.append({
+                "kind": "card", "frame": [1920, 1080], "path": next(iter(states.values()), ""), "start": at, "end": at + length,
+                "x": card.get("x", 0), "y": card.get("y", 0), "width": card.get("width", 0), "height": card.get("height", 0),
+                **({"animIn": card["anim"]} if card.get("anim") in ("fade", "slide") else {}),
+                "card": {**card, "clipStart": float(track.get("clip_start") or 0.0) + float(track.get("trim_in") or 0.0)},
+            })
+        at += length
+    return out
+
+
 def overlay_pictures(overlays: list) -> list:
     found = []
     for o in overlays:
-        video = o.get("kind") == "video"
+        video = o.get("kind") in ("video", "card")
         try:
+            if o.get("kind") == "card":
+                from services.vdoprocessing.card_clip import card_clip
+
+                trace_file = Path(o["card"]["trace"])
+                trace = json.loads(trace_file.read_text(encoding="utf-8"))["trace"]
+                o = {**o, "path": str(card_clip(o["card"], trace, float(o["end"]) - float(o["start"]), trace_file.parent / ".card_clips")),
+                     "trimIn": 0}
             if video:
                 if not VideoExporter._video_size(Path(o["path"])):
                     raise ValueError(f"no video in {o['path']}")
             else:
                 with Image.open(o["path"]) as image:
                     image.verify()
-        except (OSError, SyntaxError, ValueError, Image.DecompressionBombError) as exc:
+        except (OSError, SyntaxError, ValueError, KeyError, IndexError, StopIteration, RuntimeError, Image.DecompressionBombError) as exc:
             logger.warning("overlay skipped: %s", exc)
             warn_user("overlay", Path(str(o.get("path"))).name)
             continue
@@ -1133,6 +1158,9 @@ class VideoExporter:
         report = on_progress or (lambda _pct: None)
         # checked up front, so an unusable logo reserves no progress for a burn and warns once
         timeline_data = {**timeline_data, "logo": _usable_logo(timeline_data.get("logo"))}
+        overlays = timeline_data.get("overlays") or []
+        if not any(o.get("kind") == "card" for o in overlays):  # the editor's overlays hold the cards it kept; its tracks carry no `cards`, so a hidden card never comes back here
+            timeline_data = {**timeline_data, "overlays": [*overlays, *track_card_overlays(tracks)]}
         burning = bool(VideoExporter._burn_cues(timeline_data) or timeline_data["logo"])
         mux_end, join_end, music_end = (26.0, 49.0, 50.0) if burning else (53.0, 97.0, 99.0)
         report(0.0)
