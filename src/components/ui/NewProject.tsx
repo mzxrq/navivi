@@ -23,7 +23,7 @@ import { Trans } from "@lingui/react/macro";
 import { Segmented } from "./Segmented";
 import { Switch } from "./Switch";
 import { dialogButton, dialogInput } from "./Dialog";
-import { setPendingImport } from "../../utils/pendingImport";
+import { setPendingImport, takeNewProjectStart } from "../../utils/pendingImport";
 import { mapDefaults } from "../../config/constants";
 import type { RouteMode } from "../../types";
 
@@ -143,6 +143,11 @@ export function NewProject() {
       setStartFrom("route");
     }
   };
+
+  useEffect(() => {
+    if (takeNewProjectStart() === "route") void pickRoute();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const missingFile = startFrom === "route" && !routePath;
 

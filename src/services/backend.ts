@@ -13,6 +13,7 @@ type SidecarArgs = { action: string; payload: string };
 export interface Commands {
   app_ready: [void, void];
   open_in_explorer: [{ path: string | undefined }, void];
+  folder_size: [{ path: string }, number];
   copy_asset_file: [{ sourcePath: string; targetDir: string; targetName?: string | null }, string];
   photo_origin: [{ path: string }, [string | null, string | null]];
   convert_gps_to_gpx: [{ inputPath: string; inputFormat: string }, string];

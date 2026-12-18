@@ -88,6 +88,35 @@ input[type="number"] {
   --accent-100: #fff1f2;
 }
 
+:root[data-theme="pink"] {
+  --accent-base: #ffabdf;
+  --accent-1100: #4a0d36;
+  --accent-1000: #7a1d5b;
+  --accent-900: #a02d7a;
+  --accent-800: #c8479b;
+  --accent-600: #ffbfe8;
+  --accent-500: #ffd1ee;
+  --accent-400: #ffe0f4;
+  --accent-300: #ffeaf8;
+  --accent-200: #fff2fb;
+  --accent-100: #fff8fd;
+}
+
+/* Projects screen: frame, then panel, tile and raised, one step each. --on-accent is set from the accent in useTheme. */
+:root {
+  --on-accent: #ffffff;
+  --surface-frame: #d4d5da;
+  --surface-panel: #f2f2f5;
+  --surface-tile: #ffffff;
+  --surface-raised: #e3e4e9;
+}
+:root.dark {
+  --surface-frame: #0b0b0d;
+  --surface-panel: #141417;
+  --surface-tile: #1d1d22;
+  --surface-raised: #26262c;
+}
+
 @theme {
   --color-navi: var(--accent-base);
   --color-navi-1100: var(--accent-1100);
@@ -100,6 +129,11 @@ input[type="number"] {
   --color-navi-300: var(--accent-300);
   --color-navi-200: var(--accent-200);
   --color-navi-100: var(--accent-100);
+  --color-on-accent: var(--on-accent);
+  --color-frame: var(--surface-frame);
+  --color-panel: var(--surface-panel);
+  --color-tile: var(--surface-tile);
+  --color-raised: var(--surface-raised);
   --color-navidark-900: #110f10;
   --color-navidark-800: #131012;
   --color-navidark-700: #141214;

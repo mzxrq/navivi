@@ -5,7 +5,7 @@ import "../../../src/App.css";
 import { ThemeProvider } from "../../../src/hooks/useTheme";
 import { WorkspaceProvider, useWorkspace } from "../../../src/hooks/useWorkspace";
 import { UIProvider, useUI } from "../../../src/hooks/useUI";
-import { AssistantProvider } from "../../../src/hooks/useAssistant";
+import { AssistantProvider, useAssistant } from "../../../src/hooks/useAssistant";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { dynamicActivate } from "../../../src/i18n";
@@ -30,9 +30,13 @@ const DEMO_STOPS = [
 
 // ?view=title shows the project manager with a few recent projects.
 const DEMO_PROJECTS = [
-  { name: "SHIRAHAMA", path: "C:\\Users\\me\\Documents\\Navivi\\Projects\\shirahama.nvv", lastOpened: Date.now() - 2 * 3600e3 },
-  { name: "京都 嵐山さんぽ", path: "C:\\Users\\me\\Documents\\Navivi\\Workspaces\\arashiyama", lastOpened: Date.now() - 3 * 86400e3 },
+  { name: "SHIRAHAMA", path: "C:\\Users\\me\\Documents\\Navivi\\Workspaces\\shirahama", lastOpened: Date.now() - 2 * 3600e3, thumbnailPath: "C:/t/shirahama.png" },
+  { name: "京都 嵐山さんぽ", path: "C:\\Users\\me\\Documents\\Navivi\\Workspaces\\arashiyama", lastOpened: Date.now() - 3 * 86400e3, thumbnailPath: "C:/t/arashiyama.png" },
   { name: "Tokyo night drive — Shibuya to Odaiba", path: "C:\\Users\\me\\Documents\\Navivi\\Projects\\tokyo-night.nvv", lastOpened: Date.now() - 40 * 86400e3 },
+  { name: "熊野古道 中辺路", path: "C:\\Users\\me\\Documents\\Navivi\\Workspaces\\kumano", lastOpened: Date.now() - 86400e3, thumbnailPath: "C:/t/kumano.png" },
+  { name: "友ヶ島 一周", path: "C:\\Users\\me\\Documents\\Navivi\\Workspaces\\tomogashima", lastOpened: Date.now() - 5 * 86400e3 },
+  { name: "高野山 町石道", path: "C:\\Users\\me\\Documents\\Navivi\\Workspaces\\koya", lastOpened: Date.now() - 9 * 86400e3, thumbnailPath: "C:/t/koya.png" },
+  { name: "和歌山城 ぐるり", path: "C:\\Users\\me\\Documents\\Navivi\\Workspaces\\wakayama", lastOpened: Date.now() - 70 * 86400e3 },
 ];
 
 function Driver() {
@@ -40,11 +44,12 @@ function Driver() {
   const { setCurrentView, setIsRendering, showToast, setEditorMode, setShowAppSettings } = ui;
   const ws = useWorkspace() as any;
   (window as any).__ws = ws;
+  (window as any).__assistant = useAssistant();
   const { setWaypoints, updateMetadata, setRecentProjects, setTimeline } = ws;
   useEffect(() => {
     (window as any).__toast = showToast;
     (window as any).__ui = ui;
-    if (params.get("ai") === "1") ws.updateSettings({ ai_features_enabled: true });
+    if (params.get("ai") === "1") ws.updateSettings(params.get("view") === "title" ? { ai_features_enabled: true, ai_provider: "openai" } : { ai_features_enabled: true });
     (window as any).__openSettings = (tab: string) => { setShowAppSettings(true); window.dispatchEvent(new CustomEvent("open-app-settings-tab", { detail: tab })); };
     if (params.get("view") === "new") {
       setCurrentView("new_project");

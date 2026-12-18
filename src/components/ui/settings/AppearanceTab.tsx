@@ -4,6 +4,7 @@ import { Trans } from "@lingui/react/macro";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 import { MAP_PANEL_OPACITY, setMapPanelOpacity, useMapPanelOpacity } from "../../../hooks/useMapPanelOpacity";
+import { ACCENTS, accentLabel } from "../../../config/accents";
 import { useTheme } from "../../../hooks/useTheme";
 import { useWorkspace } from "../../../hooks/useWorkspace";
 import { Check, MapPin, Monitor, Moon, Sun } from "../icons";
@@ -75,37 +76,15 @@ export function AppearanceTab() {
         </Row>
         <Row title={t`Accent color`}>
           <div className="flex items-center gap-2">
-            {[
-              {
-                id: "navi",
-                color: "#4287f5",
-                label: i18n._("Navi Blue"),
-              },
-              {
-                id: "emerald",
-                color: "#10b981",
-                label: i18n._("Emerald"),
-              },
-              {
-                id: "violet",
-                color: "#8b5cf6",
-                label: i18n._("Violet"),
-              },
-              {
-                id: "amber",
-                color: "#f59e0b",
-                label: i18n._("Amber"),
-              },
-              { id: "rose", color: "#f43f5e", label: i18n._("Rose") },
-            ].map((swatch) => {
+            {ACCENTS.map((swatch) => {
               const selected = accentTheme === swatch.id;
               return (
                 <button
                   key={swatch.id}
                   type="button"
-                  onClick={() => setAccentTheme(swatch.id as any)}
-                  title={swatch.label}
-                  aria-label={swatch.label}
+                  onClick={() => setAccentTheme(swatch.id)}
+                  title={accentLabel(i18n, swatch.id)}
+                  aria-label={accentLabel(i18n, swatch.id)}
                   aria-pressed={selected}
                   style={{ backgroundColor: swatch.color }}
                   className={`w-6 h-6 rounded-full flex items-center justify-center transition ring-offset-2 ring-offset-white dark:ring-offset-zinc-900 ${
@@ -116,7 +95,7 @@ export function AppearanceTab() {
                 >
                   {selected && (
                     <Check
-                      className="w-3.5 h-3.5 text-white"
+                      className="w-3.5 h-3.5 text-on-accent"
                       strokeWidth={3}
                     />
                   )}

@@ -8,10 +8,10 @@ import { useUI } from "../../hooks/useUI";
 import { useWorkspace } from "../../hooks/useWorkspace";
 import { db } from "../../services/db";
 import { GLOBAL_DICTIONARY_KEY } from "../../config/constants";
-import { Download, Info, Key, Mic, NaviviType, Palette, Puzzle, Settings, SlidersHorizontal, Sparkles, X } from "./icons";
+import { Download, Film, Gauge, Images, Info, Key, LayoutGrid, MapIcon, Mic, NaviviType, Palette, Puzzle, Route, Settings, Sparkles, Subtitles, X } from "./icons";
 import { ComponentsChecklist } from "./setup/ComponentsChecklist";
 import { AboutPanel } from "./AboutPanel";
-import { ProjectTab } from "./settings/ProjectTab";
+import { OpenProjectSettings, type ProjectGroup } from "../view/ProjectSettingsModal";
 import { AiModelsTab } from "./settings/AiModelsTab";
 import { ApiKeysTab } from "./settings/ApiKeysTab";
 import { AppearanceTab } from "./settings/AppearanceTab";
@@ -23,7 +23,7 @@ type SettingsTab =
   | "general"
   | "appearance"
   | "api"
-  | "project"
+  | `project:${ProjectGroup}`
   | "ai"
   | "setup"
   | "addons"
@@ -42,7 +42,7 @@ export function AppSettings() {
   useEffect(() => {
     const handleOpenTab = (e: CustomEvent) => {
       if (e.detail) {
-        setActiveTab(e.detail as SettingsTab);
+        setActiveTab(e.detail === "project" ? "project:video" : (e.detail as SettingsTab));
       }
     };
     window.addEventListener("open-app-settings-tab", handleOpenTab);
@@ -69,7 +69,7 @@ export function AppSettings() {
   useEffect(() => {
     if (activeTab === "ai" && !settings.ai_features_enabled)
       setActiveTab("general");
-    if (!inEditor && activeTab === "project")
+    if (!inEditor && activeTab.startsWith("project:"))
       setActiveTab("general");
   }, [activeTab, settings.ai_features_enabled, inEditor]);
 
@@ -110,22 +110,30 @@ export function AppSettings() {
   if (!shouldRender) return null;
 
   type TabInfo = { id: SettingsTab; icon: any; label: string };
-  const tabGroups: TabInfo[][] = [
-    inEditor ? [{ id: "project", icon: SlidersHorizontal, label: t`Project` }] : [],
-    [{ id: "tts_dictionary", icon: Mic, label: t`Pronunciation` }],
-    [
-      { id: "general", icon: Settings, label: t`General` },
-      { id: "appearance", icon: Palette, label: t`Appearance` },
-      { id: "api", icon: Key, label: t`API keys` },
-      ...(settings.ai_features_enabled
-        ? [{ id: "ai" as const, icon: Sparkles, label: t`AI models` }]
-        : []),
-      { id: "setup", icon: Download, label: t`Setup` },
-      { id: "addons", icon: Puzzle, label: t`Add-ons` },
-      { id: "about", icon: Info, label: t`About` },
-    ],
-  ].filter((group) => group.length > 0) as TabInfo[][];
-  const tabs = tabGroups.flat();
+  type TabGroup = { heading?: string; tabs: TabInfo[] };
+  const projectTabs: TabInfo[] = [
+    { id: "project:video", icon: Film, label: t`Video` },
+    { id: "project:route", icon: Route, label: t`Route and map` },
+    { id: "project:pace", icon: Gauge, label: t`Pace and camera` },
+    { id: "project:photos", icon: Images, label: t`Photos and cards` },
+    { id: "project:overview", icon: MapIcon, label: t`Overview and outro` },
+    { id: "project:voice", icon: Subtitles, label: t`Voice and subtitles` },
+    { id: "project:layout", icon: LayoutGrid, label: t`Page layout` },
+  ];
+  const pronunciation: TabInfo = { id: "tts_dictionary", icon: Mic, label: t`Pronunciation` };
+  const appTabs: TabInfo[] = [
+    { id: "general", icon: Settings, label: t`General` },
+    { id: "appearance", icon: Palette, label: t`Appearance` },
+    { id: "api", icon: Key, label: t`API keys` },
+    ...(settings.ai_features_enabled ? [{ id: "ai" as const, icon: Sparkles, label: t`AI models` }] : []),
+    { id: "setup", icon: Download, label: t`Setup` },
+    { id: "addons", icon: Puzzle, label: t`Add-ons` },
+    { id: "about", icon: Info, label: t`About` },
+  ];
+  const tabGroups: TabGroup[] = inEditor
+    ? [{ heading: t`This video`, tabs: projectTabs }, { heading: "Navivi", tabs: [pronunciation, ...appTabs] }]
+    : [{ tabs: [pronunciation] }, { tabs: appTabs }];
+  const tabs = tabGroups.flatMap((group) => group.tabs);
   const activeLabel = tabs.find((tab) => tab.id === activeTab)?.label;
 
   return createPortal(
@@ -141,19 +149,23 @@ export function AppSettings() {
         aria-label={t`Settings`}
         className={`flex w-[clamp(46rem,78vw,72rem)] max-w-full h-[clamp(34rem,82vh,52rem)] max-h-full rounded-2xl overflow-hidden bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-white/10 shadow-2xl ${isAnimatingOut ? "animate-out zoom-out-95 duration-150" : "animate-in zoom-in-95 duration-150"}`}
       >
-        <nav className="w-48 min-[1100px]:w-52 max-[700px]:w-40 shrink-0 flex flex-col p-2 bg-zinc-50 dark:bg-black/20 border-r border-zinc-200/80 dark:border-white/5">
+        <nav className="w-52 min-[1100px]:w-56 max-[700px]:w-40 shrink-0 flex flex-col p-2 bg-zinc-50 dark:bg-black/20 border-r border-zinc-200/80 dark:border-white/5">
           <h2 className="px-2.5 pt-2 pb-3 text-[13px] font-semibold text-zinc-900 dark:text-zinc-100">
             <Trans>Settings</Trans>
           </h2>
           <div
             role="tablist"
             aria-orientation="vertical"
-            className="flex flex-col gap-0.5"
+            className="flex flex-col gap-0.5 min-h-0 overflow-y-auto custom-scrollbar"
           >
             {tabGroups.map((group, index) => (
-              <Fragment key={group[0].id}>
-                {index > 0 && <div role="separator" className="my-1.5 mx-2.5 h-px bg-zinc-200/80 dark:bg-white/10" />}
-                {group.map(({ id, icon: Icon, label }) => {
+              <Fragment key={group.tabs[0].id}>
+                {group.heading ? (
+                  <div className={`px-2.5 pb-1 text-[11px] font-medium text-zinc-500 dark:text-zinc-400 ${index > 0 ? "pt-3" : ""}`}>{group.heading}</div>
+                ) : (
+                  index > 0 && <div role="separator" className="my-1.5 mx-2.5 h-px bg-zinc-200/80 dark:bg-white/10" />
+                )}
+                {group.tabs.map(({ id, icon: Icon, label }) => {
                   const active = activeTab === id;
                   return (
                     <button
@@ -162,7 +174,7 @@ export function AppSettings() {
                       role="tab"
                       aria-selected={active}
                       onClick={() => setActiveTab(id)}
-                      className={`flex items-center gap-2.5 h-8 px-2.5 rounded-lg text-[13px] text-left whitespace-nowrap transition-colors ${
+                      className={`flex shrink-0 items-center gap-2.5 h-8 px-2.5 rounded-lg text-[13px] text-left whitespace-nowrap transition-colors ${
                         active
                           ? "bg-navi/10 text-navi font-medium"
                           : "text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200/60 dark:hover:bg-white/5 hover:text-zinc-900 dark:hover:text-zinc-100"
@@ -206,7 +218,7 @@ export function AppSettings() {
 
             {activeTab === "api" && <ApiKeysTab />}
 
-            {activeTab === "project" && <ProjectTab />}
+            {activeTab.startsWith("project:") && <OpenProjectSettings group={activeTab.slice("project:".length) as ProjectGroup} />}
 
             {activeTab === "setup" && <ComponentsChecklist />}
 

@@ -152,6 +152,26 @@ pub async fn convert_gps_to_gpx(input_path: String, input_format: String) -> Res
     }
 }
 
+/// Bytes in a project folder, for the start screen's cards. Links are not followed.
+#[tauri::command]
+pub async fn folder_size(path: String) -> Result<u64, String> {
+    dir_size(Path::new(&path)).map_err(|e| e.to_string())
+}
+
+fn dir_size(dir: &Path) -> std::io::Result<u64> {
+    let mut total = 0;
+    for entry in fs::read_dir(dir)? {
+        let entry = entry?;
+        let kind = entry.file_type()?;
+        if kind.is_dir() {
+            total += dir_size(&entry.path())?;
+        } else if kind.is_file() {
+            total += entry.metadata()?.len();
+        }
+    }
+    Ok(total)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -185,5 +205,17 @@ mod tests {
         let named = std::ffi::OsStr::new("Shrine-1-1.MP4");
         assert_eq!(asset_target(&card_a.join("GX01.MP4"), &dir, named), (dir.join("Shrine-1-1.MP4"), false));
         let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn folder_size_adds_up_every_file_below() {
+        let root = std::env::temp_dir().join(format!("navivi_size_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(root.join("sub")).unwrap();
+        fs::write(root.join("a"), b"abc").unwrap();
+        fs::write(root.join("sub").join("b"), b"12345").unwrap();
+        assert_eq!(dir_size(&root).unwrap(), 8);
+        let _ = fs::remove_dir_all(&root);
+        assert!(dir_size(&root).is_err());
     }
 }

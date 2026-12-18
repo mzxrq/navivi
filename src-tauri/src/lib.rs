@@ -97,6 +97,7 @@ pub fn run() {
             files::copy_asset_file,
             files::photo_origin,
             files::open_in_explorer,
+            files::folder_size,
             runtime::runtime_status,
             system::install_vc_runtime,
             runtime::runtime_install,

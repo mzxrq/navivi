@@ -12,6 +12,7 @@ export interface AppEvents {
   "open-context-menu": ContextMenuState;
   "close-context-menus": void;
   "open-app-settings-tab": string;
+  "assistant-attach": void;
   "export-project": { dir?: string; name?: string };
   "export-csv": void;
   "project-saved": { dir: string; saveAs?: boolean };

@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, } from 'react';
+import { onAccent, type AccentTheme } from '../config/accents';
 
 type Theme = 'dark' | 'light' | 'system';
-type AccentTheme = 'navi' | 'emerald' | 'violet' | 'amber' | 'rose';
 
 type ThemeProviderProps = {
     children: React.ReactNode;
@@ -48,6 +48,7 @@ export function ThemeProvider({ children, defaultTheme = 'system' }: ThemeProvid
         } else {
             root.setAttribute('data-theme', accentTheme);
         }
+        root.style.setProperty('--on-accent', onAccent(accentTheme));
     }, [accentTheme]);
 
     const value = {

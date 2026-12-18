@@ -46,6 +46,8 @@ import {
 } from "./model";
 import { cardLabel } from "./cards";
 import { formatTime, mediaUrl, player, usePlayerTime, usePlaying } from "./player";
+import { clipTitle } from "./clipNames";
+import { useWorkspace } from "../../hooks/useWorkspace";
 
 export type Selection = { type: "segment" | "text" | "overlay" | "sound"; id: string } | { type: "cue"; id: string; ids?: string[] } | null;
 
@@ -141,6 +143,10 @@ export function TimelinePane(props: PaneProps) {
   const [drag, setDrag] = useState<{ id: string; dx: number; drop: number } | null>(null);
   const [marquee, setMarquee] = useState<{ a: number; b: number } | null>(null);
   const pickedCues = useMemo(() => new Set(selectedCueIds(selection)), [selection]);
+  const { waypoints } = useWorkspace();
+  const stopNames = useMemo(() => waypoints.map((w) => w.name), [waypoints]);
+  const words = { walkTo: (name: string) => t`Walk to ${name}`, overview: t`Course overview`, intro: t`Intro`, outro: t`Ending`, finale: t`Finale` };
+  const titleOf = (seg: Segment) => clipTitle(seg, stopNames, words);
   const latest = useRef(timeline);
   latest.current = timeline;
 
@@ -654,7 +660,7 @@ export function TimelinePane(props: PaneProps) {
                   <video src={`${thumb}#t=${p.seg.trimIn + 0.1}`} preload="metadata" muted playsInline className="absolute inset-0 w-full h-full object-cover opacity-60 pointer-events-none" />
                   <div className={`absolute left-0 top-0 bottom-0 w-1 ${kindColor[p.seg.kind]}`} />
                   <div className="absolute inset-x-2 top-1 flex items-center gap-1 text-[11px] font-medium text-zinc-900 dark:text-white drop-shadow-sm pointer-events-none">
-                    <span className="truncate">{p.seg.label}</span>
+                    <span className="truncate" title={p.seg.label}>{titleOf(p.seg)}</span>
                     {p.seg.muted && <VolumeX className="w-3 h-3 shrink-0" />}
                   </div>
                   <div className="absolute left-2 bottom-1 text-[10px] tabular-nums text-zinc-700 dark:text-zinc-200 pointer-events-none">{p.length.toFixed(1)}s</div>
@@ -710,7 +716,7 @@ export function TimelinePane(props: PaneProps) {
                   style={{ left: narrationStart(p) * pps, width: Math.max(6, (p.seg.audioDuration ?? 0) * pps - 2) }}
                 >
                   {isUnlinked(p.seg) && <UnlinkIcon className="inline w-2.5 h-2.5 mr-1 -mt-px" />}
-                  {p.seg.label}
+                  {titleOf(p.seg)}
                 </div>
               ))}
             {soundBlocks(NARRATION_TRACK)}
