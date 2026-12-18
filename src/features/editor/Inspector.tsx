@@ -69,6 +69,7 @@ import {
 import { formatTime, player, usePlayerTime } from "./player";
 import { patchOverlay, removeOverlay, reorderOverlay } from "./overlays";
 import { scaleCards } from "./cards";
+import { useUI } from "../../hooks/useUI";
 import { type CardLook, type CardLookName, type Corners, lookOf, saveMyLook } from "./cardLook";
 import { Checkbox } from "../../components/ui/Checkbox";
 import { ColorSwatches, hexToRgb, rgbToHex } from "../../components/ui/ColorSwatches";
@@ -521,6 +522,7 @@ const LOOK_TEXT: Record<CardLookName, string> = { solid: "#1A1A1A", glass: "#FFF
 /** The whole-video card look (`hud.cards`); it ignores "Apply to". `next` shows the Next stop lines when the selected card is that card. */
 export function CardLookGroup({ next }: { next: boolean }) {
   const { settings, updateSettings, setIsDirty } = useWorkspace();
+  const { showToast } = useUI();
   const hud = settings.hud!;
   const look = lookOf(hud);
   const write = (cards: CardLook) => {
@@ -597,7 +599,7 @@ export function CardLookGroup({ next }: { next: boolean }) {
             ))}
           </div>,
         )}
-      <button type="button" className={iconButton} onClick={() => saveMyLook(look).catch((e) => console.error("Could not save my look:", e))}>
+      <button type="button" className={iconButton} onClick={() => saveMyLook(look).then(() => showToast(t`Saved`, "success"), () => showToast(t`Failed to save settings`, "error"))}>
         <Trans>Save as my look</Trans>
       </button>
       <button

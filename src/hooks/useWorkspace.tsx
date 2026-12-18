@@ -496,6 +496,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     forcePath?: string,
     isFolder = false,
   ): Promise<boolean> => {
+    resetCountRef.current++;
     setIsProjectLoading(true);
     try {
       const result = await loadProjectData(forcePath, isFolder);
@@ -528,7 +529,6 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       setMetadata(metadataFromProject(data, appConfig.defaultProjectName));
 
       adoptLegacyApiKeys(legacyKeys);
-      resetCountRef.current++;
       if (data.settings) setSettings(data.settings);
 
       const loaded = waypointsFromProject(data);
