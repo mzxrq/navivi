@@ -57,3 +57,27 @@ def page_class(look: Look) -> str:
     if look.name == "bold":
         return "" if look.corners == "rounded" else f"corners-{look.corners}"
     return f"look-{look.name} corners-{look.corners}"
+
+
+def next_classes(look: Look) -> list:
+    """Body classes that switch off lines of the Next stop card (the template is untouched: its files are hashed)."""
+    return [c for c, on in (("next-no-heading", look.heading), ("next-no-previous", look.previous), ("next-no-number", look.number)) if not on]
+
+
+# Inserted after the cards' own CSS, only when a page has a look class. !important only where a template sets the property inline;
+# the 3px edge stays as a transparent border so nothing shifts. Next card: heading = first line, previous = third, badge = the non-.flow div.
+LOOK_CSS = """
+body[class*="look-"] svg[data-wave] { display: none; }
+body[class*="look-"] .card { border-color: transparent !important; }
+body.look-solid .card { box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+body.look-glass .card { box-shadow: inset 0 0 0 1px rgba(255,255,255,.35), 0 4px 14px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.2); }
+body.look-minimal .card { background: none !important; box-shadow: none; text-shadow: 0 2px 6px rgba(0,0,0,.9), 0 0 2px #000; }
+body.look-minimal .card > svg[viewBox="0 0 372 76"] { display: none; }
+body.corners-square .card { border-radius: 4px !important; }
+body.corners-pill .card { border-radius: 999px !important; }
+body.next-no-heading .card .flow > div:first-child { display: none; }
+body.next-no-heading .card .flow > div:nth-child(2) { margin-top: 0 !important; }
+body.next-no-previous .card .flow > div:nth-child(3) { display: none; }
+body.next-no-number .card > div:not(.flow) { display: none; }
+body.next-no-number .card .flow { margin-left: 22px !important; }
+"""

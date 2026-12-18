@@ -31,6 +31,7 @@ from pathlib import Path
 
 from services import video_text
 from services.hudtheme import cards, model
+from services.hudtheme.look import LOOK_CSS
 
 JA = video_text.labels_for("ja")
 
@@ -54,10 +55,26 @@ def test_glass_panel_is_92_percent():
 
 
 def test_next_lines_off():
-    on = _next({"look": "solid"}).html
-    off = _next({"look": "solid", "next": {"heading": False, "number": False, "previous": False}}).html
-    assert "つぎは" in on and "border-radius:50%" in on and "前の地点" in on
-    assert "つぎは" not in off and "border-radius:50%" not in off and "前の地点" not in off
+    on = _next({"look": "solid"})
+    off = _next({"look": "solid", "next": {"heading": False, "number": False, "previous": False}})
+    assert on.look_class == "look-solid corners-rounded"
+    assert off.look_class == "look-solid corners-rounded next-no-heading next-no-previous next-no-number"
+    assert off.html == on.html  # the template is untouched; the page's CSS hides the lines
+    for rule in ("next-no-heading", "next-no-previous", "next-no-number"):
+        assert f"body.{rule} " in LOOK_CSS
+
+
+def test_bold_page_has_no_look_css_and_templates_unchanged():
+    assert _next().look_class == "" and _next({"look": "bold", "next": {"heading": False}}).look_class == "next-no-heading"
+
+
+def test_design_files_unchanged_fingerprint(tmp_path, monkeypatch):
+    from services import addons
+    from services.hudtheme import layout
+    monkeypatch.setenv("NAVIVI_STYLES_DIR", str(tmp_path / "no-styles"))
+    monkeypatch.setattr(addons, "BUILTIN_DIR", Path(addons.__file__).parent / "builtin")
+    (tmp_path / "hud.json").write_text('{"theme": "light"}', encoding="utf-8")
+    assert layout.fingerprint(tmp_path) == "2dc68adfbe2818ce"  # RECORDED["light"] in test_hud_fingerprint.py
 
 
 def test_strip_and_compass_ignore_the_look():

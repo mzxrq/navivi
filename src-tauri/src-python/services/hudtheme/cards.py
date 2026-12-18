@@ -41,7 +41,10 @@ def _in_look(theme: Dict) -> Tuple[Dict, str]:
 def _card(kind: str, style: str, theme: Dict, width: int, height: int, **data) -> Card:
     look_class = ""
     if kind in look_mod.BOXED:
+        look = theme.get("look")
         theme, look_class = _in_look(theme)
+        if kind == "next" and look:
+            look_class = " ".join(filter(None, [look_class, *look_mod.next_classes(look)]))
     def pattern(name: str, pale: bool, rects: Sequence[Tuple[float, float]], tall, color: str = "") -> Markup:
         """The theme's background pattern over the (left, right) stretches of a card; `color` overrides its own."""
         ident = f"pat-{theme['id']}-{name}"
