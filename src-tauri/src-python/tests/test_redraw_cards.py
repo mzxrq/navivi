@@ -1,5 +1,6 @@
 """redraw_cards: the card pictures drawn again for a new text size, under the same names, without the map."""
 
+import hashlib
 import json
 
 from PIL import Image
@@ -56,7 +57,7 @@ def test_a_failure_is_one_json_result(tmp_path):
 
 def test_the_text_size_in_job_config_settings_reaches_the_redraw(tmp_path, monkeypatch):
     _fake(monkeypatch)
-    video = tmp_path / "assets" / "video"
+    video = tmp_path / "assets" / "video" / "route"
     video.mkdir(parents=True)
     leg = _leg(video, {"layout": CUSTOM, "fingerprint": "abc"})
     before = json.loads(leg.cards_path.read_text(encoding="utf-8"))["cards"]
@@ -68,3 +69,29 @@ def test_the_text_size_in_job_config_settings_reaches_the_redraw(tmp_path, monke
     after = json.loads(leg.cards_path.read_text(encoding="utf-8"))["cards"]
     assert reply == {"success": True, "legs": 1}
     assert all(a["width"] > b["width"] and a["height"] > b["height"] for a, b in zip(after, before))
+
+
+def _pictures(tmp_path, monkeypatch, cards_):
+    # A picture whose color follows the card's html and look class, so a look shows in the bytes.
+    def fake(cards, scale):
+        return [Image.new("RGBA", (100, 50), (hashlib.sha1((c.html + c.look_class).encode()).digest()[0], 9, 9, 255)) for c in cards]
+    monkeypatch.setattr(render, "render_cards", fake)
+    video = tmp_path / "assets" / "video" / "route"
+    video.mkdir(parents=True)
+    leg = _leg(video, {"layout": CUSTOM, "fingerprint": "abc"})
+    hud = {"theme": "sea", "layout": CUSTOM, **({"cards": cards_} if cards_ else {})}
+    (tmp_path / "job_config.json").write_text(json.dumps({"project_name": "p", "settings": {"hud": hud}}), encoding="utf-8")
+    card_commands.redraw_cards({"job_config": str(tmp_path / "job_config.json")})
+    data = json.loads(leg.cards_path.read_text(encoding="utf-8"))
+    return {f: (video / f).read_bytes() for c in data["cards"] for f in c["states"].values()}
+
+
+def test_redraw_uses_the_look(tmp_path, monkeypatch):
+    bold = _pictures(tmp_path / "a", monkeypatch, None)
+    minimal = _pictures(tmp_path / "b", monkeypatch, {"look": "minimal"})
+    assert bold != minimal
+
+
+def test_redraw_without_card_files(tmp_path):
+    (tmp_path / "job_config.json").write_text(json.dumps({"project_name": "p", "settings": {"hud": {"theme": "sea", "layout": CUSTOM}}}), encoding="utf-8")
+    assert card_commands.redraw_cards({"job_config": str(tmp_path / "job_config.json")}) == {"success": True, "legs": 0}

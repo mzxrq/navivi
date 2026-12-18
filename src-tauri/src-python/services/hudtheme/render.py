@@ -11,6 +11,7 @@ from PIL import Image
 
 from services.hudtheme import styles
 from services.hudtheme.cards import Card
+from services.hudtheme.look import LOOK_CSS
 
 PAD = 24  # artboard px of empty margin around each picture, for the card's shadow
 _VIEWPORT = {"width": 1100, "height": 600}  # room for the biggest card
@@ -95,11 +96,13 @@ def _theme_font(page, font: str) -> str:
             ".card{font-family:'theme-font','LINE Seed JP',sans-serif}</style>")
 
 
-def _new_page(browser, scale: float, font: str = "", numbers: str = ""):
+def _new_page(browser, scale: float, font: str = "", numbers: str = "", look: bool = False):
     page = browser.new_page(device_scale_factor=scale, viewport=_VIEWPORT, java_script_enabled=False)
     page.route("**/*", lambda route: route.abort())
     page.route(_HOST + "*", _serve_font)  # the later route wins
     html = _page_html()
+    if look:  # a look class on any card: its CSS goes after the cards' own
+        html = html.replace("<body></body>", f"<style>{LOOK_CSS}</style><body></body>")
     if font:
         html = html.replace("<body></body>", _theme_font(page, font) + "<style>.card .num.fit:not(.same) .u{font-size:.55em}</style><body></body>")  # banner units follow the number
     if numbers:  # the theme's figures font, for every number on the cards (a theme's own number_font)
@@ -120,10 +123,10 @@ def render_cards(cards: Sequence[Card], scale: float) -> List[Image.Image]:
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True, args=["--disable-gpu"])
         try:
-            page = _new_page(browser, scale, next((c.font for c in cards if c.font), ""), next((c.numbers for c in cards if c.numbers), ""))
+            page = _new_page(browser, scale, next((c.font for c in cards if c.font), ""), next((c.numbers for c in cards if c.numbers), ""), any(c.look_class for c in cards))
             out = []
             for card in cards:
-                page.evaluate("html => { document.body.innerHTML = html; }", card.html)
+                page.evaluate("([html, look]) => { document.body.className = look; document.body.innerHTML = html; }", [card.html, card.look_class])
                 # a decorated banner holds a frame; page events never fire with scripts off, so Playwright does the waiting
                 for frame in page.query_selector_all("iframe"):
                     frame.content_frame().wait_for_load_state()

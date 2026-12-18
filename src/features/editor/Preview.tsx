@@ -2,9 +2,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { t } from "@lingui/core/macro";
 import { Pause, Play, SkipBack } from "../../components/ui/icons";
 import { Tip } from "../../components/ui/Tip";
-import { cardOf, DEFAULT_EXTRA_VOLUME, fadeIns, layout, narrationStart, Overlay, placedCues, placedTexts, PlacedText, segmentAt, trimmedLength, TimelineData } from "./model";
+import { cardOf, DEFAULT_EXTRA_VOLUME, fadeIns, layout, narrationStart, Overlay, placedCues, placedOverlays, type PlacedOverlay, placedTexts, PlacedText, segmentAt, trimmedLength, TimelineData } from "./model";
 import { hexToRgb } from "../../utils/color";
 import { formatTime, mediaUrl, player, usePlayerTime, usePlaying } from "./player";
+import { clearMargin, type CardBox } from "../../utils/cardClearance";
 import { OverlayLayer } from "./overlays";
 import { CardScopeSwitch } from "./CardScopeSwitch";
 import type { Selection } from "./TimelinePane";
@@ -52,7 +53,7 @@ const subtitleDisplayText = (text: string, maxChars: number) =>
 
 const STACK = { bottom: "flex-col-reverse justify-start", middle: "flex-col justify-center", top: "flex-col justify-start" } as const;
 
-function SubtitleOverlay({ cues }: { cues: ReturnType<typeof placedCues> }) {
+function SubtitleOverlay({ cues, cards }: { cues: ReturnType<typeof placedCues>; cards: PlacedOverlay[] }) {
   const { settings } = useWorkspace();
   const time = usePlayerTime();
   // Same look and placement the export burns in (caption_style + this subtitle's own style); subtitles up at the
@@ -65,7 +66,15 @@ function SubtitleOverlay({ cues }: { cues: ReturnType<typeof placedCues> }) {
     places.set(key, [...(places.get(key) ?? []), { cue, caption }]);
   }
   return [...places].map(([key, lines]) => {
-    const { position, margin_v } = lines[0].caption;
+    const { position } = lines[0].caption;
+    const boxes: CardBox[] = cards.filter((o) => o.card && time >= o.globalStart && time < o.globalEnd).map((o) => [o.x, o.y, o.width, o.height]);
+    // Same block height the export estimates: unboxed lines at 1.25 x the font size.
+    const blockH = lines.reduce((h, { cue, caption }) => {
+      const boxed = caption.background && caption.background_radius > 0;
+      const n = subtitleDisplayText(cue.text, caption.max_chars_per_line).split("\n").length;
+      return h + n * caption.font_size * (boxed ? 1 : 1.25) + (boxed ? 0.6 * Math.max(caption.outline_width, 9) : 0);
+    }, 0);
+    const margin_v = boxes.length ? clearMargin(position, lines[0].caption.margin_v, blockH, boxes) : lines[0].caption.margin_v;
     const edge = `${(margin_v / 1080) * 100}cqh`;
     return (
       <div
@@ -328,6 +337,7 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
 
   const { placed, total } = useMemo(() => layout(timeline), [timeline]);
   const cues = useMemo(() => placedCues(timeline, placed), [timeline, placed]);
+  const cardBoxes = useMemo(() => placedOverlays(timeline, placed).filter((o) => o.card), [timeline, placed]);
   const texts = useMemo(() => placedTexts(timeline, placed), [timeline, placed]);
   const fades = useMemo(() => fadeIns(placed), [placed]);
   const covers = useMemo(
@@ -525,7 +535,7 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
             </div>
           )}
           <OverlayLayer timeline={timeline} projectDir={projectDir} selection={selection} onSelect={onSelect} commit={commit} onCardEdit={onCardEdit} />
-          <SubtitleOverlay cues={cues} />
+          <SubtitleOverlay cues={cues} cards={cardBoxes} />
           <TextOverlay texts={texts} covers={covers} projectDir={projectDir} />
         </div>
       </div>

@@ -132,6 +132,19 @@ export function editCard<T extends { overlays?: Overlay[] }>(timeline: T, id: st
 export const cardLabel = (name: string): string =>
   ({ next: t`Next stop`, leg_banner: t`Leg title`, compass: t`Compass`, leg_rail: t`Route progress`, remaining: t`Distance left` })[name] ?? name;
 
+/** After `redraw_cards`: each card takes the size its `.cards.json` now reports (`sizes[trace][name]`), unless the team resized it; its x and y stay. Always a new object, so the preview loads the pictures again. */
+export function redrawnCards<T extends { overlays?: Overlay[] }>(timeline: T, sizes: Record<string, Record<string, [number, number]>>): T {
+  return {
+    ...timeline,
+    overlays: timeline.overlays?.map((o) => {
+      const s = o.card && sizes[o.card.trace]?.[o.card.name];
+      if (!o.card || !s) return o;
+      const resized = o.width !== o.card.drawn[0] || o.height !== o.card.drawn[1];
+      return { ...o, ...(resized ? {} : { width: s[0], height: s[1] }), card: { ...o.card, drawn: s } };
+    }),
+  };
+}
+
 /** Every card (picture, drawn size and box) grown or shrunk from text size `from` to `to`, keeping its top-left corner unless that would leave the frame (then it is pulled back in); redrawn sharper by `redraw_cards`. */
 export function scaleCards<T extends { overlays?: Overlay[] }>(timeline: T, from: number, to: number): T {
   if (from === to || !timeline.overlays?.some((o) => o.card)) return timeline;
