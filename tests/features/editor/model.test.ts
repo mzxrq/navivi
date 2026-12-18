@@ -37,6 +37,7 @@ import {
   placedCues,
   removeClip,
   snapShift,
+  edgeScrollStep,
   snapTime,
   splitAt,
   withVoiceCues,
@@ -875,6 +876,13 @@ describe("snapping", () => {
   it("moves an item so whichever edge is closest lands on a target", () => {
     expect(snapShift(1.9, [3, 7], [9], 0.2)).toBeCloseTo(2);
     expect(snapShift(1, [3, 7], [9], 0.2)).toBe(1);
+  });
+  it("scrolls while dragging near an edge, faster closer to it", () => {
+    expect(edgeScrollStep(500, 0, 1000)).toBe(0);
+    expect(edgeScrollStep(990, 0, 1000)).toBeGreaterThan(edgeScrollStep(960, 0, 1000));
+    expect(edgeScrollStep(960, 0, 1000)).toBeGreaterThan(0);
+    expect(edgeScrollStep(10, 0, 1000)).toBeLessThan(0);
+    expect(edgeScrollStep(2000, 0, 1000)).toBe(24);
   });
 });
 

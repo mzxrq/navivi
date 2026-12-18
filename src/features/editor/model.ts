@@ -649,6 +649,17 @@ export function snapTime(time: number, targets: number[], tolerance: number): nu
   return best;
 }
 
+const EDGE_ZONE = 48;
+const EDGE_MAX_STEP = 24;
+
+/** Pixels to scroll this frame while dragging at `x`: faster the closer to the `left` or `right` edge, 0 away from them. */
+export function edgeScrollStep(x: number, left: number, right: number): number {
+  const near = (depth: number) => Math.ceil(EDGE_MAX_STEP * Math.min(1, depth / EDGE_ZONE));
+  if (x < left + EDGE_ZONE) return -near(left + EDGE_ZONE - x);
+  if (x > right - EDGE_ZONE) return near(x - right + EDGE_ZONE);
+  return 0;
+}
+
 /** A drag distance adjusted so that whichever of the item's `edges` comes closest to a target lands on it. */
 export function snapShift(dt: number, edges: number[], targets: number[], tolerance: number): number {
   let best = dt;
