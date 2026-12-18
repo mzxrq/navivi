@@ -89,6 +89,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [isDirty, setIsDirtyState] = useState(false);
   const [isProjectLoading, setIsProjectLoading] = useState(false);
   const dirtyRevisionRef = useRef(0);
+  const resetCountRef = useRef(0); // bumped by a reset or a load, so a late my-look read cannot touch a newer workspace
   // Every edit bumps this, so autosave can tell "still the same unsaved edit" from "edited again".
   const [dirtyRevision, setDirtyRevision] = useState(0);
   // The window's close handler reads this instead of the state: "Don't Save" clears the flag and closes in the same tick,
@@ -527,6 +528,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       setMetadata(metadataFromProject(data, appConfig.defaultProjectName));
 
       adoptLegacyApiKeys(legacyKeys);
+      resetCountRef.current++;
       if (data.settings) setSettings(data.settings);
 
       const loaded = waypointsFromProject(data);
@@ -570,7 +572,10 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       created_at: new Date().toISOString(),
     });
     setSettings(DefaultSettings);
-    void newProjectLook().then((cards) => setSettings((prev) => ({ ...prev, hud: { ...prev.hud, cards } })));
+    const mine = ++resetCountRef.current;
+    void newProjectLook().then((cards) => {
+      if (mine === resetCountRef.current) setSettings((prev) => (prev.hud?.cards ? prev : { ...prev, hud: { ...prev.hud, cards } }));
+    });
     setRoutingCache({});
     setProjectThumbnail(null);
     setVersions([]);

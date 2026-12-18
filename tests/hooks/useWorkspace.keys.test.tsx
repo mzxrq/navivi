@@ -107,3 +107,19 @@ describe("a new project's card look", () => {
     expect(result.current.settings.hud?.cards).toBeUndefined();
   });
 });
+
+describe("a late my-look read", () => {
+  it("does not add cards to a project loaded meanwhile", async () => {
+    let finish: (v: unknown) => void = () => {};
+    const { result } = renderHook(() => useWorkspace(), { wrapper });
+    await act(async () => {});
+    store.get.mockImplementation((key: string) => (key === "my_card_look" ? new Promise((resolve) => (finish = resolve)) : Promise.resolve(null)));
+    act(() => result.current.resetWorkspace());
+    vi.mocked(loadRouteCache).mockResolvedValue({});
+    vi.mocked(loadProjectData).mockResolvedValue({ selectedPath: "C:/q", data: { project_id: "q", project_name: "Q", directory_path: "C:/q", settings: {}, waypoints: [] } } as never);
+    await act(async () => void (await result.current.loadProject("C:/q", true)));
+    await act(async () => finish({ look: "glass" }));
+    expect(result.current.metadata.project_id).toBe("q");
+    expect(result.current.settings.hud?.cards).toBeUndefined();
+  });
+});
