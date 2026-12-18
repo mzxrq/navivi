@@ -106,7 +106,7 @@ class ThemedLegHud:
         self.texts = texts or {}
         self.kind = kind
         figures = ",".join(f"{km:.2f}/{round(seconds / 60)}" for km, seconds in (leg, after))
-        self.fingerprint = f"{hud.get('fingerprint')}-{','.join(self.stopby_glyphs)}-{figures}{'-page' if sidecar else ''}{self._kind_print(kind)}{'-compass' if sidecar and self.entries['compass'].show else ''}{self._texts_print()}"
+        self.fingerprint = f"{hud.get('leg_fingerprint') or hud.get('fingerprint')}-{','.join(self.stopby_glyphs)}-{figures}{'-page' if sidecar else ''}{self._kind_print(kind)}{'-compass' if sidecar and self.entries['compass'].show else ''}{self._texts_print()}"
         self.photo = model.photo_scene(photo) if photo else None
         self.heights: Optional[List[float]] = None
         self.labels: Dict = {}

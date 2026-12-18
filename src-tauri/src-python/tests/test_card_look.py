@@ -116,9 +116,33 @@ def test_the_page_has_the_look_css_only_for_a_look_class():
     assert LOOK_CSS not in render._new_page(_Browser(), 1.0).html
 
 
-def test_layout_read_keeps_the_look_and_the_fingerprint_ignores_it(tmp_path):
+def test_layout_read_keeps_the_look_and_the_leg_fingerprint_ignores_it(tmp_path):
     def fp(cards_):
         (tmp_path / "job_config.json").write_text(json.dumps({"settings": {"hud": {"theme": "light", **({"cards": cards_} if cards_ else {})}}}), encoding="utf-8")
-        return layout.read(tmp_path).get("cards"), layout.fingerprint(tmp_path)
+        return layout.read(tmp_path).get("cards"), layout.fingerprint(tmp_path, legs=True)
     (look, plain), (kept, with_look) = fp(None), fp({"look": "glass"})
     assert look is None and kept == {"look": "glass"} and plain == with_look
+
+
+def test_leg_fingerprint_ignores_the_look(tmp_path):
+    def both(cards_):
+        (tmp_path / "job_config.json").write_text(json.dumps({"settings": {"hud": {"theme": "light", "cards": cards_}}}), encoding="utf-8")
+        return layout.fingerprint(tmp_path, legs=True), layout.fingerprint(tmp_path)
+    (leg_a, full_a), (leg_b, full_b) = both({"look": "glass"}), both({"look": "solid"})
+    assert leg_a == leg_b and full_a != full_b
+
+
+def test_project_hud_gives_legs_their_own_fingerprint(tmp_path):
+    (tmp_path / "job_config.json").write_text(json.dumps({"settings": {"hud": {"theme": "light", "cards": {"look": "glass"}}}}), encoding="utf-8")
+    hud = layout.project_hud(tmp_path, {}, "T")
+    assert hud["leg_fingerprint"] == layout.fingerprint(tmp_path, legs=True) != hud["fingerprint"]
+
+
+def test_place_card_cache_follows_the_look(tmp_path):  # guard: the key already holds the card's html and look class
+    paths = []
+    for look in ("bold", "glass"):
+        project = tmp_path / look
+        project.mkdir()
+        (project / layout.FILE_NAME).write_text(json.dumps({"theme": "light", "cards": {"look": look}}), encoding="utf-8")
+        paths.append(clip_card.place_picture(project, "神社", "1", (1920, 1080))["path"])
+    assert paths[0] != paths[1]

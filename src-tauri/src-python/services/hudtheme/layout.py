@@ -255,7 +255,7 @@ def read(project_dir) -> Optional[Dict]:
             **({"cards": data["cards"]} if isinstance(data.get("cards"), dict) else {})}
 
 
-def fingerprint(project_dir) -> Optional[str]:
+def fingerprint(project_dir, legs: bool = False) -> Optional[str]:
     found = read(project_dir)
     if found is None:
         return None
@@ -263,8 +263,9 @@ def fingerprint(project_dir) -> Optional[str]:
     data, old_file = _stored(project_dir)
     files = [old_file] if old_file else []  # an old hud.json hashes as it always did
     if not old_file:
-        # text_scale and the card look only restyle the cards, which redraw_cards redraws: it must not re-render the legs
-        digest.update(json.dumps({k: v for k, v in data.items() if k not in ("text_scale", "cards")}, sort_keys=True, ensure_ascii=False).encode("utf-8"))
+        # text_scale restyles only leg cards (redraw_cards); the look too, but clips with cards baked in (overview, ending) keep it
+        skip = ("text_scale", "cards") if legs else ("text_scale",)
+        digest.update(json.dumps({k: v for k, v in data.items() if k not in skip}, sort_keys=True, ensure_ascii=False).encode("utf-8"))
     if str(found.get("scene", "")).lower().endswith(model.PHOTO_SUFFIXES):
         files.append(Path(found["scene"]))  # swapping the photo's contents changes the look too
     built_in = model.builtin_theme_folders()
@@ -288,4 +289,4 @@ def project_hud(project_dir, settings: Dict, title: str, subtitle: str = "") -> 
     if found is None:
         return None
     return {**found, "title": title, "subtitle": subtitle, "dark": model.is_dark(settings or {}),
-            "fingerprint": fingerprint(project_dir)}
+            "fingerprint": fingerprint(project_dir), "leg_fingerprint": fingerprint(project_dir, legs=True)}
