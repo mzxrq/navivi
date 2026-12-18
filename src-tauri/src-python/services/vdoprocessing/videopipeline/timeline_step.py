@@ -502,7 +502,8 @@ def _leg_cards(steps: list, clips: list) -> None:
             file = next(iter(sorted(folder.glob(f"02_waypoint_{number:02d}_*.cards.json"))), None)
             try:
                 data = json.loads(file.read_text(encoding="utf-8")) if file else None
-            except (OSError, ValueError):
+            except (OSError, ValueError) as error:
+                logger.warning("Leg %s: %s cannot be read (%s); its cards stay out of the timeline.", number, file.name, error)
                 data = None
             seen[number] = (file, data, [])
         file, data, placed = seen[number]

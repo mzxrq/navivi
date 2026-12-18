@@ -545,7 +545,7 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
         </button>
         <Timecode total={total} />
         {selection?.type === "overlay" && timeline.overlays?.some((o) => o.id === selection.id && o.card) && ( // beside the transport, never over the picture the cards are dragged on
-          <div className="absolute right-3 top-1/2 -translate-y-1/2 w-48">
+          <div className="ml-auto w-48 shrink-0">
             <CardScopeSwitch className="w-full" />
           </div>
         )}

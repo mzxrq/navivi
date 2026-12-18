@@ -132,15 +132,18 @@ export function editCard<T extends { overlays?: Overlay[] }>(timeline: T, id: st
 export const cardLabel = (name: string): string =>
   ({ next: t`Next stop`, leg_banner: t`Leg title`, compass: t`Compass`, leg_rail: t`Route progress`, remaining: t`Distance left` })[name] ?? name;
 
-export const TEXT_SCALES = [1, 1.25, 1.5];
-
-/** Every card (picture, drawn size and box) grown or shrunk from text size `from` to `to`, keeping its top-left corner; redrawn sharper at the next render. */
+/** Every card (picture, drawn size and box) grown or shrunk from text size `from` to `to`, keeping its top-left corner unless that would leave the frame (then it is pulled back in); redrawn sharper by `redraw_cards`. */
 export function scaleCards<T extends { overlays?: Overlay[] }>(timeline: T, from: number, to: number): T {
   if (from === to || !timeline.overlays?.some((o) => o.card)) return timeline;
   const k = to / from;
   const r = (n: number) => Math.round(n * k);
   return {
     ...timeline,
-    overlays: timeline.overlays.map((o) => (o.card ? { ...o, width: r(o.width), height: r(o.height), card: { ...o.card, drawn: [r(o.card.drawn[0]), r(o.card.drawn[1])] } } : o)),
+    overlays: timeline.overlays.map((o) => {
+      if (!o.card) return o;
+      const [width, height] = [r(o.width), r(o.height)];
+      const inside = (n: number, size: number, max: number) => Math.max(0, Math.min(n, max - size));
+      return { ...o, width, height, x: inside(o.x, width, CARD_FRAME[0]), y: inside(o.y, height, CARD_FRAME[1]), card: { ...o.card, drawn: [r(o.card.drawn[0]), r(o.card.drawn[1])] } };
+    }),
   };
 }

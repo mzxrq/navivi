@@ -21,7 +21,7 @@ _LEG_NUMBER = re.compile(r"02_waypoint_(\d+)_")
 
 KIND_OF_CLIP = {"route": "leg_video", "attraction": "pic"}
 PAGE_OF_KIND = {"route": "leg", "attraction": "stop"}
-COMPOSE_VERSION = 4# bump when the composition changes, so composed clips are made again
+COMPOSE_VERSION = 4  # bump when the composition changes, so composed clips are made again
 
 
 def plan(clips: list, sections: list) -> list:

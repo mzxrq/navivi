@@ -33,6 +33,8 @@ describe("scaleCards", () => {
     const t = scaleCards(timeline as never, 1, 1.5) as typeof timeline;
     expect(t.overlays[0]).toMatchObject({ x: 10, y: 20, width: 450, height: 150, card: { drawn: [450, 150] } });
     expect(t.overlays[3].width).toBe(300);
+    const edge = { overlays: [card("e", "compass", { x: 1800, y: 1000 })] };
+    expect((scaleCards(edge as never, 1, 1.5) as typeof edge).overlays[0]).toMatchObject({ x: 1470, y: 930, width: 450, height: 150 }); // pulled back into 1920x1080
     expect((scaleCards(t as never, 1.5, 1) as typeof timeline).overlays[0]).toMatchObject({ width: 300, height: 100 });
   });
 });
@@ -40,9 +42,11 @@ describe("scaleCards", () => {
 describe("hudWithCardBox", () => {
   it("writes a top-left anchor on the 600-high board, a scale for a resize and show false for a hidden card", () => {
     const hud = hudWithCardBox({ layout: { next: { anchor: "top-right", x: 1, y: 1, show: false } } }, "next", { x: 540, y: 108, width: 600, drawnWidth: 300 });
-    expect(hud.layout).toEqual({ next: { anchor: "top-left", x: 300, y: 60, scale: 2.3 } });
-    const off = hudWithCardBox({}, "leg_rail", { x: 0, y: 0, width: 100, drawnWidth: 100, hidden: true });
-    expect(off.layout).toEqual({ leg_rail: { anchor: "top-left", x: 0, y: 0, show: false } });
+    // the picture sits 24 board px x scale (2.3) up-left of the body the layout places: 300 + 55.2, 60 + 55.2
+    expect(hud.layout).toEqual({ next: { anchor: "top-left", x: 355, y: 115, scale: 2.3 } });
+    const off = hudWithCardBox({ text_scale: 1.5 }, "leg_rail", { x: 0, y: 0, width: 100, drawnWidth: 100, hidden: true }); // + 24 x scale x 1.5
+    const pad = Math.round(24 * 1.5 * ((off.layout as any).leg_rail.scale ?? 1));
+    expect(off.layout).toMatchObject({ leg_rail: { anchor: "top-left", x: pad, y: pad, show: false } });
   });
 });
 
