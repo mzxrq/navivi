@@ -525,16 +525,11 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
             </div>
           )}
           <OverlayLayer timeline={timeline} projectDir={projectDir} selection={selection} onSelect={onSelect} commit={commit} onCardEdit={onCardEdit} />
-          {selection?.type === "overlay" && timeline.overlays?.some((o) => o.id === selection.id && o.card) && (
-            <div className="absolute top-2 right-2 z-20 w-48 shadow-md rounded-lg bg-white/90 dark:bg-zinc-900/90">
-              <CardScopeSwitch className="w-full" />
-            </div>
-          )}
           <SubtitleOverlay cues={cues} />
           <TextOverlay texts={texts} covers={covers} projectDir={projectDir} />
         </div>
       </div>
-      <div className="flex items-center justify-center gap-2 h-10 shrink-0">
+      <div className="relative flex items-center justify-center gap-2 h-10 shrink-0">
         <button type="button" aria-label={t`Back to start`} onClick={() => player.set({ time: 0, playing: false })} className={transport}>
           <SkipBack className="w-4 h-4" />
           <Tip label={t`Back to start`} />
@@ -549,6 +544,11 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
           <Tip label={playing ? t`Pause` : t`Play`} kbd="Space" />
         </button>
         <Timecode total={total} />
+        {selection?.type === "overlay" && timeline.overlays?.some((o) => o.id === selection.id && o.card) && ( // beside the transport, never over the picture the cards are dragged on
+          <div className="absolute right-3 top-1/2 -translate-y-1/2 w-48">
+            <CardScopeSwitch className="w-full" />
+          </div>
+        )}
       </div>
     </div>
   );

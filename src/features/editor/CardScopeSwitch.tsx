@@ -10,15 +10,17 @@ const KEY = "card_edit_scope";
 let scope: CardScope = "leg";
 const listeners = new Set<() => void>();
 let loaded = false;
+let chosen = false; // the person picked before the saved value arrived: theirs wins
 const load = () => {
   if (loaded) return;
   loaded = true;
-  db.appSettings.get<string>(KEY).then((v) => { if (v === "all") setCardScope("all", false); }).catch(() => {});
+  db.appSettings.get<string>(KEY).then((v) => { if (v === "all" && !chosen) setCardScope("all", false); }).catch(() => {});
 };
 
 export const getCardScope = (): CardScope => scope;
 export function setCardScope(next: CardScope, save = true) {
   scope = next;
+  if (save) chosen = true;
   listeners.forEach((fn) => fn());
   if (save) db.appSettings.set(KEY, next).catch((e) => console.error("Could not save the card setting:", e));
 }
