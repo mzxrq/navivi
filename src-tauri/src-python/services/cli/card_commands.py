@@ -53,7 +53,7 @@ def redraw_cards(payload: Dict[str, Any]) -> Dict[str, Any]:
     hud = _hud_config(config, path.parent, config.get_settings() or {}).get("hud")
     if not hud:
         raise ValueError("This project has no themed look.")
-    files = sorted(Path(_output_dir_from_config(str(path))).glob("*.cards.json"))
+    files = sorted((Path(_output_dir_from_config(str(path))) / "route").glob("*.cards.json"))
     drawn = 0
     for n, file in enumerate(files, 1):
         _progress(f"[{n}/{len(files)}] {file.name}")

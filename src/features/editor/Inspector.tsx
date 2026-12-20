@@ -69,6 +69,10 @@ import {
 import { formatTime, player, usePlayerTime } from "./player";
 import { patchOverlay, removeOverlay, reorderOverlay } from "./overlays";
 import { scaleCards } from "./cards";
+import { useUI } from "../../hooks/useUI";
+import { type CardLook, type CardLookName, type Corners, lookOf, saveMyLook } from "./cardLook";
+import { Checkbox } from "../../components/ui/Checkbox";
+import { ColorSwatches, hexToRgb, rgbToHex } from "../../components/ui/ColorSwatches";
 import { CardScopeSwitch } from "./CardScopeSwitch";
 import { BannerItemsEditor } from "../page/BannerItemsEditor";
 import { ARTBOARD, hudWithCardBox, type Item } from "../page/pageModel";
@@ -513,6 +517,106 @@ const TEXT_SIZES = () => [
   { id: "1.5", label: t`Extra large` },
 ];
 
+const LOOK_TEXT: Record<CardLookName, string> = { solid: "#1A1A1A", glass: "#FFFFFF", minimal: "#FFFFFF", bold: "#1A1A1A" };
+
+/** The whole-video card look (`hud.cards`); it ignores "Apply to". `next` shows the Next stop lines when the selected card is that card. */
+export function CardLookGroup({ next }: { next: boolean }) {
+  const { settings, updateSettings, setIsDirty } = useWorkspace();
+  const { showToast } = useUI();
+  const hud = settings.hud!;
+  const look = lookOf(hud);
+  const write = (cards: CardLook) => {
+    updateSettings({ hud: { ...hud, cards } });
+    setIsDirty(true);
+  };
+  const lines = look.next ?? {};
+  const pickColor = (key: "card" | "text", fallback: string) => (
+    <ColorSwatches color={hexToRgb(look[key] ?? fallback)} onChange={(c) => write({ ...look, [key]: rgbToHex(c) })} />
+  );
+  const field = (label: string, children: ReactNode) => (
+    <div className="space-y-1.5">
+      <div className="text-[12px] text-zinc-500 dark:text-zinc-400">{label}</div>
+      {children}
+    </div>
+  );
+  const lineOptions = [
+    ["heading", t`The line above ("Next stop")`],
+    ["previous", t`Where you came from`],
+    ["number", t`Stop number`],
+  ] as const;
+  return (
+    <>
+      {field(
+        t`Card look`,
+        <Segmented<CardLookName>
+          compact
+          className="w-full"
+          value={look.look}
+          onChange={(v) => write({ ...look, look: v })}
+          options={[
+            { id: "solid", label: t`Solid` },
+            { id: "glass", label: t`Glass` },
+            { id: "minimal", label: t`Minimal` },
+            { id: "bold", label: t({ message: "Bold", context: "card look" }) },
+          ]}
+        />,
+      )}
+      {field(
+        t`Card color`,
+        <fieldset disabled={look.look === "minimal" || look.look === "bold"} className="m-0 min-w-0 border-0 p-0 disabled:opacity-40">
+          {pickColor("card", look.look === "glass" ? "#2A2E37" : "#FFFFFF")}
+        </fieldset>,
+      )}
+      {field(
+        t`Text color`,
+        <fieldset disabled={look.look === "bold"} className="m-0 min-w-0 border-0 p-0 disabled:opacity-40">
+          {pickColor("text", LOOK_TEXT[look.look])}
+        </fieldset>,
+      )}
+      {field(
+        t({ message: "Corners", context: "card look" }),
+        <Segmented<Corners>
+          compact
+          className="w-full"
+          value={look.corners ?? "rounded"}
+          onChange={(v) => write({ ...look, corners: v })}
+          options={[
+            { id: "square", label: t`Square` },
+            { id: "rounded", label: t`Rounded` },
+            { id: "pill", label: t`Pill` },
+          ]}
+        />,
+      )}
+      {next &&
+        field(
+          t`Next stop card shows`,
+          <div className="space-y-1.5">
+            {lineOptions.map(([key, label]) => (
+              <label key={key} className="flex items-center gap-2 text-[12px] text-zinc-600 dark:text-zinc-300">
+                <Checkbox label={label} checked={lines[key] !== false} onChange={(on) => write({ ...look, next: { ...lines, [key]: on } })} />
+                {label}
+              </label>
+            ))}
+          </div>,
+        )}
+      <button type="button" className={iconButton} onClick={() => saveMyLook(look).then(() => showToast(t`Saved`, "success"), () => showToast(t`Failed to save settings`, "error"))}>
+        <Trans>Save as my look</Trans>
+      </button>
+      <button
+        type="button"
+        className={iconButton}
+        onClick={() => {
+          const { card: _c, text: _t, ...rest } = look;
+          write(rest);
+        }}
+      >
+        <Trans>Reset to the look</Trans>
+      </button>
+      <p className="text-[11px] text-zinc-400">{t`Subtitles move above cards on their own.`}</p>
+    </>
+  );
+}
+
 /** A leg card: hide it, and the text size of every card (one setting, `hud.text_scale`; the pictures follow at once and are redrawn sharper at the next render). */
 function CardSection({ overlay, p }: { overlay: PlacedOverlay; p: InspectorProps }) {
   const { settings, updateSettings, setIsDirty } = useWorkspace();
@@ -523,6 +627,7 @@ function CardSection({ overlay, p }: { overlay: PlacedOverlay; p: InspectorProps
         <div className="text-[12px] text-zinc-500 dark:text-zinc-400">{t`Apply to`}</div>
         <CardScopeSwitch className="w-full" />
       </div>
+      {settings.hud && <CardLookGroup next={overlay.card?.name === "next"} />}
       {settings.hud && (
         <div className="space-y-1.5">
           <div className="text-[12px] text-zinc-500 dark:text-zinc-400">{t`Text size`}</div>

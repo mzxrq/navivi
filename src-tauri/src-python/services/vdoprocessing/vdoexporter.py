@@ -20,6 +20,7 @@ from services.ffconcat import concat_entry
 from services.projectfiles import replace_into
 from services.localization.subtitle import SubtitleStyle
 from services.localization.caption_box import box_event_text, build_box, text_position_tag
+from services.localization.card_clearance import cards_during, clear_margin
 from services.localization.text_style import TextStyle, wrap_text
 from services.logger.logger import setup_logger
 from services.logger.progress import warn_user
@@ -162,14 +163,23 @@ class _FontResolver:
         return replace(style, font_family=self.fonts[style.font_family])
 
 
-def _cue_events(cues: list, shared: TextStyle, installed: _FontResolver, play_w: int) -> Tuple[dict, list]:
+def _cue_events(cues: list, shared: TextStyle, installed: _FontResolver, play_w: int, overlays: Optional[list] = None) -> Tuple[dict, list]:
     """(the caption styles used by name, the Dialogue lines) of the timed captions."""
     styles: dict = {}
     events = []
     for cue in sorted(cues, key=lambda c: float(c["start"])):
         style = installed(shared.merged(cue.get("style")), DEFAULT_CAPTION_STYLE.font_family)
         shown = _subtitle_display_text(str(cue["text"]), style.max_chars_per_line)
-        box = build_box(style, shown.split("\n"), play_w) if style.background and style.background_radius > 0 else None
+        lines = shown.split("\n")
+        boxed = style.background and style.background_radius > 0
+        box = build_box(style, lines, play_w) if boxed else None
+        cards = cards_during(overlays or [], float(cue["start"]), float(cue["end"]))
+        if cards:
+            block_h = len(lines) * style.font_size * (1 if box else 1.25) + (0.6 * max(style.outline_width, 9.0) if box else 0)
+            margin = clear_margin(style.position, style.margin_v, block_h, cards)
+            if margin != style.margin_v:
+                style = replace(style, margin_v=margin)
+                box = build_box(style, lines, play_w) if boxed else None
         name = styles.setdefault((style, box is not None), f"S{len(styles)}")
         when = f"{_ass_timestamp(float(cue['start']))},{_ass_timestamp(float(cue['end']))}"
         if box:
@@ -254,13 +264,14 @@ def write_caption_ass(
     cues: list, shared_style: Optional[dict], frame_size: Optional[Tuple[int, int]], path: Path,
     check_font: bool = True,
     texts: Optional[list] = None,
+    overlays: Optional[list] = None,
 ) -> Path:
     shared = DEFAULT_CAPTION_STYLE.merged(shared_style)
     w, h = frame_size or (1920, 1080)
     play_w = round(1080 * w / h)
     installed = _FontResolver(check_font)
 
-    styles, events = _cue_events(cues, shared, installed, play_w)
+    styles, events = _cue_events(cues, shared, installed, play_w, overlays)
     # burned_in: already drawn into its clip (the scrapbook outro's title, so the logo doors close over it).
     for item in sorted((x for x in texts or [] if not x.get("burned_in")), key=lambda x: float(x["start"])):
         events.extend(_text_item_events(item, play_w, installed))
@@ -1293,7 +1304,7 @@ class VideoExporter:
             if cues or texts or pictures:
                 ass = write_caption_ass(
                     cues, timeline_data.get("caption_style"), VideoExporter._video_size(Path(output_path)),
-                    tmp_dir / "subtitles.ass", texts=texts,
+                    tmp_dir / "subtitles.ass", texts=texts, overlays=timeline_data.get("overlays") or [],
                 )
             burned = tmp_dir / "with_subtitles.mp4"
             # a logo Pillow reads but FFmpeg rejects must not take the captions with it: try again without it
