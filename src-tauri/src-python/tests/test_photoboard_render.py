@@ -130,3 +130,32 @@ def test_an_unchanged_ending_is_not_rendered_again(tmp_path, monkeypatch):
 def test_a_missing_clip_is_rendered_again(tmp_path, monkeypatch):
     _write_board(tmp_path, monkeypatch)
     assert len(_write_board(tmp_path, monkeypatch, delete_clip=True)) == 1
+
+
+def test_another_style_in_between_forces_a_new_board(tmp_path, monkeypatch):
+    from services.vdoprocessing import outrocard
+
+    assert len(_write_board(tmp_path, monkeypatch)) == 1
+    monkeypatch.setattr(outrocard, "_write_scroll_clip", lambda page, out, fps, size, hold: out.write_bytes(b"scroll") or True)
+    monkeypatch.setattr(outrocard, "_build_scroll_page", lambda *a, **k: None)
+    outrocard.generate_outro_clip(str(tmp_path), "p", [{"popup_image": "x"}], style="scroll", size=SIZE)
+    assert (tmp_path / "99_outro.mp4").read_bytes() == b"scroll" and not (tmp_path / "99_outro.board.key").exists()
+    assert len(_write_board(tmp_path, monkeypatch)) == 1  # not the scroll clip copied back
+    assert (tmp_path / "99_outro.mp4").read_bytes() == b"clip"
+
+
+def test_a_failed_swap_leaves_no_matching_key(tmp_path, monkeypatch):
+    from services.vdoprocessing import outrocard
+
+    _write_board(tmp_path, monkeypatch)
+    real = outrocard.replace_into
+
+    def boom(src, dst):
+        raise OSError("locked")
+
+    monkeypatch.setattr(outrocard, "replace_into", boom)
+    settings = {"photo_board": {"layers": {"stamp": {"duration": 2.0}}}}
+    assert len(_write_board(tmp_path, monkeypatch, settings)) == 1
+    monkeypatch.setattr(outrocard, "replace_into", real)
+    assert not (tmp_path / "99_outro.board.key").exists()
+    assert len(_write_board(tmp_path, monkeypatch, settings)) == 1  # the old clip is not taken for the new inputs

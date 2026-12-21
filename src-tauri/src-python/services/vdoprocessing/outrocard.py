@@ -1657,9 +1657,11 @@ def _write_scrapbook_board_clip(
         shutil.copyfile(reuse_from, output_path)
         logger.info("Outro: the photo board is unchanged, reusing %s", reuse_from)
         return True
+    if key_path:
+        key_path.unlink(missing_ok=True)  # no old key may vouch for a clip about to be replaced
     ok = write_photo_board(spec, output_path, fps, end_card)
-    if ok and key_path:
-        key_path.write_text(key, encoding="utf-8")
+    if ok and reuse_from:
+        output_path.with_suffix(".board.key").write_text(key, encoding="utf-8")  # moved beside the clip once it is in place
     return _save_cover(ok, pieces, cover_path)
 
 
@@ -1930,6 +1932,11 @@ def generate_outro_clip(
         if not written:
             return None
         replace_into(partial_path, output_path)
+        key_path, pending = output_path.with_suffix(".board.key"), partial_path.with_suffix(".board.key")
+        if pending.exists():
+            replace_into(pending, key_path)
+        elif style != "scrapbook" or themed_written:
+            key_path.unlink(missing_ok=True)  # another style's clip: the board key must not vouch for it
         # Beside a clip that draws its own title, so no timeline title goes over it.
         marker = output_path.with_suffix(".themed.json")
         if themed_written:
@@ -1942,6 +1949,7 @@ def generate_outro_clip(
     finally:
         frame_path.unlink(missing_ok=True)
         partial_path.unlink(missing_ok=True)
+        partial_path.with_suffix(".board.key").unlink(missing_ok=True)
 
     logger.info("Outro clip generated: %s %s", output_path, note)
     return str(output_path)
