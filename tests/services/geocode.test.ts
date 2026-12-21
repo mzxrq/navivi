@@ -316,6 +316,31 @@ describe("findPlaces", () => {
     expect(out[0].name).toBe("南紀白浜空港");
   });
 
+  it("ranks the typed name first however it is spaced, cased or widthed", async () => {
+    const near = { lat: 33.68, lng: 135.35 };
+    for (const [typed, name] of [["東京 タワー", "東京タワー"], ["shirahama", "Shirahama"], ["ｓｈｉｒａｈａｍａ", "Shirahama"]]) {
+      answer([hit(`${name}駅`, 33.681, 135.351), hit(name, 33.69, 135.36)]);
+      expect((await findPlaces(typed, { near }))[0].name).toBe(name);
+    }
+  });
+
+  it("puts same-rank hits of different answers nearest first", async () => {
+    answer([hit("寺mid", 34.5, 135.4)], [hit("寺far", 35.5, 139.7)]);
+    const out = await findPlaces("寺", { near: { lat: 33.68, lng: 135.35 } });
+    expect(out.map((p) => p.name)).toEqual(["寺mid", "寺far"]);
+  });
+
+  it("does not swallow an abort during a retry", async () => {
+    const fetchMock = answer([hit("far", 35.5, 139.7)]);
+    fetchMock.mockRejectedValueOnce(new DOMException("Aborted", "AbortError"));
+    await expect(findPlaces("far", { near: { lat: 33.68, lng: 135.35 } })).rejects.toMatchObject({ name: "AbortError" });
+  });
+
+  it("names a Tokyo ward when the address has no town or city", async () => {
+    answer([{ name: "x", lat: "35.68", lon: "139.75", address: { city_district: "千代田区", state: "東京都" } }]);
+    expect((await findPlaces("x"))[0].region).toBe("千代田区, 東京都");
+  });
+
   it("tries the looser spelling when nothing is found", async () => {
     const fetchMock = answer([], [hit("三段壁", 33.68, 135.34)]);
     const out = await findPlaces("白浜の三段壁", {});

@@ -158,7 +158,7 @@ const inJapan = (p: GeoPoint) => p.lat >= 20 && p.lat <= 46 && p.lng >= 122 && p
 
 function toFound(h: any): FoundPlace {
   const a = h.address ?? {};
-  const place = a.city || a.town || a.village || a.municipality || a.county || "";
+  const place = a.city || a.town || a.village || a.city_district || a.suburb || a.municipality || a.county || "";
   const region = [place, a.state || a.province].filter((s, i, all) => s && all.indexOf(s) === i).join(", ");
   return { name: String(h.name || String(h.display_name ?? "").split(",")[0]), region, lat: parseFloat(h.lat), lng: parseFloat(h.lon) };
 }
@@ -172,14 +172,20 @@ export async function findPlaces(query: string, opts: { near?: GeoPoint; languag
   if (!q) return [];
   const view = near ? (({ west, north, east, south }) => `&viewbox=${west},${north},${east},${south}`)(boundsAround(near, 1)) : "";
   const country = near && inJapan(near) ? "&countrycodes=jp" : "";
-  const rank = (p: FoundPlace) => (p.name === q ? 0 : p.name.startsWith(q) ? 1 : 2); // the typed name first, then nearest
+  const norm = (s: string) => s.normalize("NFKC").toLowerCase().replace(/\s+/g, "");
+  const typed = norm(q);
+  const rank = (p: FoundPlace) => {
+    const n = norm(p.name);
+    return n === typed ? 0 : n.startsWith(typed) ? 1 : 2;
+  };
+  const order = (a: FoundPlace, b: FoundPlace) => rank(a) - rank(b) || (near ? distanceKm(near, a) - distanceKm(near, b) : 0); // the typed name first, then nearest
   const run = async (text: string, bounded: boolean): Promise<FoundPlace[]> => {
     await nominatimTurn(signal);
     const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=8&accept-language=${opts.language ?? "en"}&q=${encodeURIComponent(text)}${view}${bounded ? "&bounded=1" : ""}${country}`, { signal });
     if (!res.ok) throw new Error(`Place search failed (${res.status})`);
     const data = await res.json();
     const found = (Array.isArray(data) ? data : []).map(toFound).filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng));
-    return found.sort((a, b) => rank(a) - rank(b) || (near ? distanceKm(near, a) - distanceKm(near, b) : 0));
+    return found.sort(order);
   };
   const first = await run(q, false);
   if (!near ? first.length : first.some((p) => distanceKm(near, p) < NEAR_KM)) return first;
@@ -187,7 +193,7 @@ export async function findPlaces(query: string, opts: { near?: GeoPoint; languag
     try {
       const found = await run(text, !!near);
       // The far answer stays: the typed name may really be elsewhere ("東京 タワー" from 白浜).
-      if (found.length) return [...found, ...first.filter((f) => !found.some((g) => distanceKm(f, g) < 0.1))].sort((a, b) => rank(a) - rank(b));
+      if (found.length) return [...found, ...first.filter((f) => !found.some((g) => distanceKm(f, g) < 0.1))].sort(order);
     } catch (e) {
       if ((e as Error).name === "AbortError" || !first.length) throw e;
       return first;
