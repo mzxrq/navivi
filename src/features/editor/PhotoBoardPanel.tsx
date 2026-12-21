@@ -7,7 +7,7 @@ import { Select } from "../../components/ui/Select";
 import { Switch } from "../../components/ui/Switch";
 import { videoLookDefaults } from "../../config/constants";
 import { useWorkspace } from "../../hooks/useWorkspace";
-import { parseReply, runStage, sidecarBusy } from "../../services/sidecar";
+import { callSidecar } from "../../services/sidecar";
 import { Row, Section, TimeField } from "./Inspector";
 import { PhotoBoardPreview } from "./PhotoBoardPreview";
 import { type BoardPlace, type BoardSpec, type LayerId, LAYER_IDS, mergeSpecLayers, PRESETS, type Preset, readBoard } from "./photoBoard";
@@ -29,12 +29,11 @@ export function PhotoBoardPanel({ start, length, onTitle }: { start: number; len
 
   // One sidecar call per project; a setting change rebuilds the preview without asking again.
   useEffect(() => {
-    if (!dir || sidecarBusy()) return;
+    if (!dir) return;
     let live = true;
     join(dir, "job_config.json")
-      .then((config) => runStage(config, "photo-board-spec"))
-      .then((out) => {
-        const reply = parseReply<{ spec: BoardSpec }>(out);
+      .then((job_config) => callSidecar<{ spec: BoardSpec }>("photo_board_spec", { job_config }))
+      .then((reply) => {
         if (live && reply.success) setSpec(reply.spec);
       })
       .catch(() => undefined);

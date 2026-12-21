@@ -7,7 +7,7 @@ import traceback
 from pathlib import Path
 from typing import Any, Dict
 
-CARD_ACTIONS = ("redraw_cards",)
+CARD_ACTIONS = ("redraw_cards", "photo_board_spec")
 
 
 def _progress(text: str) -> None:
@@ -61,8 +61,15 @@ def redraw_cards(payload: Dict[str, Any]) -> Dict[str, Any]:
     return {"success": True, "legs": drawn}
 
 
+def spec_action(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """The photo board's spec as a read-only utility (same result as the `photo-board-spec` stage), for the editor's preview."""
+    from services.cli.intro_outro_commands import photo_board_spec
+
+    return photo_board_spec(str(payload.get("job_config") or ""))
+
+
 def run_card_action(action: str, payload: Dict[str, Any]) -> Dict[str, Any]:
     try:
-        return {"redraw_cards": redraw_cards}[action](payload)
+        return {"redraw_cards": redraw_cards, "photo_board_spec": spec_action}[action](payload)
     except Exception as error:  # the app parses one JSON object, whatever went wrong
         return {"success": False, "error": str(error), "traceback": traceback.format_exc()}

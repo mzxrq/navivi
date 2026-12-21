@@ -5,12 +5,14 @@ import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const m = vi.hoisted(() => ({ settings: {} as Record<string, unknown>, update: vi.fn(), dirty: vi.fn() }));
+const m = vi.hoisted(() => ({ settings: {} as Record<string, unknown>, dir: "", update: vi.fn(), dirty: vi.fn(), call: vi.fn(async () => ({ success: false, error: "x" })), stage: vi.fn() }));
 vi.mock("../../../src/hooks/useUI", () => ({ useUI: () => ({ showToast: vi.fn() }) }));
 vi.mock("../../../src/hooks/useWorkspace", () => ({
-  useWorkspace: () => ({ settings: m.settings, metadata: { directory_path: "" }, updateSettings: m.update, setIsDirty: m.dirty }),
+  useWorkspace: () => ({ settings: m.settings, metadata: { directory_path: m.dir }, updateSettings: m.update, setIsDirty: m.dirty }),
 }));
 vi.mock("../../../src/services/db", () => ({ db: { appSettings: { get: async () => null, set: vi.fn() } } }));
+vi.mock("../../../src/services/sidecar", () => ({ callSidecar: m.call, runStage: m.stage }));
+vi.mock("@tauri-apps/api/path", () => ({ join: async (...p: string[]) => p.join("/") }));
 vi.mock("../../../src/features/editor/PhotoBoardPreview", () => ({ PhotoBoardPreview: () => null }));
 
 import { PhotoBoardPanel } from "../../../src/features/editor/PhotoBoardPanel";
@@ -37,7 +39,7 @@ const typeInto = (input: HTMLInputElement, value: string) => {
 };
 
 Element.prototype.scrollIntoView = () => undefined; // jsdom has none
-beforeEach(() => { m.update.mockReset(); m.dirty.mockReset(); m.settings = {}; });
+beforeEach(() => { m.dir = ""; m.call.mockClear(); m.stage.mockClear(); m.update.mockReset(); m.dirty.mockReset(); m.settings = {}; });
 
 describe("PhotoBoardPanel", () => {
   it("picking Drop for Photos saves it and keeps the other layers", () => {
@@ -76,6 +78,16 @@ describe("PhotoBoardPanel", () => {
     expect(document.body.textContent).toContain("One after another");
     click("Totals stamp");
     expect(document.body.textContent).not.toContain("One after another");
+  });
+});
+
+describe("PhotoBoardPanel spec", () => {
+  it("asks for the spec once through the read-only mode, never runStage", async () => {
+    m.dir = "/proj";
+    await act(async () => show());
+    expect(m.call).toHaveBeenCalledTimes(1);
+    expect(m.call).toHaveBeenCalledWith("photo_board_spec", { job_config: "/proj/job_config.json" });
+    expect(m.stage).not.toHaveBeenCalled();
   });
 });
 
