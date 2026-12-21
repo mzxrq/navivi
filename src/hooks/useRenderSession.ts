@@ -1,3 +1,4 @@
+import { nextExportPath } from "../features/editor/exportPath";
 import { takeForcedRender } from "../services/renderOptions";
 import { setAside, settleAside } from "../utils/setAside";
 import { t } from "@lingui/core/macro";
@@ -637,8 +638,10 @@ export function useRenderSession() {
       const unlisten = await listen<string>("export-warning", (e) => setExportWarnings((list) => addWarning(list, e.payload)));
       // An untouched timeline.json is exported as the pipeline wrote it; only one the user edited is re-saved first.
       if (metadata.directory_path) await loadAfterRender(metadata.directory_path);
+      const outputPath = await nextExportPath(metadata.directory_path ?? "", metadata.project_name).catch(() => undefined);
       const exported = await call("export_video", {
         projectDir: metadata.directory_path,
+        outputPath,
       }).finally(unlisten);
 
       // Play success chime

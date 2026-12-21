@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
-import { dirname, join } from "@tauri-apps/api/path";
+import { dirname } from "@tauri-apps/api/path";
 import { save } from "@tauri-apps/plugin-dialog";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
@@ -13,14 +13,12 @@ import { saveTimelineManifest } from "../../services/fileSystem";
 import { collectCredits } from "../../utils/photoCredits";
 import { useUI } from "../../hooks/useUI";
 import { chapterList } from "./chapters";
-import { exportFileName, withMp4 } from "./exportPath";
+import { EXPORT_DIR_KEY, nextExportPath, withMp4 } from "./exportPath";
 import { exportOptionsFrom, layout, TimelineData } from "./model";
 import { formatTime } from "./player";
 import { call } from "../../services/backend";
 import { addWarning, RenderWarning } from "../../utils/pipelineLog";
 import { RenderWarnings } from "../../components/ui/render/RenderWarnings";
-
-const EXPORT_DIR_KEY = "navivi.exportDir";
 
 interface ExportDialogProps {
   timeline: TimelineData;
@@ -50,10 +48,7 @@ export function ExportDialog({ timeline, projectDir, projectName, onClose }: Exp
   const { total } = layout(timeline);
   const [target, setTarget] = useState("");
   useEffect(() => {
-    (async () => {
-      const folder = localStorage.getItem(EXPORT_DIR_KEY) || (await join(projectDir, "export"));
-      setTarget(await join(folder, exportFileName(projectName)));
-    })().catch(() => undefined); // no path: the exporter uses its own default
+    nextExportPath(projectDir, projectName).then(setTarget).catch(() => undefined); // no path: the exporter uses its own default
   }, [projectDir, projectName]);
   const chooseTarget = async () => {
     try {
