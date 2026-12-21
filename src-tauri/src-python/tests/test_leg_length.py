@@ -35,3 +35,18 @@ def test_a_silent_leg_takes_the_set_length():
 def test_the_length_is_clamped():
     assert ls._with_leg_length(plan(5.0), 0.5).total_time == ls.MIN_LEG_SECONDS
     assert ls._with_leg_length(plan(5.0), 9999).total_time == ls.MAX_LEG_SECONDS
+
+
+def test_a_set_length_wakes_the_route_step(tmp_path):
+    import json
+    from services.vdoprocessing.videopipeline import render_checkpoint as rc
+
+    path = tmp_path / "job_config.json"
+    def parts(waypoints):
+        path.write_text(json.dumps({"waypoints": waypoints, "settings": {}}), encoding="utf-8")
+        return rc._checkpoint_parts(str(path), {}, [], [])
+    assert "route.leg_lengths" not in parts([{"lat": 1, "lng": 2}, {"lat": 3, "lng": 4}])  # old projects keep their key
+    a = parts([{"lat": 1, "lng": 2, "legSeconds": 6}, {"lat": 3, "lng": 4}])
+    b = parts([{"lat": 1, "lng": 2, "legSeconds": 9}, {"lat": 3, "lng": 4}])
+    assert a["route.leg_lengths"] != b["route.leg_lengths"]
+    assert "route.leg_lengths" in rc.ROUTE_CHECKPOINT_PARTS
