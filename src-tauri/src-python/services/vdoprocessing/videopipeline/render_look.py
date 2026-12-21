@@ -145,3 +145,9 @@ def look_options(settings: dict) -> dict:
         "overview_intro_clean_hold_seconds": timings["intro_clean_hold_seconds"],
     }
     return {key: settings.get(key, default) for key, default in defaults.items()}
+    options = {key: settings.get(key, default) for key, default in defaults.items()}
+    if settings.get("stopby_photo_width"):  # only when set, so other projects keep their fingerprints
+        options["stopby_photo_width"] = settings["stopby_photo_width"]
+    if settings.get("overview_card_caption"):
+        options["overview_card_caption"] = settings["overview_card_caption"]
+    return options

@@ -1231,15 +1231,16 @@ def _polaroid(path: str, badge: str, name: str, card_w: int, badge_color=tuning.
     draw = ImageDraw.Draw(card)
     bold = _GraphicsEngineBase.FONT_CANDIDATES_BOLD
     size = max(10, card_w // 10)
-    r, gap = size * 0.62, size * 0.35
+    r, gap = (size * 0.62, size * 0.35) if badge else (0, 0)  # no badge: the name alone
     # A long name goes on two lines (split between words) beside the badge.
     lines, font, _ = _name_lines(draw, name, bold, size, max(8, card_w // 15), card_w - 2 * border - 2 * r - gap)
     line_h = font.size * 1.2
     block_w = max(draw.textlength(line, font=font) for line in lines)
     left = (card_w - (2 * r + gap + block_w)) / 2
     cy = (border + ph + card_h) / 2
-    draw.ellipse([left, cy - r, left + 2 * r, cy + r], fill=badge_color)
-    draw.text((left + r, cy), badge, font=_load_font(bold, int(r * 1.15)), fill="white", anchor="mm")
+    if badge:
+        draw.ellipse([left, cy - r, left + 2 * r, cy + r], fill=badge_color)
+        draw.text((left + r, cy), badge, font=_load_font(bold, int(r * 1.15)), fill="white", anchor="mm")
     for k, line in enumerate(lines):
         draw.text((left + 2 * r + gap, cy + (k - (len(lines) - 1) / 2) * line_h), line, font=font, fill=_INK, anchor="lm")
     blur = max(4, card_w // 30)
@@ -1549,7 +1550,7 @@ def _scrapbook_cards(
     cards = []
     for (badge, wp), (cx, cy, angle) in zip(stops, spots):
         card = _polaroid(
-            _first_image(wp), badge, str(wp.get("label") or wp.get("name") or ""), int(card_w),
+            _first_image(wp), "" if wp.get("noOutroBadge") else badge, str(wp.get("label") or wp.get("name") or ""), int(card_w),
             (colors or {}).get("marker", tuning.OUTRO_BADGE_COLOR),
         )
         if card is not None:
@@ -1563,7 +1564,7 @@ def _write_scrapbook_clip(
     heading: Optional[Dict[str, Any]] = None, cover_path: Optional[Path] = None,
 ) -> bool:
     width, height = size
-    stops = [(badge, wp) for badge, wp in _route_badges(waypoints) if _first_image(wp)][: tuning.OUTRO_MAX_CARDS]
+    stops = [(badge, wp) for badge, wp in _route_badges(waypoints) if _first_image(wp) and not wp.get("hideInOutro")][: tuning.OUTRO_MAX_CARDS]
     head, top, decor_lines, sizes = _scrapbook_heading(heading, height)
     k = height / 1080
     position = (heading or {}).get("content_position")

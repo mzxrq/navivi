@@ -132,7 +132,7 @@ def _groups(pins: List[Point], link: float) -> List[List[int]]:
 def place_cards(
     pins: Sequence[Point], w: int, h: int, reserved: Optional[Sequence[Box]], route: Optional[np.ndarray],
     marker_radius: float, card_w: int, card_h: int, others: Sequence[Point] = (),
-    route_line: Optional[np.ndarray] = None, max_leader: Optional[int] = None,
+    route_line: Optional[np.ndarray] = None, max_leader: Optional[int] = None, gap_px: Optional[float] = None,
 ) -> Optional[List[Box]]:
     pins = [(float(x), float(y)) for x, y in pins]
     if not pins:
@@ -141,7 +141,7 @@ def place_cards(
     if len(groups[0]) > tuning.OVERVIEW_CARD_FREE_MAX_PINS:  # the biggest group comes first
         return None
     scale, r = h / 1080, float(marker_radius)
-    gap = tuning.OVERVIEW_CARD_GAP_PX * scale
+    gap = (gap_px or tuning.OVERVIEW_CARD_GAP_PX) * scale
     grid = _Grid.empty(w, h)
     lane = _Grid.empty(w, h)  # the route line alone, for the leaders' sake
     for box in reserved or ():

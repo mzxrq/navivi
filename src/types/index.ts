@@ -45,6 +45,8 @@ export interface Waypoint {
   pauseAtWaypoint?: boolean;
   generatingScriptType?: "arriving" | "attraction" | null;
   isStopBy?: boolean;
+  hideInOutro?: boolean; // scrapbook outro leaves this stop's card out
+  noOutroBadge?: boolean; // scrapbook outro card without the pink number circle
   isStreetView?: boolean; // a photo card on the leg that passes it (job_config street_views); also isStopBy, never routed
   inaccessible?: boolean; // "Closed": a stop-by that can't be visited any more; its narration is the reason
   permitNote?: string; // a stop-by that needs a permit: amber pin, and the course overview's warning badge says this

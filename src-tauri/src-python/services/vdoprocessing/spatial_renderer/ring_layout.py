@@ -6,6 +6,7 @@ from functools import partial
 from typing import Dict, List, Optional, Sequence, Tuple
 import numpy as np
 from scipy.optimize import linear_sum_assignment
+from services.mapfetcher.graphicengine import popup_caption
 from services import tuning
 from services.logger.logger import setup_logger
 from . import spotlight
@@ -66,7 +67,8 @@ class RingLayout:
             boxes = place_cards(pins, w, h, reserved_boxes, route_obstacles, float(self.owner.graphics.marker_radius),
                                 card_w, card_h, others=others, route_line=route_line,
                                 **({"max_leader": tuning.OVERVIEW_NAMED_CARD_MAX_LEADER_PX}
-                                   if getattr(self.owner.graphics.cards, "name_inside", False) else {}))
+                                   if getattr(self.owner.graphics.cards, "name_inside", False) else {}),
+                                **({"gap_px": popup_caption.GAP_PX} if getattr(self.owner.graphics.cards, "caption", None) else {}))
             if boxes is not None:
                 logger.info("Free layout: %d card(s) at scale %.2f.", len(pins), scale)
                 return scale, [(i, b[0], b[1]) for i, b in enumerate(boxes)]

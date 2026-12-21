@@ -22,6 +22,7 @@ from services.vdoprocessing.overview_model import (
 
 from .glyphs import drawable
 from .leader import CARD_CORNER_RADIUS, draw_leader_line
+from . import popup_caption
 from .pill_badge import render_pill_badge
 
 
@@ -64,6 +65,8 @@ class CardPainter:
     _PILL_BADGE_PHOTO_H = 64
     name_inside = False  # this overview's cards carry their name inside the photo (storyboard stop_card_spotlight off)
 
+    caption: Optional[Dict] = None  # settings.overview_card_caption (popup_caption.py)
+
     def beside_card_footprint(
         self, card_scale: float = 1.0, has_label: bool = True,
         is_pill_badge: bool = False,
@@ -74,6 +77,8 @@ class CardPainter:
         target_ratio = 16.0 / 9.0
         target_img_w = int(self.BESIDE_CARD_BASE_W * card_scale)
         target_img_h = int(target_img_w / target_ratio)
+        if self.name_inside and self.caption:
+            return target_img_w, popup_caption.footprint_height(target_img_w)
         text_block_h = 0
         if self.name_inside:  # no caption under the photo: the layout can give that room to bigger cards
             has_label = False
@@ -244,6 +249,7 @@ class CardPainter:
         total_h = target_img_h + caption_gap + text_block_h
         if known(CardStyle.from_popup(popup_info).spot_label):  # a long name widens its card, never makes it taller
             total_w = max(total_w, known(CardStyle.from_popup(popup_info).name_w, 0))
+        captioned = is_beside and popup_caption.applies(self, popup_info)
         if CardStyle.from_popup(popup_info).is_pill_badge:
             name = drawable(popup_info.get("label") or "")
             total_w, total_h = self.pill_badge_footprint(
@@ -254,6 +260,8 @@ class CardPainter:
             box_x, box_y = self.engine._hud_corner_box(hud_corner, w, h, total_w, total_h)
         else:
             box_x, box_y = self._beside_position(popup_info, w, h, total_w, total_h)
+        if captioned:
+            return popup_caption.geometry(self, popup_info, (box_x, box_y, total_w, total_h), h)
 
         return box_x, box_y, total_w, total_h
 
@@ -439,9 +447,19 @@ class CardPainter:
         self, working_frame: np.ndarray, popup_info: Dict, pop_img: np.ndarray, box_x: int, box_y: int,
         total_w: int, total_h: int, is_beside: bool, card_scale: float,
     ) -> np.ndarray:
+        if popup_caption.applies(self, popup_info):
+            return popup_caption.draw(self, working_frame, popup_info, pop_img, (box_x, box_y, total_w, total_h),
+                                      is_beside, card_scale)
+        return self._draw_plain_photo_card(
+            working_frame, popup_info, pop_img, box_x, box_y, total_w, total_h, is_beside, card_scale)
+
+    def _draw_plain_photo_card(
+        self, working_frame: np.ndarray, popup_info: Dict, pop_img: np.ndarray, box_x: int, box_y: int,
+        total_w: int, total_h: int, is_beside: bool, card_scale: float, fitted: bool = False,
+    ) -> np.ndarray:
         """A photo card with its shadow and optional label, composited onto the card's own patch of the frame."""
         h, w = working_frame.shape[:2]
-        pop_img = self._cover_fit(pop_img, total_w, total_h if known(CardStyle.from_popup(popup_info).name_w) and known(CardStyle.from_popup(popup_info).spot_label) else None)
+        pop_img = pop_img if fitted else self._cover_fit(pop_img, total_w, total_h if known(CardStyle.from_popup(popup_info).name_w) and known(CardStyle.from_popup(popup_info).spot_label) else None)
         ph, pw = pop_img.shape[:2]
 
         label_text = popup_info.get("label")

@@ -6,7 +6,7 @@ import { useWorkspace } from "./useWorkspace";
 import { useUI } from "./useUI";
 import { refreshMedia } from "../features/editor/player";
 import { probeDuration, toAbsoluteProjectPath } from "../services/fileSystem";
-import { RegenKind, RouteClip, StopNarration, legModes, onlyNarration, refreshLeg, refreshRouteClip, refreshStopMedia, regenModes, routeClipModes, runRegen, withOutroBurnedIn, withoutThemedOutroTitle } from "../services/stopRegen";
+import { RegenKind, filesMadeSince, madeNote, RouteClip, StopNarration, legModes, onlyNarration, refreshLeg, refreshRouteClip, refreshStopMedia, regenModes, routeClipModes, runRegen, withOutroBurnedIn, withoutThemedOutroTitle } from "../services/stopRegen";
 import { inSubCourse, mainStops } from "../utils/courses";
 import { videoLookDefaults } from "../config/constants";
 
@@ -110,7 +110,9 @@ export function useStopRegen() {
     );
     try {
       await saveProject();
+      const since = Date.now();
       const { skipped } = await runRegen(`${dir}/job_config.json`, regenModes(kind, index, stop, pieces));
+      const note = madeNote(await filesMadeSince(dir, since));
       refreshMedia();
       const next = await refreshStopMedia(liveTimeline.current, index, kind, {
         probe: async (rel, mediaKind) => probeDuration(convertFileSrc(await toAbsoluteProjectPath(rel, dir)), mediaKind, 0),
@@ -118,8 +120,8 @@ export function useStopRegen() {
       });
       if (next) setTimeline(next);
       if (skipped) showToast(t`Nothing was made: ${skipped}`, "warning");
-      else if (kind === "voice") showToast(stop.hasAttractionVoice ? t`The voice is ready. If its length changed, redo the photo clip so it fits.` : t`The voice is ready.`, "success");
-      else showToast(kind === "subtitles" ? t`The subtitles are ready.` : t`The photo clip is ready.`, "success");
+      else if (kind === "voice") showToast(stop.hasAttractionVoice ? t`The voice is ready. If its length changed, redo the photo clip so it fits.` + note : t`The voice is ready.` + note, "success");
+      else showToast((kind === "subtitles" ? t`The subtitles are ready.` : t`The photo clip is ready.`) + note, "success");
     } catch (err: any) {
       const message = String(err?.message ?? err);
       if (/process was cancelled/i.test(message)) showToast(t`Stopped before it finished.`, "info");
@@ -139,7 +141,9 @@ export function useStopRegen() {
     showToast(kind === "voice" ? t`Making the overview narration again.` : t`Making this clip again. This can take a few minutes.`, "info");
     try {
       await saveProject();
+      const since = Date.now();
       const { skipped } = await runRegen(`${dir}/job_config.json`, routeClipModes(clip, kind, pieces));
+      const note = madeNote(await filesMadeSince(dir, since));
       refreshMedia();
       const readText = async (rel: string) => readTextFile(await toAbsoluteProjectPath(rel, dir));
       const refreshed = await refreshRouteClip(liveTimeline.current, clip, kind, {
@@ -150,7 +154,7 @@ export function useStopRegen() {
       if (clip === "outro") next = (await withoutThemedOutroTitle(next ?? liveTimeline.current, readText)) ?? next;
       if (next) setTimeline(next);
       if (skipped) showToast(t`Nothing was made: ${skipped}`, "warning");
-      else showToast(kind === "voice" ? t`The narration is ready. If its length changed, make the clip again so it fits.` : t`The clip is ready.`, "success");
+      else showToast((kind === "voice" ? t`The narration is ready. If its length changed, make the clip again so it fits.` : t`The clip is ready.`) + note, "success");
     } catch (err: any) {
       const message = String(err?.message ?? err);
       if (/process was cancelled/i.test(message)) showToast(t`Stopped before it finished.`, "info");
@@ -166,14 +170,16 @@ export function useStopRegen() {
       showToast(t`Making the walking clip again. This can take a few minutes.`, "info");
       try {
         await saveProject();
+        const since = Date.now();
         await runRegen(`${dir}/job_config.json`, legModes(leg));
+        const note = madeNote(await filesMadeSince(dir, since));
         refreshMedia();
         const next = await refreshLeg(liveTimeline.current, leg, {
           probe: async (rel, mediaKind) => probeDuration(convertFileSrc(await toAbsoluteProjectPath(rel, dir)), mediaKind, 0),
           readText: async (rel) => readTextFile(await toAbsoluteProjectPath(rel, dir)),
         });
         if (next) setTimeline(next);
-        showToast(t`The walking clip is ready.`, "success");
+        showToast(t`The walking clip is ready.` + note, "success");
       } catch (err: any) {
         const message = String(err?.message ?? err);
         if (/process was cancelled/i.test(message)) showToast(t`Stopped before it finished.`, "info");
