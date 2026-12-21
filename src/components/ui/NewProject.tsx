@@ -37,7 +37,7 @@ function initialOrigin(locale: string): Origin {
 const fileName = (path: string) => path.split(/[\\/]/).pop() || path;
 
 const input =
-  "h-12 w-full rounded-full bg-tile px-4 text-sm text-zinc-900 outline-none placeholder:text-zinc-500 focus-visible:ring-2 focus-visible:ring-zinc-900 dark:text-zinc-100 dark:focus-visible:ring-white";
+  "h-12 w-full rounded-full bg-tile px-4 text-sm text-zinc-900 outline-none placeholder:text-zinc-500 focus-visible:ring-2 focus-visible:ring-navi dark:text-zinc-100";
 
 const LOOK_COLORS = { classic: "#64748b", dark: "#18181b", light: "#f4f4f5" } as const;
 
@@ -205,7 +205,8 @@ export function NewProject() {
 
   const themed = choices.look !== "classic";
   const mapboxToken = settings?.mapbox_api_key || import.meta.env.VITE_MAPBOX_TOKEN;
-  const previewStyle = mapStyles.find((s) => s.id === (choices.look === "dark" ? "dark" : "outdoors")) ?? mapStyles[0];
+  // Look only changes the cards, never the video's map, so the preview map stays light.
+  const previewStyle = mapStyles.find((s) => s.id === "outdoors") ?? mapStyles[0];
 
   return createPortal(
     <div
