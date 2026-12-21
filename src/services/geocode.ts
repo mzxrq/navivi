@@ -172,19 +172,26 @@ export async function findPlaces(query: string, opts: { near?: GeoPoint; languag
   if (!q) return [];
   const view = near ? (({ west, north, east, south }) => `&viewbox=${west},${north},${east},${south}`)(boundsAround(near, 1)) : "";
   const country = near && inJapan(near) ? "&countrycodes=jp" : "";
+  const rank = (p: FoundPlace) => (p.name === q ? 0 : p.name.startsWith(q) ? 1 : 2); // the typed name first, then nearest
   const run = async (text: string, bounded: boolean): Promise<FoundPlace[]> => {
     await nominatimTurn(signal);
     const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=8&accept-language=${opts.language ?? "en"}&q=${encodeURIComponent(text)}${view}${bounded ? "&bounded=1" : ""}${country}`, { signal });
     if (!res.ok) throw new Error(`Place search failed (${res.status})`);
     const data = await res.json();
     const found = (Array.isArray(data) ? data : []).map(toFound).filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng));
-    return near ? found.sort((a, b) => distanceKm(near, a) - distanceKm(near, b)) : found;
+    return found.sort((a, b) => rank(a) - rank(b) || (near ? distanceKm(near, a) - distanceKm(near, b) : 0));
   };
   const first = await run(q, false);
   if (!near ? first.length : first.some((p) => distanceKm(near, p) < NEAR_KM)) return first;
   for (const text of [...(near && first.length ? [q] : []), ...relaxedQueries(q).slice(0, 2)]) {
-    const found = await run(text, !!near);
-    if (found.length) return found;
+    try {
+      const found = await run(text, !!near);
+      // The far answer stays: the typed name may really be elsewhere ("東京 タワー" from 白浜).
+      if (found.length) return [...found, ...first.filter((f) => !found.some((g) => distanceKm(f, g) < 0.1))].sort((a, b) => rank(a) - rank(b));
+    } catch (e) {
+      if ((e as Error).name === "AbortError" || !first.length) throw e;
+      return first;
+    }
   }
   return first;
 }

@@ -297,6 +297,25 @@ describe("findPlaces", () => {
     expect(out[0].name).toBe("南紀白浜空港");
   });
 
+  it("keeps the far answer after the nearby partial matches", async () => {
+    answer([hit("東京塔", 35.66, 139.75)], [hit("タワー食堂", 33.68, 135.34)]);
+    const out = await findPlaces("東京 タワー", { near: { lat: 33.68, lng: 135.35 } });
+    expect(out.map((p) => p.name)).toEqual(["タワー食堂", "東京塔"]);
+  });
+
+  it("returns the first answer when a looser request fails", async () => {
+    const fetchMock = answer([hit("far", 35.5, 139.7)]);
+    fetchMock.mockRejectedValueOnce(new Error("offline"));
+    const out = await findPlaces("far", { near: { lat: 33.68, lng: 135.35 } });
+    expect(out.map((p) => p.name)).toEqual(["far"]);
+  });
+
+  it("ranks the typed name before longer ones", async () => {
+    answer([hit("南紀白浜空港線", 33.66, 135.36), hit("南紀白浜空港", 33.67, 135.37)]);
+    const out = await findPlaces("南紀白浜空港", { near: { lat: 33.68, lng: 135.35 } });
+    expect(out[0].name).toBe("南紀白浜空港");
+  });
+
   it("tries the looser spelling when nothing is found", async () => {
     const fetchMock = answer([], [hit("三段壁", 33.68, 135.34)]);
     const out = await findPlaces("白浜の三段壁", {});
