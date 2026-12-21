@@ -114,22 +114,44 @@ it("copies the stop before it when per stop", () => {
 
 ### Task 4: Place search that understands what people type
 
-User report (2026-12-21): the starting-point search "doesn't accurately understand" what is typed. Causes found: NewProject.tsx and LocationSearch.tsx each call Nominatim directly with the raw text (exact-name matching, no location bias, results labelled only by the first address part), and never use the Mapbox geocoder the app has a token for. `src/services/geocode.ts` `searchPlaces` already tries Mapbox first, falls back to rate-limited Nominatim, and biases near a point.
+User report (2026-12-21): the starting-point search "doesn't accurately understand" what is typed. Tested live with the user's
+example and variants (controller, 2026-12-21). OpenStreetMap (Nominatim) finds 三段壁, 白浜駅, 三段壁 駐車場 correctly; Mapbox
+v5 and v6 miss them or answer 高知県's 白浜, so Mapbox is NOT used for these searches. What fails today:
+
+| Typed | Today |
+|---|---|
+| 白浜の三段壁 | nothing (the particle の) |
+| 三段壁洞窟 | nothing (a descriptive word glued on) |
+| 白浜 三 (still typing) | 白浜 in 高知, 長野, 愛媛: no bias to the area |
+| 南紀白浜 | places in China: no country bias |
+
+NewProject.tsx and LocationSearch.tsx each call Nominatim directly with the raw text, label results by the first address part, and
+(NewProject) have no country or area bias.
 
 **Files:**
-- Modify: `src/services/geocode.ts` (`searchPlaces` gains `language?: string` (Mapbox `language`, Nominatim `accept-language`) and returns a `region` line per candidate, e.g. "白浜町, 和歌山県", from Mapbox `context` / Nominatim `addressdetails=1`; Mapbox query gets `autocomplete=true` and `types` that include poi, place, locality, neighborhood, address)
-- Modify: `src/components/ui/NewProject.tsx` and `src/components/ui/LocationSearch.tsx` (both use `searchPlaces`; drop their own fetch code; keep LocationSearch's coordinate parsing and give NewProject the same; debounce stays; an aborted request on new typing via AbortController)
+- Modify: `src/services/geocode.ts` — add `findPlaces` (below); `searchPlaces` stays unchanged for the AI planner.
+- Modify: `src/components/ui/NewProject.tsx` and `src/components/ui/LocationSearch.tsx` — both use `findPlaces`; drop their own fetch code; keep LocationSearch's coordinate parsing and give NewProject the same; keep the debounce; abort a stale request when typing continues (AbortController); no search under 2 characters.
 - Test: `tests/services/geocode.test.ts` (extend or create), `tests/components/NewProject.test.tsx`
 
 **Interfaces:**
-- Consumes: `searchPlaces(query, { mapboxToken, near, signal })`, `PlaceCandidate`; the Mapbox token the app already uses for maps (find how MapArea / AutoDirectorModal get it; never print it).
-- Produces: `searchPlaces(query, { mapboxToken?, near?, language?, signal? }): Promise<PlaceCandidate[]>` with `PlaceCandidate.region?: string`.
+- Produces: `findPlaces(query: string, opts: { near?: GeoPoint; language?: string; signal?: AbortSignal }): Promise<FoundPlace[]>`, `type FoundPlace = { name: string; region: string; lat: number; lng: number }`; `relaxedQueries(query: string): string[]` (exported for tests).
 
-- [ ] **Step 1: Write the failing tests** (fetch mocked): with a token, the Mapbox URL carries `proximity`, `language`, `autocomplete=true` and the types list; a Mapbox feature's context gives `region`; without a token the Nominatim URL carries `accept-language`, `addressdetails=1` and a viewbox around `near`, and the address gives `region`; NewProject typing "白浜" calls `searchPlaces` with `near` = the current starting point (default: the app locale's start, i.e. Japan for ja) and shows name + region per result; typing "33.68, 135.34" offers that coordinate without a request.
+Rules `findPlaces` follows:
+- Nominatim only, through the existing `nominatimTurn` gap; `format=json&addressdetails=1&limit=8&accept-language=<language>`.
+- Country: `countrycodes=jp` when `near` lies in Japan (lat 20–46, lng 122–154); otherwise none.
+- Area bias: a soft `viewbox` of ±1° around `near` (not bounded), then results sorted nearest first.
+- `name` = the hit's own name (`namedetails`/`name`, else the first `display_name` part); `region` = municipality + prefecture (or city + state) from `address`, e.g. "白浜町, 和歌山県".
+- When a query finds nothing, try `relaxedQueries(query)` in order, stopping at the first that finds something, at most 2 extra requests:
+  1. "の" between words becomes a space (白浜の三段壁 → 白浜 三段壁);
+  2. a trailing generic word is dropped: 洞窟, 周辺, 付近, 近く, あたり, エリア, 観光, スポット, 公園 is NOT dropped (it is part of names);
+  3. the longest single word of a multi-word query.
+
+- [ ] **Step 1: Write the failing tests** (fetch mocked): `relaxedQueries("白浜の三段壁")` starts with "白浜 三段壁"; `relaxedQueries("三段壁洞窟")` contains "三段壁"; `findPlaces` with `near` in Wakayama sends `countrycodes=jp`, a viewbox, `addressdetails=1`, and `accept-language`; results come back nearest first with `region` from the address; an empty first answer triggers the relaxed query and its results are returned; NewProject typing "白浜" calls `findPlaces` with `near` = the current starting point and lists name + region per result; typing "33.68, 135.34" offers that coordinate without a request.
 - [ ] **Step 2: Run, expect FAIL.**
-- [ ] **Step 3: Implement.** No new UI strings. Keep Nominatim's usage rules (the existing gap between requests).
+- [ ] **Step 3: Implement.** No new UI strings.
 - [ ] **Step 4: Run, expect PASS; tsc clean; full vitest.**
-- [ ] **Step 5: CODEMAP lines; commit** `fix: place search uses the shared geocoder, near the map, with the area shown`.
+- [ ] **Step 5: Live check** (not a test): run `findPlaces` against Nominatim for 白浜の三段壁, 三段壁洞窟, 白浜 三, 南紀白浜, 三段壁 with near = 白浜 (33.68, 135.35); each must give a 和歌山県 白浜町 place first (南紀白浜 may give 白浜町 or 南紀白浜空港). Put the output in the report.
+- [ ] **Step 6: CODEMAP lines; commit** `fix: place search finds what people type, near the map, with the area shown`.
 
 ---
 
