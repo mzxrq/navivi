@@ -112,6 +112,27 @@ it("copies the stop before it when per stop", () => {
 
 ---
 
+### Task 4: Place search that understands what people type
+
+User report (2026-12-21): the starting-point search "doesn't accurately understand" what is typed. Causes found: NewProject.tsx and LocationSearch.tsx each call Nominatim directly with the raw text (exact-name matching, no location bias, results labelled only by the first address part), and never use the Mapbox geocoder the app has a token for. `src/services/geocode.ts` `searchPlaces` already tries Mapbox first, falls back to rate-limited Nominatim, and biases near a point.
+
+**Files:**
+- Modify: `src/services/geocode.ts` (`searchPlaces` gains `language?: string` (Mapbox `language`, Nominatim `accept-language`) and returns a `region` line per candidate, e.g. "白浜町, 和歌山県", from Mapbox `context` / Nominatim `addressdetails=1`; Mapbox query gets `autocomplete=true` and `types` that include poi, place, locality, neighborhood, address)
+- Modify: `src/components/ui/NewProject.tsx` and `src/components/ui/LocationSearch.tsx` (both use `searchPlaces`; drop their own fetch code; keep LocationSearch's coordinate parsing and give NewProject the same; debounce stays; an aborted request on new typing via AbortController)
+- Test: `tests/services/geocode.test.ts` (extend or create), `tests/components/NewProject.test.tsx`
+
+**Interfaces:**
+- Consumes: `searchPlaces(query, { mapboxToken, near, signal })`, `PlaceCandidate`; the Mapbox token the app already uses for maps (find how MapArea / AutoDirectorModal get it; never print it).
+- Produces: `searchPlaces(query, { mapboxToken?, near?, language?, signal? }): Promise<PlaceCandidate[]>` with `PlaceCandidate.region?: string`.
+
+- [ ] **Step 1: Write the failing tests** (fetch mocked): with a token, the Mapbox URL carries `proximity`, `language`, `autocomplete=true` and the types list; a Mapbox feature's context gives `region`; without a token the Nominatim URL carries `accept-language`, `addressdetails=1` and a viewbox around `near`, and the address gives `region`; NewProject typing "白浜" calls `searchPlaces` with `near` = the current starting point (default: the app locale's start, i.e. Japan for ja) and shows name + region per result; typing "33.68, 135.34" offers that coordinate without a request.
+- [ ] **Step 2: Run, expect FAIL.**
+- [ ] **Step 3: Implement.** No new UI strings. Keep Nominatim's usage rules (the existing gap between requests).
+- [ ] **Step 4: Run, expect PASS; tsc clean; full vitest.**
+- [ ] **Step 5: CODEMAP lines; commit** `fix: place search uses the shared geocoder, near the map, with the area shown`.
+
+---
+
 ### After the last task
 
 Take a headless screenshot of the window (light and dark app theme) with the e2e harness or the screenshot harness in `docs/agents/frontend-ui.md`, and put it on canvas board 15 beside the mockup for the user.
