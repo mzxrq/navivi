@@ -85,7 +85,7 @@
     });
 
     var duration = end + HOLD;
-    items.forEach(function (it) { spawn(it.layer, it.parts, duration - OUT, OUT, false, it.layer.out); });
+    items.forEach(function (it) { if (it.layer.out !== "none") spawn(it.layer, it.parts, duration - OUT, OUT, false, it.layer.out); });
     tl.set({}, {}, duration); // lets the timeline run to the full length even if the last tween ends earlier
 
     return {

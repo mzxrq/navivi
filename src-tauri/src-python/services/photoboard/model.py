@@ -19,10 +19,10 @@ class Layer(NamedTuple):
 
 
 LEGACY = {
-    "photos": Layer("pop", "fade", 0.3, 0.35, 0.725, False, None),
-    "trails": Layer("draw_on", "fade", 0.475, 0.55, 0.725, False, None),
-    "stamp": Layer("stamp", "fade", None, 0.25, None, False, None),
-    "powered_by": Layer("fade", "fade", 0.3, 0.6, None, False, "center"),
+    "photos": Layer("pop", "none", 0.3, 0.35, 0.725, False, None),
+    "trails": Layer("draw_on", "none", 0.475, 0.55, 0.725, False, None),
+    "stamp": Layer("stamp", "none", None, 0.25, None, False, None),
+    "powered_by": Layer("fade", "none", 0.3, 0.6, None, False, "center"),
 }
 
 
@@ -40,7 +40,7 @@ def read_board(settings: dict) -> dict[str, Layer]:
     for lid, d in LEGACY.items():
         raw = stored.get(lid)
         raw = raw if isinstance(raw, dict) else {}
-        pick = lambda key, default: raw[key] if raw.get(key) in PRESETS else default  # noqa: E731
+        pick = lambda key, default: raw[key] if raw.get(key) in PRESETS + (("none",) if key == "out" else ()) else default  # noqa: E731
         start = d.start
         if "start" in raw:
             start = None if raw["start"] is None else _seconds(raw["start"], d.start, 0, 60)

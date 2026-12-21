@@ -41,7 +41,7 @@ def _board_frames(spec: dict, fps: int):
             for i in range(round(duration * fps)):
                 busy = page.evaluate(_SEEK_JS, i / fps)
                 if busy or moving or frame is None:  # the frame after a move is shot too: it is the settled one
-                    frame = np.asarray(Image.open(io.BytesIO(page.screenshot(type="png"))).convert("RGB"))
+                    frame = np.asarray(Image.open(io.BytesIO(page.screenshot(type="jpeg", quality=95))).convert("RGB"))
                 moving = busy
                 yield frame
         finally:

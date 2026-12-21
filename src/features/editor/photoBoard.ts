@@ -8,7 +8,7 @@ export type BoardPlace = "footer" | "center";
 
 export interface BoardLayer {
   in: Preset;
-  out: Preset;
+  out: Preset | "none"; // "none": the piece stays to the end
   start: number | null; // null = right after the layer before
   duration: number;
   gap: number | null;
@@ -18,10 +18,10 @@ export interface BoardLayer {
 export type Board = Record<LayerId, BoardLayer>;
 
 export const LEGACY_BOARD: Board = {
-  photos: { in: "pop", out: "fade", start: 0.3, duration: 0.35, gap: 0.725, hidden: false, place: null },
-  trails: { in: "draw_on", out: "fade", start: 0.475, duration: 0.55, gap: 0.725, hidden: false, place: null },
-  stamp: { in: "stamp", out: "fade", start: null, duration: 0.25, gap: null, hidden: false, place: null },
-  powered_by: { in: "fade", out: "fade", start: 0.3, duration: 0.6, gap: null, hidden: false, place: "center" },
+  photos: { in: "pop", out: "none", start: 0.3, duration: 0.35, gap: 0.725, hidden: false, place: null },
+  trails: { in: "draw_on", out: "none", start: 0.475, duration: 0.55, gap: 0.725, hidden: false, place: null },
+  stamp: { in: "stamp", out: "none", start: null, duration: 0.25, gap: null, hidden: false, place: null },
+  powered_by: { in: "fade", out: "none", start: 0.3, duration: 0.6, gap: null, hidden: false, place: "center" },
 };
 export const FACTORY_BOARD: Board = { ...LEGACY_BOARD, powered_by: { ...LEGACY_BOARD.powered_by, place: "footer" } };
 
@@ -38,7 +38,7 @@ export function readBoard(settings: ProjectSettings): Board {
     const raw = rec(stored[id]);
     out[id] = {
       in: isPreset(raw.in) ? raw.in : d.in,
-      out: isPreset(raw.out) ? raw.out : d.out,
+      out: raw.out === "none" || isPreset(raw.out) ? raw.out : d.out,
       start: "start" in raw && raw.start === null ? null : seconds(raw.start, d.start as number, 0, 60),
       duration: seconds(raw.duration, d.duration, 0.1, 10),
       gap: d.gap === null ? null : seconds(raw.gap, d.gap, 0, 10),

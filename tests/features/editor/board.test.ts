@@ -49,7 +49,17 @@ describe("board.js", () => {
     const { b } = build();
     expect(b.busy(0.5)).toBe(true);
     expect(b.busy(b.duration - 1.0)).toBe(false);
-    expect(b.busy(b.duration - 0.2)).toBe(true);
+    expect(b.busy(b.duration - 0.2)).toBe(false); // out "none": the pieces stay to the end
+  });
+
+  it("out none keeps the pieces to the last moment; an out preset fades them over the last 0.4 s", () => {
+    const none = build();
+    none.b.timeline.seek(none.b.duration - 0.01, false);
+    expect(shown(img(none.root, "p0"))).toBe(true);
+    const fade = build({ ...LEGACY_BOARD, photos: { ...LEGACY_BOARD.photos, out: "fade" } });
+    expect(fade.b.busy(fade.b.duration - 0.2)).toBe(true);
+    fade.b.timeline.seek(fade.b.duration, false);
+    expect(shown(img(fade.root, "p0"))).toBe(false);
   });
 
   it("hidden layer adds no elements and keeps the others' timing", () => {

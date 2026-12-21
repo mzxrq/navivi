@@ -80,6 +80,9 @@ def test_centre_appends_the_logo_doors_and_a_render_is_repeatable(tmp_path):
     pick = lambda fr: [hashlib.sha1(fr[i]).hexdigest() for i in (0, len(fr) // 2, -1)]  # noqa: E731
     assert pick(runs[0]) == pick(runs[1])
     assert np.frombuffer(runs[0][-1], np.uint8).mean() > 250  # ends on the card
+    # the hard cut: the last board frame still shows the pile, not bare paper
+    last_board, paper = frames_of(plain)[-1], frames_of(plain)[0]
+    assert np.abs(np.frombuffer(last_board, np.int16) - np.frombuffer(paper, np.int16)).mean() > 3
 
 
 @needs_ffmpeg
