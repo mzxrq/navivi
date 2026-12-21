@@ -21,15 +21,17 @@ const tab = (on: boolean) =>
 
 /** The scrapbook outro's layers: a live preview, then the chosen layer's animation and timing. `start`/`length` place the clip on the timeline. */
 export function PhotoBoardPanel({ start, length, onTitle }: { start: number; length: number; onTitle?: () => void }) {
-  const { settings, metadata, updateSettings, setIsDirty } = useWorkspace();
+  const { settings, metadata, isDirty, updateSettings, setIsDirty } = useWorkspace();
   const [id, setId] = useState<LayerId>("photos");
   const [spec, setSpec] = useState<BoardSpec | null>(null);
   const time = usePlayerTime();
   const dir = metadata.directory_path;
 
-  // One sidecar call per project; a setting change rebuilds the preview without asking again.
+  const scrapbook = (settings.outro_style ?? videoLookDefaults.outro_style) === "scrapbook";
+
+  // One sidecar call per project and per save (the pictures come from the saved file); a setting change rebuilds the preview without asking again.
   useEffect(() => {
-    if (!dir) return;
+    if (!dir || !scrapbook || isDirty) return;
     let live = true;
     join(dir, "job_config.json")
       .then((job_config) => callSidecar<{ spec: BoardSpec }>("photo_board_spec", { job_config }))
@@ -38,7 +40,7 @@ export function PhotoBoardPanel({ start, length, onTitle }: { start: number; len
       })
       .catch(() => undefined);
     return () => { live = false; };
-  }, [dir]);
+  }, [dir, scrapbook, isDirty]);
 
   const stored = settings.photo_board?.layers ?? {};
   const board = useMemo(() => readBoard(settings), [settings]);
@@ -55,7 +57,7 @@ export function PhotoBoardPanel({ start, length, onTitle }: { start: number; len
     save(rest);
   };
 
-  if ((settings.outro_style ?? videoLookDefaults.outro_style) !== "scrapbook") return null;
+  if (!scrapbook) return null;
 
   const inside = time >= start && time < start + length;
   const presets = PRESETS.map((p) => ({ value: p, label: presetName(p) }));

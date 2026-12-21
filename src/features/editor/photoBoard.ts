@@ -49,7 +49,7 @@ export function readBoard(settings: ProjectSettings): Board {
   return out;
 }
 
-// What the sidecar's `photo-board-spec` returns; the pieces are only passed on to board.js.
+// What the sidecar's `photo_board_spec` returns; the pieces are only passed on to board.js.
 export interface BoardSpec {
   size: [number, number];
   background: string;

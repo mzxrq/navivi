@@ -22,3 +22,9 @@ def test_board_key_is_stable_and_follows_settings():
 def test_non_dict_settings_give_legacy(settings):
     assert read_board(settings) == read_board({})
     assert board_key(settings) == board_key({})
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), float("-inf")])
+def test_non_finite_numbers_are_bad_input(bad):
+    layers = {"photos": {"duration": bad, "start": bad, "gap": bad}}
+    assert read_board({"photo_board": {"layers": layers}}) == read_board({})

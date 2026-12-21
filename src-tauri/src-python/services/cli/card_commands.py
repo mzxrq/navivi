@@ -62,7 +62,7 @@ def redraw_cards(payload: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def spec_action(payload: Dict[str, Any]) -> Dict[str, Any]:
-    """The photo board's spec as a read-only utility (same result as the `photo-board-spec` stage), for the editor's preview."""
+    """The photo board's spec as a read-only utility for the editor's preview."""
     from services.cli.intro_outro_commands import photo_board_spec
 
     return photo_board_spec(str(payload.get("job_config") or ""))

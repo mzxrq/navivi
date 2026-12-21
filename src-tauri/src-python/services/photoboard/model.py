@@ -1,6 +1,7 @@
 """Photo board layer settings: defaults, validation, stable key."""
 import hashlib
 import json
+import math
 from typing import NamedTuple
 
 PRESETS = ("fade", "slide_up", "pop", "drop", "draw_on", "stamp")
@@ -27,7 +28,7 @@ LEGACY = {
 
 
 def _seconds(value, default, lo, hi):
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
         return default
     return min(max(float(value), lo), hi)
 

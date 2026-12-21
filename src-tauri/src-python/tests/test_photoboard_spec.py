@@ -71,11 +71,9 @@ def test_the_footer_is_the_logo_plate_48_px_high_at_the_bottom_centre(tmp_path, 
     assert (foot["w"], foot["h"], foot["x"], foot["y"]) == (192, 48, 960, 1080 - 24 - 24)
 
 
-def test_the_cli_mode_prints_one_json_result(tmp_path):
-    import subprocess
-    import sys
+def test_the_utility_action_returns_one_json_result(tmp_path):
+    from services.cli.card_commands import run_card_action
 
     cfg = project(tmp_path, [True, True])
-    done = subprocess.run([sys.executable, "main.py", str(cfg), "photo-board-spec"], capture_output=True, text=True, encoding="utf-8")
-    out = json.loads(done.stdout)
+    out = json.loads(json.dumps(run_card_action("photo_board_spec", {"job_config": str(cfg)})))
     assert out["success"] is True and len(out["spec"]["pieces"]["photos"]) == 2
