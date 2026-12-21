@@ -95,3 +95,38 @@ def test_a_browser_fault_is_an_error_not_a_hang(tmp_path, monkeypatch):
 
     monkeypatch.setattr(render, "_board_frames", boom)
     assert write_photo_board(board_spec(project(tmp_path), SIZE), tmp_path / "o.mp4", FPS) is False
+
+
+def _write_board(tmp_path, monkeypatch, settings=None, force=False, delete_clip=False):
+    from services.vdoprocessing import outrocard
+
+    calls = []
+
+    def fake(spec, out, fps, end_card):
+        calls.append(spec)
+        out.write_bytes(b"clip")
+        return True
+
+    monkeypatch.setattr("services.photoboard.render.write_photo_board", fake)
+    img = tmp_path / "p.png"
+    Image.new("RGB", (40, 30), (120, 160, 90)).save(img)
+    wps = [{"label": "a", "lat": 34.0, "lng": 135.0, "popup_image": str(img)}]
+    final = tmp_path / "99_outro.mp4"
+    if delete_clip:
+        final.unlink()
+    outrocard.generate_outro_clip(
+        str(tmp_path), "p", wps, style="scrapbook", size=SIZE, settings=settings, force=force)
+    return calls
+
+
+def test_an_unchanged_ending_is_not_rendered_again(tmp_path, monkeypatch):
+    assert len(_write_board(tmp_path, monkeypatch)) == 1
+    assert len(_write_board(tmp_path, monkeypatch)) == 0  # same inputs: reused
+    assert (tmp_path / "99_outro.mp4").read_bytes() == b"clip"
+    assert len(_write_board(tmp_path, monkeypatch, {"photo_board": {"layers": {"stamp": {"duration": 1.0}}}})) == 1
+    assert len(_write_board(tmp_path, monkeypatch, {"photo_board": {"layers": {"stamp": {"duration": 1.0}}}}, force=True)) == 1
+
+
+def test_a_missing_clip_is_rendered_again(tmp_path, monkeypatch):
+    _write_board(tmp_path, monkeypatch)
+    assert len(_write_board(tmp_path, monkeypatch, delete_clip=True)) == 1

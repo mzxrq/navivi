@@ -209,7 +209,7 @@ def outro_brief_heading(config_path: Path, job_config: JobConfigManager, setting
     return brief, heading
 
 
-def render_outro_clip(project_config_path: str) -> Optional[str]:
+def render_outro_clip(project_config_path: str, force: bool = False) -> Optional[str]:
     config_path = Path(project_config_path)
     if not config_path.exists():
         logger.warning("Outro step: no project config found at %s — skipping.", config_path)
@@ -246,7 +246,7 @@ def render_outro_clip(project_config_path: str) -> Optional[str]:
     outro_path = generate_outro_clip(
         video_dir=str(video_dir), project_name=title, waypoints=waypoints, style=style,
         size=size, brief=brief, heading=heading,
-        settings=settings, themed=_themed_outro(config_path, settings, waypoints, style, brief),
+        settings=settings, themed=_themed_outro(config_path, settings, waypoints, style, brief), force=force,
     )
 
     if outro_path:

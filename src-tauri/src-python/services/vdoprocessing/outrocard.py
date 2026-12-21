@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import hashlib
 import io
 import itertools
+import json
 import math
 import random
+import shutil
 import subprocess
 from pathlib import Path
 from typing import Any, Dict, List, NamedTuple, Optional, Tuple
@@ -1632,14 +1635,31 @@ def _write_scrapbook_board_clip(
     title: str, waypoints: List[Dict[str, Any]], brief: Optional[Dict[str, Any]],
     output_path: Path, fps: int, size: Tuple[int, int], settings: Optional[Dict[str, Any]] = None,
     heading: Optional[Dict[str, Any]] = None, cover_path: Optional[Path] = None,
+    reuse_from: Optional[Path] = None,
 ) -> bool:
-    """The scrapbook clip as the photo board (services/photoboard) draws it."""
-    from services.photoboard.render import write_photo_board
+    """The scrapbook clip as the photo board (services/photoboard) draws it; `reuse_from` = last run's clip, kept if nothing changed."""
+    from services.photoboard import render
+    from services.photoboard.render import _ASSETS, write_photo_board
     from services.photoboard.spec import spec_from_pieces
 
     pieces = scrapbook_pieces(title, waypoints, brief, size, _project_colors(settings), heading)
-    ok = write_photo_board(
-        spec_from_pieces(pieces, size, settings or {}), output_path, fps, _end_card(size, pieces.paper_bg, _INK))
+    spec = spec_from_pieces(pieces, size, settings or {})
+    end_card = _end_card(size, pieces.paper_bg, _INK)
+    digest = hashlib.sha256(json.dumps([spec, fps, str(video_text.current_labels()["outro_logo_title"])], sort_keys=True).encode("utf-8"))
+    for part in (end_card.tobytes() if end_card is not None else b"", (_ASSETS / "board.js").read_bytes(), Path(render.__file__).read_bytes()):
+        digest.update(part)
+    key = digest.hexdigest()[:16]
+    key_path = reuse_from.with_suffix(".board.key") if reuse_from else None
+    if (
+        key_path and key_path.exists() and key_path.read_text(encoding="utf-8").strip() == key
+        and reuse_from.exists() and reuse_from.stat().st_size > 0 and (cover_path is None or pieces.cover is None or cover_path.exists())
+    ):
+        shutil.copyfile(reuse_from, output_path)
+        logger.info("Outro: the photo board is unchanged, reusing %s", reuse_from)
+        return True
+    ok = write_photo_board(spec, output_path, fps, end_card)
+    if ok and key_path:
+        key_path.write_text(key, encoding="utf-8")
     return _save_cover(ok, pieces, cover_path)
 
 
@@ -1856,6 +1876,7 @@ def generate_outro_clip(
     heading: Optional[Dict[str, Any]] = None,
     settings: Optional[Dict[str, Any]] = None,
     themed: Optional[Tuple[Dict[str, Any], list]] = None,
+    force: bool = False,
 ) -> Optional[str]:
     from services.vdoprocessing import outro_themed  # it imports this module
 
@@ -1894,6 +1915,7 @@ def generate_outro_clip(
                 (heading or {}).get("subtitle") or project_name or "", waypoints, brief, partial_path, tuning.INTRO_FPS,
                 size or (1920, 1080), settings, heading,
                 cover_path=video_dir_path / f"{Path(output_filename).stem}.title_bg.png",
+                reuse_from=None if force else output_path,
             )
             note = "(scrapbook)"
         elif style == "scroll":
