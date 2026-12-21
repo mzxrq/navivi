@@ -1217,7 +1217,7 @@ class VideoExporter:
         if not cues:
             return
         try:
-            Path(output_path).with_suffix(".srt").write_text(VideoExporter.cues_to_srt(cues), encoding="utf-8")
+            Path(output_path).with_suffix(".srt").write_text(VideoExporter.cues_to_srt(cues), encoding="utf-8-sig")
         except OSError as exc:  # the video is finished; a missing .srt must not fail the export
             logger.warning("could not write the .srt: %s", exc)
 

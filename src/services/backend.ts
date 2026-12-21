@@ -32,7 +32,7 @@ export interface Commands {
   cancel_python_install: [void, string];
   start_render: [{ configPath: string; force?: boolean }, string];
   cancel_render: [void, string];
-  export_video: [{ projectDir: string }, string];
+  export_video: [{ projectDir: string; outputPath?: string }, string];
   cancel_export: [void, string];
   wake_up_ollama: [void, string];
   runtime_status: [void, RuntimeStatus];

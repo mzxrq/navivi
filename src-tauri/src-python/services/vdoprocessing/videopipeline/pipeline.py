@@ -3,6 +3,7 @@
 
 import copy
 import json
+import os
 import sys
 import time
 from dataclasses import dataclass
@@ -453,6 +454,12 @@ def render_from_timeline(
         export_dir = project_export_dir(project_dir)
         export_dir.mkdir(parents=True, exist_ok=True)
         output_video_path = str(export_dir / f"{project_dir.name}.mp4")
+
+    used = [t.get("file_path") for t in timeline_data.get("video_tracks", [])]
+    used += [o.get("path") for o in timeline_data.get("overlays") or []]
+    target = os.path.normcase(os.path.abspath(output_video_path))
+    if any(p and os.path.normcase(os.path.abspath(p)) == target for p in used):
+        raise ValueError("The video can't be saved over one of the video's own clips. Choose another name.")
 
     print(f"NLE Engine: Re-rendering video from {timeline_path.name}...")
     logger.info("NLE Engine: Re-rendering video from %s...", timeline_path.name)

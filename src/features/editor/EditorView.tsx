@@ -292,7 +292,7 @@ export function EditorView() {
   const saveSrt = async () => {
     const cues = placedCues(view, placed).map((c) => ({ start: c.globalStart, end: c.globalEnd, text: c.text }));
     const target = await dialogSave({ defaultPath: `${metadata.project_name || "subtitles"}.srt`, filters: [{ name: "SRT", extensions: ["srt"] }] });
-    if (target) await writeTextFile(target, cuesToSrt(cues));
+    if (target) await writeTextFile(target, "\uFEFF" + cuesToSrt(cues)); // BOM: Windows players otherwise garble Japanese
   };
 
   const duplicate = (id: string) => {

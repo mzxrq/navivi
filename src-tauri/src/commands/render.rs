@@ -170,14 +170,14 @@ pub fn cancel_export() -> Result<String, String> {
 }
 
 #[tauri::command]
-pub async fn export_video(app: tauri::AppHandle, project_dir: String) -> Result<String, String> {
+pub async fn export_video(app: tauri::AppHandle, project_dir: String, output_path: Option<String>) -> Result<String, String> {
     // Blocking work (it waits for the process): off the async workers.
-    tauri::async_runtime::spawn_blocking(move || export_blocking(&app, &project_dir))
+    tauri::async_runtime::spawn_blocking(move || export_blocking(&app, &project_dir, output_path.as_deref()))
         .await
         .map_err(|e| e.to_string())?
 }
 
-fn export_blocking(app: &tauri::AppHandle, project_dir: &str) -> Result<String, String> {
+fn export_blocking(app: &tauri::AppHandle, project_dir: &str, output_path: Option<&str>) -> Result<String, String> {
     if EXPORT_PID.compare_exchange(0, u32::MAX, Ordering::SeqCst, Ordering::SeqCst).is_err() {
         return Err("An export is already running.".into());
     }
@@ -187,9 +187,11 @@ fn export_blocking(app: &tauri::AppHandle, project_dir: &str) -> Result<String, 
     let timeline_path = format!("{}/timeline.json", project_dir);
 
     let spawned = python_command(false).and_then(|mut cmd| {
-        cmd.arg("render_timeline")
-            .arg(&timeline_path)
-            .stdout(Stdio::piped())
+        cmd.arg("render_timeline").arg(&timeline_path);
+        if let Some(path) = output_path {
+            cmd.arg(path);
+        }
+        cmd.stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .spawn()
             .map_err(|e| e.to_string())
