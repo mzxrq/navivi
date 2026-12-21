@@ -1617,12 +1617,30 @@ def _write_scrapbook_clip(
         Image.new("RGBA", size, (0, 0, 0, 0)), Image.new("RGBA", size, (0, 0, 0, 0)),
     )
 
-    ok = _pipe_frames(_scrapbook_frames(scene, fps), output_path, fps, size)
+    return _save_cover(_pipe_frames(_scrapbook_frames(scene, fps), output_path, fps, size), pieces, cover_path)
+
+
+def _save_cover(ok: bool, pieces: ScrapbookPieces, cover_path: Optional[Path]) -> bool:
     if ok and pieces.cover is not None and cover_path is not None:
         partial = cover_path.with_name(f".{cover_path.name}.partial")
         pieces.cover.save(partial, format="PNG")
         replace_into(partial, cover_path)
     return ok
+
+
+def _write_scrapbook_board_clip(
+    title: str, waypoints: List[Dict[str, Any]], brief: Optional[Dict[str, Any]],
+    output_path: Path, fps: int, size: Tuple[int, int], settings: Optional[Dict[str, Any]] = None,
+    heading: Optional[Dict[str, Any]] = None, cover_path: Optional[Path] = None,
+) -> bool:
+    """The scrapbook clip as the photo board (services/photoboard) draws it."""
+    from services.photoboard.render import write_photo_board
+    from services.photoboard.spec import spec_from_pieces
+
+    pieces = scrapbook_pieces(title, waypoints, brief, size, _project_colors(settings), heading)
+    ok = write_photo_board(
+        spec_from_pieces(pieces, size, settings or {}), output_path, fps, _end_card(size, pieces.paper_bg, _INK))
+    return _save_cover(ok, pieces, cover_path)
 
 
 class _ScrapbookScene(NamedTuple):
@@ -1872,9 +1890,9 @@ def generate_outro_clip(
         if themed_written:
             written, note = True, f"({len(themed[1])} places, themed scroll)"
         elif style == "scrapbook":
-            written = _write_scrapbook_clip(
+            written = _write_scrapbook_board_clip(
                 (heading or {}).get("subtitle") or project_name or "", waypoints, brief, partial_path, tuning.INTRO_FPS,
-                size or (1920, 1080), _project_colors(settings), heading,
+                size or (1920, 1080), settings, heading,
                 cover_path=video_dir_path / f"{Path(output_filename).stem}.title_bg.png",
             )
             note = "(scrapbook)"

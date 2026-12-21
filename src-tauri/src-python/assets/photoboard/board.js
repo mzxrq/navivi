@@ -22,9 +22,11 @@
     var tl = gsap.timeline({ paused: true });
     var spans = [];
     var items = []; // { els, start, dur, preset, out }
+    var z = 1;
 
     function make(s) {
       var el = document.createElement("img");
+      el.style.zIndex = z; // trails lie under the photos, as the footprints do on today's page
       el.src = s.src;
       el.style.position = "absolute";
       el.style.left = s.x + "px";
@@ -73,6 +75,7 @@
       lists.forEach(function (list, i) {
         if (!list.length) return;
         var at = start + i * gap;
+        z = g[0] === "trails" ? 0 : 1;
         var parts = list.map(make);
         spawn(layer, parts, at, layer.duration, true, layer.in);
         items.push({ parts: parts, layer: layer });

@@ -22,7 +22,7 @@ def project(tmp_path, photos: list, settings: dict | None = None):
 
 def pieces(spec):
     p = spec["pieces"]
-    return len(p["photos"]), len(p["trails"]), p["stamp"]["src"].startswith("data:image/png;base64,")
+    return len(p["photos"]), len(p["trails"]), p["stamp"][0]["src"].startswith("data:image/png;base64,")
 
 
 def test_three_photo_stops_give_three_photos_three_walks_and_a_stamp(tmp_path):

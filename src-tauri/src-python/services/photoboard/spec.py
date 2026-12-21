@@ -47,9 +47,12 @@ def board_spec(config_path: Path, size: tuple[int, int] = (1920, 1080)) -> dict:
     job_config = JobConfigManager(config_path)
     settings = job_config.get("settings", {}) or {}
     brief, heading = outro_brief_heading(config_path, job_config, settings, "scrapbook")
-    title = heading.get("subtitle") or heading.get("title") or ""
+    title = heading.get("subtitle") or heading.get("title") or ""  # the stamp's text, as generate_outro_clip passes it
     pieces = scrapbook_pieces(title, job_config.get("waypoints", []), brief, size, _project_colors(settings), heading)
+    return spec_from_pieces(pieces, size, settings)
 
+
+def spec_from_pieces(pieces, size: tuple[int, int], settings: dict) -> dict:
     width, height = size
     stamp, sx, sy = pieces.stamp
     footer = []
@@ -65,7 +68,7 @@ def board_spec(config_path: Path, size: tuple[int, int] = (1920, 1080)) -> dict:
             # PIL turns a picture counter-clockwise; the board turns clockwise.
             "photos": [_sprite(im, cx, cy, -angle) for im, cx, cy, angle in pieces.cards],
             "trails": [[_sprite(im, x + im.width / 2, y + im.height / 2) for im, x, y in walk] for walk in pieces.walks],
-            "stamp": _sprite(stamp, sx, sy, 12),
+            "stamp": [_sprite(stamp, sx, sy, 12)],
             "powered_by": {"footer": footer, "center": []},
         },
         "layers": layers_json(read_board(_with_walk_defaults(settings, len(pieces.cards)))),
