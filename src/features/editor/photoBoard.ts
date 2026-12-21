@@ -48,3 +48,24 @@ export function readBoard(settings: ProjectSettings): Board {
   }
   return out;
 }
+
+// What the sidecar's `photo-board-spec` returns; the pieces are only passed on to board.js.
+export interface BoardSpec {
+  size: [number, number];
+  background: string;
+  pieces: unknown;
+  layers: Board;
+}
+
+// The spec's layers (already shortened for a long walk) with only the fields the user has set laid on top.
+export function mergeSpecLayers(specLayers: Board, settings: ProjectSettings): Board {
+  const stored = rec(rec(rec(settings).photo_board).layers);
+  const read = readBoard(settings);
+  const out = {} as Board;
+  for (const id of LAYER_IDS) {
+    const set = rec(stored[id]);
+    out[id] = { ...specLayers[id] };
+    for (const key of Object.keys(LEGACY_BOARD[id]) as (keyof BoardLayer)[]) if (key in set) (out[id] as unknown as Record<string, unknown>)[key] = read[id][key];
+  }
+  return out;
+}

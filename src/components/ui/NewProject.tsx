@@ -26,6 +26,7 @@ import { dialogButton, dialogInput } from "./Dialog";
 import { setPendingImport, takeNewProjectStart } from "../../utils/pendingImport";
 import { mapDefaults } from "../../config/constants";
 import type { RouteMode } from "../../types";
+import { newProjectSettings } from "./newProjectSettings";
 
 interface SearchResult {
   place_id: number;
@@ -166,6 +167,7 @@ export function NewProject() {
       video_subtitle: introSubtitle.trim(),
     });
     updateSettings({
+      ...newProjectSettings,
       start_coords: origin.coords,
       fps: 30,
       skip_rich_media: skipRichMedia,
