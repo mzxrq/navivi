@@ -31,7 +31,7 @@ const seconds = (v: unknown, d: number, lo: number, hi: number) =>
 const rec = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 
 export function readBoard(settings: ProjectSettings): Board {
-  const stored = rec(rec(settings.photo_board).layers);
+  const stored = rec(rec(rec(settings).photo_board).layers);
   const out = {} as Board;
   for (const id of LAYER_IDS) {
     const d = LEGACY_BOARD[id];

@@ -13,4 +13,8 @@ describe("readBoard", () => {
     expect(FACTORY_BOARD.powered_by.place).toBe("footer");
     expect({ ...FACTORY_BOARD, powered_by: LEGACY_BOARD.powered_by }).toEqual(LEGACY_BOARD);
   });
+
+  it.each([[null], [undefined], [[]], ["text"], [5]])("non-object settings %j give the legacy board", (bad) => {
+    expect(readBoard(bad as unknown as ProjectSettings)).toEqual(LEGACY_BOARD);
+  });
 });

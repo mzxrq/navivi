@@ -33,7 +33,7 @@ def _seconds(value, default, lo, hi):
 
 
 def read_board(settings: dict) -> dict[str, Layer]:
-    board = (settings or {}).get("photo_board")
+    board = settings.get("photo_board") if isinstance(settings, dict) else None
     stored = board.get("layers") if isinstance(board, dict) else None
     stored = stored if isinstance(stored, dict) else {}
     out = {}
