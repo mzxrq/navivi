@@ -89,7 +89,7 @@ input[type="number"] {
 }
 
 :root[data-theme="pink"] {
-  --accent-base: #ffabdf;
+  --accent-base: #ff6dc7;
   --accent-1100: #4a0d36;
   --accent-1000: #7a1d5b;
   --accent-900: #a02d7a;

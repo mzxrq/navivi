@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { t } from "@lingui/core/macro";
 import { Pause, Play, SkipBack } from "../../components/ui/icons";
 import { Tip } from "../../components/ui/Tip";
-import { cardOf, DEFAULT_EXTRA_VOLUME, fadeIns, layout, narrationStart, Overlay, placedCues, placedTexts, PlacedText, segmentAt, trimmedLength, TimelineData } from "./model";
+import { cardOf, DEFAULT_EXTRA_VOLUME, fadeIns, layout, narrationStart, Overlay, placedCues, placedTexts, PlacedText, segmentAt, speedOf, trimmedLength, TimelineData } from "./model";
 import { hexToRgb } from "../../utils/color";
 import { formatTime, mediaUrl, player, usePlayerTime, usePlaying } from "./player";
 import { OverlayLayer } from "./overlays";
@@ -374,7 +374,7 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
         const src = mediaUrl(projectDir, from.video);
         // Compared with the element itself, not a remembered string, so a remounted <video> reloads.
         if (fadeVideo.getAttribute("src") !== src) fadeVideo.src = src;
-        const last = Math.max(0, from.trimIn + trimmedLength(from) - 0.04);
+        const last = Math.max(0, from.trimOut - 0.04);
         if (Math.abs(fadeVideo.currentTime - last) > 0.05) fadeVideo.currentTime = last;
       }
       fadeVideo.style.opacity = fading && from ? String(1 - fadeIn) : "0";
@@ -383,7 +383,8 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
     const videoSrc = mediaUrl(projectDir, seg.video);
     if (video.getAttribute("src") !== videoSrc) video.src = videoSrc;
     const holding = local >= trimmedLength(seg);
-    const wantVideo = seg.trimIn + Math.min(local, trimmedLength(seg));
+    const wantVideo = seg.trimIn + Math.min(local, trimmedLength(seg)) * speedOf(seg);
+    if (video.playbackRate !== speedOf(seg)) video.playbackRate = speedOf(seg);
     if (Math.abs(video.currentTime - wantVideo) > (isPlaying ? 0.35 : 0.03)) video.currentTime = wantVideo;
     if (isPlaying && !holding) video.play().catch(() => undefined);
     else video.pause();

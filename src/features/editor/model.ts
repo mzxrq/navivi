@@ -13,6 +13,8 @@ export interface Segment {
   videoDuration: number;
   trimIn: number;
   trimOut: number;
+  // Playback speed of the footage (absent = 1). The clip is (trimOut - trimIn) / speed long; the narration keeps its pace.
+  speed?: number;
   audio?: string;
   audioDuration?: number;
   audioOffset: number;
@@ -349,7 +351,12 @@ export const emptyTimeline = (): TimelineData => ({
 
 export const newId = () => crypto.randomUUID();
 
-export const trimmedLength = (s: Segment) => Math.max(MIN_SEGMENT, s.trimOut - s.trimIn);
+export const MIN_SPEED = 0.25;
+export const MAX_SPEED = 4;
+export const speedOf = (s: Pick<Segment, "speed">) => s.speed || 1;
+export const clampSpeed = (v: number) => Math.min(MAX_SPEED, Math.max(MIN_SPEED, Math.round(v * 100) / 100));
+
+export const trimmedLength = (s: Segment) => Math.max(MIN_SEGMENT, (s.trimOut - s.trimIn) / speedOf(s));
 
 export const isUnlinked = (s: Segment) => !!s.audio && s.audioStart !== undefined;
 
@@ -556,11 +563,11 @@ export function splitAt(timeline: TimelineData, time: number): TimelineData | nu
   if (i < 0) return null;
   const { seg, start } = placed[i];
   const at = time - start;
-  if (at < MIN_SEGMENT || at > seg.trimOut - seg.trimIn - MIN_SEGMENT) return null;
+  if (at < MIN_SEGMENT || at > trimmedLength(seg) - MIN_SEGMENT) return null;
 
   const { heldLength, ...whole } = seg;
   const { audio: _a, audioDuration: _d, audioStart: _s, subtitleFile: _f, ...picture } = whole;
-  const cut = seg.trimIn + at;
+  const cut = seg.trimIn + at * speedOf(seg);
   const segments = [...timeline.segments];
   segments.splice(
     i,
@@ -746,7 +753,7 @@ export function placedOverlays(timeline: TimelineData, placed: PlacedSegment[], 
     if (!p || (o.hidden && !withHidden) || p.length - o.start < 0.05 || isOff(timeline, `video:${o.track ?? 0}`)) return [];
     const runsOut = o.kind === "video" && o.videoDuration ? o.start + o.videoDuration - (o.trimIn ?? 0) : Infinity;
     // A trimmed or split-off clip begins later in the leg's trace.
-    const card = o.card ? { card: { ...o.card, clipStart: o.card.clipStart + p.seg.trimIn } } : {};
+    const card = o.card ? { card: { ...o.card, clipStart: o.card.clipStart + p.seg.trimIn, speed: speedOf(p.seg) } } : {};
     return [{ ...o, ...card, globalStart: p.start + o.start, globalEnd: p.start + Math.min(o.end, p.length, runsOut) }];
   }).sort((a, b) => height(a) - height(b)); // a track higher up the timeline is drawn over a lower one
 }
@@ -1028,6 +1035,7 @@ export function toManifest(projectName: string, timeline: TimelineData, captionS
       extra_audio_volume: s.extraAudio ? (s.extraVolume ?? DEFAULT_EXTRA_VOLUME) : null,
       trim_in: s.trimIn,
       trim_out: s.trimOut < s.videoDuration - 0.01 ? s.trimOut : null,
+      ...(speedOf(s) !== 1 ? { speed: speedOf(s) } : {}),
       // The export makes each clip exactly as long as the preview plays it.
       duration: placed[i].length,
       // The outro's content starts below its title box: a taller (shorter) box pushes it down (up) at export.
@@ -1100,7 +1108,7 @@ export function timelineFromEditorState(raw: any): TimelineData | null {
     ...(Array.isArray(e.overlays) && e.overlays.length ? { overlays: e.overlays } : {}),
     ...soundFields({ sounds: Array.isArray(e.sounds) ? e.sounds : undefined, layers: e.layers && typeof e.layers === "object" ? e.layers : undefined, rows: Array.isArray(e.rows) ? e.rows : undefined, hidden: Array.isArray(e.hidden) ? e.hidden : undefined }),
     // A timeline saved before the flag existed is the user's if they had trimmed something.
-    ...((e.customized ?? e.segments.some((s: Segment) => s.trimIn > 0.01 || s.trimOut < s.videoDuration - 0.01)) ? { customized: true } : {}),
+    ...((e.customized ?? e.segments.some((s: Segment) => s.trimIn > 0.01 || s.trimOut < s.videoDuration - 0.01 || speedOf(s) !== 1)) ? { customized: true } : {}),
     ...(Array.isArray(e.removed) && e.removed.length ? { removed: e.removed } : {}),
   };
 }
@@ -1346,6 +1354,7 @@ export async function timelineFromPipeline(
       videoDuration,
       trimIn: Number(t.trim_in) || 0,
       trimOut: Number(t.trim_out) || videoDuration,
+      ...(Number(t.speed) > 0 && Number(t.speed) !== 1 ? { speed: Number(t.speed) } : {}),
       audio,
       audioDuration,
       audioOffset: Number(t.audio_offset) || 0,

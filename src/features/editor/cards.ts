@@ -16,6 +16,8 @@ export interface CardRef {
   // Where in the leg's trace this entry's clip file begins. Trace time = clipStart + the clip's trimIn + seconds into
   // the entry; `placedOverlays` folds the trimIn in, so read `clipStart` from there.
   clipStart: number;
+  // The clip's playback speed (set by `placedOverlays`); trace time advances this fast per timeline second.
+  speed?: number;
   // The picture size as rendered: a box that differs from it was resized by the team.
   drawn: [number, number];
 }

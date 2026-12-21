@@ -41,6 +41,7 @@ import {
   patchSound,
   type Sound,
   soundStartAt,
+  speedOf,
   trimmedLength,
   withVoiceInSync,
   moveVoice,
@@ -264,8 +265,8 @@ export function TimelinePane(props: PaneProps) {
     const start = placed.find((p) => p.seg.id === seg.id)!.start;
     const patched = (dt: number) =>
       edge === "in"
-        ? { trimIn: clamp(seg.trimIn + dt, 0, seg.trimOut - MIN_SEGMENT) }
-        : { trimOut: clamp(seg.trimOut + dt, seg.trimIn + MIN_SEGMENT, seg.videoDuration) };
+        ? { trimIn: clamp(seg.trimIn + dt * speedOf(seg), 0, seg.trimOut - MIN_SEGMENT * speedOf(seg)) }
+        : { trimOut: clamp(seg.trimOut + dt * speedOf(seg), seg.trimIn + MIN_SEGMENT * speedOf(seg), seg.videoDuration) };
     onSelect({ type: "segment", id: seg.id });
     startDrag(
       e,
@@ -682,7 +683,7 @@ export function TimelinePane(props: PaneProps) {
                     <span className="truncate" title={p.seg.label}>{titleOf(p.seg)}</span>
                     {p.seg.muted && <VolumeX className="w-3 h-3 shrink-0" />}
                   </div>
-                  <div className="absolute left-2 bottom-1 text-[10px] tabular-nums text-zinc-700 dark:text-zinc-200 pointer-events-none">{p.length.toFixed(1)}s</div>
+                  <div className="absolute left-2 bottom-1 text-[10px] tabular-nums text-zinc-700 dark:text-zinc-200 pointer-events-none">{p.length.toFixed(1)}s{speedOf(p.seg) !== 1 && ` · ${speedOf(p.seg)}×`}</div>
                   {p.seg.fadeIntoNext > 0 && (
                     <div className="absolute right-0 bottom-0 w-4 h-4 bg-navi/70 pointer-events-none" style={{ clipPath: "polygon(100% 0,100% 100%,0 100%)" }} title={t`Fades into the next clip`} />
                   )}

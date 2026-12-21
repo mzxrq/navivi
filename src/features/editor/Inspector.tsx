@@ -59,6 +59,8 @@ import {
   type PlacedOverlay,
   type PlacedSegment,
   Segment,
+  clampSpeed,
+  speedOf,
   SubtitleCue,
   TEXT_LOOK_KEYS,
   TextClip,
@@ -742,6 +744,41 @@ export function Inspector(p: InspectorProps) {
             <Trans>Reset trim</Trans>
           </button>
         </Section>
+        {seg.kind !== "intro" && seg.kind !== "outro" && (
+          <Section title={t`Speed`}>
+            <Row label={t`Speed`}>
+              <input
+                key={`${seg.id}-${speedOf(seg)}`}
+                type="number"
+                min={0.25}
+                max={4}
+                step={0.05}
+                defaultValue={speedOf(seg)}
+                onBlur={(e) => {
+                  const v = Number(e.target.value);
+                  if (v > 0) patchSegment({ speed: clampSpeed(v) });
+                }}
+                className={`${input} tabular-nums`}
+              />
+            </Row>
+            <div className="flex flex-wrap gap-1">
+              {[0.25, 0.5, 0.75, 1, 1.5, 2, 4].map((v) => (
+                <button key={v} type="button" className={`${iconButton} ${speedOf(seg) === v ? "ring-1 ring-navi" : ""}`} onClick={() => patchSegment({ speed: v })}>
+                  {v}×
+                </button>
+              ))}
+            </div>
+            {seg.audio && !isUnlinked(seg) && (
+              <button
+                type="button"
+                className={iconButton}
+                onClick={() => patchSegment({ speed: clampSpeed((seg.trimOut - seg.trimIn) / Math.max(0.5, seg.audioOffset + (seg.audioDuration ?? 0) + 0.5)) })}
+              >
+                <Trans>Fit to narration</Trans>
+              </button>
+            )}
+          </Section>
+        )}
         {seg.audio && (
           <Section title={t`Narration`}>
             <Row label={t`Linked to clip`}>

@@ -85,3 +85,15 @@ def test_joined_video_keeps_audio_and_video_in_step_across_frame_rates(tmp_path)
     lengths = _stream_lengths(out)
     assert abs(lengths["video"] - lengths["audio"]) < 0.3
     assert lengths["video"] > 11.0  # 3 + (4 + 0.5 + 3 dissolve) + 2
+
+
+def test_a_clip_at_double_speed_is_half_as_long(tmp_path):
+    video, audio = _make(tmp_path, 4.0, 0.5)
+    out = VideoExporter._mux_track_for_concat(_ffmpeg(), video, str(audio), tmp_path, 3, speed=2.0)
+    assert abs(_video_len(out) - 2.0) < 0.25
+
+
+def test_a_clip_at_half_speed_is_twice_as_long_and_the_voice_keeps_its_time(tmp_path):
+    video, audio = _make(tmp_path, 2.0, 0.5)
+    out = VideoExporter._mux_track_for_concat(_ffmpeg(), video, str(audio), tmp_path, 4, speed=0.5, trim_in=0.5, trim_out=1.5)
+    assert abs(_video_len(out) - 2.0) < 0.25
