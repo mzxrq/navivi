@@ -134,6 +134,61 @@ export async function searchPlaces(query: string, opts: { mapboxToken?: string; 
   return out;
 }
 
+export interface FoundPlace {
+  name: string;
+  region: string; // "白浜町, 和歌山県"
+  lat: number;
+  lng: number;
+}
+
+const GENERIC_TAIL = /\s*(?:洞窟|周辺|付近|近く|あたり|エリア|観光|スポット)$/;
+
+// Looser spellings of a query that found nothing, in the order to try them.
+export function relaxedQueries(query: string): string[] {
+  const q = query.trim();
+  const spaced = q.replace(/(?<=\S)の(?=\S)/g, " ");
+  const cut = spaced.replace(GENERIC_TAIL, "").trim() || spaced;
+  const words = cut.split(/\s+/);
+  const longest = words.length > 1 ? words.reduce((a, b) => (b.length > a.length ? b : a)) : cut;
+  return [spaced, cut, longest].filter((s, i, all) => s && s !== q && all.indexOf(s) === i);
+}
+
+const NEAR_KM = 60; // a hit this close counts as "near the map" (the soft box reaches about 55 km out)
+const inJapan = (p: GeoPoint) => p.lat >= 20 && p.lat <= 46 && p.lng >= 122 && p.lng <= 154;
+
+function toFound(h: any): FoundPlace {
+  const a = h.address ?? {};
+  const place = a.city || a.town || a.village || a.municipality || a.county || "";
+  const region = [place, a.state || a.province].filter((s, i, all) => s && all.indexOf(s) === i).join(", ");
+  return { name: String(h.name || String(h.display_name ?? "").split(",")[0]), region, lat: parseFloat(h.lat), lng: parseFloat(h.lon) };
+}
+
+// Place search for what a person types: OpenStreetMap only, kept in Japan when `near` is, nearest first. A soft area
+// bias is not enough for loose names ("南紀白浜" finds a road in Chiba), so when nothing came back near the map the
+// search is repeated inside the area, then with looser spellings (at most two).
+export async function findPlaces(query: string, opts: { near?: GeoPoint; language?: string; signal?: AbortSignal } = {}): Promise<FoundPlace[]> {
+  const { near, signal } = opts;
+  const q = query.trim();
+  if (!q) return [];
+  const view = near ? (({ west, north, east, south }) => `&viewbox=${west},${north},${east},${south}`)(boundsAround(near, 1)) : "";
+  const country = near && inJapan(near) ? "&countrycodes=jp" : "";
+  const run = async (text: string, bounded: boolean): Promise<FoundPlace[]> => {
+    await nominatimTurn(signal);
+    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=8&accept-language=${opts.language ?? "en"}&q=${encodeURIComponent(text)}${view}${bounded ? "&bounded=1" : ""}${country}`, { signal });
+    if (!res.ok) throw new Error(`Place search failed (${res.status})`);
+    const data = await res.json();
+    const found = (Array.isArray(data) ? data : []).map(toFound).filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng));
+    return near ? found.sort((a, b) => distanceKm(near, a) - distanceKm(near, b)) : found;
+  };
+  const first = await run(q, false);
+  if (!near ? first.length : first.some((p) => distanceKm(near, p) < NEAR_KM)) return first;
+  for (const text of [...(near && first.length ? [q] : []), ...relaxedQueries(q).slice(0, 2)]) {
+    const found = await run(text, !!near);
+    if (found.length) return found;
+  }
+  return first;
+}
+
 // ── Finding a whole route ──
 
 const TOLERANCE_KM = 0.05; // a hit this close to the region's own point is the region itself, not the place

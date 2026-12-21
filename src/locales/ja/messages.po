@@ -705,7 +705,7 @@ msgstr "ここに経由地を追加"
 msgid "Add stops to the sub course"
 msgstr "サブコースに地点を追加"
 
-#: src/components/ui/NewProject.tsx:189
+#: src/components/ui/NewProject.tsx:196
 #: src/components/view/projects/NewVideoPanel.tsx:16
 msgid "Add stops yourself"
 msgstr "地点を自分で追加"
@@ -1180,7 +1180,7 @@ msgstr "自動作成では、プロンプト、地点名、位置情報、地点
 #~ msgid "Auto-Write sends the prompt, the place name, its location facts and the stop's photos to {0}. Generate Assets also sends your stops' names and scripts to {1} when it drafts the overview narration. Nothing is sent before then, and usage is billed to your own account there."
 #~ msgstr "自動作成では、プロンプト、地点名、位置情報、地点の写真が{0}に送信されます。アセットを生成で概要ナレーションの下書きを作るときも、各地点の名前とスクリプトが{1}に送信されます。それ以前に送信されることはなく、利用料金はそちらのご自身のアカウントに請求されます。"
 
-#: src/components/ui/NewProject.tsx:396
+#: src/components/ui/NewProject.tsx:404
 msgid "Automatic"
 msgstr "自動"
 
@@ -1300,7 +1300,7 @@ msgstr "極太"
 msgid "Black base"
 msgstr "黒ベース"
 
-#: src/components/ui/NewProject.tsx:189
+#: src/components/ui/NewProject.tsx:196
 msgid "Blank map"
 msgstr "白紙の地図"
 
@@ -1313,7 +1313,7 @@ msgstr "青"
 msgid "Bold"
 msgstr "太字"
 
-#: src/components/ui/NewProject.tsx:364
+#: src/components/ui/NewProject.tsx:372
 #: src/features/editor/Inspector.tsx:560
 msgctxt "card look"
 msgid "Bold"
@@ -1454,7 +1454,7 @@ msgstr "キャンセル"
 #: src/components/ui/AutoDirectorModal.tsx:368
 #: src/components/ui/ExportCsvDialog.tsx:100
 #: src/components/ui/ExportProjectDialog.tsx:87
-#: src/components/ui/NewProject.tsx:471
+#: src/components/ui/NewProject.tsx:478
 #: src/components/ui/render/BackgroundPill.tsx:75
 #: src/components/ui/render/WizardHeader.tsx:52
 #: src/components/ui/SaveAs.tsx:106
@@ -1532,7 +1532,7 @@ msgstr "カードの枠線の太さ"
 msgid "Card color"
 msgstr "カードの色"
 
-#: src/components/ui/NewProject.tsx:357
+#: src/components/ui/NewProject.tsx:365
 #: src/features/editor/Inspector.tsx:550
 msgid "Card look"
 msgstr "カードの見た目"
@@ -1541,7 +1541,7 @@ msgstr "カードの見た目"
 msgid "Card styles"
 msgstr "カードスタイル"
 
-#: src/components/ui/NewProject.tsx:346
+#: src/components/ui/NewProject.tsx:354
 msgid "cards and colors"
 msgstr "カードと色"
 
@@ -1680,7 +1680,7 @@ msgstr "アプリケーションの言語を選択してください"
 msgid "Choose…"
 msgstr "選択…"
 
-#: src/components/ui/NewProject.tsx:386
+#: src/components/ui/NewProject.tsx:394
 #: src/features/map/components/OverviewPanel.tsx:41
 msgid "Cinematic"
 msgstr "シネマティック"
@@ -1689,7 +1689,7 @@ msgstr "シネマティック"
 msgid "Circle"
 msgstr "円"
 
-#: src/components/ui/NewProject.tsx:350
+#: src/components/ui/NewProject.tsx:358
 msgid "Classic"
 msgstr "クラシック"
 
@@ -1698,7 +1698,7 @@ msgstr "クラシック"
 msgid "Clean map before the card"
 msgstr "カードの前にきれいな地図を表示"
 
-#: src/components/ui/NewProject.tsx:273
+#: src/components/ui/NewProject.tsx:281
 #: src/components/ui/render/ReviewStep.tsx:220
 #: src/components/ui/settings/AiModelsTab.tsx:275
 #: src/components/ui/settings/AiModelsTab.tsx:277
@@ -1815,7 +1815,7 @@ msgstr "録音から声をクローンします。生成にかかる時間はナ
 #: src/components/ui/AutoDirectorModal.tsx:296
 #: src/components/ui/AutoDirectorModal.tsx:311
 #: src/components/ui/ErrorBoundary.tsx:85
-#: src/components/ui/NewProject.tsx:225
+#: src/components/ui/NewProject.tsx:232
 #: src/components/ui/render/ErrorFooter.tsx:17
 #: src/components/ui/settings/AddonsTab.tsx:174
 #: src/components/ui/setup/FontDownloadDialog.tsx:80
@@ -2226,7 +2226,7 @@ msgstr "{count}件のスポットを作成"
 msgid "Create a copy of this workspace"
 msgstr "このワークスペースのコピーを作成"
 
-#: src/components/ui/NewProject.tsx:474
+#: src/components/ui/NewProject.tsx:481
 #: src/features/assistant/AssistantChat.tsx:140
 msgid "Create project"
 msgstr "プロジェクトを作成"
@@ -2331,7 +2331,7 @@ msgstr "切り取り"
 msgid "Cut to next clip"
 msgstr "次のクリップへカット"
 
-#: src/components/ui/NewProject.tsx:351
+#: src/components/ui/NewProject.tsx:359
 #: src/components/ui/settings/HudThemePicker.tsx:77
 #: src/components/ui/settings/HudThemePicker.tsx:86
 #: src/components/view/ProjectSettingsModal.tsx:189
@@ -2593,7 +2593,7 @@ msgstr "各カードに距離、時間、移動手段を表示します。"
 msgid "Do you want to save the changes you made to "
 msgstr "次のプロジェクトへの変更を保存しますか: "
 
-#: src/components/ui/NewProject.tsx:387
+#: src/components/ui/NewProject.tsx:395
 #: src/features/map/components/OverviewPanel.tsx:42
 msgid "Documentary"
 msgstr "ドキュメンタリー"
@@ -2733,7 +2733,7 @@ msgstr "描画済み"
 msgid "Drawn route pin"
 msgstr "描いたルートのピン"
 
-#: src/components/ui/NewProject.tsx:340
+#: src/components/ui/NewProject.tsx:348
 #: src/features/map/hooks/useStopMenus.ts:44
 msgid "Drive"
 msgstr "車"
@@ -2910,7 +2910,7 @@ msgid "Energetic"
 msgstr "元気"
 
 #: src/components/ui/CaptionStyleFields.tsx:72
-#: src/components/ui/NewProject.tsx:398
+#: src/components/ui/NewProject.tsx:406
 #: src/components/ui/settings/VoiceSettings.tsx:279
 #: src/components/ui/setup/FontDownloadDialog.tsx:36
 #: src/features/assistant/AssistantChat.tsx:21
@@ -3195,7 +3195,7 @@ msgstr "高速レンダリングモード"
 msgid "Ferry"
 msgstr "フェリー"
 
-#: src/components/ui/NewProject.tsx:335
+#: src/components/ui/NewProject.tsx:343
 msgid "Ferry and flying stay available per stop on the map"
 msgstr "フェリーと飛行機は地図で地点ごとに選べます"
 
@@ -3477,7 +3477,7 @@ msgstr "座標から名前をと取得"
 msgid "Get Ollama"
 msgstr "Ollama を入手"
 
-#: src/components/ui/NewProject.tsx:362
+#: src/components/ui/NewProject.tsx:370
 #: src/components/ui/settings/VideoLookSettings.tsx:83
 #: src/features/editor/Inspector.tsx:558
 msgid "Glass"
@@ -3495,7 +3495,7 @@ msgstr "消えかた"
 msgid "Goes with the voice"
 msgstr "音声と一緒に作り直し"
 
-#: src/components/ui/NewProject.tsx:193
+#: src/components/ui/NewProject.tsx:200
 #: src/components/view/projects/NewVideoPanel.tsx:17
 msgid "GPS file"
 msgstr "GPSファイル"
@@ -3508,12 +3508,12 @@ msgstr "GPSファイルの読み込み、レンダリング、音声に必要で
 msgid "GPS track"
 msgstr "GPSトラック"
 
-#: src/components/ui/NewProject.tsx:143
+#: src/components/ui/NewProject.tsx:150
 #: src/hooks/useFileActions.ts:187
 msgid "GPS/Text Files"
 msgstr "GPS/テキストファイル"
 
-#: src/components/ui/NewProject.tsx:194
+#: src/components/ui/NewProject.tsx:201
 #: src/components/view/projects/NewVideoPanel.tsx:17
 msgid "GPX, FIT, TCX or KML"
 msgstr "GPX・FIT・TCX・KML"
@@ -3652,7 +3652,7 @@ msgstr "地図上の標高プロファイルと上り/下りの凡例の濃さ�
 msgid "How the card after each leg and the overview is laid out."
 msgstr "各区間のあとと全体表示のカードのレイアウトです。"
 
-#: src/components/ui/NewProject.tsx:370
+#: src/components/ui/NewProject.tsx:378
 msgid "how the video shows the whole route"
 msgstr "動画でルート全体を見せる方法"
 
@@ -4051,7 +4051,7 @@ msgstr "新しいバージョンの言語"
 msgid "Language of the text in the video"
 msgstr "動画内の文字の言語"
 
-#: src/components/ui/NewProject.tsx:392
+#: src/components/ui/NewProject.tsx:400
 msgid "language of the voice"
 msgstr "音声の言語"
 
@@ -4183,7 +4183,7 @@ msgstr "スクリプトを書くときに、モデルが地点の写真（最大
 msgid "Letter spacing"
 msgstr "文字間隔"
 
-#: src/components/ui/NewProject.tsx:352
+#: src/components/ui/NewProject.tsx:360
 #: src/components/ui/settings/HudThemePicker.tsx:77
 #: src/components/ui/settings/HudThemePicker.tsx:86
 #: src/components/view/ProjectSettingsModal.tsx:190
@@ -4355,7 +4355,7 @@ msgstr "最長の区間"
 msgid "Longest leg in the overview"
 msgstr "全体表示での最長の区間"
 
-#: src/components/ui/NewProject.tsx:345
+#: src/components/ui/NewProject.tsx:353
 msgid "Look"
 msgstr "見た目"
 
@@ -4609,7 +4609,7 @@ msgctxt "unit of time"
 msgid "min"
 msgstr "分"
 
-#: src/components/ui/NewProject.tsx:363
+#: src/components/ui/NewProject.tsx:371
 #: src/features/editor/Inspector.tsx:559
 msgid "Minimal"
 msgstr "文字だけ"
@@ -4745,7 +4745,7 @@ msgstr "ナレーションをミュート"
 msgid "Mute original sound"
 msgstr "元の音声をミュート"
 
-#: src/components/ui/NewProject.tsx:232
+#: src/components/ui/NewProject.tsx:239
 #: src/components/view/LanguageVersionDialog.tsx:122
 msgid "Name"
 msgstr "名前"
@@ -4758,7 +4758,7 @@ msgstr "続行するにはプロジェクト名を入力してください"
 msgid "Name, position, route mode, scripts and media counts for each stop"
 msgstr "各地点の名前、位置、移動手段、台本、写真・動画の数"
 
-#: src/components/ui/NewProject.tsx:391
+#: src/components/ui/NewProject.tsx:399
 #: src/components/ui/settings/AiModelsTab.tsx:179
 #: src/features/assistant/AssistantChat.tsx:21
 #: src/features/editor/EditorView.tsx:533
@@ -4865,8 +4865,8 @@ msgstr "新しい名前"
 msgid "New points go after point {0}. Click it again to add at the end."
 msgstr "新しい点は点{0}の後ろに追加されます。もう一度クリックすると末尾に追加します。"
 
-#: src/components/ui/NewProject.tsx:213
-#: src/components/ui/NewProject.tsx:223
+#: src/components/ui/NewProject.tsx:220
+#: src/components/ui/NewProject.tsx:230
 #: src/components/view/ProjectManager.tsx:358
 #: src/components/view/projects/NewVideoPanel.tsx:21
 #: src/components/view/projects/NewVideoPanel.tsx:23
@@ -5077,8 +5077,8 @@ msgstr "「{query}」に一致する語はありません。"
 
 #: src/components/ui/LocationSearch.tsx:67
 #: src/components/ui/NewProject.tsx:120
-msgid "no-internet"
-msgstr "インターネット接続がありません"
+#~ msgid "no-internet"
+#~ msgstr "インターネット接続がありません"
 
 #: src/components/ui/settings/OnlineAiSettings.tsx:82
 #: src/features/editor/ExportDialog.tsx:102
@@ -5327,7 +5327,7 @@ msgstr "この写真の出典ページを開く"
 #~ msgid "Open the photo's page on Wikimedia Commons"
 #~ msgstr "Wikimedia Commons の写真のページを開く"
 
-#: src/components/ui/NewProject.tsx:380
+#: src/components/ui/NewProject.tsx:388
 #: src/features/map/components/OverviewNarration.tsx:80
 msgid "Opening"
 msgstr "オープニング"
@@ -5425,7 +5425,7 @@ msgstr "アウトロのスタイル"
 #~ msgid "Overlay theme"
 #~ msgstr "オーバーレイのテーマ"
 
-#: src/components/ui/NewProject.tsx:369
+#: src/components/ui/NewProject.tsx:377
 #: src/components/ui/settings/VideoLookSettings.tsx:198
 #: src/features/editor/EditorView.tsx:81
 #: src/features/page/PageLayoutEditor.tsx:48
@@ -5791,8 +5791,8 @@ msgstr "位置とサイズ（画面の%）"
 msgid "Pre-configured sample project"
 msgstr "事前構成済みのサンプルプロジェクト"
 
-#: src/components/ui/NewProject.tsx:437
-#: src/components/ui/NewProject.tsx:454
+#: src/components/ui/NewProject.tsx:445
+#: src/components/ui/NewProject.tsx:461
 #: src/components/ui/settings/VoiceSettings.tsx:372
 #: src/components/ui/settings/VoiceSettings.tsx:496
 #: src/features/page/PageLayoutEditor.tsx:331
@@ -5904,7 +5904,7 @@ msgstr "プロジェクト設定..."
 msgid "Project Title"
 msgstr "プロジェクトタイトル"
 
-#: src/components/ui/NewProject.tsx:240
+#: src/components/ui/NewProject.tsx:247
 msgid "project-name-placeholder"
 msgstr "京都観光"
 
@@ -6480,7 +6480,7 @@ msgstr "ルート線"
 msgid "Route Lines Config"
 msgstr "ルート線の設定"
 
-#: src/components/ui/NewProject.tsx:376
+#: src/components/ui/NewProject.tsx:384
 #: src/components/ui/settings/VideoTab.tsx:36
 msgid "Route map"
 msgstr "ルート地図"
@@ -6736,7 +6736,7 @@ msgstr "プロジェクトを検索"
 msgid "Search words or readings"
 msgstr "語や読みを検索"
 
-#: src/components/ui/LocationSearch.tsx:118
+#: src/components/ui/LocationSearch.tsx:93
 msgid "search-location"
 msgstr "場所を検索..."
 
@@ -6865,7 +6865,7 @@ msgstr "新しいプロジェクトの既定にする"
 msgid "Set off after the opening"
 msgstr "オープニングの後に出発する"
 
-#: src/components/ui/NewProject.tsx:341
+#: src/components/ui/NewProject.tsx:349
 msgid "Set per stop"
 msgstr "地点ごとに設定"
 
@@ -7053,7 +7053,7 @@ msgstr "表示する地点"
 msgid "Shows on"
 msgstr "表示する場所"
 
-#: src/components/ui/NewProject.tsx:409
+#: src/components/ui/NewProject.tsx:417
 msgid "Shows the title and subtitle at the start of the video"
 msgstr "動画の冒頭にタイトルとサブタイトルを表示します"
 
@@ -7143,7 +7143,7 @@ msgstr "スライド"
 msgid "Slide: the camera slides on into the next leg. Zoom: the next leg opens zoomed out and zooms in."
 msgstr "スライド: カメラが次の区間へそのままスライドします。ズーム: 次の区間は引いた画面から始まり、ズームインします。"
 
-#: src/components/ui/NewProject.tsx:385
+#: src/components/ui/NewProject.tsx:393
 #: src/features/map/components/OverviewPanel.tsx:40
 msgid "Slideshow"
 msgstr "スライドショー"
@@ -7176,7 +7176,7 @@ msgstr "ぼかしの幅"
 msgid "Soft fill"
 msgstr "淡い塗り"
 
-#: src/components/ui/NewProject.tsx:361
+#: src/components/ui/NewProject.tsx:369
 #: src/features/editor/Inspector.tsx:557
 msgid "Solid"
 msgstr "スタンダード"
@@ -7297,7 +7297,7 @@ msgstr "新しいプロジェクトを作ると、ここに表示されます。
 msgid "Start a sub course here"
 msgstr "ここからサブコースを始める"
 
-#: src/components/ui/NewProject.tsx:308
+#: src/components/ui/NewProject.tsx:316
 #: src/components/ui/settings/HudThemePicker.tsx:107
 #: src/components/ui/settings/HudThemePicker.tsx:108
 msgid "Start from"
@@ -7315,11 +7315,11 @@ msgstr "始点のピン"
 #~ msgid "start-editing"
 #~ msgstr "編集を開始"
 
-#: src/components/ui/NewProject.tsx:259
+#: src/components/ui/NewProject.tsx:267
 msgid "start-search-detail"
 msgstr "都市、ランドマーク、または住所"
 
-#: src/components/ui/NewProject.tsx:244
+#: src/components/ui/NewProject.tsx:251
 msgid "Starting point"
 msgstr "出発地点"
 
@@ -7499,14 +7499,14 @@ msgstr "サブコース"
 msgid "Sub course name"
 msgstr "サブコースの名前"
 
-#: src/components/ui/NewProject.tsx:429
+#: src/components/ui/NewProject.tsx:437
 #: src/features/editor/Inspector.tsx:966
 #: src/features/editor/Inspector.tsx:994
 #: src/features/map/components/OverviewPanel.tsx:252
 msgid "Subtitle"
 msgstr "字幕"
 
-#: src/components/ui/NewProject.tsx:428
+#: src/components/ui/NewProject.tsx:436
 msgid "Subtitle (optional)"
 msgstr "サブタイトル（任意）"
 
@@ -7725,7 +7725,7 @@ msgstr "朝の光が港に差し込み、街がゆっくりと目を覚ましま
 msgid "The generated clip could not be found: {0}"
 msgstr "生成したクリップが見つかりません: {0}"
 
-#: src/components/ui/NewProject.tsx:381
+#: src/components/ui/NewProject.tsx:389
 msgid "the intro before the walk"
 msgstr "歩き出す前のイントロ"
 
@@ -8170,8 +8170,8 @@ msgstr "かぶせる色"
 msgid "Tint from"
 msgstr "かぶせる向き"
 
-#: src/components/ui/NewProject.tsx:420
-#: src/components/ui/NewProject.tsx:421
+#: src/components/ui/NewProject.tsx:428
+#: src/components/ui/NewProject.tsx:429
 #: src/features/editor/EditorView.tsx:340
 #: src/features/editor/Inspector.tsx:959
 #: src/features/map/components/OverviewPanel.tsx:236
@@ -8183,8 +8183,8 @@ msgstr "タイトル"
 msgid "Title and ending cards"
 msgstr "タイトルカードとエンディングカード"
 
-#: src/components/ui/NewProject.tsx:406
-#: src/components/ui/NewProject.tsx:412
+#: src/components/ui/NewProject.tsx:414
+#: src/components/ui/NewProject.tsx:420
 #: src/features/map/components/GenerateDialog.tsx:105
 #: src/hooks/useRenderSession.ts:384
 #: src/hooks/useRenderSession.ts:386
@@ -8259,7 +8259,7 @@ msgstr "トランジション"
 msgid "Translating {0} of {1}…"
 msgstr "翻訳中 {0} / {1}…"
 
-#: src/components/ui/NewProject.tsx:334
+#: src/components/ui/NewProject.tsx:342
 msgid "Travel between stops"
 msgstr "地点間の移動"
 
@@ -8431,9 +8431,9 @@ msgstr "未設定の場合は、プロジェクト名になります。"
 msgid "Untitled"
 msgstr "無題"
 
-#: src/components/ui/NewProject.tsx:55
-#: src/components/ui/NewProject.tsx:160
-#: src/components/ui/NewProject.tsx:460
+#: src/components/ui/NewProject.tsx:50
+#: src/components/ui/NewProject.tsx:167
+#: src/components/ui/NewProject.tsx:467
 #: src/components/ui/TitleBar.tsx:103
 #: src/components/ui/TitleBar.tsx:275
 #: src/components/ui/TitleBar.tsx:561
@@ -8724,7 +8724,7 @@ msgid "Waiting for the browser…"
 msgstr "ブラウザーでの操作を待っています…"
 
 #: src/components/ui/cueTags.ts:63
-#: src/components/ui/NewProject.tsx:339
+#: src/components/ui/NewProject.tsx:347
 #: src/features/map/hooks/useStopMenus.ts:43
 msgid "Walk"
 msgstr "徒歩"
@@ -8745,7 +8745,7 @@ msgstr "ウォークイン"
 msgid "Walk slower while the voice says the selected words (the rest of the walk makes up the time)"
 msgstr "選んだ言葉を話している間はゆっくり歩く（残りの歩きで時間を合わせます）"
 
-#: src/components/ui/NewProject.tsx:374
+#: src/components/ui/NewProject.tsx:382
 #: src/components/ui/settings/VideoTab.tsx:34
 msgid "Walk the route"
 msgstr "ルートを歩く"
@@ -8867,7 +8867,7 @@ msgstr "白ベース"
 msgid "Whole route before the outro"
 msgstr "アウトロの前にルート全体"
 
-#: src/components/ui/NewProject.tsx:375
+#: src/components/ui/NewProject.tsx:383
 #: src/components/ui/settings/VideoTab.tsx:35
 msgid "Whole route first"
 msgstr "ルート全体から"
@@ -8980,7 +8980,7 @@ msgstr "はい、すべて作り直す"
 msgid "You already have a template with this name."
 msgstr "同じ名前のテンプレートがすでにあります。"
 
-#: src/components/ui/NewProject.tsx:468
+#: src/components/ui/NewProject.tsx:475
 msgid "You can change all of this later in Settings."
 msgstr "どれも後で設定から変更できます。"
 

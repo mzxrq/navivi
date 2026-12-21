@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { FACTORY_LOOK } from "../../../src/features/editor/cardLook";
 import { DEFAULT_CHOICES, newProjectSettings } from "../../../src/components/ui/newProjectSettings";
 
+const places = vi.hoisted(() => ({ findPlaces: vi.fn() }));
 const ui = vi.hoisted(() => ({ setCurrentView: vi.fn() }));
 const ws = vi.hoisted(() => ({ settings: {} as any, updateMetadata: vi.fn(), updateSettings: vi.fn(), resetWorkspace: vi.fn() }));
 vi.mock("../../../src/hooks/useUI", () => ({ useUI: () => ui }));
@@ -17,6 +18,8 @@ vi.mock("../../../src/features/editor/cardLook", async (original) => ({
   ...(await original<typeof import("../../../src/features/editor/cardLook")>()),
   newProjectLook: () => Promise.resolve({ look: "solid", corners: "rounded" }),
 }));
+
+vi.mock("../../../src/services/geocode", () => ({ findPlaces: places.findPlaces }));
 
 import { NewProject } from "../../../src/components/ui/NewProject";
 
@@ -77,5 +80,27 @@ describe("NewProject", () => {
     const settings = ws.updateSettings.mock.calls[0][0];
     expect("hud" in settings && settings.hud === undefined).toBe(true);
     expect(settings).toMatchObject({ default_route_mode: "walking", route_mode_per_stop: false, overview_style: "walk", intro_style: "slideshow", narration_language: "auto" });
+  });
+
+  it("searches near the current starting point and lists name and region", async () => {
+    places.findPlaces.mockResolvedValue([{ name: "白浜", region: "白浜町, 和歌山県", lat: 33.68, lng: 135.35 }]);
+    renderWindow();
+    fireEvent.change(screen.getByLabelText("Starting point"), { target: { value: "白浜" } });
+    expect(await screen.findByText("白浜町, 和歌山県", {}, { timeout: 3000 })).toBeTruthy();
+    expect(places.findPlaces).toHaveBeenCalledWith("白浜", expect.objectContaining({ near: expect.objectContaining({ lat: expect.any(Number) }) }));
+  });
+
+  it("offers a typed coordinate without a request", async () => {
+    renderWindow();
+    fireEvent.change(screen.getByLabelText("Starting point"), { target: { value: "33.68, 135.34" } });
+    expect(await screen.findByText("33.68 135.34")).toBeTruthy();
+    expect(places.findPlaces).not.toHaveBeenCalled();
+  });
+
+  it("Enter in the starting point does not create the project while it is not a chosen place", () => {
+    renderWindow();
+    const field = screen.getByLabelText("Starting point");
+    fireEvent.change(field, { target: { value: "白" } });
+    expect(fireEvent.keyDown(field, { key: "Enter" })).toBe(false);
   });
 });

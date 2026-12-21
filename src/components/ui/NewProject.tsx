@@ -15,13 +15,8 @@ import { FACTORY_LOOK, newProjectLook, type CardLook, type CardLookName } from "
 import { accentPill, focusRing, mutedText, panel, panelPill } from "../view/projects/styles";
 import { setPendingImport, takeNewProjectStart } from "../../utils/pendingImport";
 import { mapDefaults, mapStyles } from "../../config/constants";
-
-interface SearchResult {
-  place_id: number;
-  display_name: string;
-  lat: string;
-  lon: string;
-}
+import { findPlaces, type FoundPlace } from "../../services/geocode";
+import { parseCoordinates } from "../../utils/coordinates";
 
 type Origin = { name: string; coords: [number, number] };
 type StartFrom = "blank" | "route";
@@ -58,7 +53,7 @@ export function NewProject() {
 
   const [origin, setOrigin] = useState<Origin>(() => initialOrigin(i18n.locale));
   const [originQuery, setOriginQuery] = useState(origin.name);
-  const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
+  const [searchResults, setSearchResults] = useState<FoundPlace[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [showDropdown, setShowDropdown] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
@@ -109,31 +104,43 @@ export function NewProject() {
       return;
     }
 
+    const coords = parseCoordinates(originQuery);
+    if (coords) {
+      setSearchResults([{ name: `${coords[0]} ${coords[1]}`, region: "", lat: coords[0], lng: coords[1] }]);
+      setShowDropdown(true);
+      setIsSearching(false);
+      return;
+    }
+    if (originQuery.trim().length < 2) {
+      setSearchResults([]);
+      setShowDropdown(false);
+      setIsSearching(false);
+      return;
+    }
+
     setIsSearching(true);
+    const abort = new AbortController();
     const timer = setTimeout(async () => {
       try {
-        const res = await fetch(
-          `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(
-            originQuery,
-          )}&limit=5&accept-language=${i18n.locale}`,
-        );
-        if (!res.ok) throw new Error(t`no-internet`);
-        setSearchResults(await res.json());
+        setSearchResults(await findPlaces(originQuery, { near: { lat: origin.coords[0], lng: origin.coords[1] }, language: i18n.locale, signal: abort.signal }));
         setShowDropdown(true);
+        setIsSearching(false);
       } catch (error) {
+        if ((error as Error).name === "AbortError") return;
         console.error("Search failed:", error);
-      } finally {
         setIsSearching(false);
       }
     }, 600);
 
-    return () => clearTimeout(timer);
-  }, [originQuery, origin.name, i18n.locale]);
+    return () => {
+      clearTimeout(timer);
+      abort.abort();
+    };
+  }, [originQuery, origin, i18n.locale]);
 
-  const handleSelectPlace = (place: SearchResult) => {
-    const name = place.display_name.split(",")[0];
-    setOrigin({ name, coords: [parseFloat(place.lat), parseFloat(place.lon)] });
-    setOriginQuery(name);
+  const handleSelectPlace = (place: FoundPlace) => {
+    setOrigin({ name: place.name, coords: [place.lat, place.lng] });
+    setOriginQuery(place.name);
     setShowDropdown(false);
   };
 
@@ -251,10 +258,11 @@ export function NewProject() {
                   onChange={(e) => setOriginQuery(e.target.value)}
                   onFocus={() => searchResults.length > 0 && setShowDropdown(true)}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter" && showDropdown && searchResults[0]) {
+                    if (e.key !== "Enter") return;
+                    if (showDropdown && searchResults[0]) {
                       e.preventDefault();
                       handleSelectPlace(searchResults[0]);
-                    }
+                    } else if (isSearching || originQuery !== origin.name) e.preventDefault(); // not a chosen place yet: do not create the project
                   }}
                   placeholder={t`start-search-detail`}
                   className={`${input} pl-10 pr-11`}
@@ -283,7 +291,7 @@ export function NewProject() {
                   <div className="absolute inset-x-0 top-full z-50 mt-1.5 max-h-56 overflow-y-auto rounded-2xl bg-raised p-1 shadow-lg custom-scrollbar">
                     {searchResults.map((place) => (
                       <button
-                        key={place.place_id}
+                        key={`${place.lat},${place.lng}`}
                         type="button"
                         onClick={() => handleSelectPlace(place)}
                         className="flex w-full items-start gap-2.5 rounded-xl px-2.5 py-2 text-left hover:brightness-95"
@@ -291,10 +299,10 @@ export function NewProject() {
                         <MapPin className="mt-0.5 size-4 shrink-0 text-zinc-500" />
                         <span className="min-w-0">
                           <span className="block truncate text-[13px] font-medium text-zinc-900 dark:text-zinc-100">
-                            {place.display_name.split(",")[0]}
+                            {place.name}
                           </span>
                           <span className={`block truncate text-[12px] ${mutedText}`}>
-                            {place.display_name.split(",").slice(1).join(",").trim()}
+                            {place.region}
                           </span>
                         </span>
                       </button>
@@ -438,7 +446,6 @@ export function NewProject() {
           <div className="absolute inset-0 bg-tile">
             {mapboxToken && (
               <Map
-                key={previewStyle.id}
                 longitude={origin.coords[1]}
                 latitude={origin.coords[0]}
                 zoom={11}
