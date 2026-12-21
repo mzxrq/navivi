@@ -36,6 +36,7 @@ export interface Waypoint {
   videoPrompt?: string;
   videoUrl?: string;
   routeMode: RouteMode;
+  legSeconds?: number; // the walk leaving this stop lasts this long (Leg length); unset = follows its narration
   customRoute?: [number, number][];
   customRouteEle?: (number | null)[]; // recorded elevation (m) of [this stop, ...customRoute, next stop]; only valid while its length is customRoute.length + 2
   connectToRoute?: boolean;
