@@ -133,6 +133,7 @@ export interface ProjectSettings {
   auto_save_interval: number;
   skip_rich_media?: boolean;
   default_route_mode?: RouteMode;
+  route_mode_per_stop?: boolean; // a new stop takes the travel mode of the stop before it
   default_export_resolution?: "4k" | "1440p" | "1080p" | "720p"; // 1080p = the clips' own size
   export_fps?: number; // unset = the project's fps
   export_burn_subtitles?: boolean; // unset = burned in

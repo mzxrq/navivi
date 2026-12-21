@@ -35,6 +35,7 @@ import { setDrawPreview } from "../drawPreview";
 import { DrawHandles } from "./DrawHandles";
 import { appendStop, inSubCourse, legEnds, mainStops } from "../../../utils/courses";
 import { emitAppEvent } from "../../../utils/appEvents";
+import { newStopMode } from "../../../utils/newStopMode";
 
 export function MapArea() {
   const { i18n } = useLingui();
@@ -328,7 +329,7 @@ export function MapArea() {
         name: t`Locating...`,
         images: [],
         imagePans: [],
-        routeMode: settings.default_route_mode || "walking",
+        routeMode: newStopMode(settings, prev, prev.length),
       }, addToSub),
     );
     setIsDirty(true);
@@ -369,12 +370,12 @@ export function MapArea() {
       images: [],
       imagePans: [],
       narration: "",
-      routeMode: settings.default_route_mode || "walking",
     };
 
     setWaypoints((prev) => {
-      if (position === "start") return [newWp as any, ...prev];
-      return [...prev, newWp as any];
+      const routeMode = newStopMode(settings, prev, position === "start" ? 0 : prev.length);
+      if (position === "start") return [{ ...newWp, routeMode } as any, ...prev];
+      return [...prev, { ...newWp, routeMode } as any];
     });
     setIsDirty(true);
 
@@ -407,7 +408,7 @@ export function MapArea() {
         name: t`Locating...`,
         images: [],
         imagePans: [],
-        routeMode: settings.default_route_mode || "walking",
+        routeMode: newStopMode(settings, prev, prev.length),
         isStopBy: true,
       }, addToSub),
     );
@@ -438,7 +439,7 @@ export function MapArea() {
       const at = Math.max(0, prev.length - 1);
       const wp = {
         id: newId, lat, lng, name: t`Street view ${prev.filter((w) => w.isStreetView).length + 1}`,
-        images: [], imagePans: [], routeMode: settings.default_route_mode || "walking",
+        images: [], imagePans: [], routeMode: newStopMode(settings, prev, at),
         isStopBy: true, connectToRoute: false, isStreetView: true,
       };
       return [...prev.slice(0, at), wp, ...prev.slice(at)];

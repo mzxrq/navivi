@@ -561,3 +561,4 @@ A user-made banner has `on` (legs / stops / both / overview / ending / all, hud.
 - Python `services/logger/progress.py::warn_user(code, detail)` writes `NAVIVI_WARNING {json}` to stderr when something is left out of a video that is still made (`audio_step.py`, `vdoexporter.py`).
 - A render's lines are read by `utils/pipelineLog.ts` (`pipelineLog.warnings`); Rust `export_video` forwards its own as `export-warning` events (needs a Rust rebuild).
 - Shown by `components/ui/render/RenderWarnings.tsx` on the review and finish screens and in the editor's ExportDialog; a background redo shows a toast.
+- `utils/newStopMode.ts`: the travel mode of a stop about to be placed. With `settings.route_mode_per_stop` it copies the stop before it (the first stop: walking), else `default_route_mode`. A stop's `routeMode` is the leg leaving it. `MapArea` uses it for start/end/stop/stop-by/street view; "Add return stop" clones its target and keeps that mode.
