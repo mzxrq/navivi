@@ -127,6 +127,14 @@ def test_an_unchanged_ending_is_not_rendered_again(tmp_path, monkeypatch):
     assert len(_write_board(tmp_path, monkeypatch, {"photo_board": {"layers": {"stamp": {"duration": 1.0}}}}, force=True)) == 1
 
 
+def test_a_reused_ending_stays_reusable_and_a_forced_one_drops_the_old_key(tmp_path, monkeypatch):
+    _write_board(tmp_path, monkeypatch)
+    assert len(_write_board(tmp_path, monkeypatch)) == 0
+    assert len(_write_board(tmp_path, monkeypatch)) == 0  # the reuse kept its key
+    _write_board(tmp_path, monkeypatch, {"photo_board": {"layers": {"stamp": {"duration": 1.0}}}}, force=True)
+    assert len(_write_board(tmp_path, monkeypatch)) == 1  # the old key no longer vouches for the forced clip
+
+
 def test_a_missing_clip_is_rendered_again(tmp_path, monkeypatch):
     _write_board(tmp_path, monkeypatch)
     assert len(_write_board(tmp_path, monkeypatch, delete_clip=True)) == 1
