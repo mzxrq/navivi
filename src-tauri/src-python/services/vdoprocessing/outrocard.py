@@ -1504,19 +1504,31 @@ def _scrapbook_base(
     return base, cover
 
 
-def _scrapbook_timeline(cards: list, k: float, sx: float, sy: float, sr: float) -> Tuple[list, list, float, float]:
+def _scrapbook_walks(cards: list, k: float, sx: float, sy: float, sr: float) -> list:
+    """The footprints of each walk: card to card, the last into the stamp."""
     feet = dict(foot=26 * k, step=30 * k)
-    walk = min(tuning.OUTRO_SCRAPBOOK_WALK_SECONDS, 6.0 / max(1, len(cards)))
+    walks = []
+    for i in range(1, len(cards) + 1):
+        to, trim = (cards[i][1:3], 0.0) if i < len(cards) else ((sx, sy), sr * 1.05)
+        walks.append(_footsteps(cards[i - 1][1:3], to, 0.16 if i % 2 else -0.16, tuning.OUTRO_SCRAPBOOK_FOOTPRINT_COLOR, trim=trim, **feet))
+    return walks
+
+
+def scrapbook_walk_seconds(count: int) -> float:
+    return min(tuning.OUTRO_SCRAPBOOK_WALK_SECONDS, 6.0 / max(1, count))
+
+
+def _scrapbook_timeline(count: int, walks: list) -> Tuple[list, list, float, float]:
+    walk = scrapbook_walk_seconds(count)
     pop_at, marks = [], []  # when each card pops; (time, footprint) as the walk reaches it
     t = _SCRAPBOOK_START_SECONDS
-    for i in range(len(cards) + 1):
+    for i in range(count + 1):
         if i:
-            to, trim = (cards[i][1:3], 0.0) if i < len(cards) else ((sx, sy), sr * 1.05)
-            steps = _footsteps(cards[i - 1][1:3], to, 0.16 if i % 2 else -0.16, tuning.OUTRO_SCRAPBOOK_FOOTPRINT_COLOR, trim=trim, **feet)
+            steps = walks[i - 1]
             leg_start = t + _SCRAPBOOK_POP_SECONDS * 0.5
             marks += [(leg_start + walk * (j + 1) / len(steps), mark) for j, mark in enumerate(steps)]
             t = leg_start + walk
-        if i < len(cards):
+        if i < count:
             pop_at.append(t)
     stamp_at = t
     return pop_at, marks, stamp_at, stamp_at + _SCRAPBOOK_STAMP_SECONDS + tuning.OUTRO_SCRAPBOOK_HOLD_SECONDS
@@ -1557,11 +1569,23 @@ def _scrapbook_cards(
     return cards
 
 
-def _write_scrapbook_clip(
-    title: str, waypoints: List[Dict[str, Any]], brief: Optional[Dict[str, Any]],
-    output_path: Path, fps: int, size: Tuple[int, int], colors: Optional[Dict[str, Any]] = None,
-    heading: Optional[Dict[str, Any]] = None, cover_path: Optional[Path] = None,
-) -> bool:
+class ScrapbookPieces(NamedTuple):
+    """Every picture of the scrapbook: still `base` under the animated `cards`, `walks` (footprints) and `stamp`."""
+
+    base: Image.Image
+    paper_bg: Image.Image
+    cover: Optional[Image.Image]
+    cards: list  # (image, cx, cy, angle)
+    walks: list  # per walk, (image, left, top) in walking order
+    stamp: Tuple[Image.Image, float, float]
+    stamp_radius: float
+    logo_plate: Optional[Image.Image]
+
+
+def scrapbook_pieces(
+    title: str, waypoints: List[Dict[str, Any]], brief: Optional[Dict[str, Any]], size: Tuple[int, int],
+    colors: Optional[Dict[str, Any]] = None, heading: Optional[Dict[str, Any]] = None,
+) -> ScrapbookPieces:
     width, height = size
     stops = [(badge, wp) for badge, wp in _route_badges(waypoints) if _first_image(wp)][: tuning.OUTRO_MAX_CARDS]
     head, top, decor_lines, sizes = _scrapbook_heading(heading, height)
@@ -1572,20 +1596,31 @@ def _write_scrapbook_clip(
     lines = [title]
     if brief and brief.get("legs"):
         lines += [_fmt_km(brief["total_km"]), _engine().summary._format_duration_ja(brief["total_minutes"] * 60)]
-    stamp = _stamp(int(sr), lines)
-
     paper_bg = _scrapbook_paper(width, height)
     base, cover = _scrapbook_base(paper_bg, size, top, k, head, decor_lines, sizes, heading)
-    pop_at, marks, stamp_at, end = _scrapbook_timeline(cards, k, sx, sy, sr)
+    plate = _logo_plate(lambda v: int(round(v * height / _CANVAS_H)), int(width * tuning.OUTRO_LOGO_MAX_WIDTH))
+    return ScrapbookPieces(
+        base, paper_bg, cover, cards, _scrapbook_walks(cards, k, sx, sy, sr), (_stamp(int(sr), lines), sx, sy), sr, plate,
+    )
+
+
+def _write_scrapbook_clip(
+    title: str, waypoints: List[Dict[str, Any]], brief: Optional[Dict[str, Any]],
+    output_path: Path, fps: int, size: Tuple[int, int], colors: Optional[Dict[str, Any]] = None,
+    heading: Optional[Dict[str, Any]] = None, cover_path: Optional[Path] = None,
+) -> bool:
+    pieces = scrapbook_pieces(title, waypoints, brief, size, colors, heading)
+    cards, (stamp, sx, sy) = pieces.cards, pieces.stamp
+    pop_at, marks, stamp_at, end = _scrapbook_timeline(len(cards), pieces.walks)
     scene = _ScrapbookScene(
-        cards, marks, pop_at, stamp, (sx, sy), stamp_at, end, base, paper_bg, size,
+        cards, marks, pop_at, stamp, (sx, sy), stamp_at, end, pieces.base, pieces.paper_bg, size,
         Image.new("RGBA", size, (0, 0, 0, 0)), Image.new("RGBA", size, (0, 0, 0, 0)),
     )
 
     ok = _pipe_frames(_scrapbook_frames(scene, fps), output_path, fps, size)
-    if ok and cover is not None and cover_path is not None:
+    if ok and pieces.cover is not None and cover_path is not None:
         partial = cover_path.with_name(f".{cover_path.name}.partial")
-        cover.save(partial, format="PNG")
+        pieces.cover.save(partial, format="PNG")
         replace_into(partial, cover_path)
     return ok
 

@@ -24,6 +24,7 @@ try:
         test_subtitles,
         test_intro_video,
         test_outro_video,
+        photo_board_spec,
         test_video_concat,
         test_mux_audio,
         test_overview_map,
@@ -64,7 +65,7 @@ if __name__ == "__main__":
         print(
             "Usage: python main.py <path/to/job_config.json> "
             "[gps|map|overview|residential|tts|tts-all|overview-tts|attraction-tts|attraction-tts-all|"
-            "attraction|attraction-all|attraction-finalize|intro|outro|subtitle|subtitle-all|concat|mux|"
+            "attraction|attraction-all|attraction-finalize|intro|outro|photo-board-spec|subtitle|subtitle-all|concat|mux|"
             "overview-script|leg-scripts|upscale-images] [index] [--force] [--no-llm]\n"
             "       (output dir is always <job_config's directory_path>/video; no mode = the overview map video)\n"
             "       (--force bypasses checkpointing and regenerates everything)\n"
@@ -313,6 +314,9 @@ if __name__ == "__main__":
                 result = test_intro_video(job_config_arg, output_dir_arg)
             elif mode_arg == "outro":
                 result = test_outro_video(job_config_arg, output_dir_arg)
+            elif mode_arg == "photo-board-spec":
+                # [NOTE] [Editor] The photo board's pictures and layer settings as one JSON spec (the scrapbook outro's pieces).
+                result = photo_board_spec(job_config_arg)
             elif mode_arg == "subtitle":
                 # [NOTE] [Subtitle] Generates the .srt for ONE waypoint from its matching TTS audio (index from argv[3], default 0). None = the project's assets/subtitles (output_dir_arg is assets/video, which is where these used to land by mistake).
                 waypoint_index_arg = int(sys.argv[3]) if len(sys.argv) > 3 else 0

@@ -15,7 +15,7 @@ from .attraction_commands import (
     test_attraction_finalize,
 )
 from .subtitle_commands import test_subtitle, test_subtitles
-from .intro_outro_commands import test_intro_video, test_outro_video
+from .intro_outro_commands import photo_board_spec, test_intro_video, test_outro_video
 from .combine_commands import test_video_concat, test_mux_audio
 from .script_commands import test_overview_script
 
@@ -38,6 +38,7 @@ __all__ = [
     "test_subtitles",
     "test_intro_video",
     "test_outro_video",
+    "photo_board_spec",
     "test_video_concat",
     "test_mux_audio",
     "test_overview_script",
