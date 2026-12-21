@@ -9,4 +9,4 @@
 - Never raises: a bad or missing field falls back to the LEGACY value; seconds are clamped. `gap` and `place` exist only where LEGACY has them.
 
 ## board_key
-- Hash of the validated layers, for a future skip checkpoint (the outro has none today).
+- Hash of the validated layers (not used for the outro skip: that fingerprint covers the whole spec, see `outrocard._write_scrapbook_board_clip`).
