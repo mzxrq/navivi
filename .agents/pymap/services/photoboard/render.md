@@ -8,3 +8,4 @@
 - Any exception is logged and returns False; `generate_outro_clip` then returns None as for the old writer. Page calls time out after 60 s.
 - Trails get z-index 0 in board.js so footprints lie under the photos, as on today's page.
 - The outro has no skip checkpoint today (it re-renders on every run), so `board_key` needs no wiring there yet.
+- Frames stream to ffmpeg and none are kept; while `busy(t)` is false the last still is repeated.
