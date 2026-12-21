@@ -159,7 +159,7 @@ msgid "{0} of {1} stops"
 msgstr "{1}か所中{0}か所"
 
 #. placeholder {0}: seg.fadeIntoNext.toFixed(1)
-#: src/features/editor/Inspector.tsx:910
+#: src/features/editor/Inspector.tsx:912
 msgid "{0} s dissolve"
 msgstr "{0}秒のディゾルブ"
 
@@ -200,7 +200,7 @@ msgid "{0} subtitles imported"
 msgstr "字幕を{0}件読み込みました"
 
 #. placeholder {0}: ids.length
-#: src/features/editor/Inspector.tsx:281
+#: src/features/editor/Inspector.tsx:282
 msgid "{0} subtitles selected"
 msgstr "{0} 件の字幕を選択中"
 
@@ -460,7 +460,7 @@ msgstr "ストリートビューは、そばを通る歩きの動画に出る道
 #~ msgid "A street view is a photo card in the walk that passes it, to show the way. Only its first photo is used. Put{view} in the next stop's arriving script where the card should pop in, and {/view} where it goes; without them it shows briefly as the walker passes."
 #~ msgstr ""
 
-#: src/features/editor/Inspector.tsx:407
+#: src/features/editor/Inspector.tsx:408
 msgid "A taller box pushes the outro's content down by the same amount when you export; a shorter one pulls it up."
 msgstr "ボックスを高くすると、書き出し時にエンドロールの内容が同じ分だけ下がります。低くすると上がります。"
 
@@ -659,7 +659,7 @@ msgstr "レイヤーを追加"
 msgid "Add music"
 msgstr "音楽を追加"
 
-#: src/features/map/components/MapArea.tsx:933
+#: src/features/map/components/MapArea.tsx:934
 msgid "Add new points after this one"
 msgstr "この点の後に点を追加"
 
@@ -672,7 +672,7 @@ msgstr "写真を追加"
 msgid "Add place names automatically"
 msgstr "地名を自動で追加"
 
-#: src/features/map/components/MapArea.tsx:265
+#: src/features/map/components/MapArea.tsx:266
 msgid "Add point here"
 msgstr "ここに点を追加"
 
@@ -705,7 +705,7 @@ msgstr "ここに経由地を追加"
 msgid "Add stops to the sub course"
 msgstr "サブコースに地点を追加"
 
-#: src/components/ui/NewProject.tsx:199
+#: src/components/ui/NewProject.tsx:189
 #: src/components/view/projects/NewVideoPanel.tsx:16
 msgid "Add stops yourself"
 msgstr "地点を自分で追加"
@@ -744,7 +744,7 @@ msgstr "タイムラインに追加"
 msgid "Add up to 3 images that will pop up during the narration at this stop"
 msgstr "この地点のナレーション中にポップアップ表示させる画像を最大3枚まで追加できます"
 
-#: src/features/map/components/MapArea.tsx:280
+#: src/features/map/components/MapArea.tsx:281
 msgid "Add via point here"
 msgstr "ここに中継点を追加"
 
@@ -857,7 +857,7 @@ msgstr "AIナレーション"
 msgid "Aimed-for seconds per leg in the street-level view."
 msgstr "ストリートレベル表示での、1区間あたりの目標秒数です。"
 
-#: src/features/editor/Inspector.tsx:471
+#: src/features/editor/Inspector.tsx:472
 msgid "Align"
 msgstr "揃え"
 
@@ -941,12 +941,12 @@ msgstr "レンダリング中に予期せぬエラーが発生しました"
 #~ msgstr "アンカー{0}"
 
 #. placeholder {0}: idx + 1
-#: src/features/map/components/MapArea.tsx:970
+#: src/features/map/components/MapArea.tsx:971
 msgid "Anchor {0} · corner · double-click to smooth"
 msgstr "アンカー {0} · 角 · ダブルクリックでなめらかに"
 
 #. placeholder {0}: idx + 1
-#: src/features/map/components/MapArea.tsx:970
+#: src/features/map/components/MapArea.tsx:971
 msgid "Anchor {0} · smooth · double-click for a corner"
 msgstr "アンカー {0} · なめらか · ダブルクリックで角に"
 
@@ -959,8 +959,8 @@ msgstr "角度"
 msgid "Animate photos at stops"
 msgstr "地点の写真をアニメーション化"
 
-#: src/features/editor/Inspector.tsx:335
-#: src/features/editor/Inspector.tsx:337
+#: src/features/editor/Inspector.tsx:336
+#: src/features/editor/Inspector.tsx:338
 msgid "Animation"
 msgstr "アニメーション"
 
@@ -991,7 +991,7 @@ msgstr "アプリ設定"
 msgid "Appearance"
 msgstr "外観"
 
-#: src/features/editor/Inspector.tsx:353
+#: src/features/editor/Inspector.tsx:354
 msgid "Appears after"
 msgstr "表示までの秒数"
 
@@ -999,32 +999,32 @@ msgstr "表示までの秒数"
 msgid "Application"
 msgstr "アプリ"
 
-#: src/features/editor/Inspector.tsx:874
+#: src/features/editor/Inspector.tsx:876
 msgid "Apply this volume to all clips"
 msgstr "この音量をすべてのクリップに適用"
 
-#: src/features/editor/Inspector.tsx:896
+#: src/features/editor/Inspector.tsx:898
 msgid "Apply this volume to all videos"
 msgstr "この音量をすべての動画に適用"
 
 #: src/features/editor/CardScopeSwitch.tsx:39
-#: src/features/editor/Inspector.tsx:625
+#: src/features/editor/Inspector.tsx:627
 msgid "Apply to"
 msgstr "適用先"
 
-#: src/features/editor/Inspector.tsx:495
+#: src/features/editor/Inspector.tsx:496
 msgid "Apply to all photo credits"
 msgstr "すべての写真クレジットに適用"
 
-#: src/features/editor/Inspector.tsx:493
+#: src/features/editor/Inspector.tsx:494
 msgid "Apply to all place names"
 msgstr "すべての地名に適用"
 
-#: src/features/editor/Inspector.tsx:260
+#: src/features/editor/Inspector.tsx:261
 msgid "Apply to all subtitles"
 msgstr "すべての字幕に適用"
 
-#: src/features/editor/Inspector.tsx:497
+#: src/features/editor/Inspector.tsx:498
 msgid "Apply to all titles like this"
 msgstr "同じ種類のタイトルすべてに適用"
 
@@ -1059,7 +1059,7 @@ msgstr "{stopName}"
 #~ msgid "At a stop with no attraction script"
 #~ msgstr "観光スクリプトのない地点"
 
-#: src/features/editor/Inspector.tsx:674
+#: src/features/editor/Inspector.tsx:676
 #: src/features/page/PageLayoutEditor.tsx:414
 msgid "At once"
 msgstr "すぐに"
@@ -1180,6 +1180,10 @@ msgstr "自動作成では、プロンプト、地点名、位置情報、地点
 #~ msgid "Auto-Write sends the prompt, the place name, its location facts and the stop's photos to {0}. Generate Assets also sends your stops' names and scripts to {1} when it drafts the overview narration. Nothing is sent before then, and usage is billed to your own account there."
 #~ msgstr "自動作成では、プロンプト、地点名、位置情報、地点の写真が{0}に送信されます。アセットを生成で概要ナレーションの下書きを作るときも、各地点の名前とスクリプトが{1}に送信されます。それ以前に送信されることはなく、利用料金はそちらのご自身のアカウントに請求されます。"
 
+#: src/components/ui/NewProject.tsx:396
+msgid "Automatic"
+msgstr "自動"
+
 #: src/features/editor/EditorView.tsx:388
 msgid "B-roll (whole frame)"
 msgstr "Bロール（画面いっぱい）"
@@ -1296,7 +1300,7 @@ msgstr "極太"
 msgid "Black base"
 msgstr "黒ベース"
 
-#: src/components/ui/NewProject.tsx:199
+#: src/components/ui/NewProject.tsx:189
 msgid "Blank map"
 msgstr "白紙の地図"
 
@@ -1309,7 +1313,8 @@ msgstr "青"
 msgid "Bold"
 msgstr "太字"
 
-#: src/features/editor/Inspector.tsx:558
+#: src/components/ui/NewProject.tsx:364
+#: src/features/editor/Inspector.tsx:560
 msgctxt "card look"
 msgid "Bold"
 msgstr "太枠"
@@ -1332,7 +1337,7 @@ msgstr "境界線の幅"
 #~ msgstr "両方"
 
 #: src/components/ui/CaptionStyleFields.tsx:233
-#: src/features/editor/Inspector.tsx:462
+#: src/features/editor/Inspector.tsx:463
 #: src/features/page/PaintControls.tsx:54
 msgid "Bottom"
 msgstr "下"
@@ -1345,13 +1350,13 @@ msgstr "左下"
 msgid "Bottom right"
 msgstr "右下"
 
-#: src/features/editor/Inspector.tsx:379
+#: src/features/editor/Inspector.tsx:380
 msgid "Box behind"
 msgstr "背景ボックス"
 
 #: src/components/ui/CaptionStyleFields.tsx:134
 #: src/components/ui/CaptionStyleFields.tsx:135
-#: src/features/editor/Inspector.tsx:386
+#: src/features/editor/Inspector.tsx:387
 msgid "Box color"
 msgstr "ボックスの色"
 
@@ -1375,7 +1380,7 @@ msgstr "カード型"
 msgid "Boxes"
 msgstr "配置"
 
-#: src/features/editor/Inspector.tsx:744
+#: src/features/editor/Inspector.tsx:746
 #: src/features/page/PageLayoutEditor.tsx:319
 msgid "Bring forward"
 msgstr "前面へ移動"
@@ -1449,7 +1454,7 @@ msgstr "キャンセル"
 #: src/components/ui/AutoDirectorModal.tsx:368
 #: src/components/ui/ExportCsvDialog.tsx:100
 #: src/components/ui/ExportProjectDialog.tsx:87
-#: src/components/ui/NewProject.tsx:406
+#: src/components/ui/NewProject.tsx:471
 #: src/components/ui/render/BackgroundPill.tsx:75
 #: src/components/ui/render/WizardHeader.tsx:52
 #: src/components/ui/SaveAs.tsx:106
@@ -1510,7 +1515,7 @@ msgstr ".nvvアーカイブの設定は直接編集できません。先にプ�
 msgid "Cannot generate: Please add at least one waypoint."
 msgstr "生成できません: 少なくとも1つの地点を追加してください"
 
-#: src/features/editor/Inspector.tsx:623
+#: src/features/editor/Inspector.tsx:625
 msgid "Card"
 msgstr "カード"
 
@@ -1523,17 +1528,22 @@ msgstr "カードの枠線の色"
 msgid "Card border width"
 msgstr "カードの枠線の太さ"
 
-#: src/features/editor/Inspector.tsx:563
+#: src/features/editor/Inspector.tsx:565
 msgid "Card color"
 msgstr "カードの色"
 
-#: src/features/editor/Inspector.tsx:548
+#: src/components/ui/NewProject.tsx:357
+#: src/features/editor/Inspector.tsx:550
 msgid "Card look"
 msgstr "カードの見た目"
 
 #: src/components/ui/settings/AddonsTab.tsx:18
 msgid "Card styles"
 msgstr "カードスタイル"
+
+#: src/components/ui/NewProject.tsx:346
+msgid "cards and colors"
+msgstr "カードと色"
 
 #: src/components/ui/settings/VideoLookSettings.tsx:76
 msgid "Cards and overlays"
@@ -1560,7 +1570,7 @@ msgstr "左右中央"
 msgid "Center down"
 msgstr "上下中央"
 
-#: src/features/editor/Inspector.tsx:479
+#: src/features/editor/Inspector.tsx:480
 msgid "Centre"
 msgstr "中央"
 
@@ -1670,6 +1680,7 @@ msgstr "アプリケーションの言語を選択してください"
 msgid "Choose…"
 msgstr "選択…"
 
+#: src/components/ui/NewProject.tsx:386
 #: src/features/map/components/OverviewPanel.tsx:41
 msgid "Cinematic"
 msgstr "シネマティック"
@@ -1678,12 +1689,16 @@ msgstr "シネマティック"
 msgid "Circle"
 msgstr "円"
 
+#: src/components/ui/NewProject.tsx:350
+msgid "Classic"
+msgstr "クラシック"
+
 #: src/components/ui/settings/VideoLookSettings.tsx:210
 #: src/components/ui/settings/VideoLookSettings.tsx:211
 msgid "Clean map before the card"
 msgstr "カードの前にきれいな地図を表示"
 
-#: src/components/ui/NewProject.tsx:322
+#: src/components/ui/NewProject.tsx:273
 #: src/components/ui/render/ReviewStep.tsx:220
 #: src/components/ui/settings/AiModelsTab.tsx:275
 #: src/components/ui/settings/AiModelsTab.tsx:277
@@ -1694,7 +1709,7 @@ msgstr "カードの前にきれいな地図を表示"
 msgid "Clear"
 msgstr "クリア"
 
-#: src/features/editor/Inspector.tsx:1034
+#: src/features/editor/Inspector.tsx:1036
 msgid "Clear all"
 msgstr "すべて削除"
 
@@ -1750,7 +1765,7 @@ msgstr "地図をクリックしてポイントを追加します。ドラッグ
 msgid "Click the map to add:"
 msgstr "地図をクリックして追加:"
 
-#: src/features/map/components/MapArea.tsx:611
+#: src/features/map/components/MapArea.tsx:612
 msgid "Click the map to nudge the route. Drag a via point to move it, or right-click it for options."
 msgstr "地図をクリックしてルートを調整します。中継点はドラッグで移動、右クリックでその他の操作ができます。"
 
@@ -1764,7 +1779,7 @@ msgstr "登り: {0} m"
 msgid "Climb: {0} m (estimated from map terrain)"
 msgstr "登り: {0} m（地図の地形データからの推定）"
 
-#: src/features/editor/Inspector.tsx:829
+#: src/features/editor/Inspector.tsx:831
 msgid "Clip"
 msgstr "クリップ"
 
@@ -1800,7 +1815,7 @@ msgstr "録音から声をクローンします。生成にかかる時間はナ
 #: src/components/ui/AutoDirectorModal.tsx:296
 #: src/components/ui/AutoDirectorModal.tsx:311
 #: src/components/ui/ErrorBoundary.tsx:85
-#: src/components/ui/NewProject.tsx:237
+#: src/components/ui/NewProject.tsx:225
 #: src/components/ui/render/ErrorFooter.tsx:17
 #: src/components/ui/settings/AddonsTab.tsx:174
 #: src/components/ui/setup/FontDownloadDialog.tsx:80
@@ -1837,7 +1852,7 @@ msgstr "結びの一文"
 msgid "Collapse"
 msgstr "折りたたむ"
 
-#: src/features/editor/Inspector.tsx:385
+#: src/features/editor/Inspector.tsx:386
 #: src/features/page/ItemStyleControls.tsx:34
 #: src/features/page/PaintControls.tsx:38
 msgid "Color"
@@ -1879,7 +1894,7 @@ msgstr "列数"
 msgid "Combining all route segments, narration voiceovers, and transitions into your completed master navigation video."
 msgstr "すべてのルートセグメント、ナレーション音声、トランジションを結合し、最終的なマスターナビ動画を生成しています"
 
-#: src/features/editor/Inspector.tsx:735
+#: src/features/editor/Inspector.tsx:737
 msgid "Comes in"
 msgstr "出かた"
 
@@ -1937,15 +1952,15 @@ msgstr "ポイント{0}の座標"
 msgid "Copied"
 msgstr "コピーしました"
 
-#: src/features/editor/Inspector.tsx:505
+#: src/features/editor/Inspector.tsx:506
 msgid "Copies position and both lines' animation and style; the words stay."
 msgstr "位置と、両方の行のアニメーションとスタイルをコピーします。文字はそのままです。"
 
-#: src/features/editor/Inspector.tsx:502
+#: src/features/editor/Inspector.tsx:503
 msgid "Copies position and both lines' animation and style. Place names made later use it too."
 msgstr "位置と、両方の行のアニメーションとスタイルをコピーします。今後作成される地名にも使われます。"
 
-#: src/features/editor/Inspector.tsx:504
+#: src/features/editor/Inspector.tsx:505
 msgid "Copies size, box and distance from the edges; each keeps its own corner. Credits made later use it too."
 msgstr "サイズ・ボックス・端からの距離をコピーします。位置（左右）はそれぞれのままです。あとで作られるクレジットにも使われます。"
 
@@ -2018,7 +2033,7 @@ msgstr "角の丸み"
 msgid "Corners"
 msgstr "角の数"
 
-#: src/features/editor/Inspector.tsx:575
+#: src/features/editor/Inspector.tsx:577
 msgctxt "card look"
 msgid "Corners"
 msgstr "角の形"
@@ -2140,7 +2155,7 @@ msgid "Could not redo that: {0}"
 msgstr "やり直せませんでした: {0}"
 
 #. placeholder {0}: String(e instanceof Error ? e.message : e)
-#: src/features/editor/useCardRedraw.ts:47
+#: src/features/editor/useCardRedraw.ts:55
 msgid "Could not redraw the cards: {0}"
 msgstr "カードを描き直せませんでした: {0}"
 
@@ -2211,6 +2226,7 @@ msgstr "{count}件のスポットを作成"
 msgid "Create a copy of this workspace"
 msgstr "このワークスペースのコピーを作成"
 
+#: src/components/ui/NewProject.tsx:474
 #: src/features/assistant/AssistantChat.tsx:140
 msgid "Create project"
 msgstr "プロジェクトを作成"
@@ -2221,12 +2237,12 @@ msgid "Create video"
 msgstr "動画を作成"
 
 #: src/components/ui/NewProject.tsx:228
-msgid "create-new-route"
-msgstr "新しいルートを作成"
+#~ msgid "create-new-route"
+#~ msgstr "新しいルートを作成"
 
 #: src/components/ui/NewProject.tsx:231
-msgid "create-new-route-detail"
-msgstr "開始座標とルーティング動作を設定"
+#~ msgid "create-new-route-detail"
+#~ msgstr "開始座標とルーティング動作を設定"
 
 #. placeholder {0}: built.name
 #. placeholder {1}: built.waypoints.length
@@ -2297,8 +2313,8 @@ msgid "Custom Color"
 msgstr "カスタムカラー"
 
 #: src/components/ui/settings/AppearanceTab.tsx:146
-#: src/features/map/components/MapArea.tsx:762
-#: src/features/map/components/MapArea.tsx:824
+#: src/features/map/components/MapArea.tsx:763
+#: src/features/map/components/MapArea.tsx:825
 #: src/features/map/components/stopEditor/StopSidebar.tsx:149
 msgid "Custom Marker"
 msgstr "カスタムマーカー"
@@ -2315,6 +2331,7 @@ msgstr "切り取り"
 msgid "Cut to next clip"
 msgstr "次のクリップへカット"
 
+#: src/components/ui/NewProject.tsx:351
 #: src/components/ui/settings/HudThemePicker.tsx:77
 #: src/components/ui/settings/HudThemePicker.tsx:86
 #: src/components/view/ProjectSettingsModal.tsx:189
@@ -2349,20 +2366,20 @@ msgstr "標準のピン"
 #~ msgstr "字幕の既定スタイル"
 
 #: src/components/ui/NewProject.tsx:356
-msgid "Default travel mode"
-msgstr "デフォルトの移動手段"
+#~ msgid "Default travel mode"
+#~ msgstr "デフォルトの移動手段"
 
 #: src/components/ui/NewProject.tsx:356
-msgid "default-routing-mode-detail"
-msgstr "ポイントを配置する際のデフォルトの経路検索"
+#~ msgid "default-routing-mode-detail"
+#~ msgstr "ポイントを配置する際のデフォルトの経路検索"
 
 #: src/components/ui/CuePopover.tsx:99
 #: src/components/ui/CuePopover.tsx:99
 #: src/components/ui/settings/VoiceSettings.tsx:488
 #: src/components/ui/settings/VoiceSettings.tsx:500
-#: src/features/editor/Inspector.tsx:760
-#: src/features/editor/Inspector.tsx:979
-#: src/features/editor/Inspector.tsx:1018
+#: src/features/editor/Inspector.tsx:762
+#: src/features/editor/Inspector.tsx:981
+#: src/features/editor/Inspector.tsx:1020
 #: src/features/map/components/DrawBar.tsx:412
 #: src/features/map/components/stopEditor/StopSidebar.tsx:213
 #: src/features/page/BannerItemsEditor.tsx:211
@@ -2379,7 +2396,7 @@ msgstr "{0}を削除"
 
 #. placeholder {0}: ids.length
 #: src/features/editor/EditorView.tsx:597
-#: src/features/editor/Inspector.tsx:296
+#: src/features/editor/Inspector.tsx:297
 msgid "Delete {0} subtitles"
 msgstr "{0} 件の字幕を削除"
 
@@ -2406,7 +2423,7 @@ msgstr "レイヤー {name} を削除"
 msgid "Delete layout template"
 msgstr "レイアウトテンプレートを削除"
 
-#: src/features/map/components/MapArea.tsx:948
+#: src/features/map/components/MapArea.tsx:949
 msgid "Delete point"
 msgstr "点を削除"
 
@@ -2529,20 +2546,20 @@ msgid "Distance along the path: {0} km"
 msgstr "道のり: {0} km"
 
 #: src/components/ui/CaptionStyleFields.tsx:241
-#: src/features/editor/Inspector.tsx:467
+#: src/features/editor/Inspector.tsx:468
 msgid "Distance from bottom"
 msgstr "下端からの距離"
 
-#: src/features/editor/Inspector.tsx:485
+#: src/features/editor/Inspector.tsx:486
 msgid "Distance from left"
 msgstr "左端からの距離"
 
-#: src/features/editor/Inspector.tsx:485
+#: src/features/editor/Inspector.tsx:486
 msgid "Distance from right"
 msgstr "右端からの距離"
 
 #: src/components/ui/CaptionStyleFields.tsx:241
-#: src/features/editor/Inspector.tsx:467
+#: src/features/editor/Inspector.tsx:468
 msgid "Distance from top"
 msgstr "上端からの距離"
 
@@ -2576,6 +2593,7 @@ msgstr "各カードに距離、時間、移動手段を表示します。"
 msgid "Do you want to save the changes you made to "
 msgstr "次のプロジェクトへの変更を保存しますか: "
 
+#: src/components/ui/NewProject.tsx:387
 #: src/features/map/components/OverviewPanel.tsx:42
 msgid "Documentary"
 msgstr "ドキュメンタリー"
@@ -2610,19 +2628,19 @@ msgstr "保存しない"
 #: src/components/ui/setup/SetupGate.tsx:74
 #: src/features/editor/ExportDialog.tsx:120
 #: src/features/map/components/DrawBar.tsx:383
-#: src/features/map/components/MapArea.tsx:625
+#: src/features/map/components/MapArea.tsx:626
 #: src/features/map/components/Sidebar.tsx:308
 #: src/features/page/BannerItemsEditor.tsx:120
 #: src/features/page/CropDialog.tsx:43
 msgid "Done"
 msgstr "完了"
 
-#: src/features/map/components/MapArea.tsx:285
+#: src/features/map/components/MapArea.tsx:286
 #: src/features/map/components/WaypointItem.tsx:393
 msgid "Done adjusting"
 msgstr "調整を終了"
 
-#: src/features/map/components/MapArea.tsx:270
+#: src/features/map/components/MapArea.tsx:271
 msgid "Done drawing"
 msgstr "描画を終了"
 
@@ -2671,7 +2689,7 @@ msgstr "クリップの上にドラッグすると映像を差し替え、クリ
 msgid "Drag the lit area. The dimmed part is left out."
 msgstr "明るい部分をドラッグします。暗い部分は映りません。"
 
-#: src/features/editor/Inspector.tsx:283
+#: src/features/editor/Inspector.tsx:284
 msgid "Drag them on the timeline to move them together. Style changes apply to every selected subtitle."
 msgstr "タイムラインでドラッグすると、まとめて移動できます。スタイルの変更は選択したすべての字幕に反映されます。"
 
@@ -2715,7 +2733,7 @@ msgstr "描画済み"
 msgid "Drawn route pin"
 msgstr "描いたルートのピン"
 
-#: src/components/ui/NewProject.tsx:186
+#: src/components/ui/NewProject.tsx:340
 #: src/features/map/hooks/useStopMenus.ts:44
 msgid "Drive"
 msgstr "車"
@@ -2725,13 +2743,13 @@ msgstr "車"
 msgid "Driving"
 msgstr "車"
 
-#: src/features/map/components/MapArea.tsx:1002
+#: src/features/map/components/MapArea.tsx:1003
 msgid "Drop photos or GPS files to plot route"
 msgstr "写真またはGPSファイルをドロップしてルートを作成"
 
 #: src/components/view/ProjectManager.tsx:256
 #: src/features/editor/EditorView.tsx:568
-#: src/features/editor/Inspector.tsx:914
+#: src/features/editor/Inspector.tsx:916
 #: src/features/map/hooks/useStopMenus.ts:279
 msgid "Duplicate"
 msgstr "複製"
@@ -2749,7 +2767,7 @@ msgstr "プロジェクトを複製"
 msgid "Duplicate Project Name"
 msgstr "複製するプロジェクト名"
 
-#: src/features/map/components/MapArea.tsx:707
+#: src/features/map/components/MapArea.tsx:708
 msgid "E"
 msgstr "終"
 
@@ -2783,7 +2801,7 @@ msgstr "編集"
 msgid "Edit items"
 msgstr "中身を編集"
 
-#: src/features/editor/Inspector.tsx:697
+#: src/features/editor/Inspector.tsx:699
 msgid "Edit look and layout"
 msgstr "見た目とレイアウトを編集"
 
@@ -2855,7 +2873,7 @@ msgstr "3D地形を有効にする"
 msgid "End"
 msgstr "終了"
 
-#: src/features/editor/Inspector.tsx:121
+#: src/features/editor/Inspector.tsx:122
 msgctxt "a moment on the timeline"
 msgid "End"
 msgstr "終了"
@@ -2892,6 +2910,7 @@ msgid "Energetic"
 msgstr "元気"
 
 #: src/components/ui/CaptionStyleFields.tsx:72
+#: src/components/ui/NewProject.tsx:398
 #: src/components/ui/settings/VoiceSettings.tsx:279
 #: src/components/ui/setup/FontDownloadDialog.tsx:36
 #: src/features/assistant/AssistantChat.tsx:21
@@ -3025,7 +3044,7 @@ msgstr "書き出し…"
 msgid "exportSuccessToastMsg"
 msgstr "エクスポート処理が正常に完了しました！"
 
-#: src/features/editor/Inspector.tsx:516
+#: src/features/editor/Inspector.tsx:517
 msgid "Extra large"
 msgstr "特大"
 
@@ -3033,14 +3052,14 @@ msgstr "特大"
 msgid "Extracting waypoints from GPS data..."
 msgstr "GPSデータからポイントを抽出しています..."
 
-#: src/features/editor/Inspector.tsx:343
-#: src/features/editor/Inspector.tsx:675
+#: src/features/editor/Inspector.tsx:344
+#: src/features/editor/Inspector.tsx:677
 #: src/features/page/PageLayoutEditor.tsx:414
 msgid "Fade"
 msgstr "フェード"
 
-#: src/features/editor/Inspector.tsx:907
-#: src/features/editor/Inspector.tsx:908
+#: src/features/editor/Inspector.tsx:909
+#: src/features/editor/Inspector.tsx:910
 msgid "Fade into next"
 msgstr "次へフェード"
 
@@ -3133,6 +3152,7 @@ msgid "Failed to save project."
 msgstr "プロジェクトの保存に失敗しました"
 
 #: src/components/view/ProjectSettingsModal.tsx:118
+#: src/features/editor/Inspector.tsx:602
 msgid "Failed to save settings"
 msgstr "設定の保存に失敗しました"
 
@@ -3148,7 +3168,6 @@ msgstr "高速ドラフト"
 msgid "Fast render"
 msgstr "高速レンダリング"
 
-#: src/components/ui/NewProject.tsx:395
 #: src/components/ui/settings/GeneralTab.tsx:76
 #: src/components/ui/settings/GeneralTab.tsx:82
 msgid "Fast render mode"
@@ -3170,12 +3189,15 @@ msgstr "高速レンダリングモード"
 #~ msgid "Fast voice has a few built-in Japanese voices and takes a few seconds per line. It sounds a little flatter and cannot clone a voice."
 #~ msgstr "高速な声は内蔵の日本語の声がいくつかあり、1行あたり数秒で作れます。やや平坦な響きになり、声の複製はできません。"
 
-#: src/components/ui/NewProject.tsx:188
 #: src/components/ui/settings/HudThemePicker.tsx:25
 #: src/components/ui/settings/VideoLookSettings.tsx:69
 #: src/features/map/hooks/useStopMenus.ts:45
 msgid "Ferry"
 msgstr "フェリー"
+
+#: src/components/ui/NewProject.tsx:335
+msgid "Ferry and flying stay available per stop on the map"
+msgstr "フェリーと飛行機は地図で地点ごとに選べます"
 
 #: src/features/map/components/OverviewNarration.tsx:277
 msgid "Fetch the overview map image to check how the route is framed"
@@ -3257,7 +3279,6 @@ msgstr "ウィンドウに合わせる"
 msgid "flat {0}"
 msgstr "平地換算 {0}"
 
-#: src/components/ui/NewProject.tsx:189
 #: src/features/map/hooks/useStopMenus.ts:46
 msgid "Fly"
 msgstr "飛行"
@@ -3351,7 +3372,7 @@ msgstr "全面表示"
 #~ msgid "Full width, at the edge the text sits on. Height in pixels on a 1080p frame."
 #~ msgstr "文字がある端に、横幅いっぱいで表示します。高さは1080pのピクセル数です。"
 
-#: src/features/editor/Inspector.tsx:405
+#: src/features/editor/Inspector.tsx:406
 msgid "Full width, at the edge the text sits on. Heights are pixels on a 1080p frame. The soft edge fades what scrolls under the box."
 msgstr "文字がある端に、横幅いっぱいで表示します。高さは1080pのピクセル数です。ぼかしは、ボックスの下に流れる内容を薄くします。"
 
@@ -3456,8 +3477,9 @@ msgstr "座標から名前をと取得"
 msgid "Get Ollama"
 msgstr "Ollama を入手"
 
+#: src/components/ui/NewProject.tsx:362
 #: src/components/ui/settings/VideoLookSettings.tsx:83
-#: src/features/editor/Inspector.tsx:556
+#: src/features/editor/Inspector.tsx:558
 msgid "Glass"
 msgstr "ガラス"
 
@@ -3465,7 +3487,7 @@ msgstr "ガラス"
 msgid "Glow softness"
 msgstr "光彩のぼかし"
 
-#: src/features/editor/Inspector.tsx:738
+#: src/features/editor/Inspector.tsx:740
 msgid "Goes out"
 msgstr "消えかた"
 
@@ -3473,6 +3495,7 @@ msgstr "消えかた"
 msgid "Goes with the voice"
 msgstr "音声と一緒に作り直し"
 
+#: src/components/ui/NewProject.tsx:193
 #: src/components/view/projects/NewVideoPanel.tsx:17
 msgid "GPS file"
 msgstr "GPSファイル"
@@ -3481,17 +3504,16 @@ msgstr "GPSファイル"
 msgid "GPS files, rendering and the voices need it. Windows asks for permission before it installs."
 msgstr "GPSファイルの読み込み、レンダリング、音声に必要です。インストール前にWindowsが許可を求めます。"
 
-#: src/components/ui/NewProject.tsx:203
 #: src/components/ui/render/PipelineLogPanel.tsx:40
 msgid "GPS track"
 msgstr "GPSトラック"
 
-#: src/components/ui/NewProject.tsx:139
+#: src/components/ui/NewProject.tsx:143
 #: src/hooks/useFileActions.ts:187
 msgid "GPS/Text Files"
 msgstr "GPS/テキストファイル"
 
-#: src/components/ui/NewProject.tsx:204
+#: src/components/ui/NewProject.tsx:194
 #: src/components/view/projects/NewVideoPanel.tsx:17
 msgid "GPX, FIT, TCX or KML"
 msgstr "GPX・FIT・TCX・KML"
@@ -3517,7 +3539,7 @@ msgstr "グリッド"
 msgid "Grid View"
 msgstr "グリッド表示"
 
-#: src/features/editor/Inspector.tsx:910
+#: src/features/editor/Inspector.tsx:912
 msgid "Hard cut"
 msgstr "カット"
 
@@ -3542,7 +3564,7 @@ msgstr "向き（文字）"
 msgid "Hear it"
 msgstr "聞いてみる"
 
-#: src/features/editor/Inspector.tsx:393
+#: src/features/editor/Inspector.tsx:394
 msgid "Height"
 msgstr "高さ"
 
@@ -3550,15 +3572,15 @@ msgstr "高さ"
 msgid "Hex color"
 msgstr "16進カラーコード"
 
-#: src/features/editor/Inspector.tsx:712
+#: src/features/editor/Inspector.tsx:714
 msgid "Hidden past the end of its clip."
 msgstr "クリップの終わりより後は表示されません。"
 
-#: src/features/editor/Inspector.tsx:711
+#: src/features/editor/Inspector.tsx:713
 msgid "Hidden where its video runs out."
 msgstr "動画が終わった後は表示されません。"
 
-#: src/features/editor/Inspector.tsx:646
+#: src/features/editor/Inspector.tsx:648
 msgid "Hide"
 msgstr "非表示"
 
@@ -3629,6 +3651,10 @@ msgstr "地図上の標高プロファイルと上り/下りの凡例の濃さ�
 #: src/components/ui/settings/VideoLookSettings.tsx:77
 msgid "How the card after each leg and the overview is laid out."
 msgstr "各区間のあとと全体表示のカードのレイアウトです。"
+
+#: src/components/ui/NewProject.tsx:370
+msgid "how the video shows the whole route"
+msgstr "動画でルート全体を見せる方法"
 
 #: src/components/ui/SubtitleSample.tsx:19
 #~ msgid "How your subtitles will look"
@@ -4025,11 +4051,15 @@ msgstr "新しいバージョンの言語"
 msgid "Language of the text in the video"
 msgstr "動画内の文字の言語"
 
+#: src/components/ui/NewProject.tsx:392
+msgid "language of the voice"
+msgstr "音声の言語"
+
 #: src/components/view/projects/SelectedPanel.tsx:34
 msgid "Language version"
 msgstr "言語版"
 
-#: src/features/editor/Inspector.tsx:515
+#: src/features/editor/Inspector.tsx:516
 msgid "Large"
 msgstr "大"
 
@@ -4049,7 +4079,7 @@ msgstr "最後に開いた日時"
 msgid "Later"
 msgstr "後で"
 
-#: src/features/editor/Inspector.tsx:741
+#: src/features/editor/Inspector.tsx:743
 msgid "Layer"
 msgstr "重ね順"
 
@@ -4080,7 +4110,7 @@ msgstr "空欄のままにすればプロジェクト名を使用します"
 msgid "Leave each stop"
 msgstr "各地点を出発する"
 
-#: src/features/editor/Inspector.tsx:333
+#: src/features/editor/Inspector.tsx:334
 msgid "Leave empty to hide this line"
 msgstr "空欄にするとこの行を表示しません"
 
@@ -4093,7 +4123,7 @@ msgstr "空欄のままにすると、動画の作成時に自動で書かれま
 msgid "Leave this stop out"
 msgstr "このスポットを除外"
 
-#: src/features/editor/Inspector.tsx:478
+#: src/features/editor/Inspector.tsx:479
 #: src/features/page/PaintControls.tsx:54
 msgid "Left"
 msgstr "左"
@@ -4141,7 +4171,7 @@ msgstr "区間"
 
 #: src/features/assistant/AssistantChat.tsx:20
 #: src/features/editor/ExportDialog.tsx:100
-#: src/features/editor/Inspector.tsx:786
+#: src/features/editor/Inspector.tsx:788
 msgid "Length"
 msgstr "長さ"
 
@@ -4153,6 +4183,7 @@ msgstr "スクリプトを書くときに、モデルが地点の写真（最大
 msgid "Letter spacing"
 msgstr "文字間隔"
 
+#: src/components/ui/NewProject.tsx:352
 #: src/components/ui/settings/HudThemePicker.tsx:77
 #: src/components/ui/settings/HudThemePicker.tsx:86
 #: src/components/view/ProjectSettingsModal.tsx:190
@@ -4205,8 +4236,8 @@ msgstr "ナレーションをクリップにリンク"
 msgid "Link to voice"
 msgstr "ナレーションにリンク"
 
-#: src/features/editor/Inspector.tsx:850
-#: src/features/editor/Inspector.tsx:854
+#: src/features/editor/Inspector.tsx:852
+#: src/features/editor/Inspector.tsx:856
 msgid "Linked to clip"
 msgstr "クリップにリンク"
 
@@ -4257,9 +4288,9 @@ msgstr "位置を特定しています"
 msgid "Locating places ({done} of {total}) {label}"
 msgstr "場所を検索中（{done} / {total}）{label}"
 
-#: src/features/map/components/MapArea.tsx:328
-#: src/features/map/components/MapArea.tsx:368
-#: src/features/map/components/MapArea.tsx:407
+#: src/features/map/components/MapArea.tsx:329
+#: src/features/map/components/MapArea.tsx:369
+#: src/features/map/components/MapArea.tsx:408
 #: src/hooks/useWaypointActions.ts:17
 #: src/hooks/useWaypointActions.ts:51
 msgid "Locating..."
@@ -4270,7 +4301,7 @@ msgstr "位置情報を取得中..."
 msgid "Location"
 msgstr "場所"
 
-#: src/features/editor/Inspector.tsx:949
+#: src/features/editor/Inspector.tsx:951
 msgid "Location line"
 msgstr "場所の行"
 
@@ -4324,6 +4355,10 @@ msgstr "最長の区間"
 msgid "Longest leg in the overview"
 msgstr "全体表示での最長の区間"
 
+#: src/components/ui/NewProject.tsx:345
+msgid "Look"
+msgstr "見た目"
+
 #: src/components/view/ProjectSettingsModal.tsx:418
 msgid "Look of the video"
 msgstr "動画の見た目"
@@ -4356,8 +4391,8 @@ msgstr "ロースペックシステムが検出されました: {gpuRenderer} (�
 #~ msgid "Lower turns the camera more gently."
 #~ msgstr "小さくすると、カメラの向きがよりゆるやかに変わります。"
 
-#: src/features/editor/Inspector.tsx:1053
-#: src/features/editor/Inspector.tsx:1054
+#: src/features/editor/Inspector.tsx:1055
+#: src/features/editor/Inspector.tsx:1056
 msgid "Lower under voice"
 msgstr "声が入る間は下げる"
 
@@ -4418,12 +4453,12 @@ msgid "Make the walking clip again"
 msgstr "歩くクリップを作り直す"
 
 #: src/features/map/components/DrawBar.tsx:496
-#: src/features/map/components/MapArea.tsx:942
+#: src/features/map/components/MapArea.tsx:943
 msgid "Make this a corner"
 msgstr "角にする"
 
 #: src/features/map/components/DrawBar.tsx:496
-#: src/features/map/components/MapArea.tsx:942
+#: src/features/map/components/MapArea.tsx:943
 msgid "Make this smooth"
 msgstr "なめらかにする"
 
@@ -4565,16 +4600,17 @@ msgid "Microsoft Visual C++ runtime"
 msgstr "Microsoft Visual C++ ランタイム"
 
 #: src/components/ui/CaptionStyleFields.tsx:232
-#: src/features/editor/Inspector.tsx:461
+#: src/features/editor/Inspector.tsx:462
 msgid "Middle"
 msgstr "中央"
 
-#: src/features/editor/Inspector.tsx:123
+#: src/features/editor/Inspector.tsx:124
 msgctxt "unit of time"
 msgid "min"
 msgstr "分"
 
-#: src/features/editor/Inspector.tsx:557
+#: src/components/ui/NewProject.tsx:363
+#: src/features/editor/Inspector.tsx:559
 msgid "Minimal"
 msgstr "文字だけ"
 
@@ -4665,7 +4701,7 @@ msgstr "再生ヘッドを、クリップの映像が動いている部分の、
 msgid "Move up"
 msgstr "上へ"
 
-#: src/features/editor/Inspector.tsx:1005
+#: src/features/editor/Inspector.tsx:1007
 msgid "Move with the voice"
 msgstr "ナレーションと一緒に動かす"
 
@@ -4682,7 +4718,7 @@ msgstr "動くアトラクション動画"
 #~ msgstr "動くアトラクション動画 · ComfyUI"
 
 #: src/features/editor/ExportDialog.tsx:104
-#: src/features/editor/Inspector.tsx:1040
+#: src/features/editor/Inspector.tsx:1042
 #: src/features/editor/TimelinePane.tsx:889
 msgid "Music"
 msgstr "音楽"
@@ -4691,24 +4727,25 @@ msgstr "音楽"
 msgid "Music credit, to include where you publish the video:"
 msgstr "音楽のクレジット(動画の公開先に記載してください):"
 
-#: src/features/editor/Inspector.tsx:1051
+#: src/features/editor/Inspector.tsx:1053
 msgid "Music volume"
 msgstr "音楽の音量"
 
-#: src/features/editor/Inspector.tsx:876
-#: src/features/editor/Inspector.tsx:898
+#: src/features/editor/Inspector.tsx:878
+#: src/features/editor/Inspector.tsx:900
 msgid "Mute"
 msgstr "ミュート"
 
 #: src/features/editor/EditorView.tsx:570
-#: src/features/editor/Inspector.tsx:877
+#: src/features/editor/Inspector.tsx:879
 msgid "Mute narration"
 msgstr "ナレーションをミュート"
 
-#: src/features/editor/Inspector.tsx:899
+#: src/features/editor/Inspector.tsx:901
 msgid "Mute original sound"
 msgstr "元の音声をミュート"
 
+#: src/components/ui/NewProject.tsx:232
 #: src/components/view/LanguageVersionDialog.tsx:122
 msgid "Name"
 msgstr "名前"
@@ -4721,11 +4758,12 @@ msgstr "続行するにはプロジェクト名を入力してください"
 msgid "Name, position, route mode, scripts and media counts for each stop"
 msgstr "各地点の名前、位置、移動手段、台本、写真・動画の数"
 
+#: src/components/ui/NewProject.tsx:391
 #: src/components/ui/settings/AiModelsTab.tsx:179
 #: src/features/assistant/AssistantChat.tsx:21
 #: src/features/editor/EditorView.tsx:533
 #: src/features/editor/ExportDialog.tsx:102
-#: src/features/editor/Inspector.tsx:849
+#: src/features/editor/Inspector.tsx:851
 #: src/features/map/components/WaypointEditor.tsx:106
 msgid "Narration"
 msgstr "ナレーション"
@@ -4827,6 +4865,8 @@ msgstr "新しい名前"
 msgid "New points go after point {0}. Click it again to add at the end."
 msgstr "新しい点は点{0}の後ろに追加されます。もう一度クリックすると末尾に追加します。"
 
+#: src/components/ui/NewProject.tsx:213
+#: src/components/ui/NewProject.tsx:223
 #: src/components/view/ProjectManager.tsx:358
 #: src/components/view/projects/NewVideoPanel.tsx:21
 #: src/components/view/projects/NewVideoPanel.tsx:23
@@ -4878,7 +4918,7 @@ msgstr "次のページ"
 msgid "Next stop"
 msgstr "次の目的地"
 
-#: src/features/editor/Inspector.tsx:590
+#: src/features/editor/Inspector.tsx:592
 msgid "Next stop card shows"
 msgstr "「次の目的地」カードに表示するもの"
 
@@ -4942,7 +4982,7 @@ msgstr "ローカルモデルが見つかりません。このPCでスクリプ�
 msgid "No models installed"
 msgstr "インストールされているモデルがありません"
 
-#: src/features/editor/Inspector.tsx:1058
+#: src/features/editor/Inspector.tsx:1060
 msgid "No music. Use Music in the toolbar."
 msgstr "音楽なし。ツールバーの音楽から追加できます。"
 
@@ -5023,7 +5063,7 @@ msgstr "まだポイントが追加されていません"
 msgid "No stops yet"
 msgstr "地点がまだありません"
 
-#: src/features/editor/Inspector.tsx:219
+#: src/features/editor/Inspector.tsx:220
 msgid "No subtitles yet. Use Subtitles in the toolbar."
 msgstr "字幕はまだありません。ツールバーの字幕から追加できます。"
 
@@ -5036,7 +5076,7 @@ msgid "No words match \"{query}\"."
 msgstr "「{query}」に一致する語はありません。"
 
 #: src/components/ui/LocationSearch.tsx:67
-#: src/components/ui/NewProject.tsx:116
+#: src/components/ui/NewProject.tsx:120
 msgid "no-internet"
 msgstr "インターネット接続がありません"
 
@@ -5044,7 +5084,7 @@ msgstr "インターネット接続がありません"
 #: src/features/editor/ExportDialog.tsx:102
 #: src/features/editor/ExportDialog.tsx:103
 #: src/features/editor/ExportDialog.tsx:104
-#: src/features/editor/Inspector.tsx:344
+#: src/features/editor/Inspector.tsx:345
 #: src/features/map/components/stopEditor/PhotosTab.tsx:59
 msgid "None"
 msgstr "なし"
@@ -5053,7 +5093,7 @@ msgstr "なし"
 msgid "None of these photos has a location. Photos saved from websites or chat apps usually don't."
 msgstr "これらの写真には位置情報がありません。Webサイトやチャットアプリから保存した写真には、通常ありません。"
 
-#: src/features/editor/Inspector.tsx:514
+#: src/features/editor/Inspector.tsx:515
 #: src/features/page/PageLayoutEditor.tsx:327
 msgid "Normal"
 msgstr "通常"
@@ -5199,9 +5239,9 @@ msgstr "初回のみのセットアップ"
 msgid "Only if a permit is needed: what to get, and where"
 msgstr "許可が必要な場合のみ：必要なものと入手場所"
 
-#: src/features/editor/Inspector.tsx:388
-#: src/features/editor/Inspector.tsx:731
-#: src/features/editor/Inspector.tsx:732
+#: src/features/editor/Inspector.tsx:389
+#: src/features/editor/Inspector.tsx:733
+#: src/features/editor/Inspector.tsx:734
 msgid "Opacity"
 msgstr "不透明度"
 
@@ -5287,6 +5327,7 @@ msgstr "この写真の出典ページを開く"
 #~ msgid "Open the photo's page on Wikimedia Commons"
 #~ msgstr "Wikimedia Commons の写真のページを開く"
 
+#: src/components/ui/NewProject.tsx:380
 #: src/features/map/components/OverviewNarration.tsx:80
 msgid "Opening"
 msgstr "オープニング"
@@ -5327,11 +5368,11 @@ msgstr "任意"
 msgid "Orange"
 msgstr "オレンジ"
 
-#: src/features/editor/Inspector.tsx:885
+#: src/features/editor/Inspector.tsx:887
 msgid "Original sound"
 msgstr "元の音声"
 
-#: src/features/editor/Inspector.tsx:887
+#: src/features/editor/Inspector.tsx:889
 msgid "Original sound volume"
 msgstr "元の音の音量"
 
@@ -5339,7 +5380,7 @@ msgstr "元の音の音量"
 msgid "Other"
 msgstr "その他"
 
-#: src/features/editor/Inspector.tsx:247
+#: src/features/editor/Inspector.tsx:248
 msgid "Other subtitles have their own style. Replace it with this one?"
 msgstr "個別のスタイルを持つ字幕があります。このスタイルで置き換えますか？"
 
@@ -5384,6 +5425,7 @@ msgstr "アウトロのスタイル"
 #~ msgid "Overlay theme"
 #~ msgstr "オーバーレイのテーマ"
 
+#: src/components/ui/NewProject.tsx:369
 #: src/components/ui/settings/VideoLookSettings.tsx:198
 #: src/features/editor/EditorView.tsx:81
 #: src/features/page/PageLayoutEditor.tsx:48
@@ -5456,7 +5498,7 @@ msgstr "上へパン"
 msgid "Parsing Maps & GPS Data{prog}..."
 msgstr "マップとGPSデータを解析中{prog}..."
 
-#: src/features/map/components/MapArea.tsx:1011
+#: src/features/map/components/MapArea.tsx:1012
 msgid "Parsing Route Data..."
 msgstr "ルートデータを解析中..."
 
@@ -5633,7 +5675,7 @@ msgstr "写真のエリア"
 msgid "Pilgrimage guide"
 msgstr "巡礼ガイド"
 
-#: src/features/editor/Inspector.tsx:584
+#: src/features/editor/Inspector.tsx:586
 msgid "Pill"
 msgstr "丸"
 
@@ -5658,7 +5700,7 @@ msgstr "ピンと線"
 msgid "Pixels on a 1080p frame"
 msgstr "1080p フレーム上のピクセル"
 
-#: src/features/editor/Inspector.tsx:453
+#: src/features/editor/Inspector.tsx:454
 msgid "Place"
 msgstr "配置"
 
@@ -5691,11 +5733,11 @@ msgstr "再生"
 msgid "Play anything you want to check. Mark what you want redone, then choose Redo selected. If it all looks right, accept and export. Turn on Fast render and Export automatically in the generate dialog to skip this check."
 msgstr "確認したいものを再生し、やり直したいものにチェックを付けて「選択をやり直す」を押してください。問題なければ承認して書き出します。生成ダイアログで「高速レンダリング」と「自動で書き出す」をオンにすると、この確認を省略できます。"
 
-#: src/features/editor/Inspector.tsx:789
+#: src/features/editor/Inspector.tsx:791
 msgid "Play from"
 msgstr "再生開始位置"
 
-#: src/features/editor/Inspector.tsx:716
+#: src/features/editor/Inspector.tsx:718
 msgid "Play the video from"
 msgstr "動画の再生開始位置"
 
@@ -5708,7 +5750,7 @@ msgid "Playing..."
 msgstr "再生中..."
 
 #. placeholder {0}: idx + 1
-#: src/features/map/components/MapArea.tsx:931
+#: src/features/map/components/MapArea.tsx:932
 msgid "Point {0}"
 msgstr "点 {0}"
 
@@ -5724,7 +5766,7 @@ msgstr "ナレーションのトーンを調整中..."
 msgid "Polygon"
 msgstr "多角形"
 
-#: src/features/editor/Inspector.tsx:341
+#: src/features/editor/Inspector.tsx:342
 msgid "Pop in"
 msgstr "ポップイン"
 
@@ -5733,11 +5775,11 @@ msgstr "ポップイン"
 #~ msgstr ""
 
 #: src/components/ui/CaptionStyleFields.tsx:223
-#: src/features/editor/Inspector.tsx:452
+#: src/features/editor/Inspector.tsx:453
 msgid "Position"
 msgstr "位置"
 
-#: src/features/editor/Inspector.tsx:721
+#: src/features/editor/Inspector.tsx:723
 msgid "Position and size"
 msgstr "位置とサイズ"
 
@@ -5749,6 +5791,8 @@ msgstr "位置とサイズ（画面の%）"
 msgid "Pre-configured sample project"
 msgstr "事前構成済みのサンプルプロジェクト"
 
+#: src/components/ui/NewProject.tsx:437
+#: src/components/ui/NewProject.tsx:454
 #: src/components/ui/settings/VoiceSettings.tsx:372
 #: src/components/ui/settings/VoiceSettings.tsx:496
 #: src/features/page/PageLayoutEditor.tsx:331
@@ -5811,8 +5855,8 @@ msgstr "プロジェクトが正常に読み込まれました"
 #~ msgstr "プロジェクトマネージャー"
 
 #: src/components/ui/NewProject.tsx:245
-msgid "Project name"
-msgstr "プロジェクト名"
+#~ msgid "Project name"
+#~ msgstr "プロジェクト名"
 
 #: src/components/ui/SaveAs.tsx:126
 msgid "Project Name"
@@ -5860,7 +5904,7 @@ msgstr "プロジェクト設定..."
 msgid "Project Title"
 msgstr "プロジェクトタイトル"
 
-#: src/components/ui/NewProject.tsx:253
+#: src/components/ui/NewProject.tsx:240
 msgid "project-name-placeholder"
 msgstr "京都観光"
 
@@ -6105,8 +6149,8 @@ msgstr "アプリを再読み込み"
 #: src/components/view/ProjectManager.tsx:438
 #: src/features/assistant/AssistantChat.tsx:189
 #: src/features/editor/EditorView.tsx:586
-#: src/features/editor/Inspector.tsx:802
-#: src/features/editor/Inspector.tsx:917
+#: src/features/editor/Inspector.tsx:804
+#: src/features/editor/Inspector.tsx:919
 msgid "Remove"
 msgstr "削除"
 
@@ -6153,11 +6197,11 @@ msgid "Remove logo"
 msgstr "ロゴを削除"
 
 #: src/features/editor/EditorView.tsx:626
-#: src/features/editor/Inspector.tsx:1046
+#: src/features/editor/Inspector.tsx:1048
 msgid "Remove music"
 msgstr "音楽を削除"
 
-#: src/features/editor/Inspector.tsx:880
+#: src/features/editor/Inspector.tsx:882
 msgid "Remove narration"
 msgstr "ナレーションを削除"
 
@@ -6281,7 +6325,7 @@ msgstr "リセット"
 msgid "Reset speaking style"
 msgstr "話し方をリセット"
 
-#: src/features/editor/Inspector.tsx:366
+#: src/features/editor/Inspector.tsx:367
 #: src/features/page/ItemStyleControls.tsx:42
 msgid "Reset style"
 msgstr "スタイルをリセット"
@@ -6294,12 +6338,12 @@ msgstr "見た目をリセット"
 msgid "Reset to default"
 msgstr "初期設定に戻す"
 
-#: src/features/editor/Inspector.tsx:611
+#: src/features/editor/Inspector.tsx:613
 msgid "Reset to the look"
 msgstr "テーマの見た目に戻す"
 
 #: src/features/editor/EditorView.tsx:581
-#: src/features/editor/Inspector.tsx:845
+#: src/features/editor/Inspector.tsx:847
 msgid "Reset trim"
 msgstr "トリミングをリセット"
 
@@ -6360,7 +6404,7 @@ msgstr "確認"
 msgid "Review them, or carry on in the timeline editor."
 msgstr "確認するか、タイムラインエディタでそのまま作業を続けてください。"
 
-#: src/features/editor/Inspector.tsx:480
+#: src/features/editor/Inspector.tsx:481
 #: src/features/page/PaintControls.tsx:54
 msgid "Right"
 msgstr "右"
@@ -6381,7 +6425,7 @@ msgstr "右クリックでバナー、テキスト、画像、動画を追加"
 msgid "Right-click: every narration's sentences"
 msgstr "右クリック: すべてのナレーションの文"
 
-#: src/features/editor/Inspector.tsx:342
+#: src/features/editor/Inspector.tsx:343
 msgid "Rise"
 msgstr "下から浮上"
 
@@ -6393,7 +6437,7 @@ msgstr "日本国内で、描いたルートが沿う道路・小道のデータ
 msgid "Rough estimate from this PC's hardware. It becomes accurate after your first render."
 msgstr "このPCのハードウェアからの概算です。最初のレンダリング後に精度が上がります。"
 
-#: src/features/editor/Inspector.tsx:583
+#: src/features/editor/Inspector.tsx:585
 #: src/features/page/ShapeControls.tsx:8
 msgid "Rounded"
 msgstr "角丸"
@@ -6436,6 +6480,7 @@ msgstr "ルート線"
 msgid "Route Lines Config"
 msgstr "ルート線の設定"
 
+#: src/components/ui/NewProject.tsx:376
 #: src/components/ui/settings/VideoTab.tsx:36
 msgid "Route map"
 msgstr "ルート地図"
@@ -6516,7 +6561,7 @@ msgstr "Ollama 公式のインストーラーを実行します"
 msgid "Runs open models such as Gemma 4 on this PC. Download a model in Settings > AI models."
 msgstr "Gemma 4などのオープンモデルをこのPCで実行します。モデルは「設定 > AIモデル」でダウンロードしてください。"
 
-#: src/features/map/components/MapArea.tsx:704
+#: src/features/map/components/MapArea.tsx:705
 msgid "S"
 msgstr "始"
 
@@ -6541,7 +6586,7 @@ msgstr "彩度と明度"
 msgid "Save"
 msgstr "保存"
 
-#: src/features/editor/Inspector.tsx:1031
+#: src/features/editor/Inspector.tsx:1033
 msgid "Save .srt"
 msgstr ".srtを保存"
 
@@ -6553,7 +6598,7 @@ msgstr "保存 (Ctrl+Enter)"
 msgid "Save a version to create a restore point"
 msgstr "バージョンを保存して復元ポイントを作成"
 
-#: src/features/editor/Inspector.tsx:601
+#: src/features/editor/Inspector.tsx:603
 msgid "Save as my look"
 msgstr "自分の見た目として保存"
 
@@ -6611,6 +6656,7 @@ msgstr "バージョン履歴を有効にするにはプロジェクトを保存
 
 #: src/components/ui/ScriptInput.tsx:287
 #: src/components/ui/StatusBar.tsx:264
+#: src/features/editor/Inspector.tsx:602
 msgid "Saved"
 msgstr "保存済み"
 
@@ -6698,7 +6744,7 @@ msgstr "場所を検索..."
 msgid "Searching..."
 msgstr "検索中..."
 
-#: src/features/editor/Inspector.tsx:123
+#: src/features/editor/Inspector.tsx:124
 msgctxt "unit of time"
 msgid "sec"
 msgstr "秒"
@@ -6715,7 +6761,7 @@ msgstr "秒数"
 #~ msgid "Seconds a leg dissolves into the clip that follows it. 0 is a hard cut."
 #~ msgstr "区間が次のクリップへディゾルブする秒数です。0はカットです。"
 
-#: src/features/editor/Inspector.tsx:356
+#: src/features/editor/Inspector.tsx:357
 msgid "Seconds after the title item starts. It leaves the same time before the end."
 msgstr "タイトル項目の開始からの秒数です。終了の同じ秒数前に消えます。"
 
@@ -6782,7 +6828,7 @@ msgstr "送信"
 msgid "Send back"
 msgstr "背面へ移動"
 
-#: src/features/editor/Inspector.tsx:747
+#: src/features/editor/Inspector.tsx:749
 msgid "Send backward"
 msgstr "背面へ"
 
@@ -6811,13 +6857,17 @@ msgstr "まじめ"
 msgid "Services"
 msgstr "サービス"
 
-#: src/features/editor/Inspector.tsx:657
+#: src/features/editor/Inspector.tsx:659
 msgid "Set as default for new projects"
 msgstr "新しいプロジェクトの既定にする"
 
 #: src/components/ui/settings/VoiceSettings.tsx:146
 msgid "Set off after the opening"
 msgstr "オープニングの後に出発する"
+
+#: src/components/ui/NewProject.tsx:341
+msgid "Set per stop"
+msgstr "地点ごとに設定"
 
 #: src/components/ui/setup/ComponentsChecklist.tsx:126
 msgid "Set up"
@@ -6901,13 +6951,13 @@ msgstr "写真をシャープにする"
 msgid "Sharper map tiles"
 msgstr "より鮮明な地図タイル"
 
-#: src/features/editor/Inspector.tsx:646
+#: src/features/editor/Inspector.tsx:648
 #: src/features/editor/VoicePiecesDialog.tsx:149
 msgid "Show"
 msgstr "表示"
 
-#: src/features/editor/Inspector.tsx:380
 #: src/features/editor/Inspector.tsx:381
+#: src/features/editor/Inspector.tsx:382
 msgid "Show a box"
 msgstr "ボックスを表示"
 
@@ -7003,7 +7053,7 @@ msgstr "表示する地点"
 msgid "Shows on"
 msgstr "表示する場所"
 
-#: src/components/ui/NewProject.tsx:368
+#: src/components/ui/NewProject.tsx:409
 msgid "Shows the title and subtitle at the start of the video"
 msgstr "動画の冒頭にタイトルとサブタイトルを表示します"
 
@@ -7040,7 +7090,6 @@ msgstr "1080p フレームでのピクセル数"
 msgid "Size in pixels on a 1080p frame; 0 is square"
 msgstr "1080p フレーム上のピクセル数。0 で角を丸めません"
 
-#: src/components/ui/NewProject.tsx:396
 #: src/components/ui/settings/GeneralTab.tsx:77
 msgid "Skip AI voiceover synthesis and pop-up images during generation"
 msgstr "生成時にAI音声合成とポップアップ画像をスキップする"
@@ -7081,7 +7130,7 @@ msgid "Slanted"
 msgstr "斜め"
 
 #: src/components/ui/settings/VideoLookSettings.tsx:175
-#: src/features/editor/Inspector.tsx:676
+#: src/features/editor/Inspector.tsx:678
 #: src/features/page/PageLayoutEditor.tsx:414
 msgid "Slide"
 msgstr "スライド"
@@ -7094,6 +7143,7 @@ msgstr "スライド"
 msgid "Slide: the camera slides on into the next leg. Zoom: the next leg opens zoomed out and zooms in."
 msgstr "スライド: カメラが次の区間へそのままスライドします。ズーム: 次の区間は引いた画面から始まり、ズームインします。"
 
+#: src/components/ui/NewProject.tsx:385
 #: src/features/map/components/OverviewPanel.tsx:40
 msgid "Slideshow"
 msgstr "スライドショー"
@@ -7118,7 +7168,7 @@ msgstr "なめらかなポイント:クリックで角に"
 #~ msgid "Smooth the path through the points"
 #~ msgstr "点を通る経路をなめらかにする"
 
-#: src/features/editor/Inspector.tsx:399
+#: src/features/editor/Inspector.tsx:400
 msgid "Soft edge"
 msgstr "ぼかしの幅"
 
@@ -7126,7 +7176,8 @@ msgstr "ぼかしの幅"
 msgid "Soft fill"
 msgstr "淡い塗り"
 
-#: src/features/editor/Inspector.tsx:555
+#: src/components/ui/NewProject.tsx:361
+#: src/features/editor/Inspector.tsx:557
 msgid "Solid"
 msgstr "スタンダード"
 
@@ -7158,7 +7209,7 @@ msgstr "問題が発生しました"
 msgid "Source code"
 msgstr "ソースコード"
 
-#: src/features/editor/Inspector.tsx:348
+#: src/features/editor/Inspector.tsx:349
 msgid "Space above"
 msgstr "上の余白"
 
@@ -7208,7 +7259,7 @@ msgstr "アウトロの前に、この最後の地点からルート全体へカ
 msgid "Spoken while the route travels to this stop."
 msgstr "この地点へ向かう間に読み上げます。"
 
-#: src/features/editor/Inspector.tsx:582
+#: src/features/editor/Inspector.tsx:584
 msgid "Square"
 msgstr "四角"
 
@@ -7220,7 +7271,7 @@ msgstr "縦並び"
 msgid "Stand still while the voice says the selected words, then walk on"
 msgstr "選んだ言葉を話している間は立ち止まり、そのあと歩き出す"
 
-#: src/features/editor/Inspector.tsx:783
+#: src/features/editor/Inspector.tsx:785
 #: src/features/map/components/MapToolbar.tsx:90
 #: src/features/map/components/stopEditor/StopHeader.tsx:130
 #: src/features/map/hooks/useStopMenus.ts:250
@@ -7229,7 +7280,7 @@ msgstr "選んだ言葉を話している間は立ち止まり、そのあと歩
 msgid "Start"
 msgstr "出発地"
 
-#: src/features/editor/Inspector.tsx:120
+#: src/features/editor/Inspector.tsx:121
 msgctxt "a moment on the timeline"
 msgid "Start"
 msgstr "開始"
@@ -7246,7 +7297,7 @@ msgstr "新しいプロジェクトを作ると、ここに表示されます。
 msgid "Start a sub course here"
 msgstr "ここからサブコースを始める"
 
-#: src/components/ui/NewProject.tsx:258
+#: src/components/ui/NewProject.tsx:308
 #: src/components/ui/settings/HudThemePicker.tsx:107
 #: src/components/ui/settings/HudThemePicker.tsx:108
 msgid "Start from"
@@ -7261,14 +7312,14 @@ msgid "Start pin"
 msgstr "始点のピン"
 
 #: src/components/ui/NewProject.tsx:413
-msgid "start-editing"
-msgstr "編集を開始"
+#~ msgid "start-editing"
+#~ msgstr "編集を開始"
 
-#: src/components/ui/NewProject.tsx:308
+#: src/components/ui/NewProject.tsx:259
 msgid "start-search-detail"
 msgstr "都市、ランドマーク、または住所"
 
-#: src/components/ui/NewProject.tsx:290
+#: src/components/ui/NewProject.tsx:244
 msgid "Starting point"
 msgstr "出発地点"
 
@@ -7279,11 +7330,11 @@ msgstr "出発地点"
 msgid "Starting…"
 msgstr "開始中…"
 
-#: src/features/editor/Inspector.tsx:862
+#: src/features/editor/Inspector.tsx:864
 msgid "Starts after"
 msgstr "開始までの待ち"
 
-#: src/features/editor/Inspector.tsx:858
+#: src/features/editor/Inspector.tsx:860
 msgid "Starts at"
 msgstr "開始位置"
 
@@ -7321,7 +7372,7 @@ msgstr "停止"
 msgid "Stop {0}"
 msgstr "地点 {0}"
 
-#: src/features/map/components/MapArea.tsx:421
+#: src/features/map/components/MapArea.tsx:422
 msgid "Stop By"
 msgstr "経由地"
 
@@ -7338,7 +7389,7 @@ msgid "Stop maps"
 msgstr "立ち寄り地の地図"
 
 #: src/components/ui/CuePopover.tsx:89
-#: src/features/editor/Inspector.tsx:543
+#: src/features/editor/Inspector.tsx:545
 #: src/features/page/BannerItemsEditor.tsx:24
 msgid "Stop number"
 msgstr "地点の番号"
@@ -7417,7 +7468,7 @@ msgid "Street view"
 msgstr "ストリートビュー"
 
 #. placeholder {0}: prev.filter((w) => w.isStreetView).length + 1
-#: src/features/map/components/MapArea.tsx:440
+#: src/features/map/components/MapArea.tsx:441
 msgid "Street view {0}"
 msgstr "ストリートビュー {0}"
 
@@ -7430,8 +7481,8 @@ msgid "Strength"
 msgstr "濃さ"
 
 #: src/components/ui/settings/VideoTab.tsx:24
-#: src/features/editor/Inspector.tsx:253
-#: src/features/editor/Inspector.tsx:286
+#: src/features/editor/Inspector.tsx:254
+#: src/features/editor/Inspector.tsx:287
 #: src/features/map/components/OverviewPanel.tsx:151
 #: src/features/page/PageLayoutEditor.tsx:421
 #: src/features/page/PageLayoutEditor.tsx:422
@@ -7448,14 +7499,14 @@ msgstr "サブコース"
 msgid "Sub course name"
 msgstr "サブコースの名前"
 
-#: src/components/ui/NewProject.tsx:387
-#: src/features/editor/Inspector.tsx:964
-#: src/features/editor/Inspector.tsx:992
+#: src/components/ui/NewProject.tsx:429
+#: src/features/editor/Inspector.tsx:966
+#: src/features/editor/Inspector.tsx:994
 #: src/features/map/components/OverviewPanel.tsx:252
 msgid "Subtitle"
 msgstr "字幕"
 
-#: src/components/ui/NewProject.tsx:386
+#: src/components/ui/NewProject.tsx:428
 msgid "Subtitle (optional)"
 msgstr "サブタイトル（任意）"
 
@@ -7476,7 +7527,7 @@ msgstr "タイムライン内の字幕行"
 #: src/features/editor/EditorView.tsx:681
 #: src/features/editor/EditorView.tsx:683
 #: src/features/editor/ExportDialog.tsx:103
-#: src/features/editor/Inspector.tsx:1027
+#: src/features/editor/Inspector.tsx:1029
 #: src/features/editor/TimelinePane.tsx:839
 #: src/features/map/components/GenerateDialog.tsx:56
 #: src/features/map/components/stopEditor/StopHeader.tsx:53
@@ -7487,7 +7538,7 @@ msgstr "字幕"
 msgid "Subtitles and titles could not be burned into the video."
 msgstr "字幕とタイトルを動画に焼き込めませんでした。"
 
-#: src/features/editor/Inspector.tsx:613
+#: src/features/editor/Inspector.tsx:615
 msgid "Subtitles move above cards on their own."
 msgstr "字幕はカードに重ならないよう自動で上に移動します。"
 
@@ -7560,8 +7611,8 @@ msgstr "接続をテスト"
 
 #: src/components/ui/settings/HudThemePicker.tsx:24
 #: src/features/editor/EditorView.tsx:385
-#: src/features/editor/Inspector.tsx:322
-#: src/features/editor/Inspector.tsx:682
+#: src/features/editor/Inspector.tsx:323
+#: src/features/editor/Inspector.tsx:684
 #: src/features/editor/overlays.tsx:79
 #: src/features/page/BannerItemsEditor.tsx:22
 #: src/features/page/BannerItemsEditor.tsx:178
@@ -7570,7 +7621,7 @@ msgstr "テキスト"
 
 #: src/components/ui/CaptionStyleFields.tsx:128
 #: src/components/ui/CaptionStyleFields.tsx:128
-#: src/features/editor/Inspector.tsx:569
+#: src/features/editor/Inspector.tsx:571
 #: src/features/page/ItemStyleControls.tsx:31
 #: src/features/page/ItemStyleControls.tsx:32
 msgid "Text color"
@@ -7584,7 +7635,7 @@ msgstr "テキストレイヤー"
 msgid "Text opacity"
 msgstr "文字の不透明度"
 
-#: src/features/editor/Inspector.tsx:631
+#: src/features/editor/Inspector.tsx:633
 msgid "Text size"
 msgstr "文字の大きさ"
 
@@ -7674,6 +7725,10 @@ msgstr "朝の光が港に差し込み、街がゆっくりと目を覚ましま
 msgid "The generated clip could not be found: {0}"
 msgstr "生成したクリップが見つかりません: {0}"
 
+#: src/components/ui/NewProject.tsx:381
+msgid "the intro before the walk"
+msgstr "歩き出す前のイントロ"
+
 #: src/components/ui/settings/VoiceSettings.tsx:283
 msgid "The language the AI writes stop scripts in (Auto-Write, imported documents, the assistant). Auto follows the language of the project's own text. English narration is read by an English voice: Kokoro, with its English voices added below."
 msgstr "AIがスポットの台本を書く言語です(自動作成、読み込んだドキュメント、アシスタント)。「自動」はプロジェクト自身のテキストの言語に合わせます。英語のナレーションは英語の音声(Kokoro と、下で追加する英語ボイス)で読み上げます。"
@@ -7691,7 +7746,7 @@ msgstr "カードが動画に焼き込まれた区間を描き直します。"
 msgid "The legs with cards in the video are drawn again. This takes about {0}."
 msgstr "カードが動画に焼き込まれた区間を描き直します。所要時間の目安: {0}。"
 
-#: src/features/editor/Inspector.tsx:541
+#: src/features/editor/Inspector.tsx:543
 msgid "The line above (\"Next stop\")"
 msgstr "上の見出し（「次の目的地」）"
 
@@ -7806,7 +7861,7 @@ msgstr "やり直したクリップを確認できます。"
 msgid "The redone clips are ready. Your timeline edits were kept."
 msgstr "やり直したクリップの準備ができました。タイムラインの編集内容はそのまま残っています。"
 
-#: src/features/editor/Inspector.tsx:902
+#: src/features/editor/Inspector.tsx:904
 msgid "The sound of your own video, mixed under the narration."
 msgstr "ご自身の動画の音声を、ナレーションの下にミックスします。"
 
@@ -8007,7 +8062,7 @@ msgstr "ご自身で書いた台本が置き換えられます。"
 msgid "This section uses the same area in every clip."
 msgstr "このエリアはすべての動画で同じ範囲を使います。"
 
-#: src/features/editor/Inspector.tsx:255
+#: src/features/editor/Inspector.tsx:256
 msgid "This subtitle has its own style."
 msgstr "この字幕には個別のスタイルがあります。"
 
@@ -8089,9 +8144,9 @@ msgid "Timeline"
 msgstr "タイムライン"
 
 #: src/components/ui/cueTags.ts:66
-#: src/features/editor/Inspector.tsx:701
-#: src/features/editor/Inspector.tsx:937
-#: src/features/editor/Inspector.tsx:995
+#: src/features/editor/Inspector.tsx:703
+#: src/features/editor/Inspector.tsx:939
+#: src/features/editor/Inspector.tsx:997
 msgid "Timing"
 msgstr "タイミング"
 
@@ -8115,10 +8170,10 @@ msgstr "かぶせる色"
 msgid "Tint from"
 msgstr "かぶせる向き"
 
-#: src/components/ui/NewProject.tsx:378
-#: src/components/ui/NewProject.tsx:379
+#: src/components/ui/NewProject.tsx:420
+#: src/components/ui/NewProject.tsx:421
 #: src/features/editor/EditorView.tsx:340
-#: src/features/editor/Inspector.tsx:957
+#: src/features/editor/Inspector.tsx:959
 #: src/features/map/components/OverviewPanel.tsx:236
 #: src/features/map/components/OverviewPanel.tsx:242
 msgid "Title"
@@ -8128,7 +8183,8 @@ msgstr "タイトル"
 msgid "Title and ending cards"
 msgstr "タイトルカードとエンディングカード"
 
-#: src/components/ui/NewProject.tsx:367
+#: src/components/ui/NewProject.tsx:406
+#: src/components/ui/NewProject.tsx:412
 #: src/features/map/components/GenerateDialog.tsx:105
 #: src/hooks/useRenderSession.ts:384
 #: src/hooks/useRenderSession.ts:386
@@ -8160,7 +8216,7 @@ msgstr "トーン"
 #~ msgstr "短すぎます"
 
 #: src/components/ui/CaptionStyleFields.tsx:231
-#: src/features/editor/Inspector.tsx:460
+#: src/features/editor/Inspector.tsx:461
 #: src/features/page/PaintControls.tsx:54
 msgid "Top"
 msgstr "上"
@@ -8193,7 +8249,7 @@ msgstr "トレースバック"
 msgid "Tracks in your Music folder"
 msgstr "Musicフォルダ内の曲"
 
-#: src/features/editor/Inspector.tsx:906
+#: src/features/editor/Inspector.tsx:908
 msgid "Transition"
 msgstr "トランジション"
 
@@ -8202,6 +8258,10 @@ msgstr "トランジション"
 #: src/components/view/LanguageVersionDialog.tsx:74
 msgid "Translating {0} of {1}…"
 msgstr "翻訳中 {0} / {1}…"
+
+#: src/components/ui/NewProject.tsx:334
+msgid "Travel between stops"
+msgstr "地点間の移動"
 
 #: src/features/page/BannerItemsEditor.tsx:59
 msgid "Travel mode"
@@ -8215,7 +8275,7 @@ msgstr "移動手段のアイコン"
 msgid "Travel mode to the next stop"
 msgstr "次の地点までの移動手段"
 
-#: src/features/editor/Inspector.tsx:837
+#: src/features/editor/Inspector.tsx:839
 msgid "Trim"
 msgstr "トリミング"
 
@@ -8288,11 +8348,11 @@ msgstr "経由地や GPS の記録から、ナレーション付きのシネマ�
 msgid "Type a prompt or write your own script..."
 msgstr "プロンプトを入力するか、独自のスクリプトを作成してください"
 
-#: src/features/editor/Inspector.tsx:150
+#: src/features/editor/Inspector.tsx:151
 msgid "Type seconds, or a time like 1:15 or 1m15s"
 msgstr "秒数、または 1:15 や 1m15s のような時間を入力します"
 
-#: src/features/editor/Inspector.tsx:330
+#: src/features/editor/Inspector.tsx:331
 msgid "Type the words here"
 msgstr "ここに文字を入力"
 
@@ -8316,9 +8376,9 @@ msgstr "下線"
 msgid "Undo"
 msgstr "元に戻す"
 
-#: src/features/map/components/MapArea.tsx:352
-#: src/features/map/components/MapArea.tsx:393
-#: src/features/map/components/MapArea.tsx:428
+#: src/features/map/components/MapArea.tsx:353
+#: src/features/map/components/MapArea.tsx:394
+#: src/features/map/components/MapArea.tsx:429
 #: src/features/map/components/stopEditor/StopHeader.tsx:72
 #: src/hooks/useWaypointActions.ts:44
 #: src/hooks/useWaypointActions.ts:60
@@ -8371,8 +8431,9 @@ msgstr "未設定の場合は、プロジェクト名になります。"
 msgid "Untitled"
 msgstr "無題"
 
-#: src/components/ui/NewProject.tsx:61
-#: src/components/ui/NewProject.tsx:156
+#: src/components/ui/NewProject.tsx:55
+#: src/components/ui/NewProject.tsx:160
+#: src/components/ui/NewProject.tsx:460
 #: src/components/ui/TitleBar.tsx:103
 #: src/components/ui/TitleBar.tsx:275
 #: src/components/ui/TitleBar.tsx:561
@@ -8426,8 +8487,8 @@ msgstr "BGMに使う"
 msgid "Use automatic"
 msgstr "自動を使う"
 
-#: src/features/editor/Inspector.tsx:264
-#: src/features/editor/Inspector.tsx:290
+#: src/features/editor/Inspector.tsx:265
+#: src/features/editor/Inspector.tsx:291
 msgid "Use default style"
 msgstr "既定のスタイルに戻す"
 
@@ -8471,7 +8532,7 @@ msgstr "このスポットにご自身の動画を使えます。動画は元の
 msgid "Used by all projects."
 msgstr "すべてのプロジェクトで使われます。"
 
-#: src/features/editor/Inspector.tsx:255
+#: src/features/editor/Inspector.tsx:256
 msgid "Uses the default subtitle style. Changes here apply to this subtitle only."
 msgstr "既定の字幕スタイルを使用しています。ここでの変更はこの字幕だけに適用されます。"
 
@@ -8495,7 +8556,7 @@ msgstr "バージョンラベル"
 #~ msgstr "縦長 9:16"
 
 #. placeholder {0}: idx + 1
-#: src/features/map/components/MapArea.tsx:877
+#: src/features/map/components/MapArea.tsx:878
 msgid "Via {0} · Right-click for options"
 msgstr "中継点 {0} · 右クリックで操作"
 
@@ -8566,7 +8627,7 @@ msgstr "訪問済みのピン"
 #: src/components/ui/settings/VoiceSettings.tsx:447
 #: src/features/editor/EditorView.tsx:80
 #: src/features/editor/EditorView.tsx:546
-#: src/features/editor/Inspector.tsx:1004
+#: src/features/editor/Inspector.tsx:1006
 #: src/features/map/components/stopEditor/StopHeader.tsx:52
 msgid "Voice"
 msgstr "ボイス"
@@ -8641,11 +8702,11 @@ msgstr "音声"
 msgid "Voicing again…"
 msgstr "読み直し中…"
 
-#: src/features/editor/Inspector.tsx:792
-#: src/features/editor/Inspector.tsx:866
-#: src/features/editor/Inspector.tsx:867
-#: src/features/editor/Inspector.tsx:886
-#: src/features/editor/Inspector.tsx:1050
+#: src/features/editor/Inspector.tsx:794
+#: src/features/editor/Inspector.tsx:868
+#: src/features/editor/Inspector.tsx:869
+#: src/features/editor/Inspector.tsx:888
+#: src/features/editor/Inspector.tsx:1052
 msgid "Volume"
 msgstr "音量"
 
@@ -8663,7 +8724,7 @@ msgid "Waiting for the browser…"
 msgstr "ブラウザーでの操作を待っています…"
 
 #: src/components/ui/cueTags.ts:63
-#: src/components/ui/NewProject.tsx:187
+#: src/components/ui/NewProject.tsx:339
 #: src/features/map/hooks/useStopMenus.ts:43
 msgid "Walk"
 msgstr "徒歩"
@@ -8684,6 +8745,7 @@ msgstr "ウォークイン"
 msgid "Walk slower while the voice says the selected words (the rest of the walk makes up the time)"
 msgstr "選んだ言葉を話している間はゆっくり歩く（残りの歩きで時間を合わせます）"
 
+#: src/components/ui/NewProject.tsx:374
 #: src/components/ui/settings/VideoTab.tsx:34
 msgid "Walk the route"
 msgstr "ルートを歩く"
@@ -8718,9 +8780,9 @@ msgid "Watch preview"
 msgstr "プレビューを見る"
 
 #: src/features/map/components/DrawBar.tsx:349
-#: src/features/map/components/MapArea.tsx:386
-#: src/features/map/components/MapArea.tsx:744
-#: src/features/map/components/MapArea.tsx:807
+#: src/features/map/components/MapArea.tsx:387
+#: src/features/map/components/MapArea.tsx:745
+#: src/features/map/components/MapArea.tsx:808
 #: src/features/map/hooks/useStopMenus.ts:161
 #: src/features/map/hooks/useStopMenus.ts:237
 msgid "Waypoint"
@@ -8773,14 +8835,14 @@ msgid "Where scripts are written. A provider on the internet is usually faster t
 msgstr "スクリプトを書く場所です。インターネット上のプロバイダーは通常ローカルモデルより速く、高性能なPCも必要ありません。"
 
 #: src/components/ui/NewProject.tsx:292
-msgid "Where the map opens before your import is placed"
-msgstr "読み込んだデータを配置する前に地図を開く場所"
+#~ msgid "Where the map opens before your import is placed"
+#~ msgstr "読み込んだデータを配置する前に地図を開く場所"
 
 #: src/components/ui/render/ReviewStep.tsx:100
 msgid "Where to save"
 msgstr "保存先"
 
-#: src/features/editor/Inspector.tsx:542
+#: src/features/editor/Inspector.tsx:544
 msgid "Where you came from"
 msgstr "出発した地点"
 
@@ -8805,6 +8867,7 @@ msgstr "白ベース"
 msgid "Whole route before the outro"
 msgstr "アウトロの前にルート全体"
 
+#: src/components/ui/NewProject.tsx:375
 #: src/components/ui/settings/VideoTab.tsx:35
 msgid "Whole route first"
 msgstr "ルート全体から"
@@ -8822,7 +8885,7 @@ msgstr "この場所を訪れられない理由です。概要動画の立ち寄
 msgid "Wide view before each leg"
 msgstr "各区間の前に広い視点を表示"
 
-#: src/features/editor/Inspector.tsx:728
+#: src/features/editor/Inspector.tsx:730
 msgid "Width"
 msgstr "幅"
 
@@ -8916,6 +8979,10 @@ msgstr "はい、すべて作り直す"
 #: src/features/page/LayoutTemplates.tsx:97
 msgid "You already have a template with this name."
 msgstr "同じ名前のテンプレートがすでにあります。"
+
+#: src/components/ui/NewProject.tsx:468
+msgid "You can change all of this later in Settings."
+msgstr "どれも後で設定から変更できます。"
 
 #: src/components/ui/setup/SetupGate.tsx:70
 msgid "You can do this later in Settings > Setup"
