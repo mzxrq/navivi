@@ -19,8 +19,8 @@ class Layer(NamedTuple):
 
 
 LEGACY = {
-    "photos": Layer("pop", "fade", 0.3, 0.35, 0.9, False, None),
-    "trails": Layer("draw_on", "fade", 0.65, 0.55, 0.9, False, None),
+    "photos": Layer("pop", "fade", 0.3, 0.35, 0.725, False, None),
+    "trails": Layer("draw_on", "fade", 0.475, 0.55, 0.725, False, None),
     "stamp": Layer("stamp", "fade", None, 0.25, None, False, None),
     "powered_by": Layer("fade", "fade", 0.3, 0.6, None, False, "center"),
 }

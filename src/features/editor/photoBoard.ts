@@ -18,8 +18,8 @@ export interface BoardLayer {
 export type Board = Record<LayerId, BoardLayer>;
 
 export const LEGACY_BOARD: Board = {
-  photos: { in: "pop", out: "fade", start: 0.3, duration: 0.35, gap: 0.9, hidden: false, place: null },
-  trails: { in: "draw_on", out: "fade", start: 0.65, duration: 0.55, gap: 0.9, hidden: false, place: null },
+  photos: { in: "pop", out: "fade", start: 0.3, duration: 0.35, gap: 0.725, hidden: false, place: null },
+  trails: { in: "draw_on", out: "fade", start: 0.475, duration: 0.55, gap: 0.725, hidden: false, place: null },
   stamp: { in: "stamp", out: "fade", start: null, duration: 0.25, gap: null, hidden: false, place: null },
   powered_by: { in: "fade", out: "fade", start: 0.3, duration: 0.6, gap: null, hidden: false, place: "center" },
 };
