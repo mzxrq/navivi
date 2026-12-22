@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { t } from "@lingui/core/macro";
-import { Maximize2, Minimize2, Pause, Play, SkipBack } from "../../components/ui/icons";
+import { Maximize, Maximize2, Minimize2, Pause, Play, SkipBack } from "../../components/ui/icons";
+import { openContextMenu } from "../../components/ui/menuItems";
 import { Tip } from "../../components/ui/Tip";
 import { cardOf, DEFAULT_EXTRA_VOLUME, fadeIns, layout, narrationStart, Overlay, placedCues, placedOverlays, type PlacedOverlay, placedTexts, PlacedText, segmentAt, trimmedLength, TimelineData } from "./model";
 import { hexToRgb } from "../../utils/color";
 import { formatTime, mediaUrl, player, usePlayerTime, usePlaying } from "./player";
 import { clearMargin, type CardBox } from "../../utils/cardClearance";
 import { OverlayLayer } from "./overlays";
+import { fullScreen, useFullScreen } from "./fullScreen";
 import { CardScopeSwitch } from "./CardScopeSwitch";
 import type { Selection } from "./TimelinePane";
 import { useWorkspace } from "../../hooks/useWorkspace";
@@ -255,6 +257,26 @@ function TextOverlay({ texts, covers, projectDir }: { texts: PlacedText[]; cover
       })}
     </div>
   );
+}
+
+const IDLE_MS = 3000;
+const nothing = () => undefined;
+
+/** True once nothing has moved for a while in full screen; `wake` starts the wait again. */
+function useIdle(on: boolean) {
+  const [idle, setIdle] = useState(false);
+  const timer = useRef(0);
+  const wake = () => {
+    window.clearTimeout(timer.current);
+    setIdle(false);
+    if (on) timer.current = window.setTimeout(() => setIdle(true), IDLE_MS);
+  };
+  useEffect(() => {
+    wake();
+    return () => window.clearTimeout(timer.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [on]);
+  return { idle: on && idle, wake };
 }
 
 function Timecode({ total }: { total: number }) {
@@ -514,15 +536,33 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
     }
   };
 
+  const full = useFullScreen();
+  const { idle, wake } = useIdle(full);
+  useEffect(() => () => void fullScreen.exit(), []);
+
+  const openMenu = (e: React.MouseEvent) =>
+    openContextMenu(e, [
+      full
+        ? { label: t`Exit full screen`, icon: Minimize2, kbd: "Esc", onSelect: () => void fullScreen.exit() }
+        : { label: t`Full screen`, icon: Maximize, kbd: "F", onSelect: () => void fullScreen.enter() },
+      !full && { label: large ? t`Normal size` : t`Larger video`, icon: large ? Minimize2 : Maximize2, onSelect: onToggleLarge },
+    ]);
+
   const transport =
     "group/tool relative flex items-center justify-center w-8 h-8 rounded-lg text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/5 transition-colors";
 
   return (
-    <div className="flex flex-col min-h-0 flex-1">
-      <div className="flex-1 min-h-0 flex items-center justify-center p-4">
+    // Only classes change for full screen: a moved <video> would load again. z: the title bar's own, so page order puts this over it and under the menus.
+    <div
+      data-idle={idle}
+      onPointerMove={full ? wake : undefined}
+      onFocus={full ? wake : undefined}
+      className={full ? `dark fixed inset-0 z-100000 flex flex-col bg-black ${idle ? "cursor-none" : ""}` : "flex flex-col min-h-0 flex-1"}
+    >
+      <div className={`flex-1 min-h-0 flex items-center justify-center ${full ? "" : "m-4"}`} style={{ containerType: "size" }} onContextMenu={openMenu}>
         <div
-          className="relative max-h-full max-w-full aspect-video h-full bg-black rounded-xl overflow-hidden shadow-sm ring-1 ring-black/10 dark:ring-white/10"
-          style={{ containerType: "size" }}
+          className={`relative aspect-video bg-black overflow-hidden ${full ? "" : "rounded-xl shadow-sm ring-1 ring-black/10 dark:ring-white/10"}`}
+          style={{ containerType: "size", width: "min(100cqw, 100cqh * 16 / 9)" }}
         >
           <ShiftedLayer texts={texts}>
             <video ref={videoRef} muted playsInline preload="auto" className="absolute inset-0 w-full h-full object-contain" />
@@ -536,15 +576,22 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
               {t`Add a video to start`}
             </div>
           )}
-          <OverlayLayer timeline={timeline} projectDir={projectDir} selection={selection} onSelect={onSelect} commit={commit} onCardEdit={onCardEdit} />
+          <OverlayLayer timeline={timeline} projectDir={projectDir} selection={full ? null : selection} onSelect={full ? nothing : onSelect} commit={commit} onCardEdit={onCardEdit} />
           <SubtitleOverlay cues={cues} cards={cardBoxes} />
           <TextOverlay texts={texts} covers={covers} projectDir={projectDir} />
         </div>
       </div>
-      <div className="relative flex items-center justify-center gap-2 h-10 shrink-0">
+      <div
+        className={
+          full
+            ? `absolute inset-x-0 bottom-0 flex items-center justify-center gap-2 h-14 px-4 bg-black/70 transition-opacity ${idle ? "opacity-0" : ""}`
+            : "flex flex-wrap items-center justify-center gap-2 min-h-10 px-3 shrink-0"
+        }
+      >
+        <span className="flex-1" />
         <button type="button" aria-label={t`Back to start`} onClick={() => player.set({ time: 0, playing: false })} className={transport}>
           <SkipBack className="w-4 h-4" />
-          <Tip label={t`Back to start`} />
+          {!full && <Tip label={t`Back to start`} />}
         </button>
         <button
           type="button"
@@ -553,18 +600,30 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
           className="group/tool relative flex items-center justify-center w-9 h-9 rounded-full bg-navi text-white hover:brightness-110 transition"
         >
           {playing ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 ml-0.5" />}
-          <Tip label={playing ? t`Pause` : t`Play`} kbd="Space" />
+          {!full && <Tip label={playing ? t`Pause` : t`Play`} kbd="Space" />}
         </button>
         <Timecode total={total} />
-        <button type="button" aria-label={large ? t`Normal size` : t`Larger video`} onClick={onToggleLarge} className={transport}>
-          {large ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-          <Tip label={large ? t`Normal size` : t`Larger video`} />
-        </button>
-        {selection?.type === "overlay" && timeline.overlays?.some((o) => o.id === selection.id && o.card) && ( // beside the transport, never over the picture the cards are dragged on
-          <div className="ml-auto w-48 shrink-0">
-            <CardScopeSwitch className="w-full" />
-          </div>
+        {!full && (
+          <button type="button" aria-label={large ? t`Normal size` : t`Larger video`} onClick={onToggleLarge} className={transport}>
+            {large ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+            <Tip label={large ? t`Normal size` : t`Larger video`} />
+          </button>
         )}
+        <div className="flex-1 flex items-center justify-end gap-2">
+          {!full && selection?.type === "overlay" && timeline.overlays?.some((o) => o.id === selection.id && o.card) && ( // beside the transport, never over the picture the cards are dragged on
+            <div className="w-48 shrink-0">
+              <CardScopeSwitch className="w-full" />
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={() => void (full ? fullScreen.exit() : fullScreen.enter())}
+            className="flex items-center gap-1.5 h-8 px-3 shrink-0 rounded-lg text-[13px] font-medium whitespace-nowrap text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/10 transition-colors"
+          >
+            {full ? <Minimize2 className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
+            {full ? t`Exit full screen` : t`Full screen`}
+          </button>
+        </div>
       </div>
     </div>
   );

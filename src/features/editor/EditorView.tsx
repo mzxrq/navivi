@@ -61,6 +61,7 @@ import { CardsBanner } from "./CardsBanner";
 import { useCardRedraw } from "./useCardRedraw";
 import { player } from "./player";
 import { Preview } from "./Preview";
+import { fullScreen, keyAllowedInFullScreen, useFullScreen } from "./fullScreen";
 import { VideoSizeBar } from "./VideoSizeBar";
 import { fitTimeline, LARGE_TIMELINE, loadTimelineSize, saveTimelineSize } from "./videoSize";
 import { cueSelection, Lane, Selection, selectedCueIds, timelineHeight, TimelinePane } from "./TimelinePane";
@@ -113,6 +114,12 @@ export function EditorView() {
     if (sharedRef.current) seen.observe(sharedRef.current);
     return () => seen.disconnect();
   }, []);
+
+  // Arrows then move the time, not a banner.
+  const full = useFullScreen();
+  useEffect(() => {
+    if (full) setSelection((s) => (s?.type === "overlay" ? null : s));
+  }, [full]);
 
   const timelineH = fitTimeline(timelineSize, timelineHeight(view), room);
   const resizeTimeline = (size: number | null, done: boolean) => {
@@ -455,6 +462,7 @@ export function EditorView() {
       if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
       // Behind an open dialog or menu these keys belong to it: Delete must not remove the selected clip under the Export window.
       if (document.querySelector('[role="dialog"], [role="menu"]')) return;
+      if (fullScreen.on && !keyAllowedInFullScreen(e.key)) return;
       const k = keyRef.current;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a" && k.selection?.type === "cue") {
         e.preventDefault();
@@ -485,6 +493,10 @@ export function EditorView() {
         e.preventDefault();
         const step = e.shiftKey ? 5 : 1;
         player.set({ time: Math.min(k.total, Math.max(0, player.time + (e.key === "ArrowLeft" ? -step : step))) });
+      } else if (e.key.toLowerCase() === "f" && !e.repeat && !e.ctrlKey && !e.metaKey) {
+        void (fullScreen.on ? fullScreen.exit() : fullScreen.enter());
+      } else if (e.key === "Escape" && fullScreen.on) {
+        void fullScreen.exit();
       } else if (e.key.toLowerCase() === "s" && !e.repeat && k.timeline.segments.length) {
         k.split();
       } else if (e.key.toLowerCase() === "m" && k.selection?.type === "segment") {

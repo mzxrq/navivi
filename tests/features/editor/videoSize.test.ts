@@ -9,12 +9,16 @@ describe("fitTimeline", () => {
     expect(fitTimeline(null, 344, 900)).toBe(344);
   });
 
+  it("makes room for the video in a small window while the size is automatic", () => {
+    expect(fitTimeline(null, 344, 450)).toBe(218);
+  });
+
   it("keeps a wanted height that fits", () => {
     expect(fitTimeline(260, 344, 900)).toBe(260);
   });
 
   it("leaves the video 160 px", () => {
-    expect(fitTimeline(700, 344, 500)).toBe(340);
+    expect(fitTimeline(700, 344, 500)).toBe(268);
   });
 
   it("leaves the timeline 140 px, even where both do not fit", () => {
