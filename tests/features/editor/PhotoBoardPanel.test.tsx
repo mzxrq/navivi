@@ -5,7 +5,7 @@ import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const m = vi.hoisted(() => ({ settings: {} as Record<string, unknown>, dir: "", update: vi.fn(), dirty: vi.fn(), call: vi.fn(async () => ({ success: false, error: "x" })), stage: vi.fn() }));
+const m = vi.hoisted(() => ({ settings: {} as Record<string, unknown>, dir: "", update: vi.fn(), dirty: vi.fn(), call: vi.fn(async (): Promise<unknown> => ({ success: false, error: "x" })), broken: false, stage: vi.fn() }));
 vi.mock("../../../src/hooks/useUI", () => ({ useUI: () => ({ showToast: vi.fn() }) }));
 vi.mock("../../../src/hooks/useWorkspace", () => ({
   useWorkspace: () => ({ settings: m.settings, metadata: { directory_path: m.dir }, updateSettings: m.update, setIsDirty: m.dirty }),
@@ -13,11 +13,11 @@ vi.mock("../../../src/hooks/useWorkspace", () => ({
 vi.mock("../../../src/services/db", () => ({ db: { appSettings: { get: async () => null, set: vi.fn() } } }));
 vi.mock("../../../src/services/sidecar", () => ({ callSidecar: m.call, runStage: m.stage }));
 vi.mock("@tauri-apps/api/path", () => ({ join: async (...p: string[]) => p.join("/") }));
-vi.mock("../../../src/features/editor/PhotoBoardPreview", () => ({ PhotoBoardPreview: () => null }));
+vi.mock("../../../src/features/editor/PhotoBoardPreview", () => ({ PhotoBoardPreview: () => { if (m.broken) throw new Error("board"); return <i id="preview" />; } }));
 
 import { PhotoBoardPanel } from "../../../src/features/editor/PhotoBoardPanel";
 import { mergeSpecLayers } from "../../../src/features/editor/photoBoard";
-import { newProjectSettings } from "../../../src/components/ui/newProjectSettings";
+import { DEFAULT_CHOICES, newProjectSettings } from "../../../src/components/ui/newProjectSettings";
 
 i18n.loadAndActivate({ locale: "en", messages: {} });
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -39,7 +39,7 @@ const typeInto = (input: HTMLInputElement, value: string) => {
 };
 
 Element.prototype.scrollIntoView = () => undefined; // jsdom has none
-beforeEach(() => { m.dir = ""; m.call.mockClear(); m.stage.mockClear(); m.update.mockReset(); m.dirty.mockReset(); m.settings = {}; });
+beforeEach(() => { m.dir = ""; m.broken = false; m.call.mockClear(); m.stage.mockClear(); m.update.mockReset(); m.dirty.mockReset(); m.settings = {}; });
 
 describe("PhotoBoardPanel", () => {
   it("picking Drop for Photos saves it and keeps the other layers", () => {
@@ -89,11 +89,36 @@ describe("PhotoBoardPanel spec", () => {
     expect(m.call).toHaveBeenCalledWith("photo_board_spec", { job_config: "/proj/job_config.json" });
     expect(m.stage).not.toHaveBeenCalled();
   });
+
+  it("a failed request offers Try again, which asks again", async () => {
+    m.dir = "/proj";
+    await act(async () => show());
+    expect(document.querySelector("[role=alert]")).not.toBeNull();
+    m.call.mockResolvedValueOnce({ success: true, spec: { layers: {} } });
+    await act(async () => click("Try again"));
+    expect(document.querySelector("[role=alert]")).toBeNull();
+    expect(document.querySelector("#preview")).not.toBeNull();
+  });
+
+  it("a preview that throws leaves the rest of the panel working", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    m.dir = "/proj";
+    m.broken = true;
+    m.call.mockResolvedValue({ success: true, spec: { layers: {} } });
+    await act(async () => show());
+    expect(document.querySelector("[role=alert]")).not.toBeNull();
+    click("Totals stamp");
+    expect(document.body.textContent).toContain("Animation in");
+    m.broken = false;
+    await act(async () => click("Try again"));
+    expect(document.querySelector("#preview")).not.toBeNull();
+    m.call.mockResolvedValue({ success: false, error: "x" });
+  });
 });
 
 describe("photo board settings", () => {
   it("a new project puts Powered by in the footer", () => {
-    expect(newProjectSettings.photo_board).toEqual({ layers: { powered_by: { place: "footer" } } });
+    expect(newProjectSettings({ ...DEFAULT_CHOICES, cards: {} as never }).photo_board).toEqual({ layers: { powered_by: { place: "footer" } } });
   });
 
   it("overlays only the fields the user set onto the spec's layers", () => {

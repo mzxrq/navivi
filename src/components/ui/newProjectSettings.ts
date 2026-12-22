@@ -29,5 +29,7 @@ export function newProjectSettings(c: NewProjectChoices): Partial<ProjectSetting
     overview_style: c.overview,
     intro_style: c.opening,
     narration_language: c.narration,
+    // An older project without photo_board keeps the center plate.
+    photo_board: { layers: { powered_by: { place: "footer" } } },
   };
 }

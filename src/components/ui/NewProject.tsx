@@ -177,7 +177,6 @@ export function NewProject() {
       video_subtitle: introSubtitle.trim(),
     });
     updateSettings({
-      ...newProjectSettings,
       start_coords: origin.coords,
       fps: 30,
       ...newProjectSettings({ ...choices, cards }),
