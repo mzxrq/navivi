@@ -1,59 +1,32 @@
 # Notes: .agents/pymap/services/render_estimate.md
 
-import json
 import os
-import re
-import statistics
 import subprocess
-import time
-from pathlib import Path
-from typing import Optional
+from typing import Dict, List
 
-from services import runtime_paths
 from services.logger.logger import setup_logger
+from services.render_pieces import Piece
 
 logger = setup_logger("RenderEstimate")
 
-# Same order as pipeline.py's tracker.stage() calls: StageRecorder maps by position.
-STAGES = ("gps", "tts", "subtitles", "upscale", "attraction", "route", "intro")
-HISTORY_KEEP = 6
-HISTORY_MIN_SAMPLES = 2
+# Which row of the app's list each kind of piece belongs to.
+_ROW = {"voice": "tts", "voice_start": "tts", "photo": "upscale", "clip": "attraction", "overview": "route", "leg": "route",
+        "intro": "intro", "ending": "intro", "outro": "intro", "export": "export"}
+# pipeline.STAGES id -> the same rows.
+_STAGE_ROW = {"gps": "gps", "narration": "tts", "subtitles": "subtitles", "photos": "upscale", "attractions": "attraction",
+              "route": "route", "finish": "intro"}
+_ALWAYS_MADE = ("intro", "outro", "export")
 
-# Seconds per unit on a mid-range machine (speed factor 1.0).
-_DEFAULT_COST = {
-    "gps": 2.0,
-    "tts": 0.12,
-    "subtitles": 0.01,
-    "upscale": 6.0,
-    "attraction": 90.0,
-    "route": 1.6,
-    "intro": 8.0,
+# Seconds per unit (characters, photos, seconds of 1080p video) for pieces this PC has not made yet.
+REFERENCE_RATES: Dict[str, float] = {
+    "photo|gpu": 1.0, "photo|cpu": 3.3, "clip|ai": 18.0, "clip|cpu": 0.55, "clip|refit": 0.2, "clip|footage": 0.3,
+    "intro": 2.4, "overview": 2.5, "leg": 5.6, "ending": 14.0, "outro": 4.0, "export": 0.4,
+    "stage|gps": 2.0, "stage|narration": 5.0, "stage|subtitles": 1.0, "stage|photos": 2.0, "stage|attractions": 8.0,
+    "stage|route": 14.0, "stage|finish": 5.0,
 }
-_PAN_ATTRACTION_COST = 6.0
-_FIXED_UNITS = ("gps", "intro")
-
-
-def _small_photos(config: dict) -> int:
-    """Waypoint photos the upscale stage would process."""
-    from services.config.upscaled_images import IMAGE_KEYS, needs_upscale, upscale_enabled
-
-    if not upscale_enabled(config.get("settings", {}) or {}):
-        return 0
-    anchor = Path(config.get("directory_path") or ".")
-    seen, count = set(), 0
-    for wp in config.get("waypoints", []) or []:
-        for key in IMAGE_KEYS:
-            value = wp.get(key) if isinstance(wp, dict) else None
-            for p in value if isinstance(value, list) else [value]:
-                if not isinstance(p, str) or not p or p in seen:
-                    continue
-                seen.add(p)
-                count += needs_upscale(str(Path(p) if Path(p).is_absolute() else anchor / p))
-    return count
-
-
-def history_path() -> Path:
-    return Path.home() / "Documents" / "Navivi" / "render_timings.json"
+_IDLE_SECONDS = 1.0
+_LOW, _HIGH = 0.7, 1.5  # around a rate this PC has not measured
+_CHARS_PER_REQUEST = 30
 
 
 def _gpu() -> dict:
@@ -80,39 +53,7 @@ def hardware_profile() -> dict:
     except Exception as exc:
         logger.info("Could not read the RAM size (%s).", exc)
     gpu = _gpu()
-    factor = 1.0
-    if not gpu["name"]:
-        factor *= 1.8
-    elif gpu["vram_gb"] < 8:
-        factor *= 1.2
-    elif gpu["vram_gb"] >= 12:
-        factor *= 0.8
-    if cores < 8:
-        factor *= 1.25
-    elif cores >= 16:
-        factor *= 0.85
-    return {"cpu_cores": cores, "ram_gb": ram, "gpu": gpu["name"], "vram_gb": gpu["vram_gb"], "speed_factor": round(factor, 2)}
-
-
-def _chars(*texts) -> int:
-    total = 0
-    for t in texts:
-        if isinstance(t, str):
-            total += len(re.sub(r"\{[a-z_]+\}", "", t).strip())
-    return total
-
-
-def _tts_requests(texts) -> int:
-    """How many requests the narration takes: each text is cut into chunks, and every chunk is one request to the voice server."""
-    from services.tts.ttsengine import chunk_limits, split_text_for_tts
-
-    count = 0
-    for t in texts:
-        if isinstance(t, str):
-            clean = re.sub(r"\{[a-z_]+\}", "", t).strip()
-            if clean:
-                count += len(split_text_for_tts(clean, *chunk_limits(clean)))
-    return count
+    return {"cpu_cores": cores, "ram_gb": ram, "gpu": gpu["name"], "vram_gb": gpu["vram_gb"]}
 
 
 def cpu_narration_seconds(requests: int, chars: int, steps: int, latent_saved: bool) -> float:
@@ -140,142 +81,86 @@ def qwen3_narration_seconds(requests: int, chars: int) -> float:
     return c["startup"] + requests * c["request"] + chars * c["char"] if requests else 0.0
 
 
-def _narration_estimate(config: dict, units: dict, hw: dict) -> Optional[float]:
-    """The first narration estimate for the project's voice engine; None means the generic cost applies (Irodori on a GPU)."""
+def _voice_seconds(variant: str, chars: float, gpu: bool) -> float:
+    """One narration by a voice this PC has not been timed with; loading its model is counted apart (voice_start)."""
     from services import tuning
-    from services.tts import voices
 
-    tts = (config.get("settings", {}) or {}).get("tts") or {}
-    if tts.get("engine") == "kokoro":
-        return kokoro_narration_seconds(units.get("tts_requests", 0), units["tts"])
-    if tts.get("engine") == "qwen3":
-        return qwen3_narration_seconds(units.get("tts_requests", 0), units["tts"])
-    if hw.get("gpu"):
-        return None
-    quality = tts.get("quality") if tts.get("quality") in tuning.TTS_QUALITY_PRESETS else tuning.TTS_QUALITY_DEFAULT
-    steps = int(tuning.TTS_QUALITY_PRESETS[quality].get("num_steps", tuning.TTS_BASE_STEPS))
-    voice = str(tts.get("voice") or tuning.TTS_VOICE)
-    try:
-        saved = any((voices.voices_dir() / ".latents").glob(f"{voice}-*.pt"))
-    except OSError:
-        saved = False
-    return cpu_narration_seconds(units.get("tts_requests", 0), units["tts"], steps, saved)
+    engine, _, quality = variant.partition(":")
+    requests = max(1, round(chars / _CHARS_PER_REQUEST))
+    if engine == "kokoro":
+        return kokoro_narration_seconds(requests, chars) - tuning.KOKORO_COST["startup"]
+    if engine == "qwen3":
+        return qwen3_narration_seconds(requests, chars) - tuning.QWEN3_COST["startup"]
+    if gpu:
+        return chars * 0.12
+    preset = tuning.TTS_QUALITY_PRESETS.get(quality) or tuning.TTS_QUALITY_PRESETS[tuning.TTS_QUALITY_DEFAULT]
+    return cpu_narration_seconds(requests, chars, int(preset.get("num_steps", tuning.TTS_BASE_STEPS)), True)
 
 
-def workload(config: dict) -> dict:
-    """Stage -> units of work for a project's job_config."""
-    settings = config.get("settings", {}) or {}
-    waypoints = config.get("waypoints", []) or []
-    fast = bool(settings.get("skip_rich_media", False))
-    attractions_on = bool(settings.get("enable_attraction_videos", True)) and not fast
+def _start_seconds(engine: str) -> float:
+    from services import tuning
 
-    legs = max(0, len(waypoints) - 1)
-    texts = [] if fast else [
-        config.get("overview_narration"),
-        *[wp.get("arrivingNarration") or wp.get("narration") for wp in waypoints],
-        *[wp.get("attractionNarration") for wp in waypoints],
-    ]
-    chars = _chars(*texts)
-    # Photos replaced by the stop's own footage are never generated (user_videos.photos_kept).
-    clips = sum(
-        1 for wp in waypoints
-        if wp.get("images") or wp.get("popup_image")
-    ) if attractions_on else 0
-    leg_seconds = float(settings.get("res_duration", 12)) * legs + float(settings.get("duration_seconds", 8))
-    return {
-        "gps": 1,
-        "tts": chars,
-        "tts_requests": _tts_requests(texts),
-        "subtitles": 0 if fast else chars,
-        "upscale": _small_photos(config),
-        "attraction": clips,
-        "route": round(leg_seconds, 1),
-        "intro": 1 if config.get("enable_intro", True) else 0,
-    }
+    return {"kokoro": tuning.KOKORO_COST, "qwen3": tuning.QWEN3_COST}.get(engine, {}).get("startup", 40.0)
 
 
-def load_history() -> dict:
-    try:
-        return json.loads(history_path().read_text(encoding="utf-8"))
-    except Exception:
-        return {}
+def _reference_seconds(piece: Piece, gpu: bool) -> float:
+    if piece.kind == "voice":
+        return _voice_seconds(piece.variant, piece.units, gpu)
+    if piece.kind == "voice_start":
+        return _start_seconds(piece.variant) * piece.units
+    rate = REFERENCE_RATES.get(f"{piece.kind}|{piece.variant}") or REFERENCE_RATES[piece.kind]
+    width, x, height = piece.variant.partition("x")
+    size = int(width) * int(height) / (1920 * 1080) if x and width.isdigit() and height.isdigit() else 1.0
+    return rate * piece.units * size
 
 
-def _cost_per_unit(stage: str, history: dict, speed: float, has_comfy: bool) -> tuple[float, bool]:
-    samples = [s for s in history.get(stage, []) if s.get("units")]
-    if len(samples) >= HISTORY_MIN_SAMPLES:
-        return statistics.median(s["seconds"] / s["units"] for s in samples), True
-    base = _DEFAULT_COST[stage]
-    if stage == "attraction" and not has_comfy:
-        return _PAN_ATTRACTION_COST, False
-    return base * speed, False
+class _Total:
+    """Seconds per row of the list, with how far off each may be."""
+
+    def __init__(self) -> None:
+        self.rows = dict.fromkeys(("gps", "tts", "subtitles", "upscale", "attraction", "route", "intro", "export"), 0.0)
+        self.low = self.high = 0.0
+
+    def add(self, row: str, seconds: float, measured: bool) -> None:
+        self.rows[row] += seconds
+        self.low += seconds * (1 if measured else _LOW)
+        self.high += seconds * (1 if measured else _HIGH)
 
 
-def estimate(config: dict) -> dict:
-    hw = hardware_profile()
-    history = load_history()
-    units = workload(config)
-    has_comfy = runtime_paths.engine_dir("ComfyUI").exists()
+def _total(found: List[Piece], gpu: bool, data: dict) -> _Total:
+    from services import render_timings
 
-    stages, measured = {}, 0
-    for stage in STAGES:
-        n = units[stage]
-        if not n:
-            stages[stage] = 0.0
-            continue
-        cost, learned = _cost_per_unit(stage, history, hw["speed_factor"], has_comfy)
-        measured += learned
-        stages[stage] = round(cost * (1 if stage in _FIXED_UNITS else n), 1)
-        if stage == "tts" and not learned:
-            cpu = _narration_estimate(config, units, hw)
-            if cpu is not None:
-                stages[stage] = round(cpu, 1)
-    active = [s for s in STAGES if units[s]]
+    total = _Total()
+    for piece in found:
+        rate, samples = render_timings.rate(piece.kind, piece.variant, data)
+        total.add(_ROW[piece.kind], rate * piece.units if samples else _reference_seconds(piece, gpu), bool(samples))
+    busy = {_ROW[p.kind] for p in found}
+    for stage, row in _STAGE_ROW.items():
+        # What a stage does around its pieces: starting, waiting, joining.
+        seconds, samples = render_timings.rate("stage", f"{stage}:{'made' if row in busy else 'idle'}", data)
+        total.add(row, seconds if samples else REFERENCE_RATES[f"stage|{stage}"] if row in busy else _IDLE_SECONDS, bool(samples))
+    return total
+
+
+def estimate(project_config_path: str) -> dict:
+    """How long the next render takes, and (`full_…`) one that makes everything again."""
+    from services import render_timings
+    from services.render_pieces import pieces
+
+    found, data, hw = pieces(project_config_path), render_timings.load(), hardware_profile()
+    making = [p for p in found if p.make]
+    now, full = (_total(some, bool(hw["gpu"]), data) for some in (making, found))
     return {
         "success": True,
-        "total_seconds": round(sum(stages.values())),
-        "stages": stages,
-        "units": units,
-        "measured_stages": measured,
-        "active_stages": len(active),
+        "low_seconds": round(now.low),
+        "high_seconds": round(now.high),
+        "total_seconds": round(sum(now.rows.values())),
+        "stages": {row: round(s, 1) for row, s in now.rows.items()},
+        "full_seconds": round(sum(full.rows.values())),
+        "full_low_seconds": round(full.low),
+        "full_high_seconds": round(full.high),
+        "full_stages": {row: round(s, 1) for row, s in full.rows.items()},
+        "nothing_new": all(p.kind in _ALWAYS_MADE for p in making),
+        "needs_speed_test": False,
         "hardware": hw,
     }
-
-
-class StageRecorder:
-    """Times each pipeline stage (hooked on tracker.stage) and stores units/seconds."""
-
-    def __init__(self, config: dict):
-        self._units = workload(config)
-        self._current: Optional[int] = None
-        self._start = 0.0
-
-    def on_stage(self, number: int) -> None:
-        self._close()
-        self._current, self._start = number, time.monotonic()
-
-    def finish(self) -> None:
-        self._close()
-
-    def _close(self) -> None:
-        if self._current is None or not 1 <= self._current <= len(STAGES):
-            return
-        stage = STAGES[self._current - 1]
-        units = self._units[stage]
-        seconds = time.monotonic() - self._start
-        self._current = None
-        if units and seconds > 0.5:
-            self._store(stage, units, seconds)
-
-    @staticmethod
-    def _store(stage: str, units: float, seconds: float) -> None:
-        try:
-            history = load_history()
-            rows = history.setdefault(stage, [])
-            rows.append({"units": units, "seconds": round(seconds, 2)})
-            history[stage] = rows[-HISTORY_KEEP:]
-            path = history_path()
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(json.dumps(history), encoding="utf-8")
-        except Exception as exc:
-            logger.info("Could not save the render history (%s).", exc)

@@ -117,3 +117,27 @@ def test_the_tracker_sends_the_stage_list_as_one_line_and_sets_the_total(capsys)
     assert line == 'NAVIVI_STAGES [{"id": "a", "label": "Alpha"}, {"id": "b", "label": "Béta"}]'
     tracker.stage("First...")
     assert "[1/2] First..." in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("force, wrong", [(False, 0), (True, 1)])
+def test_the_run_is_checked_against_what_the_estimate_expected(stubbed_pipeline, tmp_path, monkeypatch, force, wrong):
+    from services.render_pieces import Piece
+
+    said = []
+    monkeypatch.setattr(pipeline.logger, "info", lambda text, *args, **_k: said.append(text % args if args else text))
+    monkeypatch.setattr(pipeline, "pieces", lambda _path: [Piece("leg", "1920x1080", "1", 10, False)])
+    config = tmp_path / "job_config.json"
+    config.write_text(json.dumps({"directory_path": str(tmp_path), "waypoints": []}), encoding="utf-8")
+    pipeline.run_full_pipeline(str(config), force_regenerate=force)
+    check = [s for s in said if s.startswith("Estimate check")]
+    assert len(check) == 1 and ("expected, not made" in check[0]) == bool(wrong)
+
+
+def test_a_prediction_that_fails_never_stops_the_render(stubbed_pipeline, tmp_path, monkeypatch):
+    def boom(_path):
+        raise ValueError("no")
+
+    monkeypatch.setattr(pipeline, "pieces", boom)
+    config = tmp_path / "job_config.json"
+    config.write_text(json.dumps({"directory_path": str(tmp_path), "waypoints": []}), encoding="utf-8")
+    assert pipeline.run_full_pipeline(str(config))["timeline_path"] == "timeline.json"

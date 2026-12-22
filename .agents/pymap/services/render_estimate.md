@@ -1,13 +1,17 @@
 # services/render_estimate.py
 
-Notes moved out of `services/render_estimate.py`, by the name they explain (first line numbers as of the move).
+How long a render takes: the pieces it makes (`render_pieces.py`) times this PC's own speed for each kind (`render_timings.py`).
 
-## module
+## estimate
 
-Render-time estimate: workload of a project x this machine's measured speed.
+`stages` and `total_seconds` are the next render; `full_…` is one that makes everything again ("Make everything again", "Make
+cards editable"). A piece whose kind and size this PC has made before counts as measured, so low = high; for the rest
+`REFERENCE_RATES` gives a middle value and `_LOW`/`_HIGH` the range around it.
 
-Each pipeline stage has a workload size (characters to voice, video seconds to
-render, ...). The cost per unit starts from a rough default scaled by the
-detected hardware, and is replaced by the median of the last few real runs
-once the pipeline has recorded them (render_timings.json). Cached clips make a
-run faster than the estimate, so it is an upper bound after a first render.
+## REFERENCE_RATES
+
+Measured on the development PC (12 cores, no graphics card). `stage|…` is what a stage does around its pieces.
+
+## _voice_seconds
+
+The engine formulas give one narration; loading the model is a piece of its own (`voice_start`), so their startup is taken off.

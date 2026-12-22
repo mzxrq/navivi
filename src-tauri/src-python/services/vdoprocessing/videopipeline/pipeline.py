@@ -5,11 +5,12 @@ import copy
 import json
 import sys
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import NamedTuple, Optional
 
 from services import render_timings, tuning
+from services.render_pieces import pieces, wrong_guesses
 from services.config.job_config import JobConfigManager
 from services.config.upscaled_images import upscale_enabled
 from services.ollama_memory import unload_ollama_models
@@ -286,6 +287,7 @@ def run_full_pipeline(
     source_path = Path(raw_source_path)
     project_dir = source_path.parent
     config_file_path = project_dir / "job_config.json"
+    expected = _expected_pieces(config_file_path, force_regenerate)
     job_config = JobConfigManager(config_file_path)
 
     if not output_video_dir:
@@ -329,6 +331,9 @@ def run_full_pipeline(
     )
     final_videos, timeline_path = _finish_timeline(run, narration, voice, clips, sub_timeline)
     recorder.finish()
+    if expected is not None:
+        wrong = wrong_guesses(expected, render_timings.made())
+        logger.info("Estimate check: %s", "; ".join(wrong) or "every piece as predicted")
     tracker.on_stage = None
     tracker.clear()
 
@@ -337,6 +342,16 @@ def run_full_pipeline(
         "summary": cleaned_route.get("summary", {}),
         "timeline_path": timeline_path,
     }
+
+
+def _expected_pieces(config_path: Path, force: bool) -> Optional[list]:
+    """What the time estimate thinks this run makes, checked against it at the end."""
+    try:
+        found = pieces(str(config_path))
+        return [replace(p, make=True) for p in found] if force else found
+    except Exception:
+        logger.info("Estimate check: could not predict this run.", exc_info=True)
+        return None
 
 
 def recover_narration_paths(timeline_data: dict) -> int:

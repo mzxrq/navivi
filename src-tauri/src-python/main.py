@@ -226,8 +226,7 @@ if __name__ == "__main__":
         if command_arg == "estimate":
             from services.render_estimate import estimate
 
-            config = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))
-            print(json.dumps(estimate(config)))
+            print(json.dumps(estimate(sys.argv[2])))
             sys.exit(0)
 
         if command_arg == "full_pipeline":

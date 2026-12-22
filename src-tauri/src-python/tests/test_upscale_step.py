@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from services import render_estimate, tuning
+from services import tuning
 from services.config.job_config import JobConfigManager
 from services.config.upscaled_images import map_path
 from services.vdoprocessing.videopipeline import upscale_step
@@ -171,15 +171,6 @@ def test_skip_rich_media_ignores_an_old_map(tmp_path, gpu):
     cfg.write_text(json.dumps(data), encoding="utf-8")
 
     assert JobConfigManager(cfg).get("waypoints")[0]["popup_image"] == [images["small"]]
-
-
-def test_estimate_counts_small_photos_and_maps_stage_numbers(tmp_path):
-    cfg, _ = _project(tmp_path, small=(640, 480), big=(1920, 1080))
-    config = json.loads(cfg.read_text(encoding="utf-8"))
-    assert render_estimate.workload(config)["upscale"] == 1
-    config["settings"]["skip_rich_media"] = True
-    assert render_estimate.workload(config)["upscale"] == 0
-    assert render_estimate.STAGES[3] == "upscale" and render_estimate.STAGES[4] == "attraction"
 
 
 def _catalog(monkeypatch, tmp_path, payload: bytes, sha: str):
