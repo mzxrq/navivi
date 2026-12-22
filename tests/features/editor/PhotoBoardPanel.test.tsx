@@ -17,7 +17,7 @@ vi.mock("../../../src/features/editor/PhotoBoardPreview", () => ({ PhotoBoardPre
 
 import { PhotoBoardPanel } from "../../../src/features/editor/PhotoBoardPanel";
 import { mergeSpecLayers } from "../../../src/features/editor/photoBoard";
-import { newProjectSettings } from "../../../src/components/ui/newProjectSettings";
+import { DEFAULT_CHOICES, newProjectSettings } from "../../../src/components/ui/newProjectSettings";
 
 i18n.loadAndActivate({ locale: "en", messages: {} });
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -118,7 +118,7 @@ describe("PhotoBoardPanel spec", () => {
 
 describe("photo board settings", () => {
   it("a new project puts Powered by in the footer", () => {
-    expect(newProjectSettings.photo_board).toEqual({ layers: { powered_by: { place: "footer" } } });
+    expect(newProjectSettings({ ...DEFAULT_CHOICES, cards: {} as never }).photo_board).toEqual({ layers: { powered_by: { place: "footer" } } });
   });
 
   it("overlays only the fields the user set onto the spec's layers", () => {
