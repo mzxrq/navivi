@@ -273,3 +273,80 @@ def test_a_clip_of_several_photos_is_timed_as_its_slowest_effect():
     assert clips.slowest([("none", False)]) == "still"
     assert clips.slowest([("pan-right", False)]) == "ltx"
     assert clips.slowest([("a scenic view", False)]) == "shots"
+
+
+def _say_again(project, i, monkeypatch, seconds):
+    """Speaks stop `i`'s arrival line again outside a render: the file and its notes match the new script."""
+    from services import render_pieces
+    from services.vdoprocessing.videopipeline import audio_step
+
+    path = project.dir / "assets/audio" / audio_step.waypoint_audio_filename(i, project.config["waypoints"][i]["label"])
+    monkeypatch.setattr(render_pieces, "_media_seconds", lambda p: seconds if str(p) == str(path) else 3.0)
+    audio_step.set_route_only_legs(True)
+    audio_step._spoken_text_path(path).write_text(
+        audio_step._resolve_narration_script(project.config["waypoints"][i]), encoding="utf-8")
+    audio_step.set_route_only_legs(False)
+
+
+def _manifest(project, durations):
+    from services.projectfiles import write_json_atomic
+    from services.vdoprocessing.videopipeline.render_checkpoint import _checkpoint_parts
+
+    write_json_atomic(project.dir / "assets/video/route/.render_manifest.json", {
+        "output_paths": [], "input_hash": "", "input_parts": _checkpoint_parts(str(project.path), {}, durations, None)})
+
+
+def test_a_voice_made_before_the_render_still_makes_its_leg(project, monkeypatch):
+    render(project)
+    _manifest(project, [3.0] * 4)
+    project.config["waypoints"][2]["arrivingNarration"] = "Now we go down to the beach, slowly."
+    _say_again(project, 2, monkeypatch, 7.5)
+    assert ("voice", "03_waypoint_02_Beach") not in to_make(project)
+    assert ("leg", "2") in to_make(project) and ("leg", "1") not in to_make(project)
+    assert next(p.units for p in pieces(str(project.path)) if (p.kind, p.name) == ("leg", "2")) == 7.5
+
+
+def test_a_newer_overview_voice_makes_the_overview(project):
+    import os
+
+    from services.vdoprocessing.videopipeline import audio_step
+
+    render(project)
+    voice, clip = project.dir / "assets/audio" / audio_step.OVERVIEW_NARRATION_FILENAME, project.dir / "assets/video/route/01_overview.mp4"
+    os.utime(voice, (clip.stat().st_mtime + 60,) * 2)
+    assert ("overview", "overview") in to_make(project)
+
+
+def _files(folder):
+    return {str(p.relative_to(folder)): (p.stat().st_mtime_ns, p.stat().st_size) for p in folder.rglob("*") if p.is_file()}
+
+
+@pytest.mark.parametrize("rendered", [False, True])
+def test_predicting_changes_nothing_in_the_project(project, rendered):
+    if rendered:
+        render(project)
+        for note in (project.dir / "assets/video/attraction/_inputs").glob("*.json"):
+            note.write_text(json.dumps({"target": json.loads(note.read_text(encoding="utf-8"))["target"]}), encoding="utf-8")  # an old version's
+    project.config["sub_course"] = {
+        "name": "Side", "from_index": 1, "waypoints": [dict(w, id=f"s{i}") for i, w in enumerate(project.config["waypoints"][:2])]}
+    project.config["settings"]["upscale_popup_images"] = True
+    save(project)
+    before = _files(project.dir)
+    found = pieces(str(project.path))
+    assert any(p.name.startswith("sub:") for p in found)
+    assert _files(project.dir) == before
+
+
+def test_a_photo_not_sharpened_yet_makes_its_clip(project):
+    render(project)
+    project.config["settings"]["upscale_popup_images"] = True
+    assert ("clip", "04_attraction_02_Beach.mp4") in to_make(project)
+
+
+def test_a_kept_clip_of_only_footage_counts_as_footage(project, monkeypatch):
+    from services.vdoprocessing.videopipeline import attraction_step
+
+    monkeypatch.setattr(attraction_step, "clip_state", lambda *_a: None)
+    project.config["waypoints"][1].update(popup_image=[], images=[], attractionNarration="", videos=[str(_file(project.dir / "walk.mp4"))])
+    save(project)
+    assert next(p.variant for p in pieces(str(project.path)) if p.kind == "clip" and "_01_" in p.name) == "footage"

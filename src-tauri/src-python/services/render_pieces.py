@@ -50,7 +50,7 @@ def pieces(project_config_path: str) -> List[Piece]:
 
 def _pieces(project_config_path: str) -> List[Piece]:
     from services.config.job_config import JobConfigManager
-    from services.config.sub_course import write_sub_config
+    from services.config.sub_course import read_sub_config
     from services.vdoprocessing.videopipeline import scene_list
 
     config_path = Path(project_config_path)
@@ -68,7 +68,7 @@ def _pieces(project_config_path: str) -> List[Piece]:
         found.append(course.outro())
     if scene_list.SUB_COURSE in scenes and has_sub:
         try:
-            sub = _Course(write_sub_config(config_path))
+            sub = _Course(*read_sub_config(config_path))  # written only by a render
             found += [replace(p, name=f"sub:{p.name}") for p in [*sub.assets(), *sub.legs()]]
         finally:
             JobConfigManager(config_path)
@@ -91,6 +91,13 @@ def _media_seconds(path) -> float:
         return 0.0
 
 
+def _newer(path: Path, than: Path) -> bool:
+    try:
+        return path.stat().st_mtime > than.stat().st_mtime
+    except OSError:
+        return False
+
+
 class _Voice:
     """One narration file: what it says, whether it is made again, and how long it is or will be."""
 
@@ -102,7 +109,7 @@ class _Voice:
 class _Course:
     """The main course, or the sub course by its own config."""
 
-    def __init__(self, config_path: Path):
+    def __init__(self, config_path: Path, config: Optional[dict] = None):
         from services.config.job_config import JobConfigManager
         from services.localization.overview_script import _chars_per_second, overview_style
         from services.vdoprocessing.storyboard import of as storyboard_of
@@ -113,8 +120,9 @@ class _Course:
         )
 
         self.config_path = config_path
-        self.raw = json.loads(config_path.read_text(encoding="utf-8"))
+        self.raw = config or json.loads(config_path.read_text(encoding="utf-8"))
         self.manager = JobConfigManager(config_path)
+        self.manager.use(copy.deepcopy(self.raw))
         self.config = copy.deepcopy(self.manager.to_dict())  # with the sharpened photos, as the makers see it
         self.settings = self.config.get("settings") or {}
         self.stops = [w for w in self.config.get("waypoints") or [] if isinstance(w, dict)]
@@ -135,6 +143,7 @@ class _Course:
         self.leg_voices: Dict[int, _Voice] = {}
         self.clip_voices: Dict[int, _Voice] = {}
         self._read_voices()
+        self.rendered: dict = {}  # the last render's hash of every input
         self.changed = self._changed_parts()
 
     # Voices
@@ -220,8 +229,7 @@ class _Course:
             if attraction_step.skip_reason(self.stops, i):
                 continue
             voice = self.clip_voices.get(i)
-            new_kind = generator.new_clip_kind(
-                attraction_step._resolve_attraction_prompt(stop), attraction_step._resolve_attraction_ai(stop))
+            new_kind = attraction_step.new_clip_kind(stop, generator)
             new_photo = remade_photos & {Path(p).name for p in upscale_step._waypoint_images({"waypoints": [raw]}, self.dir)}
             seconds = voice.seconds if voice else 0.0
             state = attraction_step.clip_state(
@@ -248,8 +256,16 @@ class _Course:
             return None
         if not old:
             return None
-        new = _checkpoint_parts(str(self.config_path), {}, None, None)
+        self.rendered = old
+        new = _checkpoint_parts(str(self.config_path), {}, None, None, self.raw)
         return {k for k in set(old) | set(new) if old.get(k) != new.get(k)}
+
+    def _voice_length_changed(self, i: int) -> bool:
+        """Whether stop `i`'s arrival line, already made, is not as long as the one its leg was walked to."""
+        from services.vdoprocessing.videopipeline.render_checkpoint import _short_hash
+
+        voice, was = self.leg_voices.get(i), self.rendered.get(f"audio_durations[{i}]")
+        return bool(voice and was and not voice.make) and _short_hash(round(voice.seconds, 3)) != was
 
     def _stop_changed(self, i: int, fields) -> bool:
         return any(f"config.waypoints[{i}:{self.stops[i].get('label', '')}].{f}" in (self.changed or ()) for f in fields)
@@ -267,7 +283,7 @@ class _Course:
     def overview(self) -> Piece:
         path = self.route_dir / "01_overview.mp4"
         voices = [v for v in (self.overview_voice, self.opening) if v]
-        remade = any(v.make for v in voices)
+        remade = any(v.make for v in voices) or bool(self.overview_voice and _newer(self.overview_voice.path, path))
         make = not output_is_valid(path) or remade or bool((self.changed or set()) & set(_OVERVIEW_PARTS))
         planned = self.overview_voice.seconds + 1.0 if remade and self.overview_voice else 0.0
         piece = self._clip_piece("overview", "overview", path, make, planned)
@@ -295,7 +311,7 @@ class _Course:
         same_name_photo = "route.photos" in changed and not any(
             self._stop_changed(i, _LEG_STOP_FIELDS) for i in range(len(self.stops)))
         length_changed = self._stop_changed(start, ("legSeconds",))
-        voiced = any(v.make for v in voices)
+        voiced = any(v.make for v in voices) or any(self._voice_length_changed(i) for i in range(start + 1, end + 1))
         make = (
             not files or not pieces_complete(files) or voiced or length_changed or same_name_photo
             or ("route_inputs" in parts and parts["route_inputs"] != route_inputs_hash(self.stops[start:end + 1]))

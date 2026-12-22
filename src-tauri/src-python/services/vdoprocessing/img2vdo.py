@@ -45,6 +45,7 @@ class _ClipPlan:
     pans: List[str] = field(default_factory=list)
     keys: List[str] = field(default_factory=list)
     sign_lock: bool = True  # follows "Sharpen photos"
+    rendered: List[int] = field(default_factory=list)  # the sources whose raw clip was made, not kept
 
     @property
     def video_count(self) -> int:
@@ -758,8 +759,6 @@ class AttractionVideoGenerator:
         tail_changed = "keys" in recorded and recorded.get("tail") != self._tail_signature()
         tail_changed = tail_changed or ("keys" in recorded and recorded.get("cuts") != cuts)
         if not tail_changed and self._fits_narration(final_path, recorded, target_audio_duration):
-            if "keys" not in recorded:
-                self._write_inputs(output_filename, keys, pans)
             logger.info(
                 "Waypoint deliverable already exists — skipping generation: %s",
                 final_path,
@@ -815,6 +814,7 @@ class AttractionVideoGenerator:
                 self._lock_signs(str(raw_clip_path), img_path, plan.pans[idx])
             return str(raw_clip_path)
 
+        plan.rendered.append(idx)
         # Rendered aside and swapped in only when done: a kept clip survives a cancel.
         raw_work = self._partial_path(raw_clip_path)
         raw_work.unlink(missing_ok=True)
@@ -922,26 +922,39 @@ class AttractionVideoGenerator:
         return self._checkpoint(
             job.final_path, job.recorded, job.cuts, plan.keys, plan.pans, output_filename, target_audio_duration)
 
-    def new_clip_kind(self, prompt_text, ai_flags: Optional[List[bool]] = None) -> str:
-        """The photo effect a new clip is timed as: "still", "parallax", "shots" ..."""
+    def new_clip_kind(self, prompt_text, ai_flags: Optional[List[bool]] = None, videos: int = 0) -> str:
+        """The photo effect a new clip is timed as: "still", "parallax", "shots" ... `videos` take the first photos' place."""
         from services.vdoprocessing.camera_pan import normalize_camera_pan
+        from services.vdoprocessing.user_videos import replaced_photos
 
         prompts = prompt_text if isinstance(prompt_text, list) else [prompt_text]
         flags = [ai_flags[i] if ai_flags and i < len(ai_flags) else None for i in range(len(prompts))]
+        drop = replaced_photos(videos, len(prompts))
+        prompts, flags = prompts[drop:], flags[drop:]
         no_engine = not runtime_paths.engine_dir("ComfyUI").exists()  # the AI effects fail over to the 3D photo then
         return clips.slowest([
             (p, no_engine or self._cpu_only(flag) or clips.package_missing(normalize_camera_pan(p)))
             for p, flag in zip(prompts, flags)
         ] or [("", True)])
 
+    def _unsharpened(self, images: List[str], videos: Optional[List[str]]) -> bool:
+        """Whether "Sharpen photos" has yet to make the copy of any photo the clip shows."""
+        from services.config.upscaled_images import upscale_enabled
+        from services.vdoprocessing.photo_sharpen import is_sharpened
+        from services.vdoprocessing.user_videos import replaced_photos
+
+        project = Path(self.config.config_path).parent
+        images = images[replaced_photos(len([v for v in videos or [] if v and os.path.exists(v)]), len(images)):]
+        return upscale_enabled(self.config.get_settings() or {}) and not all(is_sharpened(p, project) for p in images)
+
     def clip_state(
         self, popup_image_entry, prompt_text, target_audio_duration, output_filename, photo_cuts=None, ai_flags=None,
         videos=None, video_sound=None,
     ) -> Optional[str]:
         """None when process_attraction_video would keep the clip it has, else how it would make it."""
-        new = self.new_clip_kind(prompt_text, ai_flags)
         images = self._existing_images(popup_image_entry)
-        if not images or not output_is_valid(self.output_dir / output_filename):
+        new = self.new_clip_kind(prompt_text, ai_flags, len(videos or []))
+        if not images or not output_is_valid(self.output_dir / output_filename) or self._unsharpened(images, videos):
             return new  # nothing to compare: the plan would sharpen the photos first
         job = self._clip_job(images, prompt_text, target_audio_duration, output_filename, photo_cuts, ai_flags, videos, video_sound)
         reused, refit = self._job_state(job, output_filename, target_audio_duration)
@@ -963,6 +976,8 @@ class AttractionVideoGenerator:
         if not force:
             reused, refit = self._job_state(job, output_filename, target_audio_duration)
             if reused:
+                if "keys" not in recorded:
+                    self._write_inputs(output_filename, plan.keys, plan.pans)
                 return reused
 
         stem = Path(output_filename).stem
@@ -992,9 +1007,17 @@ class AttractionVideoGenerator:
                 plan, built_keys, generated_clips, shares, cuts, requested_by_key, target_audio_duration,
                 output_filename, final_output, stem,
             )
-            timed.units = render_timings.clip_info(final_output)[0]
-            timed.variant = "refit" if refit else self.new_clip_kind(prompt_text, ai_flags)
+            self._time_clip(timed, plan, shares, render_timings.clip_info(final_output)[0])
         return final_output
+
+    def _time_clip(self, timed, plan: "_ClipPlan", shares: Optional[List[float]], seconds: float) -> None:
+        """Only what was made counts as this PC's speed: joining kept raw clips is a refit."""
+        made, parts = plan.rendered, shares or [1.0] * len(plan.sources)
+        timed.units, timed.variant = seconds, "refit"
+        if made:
+            timed.units = seconds * sum(parts[i] for i in made) / sum(parts)
+            timed.variant = self.new_clip_kind(
+                [plan.prompts[i] for i in made], [plan.ai_for(i - plan.video_count) for i in made])
 
     def _record_deliverable(
         self, plan: "_ClipPlan", built_keys: List[str], generated_clips: List[str], shares: Optional[List[float]],

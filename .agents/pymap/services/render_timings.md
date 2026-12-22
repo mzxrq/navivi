@@ -16,3 +16,8 @@ Total seconds over total units, not the mean of the rates: a very short clip mus
 
 `<stage>:made` and `<stage>:idle` are kept apart, as a stage that reuses everything skips the server starts and waits.
 The stage names are the ids in `pipeline.STAGES`.
+
+## clips
+
+`img2vdo._time_clip`: kept raw photo clips take no time, so only the photos really made count (their share of the seconds, under
+the slowest effect among them); a clip only joined from kept ones is a `refit`.

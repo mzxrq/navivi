@@ -87,14 +87,16 @@ def _checkpoint_parts(
     cleaned_route: dict,
     audio_durations: Optional[list[float]],
     audio_pauses: Optional[list[Any]],
+    config_data: Optional[dict] = None,
 ) -> dict:
     """Per-input hashes behind _render_checkpoint_key, so an invalidation can name what changed."""
     parts: dict = {}
-    try:
-        with open(project_config_path, "r", encoding="utf-8") as f:
-            config_data = json.load(f)
-    except (OSError, ValueError):
-        config_data = {}
+    if config_data is None:
+        try:
+            with open(project_config_path, "r", encoding="utf-8") as f:
+                config_data = json.load(f)
+        except (OSError, ValueError):
+            config_data = {}
     # The photos the render will show (upscaled copies where they exist).
     shown = json.loads(json.dumps(config_data))
     apply_upscaled_images(shown, Path(project_config_path).parent)

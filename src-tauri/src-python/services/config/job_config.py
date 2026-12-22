@@ -67,12 +67,17 @@ class JobConfigManager:
 
         try:
             with open(self.config_path, "r", encoding="utf-8") as f:
-                self.data = json.load(f)
+                data = json.load(f)
             logger.info(f"Successfully loaded configuration from {self.config_path}")
         except json.JSONDecodeError as e:
             logger.error(f"Failed to decode JSON from {self.config_path}: {e}")
             raise
 
+        self.use(data)
+
+    def use(self, data: Dict[str, Any]) -> None:
+        """Takes `data` as the contents of `config_path`, which need not exist."""
+        self.data = data
         self._resolve_relative_paths()
         # Upscaled photo copies, in memory only.
         apply_upscaled_images(self.data, self.config_path.parent)

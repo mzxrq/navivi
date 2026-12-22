@@ -24,3 +24,15 @@ is read from the manifest's `config.waypoints[i:label].field` hashes. A photo re
 
 Puts back the two switches (`set_route_only_legs`, `set_visit_all_stopbys`) and the JobConfigManager singleton: it also runs
 inside a render.
+
+## read only
+
+The app asks for the estimate whenever a project is open, also while it renders, so predicting writes no file in it: the sub
+course's config stays in memory (`read_sub_config`), a photo not sharpened yet counts its clip as to make instead of being
+sharpened, and only a render writes an old clip's inputs record.
+
+## _voice_length_changed
+
+A voice can be made without its leg (spoken again in the editor, or a render cancelled after the narration). The leg follows the
+voice's length, which the last render's manifest holds as a hash of three decimals. The overview's length also has the intro's lead
+in it, so there a voice file newer than the clip is the sign.

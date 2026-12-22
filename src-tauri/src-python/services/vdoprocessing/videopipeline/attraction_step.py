@@ -76,6 +76,14 @@ def clip_request(waypoint: dict, idx: int, audio_path: Optional[str] = None) -> 
     }
 
 
+def new_clip_kind(waypoint: dict, generator: Any) -> str:
+    """How a new clip of the stop is made: a photo effect's name, or "footage"."""
+    videos = waypoint.get("videos") or []
+    if videos and not (waypoint.get("images") or waypoint.get("popup_image")):
+        return "footage"
+    return generator.new_clip_kind(_resolve_attraction_prompt(waypoint), _resolve_attraction_ai(waypoint), len(videos))
+
+
 def clip_state(waypoint: dict, idx: int, generator: Any, voice_seconds: float, audio_path: Optional[str]) -> Optional[str]:
     """None when the next render keeps the stop's clip, else how it makes it: a photo effect's name, "refit" or "footage"."""
     request, target = clip_request(waypoint, idx, audio_path), _clip_seconds(voice_seconds)
