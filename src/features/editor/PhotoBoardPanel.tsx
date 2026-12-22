@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { t } from "@lingui/core/macro";
 import { join } from "@tauri-apps/api/path";
+import { ErrorBoundary } from "../../components/ui/ErrorBoundary";
 import { RotateCcw } from "../../components/ui/icons";
 import { Segmented } from "../../components/ui/Segmented";
 import { Select } from "../../components/ui/Select";
@@ -24,6 +25,8 @@ export function PhotoBoardPanel({ start, length, onTitle }: { start: number; len
   const { settings, metadata, isDirty, updateSettings, setIsDirty } = useWorkspace();
   const [id, setId] = useState<LayerId>("photos");
   const [spec, setSpec] = useState<BoardSpec | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const time = usePlayerTime();
   const dir = metadata.directory_path;
 
@@ -33,14 +36,17 @@ export function PhotoBoardPanel({ start, length, onTitle }: { start: number; len
   useEffect(() => {
     if (!dir || !scrapbook || isDirty) return;
     let live = true;
+    setFailed(false);
     join(dir, "job_config.json")
       .then((job_config) => callSidecar<{ spec: BoardSpec }>("photo_board_spec", { job_config }))
       .then((reply) => {
-        if (live && reply.success) setSpec(reply.spec);
+        if (!live) return;
+        if (reply.success) setSpec(reply.spec);
+        else setFailed(true);
       })
-      .catch(() => undefined);
+      .catch(() => { if (live) setFailed(true); });
     return () => { live = false; };
-  }, [dir, scrapbook, isDirty]);
+  }, [dir, scrapbook, isDirty, attempt]);
 
   const stored = settings.photo_board?.layers ?? {};
   const board = useMemo(() => readBoard(settings), [settings]);
@@ -63,10 +69,21 @@ export function PhotoBoardPanel({ start, length, onTitle }: { start: number; len
   const presets = PRESETS.map((p) => ({ value: p, label: presetName(p) }));
   const outs = [{ value: "none" as const, label: t`None` }, ...presets];
 
+  const problem = (
+    <div role="alert" className="flex items-center justify-between gap-2 text-[12px] text-zinc-500 dark:text-zinc-400">
+      {t`something-went-wrong`}
+      <button type="button" className={tab(true)} onClick={() => setAttempt((n) => n + 1)}>{t`Try again`}</button>
+    </div>
+  );
+
   return (
     <>
       <Section title={t`Photo board`}>
-        {spec && layers && <PhotoBoardPreview spec={spec} layers={layers} time={inside ? time - start : 0} />}
+        {failed && !spec ? problem : spec && layers && (
+          <ErrorBoundary key={attempt} fallback={problem}>
+            <PhotoBoardPreview spec={spec} layers={layers} time={inside ? time - start : 0} />
+          </ErrorBoundary>
+        )}
       </Section>
       <Section title={t`Layers`}>
         <div className="flex flex-wrap gap-1 -mx-1">
