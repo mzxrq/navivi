@@ -1354,7 +1354,7 @@ def kokoro_language(voice: str) -> str:
     """The Kokoro language code a voice speaks (its id's first letter): "j" Japanese, "a" American, "b" British English."""
     return voice[:1] if voice[:1] in ("j", "a", "b") else "j"
 # Measured: ~1 s per request + ~0.09 s per character, ~35 s to load once per process.
-KOKORO_COST = {"request": 1.0, "char": 0.09, "startup": 35.0}
+KOKORO_COST = {"request": 1.0, "char": 0.09, "startup": 15.0}
 
 QWEN3_PORT = 8090
 # Qwen3 slurs some kanji readings: each kanji word is sent as its UniDic katakana.

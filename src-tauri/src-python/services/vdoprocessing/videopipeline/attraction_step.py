@@ -77,7 +77,7 @@ def clip_request(waypoint: dict, idx: int, audio_path: Optional[str] = None) -> 
 
 
 def clip_state(waypoint: dict, idx: int, generator: Any, voice_seconds: float, audio_path: Optional[str]) -> Optional[str]:
-    """None when the next render keeps the stop's clip, else how it makes it: "ai", "cpu", "refit" or "footage"."""
+    """None when the next render keeps the stop's clip, else how it makes it: a photo effect's name, "refit" or "footage"."""
     request, target = clip_request(waypoint, idx, audio_path), _clip_seconds(voice_seconds)
     if waypoint.get("videos") and not request["popup_image_entry"]:
         from services.vdoprocessing.user_videos import clip_is_current

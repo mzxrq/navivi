@@ -256,3 +256,20 @@ def test_the_photo_board_check_agrees_with_the_render(project, monkeypatch):
     assert not board_is_current(str(project.path))
     render_outro_clip(str(project.path))
     assert len(drawn) == 2
+
+
+def test_each_photo_effect_has_a_speed_of_its_own(project):
+    project.config["waypoints"][1]["imagePans"] = ["none"]
+    project.config["waypoints"][2]["imagePans"] = ["pan-right"]
+    save(project)
+    kinds = {p.name.split("_")[2]: p.variant for p in pieces(str(project.path)) if p.kind == "clip"}
+    assert kinds["01"] == "still" and kinds["02"] == "parallax"  # about ten times slower
+
+
+def test_a_clip_of_several_photos_is_timed_as_its_slowest_effect():
+    from services.vdoprocessing import clips
+
+    assert clips.slowest([("none", True), ("pan-right", True)]) == "parallax"
+    assert clips.slowest([("none", False)]) == "still"
+    assert clips.slowest([("pan-right", False)]) == "ltx"
+    assert clips.slowest([("a scenic view", False)]) == "shots"

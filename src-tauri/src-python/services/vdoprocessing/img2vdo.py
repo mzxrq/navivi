@@ -922,17 +922,24 @@ class AttractionVideoGenerator:
         return self._checkpoint(
             job.final_path, job.recorded, job.cuts, plan.keys, plan.pans, output_filename, target_audio_duration)
 
-    def new_clip_kind(self, ai_flags: Optional[List[bool]] = None) -> str:
-        """Whether a new clip is made by ComfyUI ("ai") or on the processor ("cpu")."""
-        on_cpu = all(self._cpu_only(bool(flag)) for flag in ai_flags) if ai_flags else self._cpu_only()
-        return "cpu" if on_cpu or not runtime_paths.engine_dir("ComfyUI").exists() else "ai"
+    def new_clip_kind(self, prompt_text, ai_flags: Optional[List[bool]] = None) -> str:
+        """The photo effect a new clip is timed as: "still", "parallax", "shots" ..."""
+        from services.vdoprocessing.camera_pan import normalize_camera_pan
+
+        prompts = prompt_text if isinstance(prompt_text, list) else [prompt_text]
+        flags = [ai_flags[i] if ai_flags and i < len(ai_flags) else None for i in range(len(prompts))]
+        no_engine = not runtime_paths.engine_dir("ComfyUI").exists()  # the AI effects fail over to the 3D photo then
+        return clips.slowest([
+            (p, no_engine or self._cpu_only(flag) or clips.package_missing(normalize_camera_pan(p)))
+            for p, flag in zip(prompts, flags)
+        ] or [("", True)])
 
     def clip_state(
         self, popup_image_entry, prompt_text, target_audio_duration, output_filename, photo_cuts=None, ai_flags=None,
         videos=None, video_sound=None,
     ) -> Optional[str]:
         """None when process_attraction_video would keep the clip it has, else how it would make it."""
-        new = self.new_clip_kind(ai_flags)
+        new = self.new_clip_kind(prompt_text, ai_flags)
         images = self._existing_images(popup_image_entry)
         if not images or not output_is_valid(self.output_dir / output_filename):
             return new  # nothing to compare: the plan would sharpen the photos first
@@ -986,7 +993,7 @@ class AttractionVideoGenerator:
                 output_filename, final_output, stem,
             )
             timed.units = render_timings.clip_info(final_output)[0]
-            timed.variant = "refit" if refit else self.new_clip_kind(ai_flags)
+            timed.variant = "refit" if refit else self.new_clip_kind(prompt_text, ai_flags)
         return final_output
 
     def _record_deliverable(

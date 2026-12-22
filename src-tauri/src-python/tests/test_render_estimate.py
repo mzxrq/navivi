@@ -55,7 +55,7 @@ def test_nothing_new_when_only_the_always_made_remain(ask):
 
 def test_the_rows_add_up_to_the_total(ask):
     found = [Piece("voice", "kokoro:best", "a", 90, True), Piece("voice_start", "kokoro", "", 1, True),
-             Piece("photo", "cpu", "p", 1, True), Piece("clip", "cpu", "c", 20, True), Piece("overview", HD, "overview", 60, True),
+             Piece("photo", "cpu", "p", 1, True), Piece("clip", "still", "c", 20, True), Piece("overview", HD, "overview", 60, True),
              Piece("ending", HD, "ending", 6, True), Piece("export", HD, "export", 200, True), leg(12)]
     e = ask(*found)
     assert sum(e["stages"].values()) == pytest.approx(e["total_seconds"], abs=1)

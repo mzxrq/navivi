@@ -40,6 +40,14 @@ def package_missing(preset: str) -> bool:
     return packaged.installed("ltx" if preset in tuning.ATTRACTION_LTX_PRESETS else "wan") is None
 
 
+def slowest(photos: list) -> str:
+    """The slowest effect among a clip's (camera hint, on the processor) photos: what its making is timed as."""
+    order = effects()  # tried, and as it happens listed, from the quickest to the slowest
+    picked = [next(i for i, e in enumerate(order) if e.handles(Request("", "", 0, preset, wants_cpu=lambda cpu=cpu: cpu)))
+              for preset, cpu in photos]
+    return order[max(picked)].__name__.rpartition(".")[2]
+
+
 def render(request: Request) -> Optional[str]:
     for effect in effects():
         if effect.handles(request):

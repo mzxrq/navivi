@@ -220,7 +220,8 @@ class _Course:
             if attraction_step.skip_reason(self.stops, i):
                 continue
             voice = self.clip_voices.get(i)
-            new_kind = generator.new_clip_kind(attraction_step._resolve_attraction_ai(stop))
+            new_kind = generator.new_clip_kind(
+                attraction_step._resolve_attraction_prompt(stop), attraction_step._resolve_attraction_ai(stop))
             new_photo = remade_photos & {Path(p).name for p in upscale_step._waypoint_images({"waypoints": [raw]}, self.dir)}
             seconds = voice.seconds if voice else 0.0
             state = attraction_step.clip_state(

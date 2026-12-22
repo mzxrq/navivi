@@ -10,7 +10,8 @@ cards editable"). A piece whose kind and size this PC has made before counts as 
 
 ## REFERENCE_RATES
 
-Measured on the development PC (12 cores, no graphics card). `stage|…` is what a stage does around its pieces.
+Measured on the development PC (12 cores, no graphics card). `stage|…` is what a stage does around its pieces. A photo clip has a rate per effect
+(`clip|still`, `clip|parallax` …): the 3D photo takes about ten times as long as a still. One with no rate here uses `clip`, the 3D photo's.
 
 ## _voice_seconds
 
