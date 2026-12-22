@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { t } from "@lingui/core/macro";
-import { Pause, Play, SkipBack } from "../../components/ui/icons";
+import { Maximize2, Minimize2, Pause, Play, SkipBack } from "../../components/ui/icons";
 import { Tip } from "../../components/ui/Tip";
 import { cardOf, DEFAULT_EXTRA_VOLUME, fadeIns, layout, narrationStart, Overlay, placedCues, placedOverlays, type PlacedOverlay, placedTexts, PlacedText, segmentAt, trimmedLength, TimelineData } from "./model";
 import { hexToRgb } from "../../utils/color";
@@ -33,6 +33,8 @@ interface PreviewProps {
   onSelect: (s: Selection) => void;
   commit: (t: TimelineData) => void;
   onCardEdit?: (id: string, patch: Partial<Overlay>) => void;
+  large: boolean;
+  onToggleLarge: () => void;
 }
 
 
@@ -264,7 +266,7 @@ function Timecode({ total }: { total: number }) {
   );
 }
 
-export function Preview({ timeline, projectDir, selection, onSelect, commit, onCardEdit }: PreviewProps) {
+export function Preview({ timeline, projectDir, selection, onSelect, commit, onCardEdit, large, onToggleLarge }: PreviewProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const fadeRef = useRef<HTMLVideoElement>(null);
   const voiceRef = useRef<HTMLAudioElement>(null);
@@ -554,6 +556,10 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
           <Tip label={playing ? t`Pause` : t`Play`} kbd="Space" />
         </button>
         <Timecode total={total} />
+        <button type="button" aria-label={large ? t`Normal size` : t`Larger video`} onClick={onToggleLarge} className={transport}>
+          {large ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+          <Tip label={large ? t`Normal size` : t`Larger video`} />
+        </button>
         {selection?.type === "overlay" && timeline.overlays?.some((o) => o.id === selection.id && o.card) && ( // beside the transport, never over the picture the cards are dragged on
           <div className="ml-auto w-48 shrink-0">
             <CardScopeSwitch className="w-full" />

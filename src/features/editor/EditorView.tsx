@@ -61,6 +61,8 @@ import { CardsBanner } from "./CardsBanner";
 import { useCardRedraw } from "./useCardRedraw";
 import { player } from "./player";
 import { Preview } from "./Preview";
+import { VideoSizeBar } from "./VideoSizeBar";
+import { fitTimeline, LARGE_TIMELINE, loadTimelineSize, saveTimelineSize } from "./videoSize";
 import { cueSelection, Lane, Selection, selectedCueIds, timelineHeight, TimelinePane } from "./TimelinePane";
 import { call } from "../../services/backend";
 
@@ -91,6 +93,10 @@ export function EditorView() {
   const [musicOpen, setMusicOpen] = useState(false);
   const [mediaOpen, setMediaOpen] = useState(true);
   const [placing, setPlacing] = useState(false);
+  const [timelineSize, setTimelineSize] = useState(loadTimelineSize); // px; null = automatic
+  const [room, setRoom] = useState(Infinity); // the height the video and the timeline share
+  const sharedRef = useRef<HTMLDivElement>(null);
+  const mediaClosedForVideo = useRef(false);
   // The narration file whose sentences are being picked, and what voices the picked ones again.
   const [piecesFor, setPiecesFor] = useState<{ title: string; sources: PiecesSource[] } | null>(null);
   const view = draft ?? timeline;
@@ -101,6 +107,26 @@ export function EditorView() {
     return () => player.set({ playing: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dir]);
+
+  useEffect(() => {
+    const seen = new ResizeObserver(([entry]) => setRoom(entry.contentRect.height));
+    if (sharedRef.current) seen.observe(sharedRef.current);
+    return () => seen.disconnect();
+  }, []);
+
+  const timelineH = fitTimeline(timelineSize, timelineHeight(view), room);
+  const resizeTimeline = (size: number | null, done: boolean) => {
+    const next = size === null ? null : fitTimeline(size, 0, room);
+    setTimelineSize(next);
+    if (done) saveTimelineSize(next);
+  };
+  const large = timelineSize !== null;
+  const toggleLarge = () => {
+    resizeTimeline(large ? null : LARGE_TIMELINE, true);
+    if (large && mediaClosedForVideo.current) setMediaOpen(true);
+    mediaClosedForVideo.current = !large && mediaOpen;
+    if (!large) setMediaOpen(false);
+  };
 
   useEffect(() => {
     if (!pps && total > 0) setPps(Math.min(80, Math.max(4, (window.innerWidth - 220) / total)));
@@ -721,6 +747,7 @@ export function EditorView() {
 
       <CardsBanner />
 
+      <div ref={sharedRef} className="flex-1 min-h-0 flex flex-col">
       <div className="flex flex-1 min-h-0">
         {mediaOpen && dir && (
           <MediaPanel
@@ -735,7 +762,7 @@ export function EditorView() {
           />
         )}
         <div className="flex-1 min-w-0 flex flex-col bg-zinc-50 dark:bg-[#09090b]">
-          <Preview timeline={view} projectDir={dir} selection={selection} onSelect={setSelection} commit={commit} onCardEdit={editCard} />
+          <Preview timeline={view} projectDir={dir} selection={selection} onSelect={setSelection} commit={commit} onCardEdit={editCard} large={large} onToggleLarge={toggleLarge} />
         </div>
         <aside className="w-72 shrink-0 flex flex-col min-h-0 border-l border-zinc-200 dark:border-white/5">
           <Inspector
@@ -753,7 +780,8 @@ export function EditorView() {
         </aside>
       </div>
 
-      <div className="shrink-0 flex flex-col border-t border-zinc-200 dark:border-white/5" style={{ height: timelineHeight(view) }}>
+      <VideoSizeBar height={timelineH} onResize={resizeTimeline} />
+      <div className="shrink-0 flex flex-col" style={{ height: timelineH }}>
         <TimelinePane
           timeline={view}
           projectDir={dir}
@@ -775,6 +803,7 @@ export function EditorView() {
           onSoundDrop={(rel, time, track) => void addProjectSound(rel, time, track)}
           busyJob={regenBusy}
         />
+      </div>
       </div>
 
       {musicOpen && <MusicPicker onPick={useLibraryTrack} onChooseFile={addMusicFile} onClose={() => setMusicOpen(false)} />}
