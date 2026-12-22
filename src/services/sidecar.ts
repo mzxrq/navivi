@@ -41,10 +41,6 @@ export function parseReply<T>(stdout: string): SidecarReply<T> {
   return { success: false, error: `The media pipeline returned an unexpected reply${seen}` };
 }
 
-// Blueprint calls share one process slot (a new one kills the running one); background asks check this first.
-let inFlight = 0;
-export const sidecarBusy = () => inFlight > 0;
-
 // A pipeline stage run on a project: resolves with the process's stdout, rejects with its error text.
 export function runStage(configPath: string, mode: string): Promise<string> {
   return call("run_python_blueprint", { action: configPath, payload: mode }).catch((e) => {
@@ -64,7 +60,6 @@ const READ_ONLY_MODES = new Set([
 // A utility mode with its input (a string is passed as is, anything else as JSON); never throws.
 export async function callSidecar<T>(mode: string, input: string | object = {}): Promise<SidecarReply<T>> {
   const payload = typeof input === "string" ? input : JSON.stringify(input);
-  inFlight += 1;
   try {
     const command = READ_ONLY_MODES.has(mode) ? "run_python_utility" : "run_python_blueprint";
     return parseReply<T>(await call(command, { action: mode, payload }));
@@ -72,8 +67,6 @@ export async function callSidecar<T>(mode: string, input: string | object = {}):
     if (isSetupRequired(e)) announceSetupRequired();
     const error = messageOf(e);
     return { success: false, error, cancelled: CANCELLED.test(error) };
-  } finally {
-    inFlight -= 1;
   }
 }
 

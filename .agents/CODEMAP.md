@@ -92,11 +92,12 @@ prefers lean source files). Update it when you move or rewrite something listed 
 - `utils/pipelineLog.ts`: folds piped pipeline output back into terminal behaviour — tracker lines that only advance a counter replace the previous row (`statusKey` = text with counters stripped), ffmpeg `-stats` lines attach to the current row (`tool`), `[n/N]` opens a stage, main.py's final JSON result becomes one error row with the traceback as `details`. `lastPipelineError` prefers the pipeline's own error over the app's generic one.
 - `components/ui/render/PipelineLogPanel.tsx`: stages come from the list Python sends first (`NAVIVI_STAGES`, `pipeline.STAGES`; stage n is the n-th entry, never matched by title); `useStageLabels` holds the translated names by id (an unknown id shows the label it sent); sticks to bottom only while the reader is at the bottom; app errors only shown when the pipeline gave none.
 
-## Render time estimate (Python)
+## Render time estimate
 
-- `services/render_estimate.py`: `workload(config)` = units per pipeline stage (voice chars, clips, video seconds), times a cost per unit. Cost = median of the last 6 recorded runs once there are 2+ (`~/Documents/Navivi/render_timings.json`), else a default scaled by `hardware_profile()["speed_factor"]` (cores, nvidia-smi GPU/VRAM, none = 1.8x). `STAGES` order = the 7 `tracker.stage()` calls.
-- `StageRecorder` is hooked through `tracker.on_stage` in `run_full_pipeline`; it stores units/seconds per completed stage. Cached clips make samples fast, so estimates drift low after reruns.
-- `main.py estimate <job_config.json>` prints the JSON. StatusBar still uses its own 1.5 min/stop guess; RenderOverlay has no live ETA from it yet.
+- `services/render_timings.py` times every piece a render really makes (voice, photo, clip, leg, overview, ending, export …) into `~/Documents/Navivi/render_timings_v2.json` (`NAVIVI_TIMINGS_FILE` moves it); a reused piece records nothing.
+- `services/render_pieces.py` lists the pieces the next render would make, asking the makers' own reuse checks. `run_full_pipeline` logs `Estimate check` with what it guessed wrong.
+- `services/render_estimate.py`: pieces x speed. A kind this PC never made uses `REFERENCE_RATES` x the speed test (`services/speed_test.py`, about 14 s, once per PC) and a 0.7x to 1.5x range.
+- App: `services/renderEstimate.ts` has the label (`estimateLabel`) and `estimateFor` (groups to be deleted, or everything again); `hooks/useRenderEstimate.ts` asks after a save or a render and runs the speed test once per app start.
 
 ## Export after generation (RenderOverlay)
 
@@ -440,7 +441,7 @@ Rebuilt as a clip sequence, matching what the Python exporter can do (concat of 
 - Voice fingerprint includes the engine (`voices.voice_fingerprint(..., engine)`; a clip without one counts as Irodori), so switching engine marks finished narration stale.
 - Voice tab (`VoiceSettings.tsx`): engine picker; Fast shows its five voices (from `tts_engines`) or a "Set up fast voice" box, and hides the Irodori-only voice list, quality picker and
   Add a voice. The two sidecar calls (`tts_voices_list`, then `tts_engines`) are sequential on purpose: the app runs one Python call at a time and a new call kills the running one.
-- Render estimate: `render_estimate._narration_estimate` picks Kokoro (`tuning.KOKORO_COST`: 35 s startup + ~1 s/request + 0.09 s/char) or the CPU Irodori model.
+- Render estimate: `render_estimate._voice_seconds` picks Kokoro (`tuning.KOKORO_COST`: 35 s startup + ~1 s/request + 0.09 s/char) or the CPU Irodori model.
 - Qwen3-TTS was tried and not added: 0.6B clone mode ran at ~6.5 s of compute per second of audio on this CPU (10/13/31 s for the test lines), uses ~3 GB of RAM, needs Python 3.12 and a
   ~3 GB download; the user judged it "ok" (a short line had odd intonation, a mid line was cut short at the token cap) and wants it only as a possible middle option later.
 

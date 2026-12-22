@@ -154,7 +154,7 @@ msgstr "{0} / {1}"
 
 #. placeholder {0}: voiced.length
 #. placeholder {1}: active.length
-#: src/features/map/components/GenerateDialog.tsx:92
+#: src/features/map/components/GenerateDialog.tsx:97
 msgid "{0} of {1} stops"
 msgstr "{1}か所中{0}か所"
 
@@ -170,17 +170,17 @@ msgstr "{0}件を選択中"
 
 #. placeholder {0}: waypoints.length
 #: src/components/ui/StatusBar.tsx:222
-#: src/features/map/components/GenerateDialog.tsx:154
+#: src/features/map/components/GenerateDialog.tsx:165
 msgid "{0} stops"
 msgstr "{0} 地点"
 
 #. placeholder {0}: silent.length
-#: src/features/map/components/GenerateDialog.tsx:188
+#: src/features/map/components/GenerateDialog.tsx:199
 msgid "{0} stops have no narration and will be silent"
 msgstr "{0}か所にナレーションがなく、無音になります"
 
 #. placeholder {0}: withPhotos.length
-#: src/features/map/components/GenerateDialog.tsx:99
+#: src/features/map/components/GenerateDialog.tsx:104
 msgid "{0} stops with photos"
 msgstr "写真ありの地点 {0}か所"
 
@@ -228,7 +228,7 @@ msgstr "{clips}クリップ"
 msgid "{count} clips are ready to be redone. Change their photo, script or route, then choose Resume Generation."
 msgstr "{count}件のクリップを作り直す準備ができました。写真、台本、ルートを変更してから「生成を再開」を選んでください。"
 
-#: src/features/map/components/GenerateDialog.tsx:247
+#: src/features/map/components/GenerateDialog.tsx:258
 msgid "{count} files"
 msgstr "{count}ファイル"
 
@@ -245,7 +245,7 @@ msgid "{failed} photos could not be converted and were skipped."
 msgstr "{failed}枚の写真を変換できなかったため、スキップしました。"
 
 #: src/features/map/components/LegStats.tsx:15
-#: src/services/renderEstimate.ts:23
+#: src/services/renderEstimate.ts:51
 msgid "{h} h"
 msgstr "{h}時間"
 
@@ -253,7 +253,7 @@ msgstr "{h}時間"
 msgid "{h} h {m} min"
 msgstr "{h}時間{m}分"
 
-#: src/services/renderEstimate.ts:23
+#: src/services/renderEstimate.ts:51
 msgid "{h} h {rest} min"
 msgstr "{h}時間{rest}分"
 
@@ -261,12 +261,12 @@ msgstr "{h}時間{rest}分"
 msgid "{imageCount} photos"
 msgstr "写真{imageCount}枚"
 
-#: src/features/map/components/GenerateDialog.tsx:86
+#: src/features/map/components/GenerateDialog.tsx:91
 msgid "{legs} legs"
 msgstr "{legs}区間"
 
 #: src/features/map/components/LegStats.tsx:14
-#: src/services/renderEstimate.ts:20
+#: src/services/renderEstimate.ts:48
 msgid "{m} min"
 msgstr "{m}分"
 
@@ -332,8 +332,8 @@ msgstr "+ 新しいテーマ"
 
 #. placeholder {0}: formatDuration(estimate.total_seconds)
 #: src/components/ui/StatusBar.tsx:231
-msgid "~{0} to render"
-msgstr "レンダリング約{0}"
+#~ msgid "~{0} to render"
+#~ msgstr "レンダリング約{0}"
 
 #: src/components/ui/render/FinishedView.tsx:36
 msgid "💡 <0>Quick Export Notice:</0> To customize individual video clips or fix TTS pronunciation, uncheck \"Quick Export\" in generation settings and re-run."
@@ -347,7 +347,7 @@ msgstr "0 = 制限なし"
 msgid "1 clip"
 msgstr "1クリップ"
 
-#: src/features/map/components/GenerateDialog.tsx:247
+#: src/features/map/components/GenerateDialog.tsx:258
 msgid "1 file"
 msgstr "1ファイル"
 
@@ -359,7 +359,7 @@ msgstr "1個のファイルをスキップしました。ここにドロップ�
 #~ msgid "1 file was skipped: only photos, GPX files and text files can be dropped here."
 #~ msgstr "1個のファイルをスキップしました。ここにドロップできるのは写真、GPXファイル、テキストファイルだけです。"
 
-#: src/features/map/components/GenerateDialog.tsx:86
+#: src/features/map/components/GenerateDialog.tsx:91
 msgid "1 leg"
 msgstr "1区間"
 
@@ -372,11 +372,11 @@ msgid "1 photo could not be converted and was skipped."
 msgstr "1枚の写真を変換できなかったため、スキップしました。"
 
 #: src/components/view/projects/projectFormat.ts:27
-#: src/features/map/components/GenerateDialog.tsx:154
+#: src/features/map/components/GenerateDialog.tsx:165
 msgid "1 stop"
 msgstr "1か所"
 
-#: src/features/map/components/GenerateDialog.tsx:187
+#: src/features/map/components/GenerateDialog.tsx:198
 msgid "1 stop has no narration and will be silent"
 msgstr "1か所にナレーションがなく、無音になります"
 
@@ -490,13 +490,28 @@ msgstr "このアプリについて"
 
 #. placeholder {0}: formatDuration(estimate.total_seconds)
 #: src/features/map/components/GenerateDialog.tsx:158
-msgid "About {0}"
-msgstr "約{0}"
+#~ msgid "About {0}"
+#~ msgstr "約{0}"
 
 #. placeholder {0}: formatTime(remaining, false)
 #: src/features/editor/ExportDialog.tsx:232
 msgid "About {0} left"
 msgstr "残り{0}"
+
+#. placeholder {0}: formatDuration(low * 60)
+#. placeholder {1}: formatDuration(high * 60)
+#: src/services/renderEstimate.ts:43
+msgid "About {0} to {1} to make"
+msgstr "作成時間 約{0}〜{1}"
+
+#. placeholder {0}: formatDuration(e.total_seconds)
+#: src/services/renderEstimate.ts:41
+msgid "About {0} to make"
+msgstr "作成時間 約{0}"
+
+#: src/services/renderEstimate.ts:42
+msgid "About {low} to {high} min to make"
+msgstr "作成時間 約{low}〜{high}分"
 
 #. placeholder {0}: limits.target_seconds
 #: src/features/map/components/OverviewNarration.tsx:146
@@ -854,7 +869,7 @@ msgstr "AI モデル"
 msgid "AI photo clips"
 msgstr "AIで写真を動かす"
 
-#: src/features/map/components/GenerateDialog.tsx:91
+#: src/features/map/components/GenerateDialog.tsx:96
 msgid "AI voiceover"
 msgstr "AIナレーション"
 
@@ -1205,7 +1220,7 @@ msgstr "自動"
 msgid "B-roll (whole frame)"
 msgstr "Bロール（画面いっぱい）"
 
-#: src/features/map/components/GenerateDialog.tsx:121
+#: src/features/map/components/GenerateDialog.tsx:132
 msgid "Back"
 msgstr "戻る"
 
@@ -1292,9 +1307,13 @@ msgstr "ベースマップのスタイル"
 msgid "Base maps and place names."
 msgstr "ベースマップと地名。"
 
+#: src/features/map/components/GenerateDialog.tsx:310
+msgid "Based on your earlier renders on this PC. Other programs running at the same time make it slower."
+msgstr "このPCでの過去の作成時間をもとにしています。ほかのソフトを同時に使うと遅くなります。"
+
 #: src/features/map/components/GenerateDialog.tsx:299
-msgid "Based on your earlier renders on this PC. Unchanged clips are reused, so it may finish sooner."
-msgstr "このPCでの過去のレンダリングに基づく目安です。変更のないクリップは再利用されるため、早く終わる場合があります。"
+#~ msgid "Based on your earlier renders on this PC. Unchanged clips are reused, so it may finish sooner."
+#~ msgstr "このPCでの過去のレンダリングに基づく目安です。変更のないクリップは再利用されるため、早く終わる場合があります。"
 
 #: src/components/ui/settings/VoiceSettings.tsx:661
 msgid "Best"
@@ -1491,7 +1510,7 @@ msgstr "キャンセル"
 #: src/features/editor/CardsBanner.tsx:57
 #: src/features/editor/ExportDialog.tsx:126
 #: src/features/editor/VoicePiecesDialog.tsx:119
-#: src/features/map/components/GenerateDialog.tsx:130
+#: src/features/map/components/GenerateDialog.tsx:141
 #: src/features/map/components/OverviewNarration.tsx:307
 #: src/features/map/components/Sidebar.tsx:279
 #: src/features/map/components/stopEditor/StopSidebar.tsx:206
@@ -1599,7 +1618,7 @@ msgstr "中央"
 msgid "Change scenes in the intro"
 msgstr "イントロの場面を切り替える"
 
-#: src/features/map/components/GenerateDialog.tsx:211
+#: src/features/map/components/GenerateDialog.tsx:222
 msgid "Changed a line color? Tick Route videos to apply it."
 msgstr "線の色を変えた場合は、「ルート動画」にチェックを入れると反映されます。"
 
@@ -2430,7 +2449,7 @@ msgstr "{name} と中身をすべて削除（{count}）"
 msgid "Delete Anchor"
 msgstr "アンカーを削除"
 
-#: src/features/map/components/GenerateDialog.tsx:133
+#: src/features/map/components/GenerateDialog.tsx:144
 msgid "Delete and generate"
 msgstr "削除して生成"
 
@@ -2987,7 +3006,7 @@ msgstr "レンダリング時間を見積もり中…"
 msgid "Estimating time left…"
 msgstr "残り時間の推定中…"
 
-#: src/features/map/components/GenerateDialog.tsx:158
+#: src/features/map/components/GenerateDialog.tsx:169
 msgid "Estimating…"
 msgstr "見積もり中…"
 
@@ -3007,7 +3026,7 @@ msgstr "すべての地点"
 msgid "Every subtitle starts from this look"
 msgstr "すべての字幕の基本の見た目になります"
 
-#: src/features/map/components/GenerateDialog.tsx:143
+#: src/features/map/components/GenerateDialog.tsx:154
 msgid "Every voice, subtitle and clip in this project is made again, even the ones you are happy with, and replaces the files you have now. This can take as long as your first render. Your own photos, videos and music are not touched."
 msgstr "このプロジェクトの音声、字幕、クリップをすべて作り直します。気に入っているものも含まれ、現在のファイルは置き換えられます。最初のレンダリングと同じくらい時間がかかることがあります。ご自身の写真、動画、音楽には手を加えません。"
 
@@ -3034,7 +3053,7 @@ msgstr "レビューを展開"
 msgid "Export"
 msgstr "エクスポート"
 
-#: src/features/map/components/GenerateDialog.tsx:280
+#: src/features/map/components/GenerateDialog.tsx:291
 msgid "Export automatically"
 msgstr "自動で書き出す"
 
@@ -3066,6 +3085,7 @@ msgid "Export layout file…"
 msgstr "レイアウトファイルをエクスポート…"
 
 #: src/features/editor/ExportDialog.tsx:110
+#: src/features/map/components/GenerateDialog.tsx:117
 msgid "Export video"
 msgstr "動画を書き出す"
 
@@ -3198,7 +3218,7 @@ msgstr "プロジェクトの更新に失敗しました"
 msgid "Fast draft"
 msgstr "高速ドラフト"
 
-#: src/features/map/components/GenerateDialog.tsx:266
+#: src/features/map/components/GenerateDialog.tsx:277
 msgid "Fast render"
 msgstr "高速レンダリング"
 
@@ -3427,8 +3447,8 @@ msgstr "全画面の写真"
 msgid "General"
 msgstr "一般"
 
-#: src/features/map/components/GenerateDialog.tsx:115
-#: src/features/map/components/GenerateDialog.tsx:133
+#: src/features/map/components/GenerateDialog.tsx:126
+#: src/features/map/components/GenerateDialog.tsx:144
 msgid "Generate assets"
 msgstr "アセットを生成"
 
@@ -3441,7 +3461,7 @@ msgstr "アセットを生成"
 msgid "Generate intro video"
 msgstr "イントロ動画を生成"
 
-#: src/features/map/components/GenerateDialog.tsx:204
+#: src/features/map/components/GenerateDialog.tsx:215
 msgid "Generate only makes what is missing and reuses the rest, so running it again will not change what you already have. To make something again, tick it here and it is deleted first."
 msgstr "生成は足りないものだけを作り、残りは再利用します。そのため、すでにあるものはもう一度実行しても変わりません。作り直したいものはここでチェックすると、先に削除されます。"
 
@@ -3533,7 +3553,7 @@ msgstr "光彩のぼかし"
 msgid "Goes out"
 msgstr "消えかた"
 
-#: src/features/map/components/GenerateDialog.tsx:244
+#: src/features/map/components/GenerateDialog.tsx:255
 msgid "Goes with the voice"
 msgstr "音声と一緒に作り直し"
 
@@ -3718,7 +3738,7 @@ msgstr "作成を最後まで進められませんでした: {0}"
 msgid "I could not reach the AI: {0}. Check Settings > AI models."
 msgstr "AI に接続できませんでした: {0}。設定の「AI モデル」を確認してください。"
 
-#: src/features/map/components/GenerateDialog.tsx:256
+#: src/features/map/components/GenerateDialog.tsx:267
 msgid "Ignores what already exists and makes every voice, subtitle and clip from scratch, even if nothing changed. Takes the longest."
 msgstr "既存のものを無視して、変更がなくてもすべての音声、字幕、クリップを最初から作り直します。最も時間がかかります。"
 
@@ -3796,7 +3816,7 @@ msgstr "レンダリング済みの動画クリップを含める"
 msgid "Include the version and system details from \"This copy\" so it is easier to reproduce."
 msgstr "再現しやすいよう、「このバージョン」のバージョンとシステム情報を添えてください。"
 
-#: src/features/map/components/GenerateDialog.tsx:106
+#: src/features/map/components/GenerateDialog.tsx:111
 msgid "Included"
 msgstr "含む"
 
@@ -4007,7 +4027,7 @@ msgstr "このPCからファイルが削除されます。"
 msgid "Japanese"
 msgstr "日本語"
 
-#: src/features/map/components/GenerateDialog.tsx:221
+#: src/features/map/components/GenerateDialog.tsx:232
 msgid "Keep all"
 msgstr "すべて残す"
 
@@ -4041,7 +4061,7 @@ msgstr "作業を続ける"
 msgid "Keep working in the timeline editor. Export is available when it finishes."
 msgstr "タイムラインエディタで作業を続けられます。書き出しは完了後に使えます。"
 
-#: src/features/map/components/GenerateDialog.tsx:288
+#: src/features/map/components/GenerateDialog.tsx:299
 msgid "Keeps every stop's current voice take. This run won't re-record any of them, even if ticked above."
 msgstr "すべての地点の現在の音声を残します。上でチェックしていても、今回は録り直しません。"
 
@@ -4371,7 +4391,7 @@ msgstr "場所の名前"
 msgid "Lock"
 msgstr "ロック"
 
-#: src/features/map/components/GenerateDialog.tsx:287
+#: src/features/map/components/GenerateDialog.tsx:298
 msgid "Lock all narration audio"
 msgstr "すべてのナレーション音声をロック"
 
@@ -4452,7 +4472,7 @@ msgstr "声が入る間は下げる"
 msgid "lowSpecGenSessionMessage"
 msgstr "ロースペックモードで実行中です。再生成する前に、マップ上でポイントエディタを開き、画像、スクリプト、またはルートモードを調整してください"
 
-#: src/features/map/components/GenerateDialog.tsx:244
+#: src/features/map/components/GenerateDialog.tsx:255
 msgid "Made again"
 msgstr "作り直し済み"
 
@@ -4483,8 +4503,8 @@ msgstr "カードを編集できるようにする"
 msgid "Make every point smooth, or every point a corner"
 msgstr "すべてのポイントをなめらかに、または角にします"
 
-#: src/features/map/components/GenerateDialog.tsx:133
-#: src/features/map/components/GenerateDialog.tsx:255
+#: src/features/map/components/GenerateDialog.tsx:144
+#: src/features/map/components/GenerateDialog.tsx:266
 msgid "Make everything again"
 msgstr "すべて作り直す"
 
@@ -4635,6 +4655,10 @@ msgstr "1行の最大文字数"
 #: src/components/ui/TitleBar.tsx:520
 msgid "Maximize"
 msgstr "最大化"
+
+#: src/components/ui/StatusBar.tsx:231
+msgid "Measuring this PC's speed…"
+msgstr "このPCの速度を測定中…"
 
 #: src/features/editor/EditorView.tsx:665
 #: src/features/editor/EditorView.tsx:667
@@ -5188,6 +5212,10 @@ msgstr "見つかりませんでした。別の表記で試すか、下に座標
 msgid "Nothing is installed outside Navivi's own folder."
 msgstr "Navivi 専用のフォルダの外には何もインストールされません。"
 
+#: src/services/renderEstimate.ts:37
+msgid "Nothing new to make"
+msgstr "新しく作るものはありません"
+
 #: src/components/ui/render/ReviewFooter.tsx:19
 msgid "Nothing selected. Accept to export, or mark what to redo."
 msgstr "何も選択されていません。承認して書き出すか、やり直したいものを選んでください。"
@@ -5222,7 +5250,7 @@ msgstr "何も作成されませんでした: {skipped}"
 #~ msgstr "実行中："
 
 #: src/components/ui/settings/GeneralTab.tsx:48
-#: src/features/map/components/GenerateDialog.tsx:106
+#: src/features/map/components/GenerateDialog.tsx:111
 #: src/features/map/components/OverviewPanel.tsx:49
 msgid "Off"
 msgstr "オフ"
@@ -5625,8 +5653,8 @@ msgid "Photo clip"
 msgstr "写真クリップ"
 
 #: src/components/view/ProjectSettingsModal.tsx:335
-#: src/features/map/components/GenerateDialog.tsx:58
-#: src/features/map/components/GenerateDialog.tsx:98
+#: src/features/map/components/GenerateDialog.tsx:62
+#: src/features/map/components/GenerateDialog.tsx:103
 msgid "Photo clips"
 msgstr "写真クリップ"
 
@@ -6506,7 +6534,7 @@ msgstr "下から浮上"
 msgid "Road and path data that drawn routes snap to in Japan."
 msgstr "日本国内で、描いたルートが沿う道路・小道のデータ。"
 
-#: src/features/map/components/GenerateDialog.tsx:301
+#: src/features/map/components/GenerateDialog.tsx:312
 msgid "Rough estimate from this PC's hardware. It becomes accurate after your first render."
 msgstr "このPCのハードウェアからの概算です。最初のレンダリング後に精度が上がります。"
 
@@ -6563,7 +6591,7 @@ msgstr "ルート地図"
 msgid "Route marker"
 msgstr "ルートマーカー"
 
-#: src/features/map/components/GenerateDialog.tsx:267
+#: src/features/map/components/GenerateDialog.tsx:278
 msgid "Route only. Skips voiceover and photo clips."
 msgstr "ルートのみ。ナレーションと写真クリップを省略します。"
 
@@ -6590,8 +6618,8 @@ msgstr "次の地点までの移動"
 msgid "Route video"
 msgstr "ルート動画"
 
-#: src/features/map/components/GenerateDialog.tsx:57
-#: src/features/map/components/GenerateDialog.tsx:85
+#: src/features/map/components/GenerateDialog.tsx:61
+#: src/features/map/components/GenerateDialog.tsx:90
 msgid "Route videos"
 msgstr "ルート動画"
 
@@ -6868,7 +6896,7 @@ msgstr "選択"
 #~ msgstr "最近のルートを選択するか、新しいワークスペースを作成して開始"
 
 #: src/components/ui/ContextMenu.tsx:396
-#: src/features/map/components/GenerateDialog.tsx:221
+#: src/features/map/components/GenerateDialog.tsx:232
 msgid "Select all"
 msgstr "すべて選択"
 
@@ -7024,7 +7052,7 @@ msgstr "形"
 
 #: src/components/ui/settings/VideoLookSettings.tsx:191
 #: src/components/ui/settings/VideoLookSettings.tsx:192
-#: src/features/map/components/GenerateDialog.tsx:273
+#: src/features/map/components/GenerateDialog.tsx:284
 msgid "Sharpen photos"
 msgstr "写真をシャープにする"
 
@@ -7190,8 +7218,8 @@ msgid "Skip this version"
 msgstr "このバージョンをスキップ"
 
 #: src/components/ui/render/PipelineLogPanel.tsx:269
-#: src/features/map/components/GenerateDialog.tsx:92
-#: src/features/map/components/GenerateDialog.tsx:99
+#: src/features/map/components/GenerateDialog.tsx:97
+#: src/features/map/components/GenerateDialog.tsx:104
 msgid "Skipped"
 msgstr "スキップ"
 
@@ -7433,7 +7461,7 @@ msgstr "開始までの待ち"
 msgid "Starts at"
 msgstr "開始位置"
 
-#: src/features/map/components/GenerateDialog.tsx:281
+#: src/features/map/components/GenerateDialog.tsx:292
 msgid "Stitch the clips and export when done, without pausing to review."
 msgstr "完了後、確認で止まらずにクリップを結合して書き出します。"
 
@@ -7624,7 +7652,7 @@ msgstr "タイムライン内の字幕行"
 #: src/features/editor/ExportDialog.tsx:103
 #: src/features/editor/Inspector.tsx:1035
 #: src/features/editor/TimelinePane.tsx:839
-#: src/features/map/components/GenerateDialog.tsx:56
+#: src/features/map/components/GenerateDialog.tsx:60
 #: src/features/map/components/stopEditor/StopHeader.tsx:53
 msgid "Subtitles"
 msgstr "字幕"
@@ -8111,7 +8139,7 @@ msgstr "このプロジェクト"
 msgid "This project"
 msgstr "このプロジェクト"
 
-#: src/features/map/components/GenerateDialog.tsx:201
+#: src/features/map/components/GenerateDialog.tsx:212
 msgid "This project already has assets"
 msgstr "このプロジェクトにはすでに素材があります"
 
@@ -8230,7 +8258,7 @@ msgstr "残りの時間（ルート全体）"
 msgid "Time on the totals"
 msgstr "合計の表示時間"
 
-#: src/features/map/components/GenerateDialog.tsx:158
+#: src/features/map/components/GenerateDialog.tsx:169
 msgid "Time unavailable"
 msgstr "時間を取得できません"
 
@@ -8275,13 +8303,13 @@ msgstr "かぶせる向き"
 msgid "Title"
 msgstr "タイトル"
 
-#: src/features/map/components/GenerateDialog.tsx:59
+#: src/features/map/components/GenerateDialog.tsx:63
+#: src/features/map/components/GenerateDialog.tsx:110
 msgid "Title and ending cards"
 msgstr "タイトルカードとエンディングカード"
 
 #: src/components/ui/NewProject.tsx:415
 #: src/components/ui/NewProject.tsx:421
-#: src/features/map/components/GenerateDialog.tsx:105
 #: src/hooks/useRenderSession.ts:384
 #: src/hooks/useRenderSession.ts:386
 msgid "Title card"
@@ -8528,7 +8556,7 @@ msgstr "未設定の場合は、マーカーの色を暗くした色になりま
 msgid "Unset, the project name."
 msgstr "未設定の場合は、プロジェクト名になります。"
 
-#: src/features/map/components/GenerateDialog.tsx:190
+#: src/features/map/components/GenerateDialog.tsx:201
 msgid "Untitled"
 msgstr "無題"
 
@@ -8574,7 +8602,7 @@ msgid "Upload 5–20 seconds of clear speech from one person, with no music or b
 msgstr "1人の話し声を5〜20秒、音楽や雑音なしでアップロードしてください。"
 
 #: src/components/ui/settings/VideoLookSettings.tsx:191
-#: src/features/map/components/GenerateDialog.tsx:274
+#: src/features/map/components/GenerateDialog.tsx:285
 msgid "Upscales photos before they are shown. Needs a GPU and takes longer."
 msgstr "表示する前に写真を高解像度化します。GPU が必要で、時間がかかります。"
 
@@ -8785,7 +8813,7 @@ msgstr "音声・クリップ・地図"
 msgid "Voice: {voiceSeconds} s"
 msgstr "音声: {voiceSeconds}秒"
 
-#: src/features/map/components/GenerateDialog.tsx:55
+#: src/features/map/components/GenerateDialog.tsx:59
 msgid "Voiceover"
 msgstr "ナレーション"
 
@@ -9073,7 +9101,7 @@ msgstr "動画を作るときに自動で作成されます"
 msgid "Written from the document's own course details. Clear it to leave the introduction empty."
 msgstr "ドキュメントに書かれたコースの情報から作成しました。空にすると紹介文は設定されません。"
 
-#: src/features/map/components/GenerateDialog.tsx:124
+#: src/features/map/components/GenerateDialog.tsx:135
 msgid "Yes, make everything again"
 msgstr "はい、すべて作り直す"
 
