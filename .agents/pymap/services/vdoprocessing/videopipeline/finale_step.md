@@ -126,3 +126,9 @@ Opens on the held fullscreen photo, which the pull-back then shrinks back onto i
 
 The whole route in shot: each stop's badge arrives in turn, the summary card fades in and its distance
 and time tick up to the real figures, and the finished picture (the recap's) is held.
+
+## _pull_back_maps
+
+`frames` and `maps` are `LazyFrames` (pydeck_overview.py): the captured PNGs stay in memory (~100 MB) and each one is
+decoded and drawn only when its video frame is written. As plain lists they took about 1 GB at 1080p (measured
+2026-12-22: peak 1,350 MB, now 424 MB, same pixels and speed). Read them in order; going back redraws.

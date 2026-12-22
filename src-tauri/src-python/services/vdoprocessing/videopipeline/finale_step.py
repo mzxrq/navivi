@@ -6,7 +6,7 @@ import re
 import tempfile
 from functools import partial
 from pathlib import Path
-from typing import Callable, List, NamedTuple, Optional, Tuple
+from typing import Callable, List, NamedTuple, Optional, Sequence, Tuple
 
 import cv2
 import numpy as np
@@ -469,7 +469,7 @@ def _pull_back_maps(
             bbox, size, size[1] * top, size[1] * tuning.OVERVIEW_BOTTOM_BAND_FRACTION), zoom_out)
     from services.mapbox_token import resolve_mapbox_token
     from services.mapfetcher.maplanguage import resolve_map_style
-    from services.mapfetcher.pydeck_overview import capture_pydeck_zoom_sequence
+    from services.mapfetcher.pydeck_overview import LazyFrames, capture_pydeck_zoom_sequence
 
     n = max(2, int(tuning.FINALE_ZOOM_SECONDS * fps))
     frames = capture_pydeck_zoom_sequence(
@@ -485,14 +485,13 @@ def _pull_back_maps(
     engine = _graphics(settings)
     pin_shape = storyboard.finale(settings).pin_shape
     # The route traces itself over the first part of the pull-back, then stays whole for the rest of it.
-    maps = [
-        _map_frame(
-            engine, f, ext, route, stops, line_bgr, line_px,
+    def draw(i: int) -> Image.Image:
+        return _map_frame(
+            engine, *frames[i], route, stops, line_bgr, line_px,
             drawn=_ease((i + 1) / max(1, len(frames) * _ROUTE_DRAW_FRACTION)), pin_shape=pin_shape,
         )
-        for i, (f, ext) in enumerate(frames)
-    ]
-    return frames, maps
+
+    return frames, LazyFrames(len(frames), draw)  # drawn as the clip is written: held at once they take ~1 GB
 
 
 _SUMMARY_MARGIN = 20
@@ -516,8 +515,8 @@ class _Scene(NamedTuple):
     full: Image.Image  # the last stop's photo, fitted to the frame
     engine: object
     card_render: Optional[Callable]
-    maps: list
-    frames: list
+    maps: Sequence
+    frames: Sequence
     lat: float
     lon: float
     badges: list
@@ -538,7 +537,7 @@ def _shrinks(settings: dict, end_stop: dict) -> bool:
 
 
 def _build_scene(
-    settings: dict, config_path: Path, photo_path: Path, route, stops: list, frames: list, maps: list,
+    settings: dict, config_path: Path, photo_path: Path, route, stops: list, frames: Sequence, maps: Sequence,
     size, fps: int, lat, lon, hold_seconds: float,
 ) -> _Scene:
     from services.mapfetcher.mapgeometry import RouteGeometryProcessor as G
