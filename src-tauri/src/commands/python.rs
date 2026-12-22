@@ -224,6 +224,8 @@ const UTILITY_MODES: &[&str] = &[
     "estimate", "convert_images",
     // Redraws the leg cards' pictures from their files; no map, so a running render is not touched.
     "redraw_cards",
+    // The photo board's spec for the editor preview: draws pictures from files, writes nothing, must not kill a running job.
+    "photo_board_spec",
 ];
 
 #[tauri::command]

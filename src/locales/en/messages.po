@@ -831,6 +831,11 @@ msgstr "Adjust route"
 msgid "Adjust Route (Add via points to nudge)"
 msgstr "Adjust Route (Add via points to nudge)"
 
+#: src/features/editor/PhotoBoardPanel.tsx:90
+#: src/features/editor/PhotoBoardPanel.tsx:91
+msgid "After the previous layer"
+msgstr "After the previous layer"
+
 #: src/components/ui/settings/OnlineAiSettings.tsx:67
 msgid "AI assistant"
 msgstr "AI assistant"
@@ -967,6 +972,16 @@ msgstr "Animate photos at stops"
 #: src/features/editor/Inspector.tsx:338
 msgid "Animation"
 msgstr "Animation"
+
+#: src/features/editor/PhotoBoardPanel.tsx:83
+#: src/features/editor/PhotoBoardPanel.tsx:84
+msgid "Animation in"
+msgstr "Animation in"
+
+#: src/features/editor/PhotoBoardPanel.tsx:86
+#: src/features/editor/PhotoBoardPanel.tsx:87
+msgid "Animation out"
+msgstr "Animation out"
 
 #: src/components/view/ProjectSettingsModal.tsx:421
 msgid "Anything you leave alone renders the way it always has."
@@ -1566,6 +1581,10 @@ msgstr "Cards stay up"
 msgid "Caution"
 msgstr "Caution"
 
+#: src/features/editor/PhotoBoardPanel.tsx:114
+msgid "Center"
+msgstr "Center"
+
 #: src/features/page/PositionFields.tsx:17
 msgid "Center across"
 msgstr "Center across"
@@ -2160,6 +2179,7 @@ msgstr "Could not redo that: {0}"
 
 #. placeholder {0}: String(e instanceof Error ? e.message : e)
 #: src/features/editor/useCardRedraw.ts:55
+#: src/features/editor/useCardRedraw.ts:55
 msgid "Could not redraw the cards: {0}"
 msgstr "Could not redraw the cards: {0}"
 
@@ -2716,6 +2736,10 @@ msgstr "Drag to shift the narration"
 #: src/features/map/hooks/useStopMenus.ts:48
 msgid "Draw"
 msgstr "Draw"
+
+#: src/features/editor/PhotoBoardPanel.tsx:17
+msgid "Draw on"
+msgstr "Draw on"
 
 #: src/components/view/projects/NewVideoPanel.tsx:16
 msgid "Draw on a map"
@@ -3313,6 +3337,14 @@ msgstr "Follow timing cues in scripts"
 #: src/components/ui/CaptionStyleFields.tsx:89
 msgid "Font"
 msgstr "Font"
+
+#: src/features/editor/PhotoBoardPanel.tsx:114
+msgid "Footer"
+msgstr "Footer"
+
+#: src/features/editor/PhotoBoardPanel.tsx:16
+msgid "Footprint trails"
+msgstr "Footprint trails"
 
 #. placeholder {0}: locations.length
 #: src/components/ui/AutoDirectorModal.tsx:37
@@ -4095,6 +4127,7 @@ msgstr "Layer"
 msgid "Layer Manager"
 msgstr "Layer Manager"
 
+#: src/features/editor/PhotoBoardPanel.tsx:70
 #: src/features/map/components/MapLayers/LayerManager.tsx:63
 #: src/features/page/LayersList.tsx:20
 #: src/features/page/LayersList.tsx:25
@@ -5221,6 +5254,10 @@ msgstr "On route"
 msgid "On: moves are made with AI on the graphics card (ComfyUI). Off: a 3D photo move on the processor only, no ComfyUI. Changing it makes the photo clips again."
 msgstr "On: moves are made with AI on the graphics card (ComfyUI). Off: a 3D photo move on the processor only, no ComfyUI. Changing it makes the photo clips again."
 
+#: src/features/editor/PhotoBoardPanel.tsx:103
+msgid "One after another"
+msgstr "One after another"
+
 #: src/components/ui/ExportCsvDialog.tsx:124
 msgid "One CSV file per table, saved into the folder you pick. They open in Excel or Google Sheets. Files with the same name there are replaced."
 msgstr "One CSV file per table, saved into the folder you pick. They open in Excel or Google Sheets. Files with the same name there are replaced."
@@ -5571,6 +5608,10 @@ msgstr "Photo"
 #~ msgid "Photo area height"
 #~ msgstr "Photo area height"
 
+#: src/features/editor/PhotoBoardPanel.tsx:67
+msgid "Photo board"
+msgstr "Photo board"
+
 #: src/features/map/components/stopEditor/StopSidebar.tsx:126
 msgid "Photo card"
 msgstr "Photo card"
@@ -5615,6 +5656,7 @@ msgstr "Photo upscale"
 
 #: src/components/ui/cueTags.ts:67
 #: src/features/editor/MediaPanel.tsx:169
+#: src/features/editor/PhotoBoardPanel.tsx:16
 #: src/features/map/components/WaypointEditor.tsx:107
 msgid "Photos"
 msgstr "Photos"
@@ -5804,6 +5846,10 @@ msgstr "Position and size"
 #: src/features/page/PositionFields.tsx:22
 msgid "Position and size (% of the frame)"
 msgstr "Position and size (% of the frame)"
+
+#: src/features/editor/PhotoBoardPanel.tsx:16
+msgid "Powered by"
+msgstr "Powered by"
 
 #: src/components/view/projects/TemplateTile.tsx:16
 msgid "Pre-configured sample project"
@@ -6334,6 +6380,7 @@ msgstr "Required for map rendering and 3D terrain"
 #: src/components/ui/settings/VoiceSettings.tsx:535
 #: src/components/ui/settings/VoiceSettings.tsx:551
 #: src/components/view/ProjectSettingsModal.tsx:399
+#: src/features/editor/PhotoBoardPanel.tsx:128
 #: src/features/map/components/stopEditor/StopSidebar.tsx:185
 #: src/features/page/CropDialog.tsx:41
 msgid "Reset"
@@ -7153,6 +7200,10 @@ msgstr "Slanted"
 msgid "Slide"
 msgstr "Slide"
 
+#: src/features/editor/PhotoBoardPanel.tsx:17
+msgid "Slide up"
+msgstr "Slide up"
+
 #: src/components/ui/VideoLookSettings.tsx:161
 #~ msgid "Slide: the camera slides on into the next leg with the stop's photo still up. Zoom: the next leg opens zoomed out and zooms in."
 #~ msgstr "Slide: the camera slides on into the next leg with the stop's photo still up. Zoom: the next leg opens zoomed out and zooms in."
@@ -7284,6 +7335,10 @@ msgstr "Square"
 #: src/components/ui/settings/VideoLookSettings.tsx:85
 msgid "Stacked"
 msgstr "Stacked"
+
+#: src/features/editor/PhotoBoardPanel.tsx:17
+msgid "Stamp"
+msgstr "Stamp"
 
 #: src/components/ui/cueTags.ts:21
 msgid "Stand still while the voice says the selected words, then walk on"
@@ -8262,6 +8317,10 @@ msgstr "Total stops on the map"
 #: src/components/ui/StatusBar.tsx:236
 msgid "Total video duration"
 msgstr "Total video duration"
+
+#: src/features/editor/PhotoBoardPanel.tsx:16
+msgid "Totals stamp"
+msgstr "Totals stamp"
 
 #: src/components/ui/render/PipelineLogPanel.tsx:345
 msgid "Traceback"

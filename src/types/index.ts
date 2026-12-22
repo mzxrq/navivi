@@ -114,6 +114,7 @@ export interface ProjectSettings {
   layout?: { pages: Partial<Record<"leg" | "stop", { sections: import("../features/page/pageModel").Section[] }>>; sections?: import("../features/page/pageModel").Section[] }; // the page's sections (job_config `layout`); unset = full-frame clips
   hud?: Record<string, unknown>; // the themed look: { theme, layout (card overrides, banners), names, scene } (job_config settings.hud); unset = the classic look
   sub_course_name?: string; // the sub course's title (utils/courses.ts)
+  photo_board?: { layers?: Record<string, { in?: string; out?: string; start?: number | null; duration?: number; gap?: number; hidden?: boolean; place?: string }> }; // the Photo board layers (features/editor/photoBoard.ts); unset = today's look
   fps: number;
   line_color: [number, number, number];
   line_thickness: number;

@@ -827,6 +827,11 @@ msgstr "ルートを調整"
 msgid "Adjust Route (Add via points to nudge)"
 msgstr "ルートを調整 (経由地を追加して微調整)"
 
+#: src/features/editor/PhotoBoardPanel.tsx:90
+#: src/features/editor/PhotoBoardPanel.tsx:91
+msgid "After the previous layer"
+msgstr "前のレイヤーの後"
+
 #: src/components/ui/settings/OnlineAiSettings.tsx:67
 msgid "AI assistant"
 msgstr "AIアシスタント"
@@ -963,6 +968,16 @@ msgstr "地点の写真をアニメーション化"
 #: src/features/editor/Inspector.tsx:338
 msgid "Animation"
 msgstr "アニメーション"
+
+#: src/features/editor/PhotoBoardPanel.tsx:83
+#: src/features/editor/PhotoBoardPanel.tsx:84
+msgid "Animation in"
+msgstr "登場アニメーション"
+
+#: src/features/editor/PhotoBoardPanel.tsx:86
+#: src/features/editor/PhotoBoardPanel.tsx:87
+msgid "Animation out"
+msgstr "退場アニメーション"
 
 #: src/components/view/ProjectSettingsModal.tsx:421
 msgid "Anything you leave alone renders the way it always has."
@@ -1562,6 +1577,10 @@ msgstr "カードを残す"
 msgid "Caution"
 msgstr "注意"
 
+#: src/features/editor/PhotoBoardPanel.tsx:114
+msgid "Center"
+msgstr "中央"
+
 #: src/features/page/PositionFields.tsx:17
 msgid "Center across"
 msgstr "左右中央"
@@ -2156,6 +2175,7 @@ msgstr "やり直せませんでした: {0}"
 
 #. placeholder {0}: String(e instanceof Error ? e.message : e)
 #: src/features/editor/useCardRedraw.ts:55
+#: src/features/editor/useCardRedraw.ts:55
 msgid "Could not redraw the cards: {0}"
 msgstr "カードを描き直せませんでした: {0}"
 
@@ -2712,6 +2732,10 @@ msgstr "ドラッグでナレーションをずらす"
 #: src/features/map/hooks/useStopMenus.ts:48
 msgid "Draw"
 msgstr "描画"
+
+#: src/features/editor/PhotoBoardPanel.tsx:17
+msgid "Draw on"
+msgstr "描き出し"
 
 #: src/components/view/projects/NewVideoPanel.tsx:16
 msgid "Draw on a map"
@@ -3309,6 +3333,14 @@ msgstr "台本のタイミング指定に従う"
 #: src/components/ui/CaptionStyleFields.tsx:89
 msgid "Font"
 msgstr "フォント"
+
+#: src/features/editor/PhotoBoardPanel.tsx:114
+msgid "Footer"
+msgstr "下部"
+
+#: src/features/editor/PhotoBoardPanel.tsx:16
+msgid "Footprint trails"
+msgstr "足あと"
 
 #. placeholder {0}: locations.length
 #: src/components/ui/AutoDirectorModal.tsx:37
@@ -4087,6 +4119,7 @@ msgstr "重ね順"
 msgid "Layer Manager"
 msgstr "レイヤーマネージャー"
 
+#: src/features/editor/PhotoBoardPanel.tsx:70
 #: src/features/map/components/MapLayers/LayerManager.tsx:63
 #: src/features/page/LayersList.tsx:20
 #: src/features/page/LayersList.tsx:25
@@ -5203,6 +5236,10 @@ msgstr "ルート上"
 msgid "On: moves are made with AI on the graphics card (ComfyUI). Off: a 3D photo move on the processor only, no ComfyUI. Changing it makes the photo clips again."
 msgstr "オン: グラフィックボード上のAI（ComfyUI）で動きを作ります。オフ: CPUだけで写真を立体的に動かし、ComfyUIは使いません。切り替えると写真の動画を作り直します。"
 
+#: src/features/editor/PhotoBoardPanel.tsx:103
+msgid "One after another"
+msgstr "間隔"
+
 #: src/components/ui/ExportCsvDialog.tsx:124
 msgid "One CSV file per table, saved into the folder you pick. They open in Excel or Google Sheets. Files with the same name there are replaced."
 msgstr "表ごとに1つのCSVファイルを、選んだフォルダーに保存します。ExcelやGoogleスプレッドシートで開けます。同じ名前のファイルがある場合は置き換えられます。"
@@ -5553,6 +5590,10 @@ msgstr "写真"
 #~ msgid "Photo area height"
 #~ msgstr "写真エリアの高さ"
 
+#: src/features/editor/PhotoBoardPanel.tsx:67
+msgid "Photo board"
+msgstr "フォトボード"
+
 #: src/features/map/components/stopEditor/StopSidebar.tsx:126
 msgid "Photo card"
 msgstr "写真カード"
@@ -5597,6 +5638,7 @@ msgstr "写真のアップスケール"
 
 #: src/components/ui/cueTags.ts:67
 #: src/features/editor/MediaPanel.tsx:169
+#: src/features/editor/PhotoBoardPanel.tsx:16
 #: src/features/map/components/WaypointEditor.tsx:107
 msgid "Photos"
 msgstr "写真"
@@ -5786,6 +5828,10 @@ msgstr "位置とサイズ"
 #: src/features/page/PositionFields.tsx:22
 msgid "Position and size (% of the frame)"
 msgstr "位置とサイズ（画面の%）"
+
+#: src/features/editor/PhotoBoardPanel.tsx:16
+msgid "Powered by"
+msgstr "ロゴ表示"
 
 #: src/components/view/projects/TemplateTile.tsx:16
 msgid "Pre-configured sample project"
@@ -6316,6 +6362,7 @@ msgstr "マップのレンダリングや3D地形で必要です"
 #: src/components/ui/settings/VoiceSettings.tsx:535
 #: src/components/ui/settings/VoiceSettings.tsx:551
 #: src/components/view/ProjectSettingsModal.tsx:399
+#: src/features/editor/PhotoBoardPanel.tsx:128
 #: src/features/map/components/stopEditor/StopSidebar.tsx:185
 #: src/features/page/CropDialog.tsx:41
 msgid "Reset"
@@ -7135,6 +7182,10 @@ msgstr "斜め"
 msgid "Slide"
 msgstr "スライド"
 
+#: src/features/editor/PhotoBoardPanel.tsx:17
+msgid "Slide up"
+msgstr "スライドアップ"
+
 #: src/components/ui/VideoLookSettings.tsx:161
 #~ msgid "Slide: the camera slides on into the next leg with the stop's photo still up. Zoom: the next leg opens zoomed out and zooms in."
 #~ msgstr "スライド: 地点の写真を出したまま、カメラが次の区間へスライドします。ズーム: 次の区間は引いた画面から始まり、ズームインします。"
@@ -7266,6 +7317,10 @@ msgstr "四角"
 #: src/components/ui/settings/VideoLookSettings.tsx:85
 msgid "Stacked"
 msgstr "縦並び"
+
+#: src/features/editor/PhotoBoardPanel.tsx:17
+msgid "Stamp"
+msgstr "スタンプ"
 
 #: src/components/ui/cueTags.ts:21
 msgid "Stand still while the voice says the selected words, then walk on"
@@ -8240,6 +8295,10 @@ msgstr "マップ上のポイントの合計"
 #: src/components/ui/StatusBar.tsx:236
 msgid "Total video duration"
 msgstr "動画の合計再生時間"
+
+#: src/features/editor/PhotoBoardPanel.tsx:16
+msgid "Totals stamp"
+msgstr "合計スタンプ"
 
 #: src/components/ui/render/PipelineLogPanel.tsx:345
 msgid "Traceback"

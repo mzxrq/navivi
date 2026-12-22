@@ -53,7 +53,7 @@ class OutroScene:
     def render(self, ctx: SceneContext, plan: ScenePlan) -> list:
         from .outro_step import render_outro_clip
 
-        return _made(ctx, scene_list.OUTRO, render_outro_clip(str(ctx.config_path)))
+        return _made(ctx, scene_list.OUTRO, render_outro_clip(str(ctx.config_path), force=ctx.force))
 
 
 class FinaleScene:
