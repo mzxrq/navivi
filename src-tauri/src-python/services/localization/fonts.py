@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 import os
 import unicodedata
 from functools import lru_cache
@@ -12,6 +14,7 @@ from services.logger.logger import setup_logger
 
 logger = setup_logger("Fonts")
 
+_INDEX_VERSION = 1  # bumped when _read_fonts finds something else in the same files
 _FONT_EXTS = {".ttf", ".otf", ".ttc", ".otc"}
 # Typographic family (16) when present, else the legacy family (1).
 _FAMILY_NAME_IDS = (16, 1)
@@ -106,8 +109,35 @@ def _families_in(path: Path) -> Iterable[tuple]:
             yield display or sorted(names)[0], names, number, bool(selection & 0x20), bool(selection & 0x01), language
 
 
+def _font_files() -> str:
+    """What the font folders hold; a font added, removed or replaced changes it."""
+    files = [(e.path, e.stat().st_size, e.stat().st_mtime_ns) for d in _font_dirs() for e in os.scandir(d)
+             if Path(e.name).suffix.lower() in _FONT_EXTS]
+    return hashlib.sha256(json.dumps([_INDEX_VERSION, sorted(files)]).encode("utf-8")).hexdigest()
+
+
 @lru_cache(maxsize=1)
 def _scan() -> tuple:
+    """The index of the installed fonts, kept on disk: reading them all takes seconds."""
+    from services.projectfiles import font_index_path, read_json_object, write_json_atomic
+
+    try:
+        saved_at, files = font_index_path(), _font_files()
+        saved = read_json_object(saved_at)
+        if saved.get("files") == files:
+            return tuple(saved["index"])
+    except (OSError, KeyError, TypeError):
+        return _read_fonts()
+    index = _read_fonts()
+    try:
+        saved_at.parent.mkdir(parents=True, exist_ok=True)
+        write_json_atomic(saved_at, {"files": files, "index": index}, indent=None)
+    except OSError as exc:
+        logger.info("Could not save the font index (%s).", exc)
+    return index
+
+
+def _read_fonts() -> tuple:
     index: Dict[str, str] = {}
     faces: Dict[str, list] = {}
     downloaded = set()

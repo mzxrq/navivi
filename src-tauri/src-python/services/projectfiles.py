@@ -55,6 +55,11 @@ def dictionary_cache_dir() -> Path:
     return _shared_cache_base() / "dictionaries"
 
 
+def font_index_path() -> Path:
+    """What the installed fonts are called and look like (localization/fonts.py)."""
+    return _shared_cache_base() / "font_index.json"
+
+
 def tile_cache_dir() -> Path:
     """Map tiles are shared by every project (and never archived with one)."""
     return _shared_cache_base() / "tiles"
