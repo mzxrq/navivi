@@ -13,6 +13,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
+from services import render_timings
 from services.logger.logger import setup_logger
 from services.processes import kill_process_tree as _kill_process_tree, pidfile_pid
 
@@ -192,6 +193,11 @@ class _LocalServerClient:
         if not self._SERVER_VENV_PYTHON.exists():
             raise RuntimeError(self._missing_server_message())
 
+        with render_timings.piece("voice_start", self._ENGINE or "irodori") as start:
+            await self._bring_server_up()
+            start.units = 1
+
+    async def _bring_server_up(self) -> None:
         if not self._own_server_alive():
             if self._other_process_is_starting_server():
                 logger.info(

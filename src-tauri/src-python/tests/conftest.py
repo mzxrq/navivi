@@ -40,6 +40,12 @@ def _isolated_job_config_singleton():
     JobConfigManager._instance = None
 
 
+@pytest.fixture(autouse=True)
+def _own_render_timings(tmp_path, monkeypatch):
+    """Tests never teach the estimate this computer's real speed file anything."""
+    monkeypatch.setenv("NAVIVI_TIMINGS_FILE", str(tmp_path / "render_timings.json"))
+
+
 DATA_KINDS = ("theme", "card-style", "storyboard")  # the built-in add-ons that are only files: the looks every video needs
 
 

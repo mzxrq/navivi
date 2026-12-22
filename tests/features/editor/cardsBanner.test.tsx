@@ -16,7 +16,7 @@ const files = { text: JSON.stringify({ settings: { hud: {} } }), written: [] as 
 vi.mock("@tauri-apps/plugin-fs", () => ({ readTextFile: async () => files.text, writeTextFile: async (_: string, t: string) => void files.written.push(t) }));
 vi.mock("../../../src/hooks/useWorkspace", () => ({ useWorkspace: () => ws }));
 vi.mock("../../../src/hooks/useUI", () => ({ useUI: () => ui }));
-vi.mock("../../../src/services/renderEstimate", () => ({ fetchRenderEstimate: async () => ({ total_seconds: 600 }), formatDuration: () => "10 min" }));
+vi.mock("../../../src/services/renderEstimate", () => ({ fetchRenderEstimate: async () => ({ full_stages: { route: 600 } }), formatDuration: () => "10 min" }));
 
 import { bakedLegCount, CardsBanner } from "../../../src/features/editor/CardsBanner";
 

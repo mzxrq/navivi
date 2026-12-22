@@ -222,6 +222,8 @@ const UTILITY_MODES: &[&str] = &[
     "addon_action",
     // Stateless: the render estimate and the image converter must not kill a running job.
     "estimate", "convert_images",
+    // Ten seconds of drawing and encoding in a temporary folder; writes only the render times file.
+    "speed_test",
     // Redraws the leg cards' pictures from their files; no map, so a running render is not touched.
     "redraw_cards",
     // The photo board's spec for the editor preview: draws pictures from files, writes nothing, must not kill a running job.

@@ -16,15 +16,27 @@ def sharpened_dir(project_dir) -> Path:
     return Path(project_dir) / "assets" / "image" / "sharpened"
 
 
+def _sharpened_path(source: Path, project_dir) -> Path:
+    """Where the sharpened copy goes; the photo itself when it is an upscaled copy, sharp already."""
+    if upscale_dir(project_dir) in source.resolve().parents:
+        return source
+    stat = source.stat()
+    tag = f"{source.resolve()}|{stat.st_size}|{stat.st_mtime_ns}|{tuning.PHOTO_SHARPEN_MAX_SIDE}"
+    tag += f"|{tuning.PHOTO_SHARPEN_RADIUS}|{tuning.PHOTO_SHARPEN_PERCENT}"
+    return sharpened_dir(project_dir) / f"{hashlib.sha1(tag.encode('utf-8')).hexdigest()[:16]}.png"
+
+
+def is_sharpened(path: str, project_dir) -> bool:
+    out = _sharpened_path(Path(path), project_dir)
+    return out.is_file() and out.stat().st_size > 0
+
+
 def sharpened_photo(path: str, project_dir) -> str:
     source = Path(path)
     try:
-        if upscale_dir(project_dir) in source.resolve().parents:
+        out = _sharpened_path(source, project_dir)
+        if out == source:
             return path
-        stat = source.stat()
-        tag = f"{source.resolve()}|{stat.st_size}|{stat.st_mtime_ns}|{tuning.PHOTO_SHARPEN_MAX_SIDE}"
-        tag += f"|{tuning.PHOTO_SHARPEN_RADIUS}|{tuning.PHOTO_SHARPEN_PERCENT}"
-        out = sharpened_dir(project_dir) / f"{hashlib.sha1(tag.encode('utf-8')).hexdigest()[:16]}.png"
         if out.is_file() and out.stat().st_size > 0:
             return str(out)
         with Image.open(source) as im:

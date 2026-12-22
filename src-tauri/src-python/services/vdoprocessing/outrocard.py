@@ -20,7 +20,7 @@ from PIL.ImageFont import FreeTypeFont, load_default, truetype
 from services.mapfetcher.graphicengine.base import _GraphicsEngineBase
 from services.logger.logger import setup_logger
 from services.tts.ttsengine import FFmpegManager
-from services import tuning, video_text
+from services import render_timings, tuning, video_text
 from services.projectfiles import replace_into
 from services.easing import smoothstep as _ease
 from services.mapfetcher.graphicengine.summary_format import _fmt_distance as _fmt_km
@@ -1631,15 +1631,13 @@ def _save_cover(ok: bool, pieces: ScrapbookPieces, cover_path: Optional[Path]) -
     return ok
 
 
-def _write_scrapbook_board_clip(
-    title: str, waypoints: List[Dict[str, Any]], brief: Optional[Dict[str, Any]],
-    output_path: Path, fps: int, size: Tuple[int, int], settings: Optional[Dict[str, Any]] = None,
-    heading: Optional[Dict[str, Any]] = None, cover_path: Optional[Path] = None,
-    reuse_from: Optional[Path] = None,
-) -> bool:
-    """The scrapbook clip as the photo board (services/photoboard) draws it; `reuse_from` = last run's clip, kept if nothing changed."""
+def _scrapbook_board(
+    title: str, waypoints: List[Dict[str, Any]], brief: Optional[Dict[str, Any]], fps: int, size: Tuple[int, int],
+    settings: Optional[Dict[str, Any]], heading: Optional[Dict[str, Any]],
+) -> tuple:
+    """(pieces, spec, end card, key) of the photo board; the key changes when anything it draws does."""
     from services.photoboard import render
-    from services.photoboard.render import _ASSETS, write_photo_board
+    from services.photoboard.render import _ASSETS
     from services.photoboard.spec import spec_from_pieces
 
     pieces = scrapbook_pieces(title, waypoints, brief, size, _project_colors(settings), heading)
@@ -1648,18 +1646,43 @@ def _write_scrapbook_board_clip(
     digest = hashlib.sha256(json.dumps([spec, fps, str(video_text.current_labels()["outro_logo_title"])], sort_keys=True).encode("utf-8"))
     for part in (end_card.tobytes() if end_card is not None else b"", (_ASSETS / "board.js").read_bytes(), Path(render.__file__).read_bytes()):
         digest.update(part)
-    key = digest.hexdigest()[:16]
-    key_path = reuse_from.with_suffix(".board.key") if reuse_from else None
-    if (
-        key_path and key_path.exists() and key_path.read_text(encoding="utf-8").strip() == key
-        and reuse_from.exists() and reuse_from.stat().st_size > 0 and (cover_path is None or pieces.cover is None or cover_path.exists())
-    ):
+    return pieces, spec, end_card, digest.hexdigest()[:16]
+
+
+def _board_matches(clip: Path, key: str, pieces, cover_path: Optional[Path]) -> bool:
+    key_path = clip.with_suffix(".board.key")
+    return bool(
+        key_path.exists() and key_path.read_text(encoding="utf-8").strip() == key
+        and clip.exists() and clip.stat().st_size > 0 and (cover_path is None or pieces.cover is None or cover_path.exists())
+    )
+
+
+def scrapbook_is_current(
+    clip: Path, title: str, waypoints: List[Dict[str, Any]], brief, size: Tuple[int, int], settings, heading,
+) -> bool:
+    """Whether the next render keeps the photo board clip it has."""
+    pieces, _spec, _end_card, key = _scrapbook_board(title, waypoints, brief, tuning.INTRO_FPS, size, settings, heading)
+    return _board_matches(clip, key, pieces, clip.with_name(f"{clip.stem}.title_bg.png"))
+
+
+def _write_scrapbook_board_clip(
+    title: str, waypoints: List[Dict[str, Any]], brief: Optional[Dict[str, Any]],
+    output_path: Path, fps: int, size: Tuple[int, int], settings: Optional[Dict[str, Any]] = None,
+    heading: Optional[Dict[str, Any]] = None, cover_path: Optional[Path] = None,
+    reuse_from: Optional[Path] = None,
+) -> bool:
+    """The scrapbook clip as the photo board (services/photoboard) draws it; `reuse_from` = last run's clip, kept if nothing changed."""
+    from services.photoboard.render import write_photo_board
+
+    pieces, spec, end_card, key = _scrapbook_board(title, waypoints, brief, fps, size, settings, heading)
+    if reuse_from and _board_matches(reuse_from, key, pieces, cover_path):
         shutil.copyfile(reuse_from, output_path)
         output_path.with_suffix(".board.key").write_text(key, encoding="utf-8")
         logger.info("Outro: the photo board is unchanged, reusing %s", reuse_from)
+        render_timings.reused()
         return True
-    if key_path:
-        key_path.unlink(missing_ok=True)  # no old key may vouch for a clip about to be replaced
+    if reuse_from:
+        reuse_from.with_suffix(".board.key").unlink(missing_ok=True)  # no old key may vouch for a clip about to be replaced
     ok = write_photo_board(spec, output_path, fps, end_card)
     if ok and reuse_from:
         output_path.with_suffix(".board.key").write_text(key, encoding="utf-8")  # moved beside the clip once it is in place

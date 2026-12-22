@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-from services import tuning
+from services import render_timings, tuning
 from services.localization.cue_alignment import measured_cue_times
 from services.localization.cues import clean_text, strip_cues
 from services.logger.progress import tracker, warn_user
@@ -464,6 +464,12 @@ def pieces_dir(project_dir, audio_filename: str) -> Path:
     return meta_dir(project_dir) / "voice_pieces" / Path(audio_filename).stem
 
 
+def voice_variant(client: Any) -> str:
+    """The engine and quality a voice was timed with."""
+    config = getattr(client, "config", None)
+    return f"{getattr(config, 'engine', '')}:{getattr(config, 'quality', '')}"
+
+
 async def _speak(
     client: Any, tts_script: str, audio_filename: str, project_dir=None, retake: bool = False,
     redo_pieces: Optional[List[int]] = None,
@@ -482,8 +488,12 @@ async def _speak(
         client.redo_texts = frozenset(voice_pieces.texts(folder, redo_pieces))
     else:
         client.bypass_cache = saved[0] or retake
+    spoken = getattr(client, "spoken_chars", None)  # a voice add-on's own client doesn't count them
     try:
-        return await client.generate_speech(tts_script, output_filename=audio_filename)
+        with render_timings.piece("voice", voice_variant(client), Path(audio_filename).stem) as timed:
+            path = await client.generate_speech(tts_script, output_filename=audio_filename)
+            timed.units = len(tts_script) if spoken is None else client.spoken_chars - spoken
+        return path
     finally:
         client.bypass_cache, client.pieces_dir, client.pieces_voice, client.redo_texts = saved
 

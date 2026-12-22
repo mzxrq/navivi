@@ -132,3 +132,10 @@ and time tick up to the real figures, and the finished picture (the recap's) is 
 `frames` and `maps` are `LazyFrames` (pydeck_overview.py): the captured PNGs stay in memory (~100 MB) and each one is
 decoded and drawn only when its video frame is written. As plain lists they took about 1 GB at 1080p (measured
 2026-12-22: peak 1,350 MB, now 424 MB, same pixels and speed). Read them in order; going back redraws.
+
+## _clip_key
+
+Until 2026-12-22 the key held gpsdata.csv's modified time, which the GPS step changes on every render, so the finale was
+made again each time (about 115 s). It now holds the track's points. That date had also hidden what the key lacked, so the
+brief (distance, time, modes), titles, map language and every stop's photo file were added. Something new drawn in the
+finale must be added here too, or a changed project keeps an old ending.

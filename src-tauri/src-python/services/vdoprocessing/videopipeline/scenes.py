@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Optional
 
-from services import tuning
+from services import render_timings, tuning
 from services.addon_sdk import Clip, SceneContext, ScenePlan
 
 from . import scene_list
@@ -40,10 +40,14 @@ class IntroScene:
     def render(self, ctx: SceneContext, plan: ScenePlan) -> list:
         from .intro_step import render_intro_clip
 
-        return _made(ctx, scene_list.INTRO, render_intro_clip(
-            str(ctx.config_path), duration_sec=ctx.shared.get("seconds"),
-            attraction_videos=ctx.shared.get("attraction_videos"), cue_times=ctx.shared.get("cue_times"),
-        ))
+        with render_timings.piece("intro", name="intro") as timed:
+            path = render_intro_clip(
+                str(ctx.config_path), duration_sec=ctx.shared.get("seconds"),
+                attraction_videos=ctx.shared.get("attraction_videos"), cue_times=ctx.shared.get("cue_times"),
+            )
+            if path:
+                timed.video(path)
+        return _made(ctx, scene_list.INTRO, path)
 
 
 class OutroScene:
@@ -133,8 +137,9 @@ class SubCourseScene:
         from .helpers import attraction_videos_enabled, skip_rich_media
         from .sub_course_step import render_sub_course
 
-        ctx.shared["sub_timeline"] = render_sub_course(
-            str(ctx.config_path), ctx.force, attraction_videos_enabled(ctx.settings), skip_rich_media(ctx.settings))
+        with render_timings.naming("sub:"):
+            ctx.shared["sub_timeline"] = render_sub_course(
+                str(ctx.config_path), ctx.force, attraction_videos_enabled(ctx.settings), skip_rich_media(ctx.settings))
         return []
 
 

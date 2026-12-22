@@ -376,3 +376,39 @@ def test_clip_is_remade_when_its_photos_change(generator, tmp_path, monkeypatch)
     assert calls == []
     generator.process_attraction_video(popup_image_entry=[second], **kwargs)
     assert calls == [second]
+
+
+@pytest.fixture
+def timed(monkeypatch):
+    """(variant, units) of every clip recorded as this PC's speed."""
+    from services import render_timings
+
+    found = []
+    monkeypatch.setattr(render_timings, "_record", lambda piece, _seconds: found.append((piece.variant, round(piece.units))))
+    monkeypatch.setattr(AttractionVideoGenerator, "new_clip_kind", lambda self, prompts, ai=None: "+".join(prompts))
+    return found
+
+
+def test_only_the_photos_really_made_count_as_speed(generator, tmp_path, timed):
+    photos = _photos(tmp_path, 3)
+    generator.process_attraction_video(photos[:2], ["zoom-in", "zoom-out"], 6.0, output_filename="a.mp4")
+    generator.process_attraction_video(photos, ["zoom-in", "zoom-out", "none"], 6.0, output_filename="a.mp4")
+    assert timed == [("zoom-in+zoom-out", 6), ("none", 2)]
+
+
+def test_a_cancelled_clip_finished_from_its_kept_photos_is_not_the_effects_speed(generator, tmp_path, timed):
+    photos = _photos(tmp_path, 2)
+    generator.process_attraction_video(photos, ["zoom-in", "zoom-out"], 6.0, output_filename="a.mp4")
+    (generator.output_dir / "a.mp4").unlink()  # cancelled after the photos, before they were joined
+    generator.process_attraction_video(photos, ["zoom-in", "zoom-out"], 6.0, output_filename="a.mp4")
+    assert timed == [("zoom-in+zoom-out", 6), ("refit", 6)]
+
+
+def test_photos_made_again_for_a_longer_voice_are_not_a_refit(generator, tmp_path, timed, monkeypatch):
+    from services import tuning
+
+    monkeypatch.setattr(tuning, "ATTRACTION_REGENERATE_FOR_LONGER_NARRATION", True)
+    photos = _photos(tmp_path, 2)
+    for seconds in (6.0, 12.0):
+        generator.process_attraction_video(photos, ["zoom-in", "zoom-out"], seconds, output_filename="a.mp4")
+    assert timed == [("zoom-in+zoom-out", 6), ("zoom-in+zoom-out", 12)]

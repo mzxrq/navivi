@@ -14,7 +14,7 @@ from typing import Dict, Any, List, NamedTuple, Optional, Tuple
 from services.mapfetcher.graphicengine import GraphicsEngine
 from services.logger.logger import setup_logger
 from services.logger.progress import tracker
-from services import runtime_paths, tuning, video_text
+from services import render_timings, runtime_paths, tuning, video_text
 from services.mapbox_token import resolve_mapbox_token
 from services.page_layout import leg_frame, sections_for
 from services.mapfetcher.maplanguage import resolve_map_style
@@ -928,16 +928,20 @@ class RouteAnimator:
             self._write_piece_plan(plan, [str(p) for p in existing_leg_files])
             return [str(p) for p in existing_leg_files]
 
-        leg_paths = render_residential_leg_pydeck(
-            leg_latlon, dest_label, plan.output_path,
-            themed=plan.themed,
-            hud_card_png=None if plan.themed else self._leg_hud_card_png(
-                leg_kwargs["mode"], ctx.leg_totals[i],
-                after=(sum(km for km, _ in ctx.leg_totals[i + 1:]), sum(s for _, s in ctx.leg_totals[i + 1:])),
-            ),
-            # Not in leg_kwargs: a token change must not re-render finished legs (see the fingerprint).
-            mapbox_key=self._mapbox_token(), **leg_kwargs,
-        )
+        with render_timings.piece("leg", name=str(plan.num)) as timed:
+            leg_paths = render_residential_leg_pydeck(
+                leg_latlon, dest_label, plan.output_path,
+                themed=plan.themed,
+                hud_card_png=None if plan.themed else self._leg_hud_card_png(
+                    leg_kwargs["mode"], ctx.leg_totals[i],
+                    after=(sum(km for km, _ in ctx.leg_totals[i + 1:]), sum(s for _, s in ctx.leg_totals[i + 1:])),
+                ),
+                # Not in leg_kwargs: a token change must not re-render finished legs (see the fingerprint).
+                mapbox_key=self._mapbox_token(), **leg_kwargs,
+            )
+            sizes = [render_timings.clip_info(p) for p in leg_paths or []]
+            timed.units = sum(seconds for seconds, _ in sizes)
+            timed.variant = sizes[0][1] if sizes else ""
         if plan.themed is not None and plan.themed.sidecar:
             plan.themed.write_trace()  # the walked share over time, for the banners' rolling figures (page_compose)
         if leg_paths:
@@ -1015,12 +1019,16 @@ class RouteAnimator:
 
         elif render_mode != "residential":
             tracker.show("Rendering overview video...")
-            overview_path = self._overview_clip(
-                img_path, points, labels, popups, fps, summary, point_modes, point_colors, kwargs,
-            )
-            tracker.clear()
+            with render_timings.piece("overview", name="overview") as timed:
+                overview_path = self._overview_clip(
+                    img_path, points, labels, popups, fps, summary, point_modes, point_colors, kwargs,
+                )
+                tracker.clear()
+                if overview_path:
+                    self._hold_overview_end(overview_path)
+                    if not getattr(self.spatial_renderer, "last_overview_reused", False):
+                        timed.video(overview_path)
             if overview_path:
-                self._hold_overview_end(overview_path)
                 self._commit_overview_checkpoint()
                 output_paths.append(overview_path)
 

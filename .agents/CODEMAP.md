@@ -52,7 +52,7 @@ prefers lean source files). Update it when you move or rewrite something listed 
   Lives outside `spatial_renderer/` so the painter can import it without a cycle.
 - Stop type "Closed" (`inaccessible: true`, always with `isStopBy: true, connectToRoute: false`, so routing and the pipeline treat it as an unvisited stop-by): a place that can't be visited any more. Red × marker (MapArea `NaviPin` color, WaypointItem badge); the editor shows one box, "Why it's closed" (`attractionNarration`), which Python reads in the overview after the stop-bys at the `{closed}` cue (`overview_script.closed_text`). Set from the editor's Stop / Stop-by / Closed switch or the "Stop type" menu (`useStopMenus.setStopType`).
 - `WaypointEditor.tsx` (the shell: tabs and what is held across them) with `stopEditor/` (`StopHeader`, `ScriptsTab` + `useStopScripts`, `PhotosTab` + `usePhotoActions`, `StopSidebar`, `useCameraMotions`; the two hooks are called by the shell so a tab switch keeps Cancel and the photo lookup spinner): an unlinked stop-by has no attraction clip, so its Attraction section is hidden (except in the "Whole route first" type, `settings.overview_style` "course", which visits every stop-by). Photo cards have a context menu (camera angle, reveal, remove) and reorder by native HTML5 drag (works because Tauri's `dragDropEnabled` is false); `images` and `imagePans` move together. A reorder only rejoins the kept raw clips (keyed by photo + preset) on the CPU.
-- `GenerateDialog.tsx`: confirm before "Generate assets" (Dialog shell). Summary of what will run (route legs, voiceover, photo clips, title card; the last three dim/skip with Fast render), time estimate from the Python `estimate` command (saves the project first, then `run_python_blueprint({action:"estimate", payload: job_config path})`; do not call it while a render runs, a new blueprint call kills the previous process), amber warning listing stops with no narration, switches for `skip_rich_media` / `quick_export`.
+- `GenerateDialog.tsx`: confirm before "Generate assets" (Dialog shell). Summary of what will run (route legs, voiceover, photo clips, cards, export; voice and photos dim/skip with Fast render), time from the Python `estimate` command (saves the project first; a utility mode, so it runs beside other jobs), amber warning listing stops with no narration, switches for `skip_rich_media` / `quick_export`.
 - `OverviewPanel.tsx`: intro title card row (text only). My size/color/bold controls (`settings.intro_style`, `introLook.ts`, `introclip.intro_look`) were dropped in the merge with
   origin/main, whose intro title and subtitle are text-track items styled per line (`settings.intro_title_style` / `intro_subtitle_style`, `localization/text_style.py`, `intro_step.intro_text_item`, `burn_text=False`),
   edited in the timeline Inspector.
@@ -92,11 +92,12 @@ prefers lean source files). Update it when you move or rewrite something listed 
 - `utils/pipelineLog.ts`: folds piped pipeline output back into terminal behaviour — tracker lines that only advance a counter replace the previous row (`statusKey` = text with counters stripped), ffmpeg `-stats` lines attach to the current row (`tool`), `[n/N]` opens a stage, main.py's final JSON result becomes one error row with the traceback as `details`. `lastPipelineError` prefers the pipeline's own error over the app's generic one.
 - `components/ui/render/PipelineLogPanel.tsx`: stages come from the list Python sends first (`NAVIVI_STAGES`, `pipeline.STAGES`; stage n is the n-th entry, never matched by title); `useStageLabels` holds the translated names by id (an unknown id shows the label it sent); sticks to bottom only while the reader is at the bottom; app errors only shown when the pipeline gave none.
 
-## Render time estimate (Python)
+## Render time estimate
 
-- `services/render_estimate.py`: `workload(config)` = units per pipeline stage (voice chars, clips, video seconds), times a cost per unit. Cost = median of the last 6 recorded runs once there are 2+ (`~/Documents/Navivi/render_timings.json`), else a default scaled by `hardware_profile()["speed_factor"]` (cores, nvidia-smi GPU/VRAM, none = 1.8x). `STAGES` order = the 7 `tracker.stage()` calls.
-- `StageRecorder` is hooked through `tracker.on_stage` in `run_full_pipeline`; it stores units/seconds per completed stage. Cached clips make samples fast, so estimates drift low after reruns.
-- `main.py estimate <job_config.json>` prints the JSON. StatusBar still uses its own 1.5 min/stop guess; RenderOverlay has no live ETA from it yet.
+- `services/render_timings.py` times every piece a render really makes (voice, photo, clip, leg, overview, ending, export …) into `~/Documents/Navivi/render_timings_v2.json` (`NAVIVI_TIMINGS_FILE` moves it); a reused piece records nothing.
+- `services/render_pieces.py` lists the pieces the next render would make, asking the makers' own reuse checks. `run_full_pipeline` logs `Estimate check` with what it guessed wrong.
+- `services/render_estimate.py`: pieces x speed. A kind this PC never made uses `REFERENCE_RATES` x the speed test (`services/speed_test.py`, about 14 s, once per PC) and a 0.7x to 1.5x range.
+- App: `services/renderEstimate.ts` has the label (`estimateLabel`) and `estimateFor` (groups to be deleted, or everything again); `hooks/useRenderEstimate.ts` asks after a save or a render and runs the speed test once per app start.
 
 ## Export after generation (RenderOverlay)
 
@@ -342,7 +343,7 @@ Rebuilt as a clip sequence, matching what the Python exporter can do (concat of 
 - `.github/workflows/ci.yml`: frontend (ubuntu: typecheck + vitest), python (windows, 3.12), rust (windows: `kill_tree` test is Windows-only). Not yet run on GitHub. `.gitignore` now lets `.github/workflows/`, `README.md` and `docs/*.md` through; the rest of `.github` and other `*.md` stay ignored. `test-results/` (Playwright output, was tracked) is ignored and untracked.
 - Backend commands go through `call(name, args)` in `services/backend.ts` (not raw `invoke`): add a command to its `Commands` map with its
   arguments and reply. Window events go through `utils/appEvents.ts` (`emitAppEvent` / `appEvent`; `AppEvents` holds each `detail`).
-- Sidecar calls: `services/sidecar.ts` is the only place that calls `run_python_blueprint`. `callSidecar(mode, input)` never throws and returns `{success:false, error, cancelled?}`; `callSidecarShared` joins an identical in-flight call (Rust kills the running blueprint when a new one starts); `runStage(configPath, mode)` runs a pipeline stage and rejects on failure. `parseReply` reads both a one-line reply and the indented one project modes print (it used to read only the last line, so every project-mode reply - overview-script, leg-scripts - came back as "unexpected reply"). `sidecarBusy()` is true while a call runs; the status bar's render estimate skips its ask then, since starting it would kill that call.
+- Sidecar calls: `services/sidecar.ts` is the only place that calls `run_python_blueprint`. `callSidecar(mode, input)` never throws and returns `{success:false, error, cancelled?}`; `callSidecarShared` joins an identical in-flight call (Rust kills the running blueprint when a new one starts); `runStage(configPath, mode)` runs a pipeline stage and rejects on failure. `parseReply` reads both a one-line reply and the indented one project modes print (it used to read only the last line, so every project-mode reply - overview-script, leg-scripts - came back as "unexpected reply").
 
 ## HEIC photos and the checkbox
 
@@ -419,7 +420,7 @@ Rebuilt as a clip sequence, matching what the Python exporter can do (concat of 
 - `phrase_cache.py`: every spoken line is kept in `~/Documents/Navivi/Cache/tts/<sha256>.wav` (500 MB cap, oldest first), keyed by the request (text, voice, speed,
   caption, sampling options) plus the voice file hash. A repeated line, or regenerating after "delete assets", is served from it.
 - Estimate (`render_estimate.py`): without a GPU the first narration estimate is `requests x per-request + chars x per-char` (`tuning.TTS_CPU_COST`, a fit of the
-  measurements, scaled by the preset's steps) instead of 0.12 s/char; the median of real runs still takes over after two.
+  measurements, scaled by the preset's steps) instead of 0.12 s/char; this PC's own renders take over after the first.
 - `ui/Segmented.tsx` is the shared segmented control (was local to NewProject).
 - Kokoro spike (Part C, not wired into the app yet): lives in its own venv `src-tauri/src-python/bin/Kokoro-TTS/.venv` (Python 3.10, gitignored), NOT the Irodori venv. Reasons:
   `misaki[ja]` needs `pyopenjtalk`, which has no Windows py3.10 wheel and wants Visual Studio; `pyopenjtalk-prebuilt` works but is built for NumPy 1.x (the Irodori venv has 2.2.6).
@@ -440,7 +441,7 @@ Rebuilt as a clip sequence, matching what the Python exporter can do (concat of 
 - Voice fingerprint includes the engine (`voices.voice_fingerprint(..., engine)`; a clip without one counts as Irodori), so switching engine marks finished narration stale.
 - Voice tab (`VoiceSettings.tsx`): engine picker; Fast shows its five voices (from `tts_engines`) or a "Set up fast voice" box, and hides the Irodori-only voice list, quality picker and
   Add a voice. The two sidecar calls (`tts_voices_list`, then `tts_engines`) are sequential on purpose: the app runs one Python call at a time and a new call kills the running one.
-- Render estimate: `render_estimate._narration_estimate` picks Kokoro (`tuning.KOKORO_COST`: 35 s startup + ~1 s/request + 0.09 s/char) or the CPU Irodori model.
+- Render estimate: `render_estimate._voice_seconds` picks Kokoro (`tuning.KOKORO_COST`: 15 s startup + ~1 s/request + 0.09 s/char) or the CPU Irodori model.
 - Qwen3-TTS was tried and not added: 0.6B clone mode ran at ~6.5 s of compute per second of audio on this CPU (10/13/31 s for the test lines), uses ~3 GB of RAM, needs Python 3.12 and a
   ~3 GB download; the user judged it "ok" (a short line had odd intonation, a mid line was cut short at the token cap) and wants it only as a possible middle option later.
 

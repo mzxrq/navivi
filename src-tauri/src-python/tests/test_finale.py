@@ -76,7 +76,8 @@ def test_the_finale_plays_its_narration_from_its_timing_sidecar(tmp_path: Path, 
     assert not tracks[0].get("fade_into_next_seconds")  # cuts to the outro
 
 
-def test_an_unchanged_finale_is_reused_not_captured_again(tmp_path: Path, monkeypatch):
+def _finale_project(tmp_path: Path, monkeypatch):
+    """A two-stop project whose captures are counted instead of rendered: (config path, csv path, captures)."""
     import json
 
     import numpy as np
@@ -85,7 +86,6 @@ def test_an_unchanged_finale_is_reused_not_captured_again(tmp_path: Path, monkey
     from services.mapfetcher import pydeck_overview
     from services.projectfiles import gps_data_dir
     from services.vdoprocessing import outrocard
-    from services.vdoprocessing.videopipeline.finale_step import render_finale_clip
 
     captures = []
 
@@ -103,16 +103,86 @@ def test_an_unchanged_finale_is_reused_not_captured_again(tmp_path: Path, monkey
     Image.new("RGB", (64, 48)).save(tmp_path / "end.jpg")
     d = gps_data_dir(tmp_path)
     d.mkdir(parents=True)
-    (d / "gpsdata.csv").write_text("latitude,longitude\n34.1,135.2\n34.2,135.3\n", encoding="utf-8")
+    track = d / "gpsdata.csv"
+    track.write_text("latitude,longitude\n34.1,135.2\n34.2,135.3\n", encoding="utf-8")
     cfg = tmp_path / "job_config.json"
-    stops = [{"lat": 34.1, "lng": 135.2}, {"lat": 34.2, "lng": 135.3, "popup_image": str(tmp_path / "end.jpg")}]
+    stops = [{"lat": 34.1, "lng": 135.2, "label": "A"},
+             {"lat": 34.2, "lng": 135.3, "label": "B", "popup_image": str(tmp_path / "end.jpg")}]
     cfg.write_text(json.dumps({"settings": {}, "waypoints": stops}), encoding="utf-8")
+    return cfg, track, captures
 
+
+def test_an_unchanged_finale_is_reused_not_captured_again(tmp_path: Path, monkeypatch):
+    from services.vdoprocessing.videopipeline.finale_step import render_finale_clip
+
+    cfg, _track, captures = _finale_project(tmp_path, monkeypatch)
     first = render_finale_clip(str(cfg))
     assert first and render_finale_clip(str(cfg)) == first
     assert len(captures) == 1
     render_finale_clip(str(cfg), force=True)
     assert len(captures) == 2
+
+
+def test_a_rewritten_gps_file_with_the_same_track_keeps_the_finale(tmp_path: Path, monkeypatch):
+    import os
+
+    from services.vdoprocessing.videopipeline.finale_step import render_finale_clip
+
+    cfg, track, captures = _finale_project(tmp_path, monkeypatch)
+    render_finale_clip(str(cfg))
+    later = track.stat().st_mtime + 60  # the GPS step rewrites it on every render
+    os.utime(track, (later, later))
+    render_finale_clip(str(cfg))
+    assert len(captures) == 1
+
+
+def test_a_changed_track_remakes_the_finale(tmp_path: Path, monkeypatch):
+    from services.vdoprocessing.videopipeline.finale_step import render_finale_clip
+
+    cfg, track, captures = _finale_project(tmp_path, monkeypatch)
+    render_finale_clip(str(cfg))
+    track.write_text("latitude,longitude\n34.1,135.2\n34.2,135.4\n", encoding="utf-8")
+    render_finale_clip(str(cfg))
+    assert len(captures) == 2
+
+
+@pytest.mark.parametrize("edit", [
+    {"video_title": "Another walk"}, {"video_subtitle": "By the sea"}, {"map_language": "en"},
+    {"mode": "driving"},  # the totals card counts it as another kind of travel, at another speed
+    {"photo": True},  # another picture under the same file name
+])
+def test_everything_the_finale_draws_remakes_it(tmp_path: Path, monkeypatch, edit):
+    import json
+
+    from PIL import Image
+
+    from services.vdoprocessing.videopipeline.finale_step import finale_is_current, render_finale_clip
+
+    cfg, _track, _captures = _finale_project(tmp_path, monkeypatch)
+    project = json.loads(cfg.read_text(encoding="utf-8"))
+    Image.new("RGB", (64, 48)).save(tmp_path / "start.jpg")
+    project["waypoints"][0]["popup_image"] = str(tmp_path / "start.jpg")
+    cfg.write_text(json.dumps(project), encoding="utf-8")
+    render_finale_clip(str(cfg))
+    assert finale_is_current(str(cfg))
+    if edit.pop("photo", None):
+        Image.new("RGB", (640, 480)).save(tmp_path / "start.jpg")
+    if mode := edit.pop("mode", None):
+        project["waypoints"][0]["routeMode"] = project["waypoints"][1]["routeMode"] = mode
+    cfg.write_text(json.dumps({**project, **edit}), encoding="utf-8")
+    assert not finale_is_current(str(cfg))
+
+
+def test_finale_is_current_agrees_with_the_render(tmp_path: Path, monkeypatch):
+    from services.vdoprocessing.videopipeline.finale_step import finale_is_current, render_finale_clip
+
+    cfg, _track, _captures = _finale_project(tmp_path, monkeypatch)
+    assert not finale_is_current(str(cfg))
+    render_finale_clip(str(cfg))
+    assert finale_is_current(str(cfg))
+    cfg.write_text(cfg.read_text(encoding="utf-8").replace('"B"', '"C"'), encoding="utf-8")
+    assert not finale_is_current(str(cfg))
+    assert not finale_is_current(str(tmp_path / "missing.json"))
 
 
 def test_the_finale_lays_out_every_stops_badge_with_no_leader_lines():

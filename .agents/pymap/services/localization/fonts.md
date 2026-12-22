@@ -35,3 +35,8 @@ or bold weight, for drawing with PIL; None when it isn't installed.
 
 `name` if installed, else `fallback` (logged). Unknown when no font folder
 can be read (non-Windows): trust the name rather than override it.
+
+## _scan
+
+Reading every installed font takes seconds, and each sidecar call is a new process, so the index is kept in the shared cache
+(`font_index.json`) with a hash of the font files names, sizes and dates. Bump `_INDEX_VERSION` when `_read_fonts` changes.
