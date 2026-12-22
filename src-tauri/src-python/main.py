@@ -6,6 +6,9 @@ import json
 import traceback
 from pathlib import Path
 
+# [NOTE] [Core] Before numpy loads: OpenBLAS reserves ~60 MB per CPU thread, here and in every Python helper.
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+
 try:
     from services.logger.progress import tracker as _tracker
     from services.cli import (

@@ -108,3 +108,9 @@ output in the video folder instead of the audio one.
 
 [NOTE] [Core] intro/outro are on-demand CLI test hooks mirroring the
 pipeline's own render_intro_clip/render_outro_clip steps.
+
+## OPENBLAS_NUM_THREADS
+
+OpenBLAS (inside numpy and scipy) reserves memory per CPU thread as it loads: 835 MB of commit on a 12-thread PC, 127 MB
+with one thread (2026-12-22). Nothing here does big matrix math, so one thread costs no speed. It must be set before numpy
+is first imported; the voice servers and other Python helpers inherit it. `setdefault`, so an own value still wins.
