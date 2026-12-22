@@ -44,7 +44,7 @@ def test_a_failed_browser_leaves_the_rest(parts):
     parts["draw"], parts["encode"] = None, parts["encode"] * 3
     result = speed_test.run()
     assert result["success"] and result["draw"] is None
-    assert speed_test.scale("leg") == 1.0 and speed_test.scale("export") == 3.0
+    assert speed_test.scale("leg") == 1.0 and speed_test.scale("export") == pytest.approx(3)
     assert speed_test.is_done()  # it would fail again: not asked on every start
 
 
