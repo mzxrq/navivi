@@ -1,17 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { gsap } from "gsap";
-import boardSource from "../../../src-tauri/src-python/assets/photoboard/board.js?raw";
+import "../../../src-tauri/src-python/assets/photoboard/board.js"; // the render's own script: sets globalThis.NaviviBoard
 import type { Board, BoardSpec } from "./photoBoard";
 
 type Built = { timeline: gsap.core.Timeline; duration: number };
 type BoardApi = { build: (root: HTMLElement, spec: unknown, gsap: unknown) => Built };
 
-// board.js is the render's own script; it sets globalThis.NaviviBoard once.
-function boardApi(): BoardApi {
-  const g = globalThis as { NaviviBoard?: BoardApi };
-  if (!g.NaviviBoard) new Function(boardSource)();
-  return g.NaviviBoard!;
-}
+const board = () => (globalThis as unknown as { NaviviBoard: BoardApi }).NaviviBoard;
 
 /** The outro board at the panel's width, paused at `time` seconds into the clip. */
 export function PhotoBoardPreview({ spec, layers, time }: { spec: BoardSpec; layers: Board; time: number }) {
@@ -36,7 +31,7 @@ export function PhotoBoardPreview({ spec, layers, time }: { spec: BoardSpec; lay
   useEffect(() => {
     const el = root.current;
     if (!el) return;
-    const b = boardApi().build(el, { ...spec, layers }, gsap);
+    const b = board().build(el, { ...spec, layers }, gsap);
     b.timeline.seek(clock.current, false);
     built.current = b;
     return () => {
