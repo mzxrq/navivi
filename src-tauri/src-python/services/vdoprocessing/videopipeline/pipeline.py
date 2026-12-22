@@ -9,12 +9,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import NamedTuple, Optional
 
-from services import tuning
+from services import render_timings, tuning
 from services.config.job_config import JobConfigManager
 from services.config.upscaled_images import upscale_enabled
 from services.ollama_memory import unload_ollama_models
 from services.logger.progress import tracker
-from services.render_estimate import StageRecorder
 from services.localization.overview_script import overview_style
 from services.vdoprocessing.stopby_visits import set_visit_all_stopbys
 from services.vdoprocessing.storyboard import of as storyboard_of
@@ -304,7 +303,8 @@ def run_full_pipeline(
     waypoints = job_config.get("waypoints", [])
     min_free_ram = job_config.get("settings", {}).get("min_free_ram_gb")
 
-    recorder = StageRecorder(job_config.to_dict())
+    render_timings.begin_run()
+    recorder = render_timings.StageRecorder([stage["id"] for stage in STAGES])
     tracker.on_stage = recorder.on_stage
     tracker.announce(list(STAGES))
     tracker.stage("Parsing GPS track...")
@@ -465,10 +465,12 @@ def render_from_timeline(
             last[0] = int(pct)
             print(f"EXPORT_PROGRESS {int(pct)}", file=sys.stderr, flush=True)
 
-    final_path = VideoExporter.concat_from_timeline(
-        timeline_data=timeline_data, output_path=output_video_path,
-        on_progress=progress,
-    )
+    with render_timings.piece("export", name="export") as timed:
+        final_path = VideoExporter.concat_from_timeline(
+            timeline_data=timeline_data, output_path=output_video_path,
+            on_progress=progress,
+        )
+        timed.video(final_path)
 
     print(f"Fast re-render complete  {final_path}")
     logger.info("NLE Engine: Fast re-render complete  %s", final_path)

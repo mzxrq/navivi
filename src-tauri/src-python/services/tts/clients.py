@@ -46,6 +46,8 @@ class ServerVoiceClient(_LocalServerClient):
     pieces_dir: Optional[Path] = None
     pieces_voice: Optional[dict] = None
     redo_texts: frozenset = frozenset()
+    posts: int = 0  # requests answered by the server, not by the line cache
+    spoken_chars: int = 0  # the characters behind them, a retake not counted again
     # A line -> the spelling whose retake fixed a misread place name in it (name_check), for later retakes of that line.
     _names_spelled: Dict[str, str] = {}
 
@@ -75,6 +77,7 @@ class ServerVoiceClient(_LocalServerClient):
                 raise Exception(error_msg)
 
             self._touch_activity()
+            self.posts += 1
             return response.content
 
     def _cached_line(self, key: str) -> Optional[bytes]:
@@ -215,7 +218,9 @@ class ServerVoiceClient(_LocalServerClient):
         for chunk in chunks or [text]:
             chunk_takes = None if chunk in self.redo_texts else kept.get(chunk)
             if chunk_takes is None:
+                before = self.posts
                 chunk_takes = await self._speak_redoing(chunk)
+                self.spoken_chars += len(chunk) if self.posts > before else 0
             pieces.append((chunk, chunk_takes))
             takes += chunk_takes
         if self.pieces_dir:

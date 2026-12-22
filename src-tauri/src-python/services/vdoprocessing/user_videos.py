@@ -7,7 +7,7 @@ import tempfile
 from pathlib import Path
 from typing import List, Optional, Tuple
 
-from services import tuning
+from services import render_timings, tuning
 from services.ffconcat import concat_entry
 from services.logger.logger import setup_logger
 from services.vdoprocessing.vdoexporter import VideoExporter
@@ -162,6 +162,19 @@ def _write_kept_sound(
     )
 
 
+def _readable(videos: List[str], keep_sound: List[bool]) -> List[tuple]:
+    return [(v, bool(keep_sound[i]) if i < len(keep_sound) else False) for i, v in enumerate(videos) if v and os.path.exists(v)]
+
+
+def clip_is_current(
+    generator, videos: List[str], keep_sound: List[bool], target: float, output_filename: str, place_label: Optional[str],
+) -> bool:
+    """Whether the next render keeps the clip made from the stop's own footage."""
+    pairs, final_path = _readable(videos, keep_sound), generator.output_dir / output_filename
+    fingerprint = _fingerprint([p for p, _ in pairs], [k for _, k in pairs], target, place_label)
+    return _clip_is_unchanged(final_path, final_path.with_suffix(".src.json"), fingerprint)
+
+
 def process_user_videos(
     generator,
     videos: List[str],
@@ -172,7 +185,7 @@ def process_user_videos(
     force: bool = False,
 ) -> Optional[str]:
     """Builds the attraction clip `output_filename` from the user's own videos. None if none can be read."""
-    pairs = [(v, bool(keep_sound[i]) if i < len(keep_sound) else False) for i, v in enumerate(videos) if v and os.path.exists(v)]
+    pairs = _readable(videos, keep_sound)
     if not pairs:
         return None
     clips = [p for p, _ in pairs]
@@ -185,6 +198,7 @@ def process_user_videos(
 
     if not force and _clip_is_unchanged(final_path, stamp, fingerprint):
         logger.info("User video clip unchanged - skipping: %s", final_path)
+        render_timings.reused()
         return str(final_path)
 
     generator._clear_stale_outputs(output_filename)

@@ -12,7 +12,7 @@ import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageOps
 
-from services import tuning
+from services import render_timings, tuning
 from services.config.job_config import JobConfigManager
 from services.hudtheme import layout
 from services.projectfiles import gps_data_dir
@@ -692,7 +692,7 @@ class _Finale(NamedTuple):
     key: str
 
 
-def _read_finale(config_path: Path) -> Optional[_Finale]:
+def read_finale(config_path: Path) -> Optional[_Finale]:
     """None when the finale is switched off, or there is no track, stop or photo for it."""
     job_config = JobConfigManager(config_path)
     settings = job_config.get("settings", {}) or {}
@@ -732,7 +732,7 @@ def finale_is_current(project_config_path: str) -> bool:
     from . import clip_cache
 
     try:
-        finale = _read_finale(Path(project_config_path))
+        finale = read_finale(Path(project_config_path))
         return bool(finale) and clip_cache.reusable(finale.project_dir, finale.out, finale.key)
     except Exception:
         logger.info("Finale: could not tell whether it is current.", exc_info=True)
@@ -743,7 +743,7 @@ def render_finale_clip(project_config_path: str, force: bool = False) -> Optiona
     """98_finale.mp4, or None (never raises) when it is switched off, there is no track or photo, or it fails."""
     config_path = Path(project_config_path)
     try:
-        finale = _read_finale(config_path)
+        finale = read_finale(config_path)
         if finale is None:
             return None
         from services.vdoprocessing.outrocard import _pipe_frames
@@ -753,29 +753,31 @@ def render_finale_clip(project_config_path: str, force: bool = False) -> Optiona
         if not force and clip_cache.reusable(project_dir, out, key):
             return str(out)
 
-        fps = int(settings.get("fps") or tuning.INTRO_FPS)
-        hold_seconds = _hold_seconds(voice)
-        room_for_hud = storyboard.finale(settings).hud == "overview" and layout.read(project_dir) is not None
-        handoff = leg_end and _last_frame(leg_end[1], size)
-        if not shrink and handoff is None:
-            logger.info("Finale: the last leg saved no end view, so it can't open on its last frame. "
-                        "Delete that leg's clip and render again.")
-        start_view = tuple(leg_end[0][k] for k in ("lon", "lat", "zoom")) if handoff else None
-        frames, maps = _pull_back_maps(settings, route, stops, size, fps, lat, lon, room_for_hud, start_view)
-        scene = _build_scene(
-            settings, config_path, photo_path, route, stops, frames, maps, size, fps, lat, lon, hold_seconds
-        )
-        scene = scene._replace(shrink=shrink)
-        if handoff:
-            from services.mapfetcher.mapgeometry import RouteGeometryProcessor as G
+        with render_timings.piece("ending", name="ending") as timed:
+            fps = int(settings.get("fps") or tuning.INTRO_FPS)
+            hold_seconds = _hold_seconds(voice)
+            room_for_hud = storyboard.finale(settings).hud == "overview" and layout.read(project_dir) is not None
+            handoff = leg_end and _last_frame(leg_end[1], size)
+            if not shrink and handoff is None:
+                logger.info("Finale: the last leg saved no end view, so it can't open on its last frame. "
+                            "Delete that leg's clip and render again.")
+            start_view = tuple(leg_end[0][k] for k in ("lon", "lat", "zoom")) if handoff else None
+            frames, maps = _pull_back_maps(settings, route, stops, size, fps, lat, lon, room_for_hud, start_view)
+            scene = _build_scene(
+                settings, config_path, photo_path, route, stops, frames, maps, size, fps, lat, lon, hold_seconds
+            )
+            scene = scene._replace(shrink=shrink)
+            if handoff:
+                from services.mapfetcher.mapgeometry import RouteGeometryProcessor as G
 
-            left, top, w, h = leg_end[0]["card"]["box"]
-            px, py = G.project_latlon_to_pixel(float(lat), float(lon), frames[0][1], *size)
-            scene = scene._replace(handoff=handoff, card_w=int(w), card_h=int(h), card_offset=(left - px, top - py))
-        part = out.with_name(out.stem + ".part.mp4")
-        if not _pipe_frames(_finale_frames(scene), part, fps, size):
-            return None
-        part.replace(out)
+                left, top, w, h = leg_end[0]["card"]["box"]
+                px, py = G.project_latlon_to_pixel(float(lat), float(lon), frames[0][1], *size)
+                scene = scene._replace(handoff=handoff, card_w=int(w), card_h=int(h), card_offset=(left - px, top - py))
+            part = out.with_name(out.stem + ".part.mp4")
+            if not _pipe_frames(_finale_frames(scene), part, fps, size):
+                return None
+            part.replace(out)
+            timed.video(out)
         from services.vdoprocessing.cliptiming import timing_sidecar_path, write_audio_offset
 
         if voice:
