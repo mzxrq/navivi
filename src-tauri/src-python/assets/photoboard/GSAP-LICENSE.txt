@@ -1,0 +1,7 @@
+GSAP 3.15.1
+
+GreenSock's standard "no charge" license can be viewed at https://gsap.com/standard-license.
+
+Copyright (c) 2008-2026, GreenSock. All rights reserved.
+
+(Text taken from node_modules/gsap/README.md; the package ships no separate license file.)

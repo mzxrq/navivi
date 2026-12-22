@@ -77,6 +77,7 @@ import { CardScopeSwitch } from "./CardScopeSwitch";
 import { BannerItemsEditor } from "../page/BannerItemsEditor";
 import { ARTBOARD, hudWithCardBox, type Item } from "../page/pageModel";
 import { selectedCueIds, type Selection } from "./TimelinePane";
+import { PhotoBoardPanel } from "./PhotoBoardPanel";
 
 const percent = (v: number) => `${Math.round(v * 100)}%`;
 
@@ -99,7 +100,7 @@ const input =
 const iconButton =
   "flex items-center justify-center gap-1.5 h-8 px-2.5 rounded-lg text-[12px] font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/5 transition-colors";
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="px-4 py-3 border-b border-zinc-100 dark:border-white/5">
       <h4 className="mb-2 text-[11px] font-medium text-zinc-400 dark:text-zinc-500">{title}</h4>
@@ -108,7 +109,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Row({ label, children }: { label: string; children: ReactNode }) {
+export function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-3">
       <span className="text-[12px] text-zinc-600 dark:text-zinc-300 shrink-0">{label}</span>
@@ -125,7 +126,7 @@ const unitLabel = (unit: "sec" | "min") =>
 
 // A time in seconds, written the way people read it: `12.50 sec` under a minute, `1:06.00 min` from a minute on. Typing
 // "75", "1:15", "1m15s" or "1.5m" all work; the unit shown in the box says which one you are looking at.
-function TimeField({ value, onCommit, min, max, step = 0.1 }: { value: number; onCommit: (v: number) => void; min?: number; max?: number; step?: number }) {
+export function TimeField({ value, onCommit, min, max, step = 0.1 }: { value: number; onCommit: (v: number) => void; min?: number; max?: number; step?: number }) {
   const shown = formatTimeValue(value);
   const [text, setText] = useState(shown.text);
   useEffect(() => setText(formatTimeValue(value).text), [value]);
@@ -847,6 +848,11 @@ export function Inspector(p: InspectorProps) {
             <Trans>Reset trim</Trans>
           </button>
         </Section>
+        {seg.kind === "outro" && (() => {
+          const at = placed.find((x) => x.seg.id === seg.id);
+          const title = timeline.texts.find((x) => x.kind === "outro");
+          return at && <PhotoBoardPanel start={at.start} length={at.length} onTitle={title && (() => p.onSelect({ type: "text", id: title.id }))} />;
+        })()}
         {seg.audio && (
           <Section title={t`Narration`}>
             <Row label={t`Linked to clip`}>

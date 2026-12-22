@@ -1,0 +1,351 @@
+[
+  {
+    "name": "no settings is legacy",
+    "settings": {},
+    "expected": {
+      "photos": {
+        "in": "pop",
+        "out": "none",
+        "start": 0.3,
+        "duration": 0.35,
+        "gap": 0.725,
+        "hidden": false,
+        "place": null
+      },
+      "trails": {
+        "in": "draw_on",
+        "out": "none",
+        "start": 0.475,
+        "duration": 0.55,
+        "gap": 0.725,
+        "hidden": false,
+        "place": null
+      },
+      "stamp": {
+        "in": "stamp",
+        "out": "none",
+        "start": null,
+        "duration": 0.25,
+        "gap": null,
+        "hidden": false,
+        "place": null
+      },
+      "powered_by": {
+        "in": "fade",
+        "out": "none",
+        "start": 0.3,
+        "duration": 0.6,
+        "gap": null,
+        "hidden": false,
+        "place": "center"
+      }
+    }
+  },
+  {
+    "name": "partial layer merges over defaults",
+    "settings": {
+      "photo_board": {
+        "layers": {
+          "photos": {
+            "in": "drop",
+            "hidden": true
+          },
+          "powered_by": {
+            "place": "footer"
+          }
+        }
+      }
+    },
+    "expected": {
+      "photos": {
+        "in": "drop",
+        "out": "none",
+        "start": 0.3,
+        "duration": 0.35,
+        "gap": 0.725,
+        "hidden": true,
+        "place": null
+      },
+      "trails": {
+        "in": "draw_on",
+        "out": "none",
+        "start": 0.475,
+        "duration": 0.55,
+        "gap": 0.725,
+        "hidden": false,
+        "place": null
+      },
+      "stamp": {
+        "in": "stamp",
+        "out": "none",
+        "start": null,
+        "duration": 0.25,
+        "gap": null,
+        "hidden": false,
+        "place": null
+      },
+      "powered_by": {
+        "in": "fade",
+        "out": "none",
+        "start": 0.3,
+        "duration": 0.6,
+        "gap": null,
+        "hidden": false,
+        "place": "footer"
+      }
+    }
+  },
+  {
+    "name": "bad preset falls back",
+    "settings": {
+      "photo_board": {
+        "layers": {
+          "trails": {
+            "in": "spin",
+            "out": 7
+          }
+        }
+      }
+    },
+    "expected": {
+      "photos": {
+        "in": "pop",
+        "out": "none",
+        "start": 0.3,
+        "duration": 0.35,
+        "gap": 0.725,
+        "hidden": false,
+        "place": null
+      },
+      "trails": {
+        "in": "draw_on",
+        "out": "none",
+        "start": 0.475,
+        "duration": 0.55,
+        "gap": 0.725,
+        "hidden": false,
+        "place": null
+      },
+      "stamp": {
+        "in": "stamp",
+        "out": "none",
+        "start": null,
+        "duration": 0.25,
+        "gap": null,
+        "hidden": false,
+        "place": null
+      },
+      "powered_by": {
+        "in": "fade",
+        "out": "none",
+        "start": 0.3,
+        "duration": 0.6,
+        "gap": null,
+        "hidden": false,
+        "place": "center"
+      }
+    }
+  },
+  {
+    "name": "start 99 clamps to 60",
+    "settings": {
+      "photo_board": {
+        "layers": {
+          "photos": {
+            "start": 99
+          }
+        }
+      }
+    },
+    "expected": {
+      "photos": {
+        "in": "pop",
+        "out": "none",
+        "start": 60,
+        "duration": 0.35,
+        "gap": 0.725,
+        "hidden": false,
+        "place": null
+      },
+      "trails": {
+        "in": "draw_on",
+        "out": "none",
+        "start": 0.475,
+        "duration": 0.55,
+        "gap": 0.725,
+        "hidden": false,
+        "place": null
+      },
+      "stamp": {
+        "in": "stamp",
+        "out": "none",
+        "start": null,
+        "duration": 0.25,
+        "gap": null,
+        "hidden": false,
+        "place": null
+      },
+      "powered_by": {
+        "in": "fade",
+        "out": "none",
+        "start": 0.3,
+        "duration": 0.6,
+        "gap": null,
+        "hidden": false,
+        "place": "center"
+      }
+    }
+  },
+  {
+    "name": "duration 0 clamps to 0.1",
+    "settings": {
+      "photo_board": {
+        "layers": {
+          "stamp": {
+            "duration": 0
+          }
+        }
+      }
+    },
+    "expected": {
+      "photos": {
+        "in": "pop",
+        "out": "none",
+        "start": 0.3,
+        "duration": 0.35,
+        "gap": 0.725,
+        "hidden": false,
+        "place": null
+      },
+      "trails": {
+        "in": "draw_on",
+        "out": "none",
+        "start": 0.475,
+        "duration": 0.55,
+        "gap": 0.725,
+        "hidden": false,
+        "place": null
+      },
+      "stamp": {
+        "in": "stamp",
+        "out": "none",
+        "start": null,
+        "duration": 0.1,
+        "gap": null,
+        "hidden": false,
+        "place": null
+      },
+      "powered_by": {
+        "in": "fade",
+        "out": "none",
+        "start": 0.3,
+        "duration": 0.6,
+        "gap": null,
+        "hidden": false,
+        "place": "center"
+      }
+    }
+  },
+  {
+    "name": "place left falls back",
+    "settings": {
+      "photo_board": {
+        "layers": {
+          "powered_by": {
+            "place": "left"
+          }
+        }
+      }
+    },
+    "expected": {
+      "photos": {
+        "in": "pop",
+        "out": "none",
+        "start": 0.3,
+        "duration": 0.35,
+        "gap": 0.725,
+        "hidden": false,
+        "place": null
+      },
+      "trails": {
+        "in": "draw_on",
+        "out": "none",
+        "start": 0.475,
+        "duration": 0.55,
+        "gap": 0.725,
+        "hidden": false,
+        "place": null
+      },
+      "stamp": {
+        "in": "stamp",
+        "out": "none",
+        "start": null,
+        "duration": 0.25,
+        "gap": null,
+        "hidden": false,
+        "place": null
+      },
+      "powered_by": {
+        "in": "fade",
+        "out": "none",
+        "start": 0.3,
+        "duration": 0.6,
+        "gap": null,
+        "hidden": false,
+        "place": "center"
+      }
+    }
+  },
+  {
+    "name": "non-numeric and bool seconds fall back, gap clamps",
+    "settings": {
+      "photo_board": {
+        "layers": {
+          "photos": {
+            "start": "x",
+            "duration": true,
+            "gap": 50
+          }
+        }
+      }
+    },
+    "expected": {
+      "photos": {
+        "in": "pop",
+        "out": "none",
+        "start": 0.3,
+        "duration": 0.35,
+        "gap": 10,
+        "hidden": false,
+        "place": null
+      },
+      "trails": {
+        "in": "draw_on",
+        "out": "none",
+        "start": 0.475,
+        "duration": 0.55,
+        "gap": 0.725,
+        "hidden": false,
+        "place": null
+      },
+      "stamp": {
+        "in": "stamp",
+        "out": "none",
+        "start": null,
+        "duration": 0.25,
+        "gap": null,
+        "hidden": false,
+        "place": null
+      },
+      "powered_by": {
+        "in": "fade",
+        "out": "none",
+        "start": 0.3,
+        "duration": 0.6,
+        "gap": null,
+        "hidden": false,
+        "place": "center"
+      }
+    }
+  }
+]

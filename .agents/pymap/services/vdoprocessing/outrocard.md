@@ -258,3 +258,9 @@ styles, the intro's).
 Returns the output path, or None (logged,
 never raises) on any failure — an outro is a nice-to-have, not something
 that should hard-fail a pipeline run.
+
+## scrapbook_pieces
+
+Every picture of the scrapbook clip, so `_write_scrapbook_clip` and `photoboard.spec.board_spec` draw from one place.
+`walks[i]` leads into card i+1, the last into the stamp (as many walks as cards). `scrapbook_walk_seconds` is the one
+rule for a walk's length (6 s in all past 10 stops); `board_spec` copies it into the layer defaults the user hasn't set.
