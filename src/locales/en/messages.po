@@ -257,7 +257,7 @@ msgstr "{h} h {m} min"
 msgid "{h} h {rest} min"
 msgstr "{h} h {rest} min"
 
-#: src/features/map/components/WaypointItem.tsx:223
+#: src/features/map/components/WaypointItem.tsx:224
 msgid "{imageCount} photos"
 msgstr "{imageCount} photos"
 
@@ -318,7 +318,7 @@ msgstr "{totalClips} clips"
 msgid "{unnamedRemaining} more steps"
 msgstr "{unnamedRemaining} more steps"
 
-#: src/features/map/components/WaypointItem.tsx:403
+#: src/features/map/components/WaypointItem.tsx:405
 msgid "{viaCount} via"
 msgstr "{viaCount} via"
 
@@ -818,7 +818,7 @@ msgstr "Address"
 #~ msgid "Adds a brief pause in the generated video at this waypoint before continuing the journey"
 #~ msgstr "Adds a brief pause in the generated video at this waypoint before continuing the journey"
 
-#: src/features/map/components/WaypointItem.tsx:395
+#: src/features/map/components/WaypointItem.tsx:397
 msgid "Adjust"
 msgstr "Adjust"
 
@@ -827,7 +827,7 @@ msgstr "Adjust"
 msgid "Adjust route"
 msgstr "Adjust route"
 
-#: src/features/map/components/WaypointItem.tsx:384
+#: src/features/map/components/WaypointItem.tsx:386
 msgid "Adjust Route (Add via points to nudge)"
 msgstr "Adjust Route (Add via points to nudge)"
 
@@ -1200,6 +1200,8 @@ msgstr "Auto-Write sends the prompt, the place name, its location facts and the 
 #~ msgstr "Auto-Write sends the prompt, the place name, its location facts and the stop's photos to {0}. Generate Assets also sends your stops' names and scripts to {1} when it drafts the overview narration. Nothing is sent before then, and usage is billed to your own account there."
 
 #: src/components/ui/NewProject.tsx:405
+#: src/features/map/components/LegLengthButton.tsx:88
+#: src/features/map/components/LegLengthButton.tsx:101
 msgid "Automatic"
 msgstr "Automatic"
 
@@ -1856,7 +1858,7 @@ msgid "Close"
 msgstr "Close"
 
 #: src/features/map/components/stopEditor/StopHeader.tsx:139
-#: src/features/map/components/WaypointItem.tsx:213
+#: src/features/map/components/WaypointItem.tsx:214
 #: src/features/map/hooks/useStopMenus.ts:253
 #: src/features/page/PageLayoutEditor.tsx:327
 msgid "Closed"
@@ -2659,7 +2661,7 @@ msgid "Done"
 msgstr "Done"
 
 #: src/features/map/components/MapArea.tsx:286
-#: src/features/map/components/WaypointItem.tsx:393
+#: src/features/map/components/WaypointItem.tsx:395
 msgid "Done adjusting"
 msgstr "Done adjusting"
 
@@ -2840,7 +2842,7 @@ msgstr "Edit items"
 msgid "Edit look and layout"
 msgstr "Edit look and layout"
 
-#: src/features/map/components/WaypointItem.tsx:355
+#: src/features/map/components/WaypointItem.tsx:357
 #: src/features/map/hooks/useStopMenus.ts:151
 msgid "Edit path"
 msgstr "Edit path"
@@ -2849,12 +2851,12 @@ msgstr "Edit path"
 msgid "Edit stop"
 msgstr "Edit stop"
 
-#: src/features/map/components/WaypointItem.tsx:250
 #: src/features/map/components/WaypointItem.tsx:251
+#: src/features/map/components/WaypointItem.tsx:252
 msgid "Edit Stop"
 msgstr "Edit Stop"
 
-#: src/features/map/components/WaypointItem.tsx:351
+#: src/features/map/components/WaypointItem.tsx:353
 msgid "Edit the drawn path on the map"
 msgstr "Edit the drawn path on the map"
 
@@ -4198,6 +4200,13 @@ msgstr "Leg clips"
 #: src/features/page/BannerItemsEditor.tsx:39
 msgid "Leg distance"
 msgstr "Leg distance"
+
+#: src/features/map/components/LegLengthButton.tsx:79
+#: src/features/map/components/LegLengthButton.tsx:94
+#: src/features/map/components/LegLengthButton.tsx:99
+#: src/features/map/components/LegLengthButton.tsx:111
+msgid "Leg length"
+msgstr "Leg length"
 
 #: src/features/page/BannerItemsEditor.tsx:40
 msgid "Leg time"
@@ -6290,8 +6299,8 @@ msgstr "Remove narration"
 msgid "Remove Project"
 msgstr "Remove Project"
 
-#: src/features/map/components/WaypointItem.tsx:170
 #: src/features/map/components/WaypointItem.tsx:171
+#: src/features/map/components/WaypointItem.tsx:172
 msgid "Remove stop"
 msgstr "Remove stop"
 
@@ -6491,7 +6500,7 @@ msgstr "Review them, or carry on in the timeline editor."
 msgid "Right"
 msgstr "Right"
 
-#: src/features/map/components/WaypointItem.tsx:400
+#: src/features/map/components/WaypointItem.tsx:402
 msgid "Right-click the leg to clear via points"
 msgstr "Right-click the leg to clear via points"
 
@@ -6835,6 +6844,11 @@ msgstr "sec"
 msgid "Second color"
 msgstr "Second color"
 
+#: src/features/map/components/LegLengthButton.tsx:88
+#: src/features/map/components/LegLengthButton.tsx:119
+msgid "seconds"
+msgstr "seconds"
+
 #: src/components/ui/CuePopover.tsx:91
 msgid "Seconds"
 msgstr "Seconds"
@@ -6942,6 +6956,10 @@ msgstr "Services"
 #: src/features/editor/Inspector.tsx:660
 msgid "Set as default for new projects"
 msgstr "Set as default for new projects"
+
+#: src/features/map/components/LegLengthButton.tsx:102
+msgid "Set length"
+msgstr "Set length"
 
 #: src/components/ui/settings/VoiceSettings.tsx:146
 msgid "Set off after the opening"
@@ -7499,7 +7517,7 @@ msgstr "Stop type"
 
 #: src/features/map/components/MapToolbar.tsx:89
 #: src/features/map/components/stopEditor/StopHeader.tsx:136
-#: src/features/map/components/WaypointItem.tsx:213
+#: src/features/map/components/WaypointItem.tsx:214
 #: src/features/map/hooks/useStopMenus.ts:252
 #: src/features/page/PageLayoutEditor.tsx:327
 msgid "Stop-by"
@@ -7557,7 +7575,7 @@ msgid "Street photos at turns"
 msgstr "Street photos at turns"
 
 #: src/components/ui/CuePopover.tsx:92
-#: src/features/map/components/WaypointItem.tsx:213
+#: src/features/map/components/WaypointItem.tsx:214
 #: src/features/map/hooks/useStopMenus.ts:254
 msgid "Street view"
 msgstr "Street view"
@@ -8375,7 +8393,7 @@ msgstr "Travel mode"
 msgid "Travel mode icon"
 msgstr "Travel mode icon"
 
-#: src/features/map/components/WaypointItem.tsx:287
+#: src/features/map/components/WaypointItem.tsx:288
 msgid "Travel mode to the next stop"
 msgstr "Travel mode to the next stop"
 

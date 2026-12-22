@@ -238,6 +238,7 @@ export const saveProjectData = async (
         drawStyle: wp.drawStyle || "linear",
         customRouteCurve: wp.customRouteCurve?.length ? wp.customRouteCurve : undefined,
         lineColor: wp.lineColor || undefined,
+        legSeconds: wp.legSeconds ?? undefined,
         viaPoints: wp.viaPoints?.length ? wp.viaPoints : undefined,
         curveOffset: wp.curveOffset ?? undefined,
         timestamp: wp.timestamp || undefined,

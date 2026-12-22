@@ -24,6 +24,7 @@ import {
   VIA_MODES,
 } from "../hooks/useStopMenus";
 import { LegColorButton } from "./LegColorButton";
+import { LegLengthButton } from "./LegLengthButton";
 import { LegStats } from "./LegStats";
 import { stopLabel } from "../../../utils/stopLabel";
 import { courseOf, legIndexOf } from "../../../utils/courses";
@@ -332,6 +333,7 @@ export function WaypointItem({
             </div>
 
             {legColorable(wp) && <LegColorButton wp={wp} />}
+            <LegLengthButton wp={wp} />
             <LegStats wp={wp} />
 
             {wp.routeMode === "draw" && (

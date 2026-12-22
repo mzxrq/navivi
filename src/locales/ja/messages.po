@@ -257,7 +257,7 @@ msgstr "{h}時間{m}分"
 msgid "{h} h {rest} min"
 msgstr "{h}時間{rest}分"
 
-#: src/features/map/components/WaypointItem.tsx:223
+#: src/features/map/components/WaypointItem.tsx:224
 msgid "{imageCount} photos"
 msgstr "写真{imageCount}枚"
 
@@ -318,7 +318,7 @@ msgstr "{totalClips} クリップ"
 msgid "{unnamedRemaining} more steps"
 msgstr "残り{unnamedRemaining}ステップ"
 
-#: src/features/map/components/WaypointItem.tsx:403
+#: src/features/map/components/WaypointItem.tsx:405
 msgid "{viaCount} via"
 msgstr "経由点 {viaCount}"
 
@@ -814,7 +814,7 @@ msgstr "アドレス"
 #~ msgid "Adds a brief pause in the generated video at this waypoint before continuing the journey"
 #~ msgstr "このポイントで生成された動画に短い一時停止を挿入して、旅を続ける"
 
-#: src/features/map/components/WaypointItem.tsx:395
+#: src/features/map/components/WaypointItem.tsx:397
 msgid "Adjust"
 msgstr "調整"
 
@@ -823,7 +823,7 @@ msgstr "調整"
 msgid "Adjust route"
 msgstr "ルートを調整"
 
-#: src/features/map/components/WaypointItem.tsx:384
+#: src/features/map/components/WaypointItem.tsx:386
 msgid "Adjust Route (Add via points to nudge)"
 msgstr "ルートを調整 (経由地を追加して微調整)"
 
@@ -1196,6 +1196,8 @@ msgstr "自動作成では、プロンプト、地点名、位置情報、地点
 #~ msgstr "自動作成では、プロンプト、地点名、位置情報、地点の写真が{0}に送信されます。アセットを生成で概要ナレーションの下書きを作るときも、各地点の名前とスクリプトが{1}に送信されます。それ以前に送信されることはなく、利用料金はそちらのご自身のアカウントに請求されます。"
 
 #: src/components/ui/NewProject.tsx:405
+#: src/features/map/components/LegLengthButton.tsx:88
+#: src/features/map/components/LegLengthButton.tsx:101
 msgid "Automatic"
 msgstr "自動"
 
@@ -1852,7 +1854,7 @@ msgid "Close"
 msgstr "閉じる"
 
 #: src/features/map/components/stopEditor/StopHeader.tsx:139
-#: src/features/map/components/WaypointItem.tsx:213
+#: src/features/map/components/WaypointItem.tsx:214
 #: src/features/map/hooks/useStopMenus.ts:253
 #: src/features/page/PageLayoutEditor.tsx:327
 msgid "Closed"
@@ -2655,7 +2657,7 @@ msgid "Done"
 msgstr "完了"
 
 #: src/features/map/components/MapArea.tsx:286
-#: src/features/map/components/WaypointItem.tsx:393
+#: src/features/map/components/WaypointItem.tsx:395
 msgid "Done adjusting"
 msgstr "調整を終了"
 
@@ -2836,7 +2838,7 @@ msgstr "中身を編集"
 msgid "Edit look and layout"
 msgstr "見た目とレイアウトを編集"
 
-#: src/features/map/components/WaypointItem.tsx:355
+#: src/features/map/components/WaypointItem.tsx:357
 #: src/features/map/hooks/useStopMenus.ts:151
 msgid "Edit path"
 msgstr "経路を編集"
@@ -2845,12 +2847,12 @@ msgstr "経路を編集"
 msgid "Edit stop"
 msgstr "地点を編集"
 
-#: src/features/map/components/WaypointItem.tsx:250
 #: src/features/map/components/WaypointItem.tsx:251
+#: src/features/map/components/WaypointItem.tsx:252
 msgid "Edit Stop"
 msgstr "立ち寄り地点を編集"
 
-#: src/features/map/components/WaypointItem.tsx:351
+#: src/features/map/components/WaypointItem.tsx:353
 msgid "Edit the drawn path on the map"
 msgstr "地図上で描いた経路を編集"
 
@@ -4190,6 +4192,13 @@ msgstr "区間の動画"
 #: src/features/page/BannerItemsEditor.tsx:39
 msgid "Leg distance"
 msgstr "区間距離"
+
+#: src/features/map/components/LegLengthButton.tsx:79
+#: src/features/map/components/LegLengthButton.tsx:94
+#: src/features/map/components/LegLengthButton.tsx:99
+#: src/features/map/components/LegLengthButton.tsx:111
+msgid "Leg length"
+msgstr "区間の長さ"
 
 #: src/features/page/BannerItemsEditor.tsx:40
 msgid "Leg time"
@@ -6272,8 +6281,8 @@ msgstr "ナレーションを削除"
 msgid "Remove Project"
 msgstr "プロジェクトを削除"
 
-#: src/features/map/components/WaypointItem.tsx:170
 #: src/features/map/components/WaypointItem.tsx:171
+#: src/features/map/components/WaypointItem.tsx:172
 msgid "Remove stop"
 msgstr "地点を削除"
 
@@ -6473,7 +6482,7 @@ msgstr "確認するか、タイムラインエディタでそのまま作業を
 msgid "Right"
 msgstr "右"
 
-#: src/features/map/components/WaypointItem.tsx:400
+#: src/features/map/components/WaypointItem.tsx:402
 msgid "Right-click the leg to clear via points"
 msgstr "区間を右クリックすると中継点を削除できます"
 
@@ -6817,6 +6826,11 @@ msgstr "秒"
 msgid "Second color"
 msgstr "2色目"
 
+#: src/features/map/components/LegLengthButton.tsx:88
+#: src/features/map/components/LegLengthButton.tsx:119
+msgid "seconds"
+msgstr "秒"
+
 #: src/components/ui/CuePopover.tsx:91
 msgid "Seconds"
 msgstr "秒数"
@@ -6924,6 +6938,10 @@ msgstr "サービス"
 #: src/features/editor/Inspector.tsx:660
 msgid "Set as default for new projects"
 msgstr "新しいプロジェクトの既定にする"
+
+#: src/features/map/components/LegLengthButton.tsx:102
+msgid "Set length"
+msgstr "長さを指定"
 
 #: src/components/ui/settings/VoiceSettings.tsx:146
 msgid "Set off after the opening"
@@ -7481,7 +7499,7 @@ msgstr "地点の種類"
 
 #: src/features/map/components/MapToolbar.tsx:89
 #: src/features/map/components/stopEditor/StopHeader.tsx:136
-#: src/features/map/components/WaypointItem.tsx:213
+#: src/features/map/components/WaypointItem.tsx:214
 #: src/features/map/hooks/useStopMenus.ts:252
 #: src/features/page/PageLayoutEditor.tsx:327
 msgid "Stop-by"
@@ -7539,7 +7557,7 @@ msgid "Street photos at turns"
 msgstr "曲がり角の街並み写真"
 
 #: src/components/ui/CuePopover.tsx:92
-#: src/features/map/components/WaypointItem.tsx:213
+#: src/features/map/components/WaypointItem.tsx:214
 #: src/features/map/hooks/useStopMenus.ts:254
 msgid "Street view"
 msgstr "ストリートビュー"
@@ -8353,7 +8371,7 @@ msgstr "移動手段"
 msgid "Travel mode icon"
 msgstr "移動手段のアイコン"
 
-#: src/features/map/components/WaypointItem.tsx:287
+#: src/features/map/components/WaypointItem.tsx:288
 msgid "Travel mode to the next stop"
 msgstr "次の地点までの移動手段"
 

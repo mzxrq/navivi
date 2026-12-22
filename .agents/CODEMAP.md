@@ -61,6 +61,7 @@ prefers lean source files). Update it when you move or rewrite something listed 
   `introclip.generate_styled_intro` from attraction clips (else photos; Canny edge density picks close-up then wide), scene table
   `tuning.INTRO_STYLE_SCENES`; lines from `localization/intro_lines.py` (typed > script model, cached in `.navivi/intro_lines.json` > template),
   one `kind: "intro"` text item per scene (`intro_step.intro_text_items`). The opening narration is its own voice file (`00_intro_narration.wav`, see src-python notes). Scene cuts follow the opening's `{scene}` cues (`cues.strip_cues` numbers them scene2, scene3; `intro_step.scene_cuts`); `narration_step.add_overview_cues` places them at sentence ends when the opening has none (`overview_cues.add_scene_cues`); a course introduction keeps them.
+- Per-leg length: `Waypoint.legSeconds` (2–600 s, the walk *leaving* that stop; unset = follows its narration). `LegLengthButton.tsx` in the leg row; saved by `fileSystem.ts`. Python `leg_sequence._with_leg_length` makes the leg walk that long and the walker waits at the stop for a longer voice; only that leg re-renders (its target duration is a recorded leg part).
 - Per-leg colour: `Waypoint.lineColor` (RGB, colour of the leg *leaving* that stop; unset = `settings.line_color`).
   Saved to job_config by `fileSystem.ts`. Edited via `LegColorButton.tsx` (leg row dot) and the leg menu's "Line colour"
   submenu (`useStopMenus.ts`); hidden for direct/curve (`legColorable`). `RouteLayer.tsx` maps segment i → i-th routed
