@@ -8,6 +8,8 @@ import { i18n } from "@lingui/core";
 
 interface Props {
   children?: ReactNode;
+  /** Shown in place of the children; without it the whole window becomes the error screen. */
+  fallback?: ReactNode;
 }
 
 interface State {
@@ -59,6 +61,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
   public render() {
     if (!this.state.hasError) return this.props.children;
+    if (this.props.fallback !== undefined) return this.props.fallback;
     // This boundary sits outside the app's I18nProvider (so it also catches errors in the providers),
     // so the fallback brings its own.
     return <I18nProvider i18n={i18n}>{this.renderFallback()}</I18nProvider>;

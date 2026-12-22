@@ -4,38 +4,20 @@ import { useWorkspace } from "../../hooks/useWorkspace";
 import { t } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { parseCoordinates } from "../../utils/coordinates";
-
-interface SearchResult {
-  place_id: number;
-  display_name: string;
-  lat: string;
-  lon: string;
-}
+import { findPlaces, type FoundPlace } from "../../services/geocode";
 
 export function LocationSearch() {
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<SearchResult[]>([]);
+  const [results, setResults] = useState<FoundPlace[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
-  const [countryCode, setCountryCode] = useState<string>("");
-  const { setWaypoints, setIsDirty } = useWorkspace();
+  const { waypoints, settings, setWaypoints, setIsDirty } = useWorkspace();
   const { i18n } = useLingui();
 
   const currentLang = i18n.locale || "en";
 
   useEffect(() => {
-    fetch("https://api.country.is/")
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.country) {
-          setCountryCode(data.country.toLowerCase());
-        }
-      })
-      .catch((err) => console.error("Could not determine IP country:", err));
-  }, []);
-
-  useEffect(() => {
-    if (!query.trim()) {
+    if (query.trim().length < 2) {
       setResults([]);
       setIsOpen(false);
       setIsSearching(false);
@@ -46,42 +28,35 @@ export function LocationSearch() {
     const coords = parseCoordinates(query);
     if (coords) {
       const [lat, lng] = coords;
-      setResults([{ place_id: -1, display_name: `${lat} ${lng}`, lat: String(lat), lon: String(lng) }]);
+      setResults([{ name: `${lat} ${lng}`, region: "", lat, lng }]);
       setIsOpen(true);
       setIsSearching(false);
       return;
     }
 
     setIsSearching(true);
+    const abort = new AbortController();
+    const last = waypoints[waypoints.length - 1];
+    const start = settings?.start_coords;
+    const near = last ? { lat: last.lat, lng: last.lng } : start ? { lat: start[0], lng: start[1] } : undefined;
     const delayDebounceFn = setTimeout(async () => {
       try {
-        let url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(
-          query,
-        )}&limit=5&accept-language=${currentLang}`;
-        
-        if (countryCode) {
-          url += `&countrycodes=${countryCode}`;
-        }
-
-        const res = await fetch(url);
-        if (!res.ok) throw new Error(t`no-internet`);
-
-        const data = await res.json();
-        setResults(data);
+        setResults(await findPlaces(query, { near, language: currentLang, signal: abort.signal }));
         setIsOpen(true);
       } catch (error) {
+        if ((error as Error).name === "AbortError") return;
         console.error("Search failed:", error);
-      } finally {
-        setIsSearching(false);
       }
+      setIsSearching(false);
     }, 600);
 
-    return () => clearTimeout(delayDebounceFn);
-  }, [query, currentLang, countryCode]);
+    return () => {
+      clearTimeout(delayDebounceFn);
+      abort.abort();
+    };
+  }, [query, currentLang]); // eslint-disable-line react-hooks/exhaustive-deps -- the bias point is read when typing settles
 
-  const handleSelectPlace = (place: SearchResult) => {
-    const lat = parseFloat(place.lat);
-    const lng = parseFloat(place.lon);
+  const handleSelectPlace = ({ lat, lng, name }: FoundPlace) => {
 
     setWaypoints((prev) => [
       ...prev,
@@ -89,7 +64,7 @@ export function LocationSearch() {
         id: crypto.randomUUID(),
         lat,
         lng,
-        name: place.display_name.split(",")[0],
+        name,
         images: [],
         imagePans: [],
         narration: "",
@@ -139,17 +114,17 @@ export function LocationSearch() {
         <div className="absolute top-full left-0 right-0 mt-1.5 bg-white/95 dark:bg-[#09090b]/95 backdrop-blur-xl border border-zinc-200 dark:border-white/10 rounded-xl shadow-xl z-9999 max-h-56 overflow-y-auto custom-scrollbar animate-in fade-in zoom-in-95">
           {results.map((place) => (
             <button
-              key={place.place_id}
+              key={`${place.lat},${place.lng}`}
               onClick={() => handleSelectPlace(place)}
               className="w-full text-left px-3 py-2.5 hover:bg-black/5 dark:hover:bg-white/5 transition-colors flex items-start gap-2 border-b border-zinc-100 dark:border-white/5 last:border-0 focus:outline-none focus:bg-black/5 dark:focus:bg-white/5"
             >
               <MapPin className="w-3.5 h-3.5 text-zinc-400 dark:text-zinc-500 shrink-0 mt-0.5" />
               <div className="flex flex-col min-w-0">
                 <span className="text-xs font-bold text-zinc-900 dark:text-zinc-100 truncate">
-                  {place.display_name.split(",")[0]}
+                  {place.name}
                 </span>
                 <span className="text-[10px] text-zinc-500 dark:text-zinc-500 truncate">
-                  {place.display_name.split(",").slice(1).join(",")}
+                  {place.region}
                 </span>
               </div>
             </button>

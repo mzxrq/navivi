@@ -191,7 +191,25 @@ def outro_text_item(project_config_path: str) -> Optional[dict]:
     return item
 
 
-def render_outro_clip(project_config_path: str) -> Optional[str]:
+def outro_brief_heading(config_path: Path, job_config: JobConfigManager, settings: dict, style: str) -> Tuple[Optional[dict], dict]:
+    """The route brief (when the outro shows it) and the heading, as the outro clip is drawn from."""
+    brief = None
+    if settings.get("outro_route_info", tuning.DEFAULT_OUTRO_ROUTE_INFO):
+        try:
+            from services.localization.route_brief import load_brief
+
+            brief = load_brief(str(config_path))
+        except Exception as exc:
+            logger.warning("Outro step: no route info (%s) — cards only.", exc)
+
+    heading = _outro_heading(job_config)
+    # The scroll's title is a text-track item (outro_text_item), so the timeline editor can change it.
+    heading["burn_text"] = style not in ("scroll", "scrapbook")
+    heading.update(_edited_heading_sizes(config_path.parent / "timeline.json"))
+    return brief, heading
+
+
+def render_outro_clip(project_config_path: str, force: bool = False) -> Optional[str]:
     config_path = Path(project_config_path)
     if not config_path.exists():
         logger.warning("Outro step: no project config found at %s — skipping.", config_path)
@@ -213,20 +231,8 @@ def render_outro_clip(project_config_path: str) -> Optional[str]:
     # settings.outro_style: "scroll" (default, tuning.DEFAULT_OUTRO_STYLE) or "grid".
     style = _outro_style(settings)
 
-    brief = None
-    if settings.get("outro_route_info", tuning.DEFAULT_OUTRO_ROUTE_INFO):
-        try:
-            from services.localization.route_brief import load_brief
-
-            brief = load_brief(str(config_path))
-        except Exception as exc:
-            logger.warning("Outro step: no route info (%s) — cards only.", exc)
-
-    heading = _outro_heading(job_config)
+    brief, heading = outro_brief_heading(config_path, job_config, settings, style)
     title = heading["title"]
-    # The scroll's title is a text-track item (outro_text_item), so the timeline editor can change it.
-    heading["burn_text"] = style not in ("scroll", "scrapbook")
-    heading.update(_edited_heading_sizes(config_path.parent / "timeline.json"))
     size = _route_frame_size(Path(video_dir))
     if style == "scrapbook":
         # The title as the timeline styles it, drawn into the paper so the logo doors close over it.
@@ -240,7 +246,7 @@ def render_outro_clip(project_config_path: str) -> Optional[str]:
     outro_path = generate_outro_clip(
         video_dir=str(video_dir), project_name=title, waypoints=waypoints, style=style,
         size=size, brief=brief, heading=heading,
-        settings=settings, themed=_themed_outro(config_path, settings, waypoints, style, brief),
+        settings=settings, themed=_themed_outro(config_path, settings, waypoints, style, brief), force=force,
     )
 
     if outro_path:
