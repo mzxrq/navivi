@@ -104,6 +104,12 @@ def _start_seconds(engine: str) -> float:
 
 
 def _reference_seconds(piece: Piece, gpu: bool) -> float:
+    from services.speed_test import scale
+
+    return _reference_pc_seconds(piece, gpu) * scale(piece.kind)
+
+
+def _reference_pc_seconds(piece: Piece, gpu: bool) -> float:
     if piece.kind == "voice":
         return _voice_seconds(piece.variant, piece.units, gpu)
     if piece.kind == "voice_start":
@@ -144,7 +150,7 @@ def _total(found: List[Piece], gpu: bool, data: dict) -> _Total:
 
 def estimate(project_config_path: str) -> dict:
     """How long the next render takes, and (`full_…`) one that makes everything again."""
-    from services import render_timings
+    from services import render_timings, speed_test
     from services.render_pieces import pieces
 
     found, data, hw = pieces(project_config_path), render_timings.load(), hardware_profile()
@@ -161,6 +167,7 @@ def estimate(project_config_path: str) -> dict:
         "full_high_seconds": round(full.high),
         "full_stages": {row: round(s, 1) for row, s in full.rows.items()},
         "nothing_new": all(p.kind in _ALWAYS_MADE for p in making),
-        "needs_speed_test": False,
+        "needs_speed_test": not speed_test.is_done() and any(
+            not render_timings.rate(p.kind, p.variant, data)[1] for p in found),
         "hardware": hw,
     }
