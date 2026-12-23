@@ -481,3 +481,16 @@ def test_the_circles_and_the_map_pins_share_the_themes_and_the_projects_colors(m
     assert [model.pin_color(hud.theme, g) for g in ("S", "2", "+1")] == ["#8B5CF6", "#010203", "#040506"]
     assert [_leg_pin(g, settings, False)["color"] for g in ("S", "2", "+1")] == [(0xF6, 0x5C, 0x8B), (3, 2, 1), (6, 5, 4)]
     assert _leg_pin("E", settings, False)["color"] == tuple(tuning.END_PIN_COLOR)  # "red" is not a color
+
+
+def test_the_legs_times_add_up_to_the_projects_total():
+    from services.vdoprocessing.route2vdo import _fit_leg_seconds
+
+    flat = [(1.0, 600.0), (1.0, 600.0)]
+    legs = [{"start_waypoint_id": "a", "end_waypoint_id": "c"}, {"start_waypoint_id": "c", "end_waypoint_id": "d"}]
+    brief = [{"from_id": "a", "to_id": "b", "km": 0.5, "minutes": 5}, {"from_id": "b", "to_id": "c", "km": 0.5, "minutes": 5},
+             {"from_id": "c", "to_id": "d", "km": 1.0, "minutes": 30}]
+
+    assert _fit_leg_seconds(flat, legs, brief, 80) == [(1.0, 1200.0), (1.0, 3600.0)]
+    assert _fit_leg_seconds(flat, legs, brief[:2], 80) == [(1.0, 2400.0), (1.0, 2400.0)]  # no brief for every leg
+    assert _fit_leg_seconds(flat, legs, brief, None) == flat
