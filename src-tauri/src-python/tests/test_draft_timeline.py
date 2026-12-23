@@ -372,3 +372,39 @@ def test_a_script_that_was_not_written_is_an_error(project, monkeypatch):
     monkeypatch.setattr(script_engine, "script_generator", no_model)
     with pytest.raises(RuntimeError):
         draft_commands.make(str(project.path), "voice:script", keep_server=True)
+
+
+APP_SETTINGS = {
+    "default_export_resolution": "4k", "export_burn_subtitles": False, "export_fps": 60, "export_save_srt": True, "map_3d": True,
+    "auto_dictionary": False, "default_ducking_level": 0.4, "default_route_mode": "cycling", "route_mode_per_stop": True,
+    "follow_editor_map_style": True, "marked_regeneration_waypoints": ["w1"], "narration_language": "ja", "show_render_terminal": True,
+}
+
+
+@pytest.mark.parametrize("name", APP_SETTINGS)
+def test_a_setting_only_the_app_uses_makes_nothing_again(project, name):
+    before = _keys(project)
+    project.config["settings"][name] = APP_SETTINGS[name]
+    assert {job for job, key in _keys(project).items() if before[job] != key} == set()
+
+
+def test_python_reads_none_of_the_apps_own_settings():
+    from services.draft_timeline import APP_ONLY
+
+    root = Path(__file__).parents[1] / "services"
+    code = "".join(p.read_text(encoding="utf-8") for p in root.rglob("*.py") if p.name != "draft_timeline.py")
+    assert all(name.startswith(APP_ONLY) for name in APP_SETTINGS)
+    assert [n for n in APP_SETTINGS if f'"{n}"' in code or f"'{n}'" in code] == []
+
+
+def test_the_overviews_own_switch_makes_only_the_overview_again(project):
+    before = _keys(project)
+    project.config["settings"]["enable_ending_highlight"] = False
+    assert {job for job, key in _keys(project).items() if before[job] != key} == {"overview"}
+
+
+def test_without_stop_clips_the_walks_are_made_again(project):
+    before = _keys(project)
+    project.config["settings"]["enable_attraction_videos"] = False
+    after = _keys(project)
+    assert after["walk:1"] != before["walk:1"] and after["overview"] == before["overview"]

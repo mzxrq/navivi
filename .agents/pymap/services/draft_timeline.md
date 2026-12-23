@@ -17,7 +17,8 @@ What a walk shows but its color. It errs towards making a walk again: settings a
 a walk (`_NOT_ON_WALKS`), so a new setting remakes walks until it is added there. Every stop's position counts for
 every walk, as the walks show how far is left. The words said on the way to a stop, cues included, count for that walk
 only, not for the next one, which starts there. The ending has a key of its own (`finale_step.read_finale`), without
-the settings in `NEVER_SHOWN`: it takes 3 minutes to make.
+the settings in `NEVER_SHOWN`: it takes 3 minutes to make. A setting only the app reads (the export dialog's, the
+editor map's) belongs in `APP_ONLY`; forgetting one makes an ordinary export remake a finished video.
 
 ## _state
 What a part was made from is noted in `.navivi/made/<job>.txt`, one file each, because a draft can be read while a

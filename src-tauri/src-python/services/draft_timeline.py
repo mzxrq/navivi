@@ -14,12 +14,16 @@ from services.render_pieces import SILENT_LEG_SECONDS, _Course, _sub_stops
 DRAFT = "draft.json"  # in a walk's live folder: the plan is ahead of the walk's video, if it has one
 _ORDER = ("voice", "photos", "walk", "clip", "intro", "overview", "record", "ending", "outro", "sub_course")
 
+# Settings Python never reads: the export's, the editor's own.
+APP_ONLY = ("export_", "default_", "map_3d", "auto_dictionary", "route_mode_per_stop", "follow_editor_map_style", "marked_regeneration",
+            "narration_language", "show_render_terminal")
 # Settings a part never shows; any other one makes it again.
-NEVER_SHOWN = ("tts", "caption", "subtitle", "auto_save", "ai_", "quick_export", "hardware", "min_free", "skip_rich", "upscale",
-               "global_pronunciation", "pronunciation", "place_label", "photo_credit", "attraction_fade", "weather")
+NEVER_SHOWN = (*APP_ONLY, "photo_clip_engine", "tts", "caption", "subtitle", "auto_save", "ai_", "quick_export", "hardware", "min_free",
+               "skip_rich", "upscale", "global_pronunciation", "pronunciation", "place_label", "photo_credit", "attraction_fade", "weather")
 _NOT_ON_WALKS = (*NEVER_SHOWN, "intro_", "outro_", "enable_", "finale_", "overview_", "line_color", "mode_line_colors", "photo_board",
                  "logo", "summary_")
-_NOT_ON_OVERVIEW = (*NEVER_SHOWN, "intro_", "outro_", "enable_", "finale_", "photo_board", "logo")
+_NOT_ON_OVERVIEW = (*NEVER_SHOWN, "intro_", "outro_", "enable_intro", "enable_outro", "enable_finale", "enable_attraction_videos",
+                    "finale_", "photo_board", "logo")
 _WALK_STOP_SKIPS = ("arrivingNarration", "_cued_script", "narration", "attractionNarration", "lineColor", "videos",
                     "videoSound", "imagePans", "imageAi", "imageTransitions", "lockNarrationAudio")
 
@@ -93,7 +97,7 @@ def _key(course: _Course, job: str) -> str:
         return _hash([{k: v for k, v in course.stops[int(number)].items() if k not in ("arrivingNarration", "_cued_script")},
                       _said(course.clip_voices.get(int(number))), look])
     if kind == "sub_course":
-        return _hash([_sub_stops(course.config), course.settings])
+        return _hash([_sub_stops(course.config), _settings(course, APP_ONLY)])
     own = {k: v for k, v in course.settings.items() if k.startswith((f"{kind}_", "theme", "fps", "photo_board", "logo"))}
     shared = [_titles(course), own, course.parts.get("route.photos"), course.parts.get("route.labels")]
     if kind == "photos":
