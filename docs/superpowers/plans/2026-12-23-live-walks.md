@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- The map key is never in a file: the saved page holds `__MAPBOX_KEY__`, filled in when the app loads it.
+- The map key is never in a file: the saved page reads it from its own address (after `#`), which the app adds when it loads the page.
 - Plans live in `Documents/Navivi/Cache/live/`, never in the project folder.
 - At most two walks are loaded at a time.
 - The recorder's instructions do not change: `tests/golden/leg_recorder_trace.json` stays as it is.
@@ -116,7 +116,7 @@ How: a page wrapper keeps every `evaluate` and `add_style_tag` (except the wait 
   - `test_the_recorder_does_the_same_with_a_plan`: the event trace with `live_dir` equals the one without.
   - `test_every_frame_knows_its_instructions`: `len(frames)` equals the frames written; a held frame repeats the number of the picture it repeats.
   - `test_a_stopby_pause_gives_two_clips`: `clips[1]["start"]` equals the frames in the first file.
-  - `test_the_map_key_is_in_no_file`: with key `pk.secret`, no file in the folder contains it; `leg.html` contains `__MAPBOX_KEY__`.
+  - `test_the_map_key_is_in_no_file`: with key `pk.secret`, no file in the folder contains it; `leg.html` reads `location.hash`.
   - `test_plan_only_takes_no_pictures`: 0 screenshots, no FFmpeg, same `frames` and `clips` as a recording, and no file changed in the route folder.
   - `test_a_failed_recording_leaves_the_old_plan`.
 - [ ] **Step 2: Run them.** `python -m pytest tests/test_live_plan.py -q`. Expected: FAIL (no module `live_plan`).
@@ -149,7 +149,7 @@ How: a page wrapper keeps every `evaluate` and `add_style_tag` (except the wait 
 ### Task 5: The editor plays walks live
 
 **Files:**
-- Create: `src/features/editor/live/page.js` (runs inside the iframe, loaded with `?raw`), `live/livePage.ts` (builds the page), `live/useLiveWalks.ts`, `live/LiveWalks.tsx`
+- Create: `src/features/editor/live/page.js` (runs inside the iframe, loaded with `?raw`), `live/livePage.ts` (its address and messages), `live/useLiveWalks.ts`, `live/LiveWalks.tsx`
 - Modify: `src/features/editor/Preview.tsx`
 - Test: `tests/features/editor/live/page.test.ts`, `tests/features/editor/live/liveWalks.test.tsx`
 
@@ -157,8 +157,10 @@ How: a page wrapper keeps every `evaluate` and `add_style_tag` (except the wait 
 - Consumes: the `live_walks` reply (Task 4), `walkColor` (Task 2).
 - Produces: `useLiveWalks(projectDir): { walks: LiveWalk[]; refresh(): void }`, `LiveWalk = { leg; color; recorded; plan: string | null }`.
 - Produces: `liveFrame(clip: { start: number }, fps: number, seg: Segment, local: number): number` = `clip.start + Math.floor((seg.trimIn + Math.min(local, trimmedLength(seg))) * fps)`, never past the last frame of that piece in the plan (a stop-by piece's video can be longer: `leg_pieces.py` holds its last picture until the voice ends).
-- Produces: `livePage(html, key, script): string`.
-- Messages to the page: `{plan, base}`, `{show: frame}`, `{color: [r, g, b]}`. From the page: `{ready: true}`, `{failed: reason}`, `{shown: frame}`.
+- Produces: `livePageUrl(planPath: string, key: string): string`: the asset address of `leg.html` with `#<key>`. (Not `srcdoc`: such a page inherits the app's policy, which blocks its scripts.)
+- `index.html` allows frames from `http://asset.localhost` and `asset:`. `leg.html` has its own policy: it may connect to `https:` only.
+- `leg.html` holds a small loader that runs the script its parent sends, so old plans get the newest player.
+- Messages to the page: `{script}`, `{plan, base}`, `{show: frame}`, `{color: [r, g, b]}`. From the page: `{ready: true}`, `{failed: reason}`, `{shown: frame}`.
 
 Behavior:
 - A timeline clip finds its piece by file name (`sourceOf`), with `_padded` left out: a padded piece is `<name>_padded.mp4`.
@@ -170,7 +172,7 @@ Behavior:
 
 - [ ] **Step 1: Write failing tests.**
   - `page.test.ts` with a pretend `deckgl`: jumping back equals playing straight there; a burst of `show` draws the last; a color change recolors the four layers and survives a jump; a gradient trail is not recolored; a ring shows only in its frames.
-  - `liveWalks.test.tsx`: `liveFrame` for a trimmed clip, both halves of a split one, the second piece of a cut walk, a held last frame, a `_padded` file, and a piece whose video is longer than its plan; never more than two iframes; the video is visible before `ready`, after `failed` and after 15 s; the message only when `recorded` is false; closing the editor or changing the project removes the iframes and ignores late answers; the key is in the page given to the iframe and in nothing else.
+  - `liveWalks.test.tsx`: `liveFrame` for a trimmed clip, both halves of a split one, the second piece of a cut walk, a held last frame, a `_padded` file, and a piece whose video is longer than its plan; never more than two iframes; the video is visible before `ready`, after `failed` and after 15 s; the message only when `recorded` is false; closing the editor or changing the project removes the iframes and ignores late answers; the key is in the iframe's address and in nothing else.
 - [ ] **Step 2: Run them.** `npx vitest run tests/features/editor/live`. Expected: FAIL.
 - [ ] **Step 3: Implement.** Voice, music, subtitles and boxes keep their code in `sync`; only the picture's source changes. A paused video is not decoded while the walk is live.
 - [ ] **Step 4: Run again, then `npx tsc --noEmit` and `npm test`.** Expected: PASS.
