@@ -158,6 +158,16 @@ export const saveProjectData = async (
     const profile = ele && from && to && routeSegments[i] ? pathProfile(routeSegments[i].positions, ele) : null;
     if (profile) legAscent.set(from.id, { m: Math.round(profile.ascentM), key: routeCacheKey(from, to) });
   });
+  // A failed lookup keeps the climb saved before: other walking times would have every part that shows them made again.
+  let savedStops: any[] = [];
+  try {
+    const before = JSON.parse(await readTextFile(jsonPath));
+    savedStops = [...(before.waypoints ?? []), ...(before.sub_course?.waypoints ?? [])];
+  } catch { /* a new project */ }
+  for (const [from, to] of legs) {
+    const saved = legAscent.has(from.id) ? undefined : savedStops.find((wp) => wp.id === from.id);
+    if (saved?.legAscentKey === routeCacheKey(from, to)) legAscent.set(from.id, { m: saved.legAscentM, key: saved.legAscentKey });
+  }
 
   // The main course's track (street views are photo cards, not stops); a sub course gets its own file (Python reads
   // it for the sub course only).
