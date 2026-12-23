@@ -103,7 +103,7 @@ default, see CODEMAP), never kept in sync with the folder.
   .navivi/         # generated bookkeeping: routecache.json narration_cues.json overview_narration.json
                    #   asset_manifest.json gpsdata/   (see services/projectfiles.py)
 ```
-Map tiles are shared: `~/Documents/Navivi/Cache/tiles` (env `NAVIVI_CACHE_DIR` overrides). Folders from older versions are
+Map tiles are shared: `~/Documents/Navivi/Cache/tiles` (env `NAVIVI_CACHE_DIR` overrides), and so are the info boxes' pictures (`Cache/hud`). Folders from older versions are
 tidied the first time they are opened (Rust `tidy_project_folder`), and Python readers fall back to the old root names.
 
 ## Python pipeline (`src-tauri/src-python/`)
