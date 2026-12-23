@@ -133,12 +133,12 @@ def test_drawing_in_place_gives_the_same_picture(popup, alpha):
     assert (out is frame) == (alpha == 1.0)  # a fading card still needs the frame without it
 
 
-@pytest.mark.parametrize("alpha", [1.0, 0.37, 0.0])
+@pytest.mark.parametrize("alpha", [1.0, 0.37, 0.0, np.float64(0.37)])
 def test_blending_a_card_rounds_as_it_always_did(alpha):
     rng = np.random.default_rng(3)
     frame, card = land(), rng.integers(0, 256, (200, 300, 4), np.uint8)
     card[:40, :, 3], card[40:80, :, 3] = 0, 255
-    a = (card[:, :, 3].astype(np.float32) / 255.0)[..., None] * alpha
+    a = (card[:, :, 3].astype(np.float32) / 255.0)[..., None] * float(alpha)
     expected = frame.copy()
     expected[50:250, 70:370] = (card[:, :, :3].astype(np.float32) * a + frame[50:250, 70:370].astype(np.float32) * (1 - a)).astype(np.uint8)
     _blend_card(frame, card, 70, 50, alpha)
