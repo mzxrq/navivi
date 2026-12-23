@@ -10,12 +10,12 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-22-live-timeline-design.md`
 
-## Decisions for the user to confirm
+## Decisions (1, 2 and 4 confirmed by the user 2026-12-23; 3 waits for its words)
 
 1. **The app's queue drives the work, not one long pipeline run.** The spec says "the existing pipeline with a `live` switch". The queue runs the same pipeline steps with the same reuse checks, one part per call. Why: Pause after the current part, picking up an edit, Try again for one part, and sharing with "Regenerate" already work there. Cost: Python starts once per part.
 2. **Projects that already have clips:** only missing parts are made by themselves, plus parts the user edits from now on. Clips that are merely out of date wait for Export or Regenerate. Otherwise opening an old project would remake nearly all of it: `shirahama` lists every one of its parts as "to make" today.
-3. **The last walk is also recorded as a video in the background** when the ending opens on that walk's last frame (`finale_step._leg_end`). The ending cannot be made without it.
-4. **Task 2 (still pictures on the clips) is optional.** It makes Map to Video quicker and does not depend on the rest.
+3. **The last walk is also recorded as a video in the background** when the ending opens on that walk's last frame (`finale_step._leg_end`). The ending cannot be made without it. This happens only when the last stop has no narration of its own; otherwise the ending opens on that stop's photo. Task 7 lets the user choose.
+4. **Still pictures on the clips are part of this pull request** (the user: they help when swapping an image inside the video). A swapped picture shows on its clip at once, also on a clip that is not made yet.
 
 ## Global Constraints
 
@@ -59,13 +59,13 @@ Throwaway scripts in the job's temp folder, on copies of a project.
 
 ---
 
-### Task 2 (optional): Still pictures instead of video previews
+### Task 2: Still pictures instead of video previews
 
 **Files:** Modify `src/features/editor/TimelinePane.tsx` (clip `<video>`), `src/features/editor/MediaPanel.tsx`; Create `src/features/editor/clipStill.ts`; Test `tests/features/editor/clipStill.test.ts`
 
 **Interfaces:** Produces `clipStill(url: string, at: number): Promise<string | null>`: one frame as a small picture, one video open at a time, kept in memory by url and time.
 
-- [ ] Failing test: two requests for the same clip open one video; a failed video gives `null` and the next request still runs.
+- [ ] Failing test: two requests for the same clip open one video; a failed video gives `null` and the next request still runs; a clip whose picture was replaced shows the new one, and the old one never comes back late.
 - [ ] Implement, use it in both places, run the tests, measure Map to Video again. Expected: under 0.4 s frozen.
 - [ ] Commit: `feat: still pictures on the timeline's clips`
 
@@ -103,6 +103,7 @@ Throwaway scripts in the job's temp folder, on copies of a project.
   - Estimated to ready: the clip takes the real length and later clips move along.
   - A trimmed, moved, split, muted or recolored clip keeps that after the merge; a deleted one stays deleted.
   - Added titles, music and pictures stay on their clip.
+  - `replaceFootage` on an estimated clip: the new picture stays when the voice arrives, and the clip takes the voice's length (`heldLength` follows it).
   - Subtitles the user changed stay; untouched ones take the real times.
   - Edit, `amend`, Undo: the edit is undone and the new length stays.
   - Save and reopen a half-made timeline: the same states.
@@ -129,6 +130,7 @@ Rules: a job the user asks for goes before background jobs. Save before each par
   - Switching project mid-part: the result is not merged into the new project.
   - A script changed mid-voice is queued again.
   - Out-of-date clips of an old project are not queued (decision 2).
+  - A clip whose picture the user replaced gets its voice but not its own video; "Use the generated clip again" queues that video if it was never made.
   - Export waits for the current part, records walks without a video, then exports; background work resumes after.
   - The old Generate screen and the background work never run together.
 - [ ] Implement, run the tests.
@@ -152,9 +154,23 @@ Rules: a job the user asks for goes before background jobs. Save before each par
 
 ---
 
-### Task 7: The whole thing, for real
+### Task 7: How the ending starts
+
+Python already reads `settings.finale_shrink_without_voice` (`storyboard.finale`); only the switch in the app is missing.
+
+**Files:** Modify `src/components/ui/settings/VideoLookSettings.tsx`, `src/types/index.ts`, `src/locales/{en,ja}`; Test `tests/components/endingStart.test.tsx`, `tests/test_draft_timeline.py`
+
+Words (proposed, not approved): "Ending starts from" エンディングの始まり方; "Last walk's map" 最後の区間の地図; "Last stop's photo" 最後の地点の写真; "Only when the last stop has no narration. With narration it always starts from the photo." 最後の地点にナレーションがない場合だけ選べます。ナレーションがある場合は、いつも写真から始まります。
+
+- [ ] Failing tests: the choice is saved as `finale_shrink_without_voice`; never chosen means the key is absent and the ending is as today; with "photo" the last walk's recording is not in the list of jobs.
+- [ ] Implement under "Whole route before the outro", run the tests.
+- [ ] Commit: `feat: choose how the ending starts`
+
+---
+
+### Task 8: The whole thing, for real
 
 - [ ] App tests, `tsc`, Playwright and the Python suite (in parts, side by side). Expected: no new failures.
 - [ ] New 5-stop project made from the Shirahama sample, in the real app, driven without mouse or keyboard. Expected: whole timeline within 5 s of opening Video; first walk plays within 60 s; a walk with a changed voice ready within 6 s after the voice (about 25 s the first time).
-- [ ] During that run: trim, delete, retype a script, Pause, Resume, close and reopen. Export, and compare the video's length and order with the timeline.
+- [ ] During that run: trim, delete, swap a picture before and after its clip is made, retype a script, Pause, Resume, close and reopen. Export, and compare the video's length and order with the timeline.
 - [ ] Update `CODEMAP.md`, `pymap/` and `.agents/CLAUDE.md`. One final reviewer on the whole branch. Commit: `docs: the timeline from the start`
