@@ -36,6 +36,8 @@ export async function toAbsoluteProjectPath(filePath: string | undefined, projec
   if (!isWindowsAbs && !isUnixAbs) {
     return await join(projectDir, normFile);
   }
+  // Each `exists` holds up the window's own thread for some ms, and a project has hundreds of card pictures.
+  if (toRelativeProjectPath(filePath, projectDir) !== normFile) return filePath;
 
   try {
     if (await exists(filePath)) {
