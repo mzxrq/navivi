@@ -141,7 +141,8 @@ function pump() {
 function endFinish() {
   const { resolve, reject } = finishing!;
   finishing = null;
-  const unmade = Object.keys(state.failed)[0];
+  // Without an AI model no script is written; the overview is silent then, as after Generate.
+  const unmade = Object.keys(state.failed).find((id) => id !== "voice:script");
   if (unmade) reject(new Error(state.errors[unmade]));
   else resolve();
 }
@@ -162,6 +163,8 @@ async function runStep(id: string) {
   try {
     const reply = await makePart(dir, keep ? `${id} --keep-server` : id);
     if (state.dir !== dir) return;
+    // The file has a script the app does not know: its next save would put the old text back.
+    if (id === "voice:script" || id === "voice:overview") await ws.adoptRenderedOverview(dir);
     if (before.state === "stale") refreshMedia(); // the same file name, another picture or voice
     // An edit was saved meanwhile: the answer may be older than what is on screen.
     if (looks !== seen) return void refreshWork();

@@ -298,3 +298,51 @@ def test_idle_only_stops_the_voice_server(project, monkeypatch):
     save(project)
     assert draft_commands.make(str(project.path), "idle")["success"]
     assert stopped == [True]
+
+
+def _no_script(project):
+    project.config.update(overview_narration="", overview_narration_is_auto=None)
+
+
+def test_a_project_without_an_overview_script_has_one_written_first(project, monkeypatch):
+    from services.cli import draft_commands
+    from services.localization import overview_script, script_engine
+
+    _no_script(project)
+    drafted = made(project)
+    voices = [j["id"] for j in drafted["jobs"] if j["kind"] == "voice"]
+    assert voices[0] == "voice:script" and "voice:overview" not in voices
+    assert "voice:script" in next(p for p in drafted["parts"] if "overview" in p["file_path"])["jobs"]
+    monkeypatch.setattr(script_engine, "script_generator", lambda _settings: (None, "a model"))
+    monkeypatch.setattr(overview_script, "build_tour_script", lambda *_: ("Welcome. A short walk to the Shrine.", {}))
+    after = draft_commands.make(str(project.path), "voice:script", keep_server=True)
+    states = {j["id"]: j["state"] for j in after["jobs"]}
+    assert "voice:script" not in states and states["voice:overview"] == "missing"
+    assert json.loads(project.path.read_text(encoding="utf-8"))["overview_narration_is_auto"] is True
+
+
+def test_no_script_is_written_with_the_ai_switched_off_or_over_the_users_own(project):
+    assert "voice:script" not in jobs(made(project), "missing", "stale")
+    _no_script(project)
+    project.config["settings"]["ai_features_enabled"] = False
+    assert "voice:script" not in jobs(made(project), "missing", "stale")
+
+
+def test_an_old_project_without_a_script_is_only_out_of_date(project):
+    render(project)
+    _no_script(project)
+    assert "voice:script" in jobs(made(project), "stale")
+
+
+def test_a_script_that_was_not_written_is_an_error(project, monkeypatch):
+    from services.cli import draft_commands
+    from services.localization import script_engine
+
+    def no_model(_settings):
+        raise RuntimeError("Ollama is not running")
+
+    _no_script(project)
+    save(project)
+    monkeypatch.setattr(script_engine, "script_generator", no_model)
+    with pytest.raises(RuntimeError):
+        draft_commands.make(str(project.path), "voice:script", keep_server=True)

@@ -49,6 +49,8 @@ def _voice(config_path: str, what: str, index: Optional[int]) -> None:
     from services.vdoprocessing.videopipeline.narration_step import add_overview_cues
     from .tts_commands import _prepare
 
+    if what == "script":
+        return _script(config_path)
     if what == "overview":
         add_overview_cues(config_path)
     _settings, path, stops, folder, client, processor, words = _prepare(config_path)
@@ -75,6 +77,17 @@ def _voice(config_path: str, what: str, index: Optional[int]) -> None:
             s.build_attraction_subtitles(stops, paths, subtitles)
     if not made:
         raise RuntimeError("The voice was not made.")
+
+
+def _script(config_path: str) -> None:
+    from services.ollama_memory import unload_ollama_models
+    from services.vdoprocessing.videopipeline.narration_step import ensure_overview_narration, needed_overview_script
+
+    _tracker.show("Writing the overview script")
+    ensure_overview_narration(config_path)
+    unload_ollama_models()  # the voices need its memory
+    if needed_overview_script(json.loads(Path(config_path).read_text(encoding="utf-8"))):
+        raise RuntimeError("The overview script was not written. Check the AI settings and the internet connection.")
 
 
 def _photos(config_path: str) -> None:

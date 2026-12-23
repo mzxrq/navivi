@@ -82,6 +82,8 @@ def _key(course: _Course, job: str) -> str:
                       _settings(course, _NOT_ON_OVERVIEW)])
     if kind == "voice":
         where, _, index = number.partition(":")
+        if where == "script":
+            return _hash(_script_for(course))
         voices = {"overview": [course.overview_voice, course.opening], "ending": [course.finale_voice]}.get(where) or [
             (course.leg_voices if where == "leg" else course.clip_voices).get(int(index))]
         return _hash([[v.script for v in voices if v],
@@ -103,6 +105,12 @@ def _key(course: _Course, job: str) -> str:
         clips = sorted((p.name, int(p.stat().st_mtime)) for p in (course.video_dir / "attraction").glob("04_attraction_*.mp4"))
         return _hash([*shared, clips, _said(course.opening), _said(course.overview_voice)])
     return _hash([*shared, course.parts.get("route.waypoints")])
+
+
+def _script_for(course: _Course) -> Optional[str]:
+    from services.vdoprocessing.videopipeline.narration_step import needed_overview_script
+
+    return None if course.settings.get("ai_features_enabled") is False else needed_overview_script(course.config)
 
 
 def part_key(config_path, job: str) -> str:
@@ -259,7 +267,11 @@ class _Draft:
     # Voices
 
     def _voices(self) -> None:
+        from services.vdoprocessing.videopipeline import scene_list as s
+
         course = self.course
+        if s.OVERVIEW in self.scenes and _script_for(course):
+            self.jobs["voice:script"] = "stale" if output_is_valid(course.route_dir / "01_overview.mp4") else "missing"
         first = [v for v in (course.overview_voice, course.opening) if v]
         if first:
             self._voice_job("voice:overview", *first)
@@ -316,7 +328,7 @@ class _Draft:
         self.jobs[job] = _state(self.course, job, here, changed)
         if not here:
             seconds = (seconds() if callable(seconds) else seconds) or self.course.intro().units
-        return self._file(path, here, seconds, [job, *(["voice:overview"] if job != "outro" else [])])
+        return self._file(path, here, seconds, [job, *(["voice:script", "voice:overview"] if job != "outro" else [])])
 
     def _file(self, path: Path, here: bool, seconds: float, jobs: List[str]) -> str:
         if not here:

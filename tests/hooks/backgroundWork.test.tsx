@@ -33,6 +33,7 @@ beforeEach(() => {
   m.ws = {
     metadata: { directory_path: `C:/p${n++}` }, waypoints: [], settings: {}, timeline: emptyTimeline(), isDirty: false, isProjectLoading: false,
     saveProject: vi.fn(async () => { m.log.push("save"); m.ws.isDirty = false; }), mergeBackground: vi.fn(async () => m.ws.timeline),
+    adoptRenderedOverview: vi.fn(async () => undefined),
   };
   m.ui = { currentView: "editor", editorMode: "timeline", isRendering: false };
   m.draft.mockReset().mockImplementation(async () => reply());
@@ -256,6 +257,26 @@ it("a stopped export stops waiting", async () => {
   act(() => stopWork());
   await failed;
   expect(m.cancel).not.toHaveBeenCalled(); // the part itself is still wanted
+});
+
+it("takes over the overview script that was written, before anything can save the old text over it", async () => {
+  need("voice:script", "clip:0");
+  await open();
+  await done("voice:script");
+  expect(m.ws.adoptRenderedOverview).toHaveBeenCalledWith(m.ws.metadata.directory_path);
+  expect(m.ws.adoptRenderedOverview.mock.invocationCallOrder[0]).toBeLessThan(m.ws.mergeBackground.mock.invocationCallOrder[1]);
+  await done("clip:0");
+  expect(m.ws.adoptRenderedOverview).toHaveBeenCalledTimes(1);
+});
+
+it("exports without an overview script that could not be written", async () => {
+  need("voice:script");
+  await open();
+  await done("voice:script", "Ollama is not running");
+  const finished = finishWork();
+  await tick();
+  await done("voice:script", "Ollama is not running");
+  await finished;
 });
 
 it("a page layout keeps today's Generate", async () => {
