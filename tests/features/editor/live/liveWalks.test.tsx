@@ -49,11 +49,12 @@ describe("LiveWalks", () => {
   const posts: { leg: string; message: any }[] = [];
   const onChange = vi.fn();
   const live = { current: new Set<number>() };
-  const show = (segments: Segment[], walks: LiveWalk[], colorOf = (_leg: number) => [1, 2, 3] as [number, number, number]) => {
+  const onNeed = vi.fn();
+  const show = (segments: Segment[], walks: LiveWalk[], colorOf = (_leg: number) => [1, 2, 3] as [number, number, number], making: number[] = []) => {
     const { placed } = layout({ segments } as never);
     return (
       <I18nProvider i18n={i18n}>
-        <LiveWalks placed={placed} fades={fadeIns(placed)} walks={walks} mapKey={KEY} colorOf={colorOf} live={live} onChange={onChange} />
+        <LiveWalks placed={placed} fades={fadeIns(placed)} walks={walks} mapKey={KEY} colorOf={colorOf} live={live} onChange={onChange} making={making} onNeed={onNeed} />
       </I18nProvider>
     );
   };
@@ -182,6 +183,22 @@ describe("LiveWalks", () => {
     expect(container.textContent).toBe("");
     go(12);
     expect(container.textContent).toBe("");
+  });
+
+  it("asks for a missing plan of the walk on screen only, and says Generating while it is made", async () => {
+    const files = [clip("02_waypoint_01_B.mp4"), clip("02_waypoint_02_C.mp4")];
+    const without = [walk(1, { plan: null }), walk(2, { plan: null })];
+    const { container, rerender } = render(show(files, without));
+    await flush(2000);
+    expect(onNeed).not.toHaveBeenCalled(); // the video has the color
+    rerender(show(files, without, () => [9, 9, 9]));
+    await flush(500);
+    rerender(show(files, without, () => [8, 8, 8]));
+    await flush(2000);
+    expect(onNeed.mock.calls).toEqual([[1]]);
+    expect(container.textContent).toBe(""); // a walk that cannot have one plays its video
+    rerender(show(files, without, () => [8, 8, 8], [1]));
+    expect(container.textContent).toBe("Generating");
   });
 
   it("sends a new color to the page", async () => {

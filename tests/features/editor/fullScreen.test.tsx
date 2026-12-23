@@ -24,7 +24,7 @@ afterEach(async () => {
 });
 
 const Shown = () => <span data-testid="on">{String(useFullScreen())}</span>;
-const preview = () => <Preview timeline={emptyTimeline()} projectDir="C:/p" selection={null} onSelect={() => {}} commit={() => {}} large={false} onToggleLarge={() => {}} walks={[]} />;
+const preview = () => <Preview timeline={emptyTimeline()} projectDir="C:/p" selection={null} onSelect={() => {}} commit={() => {}} large={false} onToggleLarge={() => {}} walks={[]} makingWalks={[]} onNeedWalk={() => {}} />;
 
 describe("full screen", () => {
   it("fills the screen, and exit returns", async () => {

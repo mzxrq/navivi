@@ -16,6 +16,9 @@ import { formatTime } from "./player";
 import { call } from "../../services/backend";
 import { addWarning, RenderWarning } from "../../utils/pipelineLog";
 import { RenderWarnings } from "../../components/ui/render/RenderWarnings";
+import { stopRecording, useStopRegen } from "../../hooks/useStopRegen";
+import { askLiveWalks } from "./live/useLiveWalks";
+import { currentWalks } from "./live/livePage";
 
 interface ExportDialogProps {
   timeline: TimelineData;
@@ -25,7 +28,9 @@ interface ExportDialogProps {
 }
 
 export function ExportDialog({ timeline, projectDir, projectName, onClose }: ExportDialogProps) {
-  const { settings, waypoints, updateSettings } = useWorkspace();
+  const { settings, waypoints, updateSettings, saveProject } = useWorkspace();
+  const { recordWalks } = useStopRegen();
+  const [recording, setRecording] = useState<{ n: number; total: number } | null>(null);
   const { showToast } = useUI();
   const photoCredits = collectCredits(waypoints);
   const chapters = chapterList(timeline, waypoints.map((w) => w.name), { intro: t`Intro`, overview: t`Route overview` });
@@ -62,7 +67,20 @@ export function ExportDialog({ timeline, projectDir, projectName, onClose }: Exp
       // The progress bar is a nicety: if registering for it fails the export still runs, without one (and the dialog is not stuck).
       unlisten = await listen<number>("export-progress", (e) => setProgress((p) => Math.max(p, e.payload))).catch(() => undefined);
       unwarn = await listen<string>("export-warning", (e) => setWarnings((list) => addWarning(list, e.payload))).catch(() => undefined);
-      if (!(await saveTimelineManifest(projectDir, projectName, timeline, settings.caption_style ?? {}, options))) throw new Error(t`Could not save the timeline`);
+      // A line color changed since a walk was recorded: the live map shows it already, its video is made again now.
+      await saveProject();
+      const old = currentWalks(await askLiveWalks(projectDir), timeline.segments, waypoints).filter((w) => !w.recorded);
+      const goOn = () => {
+        if (stopped.current) throw new Error("Process was cancelled");
+      };
+      const latest = !old.length ? timeline : await recordWalks(old.map((w) => w.leg), (done, total) => {
+        goOn();
+        setRecording({ n: done + 1, total });
+      });
+      goOn();
+      setRecording(null);
+      startedAt.current = Date.now();
+      if (!(await saveTimelineManifest(projectDir, projectName, latest, settings.caption_style ?? {}, options))) throw new Error(t`Could not save the timeline`);
       setOutput(await call("export_video", { projectDir }));
       setPhase("done");
     } catch (e: any) {
@@ -73,6 +91,7 @@ export function ExportDialog({ timeline, projectDir, projectName, onClose }: Exp
         setPhase("error");
       }
     } finally {
+      setRecording(null);
       unlisten?.();
       unwarn?.();
     }
@@ -81,7 +100,8 @@ export function ExportDialog({ timeline, projectDir, projectName, onClose }: Exp
   // Ends the export's Python process (and ffmpeg, Chromium with it); the call then comes back as cancelled.
   const stop = () => {
     stopped.current = true;
-    call("cancel_export").catch(() => undefined);
+    if (recording) stopRecording();
+    else call("cancel_export").catch(() => undefined);
   };
 
   useEffect(() => {
@@ -214,7 +234,7 @@ export function ExportDialog({ timeline, projectDir, projectName, onClose }: Exp
             <div className="mt-3">
               <div className="flex items-center justify-between text-[12px] text-zinc-500">
                 <span className="flex items-center gap-2">
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" /> <Trans>Stitching clips, narration and subtitles.</Trans>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" /> {recording ? t`Generating walks: ${recording.n} of ${recording.total}` : <Trans>Stitching clips, narration and subtitles.</Trans>}
                 </span>
                 <span className="tabular-nums">{Math.round(progress)}%</span>
               </div>

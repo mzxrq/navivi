@@ -1,0 +1,97 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { i18n } from "@lingui/core";
+import { I18nProvider } from "@lingui/react";
+
+const m = vi.hoisted(() => ({
+  log: [] as string[],
+  walks: [] as any[],
+  stage: vi.fn<(config: string, mode: string) => Promise<string>>(),
+  length: 10,
+  saved: null as any,
+  cancel: () => undefined as void,
+  workspace: {} as any,
+}));
+vi.mock("@tauri-apps/api/event", () => ({ listen: async () => () => undefined }));
+vi.mock("@tauri-apps/api/core", () => ({ convertFileSrc: (p: string) => p }));
+vi.mock("../../../src/hooks/useWorkspace", () => ({ useWorkspace: () => m.workspace }));
+vi.mock("../../../src/hooks/useUI", () => ({ useUI: () => ({ showToast: vi.fn(), isRendering: false }) }));
+vi.mock("../../../src/services/fileSystem", () => ({
+  probeDuration: async () => m.length,
+  toAbsoluteProjectPath: async (p: string) => p,
+  saveTimelineManifest: async (_d: string, _n: string, timeline: any) => ((m.saved = timeline), m.log.push("manifest"), true),
+}));
+vi.mock("../../../src/services/backend", () => ({
+  call: async (name: string) => {
+    m.log.push(name);
+    if (name === "cancel_python_blueprint") m.cancel();
+    return "C:/p/out.mp4";
+  },
+}));
+vi.mock("../../../src/services/sidecar", () => ({
+  callSidecarUtility: async () => (m.log.push("ask"), { success: true, walks: m.walks }),
+  runStage: (config: string, mode: string) => (m.log.push(mode), m.stage(config, mode)),
+}));
+
+import { ExportDialog } from "../../../src/features/editor/ExportDialog";
+import { emptyTimeline } from "../../../src/features/editor/model";
+
+const clip = (n: number, name: string) => ({ id: name, label: name, kind: "waypoint", video: `assets/video/route/02_waypoint_0${n}_${name}.mp4`, videoDuration: 5, trimIn: 0, trimOut: 5, audioOffset: 0, volume: 1, muted: false, fadeIntoNext: 0 });
+const walk = (leg: number, recorded: boolean) => ({ leg, color: [1, 2, 3], recorded, plan: null });
+const timeline = { ...emptyTimeline(), segments: [clip(1, "B"), clip(2, "C"), clip(3, "D")] } as any;
+const open = () => render(<I18nProvider i18n={i18n}><ExportDialog timeline={timeline} projectDir="C:/p" projectName="P" onClose={vi.fn()} /></I18nProvider>);
+const start = () => fireEvent.click(screen.getByRole("button", { name: "Export" }));
+
+beforeEach(() => {
+  i18n.loadAndActivate({ locale: "en", messages: {} });
+  Object.assign(m, { log: [], saved: null, length: 10, cancel: () => undefined });
+  m.stage.mockReset().mockResolvedValue('{"success": true}');
+  m.workspace = {
+    waypoints: ["A", "B", "C", "D"].map((name) => ({ id: name, name })), settings: {}, metadata: { directory_path: "C:/p" }, timeline, updateSettings: vi.fn(),
+    saveProject: async () => void m.log.push("save"), setTimeline: vi.fn(),
+  };
+});
+afterEach(cleanup);
+
+it("records only the walks whose color changed, then exports their new clips", async () => {
+  m.walks = [walk(1, false), walk(2, true), walk(3, false)];
+  let next!: () => void;
+  m.stage.mockImplementationOnce(() => new Promise((r) => (next = () => r('{"success": true}'))));
+  open();
+  start();
+  await screen.findByText("Generating walks: 1 of 2");
+  await act(async () => next());
+  await screen.findByText("Video exported");
+  expect(m.log).toEqual(["save", "ask", "leg 1 --force", "leg 3 --force", "manifest", "export_video"]);
+  expect(m.saved.segments.map((s: any) => s.videoDuration)).toEqual([10, 5, 10]);
+});
+
+it("exports at once when no color changed", async () => {
+  m.walks = [walk(1, true), walk(2, true)];
+  open();
+  start();
+  await screen.findByText("Video exported");
+  expect(m.log).toEqual(["save", "ask", "manifest", "export_video"]);
+});
+
+it("stops while recording and exports nothing", async () => {
+  m.walks = [walk(1, false), walk(2, false)];
+  m.stage.mockImplementationOnce(() => new Promise((_, reject) => (m.cancel = () => reject("Process was cancelled"))));
+  open();
+  start();
+  await screen.findByText("Generating walks: 1 of 2");
+  fireEvent.click(screen.getByRole("button", { name: "Stop export" }));
+  await screen.findByRole("button", { name: "Export" });
+  expect(m.log).toEqual(["save", "ask", "leg 1 --force", "cancel_python_blueprint"]);
+  expect(m.workspace.setTimeline).not.toHaveBeenCalled();
+});
+
+it("shows why a walk could not be recorded and exports nothing", async () => {
+  m.walks = [walk(1, false)];
+  m.stage.mockRejectedValueOnce("No internet connection");
+  open();
+  start();
+  await screen.findByText("No internet connection");
+  await waitFor(() => expect(m.log).not.toContain("export_video"));
+});

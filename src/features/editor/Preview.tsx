@@ -14,6 +14,7 @@ import type { Selection } from "./TimelinePane";
 import { LiveWalks } from "./live/LiveWalks";
 import { pieceOf, type LiveWalk } from "./live/livePage";
 import { walkColor } from "../../utils/walkColor";
+import { useLineColorDraft } from "../../utils/lineColorDraft";
 import { useWorkspace } from "../../hooks/useWorkspace";
 import {
   DEFAULT_TEXT_KICKER_STYLE,
@@ -41,6 +42,8 @@ interface PreviewProps {
   large: boolean;
   onToggleLarge: () => void;
   walks: LiveWalk[];
+  makingWalks: number[];
+  onNeedWalk: (leg: number) => void;
 }
 
 
@@ -292,8 +295,13 @@ function Timecode({ total }: { total: number }) {
   );
 }
 
-export function Preview({ timeline, projectDir, selection, onSelect, commit, onCardEdit, large, onToggleLarge, walks }: PreviewProps) {
+export function Preview({ timeline, projectDir, selection, onSelect, commit, onCardEdit, large, onToggleLarge, walks, makingWalks, onNeedWalk }: PreviewProps) {
   const { waypoints, settings } = useWorkspace();
+  const dragged = useLineColorDraft();
+  const colorOf = (leg: number) => {
+    const stop = waypoints[leg - 1];
+    return stop && dragged?.id === stop.id ? dragged.color : walkColor(stop ?? {}, settings);
+  };
   const live = useRef(new Set<number>());
   const videoRef = useRef<HTMLVideoElement>(null);
   const fadeRef = useRef<HTMLVideoElement>(null);
@@ -599,8 +607,10 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
               fades={fades}
               walks={walks}
               mapKey={settings.mapbox_api_key || import.meta.env.VITE_MAPBOX_TOKEN || ""}
-              colorOf={(leg) => walkColor(waypoints[leg - 1] ?? {}, settings)}
+              colorOf={colorOf}
               live={live}
+              making={makingWalks}
+              onNeed={onNeedWalk}
               onChange={() => sync(player.time, player.playing)}
             />
           </ShiftedLayer>

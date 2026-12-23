@@ -8,6 +8,7 @@ import { liveFolderUrl, liveFrame, livePageUrl, pieceOf, walkOf, type LivePlan, 
 import script from "./page.js?raw";
 
 const ANSWER_MS = 15000;
+const NEED_MS = 1000;
 const SETTLE_MS = 200; // dragging the playhead over many walks loads only the one it stops on
 
 interface PageProps {
@@ -97,10 +98,14 @@ interface LiveWalksProps {
   // The walks whose page is on screen in place of their video; read by Preview's sync.
   live: React.RefObject<Set<number>>;
   onChange: () => void;
+  // Walks whose plan or video is being made now.
+  making: number[];
+  // The walk on screen has another color than its video, and no plan to show it with.
+  onNeed: (leg: number) => void;
 }
 
 /** The walks near the playhead as living maps over their video. */
-export function LiveWalks({ placed, fades, walks, mapKey, colorOf, live, onChange }: LiveWalksProps) {
+export function LiveWalks({ placed, fades, walks, mapKey, colorOf, live, onChange, making, onNeed }: LiveWalksProps) {
   const time = usePlayerTime();
   const [loaded, setLoaded] = useState<number[]>([]);
   const [ready, setReady] = useState<ReadonlySet<number>>(new Set());
@@ -161,6 +166,14 @@ export function LiveWalks({ placed, fades, walks, mapKey, colorOf, live, onChang
   const walk = at ? walkOf(walks, at.seg) : null;
   const wrong = !!walk && !isUp(walk.leg) && !(walk.recorded && walk.color.join() === colorOf(walk.leg).join());
 
+  const need = wrong && !walk.plan ? walk.leg : null;
+  useEffect(() => {
+    if (need === null) return;
+    const id = window.setTimeout(() => onNeed(need), NEED_MS);
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [need]);
+
   return (
     <div ref={box} className="absolute inset-0 pointer-events-none">
       {pages.map((w) => {
@@ -191,7 +204,7 @@ export function LiveWalks({ placed, fades, walks, mapKey, colorOf, live, onChang
           />
         );
       })}
-      {wrong && (
+      {wrong && (walk.plan || making.includes(walk.leg)) && (
         <div role="status" className="absolute inset-0 flex items-center justify-center" style={{ zIndex: 3 }}>
           <span className="flex items-center gap-2 max-w-[80%] rounded-lg bg-black/70 px-3 py-2 text-[13px] text-white">
             {!failed.has(walk.leg) && <Loader2 className="w-4 h-4 animate-spin" />}

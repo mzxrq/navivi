@@ -4,9 +4,47 @@ import { Trans } from "@lingui/react/macro";
 import { useWorkspace } from "../../../hooks/useWorkspace";
 import { ColorSwatches, RGB, rgbToHex } from "../../../components/ui/ColorSwatches";
 import type { Waypoint } from "../../../types";
+import { setLineColorDraft, useLineColorDraft } from "../../../utils/lineColorDraft";
+
+/** The color of the line that leaves a stop. */
+function useLineColor(wp: Waypoint) {
+  const { updateWaypoint, setIsDirty } = useWorkspace();
+  const draft = useLineColorDraft();
+  useEffect(() => () => setLineColorDraft(null), []);
+  return {
+    color: draft?.id === wp.id ? draft.color : wp.lineColor ?? null,
+    drag: (color: RGB) => setLineColorDraft({ id: wp.id, color }),
+    set: (lineColor: RGB | undefined) => {
+      setLineColorDraft(null);
+      updateWaypoint(wp.id, { lineColor });
+      setIsDirty(true);
+    },
+  };
+}
+
+function UseRouteColor({ wp, onClick }: { wp: Waypoint; onClick: () => void }) {
+  if (!wp.lineColor) return null;
+  return (
+    <button type="button" onClick={onClick} className="text-[11px] text-zinc-500 hover:text-navi whitespace-nowrap transition-colors">
+      <Trans>Use route color</Trans>
+    </button>
+  );
+}
+
+/** The same control in the video editor's side panel, for the selected walk. */
+export function LineColorField({ wp }: { wp: Waypoint }) {
+  const { color, drag, set } = useLineColor(wp);
+  return (
+    <>
+      <ColorSwatches color={color} onChange={set} onDrag={drag} />
+      <UseRouteColor wp={wp} onClick={() => set(undefined)} />
+    </>
+  );
+}
 
 export function LegColorButton({ wp }: { wp: Waypoint }) {
-  const { settings, updateWaypoint, setIsDirty } = useWorkspace();
+  const { settings } = useWorkspace();
+  const { color, drag, set } = useLineColor(wp);
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -29,12 +67,7 @@ export function LegColorButton({ wp }: { wp: Waypoint }) {
     };
   }, [open]);
 
-  const setColor = (lineColor: RGB | undefined) => {
-    updateWaypoint(wp.id, { lineColor });
-    setIsDirty(true);
-  };
-
-  const shown = rgbToHex(wp.lineColor ?? settings.line_color);
+  const shown = rgbToHex(color ?? settings.line_color);
 
   return (
     <div ref={ref} className="relative">
@@ -70,17 +103,9 @@ export function LegColorButton({ wp }: { wp: Waypoint }) {
             <span className="text-[12px] font-medium text-zinc-700 dark:text-zinc-300 whitespace-nowrap">
               <Trans>Line color</Trans>
             </span>
-            {wp.lineColor && (
-              <button
-                type="button"
-                onClick={() => setColor(undefined)}
-                className="text-[11px] text-zinc-500 hover:text-navi whitespace-nowrap transition-colors"
-              >
-                <Trans>Use route color</Trans>
-              </button>
-            )}
+            <UseRouteColor wp={wp} onClick={() => set(undefined)} />
           </div>
-          <ColorSwatches color={wp.lineColor ?? null} onChange={setColor} />
+          <ColorSwatches color={color} onChange={set} onDrag={drag} />
         </div>
       )}
     </div>

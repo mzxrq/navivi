@@ -73,6 +73,8 @@ import { useUI } from "../../hooks/useUI";
 import { type CardLook, type CardLookName, type Corners, lookOf, saveMyLook } from "./cardLook";
 import { Checkbox } from "../../components/ui/Checkbox";
 import { ColorSwatches, hexToRgb, rgbToHex } from "../../components/ui/ColorSwatches";
+import { LineColorField } from "../map/components/LegColorButton";
+import { walkLegOf } from "../../services/stopRegen";
 import { CardScopeSwitch } from "./CardScopeSwitch";
 import { BannerItemsEditor } from "../page/BannerItemsEditor";
 import { ARTBOARD, hudWithCardBox, type Item } from "../page/pageModel";
@@ -808,6 +810,13 @@ function SoundSection({ sound, p }: { sound: Sound; p: InspectorProps }) {
   );
 }
 
+function WalkColorSection({ seg }: { seg: Segment }) {
+  const { waypoints } = useWorkspace();
+  const leg = walkLegOf(seg, waypoints);
+  const stop = leg ? waypoints[leg - 1] : undefined; // 0: the way to the first stop, which has no color of its own
+  return stop ? <Section title={t`Line color`}><LineColorField key={stop.id} wp={stop} /></Section> : null;
+}
+
 export function Inspector(p: InspectorProps) {
   const { timeline, selection, commit } = p;
   const { placed } = useMemo(() => layout(timeline), [timeline]);
@@ -853,6 +862,7 @@ export function Inspector(p: InspectorProps) {
           const title = timeline.texts.find((x) => x.kind === "outro");
           return at && <PhotoBoardPanel start={at.start} length={at.length} onTitle={title && (() => p.onSelect({ type: "text", id: title.id }))} />;
         })()}
+        <WalkColorSection seg={seg} />
         {seg.audio && (
           <Section title={t`Narration`}>
             <Row label={t`Linked to clip`}>

@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { t } from "@lingui/core/macro";
 
 export type RGB = [number, number, number];
@@ -29,10 +30,24 @@ export const hexToRgb = (hex: string): RGB => [
 export function ColorSwatches({
   color,
   onChange,
+  onDrag,
 }: {
   color: RGB | null;
   onChange: (c: RGB) => void;
+  // Gets every color while the picker is dragged; onChange then gets only the last one.
+  onDrag?: (c: RGB) => void;
 }) {
+  const picker = useRef<HTMLInputElement>(null);
+  const chosen = useRef(onChange);
+  chosen.current = onChange;
+  const drags = !!onDrag;
+  useEffect(() => {
+    const input = picker.current;
+    if (!drags || !input) return;
+    const done = () => chosen.current(hexToRgb(input.value)); // React's own onChange is the browser's "input", sent for every move
+    input.addEventListener("change", done);
+    return () => input.removeEventListener("change", done);
+  }, [drags]);
   const names = presetColorNames();
   const currentHex = color ? rgbToHex(color) : null;
   const isCustom = currentHex !== null && !PRESET_COLORS.includes(currentHex);
@@ -59,9 +74,10 @@ export function ColorSwatches({
         }`}
       >
         <input
+          ref={picker}
           type="color"
           value={currentHex ?? "#3b82f6"}
-          onChange={(e) => onChange(hexToRgb(e.target.value))}
+          onChange={(e) => (onDrag ?? onChange)(hexToRgb(e.target.value))}
           className="absolute inset-0 opacity-0 cursor-pointer"
         />
       </label>

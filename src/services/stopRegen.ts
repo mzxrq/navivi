@@ -103,6 +103,8 @@ export function legOf(seg: ClipFile): number | null {
 
 // The other legs are only worked out (street views, the walk going on), so this one matches a full render.
 export const legModes = (leg: number) => [`leg ${leg} --force`];
+/** Only its live plan: the video stays. */
+export const livePlanModes = (leg: number) => [`leg ${leg} --live`];
 
 /** After `leg NN`: its clips get their new length and voice start (from <clip>.timing.json); their cues move with the voice. */
 export function refreshLeg(timeline: TimelineData, leg: number, io: RefreshIo) {
@@ -111,7 +113,7 @@ export function refreshLeg(timeline: TimelineData, leg: number, io: RefreshIo) {
 
 /** Whether a timeline clip is being remade by this queue job: a walking clip job only its leg, a photo clip job only the attraction clip. */
 export function isBusyClip(seg: ClipFiles, job: { index: number | RouteClip; kind: string; leg?: number }): boolean {
-  if (job.kind === "walk") return legOf(seg) === job.leg;
+  if (job.leg !== undefined) return legOf(seg) === job.leg;
   if (job.kind === "photo" && legOf(seg) !== null) return false;
   return regenTargetOf(seg) === job.index;
 }
@@ -120,7 +122,13 @@ const letters = (s: string) => s.normalize("NFKC").toLowerCase().replace(/[^\p{L
 /** Whether a narration file (02_waypoint_NN_<label> / 04_attraction_NN_<label>, label = the stop's name) was made for
  *  this stop: after a stop is added or removed, an old timeline's file numbers point at its neighbour. */
 export const fileIsStop = (file: string, wp: { name?: string } | undefined) =>
-  !!wp?.name && letters(file.replace(/^0[24]_(?:waypoint|attraction)_\d+_?/, "")) === letters(wp.name);
+  !!wp?.name && letters(file.replace(/^0[24]_(?:waypoint|attraction)_\d+_?/, "").replace(/(_cont\d+)?(_padded)?$/, "")) === letters(wp.name);
+
+/** The walk a clip plays, while its number still means the same stops (see fileIsStop); null for other footage. */
+export function walkLegOf(seg: Segment, waypoints: { name?: string }[]): number | null {
+  const leg = seg.own || seg.replacedFrom ? null : legOf(seg);
+  return leg !== null && fileIsStop(base(seg.video).replace(/\.[^.]+$/, ""), waypoints[leg]) ? leg : null;
+}
 
 export type StopNarration = "arrival" | "attraction";
 

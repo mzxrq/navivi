@@ -62,6 +62,7 @@ import { useCardRedraw } from "./useCardRedraw";
 import { player } from "./player";
 import { Preview } from "./Preview";
 import { useLiveWalks } from "./live/useLiveWalks";
+import { currentWalks } from "./live/livePage";
 import { fullScreen, keyAllowedInFullScreen, useFullScreen } from "./fullScreen";
 import { VideoSizeBar } from "./VideoSizeBar";
 import { fitTimeline, LARGE_TIMELINE, loadTimelineSize, saveTimelineSize } from "./videoSize";
@@ -79,9 +80,9 @@ const toolButton =
 export function EditorView() {
   const { timeline, setTimeline, metadata, autoLoadTimeline, waypoints } = useWorkspace();
   const { showToast, isBackgroundBusy, isRendering } = useUI();
-  const { busy: regenBusy, waiting: regenWaiting, regenerate, regenerateClip, regenerateLeg, stopInfo } = useStopRegen();
+  const { busy: regenBusy, waiting: regenWaiting, regenerate, regenerateClip, regenerateLeg, makeLive, stopInfo } = useStopRegen();
   const regenLabel = ({ index, kind }: { index: number | RouteClip; kind: string }) => {
-    const what = { voice: t`Voice`, subtitles: t`Subtitles`, photo: t`Photo clip`, video: t`Video`, walk: t`Walking clip` }[kind] ?? kind;
+    const what = { voice: t`Voice`, subtitles: t`Subtitles`, photo: t`Photo clip`, video: t`Video`, walk: t`Walking clip`, live: t`Walking clip`, record: t`Walking clip` }[kind] ?? kind;
     const where = typeof index === "number" ? waypoints[index]?.name ?? "" : { intro: t`Intro`, overview: t`Overview`, outro: t`Outro` }[index];
     return `${where} · ${what}`;
   };
@@ -102,7 +103,9 @@ export function EditorView() {
   // The narration file whose sentences are being picked, and what voices the picked ones again.
   const [piecesFor, setPiecesFor] = useState<{ title: string; sources: PiecesSource[] } | null>(null);
   const view = draft ?? timeline;
-  const { walks } = useLiveWalks(dir, `${timeline.segments.map((s) => s.gen ?? "").join()} ${regenBusy ? "" : "idle"}`);
+  const { walks: allWalks } = useLiveWalks(dir, `${timeline.segments.map((s) => s.gen ?? "").join()} ${regenBusy ? "" : "idle"}`);
+  const walks = useMemo(() => currentWalks(allWalks, timeline.segments, waypoints), [allWalks, timeline.segments, waypoints]);
+  const makingWalks = [regenBusy, ...regenWaiting].flatMap((job) => job?.leg ?? []);
   const { placed, total } = useMemo(() => layout(view), [view]);
 
   useEffect(() => {
@@ -776,7 +779,7 @@ export function EditorView() {
           />
         )}
         <div className="flex-1 min-w-0 flex flex-col bg-zinc-50 dark:bg-[#09090b]">
-          <Preview timeline={view} projectDir={dir} selection={selection} onSelect={setSelection} commit={commit} onCardEdit={editCard} large={large} onToggleLarge={toggleLarge} walks={walks} />
+          <Preview timeline={view} projectDir={dir} selection={selection} onSelect={setSelection} commit={commit} onCardEdit={editCard} large={large} onToggleLarge={toggleLarge} walks={walks} makingWalks={makingWalks} onNeedWalk={makeLive} />
         </div>
         <aside className="w-72 shrink-0 flex flex-col min-h-0 border-l border-zinc-200 dark:border-white/5">
           <Inspector
