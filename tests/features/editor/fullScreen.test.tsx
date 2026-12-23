@@ -14,6 +14,7 @@ import { fullScreen, keyAllowedInFullScreen, useFullScreen } from "../../../src/
 i18n.loadAndActivate({ locale: "en", messages: {} });
 
 beforeEach(() => {
+  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
   setFullscreen.mockReset().mockResolvedValue(undefined);
   vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => undefined);
 });
@@ -23,7 +24,7 @@ afterEach(async () => {
 });
 
 const Shown = () => <span data-testid="on">{String(useFullScreen())}</span>;
-const preview = () => <Preview timeline={emptyTimeline()} projectDir="C:/p" selection={null} onSelect={() => {}} commit={() => {}} large={false} onToggleLarge={() => {}} />;
+const preview = () => <Preview timeline={emptyTimeline()} projectDir="C:/p" selection={null} onSelect={() => {}} commit={() => {}} large={false} onToggleLarge={() => {}} walks={[]} />;
 
 describe("full screen", () => {
   it("fills the screen, and exit returns", async () => {

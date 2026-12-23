@@ -36,7 +36,7 @@ def live_walks(config_path: str) -> List[Dict[str, Any]]:
     return walks
 
 
-def _current_plan(folder: Path, parts: Dict[str, str]) -> Optional[str]:
+def _current_plan(folder: Path, parts: Dict[str, str]) -> Optional[Dict[str, Any]]:
     from services.projectfiles import read_json_object
     from services.vdoprocessing.pydeckrecorder.live_plan import VERSION
     from services.vdoprocessing.route2vdo import leg_changed_parts
@@ -45,7 +45,9 @@ def _current_plan(folder: Path, parts: Dict[str, str]) -> Optional[str]:
     if noted.get("version") != VERSION or leg_changed_parts(parts, noted.get("inputs") or {}):
         return None
     plan = folder / "plan.json"
-    return str(plan) if plan.is_file() else None
+    if not plan.is_file():
+        return None
+    return {"path": str(plan), "made": int(plan.stat().st_mtime * 1000), **(noted.get("shape") or {})}
 
 
 def _sweep(open_project: Path) -> None:

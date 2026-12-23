@@ -12,6 +12,7 @@ from services.vdoprocessing.pydeckrecorder import live_plan
 from services.vdoprocessing.route2vdo import input_hash
 
 BLUE, RED = [0, 200, 255], [255, 0, 0]
+SHAPE = {"fps": 24, "size": [1920, 1080], "frames": 90, "clips": [{"file": "02_waypoint_01_X.mp4", "start": 0}]}
 
 
 @pytest.fixture
@@ -46,7 +47,7 @@ def plan(folder, leg, version=live_plan.VERSION, **changed):
     live.mkdir(parents=True, exist_ok=True)
     (live / "plan.json").write_text("{}", encoding="utf-8")
     inputs = {k: v for k, v in parts(**changed).items() if k != live_plan.COLOR_PART}
-    (live / "inputs.json").write_text(json.dumps({"version": version, "inputs": inputs}), encoding="utf-8")
+    (live / "inputs.json").write_text(json.dumps({"version": version, "inputs": inputs, "shape": SHAPE}), encoding="utf-8")
     return live
 
 
@@ -55,8 +56,9 @@ def walks(folder):
 
 
 def test_a_current_walk(project):
+    made = live_cache_dir(project) / "01" / "plan.json"
     assert walks(project)[1] == {
-        "leg": 1, "color": BLUE, "recorded": True, "plan": str(live_cache_dir(project) / "01" / "plan.json")}
+        "leg": 1, "color": BLUE, "recorded": True, "plan": {"path": str(made), "made": int(made.stat().st_mtime * 1000), **SHAPE}}
 
 
 def test_a_new_color_keeps_the_plan(project):

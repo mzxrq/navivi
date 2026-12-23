@@ -70,9 +70,9 @@ class LivePlan:
             logger.warning("The walk's live plan could not be saved; the editor plays its video. %s", exc)
 
     def _save(self, html_dir: Path, sink: FrameSink, rings: list, key: Optional[str], facts: Dict[str, Any]) -> None:
+        clips = [{"file": Path(p).name, "start": s} for p, s in zip(sink.produced_paths, sink.clip_starts)]
         text = json.dumps({
-            "fps": sink.fps, **facts, "calls": self.calls, "frames": self.frames,
-            "clips": [{"file": Path(p).name, "start": s} for p, s in zip(sink.produced_paths, sink.clip_starts)],
+            "fps": sink.fps, **facts, "calls": self.calls, "frames": self.frames, "clips": clips,
             "rings": [{"at": at, "x": x, "y": y, "color": list(color)[::-1]} for at, x, y, color in rings],
             "ring": {"count": tuning.LEG_RIPPLE_COUNT, "gap": tuning.LEG_RIPPLE_GAP_SECONDS,
                      "seconds": tuning.LEG_RIPPLE_SECONDS, "radius": tuning.LEG_RIPPLE_RADIUS_PX},
@@ -92,7 +92,10 @@ class LivePlan:
             (part / "leg.html").write_text(page, encoding="utf-8")
             (part / "plan.json").write_text(text, encoding="utf-8")
             # Beside the plan, which can be 15 MB: services/live_walks.py reads this for every walk.
-            (part / "inputs.json").write_text(json.dumps({"version": VERSION, "inputs": self.inputs}), encoding="utf-8")
+            (part / "inputs.json").write_text(json.dumps({
+                "version": VERSION, "inputs": self.inputs,
+                "shape": {"fps": sink.fps, "size": facts.get("size"), "frames": len(self.frames), "clips": clips},
+            }, ensure_ascii=False), encoding="utf-8")
             shutil.rmtree(self.folder, ignore_errors=True)
             part.rename(self.folder)
         finally:

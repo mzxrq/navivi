@@ -63,7 +63,9 @@ def test_what_the_page_is_told(tmp_path, monkeypatch):
     record(tmp_path, monkeypatch, "first_leg_with_photos", live, walker_color=[1, 2, 3])
     plan = plan_of(tmp_path / "live")
     assert (plan["fps"], plan["size"], plan["color"], plan["gradient"]) == (6, [640, 360], [1, 2, 3], False)
-    assert inputs_of(tmp_path / "live") == {"version": live_plan.VERSION, "inputs": {"route_inputs": "a"}}  # not the color
+    noted = inputs_of(tmp_path / "live")
+    assert (noted["version"], noted["inputs"]) == (live_plan.VERSION, {"route_inputs": "a"})  # not the color
+    assert noted["shape"] == {"fps": 6, "size": [640, 360], "frames": len(plan["frames"]), "clips": plan["clips"]}
     text = json.dumps(plan)
     assert "127.0.0.1" not in text and "live://" in text
 

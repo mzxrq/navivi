@@ -11,6 +11,9 @@ import { OverlayLayer } from "./overlays";
 import { fullScreen, useFullScreen } from "./fullScreen";
 import { CardScopeSwitch } from "./CardScopeSwitch";
 import type { Selection } from "./TimelinePane";
+import { LiveWalks } from "./live/LiveWalks";
+import { pieceOf, type LiveWalk } from "./live/livePage";
+import { walkColor } from "../../utils/walkColor";
 import { useWorkspace } from "../../hooks/useWorkspace";
 import {
   DEFAULT_TEXT_KICKER_STYLE,
@@ -37,6 +40,7 @@ interface PreviewProps {
   onCardEdit?: (id: string, patch: Partial<Overlay>) => void;
   large: boolean;
   onToggleLarge: () => void;
+  walks: LiveWalk[];
 }
 
 
@@ -142,7 +146,7 @@ export function ShiftedLayer({ texts, children }: { texts: PlacedText[]; childre
   return (
     <>
       {shift !== 0 && <div className="absolute inset-0" style={{ background: "#131C2E" }} />}
-      <div className="absolute inset-0" style={shift ? { transform: `translateY(${(shift / 1080) * 100}cqh)` } : undefined}>
+      <div className="absolute inset-0 isolate" style={shift ? { transform: `translateY(${(shift / 1080) * 100}cqh)` } : undefined}>
         {children}
       </div>
     </>
@@ -288,7 +292,9 @@ function Timecode({ total }: { total: number }) {
   );
 }
 
-export function Preview({ timeline, projectDir, selection, onSelect, commit, onCardEdit, large, onToggleLarge }: PreviewProps) {
+export function Preview({ timeline, projectDir, selection, onSelect, commit, onCardEdit, large, onToggleLarge, walks }: PreviewProps) {
+  const { waypoints, settings } = useWorkspace();
+  const live = useRef(new Set<number>());
   const videoRef = useRef<HTMLVideoElement>(null);
   const fadeRef = useRef<HTMLVideoElement>(null);
   const voiceRef = useRef<HTMLAudioElement>(null);
@@ -369,11 +375,11 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
     [timeline.segments, projectDir],
   );
 
-  const stateRef = useRef({ placed, total, timeline, projectDir, fades });
-  stateRef.current = { placed, total, timeline, projectDir, fades };
+  const stateRef = useRef({ placed, total, timeline, projectDir, fades, walks });
+  stateRef.current = { placed, total, timeline, projectDir, fades, walks };
 
   const sync = (time: number, isPlaying: boolean) => {
-    const { placed, timeline, projectDir, fades } = stateRef.current;
+    const { placed, timeline, projectDir, fades, walks } = stateRef.current;
     const video = videoRef.current;
     const fadeVideo = fadeRef.current;
     const voice = voiceRef.current;
@@ -400,6 +406,12 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
     const fade = fades[index] ?? 0;
     const fading = fade > 0 && local < fade;
     const fadeIn = fading ? local / fade : 1;
+    // The walk's live page is over its video, which then rests (LiveWalks).
+    const liveLeg = (s: typeof seg | undefined) => {
+      const leg = s && pieceOf(walks, s)?.leg;
+      return leg !== undefined && live.current.has(leg) ? leg : null;
+    };
+    const liveHere = liveLeg(seg);
     if (fadeVideo) {
       // The outgoing clip's last frame is loaded while that clip still plays, so it is on screen
       // the instant the dissolve starts instead of after a load gap.
@@ -411,15 +423,16 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
         const last = Math.max(0, from.trimIn + trimmedLength(from) - 0.04);
         if (Math.abs(fadeVideo.currentTime - last) > 0.05) fadeVideo.currentTime = last;
       }
-      fadeVideo.style.opacity = fading && from ? String(1 - fadeIn) : "0";
+      const leaving = fading ? liveLeg(from) : null;
+      fadeVideo.style.opacity = fading && from && (leaving === null || leaving === liveHere) ? String(1 - fadeIn) : "0";
     }
 
     const videoSrc = mediaUrl(projectDir, seg.video);
     if (video.getAttribute("src") !== videoSrc) video.src = videoSrc;
     const holding = local >= trimmedLength(seg);
     const wantVideo = seg.trimIn + Math.min(local, trimmedLength(seg));
-    if (Math.abs(video.currentTime - wantVideo) > (isPlaying ? 0.35 : 0.03)) video.currentTime = wantVideo;
-    if (isPlaying && !holding) video.play().catch(() => undefined);
+    if (liveHere === null && Math.abs(video.currentTime - wantVideo) > (isPlaying ? 0.35 : 0.03)) video.currentTime = wantVideo;
+    if (isPlaying && !holding && liveHere === null) video.play().catch(() => undefined);
     else video.pause();
 
     const audioSrc = mediaUrl(projectDir, seg.audio);
@@ -579,7 +592,17 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
         >
           <ShiftedLayer texts={texts}>
             <video ref={videoRef} muted playsInline preload="auto" className="absolute inset-0 w-full h-full object-contain" />
-            <video ref={fadeRef} muted playsInline preload="auto" className="absolute inset-0 w-full h-full object-contain pointer-events-none" style={{ opacity: 0 }} />
+            <video ref={fadeRef} muted playsInline preload="auto" className="absolute inset-0 w-full h-full object-contain pointer-events-none z-2" style={{ opacity: 0 }} />
+            <LiveWalks
+              key={projectDir}
+              placed={placed}
+              fades={fades}
+              walks={walks}
+              mapKey={settings.mapbox_api_key || import.meta.env.VITE_MAPBOX_TOKEN || ""}
+              colorOf={(leg) => walkColor(waypoints[leg - 1] ?? {}, settings)}
+              live={live}
+              onChange={() => sync(player.time, player.playing)}
+            />
           </ShiftedLayer>
           <audio ref={voiceRef} preload="auto" crossOrigin="anonymous" />
           <audio ref={musicRef} preload="auto" />
