@@ -110,6 +110,9 @@ def test_the_jobs_come_in_making_order(project):
     assert kinds == sorted(kinds, key=["voice", "walk", "clip", "intro", "overview", "record", "ending", "outro"].index)
     assert todo[1] == "voice:overview" and "voice:leg:1" in todo and "voice:stop:3" in todo
     assert {"clip:0", "clip:3", "walk:2", "walk:3"} <= set(todo)
+    plan(project, 1)
+    todo = jobs(made(project), "missing")
+    assert todo[0].startswith("voice") and "walk:2" in todo  # the others wait for their voices
 
 
 def test_a_walk_with_a_plan_has_its_real_length_and_no_video(project):

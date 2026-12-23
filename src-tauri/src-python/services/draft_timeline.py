@@ -260,7 +260,8 @@ class _Draft:
         return track
 
     def _job_list(self) -> list:
-        first = next((j for j, state in self.jobs.items() if j.startswith("walk:") and state == "missing"), None)
+        first = next((j for j in self.jobs if j.startswith("walk:")), None)
+        first = first if self.jobs.get(first) == "missing" else None
         listed = sorted(self.jobs, key=lambda j: (j != first, _ORDER.index(j.partition(":")[0])))  # stable: play order within a kind
         return [{"id": j, "kind": j.partition(":")[0], "state": self.jobs[j], "key": _key(self.course, j)} for j in listed]
 
