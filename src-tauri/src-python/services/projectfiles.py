@@ -65,6 +65,11 @@ def tile_cache_dir() -> Path:
     return _shared_cache_base() / "tiles"
 
 
+def hud_cache_dir() -> Path:
+    """Info box pictures by content, shared by every project (hudtheme/render.py)."""
+    return _shared_cache_base() / "hud"
+
+
 def write_atomic(path: "PathLike", data: Union[str, bytes]) -> None:
     path = Path(path)
     tmp = path.with_name(f".{path.name}.{os.getpid()}.part")
