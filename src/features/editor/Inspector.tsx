@@ -54,12 +54,18 @@ import {
   type Overlay,
   overlayStartAt,
   patchSound,
+  duplicateSound,
+  musicParts,
+  patchMusicPart,
+  removeMusicPart,
   removeSound,
   type Sound,
   placedOverlays,
   type PlacedOverlay,
   type PlacedSegment,
   Segment,
+  clampSpeed,
+  speedOf,
   SubtitleCue,
   TEXT_LOOK_KEYS,
   TextClip,
@@ -88,6 +94,7 @@ interface InspectorProps {
   timeline: TimelineData;
   selection: Selection;
   onSelect: (s: Selection) => void;
+  total: number;
   commit: (t: TimelineData) => void;
   onDuplicate: (id: string) => void;
   onRemoveSegment: (id: string) => void;
@@ -798,6 +805,19 @@ function SoundSection({ sound, p }: { sound: Sound; p: InspectorProps }) {
       <Slider label={t`Volume`} format={percent} value={sound.volume} min={0} max={1} step={0.05} onCommit={(v) => patch({ volume: v })} />
       <button
         type="button"
+        className="flex items-center gap-2 text-[12px] text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors"
+        onClick={() => {
+          const made = duplicateSound(p.timeline, sound.id);
+          if (!made) return;
+          p.commit(made.timeline);
+          p.onSelect({ type: "sound", id: made.sound.id });
+        }}
+      >
+        <Copy className="w-3.5 h-3.5" />
+        {t`Duplicate`}
+      </button>
+      <button
+        type="button"
         className="flex items-center gap-2 text-[12px] text-zinc-500 hover:text-red-500 transition-colors"
         onClick={() => {
           p.commit(removeSound(p.timeline, sound.id));
@@ -858,6 +878,41 @@ export function Inspector(p: InspectorProps) {
             <Trans>Reset trim</Trans>
           </button>
         </Section>
+        {seg.kind !== "intro" && seg.kind !== "outro" && (
+          <Section title={t`Speed`}>
+            <Row label={t`Speed`}>
+              <input
+                key={`${seg.id}-${speedOf(seg)}`}
+                type="number"
+                min={0.25}
+                max={4}
+                step={0.05}
+                defaultValue={speedOf(seg)}
+                onBlur={(e) => {
+                  const v = Number(e.target.value);
+                  if (v > 0) patchSegment({ speed: clampSpeed(v) });
+                }}
+                className={`${input} tabular-nums`}
+              />
+            </Row>
+            <div className="flex flex-wrap gap-1">
+              {[0.25, 0.5, 0.75, 1, 1.5, 2, 4].map((v) => (
+                <button key={v} type="button" className={`${iconButton} ${speedOf(seg) === v ? "ring-1 ring-navi" : ""}`} onClick={() => patchSegment({ speed: v })}>
+                  {v}×
+                </button>
+              ))}
+            </div>
+            {seg.audio && !isUnlinked(seg) && (
+              <button
+                type="button"
+                className={iconButton}
+                onClick={() => patchSegment({ speed: clampSpeed((seg.trimOut - seg.trimIn) / Math.max(0.5, seg.audioOffset + (seg.audioDuration ?? 0) + 0.5)) })}
+              >
+                <Trans>Fit to narration</Trans>
+              </button>
+            )}
+          </Section>
+        )}
         {seg.kind === "outro" && (() => {
           const at = placed.find((x) => x.seg.id === seg.id);
           const title = timeline.texts.find((x) => x.kind === "outro");
@@ -944,6 +999,19 @@ export function Inspector(p: InspectorProps) {
   if (overlay) return <OverlaySection key={overlay.id} overlay={overlay} placed={placed} p={p} />;
   const sound = selection?.type === "sound" ? timeline.sounds?.find((s) => s.id === selection.id) : undefined;
   if (sound) return <SoundSection key={sound.id} sound={sound} p={p} />;
+  const bed = selection?.type === "music" ? timeline.music && musicParts(timeline.music, p.total).find((m) => m.id === selection.id) : undefined;
+  if (bed) {
+    return (
+      <Section title={t`Music`}>
+        <Row label={t`Volume`}>
+          <Slider label={t`Music volume`} format={percent} value={bed.volume} min={0} max={1} step={0.05} onCommit={(v) => p.commit(patchMusicPart(timeline, bed.id, v, p.total))} />
+        </Row>
+        <button type="button" onClick={() => { p.commit(removeMusicPart(timeline, bed.id, p.total)); p.onSelect(null); }} className="text-[12px] text-red-500 hover:underline">
+          <Trans>Mute this part</Trans>
+        </button>
+      </Section>
+    );
+  }
 
   if (text) {
     const paired = !!text.title.text.trim() && !!text.subtitle.text.trim();
@@ -1067,7 +1135,7 @@ export function Inspector(p: InspectorProps) {
               </button>
             </div>
             <Row label={t`Volume`}>
-              <Slider label={t`Music volume`} format={percent} value={timeline.music.volume} min={0} max={1} step={0.05} onCommit={(v) => commit({ ...timeline, music: { ...timeline.music!, volume: v } })} />
+              <Slider label={t`Music volume`} format={percent} value={timeline.music.volume} min={0} max={1} step={0.05} onCommit={(v) => commit({ ...timeline, music: { ...timeline.music!, volume: v, ...(timeline.music!.parts ? { parts: timeline.music!.parts.map((x) => ({ ...x, volume: v })) } : {}) } })} />
             </Row>
             <Row label={t`Lower under voice`}>
               <Switch checked={!!timeline.music.duck} onChange={(duck) => commit({ ...timeline, music: { ...timeline.music!, duck } })} label={t`Lower under voice`} />

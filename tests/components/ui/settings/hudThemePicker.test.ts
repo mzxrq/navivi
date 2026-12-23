@@ -43,6 +43,18 @@ describe("theme layout template", () => {
     expect(Object.keys(out.layout).sort()).toEqual(["custom1", "next"]);
   });
 
+  it("puts a replace_legs template's cards in place of the leg banners only", () => {
+    const legs = JSON.stringify({ format: "navivi-page-layout", version: 1, hud: { replace_legs: true, layout: { next: { x: 20, show: true } } } });
+    const item = [{ type: "text" }];
+    const out = hudWithTemplate({ theme: "seigaiha", text_scale: 1, layout: {
+      custom1: { items: item }, custom2: { on: "legs", items: item }, custom3: { on: "both", items: item },
+      custom6: { on: "stops", items: item }, next: { show: false }, totals: { show: false },
+    } }, legs);
+    expect(out).toEqual({ theme: "seigaiha", text_scale: 1, layout: {
+      custom3: { on: "stops", items: item }, custom6: { on: "stops", items: item }, next: { x: 20, show: true }, totals: { show: false },
+    } });
+  });
+
   it("ignores a broken template", () => {
     const hud = { theme: "kada" };
     expect(hudWithTemplate(hud, "{")).toBe(hud);

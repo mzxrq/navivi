@@ -1,3 +1,4 @@
+import { readDir, stat } from "@tauri-apps/plugin-fs";
 import { runStage } from "./sidecar";
 import { isUnlinked, parseTimedSrt, sourceOf, withVoiceCues } from "../features/editor/model";
 import type { Segment, TimedText, TimelineData } from "../features/editor/model";
@@ -34,6 +35,25 @@ export function lastJson(stdout: string): { success?: boolean; error?: string; s
     return {};
   }
 }
+
+const MADE_EXT = /\.(mp4|wav|mp3|srt)$/i;
+
+/** Names of the media files under assets/ written since `since` (ms), for the "ready" toast; music and your own files are skipped. */
+export async function filesMadeSince(dir: string, since: number): Promise<string[]> {
+  const out: string[] = [];
+  const walk = async (path: string) => {
+    for (const e of await readDir(path).catch(() => [])) {
+      if (e.isDirectory) {
+        if (e.name !== "music" && e.name !== "user") await walk(`${path}/${e.name}`);
+      } else if (MADE_EXT.test(e.name) && ((await stat(`${path}/${e.name}`).catch(() => null))?.mtime?.getTime() ?? 0) >= since - 1000) out.push(e.name);
+    }
+  };
+  await Promise.all(["audio", "subtitles", "video"].map((d) => walk(`${dir}/assets/${d}`)));
+  return out.sort();
+}
+
+/** " New file: a.wav" / " New files: a.wav, b.srt, +2 more" (empty when nothing was written). */
+export const madeNote = (names: string[]) => (names.length ? ` ${names.length === 1 ? "New file" : "New files"}: ${names.slice(0, 4).join(", ")}${names.length > 4 ? `, +${names.length - 4} more` : ""}` : "");
 
 // One sidecar call at a time (a new call kills the running one), so the modes run in sequence.
 // A mode that has nothing to make for this stop answers success with `skipped`; the first such reason is returned.

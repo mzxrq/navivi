@@ -228,6 +228,11 @@ def test_the_finale_lays_out_every_stops_badge_with_no_leader_lines():
     again = _recap_badges(GraphicsEngine(), stops[:3] + [back_to_1, end_at_start], extent, (1920, 1080), [], None)
     assert sorted(b["label"] for b in again) == ["P0", "P1", "P2"]
 
+    # A different stop about 25 m from stop 2 keeps its own card.
+    near = dict(stops[2], badge="3", index=6, name="near", lat=stops[2]["lat"] + 0.00022)
+    close = _recap_badges(GraphicsEngine(), stops[:3] + [near], extent, (1920, 1080), [], None)
+    assert sorted(b["label"] for b in close) == ["P0", "P1", "P2", "near"]
+
 
 def tmp_path_photo():
     return "photo.jpg"  # only its presence matters to the layout

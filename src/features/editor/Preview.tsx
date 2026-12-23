@@ -3,7 +3,7 @@ import { t } from "@lingui/core/macro";
 import { Maximize, Maximize2, Minimize2, Pause, Play, SkipBack } from "../../components/ui/icons";
 import { openContextMenu } from "../../components/ui/menuItems";
 import { Tip } from "../../components/ui/Tip";
-import { cardOf, DEFAULT_EXTRA_VOLUME, fadeIns, isPending, layout, narrationStart, Overlay, placedCues, placedOverlays, type PlacedOverlay, placedTexts, PlacedText, segmentAt, trimmedLength, TimelineData } from "./model";
+import { cardOf, DEFAULT_EXTRA_VOLUME, fadeIns, isPending, layout, musicVolumeAt, narrationStart, Overlay, placedCues, placedOverlays, type PlacedOverlay, placedTexts, PlacedText, segmentAt, speedOf, trimmedLength, TimelineData } from "./model";
 import { hexToRgb } from "../../utils/color";
 import { Slider } from "../../components/ui/Slider";
 import { formatTime, mediaUrl, player, usePlayerTime, usePlaying } from "./player";
@@ -437,7 +437,7 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
         const src = mediaUrl(projectDir, from.video);
         // Compared with the element itself, not a remembered string, so a remounted <video> reloads.
         if (fadeVideo.getAttribute("src") !== src) fadeVideo.src = src;
-        const last = Math.max(0, from.trimIn + trimmedLength(from) - 0.04);
+        const last = Math.max(0, from.trimOut - 0.04);
         if (Math.abs(fadeVideo.currentTime - last) > 0.05) fadeVideo.currentTime = last;
       }
       const leaving = fading ? liveLeg(from) : null;
@@ -449,7 +449,8 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
     const videoSrc = mediaUrl(projectDir, seg.video);
     if (!isPending(seg) && video.getAttribute("src") !== videoSrc) video.src = videoSrc;
     const holding = local >= trimmedLength(seg);
-    const wantVideo = seg.trimIn + Math.min(local, trimmedLength(seg));
+    const wantVideo = seg.trimIn + Math.min(local, trimmedLength(seg)) * speedOf(seg);
+    if (video.playbackRate !== speedOf(seg)) video.playbackRate = speedOf(seg);
     if (!resting && Math.abs(video.currentTime - wantVideo) > (isPlaying ? 0.35 : 0.03)) video.currentTime = wantVideo;
     if (isPlaying && !holding && !resting) video.play().catch(() => undefined);
     else video.pause();
@@ -493,7 +494,7 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
         music.src = musicSrc;
         loaded.current.music = musicSrc;
       }
-      music.volume = Math.min(1, Math.max(0, bed.volume));
+      music.volume = Math.min(1, Math.max(0, musicVolumeAt(bed, time)));
       const dur = bed.duration || music.duration;
       const wantMusic = dur && Number.isFinite(dur) ? time % dur : time;
       if (Math.abs(music.currentTime - wantMusic) > (isPlaying ? 0.6 : 0.05)) music.currentTime = wantMusic;

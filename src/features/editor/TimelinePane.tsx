@@ -44,8 +44,10 @@ import {
   moveRow,
   orderedRows,
   patchSound,
+  musicParts,
   type Sound,
   soundStartAt,
+  speedOf,
   trimmedLength,
   withVoiceInSync,
   moveVoice,
@@ -55,7 +57,7 @@ import { formatTime, mediaUrl, player, usePlayerTime, usePlaying } from "./playe
 import { clipTitle } from "./clipNames";
 import { useWorkspace } from "../../hooks/useWorkspace";
 
-export type Selection = { type: "segment" | "text" | "overlay" | "sound"; id: string } | { type: "cue"; id: string; ids?: string[] } | null;
+export type Selection = { type: "segment" | "text" | "overlay" | "sound" | "music"; id: string } | { type: "cue"; id: string; ids?: string[] } | null;
 
 export const selectedCueIds = (s: Selection): string[] => (s?.type === "cue" ? (s.ids ?? [s.id]) : []);
 export const cueSelection = (ids: string[]): Selection => (ids.length ? { type: "cue", id: ids[0], ids } : null);
@@ -272,8 +274,8 @@ export function TimelinePane(props: PaneProps) {
     const start = placed.find((p) => p.seg.id === seg.id)!.start;
     const patched = (dt: number) =>
       edge === "in"
-        ? { trimIn: clamp(seg.trimIn + dt, 0, seg.trimOut - MIN_SEGMENT) }
-        : { trimOut: clamp(seg.trimOut + dt, seg.trimIn + MIN_SEGMENT, seg.videoDuration) };
+        ? { trimIn: clamp(seg.trimIn + dt * speedOf(seg), 0, seg.trimOut - MIN_SEGMENT * speedOf(seg)) }
+        : { trimOut: clamp(seg.trimOut + dt * speedOf(seg), seg.trimIn + MIN_SEGMENT * speedOf(seg), seg.videoDuration) };
     onSelect({ type: "segment", id: seg.id });
     startDrag(
       e,
@@ -694,7 +696,7 @@ export function TimelinePane(props: PaneProps) {
                     <span className="truncate" title={p.seg.label}>{titleOf(p.seg)}</span>
                     {p.seg.muted && <VolumeX className="w-3 h-3 shrink-0" />}
                   </div>
-                  <div className="absolute left-2 bottom-1 text-[10px] tabular-nums text-zinc-700 dark:text-zinc-200 pointer-events-none">{p.length.toFixed(1)}s</div>
+                  <div className="absolute left-2 bottom-1 text-[10px] tabular-nums text-zinc-700 dark:text-zinc-200 pointer-events-none">{p.length.toFixed(1)}s{speedOf(p.seg) !== 1 && ` · ${speedOf(p.seg)}×`}</div>
                   {p.seg.fadeIntoNext > 0 && (
                     <div className="absolute right-0 bottom-0 w-4 h-4 bg-navi/70 pointer-events-none" style={{ clipPath: "polygon(100% 0,100% 100%,0 100%)" }} title={t`Fades into the next clip`} />
                   )}
@@ -911,11 +913,19 @@ export function TimelinePane(props: PaneProps) {
         >
           {trackLabel("music", "A2", t`Music`)}
           <div className="relative flex-1" data-lane="music">
-            {timeline.music && (
-              <div className="absolute top-1 bottom-1 left-0 rounded-md bg-violet-500/20 ring-1 ring-violet-500/40 text-[10px] leading-[18px] px-1.5 truncate text-violet-800 dark:text-violet-300" style={{ width: Math.max(20, total * pps) }}>
-                {timeline.music.label}
-              </div>
-            )}
+            {timeline.music && musicParts(timeline.music, total).map((m, i) => {
+              const selected = selection?.type === "music" && selection.id === m.id;
+              return (
+                <div
+                  key={m.id}
+                  onPointerDown={() => onSelect({ type: "music", id: m.id })}
+                  className={`absolute top-1 bottom-1 rounded-md bg-violet-500/20 text-[10px] leading-[18px] px-1.5 truncate text-violet-800 dark:text-violet-300 cursor-pointer ${selected ? "ring-2 ring-violet-500 z-10" : "ring-1 ring-violet-500/40"}`}
+                  style={{ left: m.start * pps, width: Math.max(6, (m.end - m.start) * pps - 1) }}
+                >
+                  {i === 0 && timeline.music!.label}
+                </div>
+              );
+            })}
           </div>
         </div>
         )}

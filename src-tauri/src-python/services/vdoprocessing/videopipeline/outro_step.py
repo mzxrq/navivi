@@ -92,6 +92,11 @@ def _outro_heading(job_config: JobConfigManager) -> dict:
         heading[f"{line}_style"] = settings.get(f"outro_{line}_style")
     heading["header_height"] = settings.get("outro_header_height")
     heading["header_color"] = settings.get("outro_header_color")
+    heading["columns"] = settings.get("outro_scrapbook_columns")  # scrapbook: fixed column count, else the best fit
+    heading["seal"] = settings.get("outro_seal_text")  # scrapbook: the red seal's text, else the title's last two kanji
+    heading["decor"] = settings.get("outro_decor")  # scrapbook: a drawing behind the photos (outro_decor.draw)
+    if settings.get("outro_place_count") is False:  # "16 か所" off in the outro only
+        heading["subtitle"] = (job_config.get("video_subtitle", "") or "").strip()
     heading["content_position"] = settings.get("outro_content_position")  # scrapbook: photos 0 = up under the title .. 1 = down
     return heading
 

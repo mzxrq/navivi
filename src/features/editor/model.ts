@@ -13,6 +13,8 @@ export interface Segment {
   videoDuration: number;
   trimIn: number;
   trimOut: number;
+  // Playback speed of the footage (absent = 1). The clip is (trimOut - trimIn) / speed long; the narration keeps its pace.
+  speed?: number;
   audio?: string;
   audioDuration?: number;
   audioOffset: number;
@@ -306,6 +308,51 @@ export const patchSound = (t: TimelineData, id: string, patch: Partial<Sound>): 
   sounds: t.sounds?.map((s) => (s.id === id ? { ...s, ...patch } : s)),
 });
 
+/** Cuts a sound in two at timeline `time`; null if the cut is not inside it or leaves a piece under MIN_CUE. */
+export function splitSound(t: TimelineData, id: string, time: number): TimelineData | null {
+  const s = t.sounds?.find((x) => x.id === id);
+  const at = s ? time - s.start : 0;
+  if (!s || at < MIN_CUE || at > s.length - MIN_CUE) return null;
+  const tail: Sound = { ...s, id: newId(), start: time, trimIn: s.trimIn + at, length: s.length - at };
+  return { ...t, sounds: t.sounds!.flatMap((x) => (x.id === id ? [{ ...s, length: at }, tail] : [x])) };
+}
+
+// The last part has no end of its own: it plays to the end of the video, however long the clips make it later.
+export const musicParts = (m: MusicBed, total: number): MusicPart[] =>
+  m.parts?.map((x, i, all) => (i === all.length - 1 ? { ...x, end: Math.max(x.end, total) } : x)) ?? [{ id: "all", start: 0, end: total, volume: m.volume }];
+
+const withParts = (t: TimelineData, parts: MusicPart[]): TimelineData => ({ ...t, music: t.music && { ...t.music, parts } });
+
+/** Cuts the music bed in two at `time`; null if there is no music or the cut is not inside a part with MIN_CUE either side. */
+export function splitMusic(t: TimelineData, time: number, total: number): TimelineData | null {
+  if (!t.music) return null;
+  const parts = musicParts(t.music, total);
+  const p = parts.find((x) => time - x.start >= MIN_CUE && x.end - time >= MIN_CUE);
+  if (!p) return null;
+  return withParts(t, parts.flatMap((x) => (x === p ? [{ ...p, end: time }, { ...p, id: newId(), start: time }] : [x])));
+}
+
+export const patchMusicPart = (t: TimelineData, id: string, volume: number, total: number): TimelineData =>
+  t.music ? withParts(t, musicParts(t.music, total).map((x) => (x.id === id ? { ...x, volume } : x))) : t;
+
+/** Muting a part (not deleting it, so the last one keeps running to the end of the video). */
+export const removeMusicPart = (t: TimelineData, id: string, total: number): TimelineData => patchMusicPart(t, id, 0, total);
+
+/** The volume the bed plays at `time`. */
+export const musicVolumeAt = (m: MusicBed, time: number) => m.parts ? (m.parts.find((x, i, all) => time >= x.start && (time < x.end || i === all.length - 1))?.volume ?? 0) : m.volume;
+
+/** A copy of a sound right after the original, on its track or else on the first layer with nothing playing then. */
+export function duplicateSound(t: TimelineData, id: string): { timeline: TimelineData; sound: Sound } | null {
+  const s = t.sounds?.find((x) => x.id === id);
+  if (!s) return null;
+  const start = s.start + s.length;
+  const busy = (track: number) => t.sounds!.some((x) => x.track === track && x.start < start + s.length && x.start + x.length > start);
+  let track = s.track;
+  while (busy(track)) track++;
+  const sound: Sound = { ...s, id: newId(), start, track };
+  return { timeline: { ...t, sounds: [...t.sounds!, sound] }, sound };
+}
+
 export const removeSound = (t: TimelineData, id: string): TimelineData => ({ ...t, sounds: t.sounds?.filter((s) => s.id !== id) });
 
 const soundFields = (t: Pick<TimelineData, "sounds" | "layers" | "rows" | "hidden">) => ({
@@ -315,7 +362,16 @@ const soundFields = (t: Pick<TimelineData, "sounds" | "layers" | "rows" | "hidde
   ...(t.rows ? { rows: t.rows } : {}),
 });
 
+/** A stretch of the music bed with its own volume. The bed keeps playing from the timeline's start, so cutting a piece out mutes it. */
+export interface MusicPart {
+  id: string;
+  start: number;
+  end: number;
+  volume: number;
+}
+
 export interface MusicBed {
+  parts?: MusicPart[]; // none: the whole video at `volume`
   path: string;
   label: string;
   duration?: number;
@@ -358,7 +414,12 @@ export const emptyTimeline = (): TimelineData => ({
 
 export const newId = () => crypto.randomUUID();
 
-export const trimmedLength = (s: Segment) => Math.max(MIN_SEGMENT, s.trimOut - s.trimIn);
+export const MIN_SPEED = 0.25;
+export const MAX_SPEED = 4;
+export const speedOf = (s: Pick<Segment, "speed">) => s.speed || 1;
+export const clampSpeed = (v: number) => Math.min(MAX_SPEED, Math.max(MIN_SPEED, Math.round(v * 100) / 100));
+
+export const trimmedLength = (s: Segment) => Math.max(MIN_SEGMENT, (s.trimOut - s.trimIn) / speedOf(s));
 
 export const isUnlinked = (s: Segment) => !!s.audio && s.audioStart !== undefined;
 
@@ -565,11 +626,11 @@ export function splitAt(timeline: TimelineData, time: number): TimelineData | nu
   if (i < 0) return null;
   const { seg, start } = placed[i];
   const at = time - start;
-  if (at < MIN_SEGMENT || at > seg.trimOut - seg.trimIn - MIN_SEGMENT) return null;
+  if (at < MIN_SEGMENT || at > trimmedLength(seg) - MIN_SEGMENT) return null;
 
   const { heldLength, ...whole } = seg;
   const { audio: _a, audioDuration: _d, audioStart: _s, subtitleFile: _f, ...picture } = whole;
-  const cut = seg.trimIn + at;
+  const cut = seg.trimIn + at * speedOf(seg);
   const segments = [...timeline.segments];
   segments.splice(
     i,
@@ -755,7 +816,7 @@ export function placedOverlays(timeline: TimelineData, placed: PlacedSegment[], 
     if (!p || (o.hidden && !withHidden) || p.length - o.start < 0.05 || isOff(timeline, `video:${o.track ?? 0}`)) return [];
     const runsOut = o.kind === "video" && o.videoDuration ? o.start + o.videoDuration - (o.trimIn ?? 0) : Infinity;
     // A trimmed or split-off clip begins later in the leg's trace.
-    const card = o.card ? { card: { ...o.card, clipStart: o.card.clipStart + p.seg.trimIn } } : {};
+    const card = o.card ? { card: { ...o.card, clipStart: o.card.clipStart + p.seg.trimIn, speed: speedOf(p.seg) } } : {};
     return [{ ...o, ...card, globalStart: p.start + o.start, globalEnd: p.start + Math.min(o.end, p.length, runsOut) }];
   }).sort((a, b) => height(a) - height(b)); // a track higher up the timeline is drawn over a lower one
 }
@@ -1037,6 +1098,7 @@ export function toManifest(projectName: string, timeline: TimelineData, captionS
       extra_audio_volume: s.extraAudio ? (s.extraVolume ?? DEFAULT_EXTRA_VOLUME) : null,
       trim_in: s.trimIn,
       trim_out: s.trimOut < s.videoDuration - 0.01 ? s.trimOut : null,
+      ...(speedOf(s) !== 1 ? { speed: speedOf(s) } : {}),
       // The export makes each clip exactly as long as the preview plays it.
       duration: placed[i].length,
       // The outro's content starts below its title box: a taller (shorter) box pushes it down (up) at export.
@@ -1092,7 +1154,7 @@ export function toManifest(projectName: string, timeline: TimelineData, captionS
     ...(options.logo !== undefined ? { logo: options.logo } : {}),
     // Omitted: the export falls back to the project's saved settings.
     ...(captionStyle ? { caption_style: captionStyle } : {}),
-    music: timeline.music && !isOff(timeline, "music") ? { path: timeline.music.path, volume: timeline.music.volume, ...(timeline.music.duck ? { duck: true } : {}) } : null,
+    music: timeline.music && !isOff(timeline, "music") ? { path: timeline.music.path, volume: timeline.music.volume, ...(timeline.music.parts ? { parts: timeline.music.parts.map(({ start, end, volume }) => ({ start, end, volume })) } : {}), ...(timeline.music.duck ? { duck: true } : {}) } : null,
     // Written even when false: a saved timeline without the flag is from before it existed (timelineFromEditorState).
     editor: { version: EDITOR_VERSION, ...timeline, customized: !!timeline.customized },
   };
@@ -1109,7 +1171,7 @@ export function timelineFromEditorState(raw: any): TimelineData | null {
     ...(Array.isArray(e.overlays) && e.overlays.length ? { overlays: e.overlays } : {}),
     ...soundFields({ sounds: Array.isArray(e.sounds) ? e.sounds : undefined, layers: e.layers && typeof e.layers === "object" ? e.layers : undefined, rows: Array.isArray(e.rows) ? e.rows : undefined, hidden: Array.isArray(e.hidden) ? e.hidden : undefined }),
     // A timeline saved before the flag existed is the user's if they had trimmed something.
-    ...((e.customized ?? e.segments.some((s: Segment) => s.trimIn > 0.01 || s.trimOut < s.videoDuration - 0.01)) ? { customized: true } : {}),
+    ...((e.customized ?? e.segments.some((s: Segment) => s.trimIn > 0.01 || s.trimOut < s.videoDuration - 0.01 || speedOf(s) !== 1)) ? { customized: true } : {}),
     ...(Array.isArray(e.removed) && e.removed.length ? { removed: e.removed } : {}),
   };
 }
@@ -1448,6 +1510,7 @@ export async function timelineFromPipeline(
       videoDuration,
       trimIn: Number(t.trim_in) || 0,
       trimOut: Number(t.trim_out) || videoDuration,
+      ...(Number(t.speed) > 0 && Number(t.speed) !== 1 ? { speed: Number(t.speed) } : {}),
       audio,
       audioDuration,
       audioOffset: Number(t.audio_offset) || 0,

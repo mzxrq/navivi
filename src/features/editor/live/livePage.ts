@@ -1,6 +1,6 @@
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { legOf, walkLegOf } from "../../../services/stopRegen";
-import { trimmedLength, type Segment } from "../model";
+import { speedOf, trimmedLength, type Segment } from "../model";
 import type { Stop } from "../../../utils/courses";
 
 export type Rgb = [number, number, number];
@@ -53,7 +53,7 @@ export function pieceOf(walks: LiveWalk[], seg: Segment): LivePiece | null {
 
 /** The plan's frame at `local` seconds into the clip; a clip longer than its walk holds the last one, like its video. */
 export const liveFrame = (piece: LivePiece, seg: Segment, local: number) =>
-  Math.min(piece.last, piece.start + Math.floor((seg.trimIn + Math.min(local, trimmedLength(seg))) * piece.fps + 1e-6));
+  Math.min(piece.last, piece.start + Math.floor((seg.trimIn + Math.min(local, trimmedLength(seg)) * speedOf(seg)) * piece.fps + 1e-6));
 
 const folderOf = (planPath: string) => planPath.replace(/\\/g, "/").replace(/[^/]+$/, "");
 export const liveFolderUrl = (planPath: string) => convertFileSrc(folderOf(planPath));

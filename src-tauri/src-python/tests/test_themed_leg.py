@@ -436,3 +436,61 @@ def test_a_banner_naming_the_stop_left_behind_is_drawn_for_every_stretch_of_the_
     hud = _prepared(_hud(lay))
 
     assert hud.items(0.5, 0.0, (1, 2))  # past the stop-by: the banner now names it as the stop left behind
+
+
+def test_a_theme_says_how_much_room_its_own_cards_need(monkeypatch):
+    from services.hudtheme import model
+
+    plain = _hud().cards_room((1920, 1080))
+    load = model.load_theme
+    monkeypatch.setattr(model, "load_theme", lambda *a, **k: {**load(*a, **k), "room": {"next": [100, 50]}})
+    x0, y0, x1, y1 = _hud(layout={"next": {"scale": 1}}).cards_room((1920, 1080))[0]
+
+    assert (round(x1 - x0), round(y1 - y0)) == (180, 90)
+    assert _hud().cards_room((1920, 1080))[1:] == plain[1:]  # the cards it does not name keep theirs
+
+
+def test_what_is_left_knows_the_travel_mode(monkeypatch):
+    from services.hudtheme import cards
+
+    seen = {}
+    monkeypatch.setattr(cards, "totals_card", lambda *a, **k: seen.update(k))
+    hud = _hud()
+    hud.labels = video_text.labels_for("ja")
+    hud._card("remaining", 0.0, 0.0, (0, 1))
+
+    assert seen["mode"] == "walking"
+
+
+def test_the_circles_and_the_map_pins_share_the_themes_and_the_projects_colors(monkeypatch, tmp_path):
+    import json
+    import shutil
+
+    from services import addons, tuning
+    from services.hudtheme import model
+    from services.vdoprocessing.videopipeline.render_look import _leg_pin
+
+    shutil.copytree(addons.BUILTIN_DIR / "light", tmp_path / "violet")
+    for name, more in (("addon.json", {"id": "violet"}), ("theme.json", {"pins": {"start": "#8B5CF6", "stopby": "#10B981", "end": "red"}})):
+        file = tmp_path / "violet" / name
+        file.write_text(json.dumps({**json.loads(file.read_text(encoding="utf-8")), **more}), encoding="utf-8")
+    monkeypatch.setenv("NAVIVI_ADDONS_DIR", str(tmp_path))
+    settings = {"hud": {"theme": "violet"}, "marker_color": [1, 2, 3], "stopby_pin_color": [4, 5, 6]}
+    hud = ThemedLegHud({"layout": {}, "pins": model.project_pins(settings)}, "violet", "walking", (1.0, 60), (0.0, 0))
+
+    assert [model.pin_color(hud.theme, g) for g in ("S", "2", "+1")] == ["#8B5CF6", "#010203", "#040506"]
+    assert [_leg_pin(g, settings, False)["color"] for g in ("S", "2", "+1")] == [(0xF6, 0x5C, 0x8B), (3, 2, 1), (6, 5, 4)]
+    assert _leg_pin("E", settings, False)["color"] == tuple(tuning.END_PIN_COLOR)  # "red" is not a color
+
+
+def test_the_legs_times_add_up_to_the_projects_total():
+    from services.vdoprocessing.route2vdo import _fit_leg_seconds
+
+    flat = [(1.0, 600.0), (1.0, 600.0)]
+    legs = [{"start_waypoint_id": "a", "end_waypoint_id": "c"}, {"start_waypoint_id": "c", "end_waypoint_id": "d"}]
+    brief = [{"from_id": "a", "to_id": "b", "km": 0.5, "minutes": 5}, {"from_id": "b", "to_id": "c", "km": 0.5, "minutes": 5},
+             {"from_id": "c", "to_id": "d", "km": 1.0, "minutes": 30}]
+
+    assert _fit_leg_seconds(flat, legs, brief, 80) == [(1.0, 1200.0), (1.0, 3600.0)]
+    assert _fit_leg_seconds(flat, legs, brief[:2], 80) == [(1.0, 2400.0), (1.0, 2400.0)]  # no brief for every leg
+    assert _fit_leg_seconds(flat, legs, brief, None) == flat

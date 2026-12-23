@@ -35,7 +35,7 @@ from .live_plan import LivePlan, PlanSink
 from .elevation import leg_segment_colors, quantize, usable_heights
 from .routedata import interpolate_route_data, patch_pydeck_html
 from .leg_camera import (
-    _fit_view_for_path, _framed_points, _joined_zoom, _view_keeping_pin,
+    _fit_clear_of_cards, _fit_view_for_path, _framed_points, _joined_zoom, _view_keeping_pin,
     _project_lonlat_to_px,
 )
 from .leg_hud import (
@@ -266,7 +266,7 @@ def _leg_layers(
         hw, hh = output_size[0] / 2, output_size[1] / 2
         corners = ((-hw, -hh, hw, -hh + 100), (hw - 140, -hh, hw, -hh + 270), (hw - 760, hh - 200, hw, hh))
         if themed:
-            corners = [(x0 - hw, y0 - hh, x1 - hw, y1 - hh) for x0, y0, x1, y1 in themed.room(output_size)]
+            corners = [(x0 - hw, y0 - hh, x1 - hw, y1 - hh) for x0, y0, x1, y1 in themed.cards_room(output_size)]
         for box in corners:
             label_space.add(box)
         big = 4000
@@ -391,6 +391,15 @@ def _leg_framing(
         (df_raw["lon"].iloc[-1], df_raw["lat"].iloc[-1]), output_size, pitch=follow_pitch,
         padding_frac=leg_padding, bottom_margin_px=bottom_px, top_margin_px=top_px,
     )
+
+    if themed and not follow_pitch:  # both end names must be readable, not under a card
+        tight = _fit_clear_of_cards(
+            (locked_lon, locked_lat, locked_zoom), fit_lons, fit_lats,
+            (df_raw["lon"].iloc[0], df_raw["lat"].iloc[0]), (df_raw["lon"].iloc[-1], df_raw["lat"].iloc[-1]),
+            themed.cards_room(output_size), output_size, (top_px, bottom_px),
+        )
+        if tight:
+            locked_lon, locked_lat, locked_zoom = tight
 
     # The real map scale in this framing (deck.gl: 512 px tiles), so name tags are placed off the line as drawn.
     label_mpp = 40075016.686 * math.cos(math.radians(locked_lat)) / (512 * 2 ** locked_zoom)

@@ -24,8 +24,9 @@ _NOT_ON_WALKS = (*NEVER_SHOWN, "intro_", "outro_", "enable_", "finale_", "overvi
                  "logo", "summary_")
 _NOT_ON_OVERVIEW = (*NEVER_SHOWN, "intro_", "outro_", "enable_intro", "enable_outro", "enable_finale", "enable_attraction_videos",
                     "finale_", "photo_board", "logo")
+_OUTRO_SWITCHES = ("hideInOutro", "noOutroBadge")
 _WALK_STOP_SKIPS = ("arrivingNarration", "_cued_script", "narration", "attractionNarration", "lineColor", "videos",
-                    "videoSound", "imagePans", "imageAi", "imageTransitions", "lockNarrationAudio")
+                    "videoSound", "imagePans", "imageAi", "imageTransitions", "lockNarrationAudio", *_OUTRO_SWITCHES)
 
 
 def read_course(config_path) -> _Course:
@@ -94,7 +95,8 @@ def _key(course: _Course, job: str) -> str:
                       {k: v for k, v in course.settings.items() if k.startswith(("tts", "global_pronunciation", "pronunciation"))}])
     if kind == "clip":
         look = {k: v for k, v in course.settings.items() if k.startswith(("attraction_", "theme", "fps", "photo_", "place_label"))}
-        return _hash([{k: v for k, v in course.stops[int(number)].items() if k not in ("arrivingNarration", "_cued_script")},
+        skips = ("arrivingNarration", "_cued_script", *_OUTRO_SWITCHES)
+        return _hash([{k: v for k, v in course.stops[int(number)].items() if k not in skips},
                       _said(course.clip_voices.get(int(number))), look])
     if kind == "sub_course":
         return _hash([_sub_stops(course.config), _settings(course, APP_ONLY)])
@@ -108,7 +110,8 @@ def _key(course: _Course, job: str) -> str:
     if kind == "intro":
         clips = sorted((p.name, int(p.stat().st_mtime)) for p in (course.video_dir / "attraction").glob("04_attraction_*.mp4"))
         return _hash([*shared, clips, _said(course.opening), _said(course.overview_voice)])
-    return _hash([*shared, course.parts.get("route.waypoints")])
+    return _hash([*shared, course.parts.get("route.waypoints"), course.settings.get("hud"),
+                  [[s.get(k) for k in _OUTRO_SWITCHES] for s in course.stops]])
 
 
 def _script_for(course: _Course) -> Optional[str]:

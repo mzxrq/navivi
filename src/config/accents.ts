@@ -6,7 +6,7 @@ export const ACCENTS = [
   { id: "violet", color: "#8b5cf6", on: "#ffffff" },
   { id: "amber", color: "#f59e0b", on: "#0b0f1a" },
   { id: "rose", color: "#f43f5e", on: "#ffffff" },
-  { id: "pink", color: "#ffabdf", on: "#0b0f1a" },
+  { id: "pink", color: "#ff6dc7", on: "#0b0f1a" },
 ] as const;
 
 export type AccentTheme = (typeof ACCENTS)[number]["id"];

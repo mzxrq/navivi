@@ -411,3 +411,16 @@ def test_without_stop_clips_the_walks_are_made_again(project):
     project.config["settings"]["enable_attraction_videos"] = False
     after = _keys(project)
     assert after["walk:1"] != before["walk:1"] and after["overview"] == before["overview"]
+
+
+@pytest.mark.parametrize("name", ["hideInOutro", "noOutroBadge"])
+def test_a_stops_outro_switch_makes_only_the_outro_again(project, name):
+    before = _keys(project)
+    project.config["waypoints"][1][name] = True
+    assert {job for job, key in _keys(project).items() if before[job] != key} == {"outro"}
+
+
+def test_another_card_theme_makes_the_outro_again(project):
+    before = _keys(project)
+    project.config["settings"]["hud"] = {"theme": "nature"}
+    assert _keys(project)["outro"] != before["outro"]

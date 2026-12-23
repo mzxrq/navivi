@@ -84,6 +84,7 @@ class ThemedLegHud:
                       "photo": photo, "texts": texts or {}, "kind": kind}  # what redraw_cards builds the leg's HUD from
         self._prepared: Dict = {}
         self.theme = model.load_theme(theme_id, bool(hud.get("dark")), hud.get("scene"), hud.get("palette"), look=hud.get("cards"))
+        self.theme["pins"].update(hud.get("pins") or {})  # the number circles wear the project's own map pin colors
         self.entries = self._layer_entries = layout.merge(self.theme["layout"], hud.get("layout"))
         if sidecar:  # the leg video is the map and its route alone; the cards are pictures beside it (write_banners)
             self.entries = {**self.entries, **{n: self.entries[n]._replace(show=False) for n in CARDS if n != "compass"}}
@@ -179,7 +180,7 @@ class ThemedLegHud:
         left = 1.0 - _step(share, _REMAINING_STEPS)
         return cards.totals_card(self.theme, left * self.leg[0] + self.after[0],
                                  left * self.leg[1] + self.after[1], self.labels, remaining=True, style=style,
-                                 most=(self.leg[0] + self.after[0], self.leg[1] + self.after[1]), photo=self.photo)
+                                 most=(self.leg[0] + self.after[0], self.leg[1] + self.after[1]), photo=self.photo, mode=self.mode)
 
     def _prev_glyph(self, window: Optional[Tuple[int, int]]) -> str:
         """The pin glyph of the stop before the one coming, as the "next" card shows it ("" when it shows none)."""
@@ -241,13 +242,21 @@ class ThemedLegHud:
 
     def room(self, frame: Tuple[int, int], names: Optional[Sequence[str]] = None) -> List[Tuple[float, float, float, float]]:
         """The boxes (video px) the map's name pills keep clear of."""
+        return self._boxes(self.entries, frame, names or self.names)
+
+    def cards_room(self, frame: Tuple[int, int]) -> List[Tuple[float, float, float, float]]:
+        """Where the cards end up over the video, even when they are pictures beside the leg rather than drawn into it."""
+        return self._boxes(self._layer_entries, frame, CARDS + self.custom)
+
+    def _boxes(self, entries, frame: Tuple[int, int], names: Sequence[str]) -> List[Tuple[float, float, float, float]]:
         unit = frame[1] / layout.LEG_HEIGHT
         out = []
-        for name in names or self.names:
-            entry = self.entries[name]
+        for name in names:
+            entry = entries[name]
             if entry.show:
                 custom = name.startswith(layout.CUSTOM_PREFIX)
-                wide, high = (entry.w or 276, entry.h or 80) if custom else (372, 76) if name == "remaining" and self.photo else _ROOM[name]
+                wide, high = ((entry.w or 276, entry.h or 80) if custom else self.theme["room"].get(name)
+                              or ((372, 76) if name == "remaining" and self.photo else _ROOM[name]))
                 size = (wide * unit * entry.scale, high * unit * entry.scale)
                 x, y = layout.place(entry, size, frame, unit)
                 out.append((x, y, x + size[0], y + size[1]))
