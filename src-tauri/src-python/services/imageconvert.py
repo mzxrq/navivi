@@ -75,15 +75,17 @@ def photo_to_clip(src, out_dir, seconds: float) -> Path:
             image = ImageOps.exif_transpose(opened).convert("RGB")
         ImageOps.pad(image, (1920, 1080), color="black").save(frame)
         dest = _free_name(out_dir, Path(src).stem, ".mp4")
+        partial = dest.with_name(f".{dest.stem}.partial.mp4")  # the editor lists the folder, and keeps what it read first
         result = subprocess.run(
             [FFmpegManager.resolve_ffmpeg_bin(), "-y", *tuning.ffmpeg_log_args(), "-loop", "1", "-framerate", "30",
              "-i", str(frame), "-t", f"{seconds:.3f}", "-c:v", "libx264", *tuning.ffmpeg_thread_args(),
-             "-crf", "18", "-preset", "fast", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(dest)],
+             "-crf", "18", "-preset", "fast", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(partial)],
             capture_output=True, encoding="utf-8", errors="replace",
         )
     if result.returncode != 0:
-        dest.unlink(missing_ok=True)
+        partial.unlink(missing_ok=True)
         raise RuntimeError(result.stderr.strip() or "ffmpeg could not make the clip")
+    partial.replace(dest)
     return dest
 
 
