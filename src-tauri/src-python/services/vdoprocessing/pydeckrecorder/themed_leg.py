@@ -306,7 +306,7 @@ class ThemedLegHud:
             new = [card for html, card in found.items() if html not in self._pictures]
             for card, picture in zip(new, render.render_cards(new, scale)):
                 buffer = io.BytesIO()
-                picture.save(buffer, "PNG")
+                picture.save(buffer, "PNG", compress_level=1)
                 pad = 2 * render.PAD * scale
                 self._pictures[card.html] = _Picture(
                     "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode("ascii"),

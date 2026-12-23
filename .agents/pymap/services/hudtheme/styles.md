@@ -19,3 +19,8 @@ Where styles are looked for, first wins: "card-style" add-ons, the user's Styles
 
 "3時間23分" with everything that is not a number set small. `steady`: every digit gets the same room, as the
 font's own are not equally wide and a counting figure would push the words around it back and forth.
+
+## _environment
+
+Kept per folder list and file: compiling a card's file again for each of ~120 cards of a walk took 4 of the 7 seconds
+a walk needed once its pictures were kept. Jinja itself sees an edited file by its modified time.
