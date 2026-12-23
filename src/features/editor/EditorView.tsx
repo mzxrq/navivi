@@ -13,6 +13,7 @@ import { editCard as editedCard } from "./cards";
 import type { Overlay } from "./model";
 import { useStopRegen } from "../../hooks/useStopRegen";
 import { useBackground } from "../../hooks/useBackgroundWork";
+import { BackgroundStatus } from "./BackgroundStatus";
 import { unmadeLength } from "../../services/background";
 import { RegenQueueCard } from "./RegenQueueCard";
 import { VoicePiecesDialog, type PiecesSource } from "./VoicePiecesDialog";
@@ -759,6 +760,7 @@ export function EditorView() {
           <ZoomIn className="w-4 h-4" />
           <Tip label={t`Zoom in`} align="end" />
         </button>
+        <BackgroundStatus />
         {regenBusy && <RegenQueueCard busy={regenBusy} waiting={regenWaiting} label={regenLabel} />}
         <button
           type="button"

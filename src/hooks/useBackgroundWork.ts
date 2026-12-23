@@ -50,6 +50,12 @@ const subscribe = (l: () => void) => (listeners.add(l), () => void listeners.del
 
 const left = () => workLeft(state.jobs, { old: state.old ?? {}, failed: state.failed, skip: timeline ? skippedJobs(state.parts, timeline) : new Set() });
 
+/** Between two parts it is the next one's, so the text does not blink. */
+function stageNow(): Stage | null {
+  const id = state.current ?? (state.opened && (!state.paused || finishing) ? left()[0]?.id : undefined);
+  return id ? stageOf(state.jobs, left(), id) : null;
+}
+
 const view = () => ({
   jobs: state.jobs,
   parts: state.parts,
@@ -59,7 +65,7 @@ const view = () => ({
   errors: state.errors,
   pageLayout: state.pageLayout,
   left: left(),
-  stage: (state.current ? stageOf(state.jobs, left(), state.current) : null) as Stage | null,
+  stage: stageNow(),
   pause,
   resume,
   retry,

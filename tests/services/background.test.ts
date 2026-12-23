@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { type Job, skippedJobs, stageOf, unmadeLength, workLeft } from "../../src/services/background";
+import { doingOf, type Job, skippedJobs, stageOf, unmadeLength, workLeft } from "../../src/services/background";
 import { emptyTimeline, type Segment, type TimelineData } from "../../src/features/editor/model";
 
 const job = (id: string, state: Job["state"] = "missing", key = "k"): Job => ({ id, kind: id.split(":")[0], state, key });
@@ -56,4 +56,13 @@ it("a clip that was never made comes back with its guessed length", () => {
   const mine = (file: string, state?: Segment["state"]) => seg("mine", { video: "mine.mp4", replacedFrom: `assets/video/${file}.mp4`, state });
   expect(unmadeLength(parts, mine(clip, "estimated"))).toBe(7.5);
   expect(unmadeLength(parts, mine("04_attraction_02_Beach"))).toBeUndefined();
+});
+
+it("says what is being done to a clip's voice and to its picture", () => {
+  const parts = [part(clip, ["voice:stop:1", "clip:1"])];
+  const work = { parts, left: [job("voice:stop:1"), job("clip:1")], current: "voice:stop:1", failed: {} };
+  expect(doingOf(work, seg(clip))).toEqual({ voice: "making", video: "waiting", failed: [] });
+  expect(doingOf({ ...work, current: null, left: [job("clip:1")], failed: { "voice:stop:1": "k" } }, seg(clip))).toEqual({ voice: "failed", video: "waiting", failed: ["voice:stop:1"] });
+  expect(doingOf({ ...work, current: null, left: [] }, seg(clip))).toEqual({ voice: null, video: null, failed: [] });
+  expect(doingOf(work, seg("other", { own: true, video: `assets/video/${clip}.mp4` })).voice).toBeNull();
 });

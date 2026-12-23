@@ -17,7 +17,8 @@ import { call } from "../../services/backend";
 import { addWarning, RenderWarning } from "../../utils/pipelineLog";
 import { RenderWarnings } from "../../components/ui/render/RenderWarnings";
 import { stopRecording, useStopRegen } from "../../hooks/useStopRegen";
-import { finishWork, holdWork, stopWork } from "../../hooks/useBackgroundWork";
+import { finishWork, holdWork, stopWork, useBackground } from "../../hooks/useBackgroundWork";
+import { stageText } from "./BackgroundStatus";
 import { askLiveWalks } from "./live/useLiveWalks";
 import { currentWalks } from "./live/livePage";
 
@@ -47,7 +48,8 @@ export function ExportDialog({ timeline, projectDir, projectName, onClose }: Exp
   const [warnings, setWarnings] = useState<RenderWarning[]>([]);
   const newest = useRef(timeline);
   newest.current = timeline;
-  const finishing = useRef(false);
+  const [finishing, setFinishing] = useState(false);
+  const { stage } = useBackground();
   const startedAt = useRef(0);
   const stopped = useRef(false);
   const [now, setNow] = useState(0);
@@ -72,8 +74,8 @@ export function ExportDialog({ timeline, projectDir, projectName, onClose }: Exp
       // The progress bar is a nicety: if registering for it fails the export still runs, without one (and the dialog is not stuck).
       unlisten = await listen<number>("export-progress", (e) => setProgress((p) => Math.max(p, e.payload))).catch(() => undefined);
       unwarn = await listen<string>("export-warning", (e) => setWarnings((list) => addWarning(list, e.payload))).catch(() => undefined);
-      finishing.current = true;
-      await finishWork().finally(() => (finishing.current = false));
+      setFinishing(true);
+      await finishWork().finally(() => setFinishing(false));
       release = holdWork();
       // A line color changed since a walk was recorded: the live map shows it already, its video is made again now.
       await saveProject();
@@ -109,7 +111,7 @@ export function ExportDialog({ timeline, projectDir, projectName, onClose }: Exp
   // Ends the export's Python process (and ffmpeg, Chromium with it); the call then comes back as cancelled.
   const stop = () => {
     stopped.current = true;
-    if (finishing.current) stopWork();
+    if (finishing) stopWork();
     else if (recording) stopRecording();
     else call("cancel_export").catch(() => undefined);
   };
@@ -244,7 +246,7 @@ export function ExportDialog({ timeline, projectDir, projectName, onClose }: Exp
             <div className="mt-3">
               <div className="flex items-center justify-between text-[12px] text-zinc-500">
                 <span className="flex items-center gap-2">
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" /> {recording ? t`Generating walks: ${recording.n} of ${recording.total}` : <Trans>Stitching clips, narration and subtitles.</Trans>}
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" /> {recording ? stageText({ kind: "walk", done: recording.n, total: recording.total }) : finishing ? (stage ? stageText(stage) : t`Generating`) : <Trans>Stitching clips, narration and subtitles.</Trans>}
                 </span>
                 <span className="tabular-nums">{Math.round(progress)}%</span>
               </div>

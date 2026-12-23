@@ -2,6 +2,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { t } from "@lingui/core/macro";
 import { AUDIO_DRAG, MEDIA_DRAG } from "./MediaPanel";
 import { ClipStill } from "./ClipStill";
+import { standIn } from "./BackgroundStatus";
+import { useBackground } from "../../hooks/useBackgroundWork";
+import { type Doing, doingOf } from "../../services/background";
 import { Loader2, Plus, Trash2, UnlinkIcon, VolumeX } from "../../components/ui/icons";
 import { Tip } from "../../components/ui/Tip";
 import { openContextMenu } from "../../components/ui/menuItems";
@@ -9,6 +12,7 @@ import { patchOverlay } from "./overlays";
 import { type RouteClip, isBusyClip } from "../../services/stopRegen";
 import {
   anchorCue,
+  isPending,
   isUnlinked,
   layout,
   MIN_CUE,
@@ -146,6 +150,8 @@ export function TimelinePane(props: PaneProps) {
   const [marquee, setMarquee] = useState<{ a: number; b: number } | null>(null);
   const pickedCues = useMemo(() => new Set(selectedCueIds(selection)), [selection]);
   const { waypoints } = useWorkspace();
+  const work = useBackground();
+  const voiceText = (doing: Doing) => (doing === "making" ? t`Generating` : doing === "failed" ? t`Could not generate this` : t`Waiting`);
   const stopNames = useMemo(() => waypoints.map((w) => w.name), [waypoints]);
   const words = { walkTo: (name: string) => t`Walk to ${name}`, overview: t`Course overview`, intro: t`Intro`, outro: t`Ending`, finale: t`Finale` };
   const titleOf = (seg: Segment) => clipTitle(seg, stopNames, words);
@@ -154,6 +160,7 @@ export function TimelinePane(props: PaneProps) {
 
   const { placed, total } = useMemo(() => layout(timeline), [timeline]);
   const cues = useMemo(() => placedCues(timeline, placed), [timeline, placed]);
+  const guessedVoices = useMemo(() => new Set(timeline.segments.filter((s) => s.voice).map((s) => s.id)), [timeline.segments]);
   const allTexts = useMemo(() => placedTexts(timeline, placed), [timeline, placed]);
   // Photo credits get their own lane under the titles.
   const texts = allTexts.filter((x) => x.kind !== "credit");
@@ -659,7 +666,9 @@ export function TimelinePane(props: PaneProps) {
             {placed.map((p, i) => {
               const dragging = drag?.id === p.seg.id;
               const selected = selection?.type === "segment" && selection.id === p.seg.id;
-              const thumb = mediaUrl(projectDir, p.seg.video);
+              const pending = isPending(p.seg);
+              const photo = pending ? standIn(p.seg, waypoints) : undefined;
+              const guessed = p.seg.voice === "estimated";
               return (
                 <div
                   key={p.seg.id}
@@ -668,8 +677,9 @@ export function TimelinePane(props: PaneProps) {
                     onSelect({ type: "segment", id: p.seg.id });
                     props.onSegmentMenu(e, p.seg);
                   }}
+                  title={guessed ? t`The length is an estimate until the voice is ready.` : undefined}
                   className={`group/seg absolute top-1.5 bottom-1.5 rounded-lg overflow-hidden bg-zinc-200 dark:bg-zinc-800 cursor-grab active:cursor-grabbing transition-none ${
-                    selected ? "ring-2 ring-navi" : "ring-1 ring-black/10 dark:ring-white/10"
+                    selected ? "ring-2 ring-navi" : guessed ? "border border-dashed border-zinc-400 dark:border-zinc-500" : "ring-1 ring-black/10 dark:ring-white/10"
                   } ${dragging ? "z-40 opacity-80 shadow-lg" : ""}`}
                   style={{
                     left: p.start * pps + 1,
@@ -677,7 +687,8 @@ export function TimelinePane(props: PaneProps) {
                     transform: dragging ? `translateX(${drag!.dx}px)` : undefined,
                   }}
                 >
-                  <ClipStill url={thumb} at={p.seg.trimIn + 0.1} className="absolute inset-0 w-full h-full object-cover opacity-60 pointer-events-none" />
+                  {!pending && <ClipStill url={mediaUrl(projectDir, p.seg.video)} at={p.seg.trimIn + 0.1} className="absolute inset-0 w-full h-full object-cover opacity-60 pointer-events-none" />}
+                  {photo && <img src={mediaUrl(projectDir, photo)} alt="" draggable={false} className="absolute inset-0 w-full h-full object-cover opacity-60 pointer-events-none" />}
                   <div className={`absolute left-0 top-0 bottom-0 w-1 ${kindColor[p.seg.kind]}`} />
                   <div className="absolute inset-x-2 top-1 flex items-center gap-1 text-[11px] font-medium text-zinc-900 dark:text-white drop-shadow-sm pointer-events-none">
                     <span className="truncate" title={p.seg.label}>{titleOf(p.seg)}</span>
@@ -737,6 +748,17 @@ export function TimelinePane(props: PaneProps) {
                 >
                   {isUnlinked(p.seg) && <UnlinkIcon className="inline w-2.5 h-2.5 mr-1 -mt-px" />}
                   {titleOf(p.seg)}
+                </div>
+              ))}
+            {placed
+              .filter((p) => !p.seg.audio && p.seg.voice)
+              .map((p) => (
+                <div
+                  key={p.seg.id}
+                  className="absolute top-1 bottom-1 rounded-md border border-dashed border-zinc-400 dark:border-zinc-500 text-[10px] leading-[16px] px-1.5 truncate text-zinc-500 dark:text-zinc-400"
+                  style={{ left: narrationStart(p) * pps, width: Math.max(6, (p.length - p.seg.audioOffset) * pps - 2) }}
+                >
+                  {voiceText(doingOf(work, p.seg).voice)}
                 </div>
               ))}
             {soundBlocks(NARRATION_TRACK)}
@@ -851,7 +873,7 @@ export function TimelinePane(props: PaneProps) {
                     props.onCueMenu(e, c);
                   }}
                   className={`absolute top-1 bottom-1 rounded-md px-1.5 text-[11px] leading-[22px] truncate cursor-grab bg-navi/15 text-zinc-800 dark:text-zinc-100 ${
-                    selected ? "ring-2 ring-navi" : "ring-1 ring-navi/30"
+                    selected ? "ring-2 ring-navi" : guessedVoices.has(c.segmentId) ? "border border-dashed border-navi/50" : "ring-1 ring-navi/30"
                   }`}
                   style={{ left: c.globalStart * pps, width: Math.max(6, (c.globalEnd - c.globalStart) * pps - 1) }}
                 >

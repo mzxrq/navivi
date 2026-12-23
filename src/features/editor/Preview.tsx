@@ -3,7 +3,7 @@ import { t } from "@lingui/core/macro";
 import { Maximize, Maximize2, Minimize2, Pause, Play, SkipBack } from "../../components/ui/icons";
 import { openContextMenu } from "../../components/ui/menuItems";
 import { Tip } from "../../components/ui/Tip";
-import { cardOf, DEFAULT_EXTRA_VOLUME, fadeIns, layout, narrationStart, Overlay, placedCues, placedOverlays, type PlacedOverlay, placedTexts, PlacedText, segmentAt, trimmedLength, TimelineData } from "./model";
+import { cardOf, DEFAULT_EXTRA_VOLUME, fadeIns, isPending, layout, narrationStart, Overlay, placedCues, placedOverlays, type PlacedOverlay, placedTexts, PlacedText, segmentAt, trimmedLength, TimelineData } from "./model";
 import { hexToRgb } from "../../utils/color";
 import { Slider } from "../../components/ui/Slider";
 import { formatTime, mediaUrl, player, usePlayerTime, usePlaying } from "./player";
@@ -13,6 +13,7 @@ import { fullScreen, useFullScreen } from "./fullScreen";
 import { CardScopeSwitch } from "./CardScopeSwitch";
 import type { Selection } from "./TimelinePane";
 import { LiveWalks } from "./live/LiveWalks";
+import { PartCover } from "./BackgroundStatus";
 import { pieceOf, type LiveWalk } from "./live/livePage";
 import { videoStops } from "../../utils/courses";
 import { walkColor } from "../../utils/walkColor";
@@ -431,7 +432,8 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
       // The outgoing clip's last frame is loaded while that clip still plays, so it is on screen
       // the instant the dissolve starts instead of after a load gap.
       const from = fading ? placed[index - 1]?.seg : (fades[index + 1] ?? 0) > 0 ? seg : undefined;
-      if (from) {
+      const unmade = !!from && isPending(from); // no file to ask for
+      if (from && !unmade) {
         const src = mediaUrl(projectDir, from.video);
         // Compared with the element itself, not a remembered string, so a remounted <video> reloads.
         if (fadeVideo.getAttribute("src") !== src) fadeVideo.src = src;
@@ -440,14 +442,16 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
       }
       const leaving = fading ? liveLeg(from) : null;
       fadeVideo.style.opacity = fading && from && (leaving === null || leaving === liveHere) ? String(1 - fadeIn) : "0";
+      if (unmade) fadeVideo.style.opacity = "0";
     }
 
+    const resting = liveHere !== null || isPending(seg);
     const videoSrc = mediaUrl(projectDir, seg.video);
-    if (video.getAttribute("src") !== videoSrc) video.src = videoSrc;
+    if (!isPending(seg) && video.getAttribute("src") !== videoSrc) video.src = videoSrc;
     const holding = local >= trimmedLength(seg);
     const wantVideo = seg.trimIn + Math.min(local, trimmedLength(seg));
-    if (liveHere === null && Math.abs(video.currentTime - wantVideo) > (isPlaying ? 0.35 : 0.03)) video.currentTime = wantVideo;
-    if (isPlaying && !holding && liveHere === null) video.play().catch(() => undefined);
+    if (!resting && Math.abs(video.currentTime - wantVideo) > (isPlaying ? 0.35 : 0.03)) video.currentTime = wantVideo;
+    if (isPlaying && !holding && !resting) video.play().catch(() => undefined);
     else video.pause();
 
     const audioSrc = mediaUrl(projectDir, seg.audio);
@@ -608,6 +612,7 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
           <ShiftedLayer texts={texts}>
             <video ref={videoRef} muted playsInline preload="auto" className="absolute inset-0 w-full h-full object-contain" />
             <video ref={fadeRef} muted playsInline preload="auto" className="absolute inset-0 w-full h-full object-contain pointer-events-none z-2" style={{ opacity: 0 }} />
+            <PartCover placed={placed} walks={walks} projectDir={projectDir} />
             <LiveWalks
               key={projectDir}
               placed={placed}

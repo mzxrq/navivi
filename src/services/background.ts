@@ -42,3 +42,15 @@ export function unmadeLength(parts: DraftPart[], seg: Pick<Segment, "video" | "r
   const key = keyer(parts.map((p) => ({ video: p.file_path })));
   return parts.find((p) => key(p.file_path) === key(sourceOf(seg)))?.video_duration;
 }
+
+export type Doing = "making" | "waiting" | "failed" | null;
+
+/** What is being done to a clip's voice and to its picture, and which of its jobs could not be made. */
+export function doingOf(work: { parts: DraftPart[]; left: Job[]; current: string | null; failed: Record<string, string> }, seg: Pick<Segment, "video" | "replacedFrom" | "own">) {
+  const key = keyer(work.parts.map((p) => ({ video: p.file_path })));
+  const jobs = seg.own ? [] : work.parts.find((p) => key(p.file_path) === key(sourceOf(seg)))?.jobs ?? [];
+  const doing = (ids: string[]): Doing =>
+    ids.some((id) => id === work.current) ? "making" : ids.some((id) => id in work.failed) ? "failed" : ids.some((id) => work.left.some((j) => j.id === id)) ? "waiting" : null;
+  const voices = jobs.filter((id) => id.startsWith("voice:"));
+  return { voice: doing(voices), video: doing(jobs.filter((id) => !voices.includes(id))), failed: jobs.filter((id) => id in work.failed && id !== work.current) };
+}

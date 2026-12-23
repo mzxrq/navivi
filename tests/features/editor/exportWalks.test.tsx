@@ -19,6 +19,7 @@ vi.mock("../../../src/hooks/useBackgroundWork", () => ({
   finishWork: () => (m.log.push("finish"), m.finish()),
   holdWork: () => (m.log.push("hold"), () => void m.log.push("release")),
   stopWork: () => m.stopWork(),
+  useBackground: () => ({ stage: { kind: "clip", done: 1, total: 3 } }),
 }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: async () => () => undefined }));
 vi.mock("@tauri-apps/api/core", () => ({ convertFileSrc: (p: string) => p }));
@@ -122,6 +123,7 @@ it("exports the timeline with the parts that were made for it", async () => {
   const next = { ...timeline, segments: [clip(1, "B")] };
   view.rerender(<I18nProvider i18n={i18n}><ExportDialog timeline={next} projectDir="C:/p" projectName="P" onClose={vi.fn()} /></I18nProvider>);
   await waitFor(() => expect(m.log).toEqual(["finish"]));
+  expect(screen.getByText("Generating photo clips: 1 of 3")).toBeTruthy();
   await act(async () => made());
   await screen.findByText("Video exported");
   expect(m.saved.segments).toHaveLength(1);
