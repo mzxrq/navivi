@@ -9,7 +9,10 @@ from services import draft_timeline
 from services.draft_timeline import draft
 from services.projectfiles import live_cache_dir
 from services.render_pieces import pieces
-from tests.test_render_pieces import _file, project, render, save  # noqa: F401  (project is a fixture)
+from tests import test_render_pieces
+from tests.test_render_pieces import _file, render, save
+
+project = test_render_pieces.project  # its fixture
 
 
 @pytest.fixture(autouse=True)
