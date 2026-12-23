@@ -523,7 +523,7 @@ def render_residential_leg_pydeck(
     if len(leg_latlon) < 2:
         raise ValueError("leg_latlon needs at least 2 points")
 
-    walker_color = walker_color or [30, 136, 255]
+    walker_color = walker_color or list(tuning.DEFAULT_WALK_COLOR)
     upcoming_color = upcoming_color or [170, 170, 170, 200]
     hud_labels = video_text.current_labels()
     mode_hud = _localized_hud(_MODE_HUD.get(mode, _DEFAULT_MODE_HUD), hud_labels)

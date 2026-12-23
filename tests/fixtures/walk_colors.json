@@ -1,0 +1,11 @@
+[
+  { "name": "the stop's own color wins", "settings": { "line_color": [1, 2, 3], "mode_line_colors": { "walking": [4, 5, 6] } }, "stop": { "routeMode": "walking", "lineColor": [7, 8, 9] }, "color": [7, 8, 9] },
+  { "name": "then the travel mode's", "settings": { "line_color": [1, 2, 3], "mode_line_colors": { "walking": [4, 5, 6] } }, "stop": { "routeMode": "walking" }, "color": [4, 5, 6] },
+  { "name": "a drawn walk is a walk", "settings": { "line_color": [1, 2, 3], "mode_line_colors": { "walking": [4, 5, 6] } }, "stop": { "routeMode": "draw" }, "color": [4, 5, 6] },
+  { "name": "no mode is a walk", "settings": { "mode_line_colors": { "walking": [4, 5, 6] } }, "stop": {}, "color": [4, 5, 6] },
+  { "name": "another mode's color is not this one's", "settings": { "line_color": [1, 2, 3], "mode_line_colors": { "driving": [4, 5, 6] } }, "stop": { "routeMode": "walking" }, "color": [1, 2, 3] },
+  { "name": "a mode color that was reset", "settings": { "line_color": [1, 2, 3], "mode_line_colors": { "walking": null } }, "stop": { "routeMode": "walking" }, "color": [1, 2, 3] },
+  { "name": "then the project's", "settings": { "line_color": [1, 2, 3] }, "stop": { "routeMode": "driving" }, "color": [1, 2, 3] },
+  { "name": "broken values are skipped", "settings": { "line_color": [1, 2, 3], "mode_line_colors": "red" }, "stop": { "routeMode": "walking", "lineColor": [7, 8] }, "color": [1, 2, 3] },
+  { "name": "nothing is set", "settings": {}, "stop": { "routeMode": "walking" }, "color": null }
+]

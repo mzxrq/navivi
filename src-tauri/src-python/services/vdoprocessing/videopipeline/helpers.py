@@ -168,7 +168,18 @@ def _resolve_leg_geometry_from_cache(
 
 def leg_line_color_rgb(waypoint: dict) -> Optional[list[int]]:
     """A waypoint's own colour for the leg leaving it (`lineColor`, RGB), if set."""
-    value = waypoint.get("lineColor") if isinstance(waypoint, dict) else None
+    return _rgb(waypoint.get("lineColor")) if isinstance(waypoint, dict) else None
+
+
+def walk_color(settings: dict, stop: dict, mode: Optional[str] = None) -> Optional[list[int]]:
+    """The walk's color (src/utils/walkColor.ts is the same rule): its stop's, its travel mode's, the project's, or None."""
+    mode = str(mode or stop.get("routeMode") or "walking").lower()
+    per_mode = settings.get("mode_line_colors")
+    of_mode = per_mode.get(tuning.MODE_ALIASES.get(mode, mode)) if isinstance(per_mode, dict) else None
+    return leg_line_color_rgb(stop) or _rgb(of_mode) or _rgb(settings.get("line_color"))
+
+
+def _rgb(value) -> Optional[list[int]]:
     if isinstance(value, (list, tuple)) and len(value) >= 3:
         try:
             return [max(0, min(255, int(c))) for c in value[:3]]

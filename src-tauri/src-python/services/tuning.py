@@ -348,6 +348,7 @@ RESIDENTIAL_WIDE_BBOX_MULTIPLIER_LOCAL = 1.6
 RESIDENTIAL_WIDE_MIN_DISTANCE_M = 400.0
 # Legs longer than this are split into close-framed chunks, hard-cut; the wide shot only opens chunk 1.
 RESIDENTIAL_DEFAULT_MAX_CHUNK_DISTANCE_M = 8000.0
+DEFAULT_WALK_COLOR = (30, 136, 255)  # RGB, a walk's line when neither its stop, its mode nor the project has a color
 # Route line color per travel mode; a mode missing here uses the renderer's line_color.
 MODE_LINE_COLORS: Dict[str, Tuple[int, int, int]] = {
     "walking": (120, 105, 90),  # muted slate

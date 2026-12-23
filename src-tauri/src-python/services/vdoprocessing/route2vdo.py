@@ -42,7 +42,7 @@ LEG_ELEVATION_CARD_VERSION = 2
 LEG_CHAIN_FIT_VERSION = 1
 LEG_FAR_STOPBY_VERSION = 3
 _LEG_CHECKPOINT_PARTS = ("route_inputs", "render_version", "photos", "video_text", "kw.leg_elevations", "return_stop", "closed", "quiet_stopby", "ripple", "stopby_reopen", "pops_after", "join", "hud")
-_LEG_RECORDED_PARTS = ("kw.route_chain", "kw.target_duration_seconds", "kw.start_cue_seconds", "kw.arrival_wait_seconds")
+_LEG_RECORDED_PARTS = ("kw.route_chain", "kw.target_duration_seconds", "kw.start_cue_seconds", "kw.arrival_wait_seconds", "kw.walker_color")
 
 def _split_stopby_chain(res_data: Dict[str, Any]) -> Tuple[List[str], List[List[Any]]]:
     labels = res_data.get("labels") or []
@@ -143,18 +143,18 @@ def _leg_fingerprint(leg_latlon, dest_label, leg_kwargs: Dict[str, Any]) -> str:
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
+def input_hash(value) -> str:
+    """What a leg's stored inputs keep of one value."""
+    import hashlib
+
+    blob = json.dumps(value, sort_keys=True, ensure_ascii=False, default=lambda o: o.tolist() if hasattr(o, "tolist") else str(o))
+    return hashlib.sha256(blob.encode("utf-8")).hexdigest()[:10]
+
+
 def _leg_fingerprint_parts(
     leg_latlon, dest_label, leg_kwargs: Dict[str, Any], route_inputs: Optional[str] = None,
 ) -> Dict[str, str]:
-    import hashlib
-
-    def h(obj) -> str:
-        blob = json.dumps(
-            obj, sort_keys=True, ensure_ascii=False,
-            default=lambda o: o.tolist() if hasattr(o, "tolist") else str(o),
-        )
-        return hashlib.sha256(blob.encode("utf-8")).hexdigest()[:10]
-
+    h = input_hash
     parts = {"latlon": h(leg_latlon), "dest": h(dest_label), "render_version": str(LEG_RENDER_VERSION)}
     if route_inputs:
         parts["route_inputs"] = route_inputs

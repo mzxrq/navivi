@@ -61,8 +61,10 @@ def render(project):
     """Leaves the files and notes a finished render leaves."""
     from services.projectfiles import write_json_atomic
     from services.vdoprocessing.img2vdo import AttractionVideoGenerator
+    from services.vdoprocessing.route2vdo import input_hash
     from services.vdoprocessing.route_inputs import route_inputs_hash
     from services.vdoprocessing.videopipeline import attraction_step, audio_step
+    from services.vdoprocessing.videopipeline.helpers import walk_color
     from services.vdoprocessing.videopipeline.render_checkpoint import _checkpoint_parts
 
     save(project)
@@ -91,7 +93,8 @@ def render(project):
     for a in range(3):
         _file(video / "route" / f"02_waypoint_{a + 1:02d}_leg.mp4")
         write_json_atomic(video / "route" / f"02_waypoint_{a + 1:02d}_inputs.json", {
-            "parts": {"route_inputs": route_inputs_hash(project.config["waypoints"][a:a + 2])}})
+            "parts": {"route_inputs": route_inputs_hash(project.config["waypoints"][a:a + 2]),
+                      "kw.walker_color": input_hash(walk_color(project.config["settings"], project.config["waypoints"][a]))}})
     _file(video / "route" / "01_overview.mp4")
     for name in ("00_intro.mp4", "98_finale.mp4", "99_outro.mp4"):
         _file(video / name)
@@ -154,11 +157,14 @@ def test_a_moved_stop_makes_the_overview_and_the_legs_beside_it(project):
     assert changed(project) == {("overview", "overview"), ("leg", "1"), ("leg", "2")}
 
 
-def test_a_line_color_alone_makes_nothing(project):
-    """As the pipeline: the color is in none of its reuse checks."""
+def test_a_new_line_color_makes_the_walks_it_colors(project):
+    project.config["waypoints"][1]["lineColor"] = [9, 9, 9]
     render(project)
-    project.config["settings"]["line_color"] = "#ff0000"
-    assert changed(project) == set()
+    project.config["settings"]["line_color"] = [255, 0, 0]
+    assert changed(project) == {("leg", "1"), ("leg", "3"), ("ending", "ending")}
+    render(project)
+    project.config["waypoints"][1]["lineColor"] = [8, 8, 8]
+    assert changed(project) == {("leg", "2")}
 
 
 def test_a_deleted_leg_is_made_again(project):

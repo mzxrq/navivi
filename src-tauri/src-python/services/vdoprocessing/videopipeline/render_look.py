@@ -93,14 +93,6 @@ def _arrived_marker_color(settings: dict, marker_bgr: tuple) -> tuple:
     return tuple(tuning.DEFAULT_ARRIVED_MARKER_COLOR)
 
 
-def _project_rgb(settings: dict, key: str) -> Optional[list]:
-    """A project colour setting as an RGB list (pydeck's order), or None."""
-    value = settings.get(key)
-    if isinstance(value, (list, tuple)) and len(value) >= 3:
-        return [int(c) for c in value[:3]]
-    return None
-
-
 _LINE_COLOR_MODES = ("walking", "driving", "car", "ferry")
 
 

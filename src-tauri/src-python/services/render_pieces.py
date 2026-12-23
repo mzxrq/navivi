@@ -300,8 +300,9 @@ class _Course:
 
     def _leg(self, start: int, end: int) -> Piece:
         from services.projectfiles import read_json_object
-        from services.vdoprocessing.route2vdo import leg_clips, pieces_complete
+        from services.vdoprocessing.route2vdo import input_hash, leg_clips, pieces_complete
         from services.vdoprocessing.route_inputs import route_inputs_hash
+        from services.vdoprocessing.videopipeline.helpers import walk_color
 
         files = leg_clips(self.route_dir, f"02_waypoint_{start + 1:02d}_*.mp4")
         voices = [self.leg_voices[i] for i in range(start + 1, end + 1) if i in self.leg_voices]
@@ -315,6 +316,7 @@ class _Course:
         make = (
             not files or not pieces_complete(files) or voiced or length_changed or same_name_photo
             or ("route_inputs" in parts and parts["route_inputs"] != route_inputs_hash(self.stops[start:end + 1]))
+            or ("kw.walker_color" in parts and parts["kw.walker_color"] != input_hash(walk_color(self.settings, self.stops[start])))
             or bool(changed & set(_LEG_PARTS))
             or any(self._stop_changed(i, _LEG_STOP_FIELDS) for i in stops)
             or any(f"narration_cues.{self.stops[i].get('id') or f'wp{i}'}" in changed for i in range(start + 1, end + 1))
