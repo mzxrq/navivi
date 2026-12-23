@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CAPTION } from "../../src/utils/subtitleLook";
+import { DEFAULT_WALK_COLOR } from "../../src/utils/walkColor";
 import { ASCENT_M_PER_HOUR, MODE_ALIAS, SPEED_KMH } from "../../src/utils/legEstimate";
 
 // legEstimate.ts is a copy of these tuning.py numbers: the sidebar and the narration must quote the same minutes.
@@ -19,6 +20,9 @@ describe("legEstimate mirrors tuning.py", () => {
   });
   it("climb per hour", () => {
     expect(ASCENT_M_PER_HOUR).toBe(Number(/WALKING_ASCENT_M_PER_HOUR = ([\d.]+)/.exec(tuning)![1]));
+  });
+  it("walk color", () => {
+    expect(DEFAULT_WALK_COLOR.join(", ")).toBe(/DEFAULT_WALK_COLOR = \(([^)]+)\)/.exec(tuning)![1]);
   });
   it("caption box", () => {
     const n = (k: string) => Number(new RegExp(`CAPTION_${k} = ([\\d.]+)`).exec(tuning)![1]);

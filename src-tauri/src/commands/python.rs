@@ -228,6 +228,8 @@ const UTILITY_MODES: &[&str] = &[
     "redraw_cards",
     // The photo board's spec for the editor preview: draws pictures from files, writes nothing, must not kill a running job.
     "photo_board_spec",
+    // Which walks have a live plan or an old color: reads the project's notes, sweeps only the shared cache.
+    "live_walks",
 ];
 
 #[tauri::command]

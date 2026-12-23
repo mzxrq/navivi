@@ -4,16 +4,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const setFullscreen = vi.fn<(on: boolean) => Promise<void>>();
 vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ setFullscreen }) }));
+vi.mock("@tauri-apps/api/core", () => ({ convertFileSrc: (f: string) => f }));
 vi.mock("../../../src/hooks/useWorkspace", () => ({ useWorkspace: () => ({ settings: {}, waypoints: [] }) }));
 
 import { i18n } from "@lingui/core";
 import { emptyTimeline } from "../../../src/features/editor/model";
 import { Preview } from "../../../src/features/editor/Preview";
+import { player } from "../../../src/features/editor/player";
 import { fullScreen, keyAllowedInFullScreen, useFullScreen } from "../../../src/features/editor/fullScreen";
 
 i18n.loadAndActivate({ locale: "en", messages: {} });
 
 beforeEach(() => {
+  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
   setFullscreen.mockReset().mockResolvedValue(undefined);
   vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => undefined);
 });
@@ -23,7 +26,7 @@ afterEach(async () => {
 });
 
 const Shown = () => <span data-testid="on">{String(useFullScreen())}</span>;
-const preview = () => <Preview timeline={emptyTimeline()} projectDir="C:/p" selection={null} onSelect={() => {}} commit={() => {}} large={false} onToggleLarge={() => {}} />;
+const preview = (timeline = emptyTimeline()) => <Preview timeline={timeline} projectDir="C:/p" selection={null} onSelect={() => {}} commit={() => {}} large={false} onToggleLarge={() => {}} walks={[]} makingWalks={[]} onNeedWalk={() => {}} />;
 
 describe("full screen", () => {
   it("fills the screen, and exit returns", async () => {
@@ -43,6 +46,15 @@ describe("full screen", () => {
     expect(fullScreen.on).toBe(true);
   });
 
+  it("takes the window out of full screen when the page starts, as a reload forgets that it was on", async () => {
+    expect(fullScreen.on).toBe(false);
+    await fullScreen.start();
+    expect(setFullscreen).toHaveBeenCalledExactlyOnceWith(false);
+    setFullscreen.mockRejectedValue(new Error("no window"));
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    await fullScreen.start();
+  });
+
   it("does not ask the window again when it is already off", async () => {
     await fullScreen.exit();
     expect(setFullscreen).not.toHaveBeenCalled();
@@ -59,6 +71,20 @@ describe("full screen", () => {
     await act(async () => {});
     expect(fullScreen.on).toBe(false);
     expect(container.querySelector("video")).toBe(video);
+  });
+
+  it("has a slider that moves through the video, only in full screen", async () => {
+    const seg = { id: "a", label: "A", kind: "waypoint", video: "a.mp4", videoDuration: 90, trimIn: 0, trimOut: 90, audioOffset: 0, volume: 1, muted: false } as any;
+    render(preview({ ...emptyTimeline(), segments: [seg] }));
+    expect(screen.queryByRole("slider")).toBeNull();
+    await act(() => fullScreen.enter());
+    const slider = screen.getByRole("slider", { name: "Timeline" }) as HTMLInputElement;
+    expect(slider.max).toBe("90");
+    fireEvent.change(slider, { target: { value: "75.5" } });
+    expect(player.time).toBe(75.5);
+    expect(screen.getAllByText(/^1:15/).length).toBeGreaterThan(0);
+    act(() => player.set({ time: 30 }));
+    expect(slider.value).toBe("30");
   });
 
   it("keeps the keyboard away from the hidden editor", async () => {

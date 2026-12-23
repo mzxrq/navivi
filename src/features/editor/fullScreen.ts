@@ -17,11 +17,17 @@ class FullScreenStore {
 
   enter = () => this.set(true);
   exit = () => this.set(false);
+  /** The page starts: after a reload (F5, a crash, hot reload) the window can still be full screen, with nothing left to end it. */
+  start = () => this.tellWindow(false);
 
   private async set(on: boolean) {
     if (on === this.on) return;
     this.on = on;
     this.listeners.forEach((fn) => fn());
+    await this.tellWindow(on);
+  }
+
+  private async tellWindow(on: boolean) {
     try {
       await getCurrentWindow().setFullscreen(on);
     } catch (e) {

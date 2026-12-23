@@ -31,6 +31,7 @@ from .leg_overlay import banner_of, install_overlay
 from .leg_photo_card import LegClip
 from .recorder import _route_gradient_feature, _route_linestring_feature
 from .frame_sink import FrameSink
+from .live_plan import LivePlan, PlanSink
 from .elevation import leg_segment_colors, quantize, usable_heights
 from .routedata import interpolate_route_data, patch_pydeck_html
 from .leg_camera import (
@@ -519,11 +520,12 @@ def render_residential_leg_pydeck(
     prior_label: str = "",
     prior_line: bool = True,
     ripple_dest: bool = False,
+    live: Optional[LivePlan] = None,
 ) -> List[str]:
     if len(leg_latlon) < 2:
         raise ValueError("leg_latlon needs at least 2 points")
 
-    walker_color = walker_color or [30, 136, 255]
+    walker_color = walker_color or list(tuning.DEFAULT_WALK_COLOR)
     upcoming_color = upcoming_color or [170, 170, 170, 200]
     hud_labels = video_text.current_labels()
     mode_hud = _localized_hud(_MODE_HUD.get(mode, _DEFAULT_MODE_HUD), hud_labels)
@@ -591,7 +593,7 @@ def render_residential_leg_pydeck(
             opening_view=opening_view, end_view_path=end_view_path, wait_spots=wait_spots, prior_trail=prior_trail,
             hold_end_card=hold_end_card, progress=progress, chain_badges=chain_badges, stopby_chain=stopby_chain,
             piece_start_cues=piece_start_cues, dest_popup_narration_seconds=dest_popup_narration_seconds,
-            themed=themed, ripple_dest=ripple_dest,
+            themed=themed, ripple_dest=ripple_dest, live=live, mapbox_key=mapbox_key or MAPBOX_API_KEY,
             name_pills=(start_names[0].data[0], dest_names[0].data[0]) if start_names and dest_names else None,
         ))
 
@@ -628,6 +630,8 @@ async def _record_leg(
     themed: Optional[ThemedLegHud] = None,
     ripple_dest: bool = False,
     name_pills: Optional[Tuple[Dict, Dict]] = None,
+    live: Optional[LivePlan] = None,
+    mapbox_key: Optional[str] = None,
 ):
     wait_spots = wait_spots or []
 
@@ -635,7 +639,8 @@ async def _record_leg(
     hud_minutes = hud_labels["hud_minutes"]
 
     # A leg normally writes into ONE output file; a stop-by's photo pause can cut it into more (frame_sink.py).
-    sink = await FrameSink.open(output_path, fps)
+    pictures = live is None or live.pictures
+    sink = await (FrameSink if pictures else PlanSink).open(output_path, fps)
     proc_ref, produced_paths, frame_state = sink.proc_ref, sink.produced_paths, sink.frame_state
     _finalize_clip, _cut_to_new_clip = sink.finalize, sink.cut
     if getattr(themed, "sidecar", None):
@@ -643,7 +648,9 @@ async def _record_leg(
     rings: List[Ring] = []
 
     async def _write_frame(frame: bytes):
-        await sink.write(ripple_frame(frame, rings, frame_state["count"], fps))
+        if live:
+            live.frames.append(frame.calls)
+        await sink.write(ripple_frame(frame, rings, frame_state["count"], fps) if pictures else frame)
         frame_state["last"] = frame  # a held frame is repeated without its rings baked in
 
     def _ring(lon, lat, closed: bool = False, view=None) -> None:
@@ -656,6 +663,8 @@ async def _record_leg(
 
     try:
         async with open_page(html_path, html_dir, output_size) as (page, port):
+            if live:
+                page = live.watch(page, port)
             clip = LegClip(page, port, html_dir, output_size, fps, _write_frame, smooth_df, end_card, hold_end_card)
 
             banner = banner_of(route_chain, stopby_chain, chain_badges)
@@ -723,4 +732,6 @@ async def _record_leg(
         raise
 
     await _finalize_clip()
+    if live:
+        live.save(html_dir, sink, rings, mapbox_key, size=list(output_size), color=walker_color, gradient=bool(segment_colors))
     return produced_paths

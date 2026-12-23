@@ -36,6 +36,7 @@ python -m pytest -q                     # ~1,290 tests; ~55 need ffmpeg/ffprobe 
 python -m pytest tests/test_subtitle.py -q
 python main.py <job_config.json> <mode> [waypoint_index] [--force] [--no-llm]
 python main.py full_pipeline <job_config.json> [output_dir] [--force]
+python main.py <job_config.json> "leg NN --live"    # only the walk's live plan for the editor; --force records its video
 python main.py render_timeline <timeline.json> [output_video]
 ```
 
@@ -103,7 +104,7 @@ default, see CODEMAP), never kept in sync with the folder.
   .navivi/         # generated bookkeeping: routecache.json narration_cues.json overview_narration.json
                    #   asset_manifest.json gpsdata/   (see services/projectfiles.py)
 ```
-Map tiles are shared: `~/Documents/Navivi/Cache/tiles` (env `NAVIVI_CACHE_DIR` overrides), and so are the info boxes' pictures (`Cache/hud`). Folders from older versions are
+Map tiles are shared: `~/Documents/Navivi/Cache/tiles` (env `NAVIVI_CACHE_DIR` overrides), and so are the info boxes' pictures (`Cache/hud`). `Cache/live/<project>-<hash>/NN/` holds the walks' live plans (made again when missing; a project unopened for 30 days loses its own). Folders from older versions are
 tidied the first time they are opened (Rust `tidy_project_folder`), and Python readers fall back to the old root names.
 
 ## Python pipeline (`src-tauri/src-python/`)

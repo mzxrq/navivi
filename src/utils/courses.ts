@@ -1,7 +1,7 @@
 // A project has a main course and at most one sub course. Sub stops live in the same `waypoints` list (course "sub"),
 // after the main ones. The sub course's first stop is an anchor: `branchOf` = the main stop it leaves from, so it sits
 // on that stop and only holds the sub course's first leg. Its last stop can be an anchor too (it ends at a main stop).
-type Stop = { id?: string; lat: number; lng: number; name?: string; isStopBy?: boolean; connectToRoute?: boolean; course?: "sub"; branchOf?: string };
+export type Stop = { id?: string; lat: number; lng: number; name?: string; isStopBy?: boolean; connectToRoute?: boolean; isStreetView?: boolean; course?: "sub"; branchOf?: string };
 
 export const SUB_COURSE_COLOR = "#f59e0b";
 
@@ -15,6 +15,8 @@ export function resolveAnchor<T extends Stop>(w: T, all: readonly T[]): T {
 }
 
 export const mainStops = <T extends Stop>(all: readonly T[]) => all.filter((w) => !inSubCourse(w));
+/** The stops as Python numbers them: walk NN goes from [NN - 1] on. */
+export const videoStops = <T extends Stop>(all: readonly T[]) => mainStops(all).filter((w) => !w.isStreetView);
 export const subStops = <T extends Stop>(all: readonly T[]) => all.filter(inSubCourse).map((w) => resolveAnchor(w, all));
 
 /** The stops of `w`'s own course (raw, anchors unresolved), for "first / last stop" questions. */

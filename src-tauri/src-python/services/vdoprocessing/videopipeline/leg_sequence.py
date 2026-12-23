@@ -17,11 +17,11 @@ from services.vdoprocessing.stopby_visits import visits_stopby
 from .helpers import (
     _project_route_to_pixels,
     _resolve_leg_geometry_from_cache,
-    leg_line_color_rgb,
     logger,
+    walk_color,
 )
 from .narration_step import MAX_EARLY_ARRIVAL_SECONDS, at_spans, leg_walk_plan, pace_spans, waypoint_cue_key
-from .render_look import _is_return_stop, _leg_pin, _returns_to, _project_rgb, overview_pin_glyphs
+from .render_look import _is_return_stop, _leg_pin, _returns_to, overview_pin_glyphs
 
 _MIN_FERRY_SAMPLE_POINTS = 2
 _MAX_FERRY_SAMPLE_POINTS = 120
@@ -456,9 +456,7 @@ def _leg_timing_fields(leg: _Leg, narration: _Narration, cues: tuple, waypoints:
     street_view_cues, turn_cues, pace_cues, at_cues = cues
     return {
         "mode": leg.mode,
-        "line_color": (
-            leg_line_color_rgb(waypoints[leg.start_pos]) if leg.start_pos < len(waypoints) else None
-        ) or _project_rgb(settings, "line_color"),
+        "line_color": walk_color(settings, waypoints[leg.start_pos] if leg.start_pos < len(waypoints) else {}, leg.mode),
         "travel_duration": narration.total_time,
         "segment_duration": narration.total_time,
         "start_cue_seconds": narration.start_cue_seconds,
