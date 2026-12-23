@@ -46,6 +46,15 @@ describe("full screen", () => {
     expect(fullScreen.on).toBe(true);
   });
 
+  it("takes the window out of full screen when the page starts, as a reload forgets that it was on", async () => {
+    expect(fullScreen.on).toBe(false);
+    await fullScreen.start();
+    expect(setFullscreen).toHaveBeenCalledExactlyOnceWith(false);
+    setFullscreen.mockRejectedValue(new Error("no window"));
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    await fullScreen.start();
+  });
+
   it("does not ask the window again when it is already off", async () => {
     await fullScreen.exit();
     expect(setFullscreen).not.toHaveBeenCalled();
