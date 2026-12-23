@@ -464,7 +464,8 @@ export function EditorView() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
-      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
+      // In full screen the only input is the time slider, and Space, arrows, F and Esc go on working from it.
+      if (!fullScreen.on && target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
       // Behind an open dialog or menu these keys belong to it: Delete must not remove the selected clip under the Export window.
       if (document.querySelector('[role="dialog"], [role="menu"]')) return;
       if (fullScreen.on && !keyAllowedInFullScreen(e.key)) return;

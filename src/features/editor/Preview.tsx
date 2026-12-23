@@ -5,6 +5,7 @@ import { openContextMenu } from "../../components/ui/menuItems";
 import { Tip } from "../../components/ui/Tip";
 import { cardOf, DEFAULT_EXTRA_VOLUME, fadeIns, layout, narrationStart, Overlay, placedCues, placedOverlays, type PlacedOverlay, placedTexts, PlacedText, segmentAt, trimmedLength, TimelineData } from "./model";
 import { hexToRgb } from "../../utils/color";
+import { Slider } from "../../components/ui/Slider";
 import { formatTime, mediaUrl, player, usePlayerTime, usePlaying } from "./player";
 import { clearMargin, type CardBox } from "../../utils/cardClearance";
 import { OverlayLayer } from "./overlays";
@@ -294,6 +295,11 @@ function Timecode({ total }: { total: number }) {
       {formatTime(time)} <span className="text-zinc-300 dark:text-zinc-600">/</span> {formatTime(total)}
     </span>
   );
+}
+
+function SeekBar({ total }: { total: number }) {
+  const time = usePlayerTime();
+  return <Slider value={time} min={0} max={total} step={0.1} label={t`Timeline`} format={(s) => formatTime(s, false)} onChange={(s) => player.set({ time: s })} disabled={!total} className="flex-1 mx-3" />;
 }
 
 export function Preview({ timeline, projectDir, selection, onSelect, commit, onCardEdit, large, onToggleLarge, walks, makingWalks, onNeedWalk }: PreviewProps) {
@@ -635,7 +641,7 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
             : "flex flex-wrap items-center justify-center gap-2 min-h-10 px-3 shrink-0"
         }
       >
-        <span className="flex-1" />
+        {!full && <span className="flex-1" />}
         <button type="button" aria-label={t`Back to start`} onClick={() => player.set({ time: 0, playing: false })} className={transport}>
           <SkipBack className="w-4 h-4" />
           {!full && <Tip label={t`Back to start`} />}
@@ -650,13 +656,14 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
           {!full && <Tip label={playing ? t`Pause` : t`Play`} kbd="Space" />}
         </button>
         <Timecode total={total} />
+        {full && <SeekBar total={total} />}
         {!full && (
           <button type="button" aria-label={large ? t`Normal size` : t`Larger video`} onClick={onToggleLarge} className={transport}>
             {large ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
             <Tip label={large ? t`Normal size` : t`Larger video`} />
           </button>
         )}
-        <div className="flex-1 flex items-center justify-end gap-2">
+        <div className={`flex items-center justify-end gap-2 ${full ? "" : "flex-1"}`}>
           {!full && selection?.type === "overlay" && timeline.overlays?.some((o) => o.id === selection.id && o.card) && ( // beside the transport, never over the picture the cards are dragged on
             <div className="w-48 shrink-0">
               <CardScopeSwitch className="w-full" />
