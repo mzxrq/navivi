@@ -1059,7 +1059,7 @@ class RouteAnimator:
         render_mode: str = "both",
         **kwargs,
     ) -> List[str]:
-        if not os.path.exists(img_path):
+        if render_mode != "residential" and not os.path.exists(img_path):
             logger.error(f"Background path does not exist: {img_path}")
             raise FileNotFoundError(f"Background path does not exist: {img_path}")
 

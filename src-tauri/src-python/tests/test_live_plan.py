@@ -237,3 +237,11 @@ def test_a_plan_alone_needs_no_flat_map_pictures(monkeypatch, tmp_path):
     walk = pd.DataFrame({"latitude": [33.0, 33.01], "longitude": [135.0, 135.01]})
     west, east, south, north = downloader.fetch_residential_chunk(walk, str(path))
     assert west < 135.0 * 111319.49 < 135.01 * 111319.49 < east and south < north and not path.exists()
+
+
+def test_a_walk_does_not_ask_for_the_overviews_picture(tmp_path, monkeypatch):
+    animator = _animator(tmp_path, monkeypatch)
+    monkeypatch.setattr(animator, "_render_residential_pydeck", lambda *_: ["walk"])
+    assert animator.render(str(tmp_path / "none.png"), [], [], [], res_sequence=[{}], render_mode="residential") == ["walk"]
+    with pytest.raises(FileNotFoundError):
+        animator.render(str(tmp_path / "none.png"), [], [], [], render_mode="overview")
