@@ -271,6 +271,23 @@ def test_an_edit_changes_the_key_of_its_own_parts_only(project):
     assert not changed & {"voice:stop:1", "clip:1", "clip:0", "walk:1", "voice:overview", "ending"}
 
 
+def test_the_words_said_on_the_way_to_a_stop_are_only_that_walks(project):
+    from services.localization.cues import strip_cues
+    from services.vdoprocessing.videopipeline.narration_step import CueStore
+
+    def tag(text):
+        store = CueStore(project.dir)
+        store.put_text(project.config["waypoints"][1]["id"], strip_cues(text)[0], text)
+        store.save()
+
+    project.config["waypoints"][1].update(id="shrine", arrivingNarration="On to the Shrine. It is near.")
+    save(project)
+    tag("On to the Shrine. {start}It is near.")
+    before = _keys(project)
+    tag("{start}On to the Shrine. It is near.")
+    assert {job for job, key in _keys(project).items() if before[job] != key} == {"walk:1"}
+
+
 def test_regenerating_a_clip_by_hand_brings_it_up_to_date(project, monkeypatch):
     from services.cli import intro_outro_commands
     from services.vdoprocessing import videopipeline

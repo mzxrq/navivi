@@ -15,13 +15,13 @@ DRAFT = "draft.json"  # in a walk's live folder: the plan is ahead of the walk's
 _ORDER = ("voice", "photos", "walk", "clip", "intro", "overview", "record", "ending", "outro", "sub_course")
 
 # Settings a part never shows; any other one makes it again.
-_NEVER = ("tts", "caption", "subtitle", "auto_save", "ai_", "quick_export", "hardware", "min_free", "skip_rich", "upscale",
-          "global_pronunciation", "pronunciation", "place_label", "photo_credit", "attraction_fade", "weather")
-_NOT_ON_WALKS = (*_NEVER, "intro_", "outro_", "enable_", "finale_", "overview_", "line_color", "mode_line_colors", "photo_board",
+NEVER_SHOWN = ("tts", "caption", "subtitle", "auto_save", "ai_", "quick_export", "hardware", "min_free", "skip_rich", "upscale",
+               "global_pronunciation", "pronunciation", "place_label", "photo_credit", "attraction_fade", "weather")
+_NOT_ON_WALKS = (*NEVER_SHOWN, "intro_", "outro_", "enable_", "finale_", "overview_", "line_color", "mode_line_colors", "photo_board",
                  "logo", "summary_")
-_NOT_ON_OVERVIEW = (*_NEVER, "intro_", "outro_", "enable_", "finale_", "photo_board", "logo")
-_WALK_STOP_SKIPS = ("arrivingNarration", "narration", "attractionNarration", "lineColor", "videos", "videoSound", "imagePans",
-                    "imageAi", "imageTransitions", "lockNarrationAudio")
+_NOT_ON_OVERVIEW = (*NEVER_SHOWN, "intro_", "outro_", "enable_", "finale_", "photo_board", "logo")
+_WALK_STOP_SKIPS = ("arrivingNarration", "_cued_script", "narration", "attractionNarration", "lineColor", "videos",
+                    "videoSound", "imagePans", "imageAi", "imageTransitions", "lockNarrationAudio")
 
 
 def read_course(config_path) -> _Course:
@@ -56,13 +56,13 @@ def _look(course: _Course, *skips: str) -> dict:
 def walk_key(course: _Course, start: int, end: int) -> str:
     """Everything a walk shows but its color, which the editor draws itself."""
     from services.vdoprocessing.route_inputs import photo_inputs_hash
-    from services.vdoprocessing.videopipeline.audio_step import no_narration_stop
+    from services.vdoprocessing.videopipeline.audio_step import no_narration_stop, raw_narration_script
 
     stops = [{**{k: v for k, v in s.items() if k not in _WALK_STOP_SKIPS}, "quiet": no_narration_stop(s)}
              for s in course.stops[start:end + 1]]
     return _hash([
         stops, photo_inputs_hash([[s.get("images"), s.get("popup_image")] for s in stops]),
-        [_said(course.leg_voices.get(i)) for i in range(start + 1, end + 1)],
+        [[_said(course.leg_voices.get(i)), raw_narration_script(course.stops[i])] for i in range(start + 1, end + 1)],
         _look(course, "route.photos", "route.labels", "route.leg_lengths", "route.leg_voice", "route.overview_version",
               "route.overview_flags", "route.storyboard"),
         _settings(course, _NOT_ON_WALKS)])
@@ -90,7 +90,7 @@ def _key(course: _Course, job: str) -> str:
                       {k: v for k, v in course.settings.items() if k.startswith(("tts", "global_pronunciation", "pronunciation"))}])
     if kind == "clip":
         look = {k: v for k, v in course.settings.items() if k.startswith(("attraction_", "theme", "fps", "photo_", "place_label"))}
-        return _hash([{k: v for k, v in course.stops[int(number)].items() if k != "arrivingNarration"},
+        return _hash([{k: v for k, v in course.stops[int(number)].items() if k not in ("arrivingNarration", "_cued_script")},
                       _said(course.clip_voices.get(int(number))), look])
     if kind == "sub_course":
         return _hash([_sub_stops(course.config), course.settings])

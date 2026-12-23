@@ -699,6 +699,7 @@ def read_finale(config_path: Path) -> Optional[_Finale]:
     if not settings.get("enable_finale", tuning.DEFAULT_ENABLE_FINALE) or not settings.get("enable_outro", tuning.DEFAULT_ENABLE_OUTRO):
         return None
     project_dir = Path(job_config.get("directory_path") or config_path.parent)
+    from services.draft_timeline import NEVER_SHOWN
     from services.vdoprocessing.outrocard import _route_badges
     from .outro_step import _route_frame_size
 
@@ -719,10 +720,11 @@ def read_finale(config_path: Path) -> Optional[_Finale]:
     voice = finale_voice({"settings": settings}, project_dir)
     shrink = _shrinks(settings, badges[-1][1])
     leg_end = None if shrink else _leg_end(video_dir)
+    shown = {k: v for k, v in settings.items() if not k.startswith((*NEVER_SHOWN, "intro_", "outro_", "photo_board"))}
     return _Finale(
         settings, project_dir, route, stops, lat, lon, photo_path, size, voice, shrink, leg_end,
         out=video_dir / tuning.FINALE_OUTPUT_FILENAME,
-        key=_clip_key(project_dir, settings, size, voice, stops, photo_path, shrink, leg_end, route,
+        key=_clip_key(project_dir, shown, size, voice, stops, photo_path, shrink, leg_end, route,
                       _project_inputs(job_config, config_path)),
     )
 
