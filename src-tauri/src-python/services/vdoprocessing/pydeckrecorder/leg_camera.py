@@ -216,6 +216,55 @@ def _clear_card_spot(
     return min(placed, key=lambda p: (hidden(*p[1]), covered(*p[1]), p[0]))[1]
 
 
+_PIN_BOX_HALF_W = 150.0  # a place name pill is at most about this wide on each side of its pin
+
+
+def _pin_boxes(start_xy, end_xy):
+    """Where the two end pins and their name pills are drawn: the start's pill under its point, the end's above its pin."""
+    (sx, sy), (ex, ey) = start_xy, end_xy
+    return (sx - _PIN_BOX_HALF_W, sy - 60, sx + _PIN_BOX_HALF_W, sy + 50), (ex - _PIN_BOX_HALF_W, ey - 110, ex + _PIN_BOX_HALF_W, ey)
+
+
+def _clear_of(boxes, cards, gap: float = 10.0) -> bool:
+    return not any(
+        a[0] < c[2] + gap and c[0] - gap < a[2] and a[1] < c[3] + gap and c[1] - gap < a[3]
+        for a in boxes for c in cards
+    )
+
+
+def _fit_clear_of_cards(view, lons, lats, start, end, cards, output_size, bands, step_px: float = 25.0, reach_px: float = 600.0):
+    """`view` kept as tight as it can be while both end pins and their name pills stay out of the HUD `cards` (video px boxes)
+    and the route inside the safe frame; None when `view` already does, or nothing near it does. Flat (pitch 0) views only."""
+    w, h = output_size
+    top, bottom = bands
+    side = float(tuning.LEG_FRAME_SIDE_MARGIN_PX)
+
+    def seen(v, dx=0.0, dy=0.0):
+        pts = [_project_lonlat_to_px(lo, la, *v, output_size) for lo, la in
+               ((min(lons), min(lats)), (max(lons), max(lats)), (min(lons), max(lats)), (max(lons), min(lats)))]
+        xs, ys = [p[0] + dx for p in pts], [p[1] + dy for p in pts]
+        ends = [tuple(c + d for c, d in zip(_project_lonlat_to_px(*pt, *v, output_size), (dx, dy))) for pt in (start, end)]
+        pins = _pin_boxes(*ends)
+        inside = min(xs) >= side and max(xs) <= w - side and min(ys) >= top and max(ys) <= h - bottom
+        return inside and all(b[0] >= 20 and b[2] <= w - 20 and b[1] >= 20 and b[3] <= h - 20 for b in pins) and _clear_of(pins, cards)
+
+    if seen(view):
+        return None
+    lon, lat, zoom = view
+    n = int(reach_px // step_px)
+    offsets = sorted(((dx * step_px, dy * step_px) for dx in range(-n, n + 1) for dy in range(-n, n + 1)), key=lambda o: abs(o[0]) + abs(o[1]))
+    for k in range(0, 21):  # down to a level wider, 0.05 at a time
+        z = zoom - 0.05 * k
+        v = (lon, lat, z)
+        for dx, dy in offsets:
+            if seen(v, dx, dy):
+                mpp = _WEBMERCATOR_EARTH_CIRCUMFERENCE_M * math.cos(math.radians(lat)) / (_WEBMERCATOR_TILE_PX * 2.0 ** z)
+                moved = (lon - dx * mpp / (111_320.0 * math.cos(math.radians(lat))), lat + dy * mpp / 111_320.0, z)
+                if seen(moved):  # the inverse above is flat-earth: keep it only if it holds on the real projection
+                    return moved
+    return None
+
+
 def _joined_zoom(fit: float, prev: float) -> float:
     return prev if fit - tuning.LEG_KEEP_ZOOM_SLACK <= prev <= fit else fit
 

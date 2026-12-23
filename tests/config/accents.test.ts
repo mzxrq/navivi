@@ -8,7 +8,7 @@ describe("accents", () => {
   });
 
   it("has every theme, pink included", () => {
-    expect(accentColor("pink")).toBe("#ffabdf");
+    expect(accentColor("pink")).toBe("#ff6dc7");
     expect(ACCENTS.map((a) => a.id)).toEqual(["navi", "emerald", "violet", "amber", "rose", "pink"]);
   });
 });

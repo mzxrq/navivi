@@ -25,6 +25,7 @@ describe("liveFrame", () => {
     expect(at(clip("02_waypoint_09_X.mp4", { trimIn: 1, trimOut: 3 }), 0.5)).toBe(36);
     expect(at(clip("02_waypoint_09_X.mp4", { trimIn: 2, trimOut: 4, cont: true }), 0)).toBe(48);
     expect(at(clip("02_waypoint_09_X.mp4", { trimIn: 0, trimOut: 2 }), 9)).toBe(48); // the voice runs on over the last picture
+    expect(at(clip("02_waypoint_09_X.mp4", { trimIn: 1, trimOut: 4, speed: 2 }), 0.5)).toBe(48); // the clip's speed
     expect(at(clip("02_waypoint_09_X.mp4"), 13 / 24)).toBe(13); // no rounding down of 12.999…
   });
   it("starts the second piece where the first ends, and never leaves a piece", () => {

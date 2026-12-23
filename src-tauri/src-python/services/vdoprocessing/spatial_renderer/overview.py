@@ -318,6 +318,7 @@ class WalkOverview:
             route_obstacle_arr = line if route_obstacle_arr is None else np.vstack([line, route_obstacle_arr])
         places = [ap for ap in self.renderer.layout._recap_popup_set(active_popups, stop_popup) if ap["data"].get("popup_image")]
         self.renderer.graphics.cards.name_inside = not storyboard_for(self.renderer.config).stop_card_spotlight
+        self.renderer.graphics.cards.caption = self.renderer.config.get("overview_card_caption")
         copies = [dict(ap) for ap in places]  # the layout stamps its own keys on what it is given
         originals = {id(copy): ap for copy, ap in zip(copies, places)}
         if self.renderer.graphics.cards.name_inside:

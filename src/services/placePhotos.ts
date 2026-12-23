@@ -255,7 +255,7 @@ export async function findPlacePhotos(
   return [...ranked.chosen, ...ranked.rest].slice(0, stop.uncertain ? Math.min(limit, 1) : limit);
 }
 
-const forbiddenInName = /[<>:"/\\|?*\u0000-\u001f]/g;
+export const forbiddenInName = /[<>:"/\\|?*\u0000-\u001f]/g;
 export const fileNameFor = (title: string, contentType: string) => {
   const stem = title.replace(/^File:/i, "").replace(/\.[A-Za-z0-9]{2,5}$/, "").replace(forbiddenInName, " ").replace(/\s+/g, " ").trim().slice(0, 80) || "photo";
   return `${stem}.${/png/i.test(contentType) ? "png" : "jpg"}`;

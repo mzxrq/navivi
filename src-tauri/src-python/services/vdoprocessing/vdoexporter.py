@@ -718,6 +718,7 @@ class VideoExporter:
     def _hold_extra_seconds(
         index: int, video_path: Path, audio_path: Optional[str], has_audio: bool, audio_offset: float,
         duration: Optional[float], trim_in: float, trim_out: Optional[float], end_hold: float,
+        speed: float = 1.0,
     ) -> float:
         hold_extra = 0.0
         if has_audio or duration:
@@ -735,6 +736,7 @@ class VideoExporter:
                 video_len = FFmpegManager.get_media_duration(str(video_path))
                 if trim_out is not None or trim_in > 0:
                     video_len = min(video_len, trim_out if trim_out is not None else video_len) - trim_in
+                video_len /= speed
                 hold_extra = needed - video_len
             except (RuntimeError, OSError) as exc:
                 logger.warning("concat_from_timeline: could not probe track %d for its audio end: %s", index, exc)
@@ -747,7 +749,7 @@ class VideoExporter:
     @staticmethod
     def _fade_out_timing(
         index: int, video_path: Path, duration: Optional[float], trim_in: float, trim_out: Optional[float],
-        hold_extra: float, fade_out: float,
+        hold_extra: float, fade_out: float, speed: float = 1.0,
     ) -> Tuple[Optional[float], float]:
         fade_start = None
         if fade_out > 0:
@@ -755,7 +757,7 @@ class VideoExporter:
                 from services.tts.ttsengine import FFmpegManager
 
                 length = duration or (
-                    min(FFmpegManager.get_media_duration(str(video_path)), trim_out or float("inf")) - trim_in + hold_extra
+                    (min(FFmpegManager.get_media_duration(str(video_path)), trim_out or float("inf")) - trim_in) / speed + hold_extra
                 )
                 fade_out = min(fade_out, length / 2.0)
                 fade_start = max(0.0, length - fade_out)
@@ -853,9 +855,21 @@ class VideoExporter:
         return cmd
 
     @staticmethod
+    def _tempo_filters(speed: float) -> str:
+        """atempo stages (each limited to 0.5-2) that change the footage's sound to `speed`; empty at 1."""
+        stages = []
+        while speed > 2.0 + 1e-6 or speed < 0.5 - 1e-6:
+            step = 2.0 if speed > 1 else 0.5
+            stages.append(step)
+            speed /= step
+        if abs(speed - 1.0) > 1e-6:
+            stages.append(speed)
+        return "".join(f"atempo={x:.4f}," for x in stages)
+
+    @staticmethod
     def _segment_audio_args(
         has_audio: bool, audio_offset: float, volume: float, muted: bool, fade_start: Optional[float],
-        fade_out: float, extra: bool, extra_volume: float,
+        fade_out: float, extra: bool, extra_volume: float, speed: float = 1.0,
     ) -> List[str]:
         audio_filters = []
         if has_audio and audio_offset > 0.01:
@@ -873,7 +887,7 @@ class VideoExporter:
             voice_chain = ",".join(audio_filters) if audio_filters else "anull"
             return [
                 "-filter_complex",
-                f"[1:a]{voice_chain}[v];[2:a]volume={max(0.0, extra_volume):.3f}[e];"
+                f"[1:a]{voice_chain}[v];[2:a]{VideoExporter._tempo_filters(speed)}volume={max(0.0, extra_volume):.3f}[e];"
                 f"[v][e]amix=inputs=2:duration=longest:normalize=0,apad{audio_fade}[a]",
                 "-map", "[a]",
             ]
@@ -889,6 +903,7 @@ class VideoExporter:
         extra_audio: Optional[str] = None, extra_volume: float = 0.5,
         duration: Optional[float] = None,
         end_hold: float = 0.0, fade_out: float = 0.0, content_shift: float = 0.0,
+        speed: float = 1.0,
     ) -> Path:
         has_audio = bool(audio_path and Path(audio_path).exists())
         if audio_path and not has_audio:
@@ -896,14 +911,16 @@ class VideoExporter:
         tmp_out = tmp_dir / f"seg_{index:04d}{video_path.suffix or '.mp4'}"
 
         hold_extra = VideoExporter._hold_extra_seconds(
-            index, video_path, audio_path, has_audio, audio_offset, duration, trim_in, trim_out, end_hold
+            index, video_path, audio_path, has_audio, audio_offset, duration, trim_in, trim_out, end_hold, speed
         )
         fade_start, fade_out = VideoExporter._fade_out_timing(
-            index, video_path, duration, trim_in, trim_out, hold_extra, fade_out
+            index, video_path, duration, trim_in, trim_out, hold_extra, fade_out, speed
         )
         filters = VideoExporter._segment_video_filters(
             index, video_path, target_size, target_fps, content_shift, hold_extra, fade_start, fade_out
         )
+        if speed != 1.0:
+            filters.insert(0, f"setpts=PTS/{speed:.4f}")
 
         extra = bool(extra_audio and Path(extra_audio).exists() and extra_volume > 0.001
                      and VideoExporter._first_codec(Path(extra_audio), "a"))
@@ -911,7 +928,7 @@ class VideoExporter:
         cmd += VideoExporter._segment_input_args(video_path, audio_path, has_audio, trim_in, trim_out, extra_audio, extra)
         # The join is a stream copy, so camera footage in HEVC etc. has to become H.264 here.
         foreign = VideoExporter._first_codec(video_path, "v") not in ("", "h264")
-        if filters or foreign or trim_in > 0.01 or trim_out is not None:
+        if filters or foreign or trim_in > 0.01 or trim_out is not None or speed != 1.0:
             if filters:
                 cmd += ["-vf", ",".join(filters)]
             cmd += [
@@ -923,7 +940,7 @@ class VideoExporter:
             cmd += ["-c:v", "copy"]
         cmd += ["-c:a", "aac", "-ar", "44100", "-ac", "2"]
         cmd += VideoExporter._segment_audio_args(
-            has_audio, audio_offset, volume, muted, fade_start, fade_out, extra, extra_volume
+            has_audio, audio_offset, volume, muted, fade_start, fade_out, extra, extra_volume, speed
         )
         if duration:
             cmd += ["-t", f"{duration:.3f}"]
@@ -1066,6 +1083,7 @@ class VideoExporter:
                 target_fps=target_fps,
                 trim_in=float(track.get("trim_in") or 0.0),
                 trim_out=float(track["trim_out"]) if track.get("trim_out") else None,
+                speed=float(track.get("speed") or 1.0),
                 volume=float(track.get("volume", 1.0)), muted=bool(track.get("muted")),
                 extra_audio=track.get("extra_audio_path"),
                 extra_volume=float(track.get("extra_audio_volume") if track.get("extra_audio_volume") is not None else 0.5),
@@ -1210,7 +1228,7 @@ class VideoExporter:
         if not cues:
             return
         try:
-            Path(output_path).with_suffix(".srt").write_text(VideoExporter.cues_to_srt(cues), encoding="utf-8")
+            Path(output_path).with_suffix(".srt").write_text(VideoExporter.cues_to_srt(cues), encoding="utf-8-sig")
         except OSError as exc:  # the video is finished; a missing .srt must not fail the export
             logger.warning("could not write the .srt: %s", exc)
 
@@ -1266,6 +1284,16 @@ class VideoExporter:
         if music_path and Path(music_path).exists():
             mixed = tmp_dir / "with_music.mp4"
             volume = max(0.0, float(music.get("volume", 0.25)))
+            parts = music.get("parts")
+            if parts is not None:  # volume per stretch of the video; outside every part the bed is silent
+                last = len(parts) - 1  # the last part plays on to the end, however long the video turned out
+                terms = [
+                    (f"gte(t,{float(x['start']):.3f})" if i == last else f"between(t,{float(x['start']):.3f},{float(x['end']):.3f})")
+                    + f"*{max(0.0, float(x['volume'])):.3f}" for i, x in enumerate(parts)
+                ]
+                volume = "'" + ("+".join(terms) or "0") + "':eval=frame"
+            else:
+                volume = f"{volume:.3f}"
             voice, bed, ducking = "[0:a]", "[m]", ""
             if music.get("duck"):  # the video's own sound, narration included, presses the music down
                 voice, bed = "[v]", "[d]"
@@ -1275,7 +1303,7 @@ class VideoExporter:
                     ffmpeg_cmd, "-y", *tuning.ffmpeg_log_args(), "-i", str(output_path),
                     "-stream_loop", "-1", "-i", str(music_path),
                     "-filter_complex",
-                    f"[1:a]volume={volume:.3f}[m]{ducking};{voice}{bed}amix=inputs=2:duration=first:normalize=0[a]",
+                    f"[1:a]volume={volume}[m]{ducking};{voice}{bed}amix=inputs=2:duration=first:normalize=0[a]",
                     "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-ar", "44100", "-ac", "2",
                     "-shortest", str(mixed),
                 ],

@@ -104,7 +104,7 @@ def overlay_picture(project: Path, config: dict, overlay: Dict[str, Any]) -> Dic
     entry = layout.merge({"custom_overlay": spec})["custom_overlay"]
     card = cards.custom_card(theme, entry, {})
     unit = 1080 / layout.LEG_HEIGHT
-    key = hashlib.sha256(f"{layout.RENDER_VERSION}|{unit}|{card.font}|{card.numbers}|{card.html}{card.look_class and "|" + card.look_class}".encode("utf-8")).hexdigest()[:16]
+    key = hashlib.sha256(f"{layout.RENDER_VERSION}|{unit}|{card.font}|{card.numbers}|{card.html}{card.look_class and chr(124) + card.look_class}".encode("utf-8")).hexdigest()[:16]
     # shortcut: every wording leaves its PNG behind (undo needs the old ones); sweep unreferenced ones if that adds up
     path = project / "assets" / "image" / "overlays" / f"banner_{key}.png"
     if not path.is_file():

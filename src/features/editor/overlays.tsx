@@ -180,7 +180,7 @@ export function OverlayLayer({ timeline, projectDir, selection, onSelect, commit
   // A card shows the picture its leg's trace has at the playhead.
   const pictureOf = (o: PlacedOverlay, at: number) => {
     const tr = o.card && traces[o.card.trace];
-    return tr ? cardStateAt(o.card!, tr, o.card!.clipStart + at - o.globalStart) || o.path : o.path;
+    return tr ? cardStateAt(o.card!, tr, o.card!.clipStart + (at - o.globalStart) * (o.card!.speed || 1)) || o.path : o.path;
   };
   const edit = (o: Overlay, patch: Partial<Overlay>) => (o.card && onCardEdit ? onCardEdit(o.id, patch) : commit(patchOverlay(timeline, o.id, patch)));
   return (

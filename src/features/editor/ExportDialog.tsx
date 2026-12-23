@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
+import { dirname } from "@tauri-apps/api/path";
+import { save } from "@tauri-apps/plugin-dialog";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { CheckCircle, Folder, Loader2 } from "../../components/ui/icons";
@@ -11,6 +13,7 @@ import { saveTimelineManifest } from "../../services/fileSystem";
 import { collectCredits } from "../../utils/photoCredits";
 import { useUI } from "../../hooks/useUI";
 import { chapterList } from "./chapters";
+import { EXPORT_DIR_KEY, nextExportPath, withMp4 } from "./exportPath";
 import { exportOptionsFrom, layout, TimelineData } from "./model";
 import { formatTime } from "./player";
 import { call } from "../../services/backend";
@@ -48,6 +51,20 @@ export function ExportDialog({ timeline, projectDir, projectName, onClose }: Exp
   const stopped = useRef(false);
   const [now, setNow] = useState(0);
   const { total } = layout(timeline);
+  const [target, setTarget] = useState("");
+  useEffect(() => {
+    nextExportPath(projectDir, projectName).then(setTarget).catch(() => undefined); // no path: the exporter uses its own default
+  }, [projectDir, projectName]);
+  const chooseTarget = async () => {
+    try {
+      const picked = await save({ defaultPath: target || undefined, filters: [{ name: "MP4", extensions: ["mp4"] }] });
+      if (!picked) return;
+      setTarget(withMp4(picked));
+      localStorage.setItem(EXPORT_DIR_KEY, await dirname(picked));
+    } catch (e) {
+      showToast(String(e), "error");
+    }
+  };
   const resolution = settings.default_export_resolution ?? "1080p";
   const options = exportOptionsFrom(settings);
   const burn = settings.export_burn_subtitles ?? true;
@@ -81,7 +98,7 @@ export function ExportDialog({ timeline, projectDir, projectName, onClose }: Exp
       setRecording(null);
       startedAt.current = Date.now();
       if (!(await saveTimelineManifest(projectDir, projectName, latest, settings.caption_style ?? {}, options))) throw new Error(t`Could not save the timeline`);
-      setOutput(await call("export_video", { projectDir }));
+      setOutput(await call("export_video", { projectDir, outputPath: target || undefined }));
       setPhase("done");
     } catch (e: any) {
       if (stopped.current) {
@@ -173,6 +190,14 @@ export function ExportDialog({ timeline, projectDir, projectName, onClose }: Exp
           </dl>
           {phase !== "working" && (
           <div className="mt-3 space-y-2.5">
+            <div>
+              <OptionRow label={t`Save as`}>
+                <button type="button" onClick={chooseTarget} className="h-8 px-3.5 rounded-lg text-[13px] font-medium text-navi hover:bg-zinc-100 dark:hover:bg-white/5 transition-colors">
+                  <Trans>Select Path</Trans>
+                </button>
+              </OptionRow>
+              <p className="mt-1 text-[11px] leading-snug text-zinc-400 break-all select-text">{target}</p>
+            </div>
             <OptionRow label={t`Size`}>
               <Segmented
                 compact

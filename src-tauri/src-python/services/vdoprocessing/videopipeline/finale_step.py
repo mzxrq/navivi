@@ -50,9 +50,9 @@ _COUNT_UP_SECONDS = 1.1
 def _stop_colors(badge: str, settings: dict) -> Tuple[int, int, int]:
     from .render_look import _arrived_marker_color, _project_color
 
-    bgr = tuning.STOPBY_PIN_COLOR if is_stopby_label(badge) else {
-        "S": tuning.START_PIN_COLOR,
-        "E": tuning.END_PIN_COLOR,
+    bgr = _project_color(settings, "stopby_pin_color", tuning.STOPBY_PIN_COLOR) if is_stopby_label(badge) else {
+        "S": _project_color(settings, "start_pin_color", tuning.START_PIN_COLOR),
+        "E": _project_color(settings, "end_pin_color", tuning.END_PIN_COLOR),
         "×": tuning.CLOSED_PIN_COLOR,
     }.get(badge)
     if bgr is None:
@@ -133,7 +133,9 @@ def _recap_badges(engine, stops, extent, size, reserved, route_px, card_style: s
         if not stop["photo"]:
             continue
         if not is_stopby_label(stop["badge"]):
-            if any(same_place(stop, p) for p in places):
+            # The end joins a nearby start's card; any other stop is a repeat only at the exact same spot.
+            tol = None if stop["badge"] == "E" else tuning.RETURN_STOP_MATCH_DEGREES
+            if any(same_place(stop, p, tol) for p in places):
                 continue
             places.append(stop)
         x, y = G.project_latlon_to_pixel(stop["lat"], stop["lon"], extent, w, h)

@@ -60,7 +60,8 @@ def test_export_applies_height_fps_and_writes_the_srt(clips, tmp_path):
     )
     assert VideoExporter._video_size(out) == (268, 202)
     assert abs(VideoExporter._video_fps(out) - 24) < 0.1
-    srt = out.with_suffix(".srt").read_text(encoding="utf-8")
+    assert out.with_suffix(".srt").read_bytes().startswith(b"\xef\xbb\xbf")  # without it Windows players garble Japanese
+    srt = out.with_suffix(".srt").read_text(encoding="utf-8-sig")
     assert "hello" in srt and srt.count("-->") == 1  # the blank cue is left out
 
 

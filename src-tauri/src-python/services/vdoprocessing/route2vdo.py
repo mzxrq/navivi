@@ -129,6 +129,18 @@ def _leg_distance_and_seconds(
     return km, km / _reported_speed_kmh(mode_speed_kmh, mode) * 3600.0
 
 
+def _fit_leg_seconds(
+    leg_totals: List[Tuple[float, float]], res_sequence: List[Dict[str, Any]], brief_legs: List[Dict[str, Any]], total_minutes,
+) -> List[Tuple[float, float]]:
+    """The legs' times adding up to the project's own total, shared out by the brief's (climbs counted) where it has every leg."""
+    stats = [_brief_leg_stats(r, brief_legs) for r in res_sequence]
+    seconds = [s[1] for s in stats] if stats and all(stats) else [s for _, s in leg_totals]
+    if not total_minutes or not sum(seconds):
+        return leg_totals
+    scale = float(total_minutes) * 60.0 / sum(seconds)
+    return [(km, s * scale) for (km, _), s in zip(leg_totals, seconds)]
+
+
 def _leg_fingerprint(leg_latlon, dest_label, leg_kwargs: Dict[str, Any]) -> str:
     import hashlib
 
@@ -485,6 +497,9 @@ class RouteAnimator:
         mode_speed_kmh = self.spatial_renderer.mode_speed_kmh
         brief_legs = self._course_brief_legs()
         leg_totals = [_leg_distance_and_seconds(r, mode_speed_kmh, brief_legs) for r in res_sequence]
+        total_minutes = (raw_job_config.get("settings") or {}).get("total_time_minutes")
+        if total_minutes:
+            leg_totals = _fit_leg_seconds(leg_totals, res_sequence, brief_legs or self._brief_legs(), total_minutes)
         output_paths = []
         job_config_path = self.config.get("res_route_path")
         street_views = street_view_landmarks(
@@ -553,7 +568,10 @@ class RouteAnimator:
 
     def _course_brief_legs(self) -> List[Dict[str, Any]]:
         """The course overview's card adds up the brief's legs, not the GPS track."""
-        if not (storyboard_for(self.config).course_brief_legs and self.config.get("res_route_path")):
+        return self._brief_legs() if storyboard_for(self.config).course_brief_legs else []
+
+    def _brief_legs(self) -> List[Dict[str, Any]]:
+        if not self.config.get("res_route_path"):
             return []
         from services.localization.route_brief import load_brief
         try:

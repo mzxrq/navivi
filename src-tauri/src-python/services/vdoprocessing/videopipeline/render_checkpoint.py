@@ -135,6 +135,14 @@ def _checkpoint_parts(
     if any(isinstance(w, dict) and w.get("routeMode") == "ferry" for w in config_data.get("waypoints") or []):
         # The crossing's time is on the overview and the legs; absent without a ferry, so nothing else renders.
         parts["route.speeds"] = _short_hash(tuning.REPORTED_MODE_SPEED_KMH["ferry"])
+    if any(isinstance(w, dict) and w.get("isStopBy") and w.get("connectToRoute") for w in config_data.get("waypoints") or []):
+        parts["route.close_stopby_zoom"] = "2"
+    photo_width = (config_data.get("settings") or {}).get("stopby_photo_width")
+    if photo_width:
+        parts["route.stopby_photo"] = _short_hash(photo_width)
+    card_caption = (config_data.get("settings") or {}).get("overview_card_caption")
+    if card_caption:
+        parts["route.overview_cards"] = _short_hash(json.dumps(card_caption, sort_keys=True))
     total_time = (config_data.get("settings") or {}).get("total_time_minutes")
     if total_time:
         parts["route.total_time"] = _short_hash(total_time)
@@ -171,7 +179,7 @@ def _checkpoint_parts(
 ROUTE_CHECKPOINT_PARTS = (
     "route.waypoints", "route.overview_flags", "route.photos", "route.markers", "route.map_style",
     "route.overview_voice", "route.map_language", "route.labels", "route.overview_version", "route.leg_version",
-    "route.leg_voice", "route.storyboard", "route.leg_storyboard", "route.hud", "route.speeds", "route.total_time", "route.leg_page",
+    "route.leg_voice", "route.storyboard", "route.leg_storyboard", "route.hud", "route.speeds", "route.total_time", "route.stopby_photo", "route.close_stopby_zoom", "route.overview_cards", "route.leg_page",
     "route.leg_lengths",
 )
 

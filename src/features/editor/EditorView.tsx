@@ -31,6 +31,10 @@ import {
   withVoiceCues,
   withVoiceInSync,
   splitAt,
+  splitSound,
+  duplicateSound,
+  splitMusic,
+  removeMusicPart,
   removeClip,
   cuesFromTimed,
   cuesToSrt,
@@ -330,7 +334,7 @@ export function EditorView() {
   const saveSrt = async () => {
     const cues = placedCues(view, placed).map((c) => ({ start: c.globalStart, end: c.globalEnd, text: c.text }));
     const target = await dialogSave({ defaultPath: `${metadata.project_name || "subtitles"}.srt`, filters: [{ name: "SRT", extensions: ["srt"] }] });
-    if (target) await writeTextFile(target, cuesToSrt(cues));
+    if (target) await writeTextFile(target, "\uFEFF" + cuesToSrt(cues)); // BOM: Windows players otherwise garble Japanese
   };
 
   const duplicate = (id: string) => {
@@ -343,12 +347,31 @@ export function EditorView() {
     setSelection({ type: "segment", id: copy.id });
   };
 
+  const duplicateAudio = (id: string) => {
+    const made = duplicateSound(timeline, id);
+    if (!made) return;
+    commit(made.timeline);
+    setSelection({ type: "sound", id: made.sound.id });
+  };
+
   const removeSegment = (id: string) => {
     commit(removeClip(timeline, id));
     setSelection(null);
   };
 
   const split = () => {
+    if (selection?.type === "music") {
+      const cut = splitMusic(timeline, player.time, total);
+      if (!cut) return showToast(t`Move the playhead inside the music, away from its edges`, "error");
+      commit(cut);
+      return;
+    }
+    if (selection?.type === "sound") {
+      const cut = splitSound(timeline, selection.id, player.time);
+      if (!cut) return showToast(t`Move the playhead inside the sound, away from its edges`, "error");
+      commit(cut);
+      return;
+    }
     const next = splitAt(timeline, player.time);
     if (!next) return showToast(t`Move the playhead inside a clip's moving picture, at least half a second from its edges`, "error");
     player.set({ playing: false });
@@ -458,8 +481,8 @@ export function EditorView() {
     setSelection(null);
   };
 
-  const keyRef = useRef({ selection, removeSegment, removeCues, removeText, deleteOverlay, deleteSound, patchSegment, split, nudge, timeline, total });
-  keyRef.current = { selection, removeSegment, removeCues, removeText, deleteOverlay, deleteSound, patchSegment, split, nudge, timeline, total };
+  const keyRef = useRef({ selection, removeSegment, removeCues, removeText, deleteOverlay, deleteSound, patchSegment, split, nudge, timeline, total, commit, duplicateAudio });
+  keyRef.current = { selection, commit, duplicateAudio, removeSegment, removeCues, removeText, deleteOverlay, deleteSound, patchSegment, split, nudge, timeline, total };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -470,6 +493,11 @@ export function EditorView() {
       if (document.querySelector('[role="dialog"], [role="menu"]')) return;
       if (fullScreen.on && !keyAllowedInFullScreen(e.key)) return;
       const k = keyRef.current;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "d" && k.selection?.type === "sound") {
+        e.preventDefault();
+        k.duplicateAudio(k.selection.id);
+        return;
+      }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a" && k.selection?.type === "cue") {
         e.preventDefault();
         setSelection(cueSelection(k.timeline.subtitles.map((c) => c.id)));
@@ -489,6 +517,7 @@ export function EditorView() {
         else if (k.selection.type === "text") k.removeText(k.selection.id);
         else if (k.selection.type === "overlay") k.deleteOverlay(k.selection.id);
         else if (k.selection.type === "sound") k.deleteSound(k.selection.id);
+        else if (k.selection.type === "music") { k.commit(removeMusicPart(k.timeline, k.selection.id, k.total)); setSelection(null); }
         else k.removeCues(selectedCueIds(k.selection));
       } else if (k.selection?.type === "overlay" && e.key.startsWith("Arrow")) {
         e.preventDefault();
@@ -787,6 +816,7 @@ export function EditorView() {
             timeline={timeline}
             selection={selection}
             onSelect={setSelection}
+            total={total}
             commit={commit}
             onDuplicate={duplicate}
             onRemoveSegment={removeSegment}

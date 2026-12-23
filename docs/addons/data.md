@@ -25,7 +25,9 @@ my-theme/
 - `layout` (optional): the theme's own default card positions (see `docs/themed-card-styles.md`).
 - `font` (optional): a `.ttf` / `.otf` inside the folder, used by every card of the theme (map name pills keep the app's font).
 - `number_font` (optional): a `.ttf` / `.otf` inside the folder for the figures (`.num`: counters, stop numbers, card values); the rest of the text keeps `font`.
-- `layout.navilayout.json` (optional file): a Page layout template, copied into a project the first time the theme is picked there with no banners of its own.
+- `pins` (optional): `{ "start": "#rrggbb", "end": …, "stopby": … }`, the colors of those pins on the map and of their circles on the cards. A pin color the project sets itself wins.
+- `room` (optional): `{ "next": [width, height], … }`, the size of the theme's own leg cards (`next`, `remaining`, `leg_banner`, `compass`) on the 600-high frame, so the map's name pills keep clear of them.
+- `layout.navilayout.json` (optional file): a Page layout template, copied into a project the first time the theme is picked there with no banners of its own. With `"replace_legs": true` inside its `hud`, picking the theme always swaps the project's walking-leg banners for the leg cards in that `hud.layout`; banners of the stops, overview and ending stay.
 
 A folder without `theme.json` is not a theme. A theme add-on with a built-in id (`sea`, `mine`) replaces it. A project picks it with `"theme": "<id>"` in its `hud.json`.
 The simplest way to start is to copy `services/addons/builtin/sea/` and change the colors; `tests/addons/test_hud_addons.py` does exactly that.
