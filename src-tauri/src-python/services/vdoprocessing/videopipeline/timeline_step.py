@@ -285,7 +285,7 @@ class _TrackBuilder:
         intro_subtitle_path: Optional[str], overview_audio_offset: float, overview_voice_start: Optional[float],
         intro_text, outro_text, place_label_look, photo_credit_look, planned: Optional[dict] = None,
     ):
-        self.planned = planned or {}  # of files not made yet: {"lengths": {path: seconds}, "cues": {audio path: cues}}
+        self.planned = planned or {}  # of files not made yet: {"lengths": {path: seconds}, "cues": {audio path: cues}, "places": {path: name}}
         self.project_dir = project_dir
         self.subtitles_dir = subtitles_dir
         self.audio = audio
@@ -360,7 +360,7 @@ class _TrackBuilder:
         from services.vdoprocessing.place_label import place_text_item, unburned_place_label
 
         items = []
-        place = unburned_place_label(source_or_name)
+        place = unburned_place_label(source_or_name) or self.planned.get("places", {}).get(str(source_or_name))
         if place:
             from services.hudtheme import clip_card
             from services.vdoprocessing.vdoexporter import VideoExporter

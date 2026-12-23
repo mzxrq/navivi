@@ -195,6 +195,7 @@ class _Draft:
         self.lengths: Dict[str, float] = {}
         self.cues: Dict[str, list] = {}
         self.targets: Dict[str, int] = {}
+        self.places: Dict[str, str] = {}
         self.about: Dict[str, Tuple[str, List[str]]] = {}  # clip path: (its state, the jobs it waits for)
         self.jobs: Dict[str, str] = {}
 
@@ -228,7 +229,7 @@ class _Draft:
             "overview_audio_offset": voice["overview_lead"], "overview_voice_start": voice["voice_start"] if overview else None,
             "intro_path": voice["intro_path"], "intro_audio_path": (voice["intro_voice"] or {}).get("audio_path"),
             "intro_subtitle_path": self._subtitle((voice["intro_voice"] or {}).get("audio_path")),
-            "planned": {"lengths": self.lengths, "cues": self.cues, "targets": self.targets},
+            "planned": {"lengths": self.lengths, "cues": self.cues, "targets": self.targets, "places": self.places},
         }
         clips = {s.LEGS: legs_clips(folder, pairs, narration)}
         if overview:
@@ -346,6 +347,8 @@ class _Draft:
             path, i = folder / piece.name, int(piece.name.split("_")[2])
             here = output_is_valid(path)
             self.jobs[f"clip:{i}"] = "ready" if not piece.make else "stale" if here else "missing"
+            if not here and tuning.ATTRACTION_LABEL_ON_TEXT_TRACK:
+                self.places[str(path)] = self.course.stops[i].get("label")
             found.append(self._file(path, here, piece.units, [f"voice:stop:{i}", f"clip:{i}"]))
         return found
 

@@ -168,5 +168,6 @@ file's absolute path) and `clip_start` (the k-th clip's `trace.clip_starts[k]`, 
 
 ## planned
 `services/draft_timeline.py` builds the same tracks before the files exist: `lengths` ({path: seconds}), `cues` ({audio path:
-subtitle cues}) and `targets` ({walk clip: the stop it goes to}) stand in for what is otherwise read from the files.
+subtitle cues}), `targets` ({walk clip: the stop it goes to}) and `places` ({photo clip: its place name}) stand in for what
+is otherwise read from the files.
 A render passes none, and nothing changes for it.

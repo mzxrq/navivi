@@ -74,6 +74,12 @@ def test_the_scripts_sentences_are_the_subtitles(project):
     assert times == sorted(times) and times[-1] <= part["duration"]
 
 
+def test_a_clip_has_its_place_name_before_it_is_made(project):
+    # A picture swapped by then is never followed by the generated clip, which would have brought the name.
+    part = next(p for p in made(project)["parts"] if "04_attraction_01" in p["file_path"])
+    assert [(t["kind"], t["title"]["text"], t["end"]) for t in part["texts"]] == [("place", "Shrine", part["duration"])]
+
+
 def test_a_missing_voice_is_not_named_as_a_file(project):
     part = next(p for p in made(project)["parts"] if "04_attraction_01" in p["file_path"])
     assert part["audio_path"] is None and part["voice"] == "estimated"
