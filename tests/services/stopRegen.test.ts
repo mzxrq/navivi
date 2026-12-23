@@ -4,7 +4,7 @@ const invoke = vi.hoisted(() => vi.fn());
 vi.mock("@tauri-apps/api/core", () => ({ invoke }));
 
 import { emptyTimeline, type Segment, type TimelineData } from "../../src/features/editor/model";
-import { fileIsStop, isBusyClip, lastJson, legOf, narrationOf, onlyNarration, refreshLeg, refreshRouteClip, refreshStopMedia, regenModes, regenTargetOf, routeClipModes, runRegen, stopIndexOf, withOutroBurnedIn, withoutThemedOutroTitle } from "../../src/services/stopRegen";
+import { fileIsStop, isBusyClip, lastJson, legOf, narrationOf, onlyNarration, refreshLeg, refreshRouteClip, refreshStopMedia, regenModes, regenTargetOf, routeClipModes, legIsCurrent, runRegen, walkLegOf, withLegFiles, stopIndexOf, withOutroBurnedIn, withoutThemedOutroTitle } from "../../src/services/stopRegen";
 
 beforeEach(() => invoke.mockReset());
 
@@ -233,6 +233,45 @@ describe("withoutThemedOutroTitle", () => {
 
   it("changes nothing without the marker", async () => {
     expect(await withoutThemedOutroTitle(timeline, () => Promise.reject(new Error("no file")))).toBeNull();
+  });
+});
+
+describe("the walk a clip plays", () => {
+  const stop = (name: string, over = {}) => ({ name, lat: 0, lng: 0, ...over });
+  const seg = (video: string, over = {}) => ({ video: `assets/video/route/${video}`, ...over }) as any;
+  const via = [stop("A"), stop("B", { isStopBy: true, connectToRoute: true }), stop("C"), stop("D")];
+
+  it("ends at the next real stop when it passes stop-bys", () => {
+    for (const file of ["02_waypoint_01_C.mp4", "02_waypoint_01_C_cont2_padded.mp4", "02_waypoint_01_B.mp4"]) expect(walkLegOf(seg(file), via), file).toBe(1);
+    expect(walkLegOf(seg("02_waypoint_01_D.mp4"), via)).toBeNull(); // from before the stops changed
+    expect(walkLegOf(seg("02_waypoint_03_D.mp4"), via)).toBe(3);
+  });
+
+  it("counts the stops as Python does: street views and the sub course are not among them", () => {
+    const all = [stop("A"), stop("B"), stop("View", { isStopBy: true, isStreetView: true }), stop("C"), stop("S", { course: "sub" })];
+    expect(walkLegOf(seg("02_waypoint_02_C.mp4"), all)).toBe(2);
+    expect(walkLegOf({ video: ".navivi/sub_course/route/02_waypoint_02_C.mp4" } as any, all)).toBeNull();
+  });
+
+  it("knows the last walk of an older project by its arrival name", () => {
+    for (const file of ["02_waypoint_03_到着_D.mp4", "02_waypoint_03_Arrival__D.mp4"]) expect(walkLegOf(seg(file), via), file).toBe(3);
+  });
+
+  it("is null for the user's own footage, though Make again still knows the walk under it", () => {
+    const replaced = seg("mine.mp4", { replacedFrom: "assets/video/route/02_waypoint_01_C.mp4" });
+    expect(walkLegOf(replaced, via)).toBeNull();
+    expect(legIsCurrent(replaced, via)).toBe(true);
+  });
+});
+
+describe("withLegFiles", () => {
+  it("follows a walk whose files got other names, piece by piece", () => {
+    const clip = (video: string, over = {}) => ({ id: video, video: `r/${video}`, ...over });
+    const timeline = { segments: [clip("02_waypoint_01_到着_C.mp4"), clip("02_waypoint_01_到着_C_cont2.mp4"), clip("02_waypoint_02_D.mp4"), clip("mine.mp4", { replacedFrom: "r/02_waypoint_01_到着_C.mp4" })] } as any;
+    const next = withLegFiles(timeline, 1, ["C:\\p\\r\\02_waypoint_01_C.mp4", "C:\\p\\r\\02_waypoint_01_C_cont2_padded.mp4"]);
+    expect(next.segments.map((s: any) => [s.video, s.replacedFrom])).toEqual([
+      ["r/02_waypoint_01_C.mp4", undefined], ["r/02_waypoint_01_C_cont2_padded.mp4", undefined], ["r/02_waypoint_02_D.mp4", undefined], ["r/mine.mp4", "r/02_waypoint_01_C.mp4"]]);
+    expect(withLegFiles(next, 1, ["02_waypoint_01_C.mp4", "02_waypoint_01_C_cont2_padded.mp4"])).toBe(next);
   });
 });
 

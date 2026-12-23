@@ -36,6 +36,7 @@ export interface Waypoint {
   videoPrompt?: string;
   videoUrl?: string;
   routeMode: RouteMode;
+  legSeconds?: number; // the walk leaving this stop lasts this long (Leg length); unset = follows its narration
   customRoute?: [number, number][];
   customRouteEle?: (number | null)[]; // recorded elevation (m) of [this stop, ...customRoute, next stop]; only valid while its length is customRoute.length + 2
   connectToRoute?: boolean;
@@ -116,6 +117,7 @@ export interface ProjectSettings {
   layout?: { pages: Partial<Record<"leg" | "stop", { sections: import("../features/page/pageModel").Section[] }>>; sections?: import("../features/page/pageModel").Section[] }; // the page's sections (job_config `layout`); unset = full-frame clips
   hud?: Record<string, unknown>; // the themed look: { theme, layout (card overrides, banners), names, scene } (job_config settings.hud); unset = the classic look
   sub_course_name?: string; // the sub course's title (utils/courses.ts)
+  photo_board?: { layers?: Record<string, { in?: string; out?: string; start?: number | null; duration?: number; gap?: number; hidden?: boolean; place?: string }> }; // the Photo board layers (features/editor/photoBoard.ts); unset = today's look
   fps: number;
   line_color: [number, number, number];
   line_thickness: number;
@@ -135,6 +137,7 @@ export interface ProjectSettings {
   auto_save_interval: number;
   skip_rich_media?: boolean;
   default_route_mode?: RouteMode;
+  route_mode_per_stop?: boolean; // a new stop takes the travel mode of the stop before it
   default_export_resolution?: "4k" | "1440p" | "1080p" | "720p"; // 1080p = the clips' own size
   export_fps?: number; // unset = the project's fps
   export_burn_subtitles?: boolean; // unset = burned in

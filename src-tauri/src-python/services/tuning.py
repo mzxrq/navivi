@@ -350,6 +350,7 @@ RESIDENTIAL_WIDE_BBOX_MULTIPLIER_LOCAL = 1.6
 RESIDENTIAL_WIDE_MIN_DISTANCE_M = 400.0
 # Legs longer than this are split into close-framed chunks, hard-cut; the wide shot only opens chunk 1.
 RESIDENTIAL_DEFAULT_MAX_CHUNK_DISTANCE_M = 8000.0
+DEFAULT_WALK_COLOR = (30, 136, 255)  # RGB, a walk's line when neither its stop, its mode nor the project has a color
 # Route line color per travel mode; a mode missing here uses the renderer's line_color.
 MODE_LINE_COLORS: Dict[str, Tuple[int, int, int]] = {
     "walking": (120, 105, 90),  # muted slate
@@ -1156,6 +1157,7 @@ OUTRO_CARD_ASPECT = 4 / 3  # thumbnail width:height
 
 DEFAULT_OUTRO_STYLE = "scrapbook"
 # "scrapbook": polaroids on paper, then a stamp (title, distance, travel time), held this long before the logos.
+OUTRO_DECOR_BANNER_TEXT = "七宝瀧寺"  # on the drawn temple's banner
 OUTRO_SCRAPBOOK_HOLD_SECONDS = 2.0
 OUTRO_SCRAPBOOK_PAPER_COLOR: Tuple[int, int, int] = (243, 236, 222)
 OUTRO_SCRAPBOOK_STAMP_COLOR: Tuple[int, int, int] = (196, 40, 40)
@@ -1359,7 +1361,7 @@ def kokoro_language(voice: str) -> str:
     """The Kokoro language code a voice speaks (its id's first letter): "j" Japanese, "a" American, "b" British English."""
     return voice[:1] if voice[:1] in ("j", "a", "b") else "j"
 # Measured: ~1 s per request + ~0.09 s per character, ~35 s to load once per process.
-KOKORO_COST = {"request": 1.0, "char": 0.09, "startup": 35.0}
+KOKORO_COST = {"request": 1.0, "char": 0.09, "startup": 15.0}
 
 QWEN3_PORT = 8090
 # Qwen3 slurs some kanji readings: each kanji word is sent as its UniDic katakana.

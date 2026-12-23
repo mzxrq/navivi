@@ -443,7 +443,7 @@ def test_a_theme_says_how_much_room_its_own_cards_need(monkeypatch):
 
     plain = _hud().cards_room((1920, 1080))
     load = model.load_theme
-    monkeypatch.setattr(model, "load_theme", lambda *a: {**load(*a), "room": {"next": [100, 50]}})
+    monkeypatch.setattr(model, "load_theme", lambda *a, **k: {**load(*a, **k), "room": {"next": [100, 50]}})
     x0, y0, x1, y1 = _hud(layout={"next": {"scale": 1}}).cards_room((1920, 1080))[0]
 
     assert (round(x1 - x0), round(y1 - y0)) == (180, 90)

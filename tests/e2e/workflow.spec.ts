@@ -36,10 +36,10 @@ test.describe('Navivi UI Workflow', () => {
     await newProjectBtn.click();
 
     // 3. NewProject Modal appears
-    const startEditingBtn = page.locator('button').filter({ hasText: /Start Editing|start-editing/i });
+    const startEditingBtn = page.locator('button').filter({ hasText: /Create project/i });
     await expect(startEditingBtn).toBeVisible();
 
-    // 4. Click "Start Editing"
+    // 4. Click "Create project"
     await startEditingBtn.click();
 
     // 5. Map Editor is loaded (aside represents the sidebar)

@@ -2,7 +2,7 @@
 
 import copy
 from pathlib import Path
-from typing import Optional
+from typing import Optional, Tuple
 
 from services.projectfiles import meta_dir, write_json_atomic
 
@@ -64,17 +64,21 @@ def sub_config(job_config: dict, project_dir) -> Optional[dict]:
     return config
 
 
-def write_sub_config(main_config_path) -> Optional[Path]:
-    """Writes the sub course's job_config.json; None (nothing written) when the project has no sub course."""
+def read_sub_config(main_config_path) -> Tuple[Path, Optional[dict]]:
+    """(where the sub course's job_config.json goes, what it says); None when the project has no sub course."""
     import json
 
     main_config_path = Path(main_config_path)
     with open(main_config_path, "r", encoding="utf-8") as f:
         job_config = json.load(f)
-    config = sub_config(job_config, main_config_path.parent)
+    return sub_course_dir(main_config_path.parent) / "job_config.json", sub_config(job_config, main_config_path.parent)
+
+
+def write_sub_config(main_config_path) -> Optional[Path]:
+    """Writes the sub course's job_config.json; None (nothing written) when the project has no sub course."""
+    path, config = read_sub_config(main_config_path)
     if config is None:
         return None
-    path = sub_course_dir(main_config_path.parent) / "job_config.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     write_json_atomic(path, config)
     return path

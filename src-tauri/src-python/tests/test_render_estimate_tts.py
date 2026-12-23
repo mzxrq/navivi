@@ -5,9 +5,6 @@ import pytest
 from services import render_estimate as re_
 from services import tuning
 
-CPU = {"gpu": None}
-GPU = {"gpu": "NVIDIA RTX"}
-
 
 def seconds(requests, chars, quality="best", saved=True):
     return re_.cpu_narration_seconds(requests, chars, int(tuning.TTS_QUALITY_PRESETS[quality]["num_steps"]), saved)
@@ -36,30 +33,9 @@ def test_nothing_to_say_costs_nothing():
     assert seconds(0, 0) == 0
 
 
-def test_requests_follow_how_the_text_is_chunked():
-    assert re_._tts_requests([]) == 0
-    assert re_._tts_requests(["", None, "  "]) == 0
-    assert re_._tts_requests(["お疲れ様です"]) == 1
-    assert re_._tts_requests(["お疲れ様です", "ユニバーサルシティへようこそ"]) == 2
-    assert re_._tts_requests(["{cue} " + "あ" * 200]) > 1
-
-
-def test_the_cpu_estimate_applies_without_a_gpu_only():
-    units = {"tts": 100, "tts_requests": 5}
-    assert re_._narration_estimate({"settings": {}}, units, GPU) is None
-    cpu = re_._narration_estimate({"settings": {"tts": {"quality": "fast"}}}, units, CPU)
-    best = re_._narration_estimate({"settings": {"tts": {"quality": "best"}}}, units, CPU)
-    assert cpu is not None and best is not None and cpu < best
-    assert best > 100  # for 100 characters / 5 lines this is minutes, not the old ~20 s
-
-
-def test_estimate_uses_it_for_a_project_with_narration(monkeypatch):
-    monkeypatch.setattr(re_, "hardware_profile", lambda: {"cpu_cores": 12, "ram_gb": 15.3, "gpu": None, "vram_gb": 0.0, "speed_factor": 2.25})
-    monkeypatch.setattr(re_, "load_history", lambda: {})
-    config = {"settings": {}, "waypoints": [{"arrivingNarration": "お疲れ様です"}, {"arrivingNarration": "ユニバーサルシティへようこそ"}]}
-    result = re_.estimate(config)
-    assert result["units"]["tts_requests"] == 2
-    assert result["stages"]["tts"] > 60
+def test_a_cpu_voice_costs_minutes_and_follows_its_quality():
+    fast, best = (re_._voice_seconds(f"irodori:{q}", 100, gpu=False) for q in ("fast", "best"))
+    assert 100 < fast * 1.5 and fast < best  # for 100 characters this is minutes, not the old ~20 s
 
 
 def test_the_fast_voice_is_estimated_in_seconds_not_minutes():
@@ -71,12 +47,10 @@ def test_the_fast_voice_is_estimated_in_seconds_not_minutes():
 
 
 def test_the_engine_in_the_project_decides_which_estimate_is_used():
-    units = {"tts": 300, "tts_requests": 12}
-    on_gpu = {"gpu": "NVIDIA RTX"}
-    kokoro = {"settings": {"tts": {"engine": "kokoro"}}}
-    assert re_._narration_estimate(kokoro, units, on_gpu) == pytest.approx(re_.kokoro_narration_seconds(12, 300))
-    assert re_._narration_estimate({"settings": {}}, units, on_gpu) is None  # Irodori on a GPU: the generic cost
-    assert re_._narration_estimate({"settings": {}}, units, CPU) > 300  # Irodori on a CPU
+    kokoro, balanced, natural = (re_._voice_seconds(f"{e}:best", 300, gpu=False) for e in ("kokoro", "qwen3", "irodori"))
+    assert kokoro < balanced < natural
+    assert re_._voice_seconds("irodori:best", 300, gpu=True) < natural
+    assert re_._voice_seconds("kokoro:best", 300, gpu=True) == kokoro  # it runs on the processor either way
 
 
 def test_the_balanced_voice_sits_between_the_other_two():
@@ -93,9 +67,3 @@ def test_the_balanced_estimate_matches_what_was_measured():
         assert re_.qwen3_narration_seconds(1, chars) - 40 == pytest.approx(took, rel=0.3)
     # the 64-character, three-line narration took about 65 s at 1.25x speed (~9.5 s of audio)
     assert re_.qwen3_narration_seconds(3, 64) - 40 == pytest.approx(69, rel=0.2)
-
-
-def test_the_estimate_follows_the_projects_engine():
-    units = {"tts": 300, "tts_requests": 12}
-    qwen = {"settings": {"tts": {"engine": "qwen3"}}}
-    assert re_._narration_estimate(qwen, units, {"gpu": "NVIDIA RTX"}) == pytest.approx(re_.qwen3_narration_seconds(12, 300))

@@ -7,7 +7,7 @@ import traceback
 from pathlib import Path
 from typing import Any, Dict
 
-CARD_ACTIONS = ("redraw_cards",)
+CARD_ACTIONS = ("redraw_cards", "photo_board_spec")
 
 
 def _progress(text: str) -> None:
@@ -53,7 +53,7 @@ def redraw_cards(payload: Dict[str, Any]) -> Dict[str, Any]:
     hud = _hud_config(config, path.parent, config.get_settings() or {}).get("hud")
     if not hud:
         raise ValueError("This project has no themed look.")
-    files = sorted(Path(_output_dir_from_config(str(path))).glob("*.cards.json"))
+    files = sorted((Path(_output_dir_from_config(str(path))) / "route").glob("*.cards.json"))
     drawn = 0
     for n, file in enumerate(files, 1):
         _progress(f"[{n}/{len(files)}] {file.name}")
@@ -61,8 +61,15 @@ def redraw_cards(payload: Dict[str, Any]) -> Dict[str, Any]:
     return {"success": True, "legs": drawn}
 
 
+def spec_action(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """The photo board's spec as a read-only utility for the editor's preview."""
+    from services.cli.intro_outro_commands import photo_board_spec
+
+    return photo_board_spec(str(payload.get("job_config") or ""))
+
+
 def run_card_action(action: str, payload: Dict[str, Any]) -> Dict[str, Any]:
     try:
-        return {"redraw_cards": redraw_cards}[action](payload)
+        return {"redraw_cards": redraw_cards, "photo_board_spec": spec_action}[action](payload)
     except Exception as error:  # the app parses one JSON object, whatever went wrong
         return {"success": False, "error": str(error), "traceback": traceback.format_exc()}

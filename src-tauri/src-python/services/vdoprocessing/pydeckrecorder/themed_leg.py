@@ -83,7 +83,7 @@ class ThemedLegHud:
         self._init = {"theme_id": theme_id, "mode": mode, "leg": list(leg), "after": list(after), "stopby_glyphs": list(stopby_glyphs),
                       "photo": photo, "texts": texts or {}, "kind": kind}  # what redraw_cards builds the leg's HUD from
         self._prepared: Dict = {}
-        self.theme = model.load_theme(theme_id, bool(hud.get("dark")), hud.get("scene"), hud.get("palette"))
+        self.theme = model.load_theme(theme_id, bool(hud.get("dark")), hud.get("scene"), hud.get("palette"), look=hud.get("cards"))
         self.theme["pins"].update(hud.get("pins") or {})  # the number circles wear the project's own map pin colors
         self.entries = self._layer_entries = layout.merge(self.theme["layout"], hud.get("layout"))
         if sidecar:  # the leg video is the map and its route alone; the cards are pictures beside it (write_banners)
@@ -107,7 +107,7 @@ class ThemedLegHud:
         self.texts = texts or {}
         self.kind = kind
         figures = ",".join(f"{km:.2f}/{round(seconds / 60)}" for km, seconds in (leg, after))
-        self.fingerprint = f"{hud.get('fingerprint')}-{','.join(self.stopby_glyphs)}-{figures}{'-page' if sidecar else ''}{self._kind_print(kind)}{'-compass' if sidecar and self.entries['compass'].show else ''}{self._texts_print()}"
+        self.fingerprint = f"{hud.get('leg_fingerprint') or hud.get('fingerprint')}-{','.join(self.stopby_glyphs)}-{figures}{'-page' if sidecar else ''}{self._kind_print(kind)}{'-compass' if sidecar and self.entries['compass'].show else ''}{self._texts_print()}"
         self.photo = model.photo_scene(photo) if photo else None
         self.heights: Optional[List[float]] = None
         self.labels: Dict = {}
@@ -315,7 +315,7 @@ class ThemedLegHud:
             new = [card for html, card in found.items() if html not in self._pictures]
             for card, picture in zip(new, render.render_cards(new, scale)):
                 buffer = io.BytesIO()
-                picture.save(buffer, "PNG")
+                picture.save(buffer, "PNG", compress_level=1)
                 pad = 2 * render.PAD * scale
                 self._pictures[card.html] = _Picture(
                     "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode("ascii"),

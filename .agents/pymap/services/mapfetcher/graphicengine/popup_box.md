@@ -305,3 +305,11 @@ popup first (drawing just the lines, cheaply — no image I/O),
 then `skip_line=True` for every popup afterward (drawing just the
 cards on top), guarantees every line sits behind every card
 regardless of draw order.
+
+## _painted
+
+The finished patch of each photo card, with what it was painted from. Painting one costs ~10 ms (two blurs), and most
+frames of an overview show the same cards on the same map. The patch already holds the map, so it is only right while
+the map under it is unchanged: that is compared byte for byte. The photo is a weak reference, so the image cache still
+decides how many full-size photos stay in memory; a sliding photo is a new array each frame and never matches. A new
+input to `_draw_photo_card` has to go into `spec`, and into `tests/test_popup_box_kept.py`.

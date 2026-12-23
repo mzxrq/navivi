@@ -17,11 +17,11 @@ from services.vdoprocessing.stopby_visits import visits_stopby
 from .helpers import (
     _project_route_to_pixels,
     _resolve_leg_geometry_from_cache,
-    leg_line_color_rgb,
     logger,
+    walk_color,
 )
 from .narration_step import MAX_EARLY_ARRIVAL_SECONDS, at_spans, leg_walk_plan, pace_spans, waypoint_cue_key
-from .render_look import _is_return_stop, _leg_pin, _returns_to, _project_rgb, overview_pin_glyphs
+from .render_look import _is_return_stop, _leg_pin, _returns_to, overview_pin_glyphs
 
 _MIN_FERRY_SAMPLE_POINTS = 2
 _MAX_FERRY_SAMPLE_POINTS = 120
@@ -120,6 +120,23 @@ class _Narration(NamedTuple):
     marker_plans: dict
     piece_targets: list
     near: dict
+
+
+MIN_LEG_SECONDS, MAX_LEG_SECONDS = 2.0, 600.0
+
+
+def _with_leg_length(narration: _Narration, seconds) -> _Narration:
+    """A leg the editor gave a set length (stop's legSeconds): it walks that long and the voice is waited for at the stop."""
+    if isinstance(seconds, bool) or not isinstance(seconds, (int, float)) or seconds <= 0:
+        return narration
+    walk = min(MAX_LEG_SECONDS, max(MIN_LEG_SECONDS, float(seconds)))
+    voiced = narration.start_cue_seconds is not None or bool(narration.piece_start_cues)
+    voice = narration.total_time + float(narration.arrival_wait_seconds or 0.0) if voiced else 0.0
+    plans = {k: {"pops_after": v["pops_after"]} for k, v in narration.marker_plans.items() if "pops_after" in v}
+    return narration._replace(
+        total_time=walk, start_cue_seconds=None, piece_start_cues=[],
+        arrival_wait_seconds=round(voice - walk, 3) if voice > walk else None, marker_plans=plans,
+    )
 
 
 def _with_true_ends(project_config: dict, waypoints: list, wp_indices: list, route_rows: int):
@@ -439,9 +456,7 @@ def _leg_timing_fields(leg: _Leg, narration: _Narration, cues: tuple, waypoints:
     street_view_cues, turn_cues, pace_cues, at_cues = cues
     return {
         "mode": leg.mode,
-        "line_color": (
-            leg_line_color_rgb(waypoints[leg.start_pos]) if leg.start_pos < len(waypoints) else None
-        ) or _project_rgb(settings, "line_color"),
+        "line_color": walk_color(settings, waypoints[leg.start_pos] if leg.start_pos < len(waypoints) else {}, leg.mode),
         "travel_duration": narration.total_time,
         "segment_duration": narration.total_time,
         "start_cue_seconds": narration.start_cue_seconds,
@@ -523,6 +538,8 @@ def _leg_entry(build: _Build, leg: _Leg) -> dict:
         use_cues=bool(settings.get("use_narration_cues", True)),
         max_wait=float(settings.get("max_early_arrival_seconds", MAX_EARLY_ARRIVAL_SECONDS)),
     )
+    if leg.start_pos < len(waypoints):
+        narration = _with_leg_length(narration, waypoints[leg.start_pos].get("legSeconds"))
     cues = _leg_cues(
         build.cue_store, waypoints, narration.piece_targets, bool(settings.get("use_narration_cues", True)),
     )

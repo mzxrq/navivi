@@ -38,14 +38,12 @@ def merge_summary_card_labels(overrides: Optional[Dict]) -> Dict:
 
 def _blend_card(out: np.ndarray, card_bgra: np.ndarray, x0: int, y0: int, alpha: float) -> None:
     ch, cw = card_bgra.shape[:2]
-    card_bgr, card_alpha = (
-        card_bgra[:, :, :3].astype(np.float32),
-        (card_bgra[:, :, 3].astype(np.float32) / 255.0) * alpha,
-    )
+    if not card_bgra.size:  # wholly outside the frame
+        return
+    card_bgr = cv2.cvtColor(card_bgra, cv2.COLOR_BGRA2BGR).astype(np.float32)
+    card_alpha = cv2.merge([(card_bgra[:, :, 3].astype(np.float32) / 255.0) * float(alpha)] * 3)
     roi = out[y0 : y0 + ch, x0 : x0 + cw].astype(np.float32)
-    out[y0 : y0 + ch, x0 : x0 + cw] = (
-        card_bgr * card_alpha[..., None] + roi * (1 - card_alpha[..., None])
-    ).astype(np.uint8)
+    out[y0 : y0 + ch, x0 : x0 + cw] = cv2.add(cv2.multiply(card_bgr, card_alpha), cv2.multiply(roi, 1 - card_alpha)).astype(np.uint8)
 
 
 class SummaryCards:

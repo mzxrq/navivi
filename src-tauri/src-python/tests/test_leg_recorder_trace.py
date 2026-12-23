@@ -41,6 +41,9 @@ class _ThemedHud:
     def room(self, frame):
         return [(0.0, 0.0, 200.0, 80.0)]
 
+    def cards_room(self, frame):
+        return self.room(frame)
+
     def places_of(self, items, dest, badges, passed):
         self.log.append(["places", [i[0] for i in items], dest, list(badges), sorted(passed)])
         return [SimpleNamespace(glyph=str(k)) for k in range(len(items))]

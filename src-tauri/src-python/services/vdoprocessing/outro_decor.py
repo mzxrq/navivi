@@ -116,7 +116,7 @@ def _temple(size: Tuple[int, int], k: float) -> Image.Image:
     # Banner on its pole.
     pen.line([(386, 340), (386, 556)], 180, 3)
     pen.shape([(390, 350), (424, 352), (422, 548), (390, 546)], _PAPER, 255, 160, 2)
-    for i, ch in enumerate("七宝瀧寺"):
+    for i, ch in enumerate(tuning.OUTRO_DECOR_BANNER_TEXT):
         pen.text((407, 378 + i * 46), ch, 27)
     _maple(pen)
     for rock in (

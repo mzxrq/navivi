@@ -26,6 +26,7 @@ import { ColorPicker } from "../../components/ui/ColorPicker";
 import { CaptionRow, CaptionStyleFields, IntInput } from "../../components/ui/CaptionStyleFields";
 import { useWorkspace } from "../../hooks/useWorkspace";
 import type { TextStyle } from "../../types";
+import { videoStops } from "../../utils/courses";
 import { formatTimeValue, parseTime } from "../../utils/timeInput";
 import {
   DEFAULT_TEXT_KICKER_STYLE,
@@ -75,10 +76,17 @@ import {
 import { formatTime, player, usePlayerTime } from "./player";
 import { patchOverlay, removeOverlay, reorderOverlay } from "./overlays";
 import { scaleCards } from "./cards";
+import { useUI } from "../../hooks/useUI";
+import { type CardLook, type CardLookName, type Corners, lookOf, saveMyLook } from "./cardLook";
+import { Checkbox } from "../../components/ui/Checkbox";
+import { ColorSwatches, hexToRgb, rgbToHex } from "../../components/ui/ColorSwatches";
+import { LineColorField } from "../map/components/LegColorButton";
+import { walkLegOf } from "../../services/stopRegen";
 import { CardScopeSwitch } from "./CardScopeSwitch";
 import { BannerItemsEditor } from "../page/BannerItemsEditor";
 import { ARTBOARD, hudWithCardBox, type Item } from "../page/pageModel";
 import { selectedCueIds, type Selection } from "./TimelinePane";
+import { PhotoBoardPanel } from "./PhotoBoardPanel";
 
 const percent = (v: number) => `${Math.round(v * 100)}%`;
 
@@ -102,7 +110,7 @@ const input =
 const iconButton =
   "flex items-center justify-center gap-1.5 h-8 px-2.5 rounded-lg text-[12px] font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/5 transition-colors";
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="px-4 py-3 border-b border-zinc-100 dark:border-white/5">
       <h4 className="mb-2 text-[11px] font-medium text-zinc-400 dark:text-zinc-500">{title}</h4>
@@ -111,7 +119,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Row({ label, children }: { label: string; children: ReactNode }) {
+export function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-3">
       <span className="text-[12px] text-zinc-600 dark:text-zinc-300 shrink-0">{label}</span>
@@ -128,7 +136,7 @@ const unitLabel = (unit: "sec" | "min") =>
 
 // A time in seconds, written the way people read it: `12.50 sec` under a minute, `1:06.00 min` from a minute on. Typing
 // "75", "1:15", "1m15s" or "1.5m" all work; the unit shown in the box says which one you are looking at.
-function TimeField({ value, onCommit, min, max, step = 0.1 }: { value: number; onCommit: (v: number) => void; min?: number; max?: number; step?: number }) {
+export function TimeField({ value, onCommit, min, max, step = 0.1 }: { value: number; onCommit: (v: number) => void; min?: number; max?: number; step?: number }) {
   const shown = formatTimeValue(value);
   const [text, setText] = useState(shown.text);
   useEffect(() => setText(formatTimeValue(value).text), [value]);
@@ -520,6 +528,106 @@ const TEXT_SIZES = () => [
   { id: "1.5", label: t`Extra large` },
 ];
 
+const LOOK_TEXT: Record<CardLookName, string> = { solid: "#1A1A1A", glass: "#FFFFFF", minimal: "#FFFFFF", bold: "#1A1A1A" };
+
+/** The whole-video card look (`hud.cards`); it ignores "Apply to". `next` shows the Next stop lines when the selected card is that card. */
+export function CardLookGroup({ next }: { next: boolean }) {
+  const { settings, updateSettings, setIsDirty } = useWorkspace();
+  const { showToast } = useUI();
+  const hud = settings.hud!;
+  const look = lookOf(hud);
+  const write = (cards: CardLook) => {
+    updateSettings({ hud: { ...hud, cards } });
+    setIsDirty(true);
+  };
+  const lines = look.next ?? {};
+  const pickColor = (key: "card" | "text", fallback: string) => (
+    <ColorSwatches color={hexToRgb(look[key] ?? fallback)} onChange={(c) => write({ ...look, [key]: rgbToHex(c) })} />
+  );
+  const field = (label: string, children: ReactNode) => (
+    <div className="space-y-1.5">
+      <div className="text-[12px] text-zinc-500 dark:text-zinc-400">{label}</div>
+      {children}
+    </div>
+  );
+  const lineOptions = [
+    ["heading", t`The line above ("Next stop")`],
+    ["previous", t`Where you came from`],
+    ["number", t`Stop number`],
+  ] as const;
+  return (
+    <>
+      {field(
+        t`Card look`,
+        <Segmented<CardLookName>
+          compact
+          className="w-full"
+          value={look.look}
+          onChange={(v) => write({ ...look, look: v })}
+          options={[
+            { id: "solid", label: t`Solid` },
+            { id: "glass", label: t`Glass` },
+            { id: "minimal", label: t`Minimal` },
+            { id: "bold", label: t({ message: "Bold", context: "card look" }) },
+          ]}
+        />,
+      )}
+      {field(
+        t`Card color`,
+        <fieldset disabled={look.look === "minimal" || look.look === "bold"} className="m-0 min-w-0 border-0 p-0 disabled:opacity-40">
+          {pickColor("card", look.look === "glass" ? "#2A2E37" : "#FFFFFF")}
+        </fieldset>,
+      )}
+      {field(
+        t`Text color`,
+        <fieldset disabled={look.look === "bold"} className="m-0 min-w-0 border-0 p-0 disabled:opacity-40">
+          {pickColor("text", LOOK_TEXT[look.look])}
+        </fieldset>,
+      )}
+      {field(
+        t({ message: "Corners", context: "card look" }),
+        <Segmented<Corners>
+          compact
+          className="w-full"
+          value={look.corners ?? "rounded"}
+          onChange={(v) => write({ ...look, corners: v })}
+          options={[
+            { id: "square", label: t`Square` },
+            { id: "rounded", label: t`Rounded` },
+            { id: "pill", label: t`Pill` },
+          ]}
+        />,
+      )}
+      {next &&
+        field(
+          t`Next stop card shows`,
+          <div className="space-y-1.5">
+            {lineOptions.map(([key, label]) => (
+              <label key={key} className="flex items-center gap-2 text-[12px] text-zinc-600 dark:text-zinc-300">
+                <Checkbox label={label} checked={lines[key] !== false} onChange={(on) => write({ ...look, next: { ...lines, [key]: on } })} />
+                {label}
+              </label>
+            ))}
+          </div>,
+        )}
+      <button type="button" className={iconButton} onClick={() => saveMyLook(look).then(() => showToast(t`Saved`, "success"), () => showToast(t`Failed to save settings`, "error"))}>
+        <Trans>Save as my look</Trans>
+      </button>
+      <button
+        type="button"
+        className={iconButton}
+        onClick={() => {
+          const { card: _c, text: _t, ...rest } = look;
+          write(rest);
+        }}
+      >
+        <Trans>Reset to the look</Trans>
+      </button>
+      <p className="text-[11px] text-zinc-400">{t`Subtitles move above cards on their own.`}</p>
+    </>
+  );
+}
+
 /** A leg card: hide it, and the text size of every card (one setting, `hud.text_scale`; the pictures follow at once and are redrawn sharper at the next render). */
 function CardSection({ overlay, p }: { overlay: PlacedOverlay; p: InspectorProps }) {
   const { settings, updateSettings, setIsDirty } = useWorkspace();
@@ -530,6 +638,7 @@ function CardSection({ overlay, p }: { overlay: PlacedOverlay; p: InspectorProps
         <div className="text-[12px] text-zinc-500 dark:text-zinc-400">{t`Apply to`}</div>
         <CardScopeSwitch className="w-full" />
       </div>
+      {settings.hud && <CardLookGroup next={overlay.card?.name === "next"} />}
       {settings.hud && (
         <div className="space-y-1.5">
           <div className="text-[12px] text-zinc-500 dark:text-zinc-400">{t`Text size`}</div>
@@ -722,6 +831,13 @@ function SoundSection({ sound, p }: { sound: Sound; p: InspectorProps }) {
   );
 }
 
+function WalkColorSection({ seg }: { seg: Segment }) {
+  const { waypoints } = useWorkspace();
+  const leg = walkLegOf(seg, waypoints);
+  const stop = leg ? videoStops(waypoints)[leg - 1] : undefined; // 0: the way to the first stop, which has no color of its own
+  return stop ? <Section title={t`Line color`}><LineColorField key={stop.id} wp={stop} /></Section> : null;
+}
+
 export function Inspector(p: InspectorProps) {
   const { timeline, selection, commit } = p;
   const { placed } = useMemo(() => layout(timeline), [timeline]);
@@ -797,6 +913,12 @@ export function Inspector(p: InspectorProps) {
             )}
           </Section>
         )}
+        {seg.kind === "outro" && (() => {
+          const at = placed.find((x) => x.seg.id === seg.id);
+          const title = timeline.texts.find((x) => x.kind === "outro");
+          return at && <PhotoBoardPanel start={at.start} length={at.length} onTitle={title && (() => p.onSelect({ type: "text", id: title.id }))} />;
+        })()}
+        <WalkColorSection seg={seg} />
         {seg.audio && (
           <Section title={t`Narration`}>
             <Row label={t`Linked to clip`}>

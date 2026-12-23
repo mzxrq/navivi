@@ -90,6 +90,7 @@ export function useWaypointActions() {
       viaPoints: undefined,
       curveOffset: undefined,
       lineColor: undefined,
+      legSeconds: undefined,
       audioUrl: undefined,
       videoUrl: undefined,
       videoPrompt: undefined,

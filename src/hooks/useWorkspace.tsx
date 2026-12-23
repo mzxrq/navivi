@@ -1,4 +1,5 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { fullScreen } from "../features/editor/fullScreen";
 import { join } from "@tauri-apps/api/path";
 import { copyFile } from "@tauri-apps/plugin-fs";
 import { t } from "@lingui/core/macro";
@@ -60,6 +61,7 @@ import { loadAddons } from "./useAddons";
 import { missingAddonIds, requiredAddonIds } from "../utils/requiredAddons";
 import { UnsavedChanges } from "../components/ui/UnsavedChanges";
 import { emitAppEvent } from "../utils/appEvents";
+import { newProjectLook } from "../features/editor/cardLook";
 
 const WorkspaceContext = createContext<WorkspaceState | undefined>(undefined);
 
@@ -88,6 +90,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [isDirty, setIsDirtyState] = useState(false);
   const [isProjectLoading, setIsProjectLoading] = useState(false);
   const dirtyRevisionRef = useRef(0);
+  const resetCountRef = useRef(0); // bumped by a reset or a load, so a late my-look read cannot touch a newer workspace
   // Every edit bumps this, so autosave can tell "still the same unsaved edit" from "edited again".
   const [dirtyRevision, setDirtyRevision] = useState(0);
   // The window's close handler reads this instead of the state: "Don't Save" clears the flag and closes in the same tick,
@@ -494,6 +497,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     forcePath?: string,
     isFolder = false,
   ): Promise<boolean> => {
+    resetCountRef.current++;
     setIsProjectLoading(true);
     try {
       const result = await loadProjectData(forcePath, isFolder);
@@ -569,6 +573,10 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       created_at: new Date().toISOString(),
     });
     setSettings(DefaultSettings);
+    const mine = ++resetCountRef.current;
+    void newProjectLook().then((cards) => {
+      if (mine === resetCountRef.current) setSettings((prev) => (prev.hud?.cards ? prev : { ...prev, hud: { ...prev.hud, cards } }));
+    });
     setRoutingCache({});
     setProjectThumbnail(null);
     setVersions([]);
@@ -584,7 +592,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         activeEl?.tagName === "TEXTAREA" ||
         activeEl?.getAttribute("contenteditable") === "true";
 
-      if (isTyping) return;
+      if (isTyping || fullScreen.on) return;
 
       const action = historyKey(e);
       if (!action) return;

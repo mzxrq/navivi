@@ -188,12 +188,13 @@ class CardStage:
             self._composite_hud_popup(bp, baked_popups, w, h, route_obstacles) for bp in baked_popups
         ]
         any_leader_line = False
+        given = frame  # may be the caller's own plate: copied once, by the first card drawn
         for i, bp in enumerate(baked_popups):
             hud_popup = hud_popups[i]
             if hud_popup is not None and known(LeaderStyle.from_popup(hud_popup).draw_leader_line):
                 any_leader_line = True
                 frame = self.layout.graphics.cards.render_popup_box(
-                    frame, hud_popup, alpha=self._popup_fade_alpha(bp), line_only=True
+                    frame, hud_popup, alpha=self._popup_fade_alpha(bp), line_only=True, in_place=frame is not given,
                 )
 
         if any_leader_line:
@@ -209,7 +210,7 @@ class CardStage:
             if drawn:
                 frame = self.layout.graphics.cards.render_popup_box(
                     frame, hud_popup, alpha=self._popup_fade_alpha(bp),
-                    skip_line=bool(known(LeaderStyle.from_popup(hud_popup).draw_leader_line)),
+                    skip_line=bool(known(LeaderStyle.from_popup(hud_popup).draw_leader_line)), in_place=frame is not given,
                 )
 
             if drawn:

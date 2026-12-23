@@ -117,6 +117,7 @@ def test_residential_video(
     force: bool = False,
     leg_index: Optional[int] = None,
     leg_file: Optional[int] = None,
+    live_only: bool = False,
 ) -> Dict[str, Any]:
     config_path = Path(job_config_path)
     if not config_path.exists():
@@ -143,8 +144,11 @@ def test_residential_video(
         render_mode="residential",
         leg_index=leg_index,
         leg_file=leg_file,
+        live_only=live_only,
     )
     _tracker.clear()
+    if live_only:
+        return {"success": True}
 
     video_paths = _pad_stopby_pieces(config_path, video_paths, audio)
     return {

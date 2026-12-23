@@ -14,7 +14,7 @@ import type { Overlay } from "./model";
 import { useStopRegen } from "../../hooks/useStopRegen";
 import { RegenQueueCard } from "./RegenQueueCard";
 import { VoicePiecesDialog, type PiecesSource } from "./VoicePiecesDialog";
-import { type RegenKind, type RouteClip, fileIsStop, isBusyClip, legOf, narrationOf, onlyNarration, routeClipOf, stopIndexOf } from "../../services/stopRegen";
+import { type RegenKind, type RouteClip, fileIsStop, isBusyClip, legIsCurrent, legOf, narrationOf, onlyNarration, routeClipOf, stopIndexOf } from "../../services/stopRegen";
 import { Tip } from "../../components/ui/Tip";
 import { openContextMenu, separator } from "../../components/ui/menuItems";
 import { probeDuration, toAbsoluteProjectPath, toRelativeProjectPath } from "../../services/fileSystem";
@@ -65,6 +65,11 @@ import { CardsBanner } from "./CardsBanner";
 import { useCardRedraw } from "./useCardRedraw";
 import { player } from "./player";
 import { Preview } from "./Preview";
+import { useLiveWalks } from "./live/useLiveWalks";
+import { currentWalks } from "./live/livePage";
+import { fullScreen, keyAllowedInFullScreen, useFullScreen } from "./fullScreen";
+import { VideoSizeBar } from "./VideoSizeBar";
+import { fitTimeline, LARGE_TIMELINE, loadTimelineSize, saveTimelineSize } from "./videoSize";
 import { cueSelection, Lane, Selection, selectedCueIds, timelineHeight, TimelinePane } from "./TimelinePane";
 import { call } from "../../services/backend";
 
@@ -79,9 +84,9 @@ const toolButton =
 export function EditorView() {
   const { timeline, setTimeline, metadata, autoLoadTimeline, waypoints } = useWorkspace();
   const { showToast, isBackgroundBusy, isRendering } = useUI();
-  const { busy: regenBusy, waiting: regenWaiting, regenerate, regenerateClip, regenerateLeg, stopInfo } = useStopRegen();
+  const { busy: regenBusy, waiting: regenWaiting, regenerate, regenerateClip, regenerateLeg, makeLive, stopInfo } = useStopRegen();
   const regenLabel = ({ index, kind }: { index: number | RouteClip; kind: string }) => {
-    const what = { voice: t`Voice`, subtitles: t`Subtitles`, photo: t`Photo clip`, video: t`Video`, walk: t`Walking clip` }[kind] ?? kind;
+    const what = { voice: t`Voice`, subtitles: t`Subtitles`, photo: t`Photo clip`, video: t`Video`, walk: t`Walking clip`, live: t`Walking clip`, record: t`Walking clip` }[kind] ?? kind;
     const where = typeof index === "number" ? waypoints[index]?.name ?? "" : { intro: t`Intro`, overview: t`Overview`, outro: t`Outro` }[index];
     return `${where} · ${what}`;
   };
@@ -95,9 +100,16 @@ export function EditorView() {
   const [musicOpen, setMusicOpen] = useState(false);
   const [mediaOpen, setMediaOpen] = useState(true);
   const [placing, setPlacing] = useState(false);
+  const [timelineSize, setTimelineSize] = useState(loadTimelineSize); // px; null = automatic
+  const [room, setRoom] = useState(Infinity); // the height the video and the timeline share
+  const sharedRef = useRef<HTMLDivElement>(null);
+  const mediaClosedForVideo = useRef(false);
   // The narration file whose sentences are being picked, and what voices the picked ones again.
   const [piecesFor, setPiecesFor] = useState<{ title: string; sources: PiecesSource[] } | null>(null);
   const view = draft ?? timeline;
+  const { walks: allWalks } = useLiveWalks(dir, `${timeline.segments.map((s) => s.gen ?? "").join()} ${regenBusy ? "" : "idle"}`);
+  const walks = useMemo(() => currentWalks(allWalks, timeline.segments, waypoints), [allWalks, timeline.segments, waypoints]);
+  const makingWalks = [regenBusy, ...regenWaiting].flatMap((job) => job?.leg ?? []);
   const { placed, total } = useMemo(() => layout(view), [view]);
 
   useEffect(() => {
@@ -105,6 +117,32 @@ export function EditorView() {
     return () => player.set({ playing: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dir]);
+
+  useEffect(() => {
+    const seen = new ResizeObserver(([entry]) => setRoom(entry.contentRect.height));
+    if (sharedRef.current) seen.observe(sharedRef.current);
+    return () => seen.disconnect();
+  }, []);
+
+  // Arrows then move the time, not a banner.
+  const full = useFullScreen();
+  useEffect(() => {
+    if (full) setSelection((s) => (s?.type === "overlay" ? null : s));
+  }, [full]);
+
+  const timelineH = fitTimeline(timelineSize, timelineHeight(view), room);
+  const resizeTimeline = (size: number | null, done: boolean) => {
+    const next = size === null ? null : fitTimeline(size, 0, room);
+    setTimelineSize(next);
+    if (done) saveTimelineSize(next);
+  };
+  const large = timelineSize !== null;
+  const toggleLarge = () => {
+    resizeTimeline(large ? null : LARGE_TIMELINE, true);
+    if (large && mediaClosedForVideo.current) setMediaOpen(true);
+    mediaClosedForVideo.current = !large && mediaOpen;
+    if (!large) setMediaOpen(false);
+  };
 
   useEffect(() => {
     if (!pps && total > 0) setPps(Math.min(80, Math.max(4, (window.innerWidth - 220) / total)));
@@ -449,9 +487,11 @@ export function EditorView() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
-      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
+      // In full screen the only input is the time slider, and Space, arrows, F and Esc go on working from it.
+      if (!fullScreen.on && target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
       // Behind an open dialog or menu these keys belong to it: Delete must not remove the selected clip under the Export window.
       if (document.querySelector('[role="dialog"], [role="menu"]')) return;
+      if (fullScreen.on && !keyAllowedInFullScreen(e.key)) return;
       const k = keyRef.current;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "d" && k.selection?.type === "sound") {
         e.preventDefault();
@@ -488,6 +528,10 @@ export function EditorView() {
         e.preventDefault();
         const step = e.shiftKey ? 5 : 1;
         player.set({ time: Math.min(k.total, Math.max(0, player.time + (e.key === "ArrowLeft" ? -step : step))) });
+      } else if (e.key.toLowerCase() === "f" && !e.repeat && !e.ctrlKey && !e.metaKey) {
+        void (fullScreen.on ? fullScreen.exit() : fullScreen.enter());
+      } else if (e.key === "Escape" && fullScreen.on) {
+        void fullScreen.exit();
       } else if (e.key.toLowerCase() === "s" && !e.repeat && k.timeline.segments.length) {
         k.split();
       } else if (e.key.toLowerCase() === "m" && k.selection?.type === "segment") {
@@ -547,7 +591,7 @@ export function EditorView() {
     // wrong stop, so every Make-again here would rebuild a neighbour's files (same guard as the sentences dialog).
     const stale =
       (stopIndex !== null && !fileIsStop(stem(seg.audio ?? sourceOf(seg)), waypoints[stopIndex])) ||
-      (leg !== null && !fileIsStop(stem(sourceOf(seg)), waypoints[leg]));
+      (leg !== null && !legIsCurrent(seg, waypoints));
     const staleNote = { type: "label" as const, label: t`This clip is from before the stops changed: rebuild the timeline first.` };
     openContextMenu(e, [
       !!seg.replacedFrom && { label: t`Use the generated clip again`, icon: Undo2, onSelect: () => void useGeneratedAgain(seg) },
@@ -750,6 +794,7 @@ export function EditorView() {
 
       <CardsBanner />
 
+      <div ref={sharedRef} className="flex-1 min-h-0 flex flex-col">
       <div className="flex flex-1 min-h-0">
         {mediaOpen && dir && (
           <MediaPanel
@@ -764,7 +809,7 @@ export function EditorView() {
           />
         )}
         <div className="flex-1 min-w-0 flex flex-col bg-zinc-50 dark:bg-[#09090b]">
-          <Preview timeline={view} projectDir={dir} selection={selection} onSelect={setSelection} commit={commit} onCardEdit={editCard} />
+          <Preview timeline={view} projectDir={dir} selection={selection} onSelect={setSelection} commit={commit} onCardEdit={editCard} large={large} onToggleLarge={toggleLarge} walks={walks} makingWalks={makingWalks} onNeedWalk={makeLive} />
         </div>
         <aside className="w-72 shrink-0 flex flex-col min-h-0 border-l border-zinc-200 dark:border-white/5">
           <Inspector
@@ -783,7 +828,8 @@ export function EditorView() {
         </aside>
       </div>
 
-      <div className="shrink-0 flex flex-col border-t border-zinc-200 dark:border-white/5" style={{ height: timelineHeight(view) }}>
+      <VideoSizeBar height={timelineH} onResize={resizeTimeline} />
+      <div className="shrink-0 flex flex-col" style={{ height: timelineH }}>
         <TimelinePane
           timeline={view}
           projectDir={dir}
@@ -805,6 +851,7 @@ export function EditorView() {
           onSoundDrop={(rel, time, track) => void addProjectSound(rel, time, track)}
           busyJob={regenBusy}
         />
+      </div>
       </div>
 
       {musicOpen && <MusicPicker onPick={useLibraryTrack} onChooseFile={addMusicFile} onClose={() => setMusicOpen(false)} />}

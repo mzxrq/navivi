@@ -388,6 +388,7 @@ def render_route_video(
     render_mode: str = "both",
     leg_index: Optional[int] = None,
     leg_file: Optional[int] = None,
+    live_only: bool = False,
 ) -> list[str]:
     logger.info("Step 4: Rendering Video Engine — starting.")
 
@@ -427,7 +428,7 @@ def render_route_video(
     ctx = _RenderCtx(
         project_config, config_path, job_config_mgr, project_config_path, output_video_dir, map_output_path,
         render_mode, force, overview_stale, overview_audio_duration, overview_cue_times, leg_index, leg_file,
-        route_marker, audio_durations or [], audio_pauses or [],
+        route_marker, audio_durations or [], audio_pauses or [], live_only,
     )
     output_paths = _render_project(ctx, cleaned_route, route_df)
 
@@ -459,6 +460,7 @@ class _RenderCtx(NamedTuple):
     route_marker: Any
     audio_durations: list
     audio_pauses: list
+    live_only: bool = False
 
     @property
     def settings(self) -> dict:
@@ -549,6 +551,7 @@ def _make_animator(ctx: _RenderCtx, overview_duration: float, seg_durations: lis
     )
     if ctx.leg_file is not None:
         animator_config["only_leg_file"] = int(ctx.leg_file)
+    animator_config["live_only"] = ctx.live_only
     return RouteAnimator(animator_config)
 
 

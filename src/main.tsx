@@ -11,6 +11,9 @@ import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { dynamicActivate } from "./i18n";
 import { revealApp } from "./utils/splash";
+import { fullScreen } from "./features/editor/fullScreen";
+
+void fullScreen.start();
 
 const savedLocale = localStorage.getItem("navivi_locale") || "en";
 

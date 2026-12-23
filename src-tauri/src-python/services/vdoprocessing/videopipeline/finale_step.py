@@ -6,13 +6,13 @@ import re
 import tempfile
 from functools import partial
 from pathlib import Path
-from typing import Callable, List, NamedTuple, Optional, Tuple
+from typing import Callable, List, NamedTuple, Optional, Sequence, Tuple
 
 import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageOps
 
-from services import tuning
+from services import render_timings, tuning
 from services.config.job_config import JobConfigManager
 from services.hudtheme import layout
 from services.projectfiles import gps_data_dir
@@ -427,6 +427,7 @@ def _last_frame(clip: Path, size) -> Optional[Image.Image]:
 
 def _clip_key(
     project_dir: Path, settings: dict, size, voice, stops: list, photo_path: Path, shrink: bool = True, leg_end=None,
+    route: Sequence[Tuple[float, float]] = (), project: Optional[dict] = None,
 ) -> str:
     from . import clip_cache
 
@@ -435,12 +436,15 @@ def _clip_key(
             "settings": settings, "size": size, "voice": voice and voice[1], "shrink": shrink,
             "leg_end": leg_end and leg_end[0],
             "hud": layout.fingerprint(project_dir),
+            # The points, not the csv's date: the GPS step rewrites that file on every render.
+            "route": [(round(lat, 7), round(lon, 7)) for lat, lon in route],
+            "project": project,
             "stops": [
                 (s["badge"], s["lat"], s["lon"], s["name"], str(s["photo"] or "")) for s in stops
             ],
         },
         [
-            gps_data_dir(project_dir) / "gpsdata.csv", photo_path, voice and voice[0], leg_end and leg_end[1],
+            photo_path, voice and voice[0], leg_end and leg_end[1], *(s["photo"] for s in stops),
             __file__, tuning.__file__, storyboard._DIR / "finale.json",
             # the card layouts the finale borrows
             Path(__file__).parents[1] / "spatial_renderer" / "card_layout.py",
@@ -471,7 +475,7 @@ def _pull_back_maps(
             bbox, size, size[1] * top, size[1] * tuning.OVERVIEW_BOTTOM_BAND_FRACTION), zoom_out)
     from services.mapbox_token import resolve_mapbox_token
     from services.mapfetcher.maplanguage import resolve_map_style
-    from services.mapfetcher.pydeck_overview import capture_pydeck_zoom_sequence
+    from services.mapfetcher.pydeck_overview import LazyFrames, capture_pydeck_zoom_sequence
 
     n = max(2, int(tuning.FINALE_ZOOM_SECONDS * fps))
     frames = capture_pydeck_zoom_sequence(
@@ -487,14 +491,13 @@ def _pull_back_maps(
     engine = _graphics(settings)
     pin_shape = storyboard.finale(settings).pin_shape
     # The route traces itself over the first part of the pull-back, then stays whole for the rest of it.
-    maps = [
-        _map_frame(
-            engine, f, ext, route, stops, line_bgr, line_px,
+    def draw(i: int) -> Image.Image:
+        return _map_frame(
+            engine, *frames[i], route, stops, line_bgr, line_px,
             drawn=_ease((i + 1) / max(1, len(frames) * _ROUTE_DRAW_FRACTION)), pin_shape=pin_shape,
         )
-        for i, (f, ext) in enumerate(frames)
-    ]
-    return frames, maps
+
+    return frames, LazyFrames(len(frames), draw)  # drawn as the clip is written: held at once they take ~1 GB
 
 
 _SUMMARY_MARGIN = 20
@@ -518,8 +521,8 @@ class _Scene(NamedTuple):
     full: Image.Image  # the last stop's photo, fitted to the frame
     engine: object
     card_render: Optional[Callable]
-    maps: list
-    frames: list
+    maps: Sequence
+    frames: Sequence
     lat: float
     lon: float
     badges: list
@@ -540,7 +543,7 @@ def _shrinks(settings: dict, end_stop: dict) -> bool:
 
 
 def _build_scene(
-    settings: dict, config_path: Path, photo_path: Path, route, stops: list, frames: list, maps: list,
+    settings: dict, config_path: Path, photo_path: Path, route, stops: list, frames: Sequence, maps: Sequence,
     size, fps: int, lat, lon, hold_seconds: float,
 ) -> _Scene:
     from services.mapfetcher.mapgeometry import RouteGeometryProcessor as G
@@ -663,65 +666,120 @@ def _finale_frames(scene: _Scene):
     yield from _hold_frames(scene)
 
 
+def _project_inputs(job_config: JobConfigManager, config_path: Path) -> dict:
+    """What the cards take from outside the settings: the totals and travel modes, the titles, the map's language."""
+    from services.localization.route_brief import load_brief
+
+    return {
+        "brief": load_brief(str(config_path)),
+        **{k: job_config.get(k) for k in ("video_title", "project_name", "video_subtitle", "map_language")},
+    }
+
+
+class _Finale(NamedTuple):
+    """What the clip is made from, read from the project; `key` changes when any of it does."""
+
+    settings: dict
+    project_dir: Path
+    route: list
+    stops: list
+    lat: float
+    lon: float
+    photo_path: Path
+    size: tuple
+    voice: Optional[Tuple[Path, float]]
+    shrink: bool
+    leg_end: Optional[Tuple[dict, Path]]
+    out: Path
+    key: str
+
+
+def read_finale(config_path: Path) -> Optional[_Finale]:
+    """None when the finale is switched off, or there is no track, stop or photo for it."""
+    job_config = JobConfigManager(config_path)
+    settings = job_config.get("settings", {}) or {}
+    if not settings.get("enable_finale", tuning.DEFAULT_ENABLE_FINALE) or not settings.get("enable_outro", tuning.DEFAULT_ENABLE_OUTRO):
+        return None
+    project_dir = Path(job_config.get("directory_path") or config_path.parent)
+    from services.vdoprocessing.outrocard import _route_badges
+    from .outro_step import _route_frame_size
+
+    waypoints = job_config.get("waypoints", []) or []
+    badges = _route_badges(waypoints)
+    route = route_latlon(project_dir)
+    if len(badges) < 2 or len(route) < 2:
+        logger.info("Finale: no route track or stops yet - skipping.")
+        return None
+    last = _last_stop_photo(badges[-1][1], project_dir)
+    if last is None:
+        return None
+    lat, lon, photo_path = last
+    stops = _finale_stops(_finale_badges(waypoints, settings), route, project_dir, settings)
+
+    video_dir = Path(project_video_dir(project_dir))
+    size = _route_frame_size(video_dir) or (1920, 1080)
+    voice = finale_voice({"settings": settings}, project_dir)
+    shrink = _shrinks(settings, badges[-1][1])
+    leg_end = None if shrink else _leg_end(video_dir)
+    return _Finale(
+        settings, project_dir, route, stops, lat, lon, photo_path, size, voice, shrink, leg_end,
+        out=video_dir / tuning.FINALE_OUTPUT_FILENAME,
+        key=_clip_key(project_dir, settings, size, voice, stops, photo_path, shrink, leg_end, route,
+                      _project_inputs(job_config, config_path)),
+    )
+
+
+def finale_is_current(project_config_path: str) -> bool:
+    """True when the next render keeps the finale it has; False when it would make one, or can't tell."""
+    from . import clip_cache
+
+    try:
+        finale = read_finale(Path(project_config_path))
+        return bool(finale) and clip_cache.reusable(finale.project_dir, finale.out, finale.key)
+    except Exception:
+        logger.info("Finale: could not tell whether it is current.", exc_info=True)
+        return False
+
+
 def render_finale_clip(project_config_path: str, force: bool = False) -> Optional[str]:
     """98_finale.mp4, or None (never raises) when it is switched off, there is no track or photo, or it fails."""
     config_path = Path(project_config_path)
     try:
-        job_config = JobConfigManager(config_path)
-        settings = job_config.get("settings", {}) or {}
-        if not settings.get("enable_finale", tuning.DEFAULT_ENABLE_FINALE) or not settings.get("enable_outro", tuning.DEFAULT_ENABLE_OUTRO):
+        finale = read_finale(config_path)
+        if finale is None:
             return None
-        project_dir = Path(job_config.get("directory_path") or config_path.parent)
-        from services.vdoprocessing.outrocard import _pipe_frames, _route_badges
+        from services.vdoprocessing.outrocard import _pipe_frames
         from . import clip_cache
-        from .outro_step import _route_frame_size
 
-        waypoints = job_config.get("waypoints", []) or []
-        badges = _route_badges(waypoints)
-        route = route_latlon(project_dir)
-        if len(badges) < 2 or len(route) < 2:
-            logger.info("Finale: no route track or stops yet - skipping.")
-            return None
-        last = _last_stop_photo(badges[-1][1], project_dir)
-        if last is None:
-            return None
-        lat, lon, photo_path = last
-        stops = _finale_stops(_finale_badges(waypoints, settings), route, project_dir, settings)
-
-        video_dir = project_video_dir(project_dir)
-        size = _route_frame_size(Path(video_dir)) or (1920, 1080)
-        fps = int(settings.get("fps") or tuning.INTRO_FPS)
-        voice = finale_voice({"settings": settings}, project_dir)
-        shrink = _shrinks(settings, badges[-1][1])
-        hold_seconds = _hold_seconds(voice)
-        leg_end = None if shrink else _leg_end(Path(video_dir))
-
-        out = Path(video_dir) / tuning.FINALE_OUTPUT_FILENAME
-        key = _clip_key(project_dir, settings, size, voice, stops, photo_path, shrink, leg_end)
+        settings, project_dir, route, stops, lat, lon, photo_path, size, voice, shrink, leg_end, out, key = finale
         if not force and clip_cache.reusable(project_dir, out, key):
             return str(out)
 
-        room_for_hud = storyboard.finale(settings).hud == "overview" and layout.read(project_dir) is not None
-        handoff = leg_end and _last_frame(leg_end[1], size)
-        if not shrink and handoff is None:
-            logger.info("Finale: the last leg saved no end view, so it can't open on its last frame. "
-                        "Delete that leg's clip and render again.")
-        start_view = tuple(leg_end[0][k] for k in ("lon", "lat", "zoom")) if handoff else None
-        frames, maps = _pull_back_maps(settings, route, stops, size, fps, lat, lon, room_for_hud, start_view)
-        scene = _build_scene(
-            settings, config_path, photo_path, route, stops, frames, maps, size, fps, lat, lon, hold_seconds
-        )
-        scene = scene._replace(shrink=shrink)
-        if handoff:
-            from services.mapfetcher.mapgeometry import RouteGeometryProcessor as G
+        with render_timings.piece("ending", name="ending") as timed:
+            fps = int(settings.get("fps") or tuning.INTRO_FPS)
+            hold_seconds = _hold_seconds(voice)
+            room_for_hud = storyboard.finale(settings).hud == "overview" and layout.read(project_dir) is not None
+            handoff = leg_end and _last_frame(leg_end[1], size)
+            if not shrink and handoff is None:
+                logger.info("Finale: the last leg saved no end view, so it can't open on its last frame. "
+                            "Delete that leg's clip and render again.")
+            start_view = tuple(leg_end[0][k] for k in ("lon", "lat", "zoom")) if handoff else None
+            frames, maps = _pull_back_maps(settings, route, stops, size, fps, lat, lon, room_for_hud, start_view)
+            scene = _build_scene(
+                settings, config_path, photo_path, route, stops, frames, maps, size, fps, lat, lon, hold_seconds
+            )
+            scene = scene._replace(shrink=shrink)
+            if handoff:
+                from services.mapfetcher.mapgeometry import RouteGeometryProcessor as G
 
-            left, top, w, h = leg_end[0]["card"]["box"]
-            px, py = G.project_latlon_to_pixel(float(lat), float(lon), frames[0][1], *size)
-            scene = scene._replace(handoff=handoff, card_w=int(w), card_h=int(h), card_offset=(left - px, top - py))
-        part = out.with_name(out.stem + ".part.mp4")
-        if not _pipe_frames(_finale_frames(scene), part, fps, size):
-            return None
-        part.replace(out)
+                left, top, w, h = leg_end[0]["card"]["box"]
+                px, py = G.project_latlon_to_pixel(float(lat), float(lon), frames[0][1], *size)
+                scene = scene._replace(handoff=handoff, card_w=int(w), card_h=int(h), card_offset=(left - px, top - py))
+            part = out.with_name(out.stem + ".part.mp4")
+            if not _pipe_frames(_finale_frames(scene), part, fps, size):
+                return None
+            part.replace(out)
+            timed.video(out)
         from services.vdoprocessing.cliptiming import timing_sidecar_path, write_audio_offset
 
         if voice:

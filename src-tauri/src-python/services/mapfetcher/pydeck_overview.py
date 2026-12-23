@@ -4,7 +4,9 @@ import asyncio
 import math
 import os
 import tempfile
-from typing import Dict, List, NamedTuple, Optional, Tuple
+from collections.abc import Sequence
+from functools import lru_cache
+from typing import Callable, Dict, List, NamedTuple, Optional, Tuple
 
 import cv2
 import numpy as np
@@ -141,6 +143,21 @@ async def _capture_zoom_frames(
             out_frames.append(await page.screenshot())
 
 
+class LazyFrames(Sequence):
+    """A read-only list whose items are made when asked for; only the last one is kept."""
+
+    def __init__(self, count: int, make: Callable[[int], object]):
+        self._range = range(count)
+        self._make = lru_cache(maxsize=1)(make)
+
+    def __len__(self) -> int:
+        return len(self._range)
+
+    def __getitem__(self, i):
+        picked = self._range[i]
+        return LazyFrames(len(picked), lambda k: self[picked[k]]) if isinstance(i, slice) else self._make(picked)
+
+
 def capture_pydeck_zoom_sequence(
     bounding_box: Dict[str, float],
     output_size: Tuple[int, int],
@@ -155,7 +172,7 @@ def capture_pydeck_zoom_sequence(
     next_lon: float | None = None,
     must_fit_latlon=None,
     end_view: Optional[Tuple[float, float, float]] = None,
-) -> List[Tuple[np.ndarray, Tuple[float, float, float, float]]]:
+) -> LazyFrames:
     base_lon, base_lat, base_zoom, base_extent = compute_pydeck_view(bounding_box, output_size)
     out_w, out_h = output_size
 
@@ -267,12 +284,11 @@ def _capture_zoom_raw(
 
 def _decode_zoom_frames(
     raw_frames: List[bytes], extents: List[Tuple[float, float, float, float]], output_size: Tuple[int, int],
-) -> List[Tuple[np.ndarray, Tuple[float, float, float, float]]]:
-    out_w, out_h = output_size
-    frames: List[Tuple[np.ndarray, Tuple[float, float, float, float]]] = []
-    for data, ext in zip(raw_frames, extents):
-        arr = cv2.imdecode(np.frombuffer(data, dtype=np.uint8), cv2.IMREAD_COLOR)
-        if arr.shape[1] != out_w or arr.shape[0] != out_h:
-            arr = cv2.resize(arr, (out_w, out_h), interpolation=cv2.INTER_AREA)
-        frames.append((arr, ext))
-    return frames
+) -> LazyFrames:
+    def decode(i: int) -> Tuple[np.ndarray, Tuple[float, float, float, float]]:
+        arr = cv2.imdecode(np.frombuffer(raw_frames[i], dtype=np.uint8), cv2.IMREAD_COLOR)
+        if (arr.shape[1], arr.shape[0]) != tuple(output_size):
+            arr = cv2.resize(arr, tuple(output_size), interpolation=cv2.INTER_AREA)
+        return arr, extents[i]
+
+    return LazyFrames(min(len(raw_frames), len(extents)), decode)

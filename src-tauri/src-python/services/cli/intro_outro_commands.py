@@ -48,3 +48,16 @@ def test_outro_video(job_config_path: str, output_video_dir: Optional[str] = Non
         "success": bool(outro_path),
         "video_path": outro_path,
     }
+
+
+def photo_board_spec(job_config_path: str) -> Dict[str, Any]:
+    from services.photoboard.spec import board_spec
+
+    config_path = Path(job_config_path)
+    if not config_path.exists():
+        raise FileNotFoundError(f"job_config.json not found: {config_path}")
+
+    _tracker.show("Drawing the photo board...")
+    spec = board_spec(config_path)
+    _tracker.clear()
+    return {"success": True, "spec": spec}

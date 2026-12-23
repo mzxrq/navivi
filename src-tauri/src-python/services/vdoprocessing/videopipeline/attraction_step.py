@@ -3,7 +3,7 @@
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-from services import tuning
+from services import render_timings, tuning
 from services.logger.progress import tracker
 
 from .helpers import attraction_output_filename, has_attraction_media, logger
@@ -57,6 +57,46 @@ def needs_wan(waypoints: list) -> bool:
     return False
 
 
+def _clip_seconds(voice_seconds: float) -> float:
+    return voice_seconds + tuning.ATTRACTION_NARRATION_TAIL_SECONDS if voice_seconds > 0 else voice_seconds
+
+
+def clip_request(waypoint: dict, idx: int, audio_path: Optional[str] = None) -> dict:
+    """What process_attraction_video makes the stop's clip from, beside its length."""
+    label = waypoint.get("label", f"waypoint_{idx}")
+    return {
+        # `images` holds every photo; the editor saves only the first into `popup_image`.
+        "popup_image_entry": waypoint.get("images") or waypoint.get("popup_image"),
+        "prompt_text": _resolve_attraction_prompt(waypoint),
+        "output_filename": attraction_output_filename(idx, label),
+        "photo_cuts": read_photo_cuts(audio_path) if audio_path else None,
+        "ai_flags": _resolve_attraction_ai(waypoint),
+        "videos": waypoint.get("videos"),
+        "video_sound": waypoint.get("videoSound"),
+    }
+
+
+def new_clip_kind(waypoint: dict, generator: Any) -> str:
+    """How a new clip of the stop is made: a photo effect's name, or "footage"."""
+    videos = waypoint.get("videos") or []
+    if videos and not (waypoint.get("images") or waypoint.get("popup_image")):
+        return "footage"
+    return generator.new_clip_kind(_resolve_attraction_prompt(waypoint), _resolve_attraction_ai(waypoint), len(videos))
+
+
+def clip_state(waypoint: dict, idx: int, generator: Any, voice_seconds: float, audio_path: Optional[str]) -> Optional[str]:
+    """None when the next render keeps the stop's clip, else how it makes it: a photo effect's name, "refit" or "footage"."""
+    request, target = clip_request(waypoint, idx, audio_path), _clip_seconds(voice_seconds)
+    if waypoint.get("videos") and not request["popup_image_entry"]:
+        from services.vdoprocessing.user_videos import clip_is_current
+
+        current = clip_is_current(
+            generator, waypoint["videos"], waypoint.get("videoSound") or [], target, request["output_filename"],
+            waypoint.get("label", f"waypoint_{idx}"))
+        return None if current else "footage"
+    return generator.clip_state(target_audio_duration=target, **request)
+
+
 def generate_waypoint_attraction_video(
     waypoint: dict,
     idx: int,
@@ -65,11 +105,9 @@ def generate_waypoint_attraction_video(
     audio_path: Optional[str] = None,
     force: bool = False,
 ) -> Dict[str, Any]:
-    # `images` holds every photo; the editor saves only the first into `popup_image`.
     popup_image_entry = waypoint.get("images") or waypoint.get("popup_image")
     label = waypoint.get("label", f"waypoint_{idx}")
-    if target_audio_duration > 0:
-        target_audio_duration += tuning.ATTRACTION_NARRATION_TAIL_SECONDS
+    target_audio_duration = _clip_seconds(target_audio_duration)
 
     # Footage only: its own path. With photos too, both go through the photo pipeline as one clip.
     if waypoint.get("videos") and not popup_image_entry:
@@ -78,20 +116,10 @@ def generate_waypoint_attraction_video(
     if not popup_image_entry:
         return {"status": "skipped_no_image", "label": label}
 
-    output_filename = attraction_output_filename(idx, label)
-
+    request = clip_request(waypoint, idx, audio_path)
+    output_filename = request["output_filename"]
     result_path = generator.process_attraction_video(
-        popup_image_entry=popup_image_entry,
-        prompt_text=_resolve_attraction_prompt(waypoint),
-        target_audio_duration=target_audio_duration,
-        audio_path=audio_path,
-        output_filename=output_filename,
-        place_label=label,
-        force=force,
-        photo_cuts=read_photo_cuts(audio_path) if audio_path else None,
-        ai_flags=_resolve_attraction_ai(waypoint),
-        videos=waypoint.get("videos"),
-        video_sound=waypoint.get("videoSound"),
+        target_audio_duration=target_audio_duration, audio_path=audio_path, place_label=label, force=force, **request,
     )
 
     if result_path:
@@ -129,10 +157,12 @@ def _footage_only_clip(
     from services.vdoprocessing.user_videos import process_user_videos
 
     output_filename = attraction_output_filename(idx, label)
-    result_path = process_user_videos(
-        generator, waypoint["videos"], waypoint.get("videoSound") or [], target_audio_duration,
-        output_filename, place_label=label, force=force,
-    )
+    with render_timings.piece("clip", "footage", output_filename) as timed:
+        result_path = process_user_videos(
+            generator, waypoint["videos"], waypoint.get("videoSound") or [], target_audio_duration,
+            output_filename, place_label=label, force=force,
+        )
+        timed.units = render_timings.clip_info(result_path)[0] if result_path else 0
     if result_path:
         return {
             "status": "generated", "label": label, "video_path": result_path,
@@ -141,29 +171,25 @@ def _footage_only_clip(
     return {"status": "failed", "label": label, "output_filename": output_filename}
 
 
-def _skips_attraction(waypoints: list, idx: int, wp: dict, place_label: str) -> bool:
-    if no_attraction(wp):
-        reason = passed_only_reason(wp)
-        logger.info(
-            "Step 3: [%d/%d] Skipping '%s' — %s.", idx + 1, len(waypoints), place_label, reason,
-        )
-        tracker.note(f"Skipped attraction video {idx + 1}/{len(waypoints)}: {place_label} ({reason})")
-        return True
-
+def skip_reason(waypoints: list, idx: int) -> Optional[str]:
+    """Why the stop gets no attraction clip; None when it gets one."""
     from .render_look import _is_return_stop
 
+    if no_attraction(waypoints[idx]):
+        return passed_only_reason(waypoints[idx])
     if _is_return_stop(waypoints, idx):
-        logger.info("Step 3: [%d/%d] Skipping '%s' — return stop (photo pops up in its leg).",
-                    idx + 1, len(waypoints), place_label)
-        return True
+        return "return stop (photo pops up in its leg)"
+    return None if has_attraction_media(waypoints[idx]) else "no popup image configured"
 
-    if not has_attraction_media(wp):
-        logger.info(
-            "Step 3: [%d/%d] Skipping '%s' — no popup image configured.",
-            idx + 1, len(waypoints), place_label,
-        )
-        return True
-    return False
+
+def _skips_attraction(waypoints: list, idx: int, wp: dict, place_label: str) -> bool:
+    reason = skip_reason(waypoints, idx)
+    if reason is None:
+        return False
+    logger.info("Step 3: [%d/%d] Skipping '%s' — %s.", idx + 1, len(waypoints), place_label, reason)
+    if no_attraction(wp):
+        tracker.note(f"Skipped attraction video {idx + 1}/{len(waypoints)}: {place_label} ({reason})")
+    return True
 
 
 def _log_attraction_result(result: Dict[str, Any], idx: int, total: int, place_label: str) -> None:

@@ -4,7 +4,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Optional, Tuple
 
-from services import tuning
+from services import render_timings, tuning
 from services.config.job_config import JobConfigManager
 
 from .helpers import logger, project_video_dir
@@ -196,28 +196,8 @@ def outro_text_item(project_config_path: str) -> Optional[dict]:
     return item
 
 
-def render_outro_clip(project_config_path: str) -> Optional[str]:
-    config_path = Path(project_config_path)
-    if not config_path.exists():
-        logger.warning("Outro step: no project config found at %s — skipping.", config_path)
-        return None
-
-    from services.vdoprocessing.outrocard import generate_outro_clip
-
-    job_config = JobConfigManager(config_path)
-    project_name = job_config.get("project_name", "")
-    waypoints = job_config.get("waypoints", [])
-    video_dir = project_video_dir(job_config.get("directory_path", config_path.parent))
-
-    settings = job_config.get("settings", {}) or {}
-    # settings.enable_outro: false = no outro clip at all (default on, as before).
-    if not settings.get("enable_outro", tuning.DEFAULT_ENABLE_OUTRO):
-        logger.info("Outro step: switched off in the project settings - skipping.")
-        return None
-
-    # settings.outro_style: "scroll" (default, tuning.DEFAULT_OUTRO_STYLE) or "grid".
-    style = _outro_style(settings)
-
+def outro_brief_heading(config_path: Path, job_config: JobConfigManager, settings: dict, style: str) -> Tuple[Optional[dict], dict]:
+    """The route brief (when the outro shows it) and the heading, as the outro clip is drawn from."""
     brief = None
     if settings.get("outro_route_info", tuning.DEFAULT_OUTRO_ROUTE_INFO):
         try:
@@ -228,10 +208,24 @@ def render_outro_clip(project_config_path: str) -> Optional[str]:
             logger.warning("Outro step: no route info (%s) — cards only.", exc)
 
     heading = _outro_heading(job_config)
-    title = heading["title"]
     # The scroll's title is a text-track item (outro_text_item), so the timeline editor can change it.
     heading["burn_text"] = style not in ("scroll", "scrapbook")
     heading.update(_edited_heading_sizes(config_path.parent / "timeline.json"))
+    return brief, heading
+
+
+def _outro_inputs(config_path: Path) -> Optional[dict]:
+    """What the outro clip is drawn from; None when the project has it switched off."""
+    job_config = JobConfigManager(config_path)
+    settings = job_config.get("settings", {}) or {}
+    # settings.enable_outro: false = no outro clip at all (default on, as before).
+    if not settings.get("enable_outro", tuning.DEFAULT_ENABLE_OUTRO):
+        return None
+
+    # settings.outro_style: "scroll" (default, tuning.DEFAULT_OUTRO_STYLE) or "grid".
+    style = _outro_style(settings)
+    video_dir = project_video_dir(job_config.get("directory_path", config_path.parent))
+    brief, heading = outro_brief_heading(config_path, job_config, settings, style)
     size = _route_frame_size(Path(video_dir))
     if style == "scrapbook":
         # The title as the timeline styles it, drawn into the paper so the logo doors close over it.
@@ -240,13 +234,55 @@ def render_outro_clip(project_config_path: str) -> Optional[str]:
             heading["title_layer"] = title_layer(item, size or (1920, 1080)) if item else None
         except Exception as exc:
             logger.warning("Outro step: could not draw the title into the scrapbook (%s).", exc)
+    return {
+        "video_dir": str(video_dir), "waypoints": job_config.get("waypoints", []), "style": style, "size": size,
+        "brief": brief, "heading": heading, "settings": settings,
+    }
 
+
+def board_is_current(project_config_path: str) -> bool:
+    """True when the next render keeps the photo board it has; any other outro is drawn every time."""
+    from services.vdoprocessing.outrocard import scrapbook_is_current
+
+    try:
+        config = JobConfigManager(Path(project_config_path))
+        clip = Path(project_video_dir(config.get("directory_path", config.config_path.parent))) / tuning.OUTRO_OUTPUT_FILENAME
+        if _outro_style(config.get("settings", {}) or {}) != "scrapbook" or not clip.with_suffix(".board.key").exists():
+            return False
+        made = _outro_inputs(Path(project_config_path))
+        if made is None:
+            return False
+        return scrapbook_is_current(
+            clip,
+            made["heading"].get("subtitle") or made["heading"]["title"] or "", made["waypoints"], made["brief"],
+            made["size"] or (1920, 1080), made["settings"], made["heading"])
+    except Exception:
+        logger.info("Outro: could not tell whether the photo board is current.", exc_info=True)
+        return False
+
+
+def render_outro_clip(project_config_path: str, force: bool = False) -> Optional[str]:
+    config_path = Path(project_config_path)
+    if not config_path.exists():
+        logger.warning("Outro step: no project config found at %s — skipping.", config_path)
+        return None
+
+    from services.vdoprocessing.outrocard import generate_outro_clip
+
+    made = _outro_inputs(config_path)
+    if made is None:
+        logger.info("Outro step: switched off in the project settings - skipping.")
+        return None
+
+    style, project_name = made["style"], JobConfigManager(config_path).get("project_name", "")
     logger.info("Outro step: building %s outro clip for project '%s'.", style, project_name)
-    outro_path = generate_outro_clip(
-        video_dir=str(video_dir), project_name=title, waypoints=waypoints, style=style,
-        size=size, brief=brief, heading=heading,
-        settings=settings, themed=_themed_outro(config_path, settings, waypoints, style, brief),
-    )
+    with render_timings.piece("outro", name="outro") as timed:
+        outro_path = generate_outro_clip(
+            **made, project_name=made["heading"]["title"], force=force,
+            themed=_themed_outro(config_path, made["settings"], made["waypoints"], style, made["brief"]),
+        )
+        if outro_path:
+            timed.video(outro_path)
 
     if outro_path:
         logger.info("Outro step complete: %s", outro_path)

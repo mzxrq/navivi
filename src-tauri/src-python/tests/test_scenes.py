@@ -31,14 +31,14 @@ def test_an_outro_comes_back_as_a_clip_with_its_length(tmp_path, monkeypatch):
     clip.write_bytes(b"x")
     seen = {}
     monkeypatch.setattr("services.vdoprocessing.videopipeline.outro_step.render_outro_clip",
-                        lambda config: seen.setdefault("config", config) and str(clip))
+                        lambda config, force=False: seen.setdefault("config", config) and str(clip))
     monkeypatch.setattr("services.vdoprocessing.videopipeline.timeline_step._duration", lambda path: 6.5)
     [made] = scenes.run(scenes.OutroScene(), _ctx(tmp_path))
     assert (made.path, made.duration) == (str(clip), 6.5) and Path(seen["config"]).name == "job_config.json"
 
 
 def test_a_scene_that_could_not_be_made_gives_no_clip(tmp_path, monkeypatch):
-    monkeypatch.setattr("services.vdoprocessing.videopipeline.outro_step.render_outro_clip", lambda config: None)
+    monkeypatch.setattr("services.vdoprocessing.videopipeline.outro_step.render_outro_clip", lambda config, force=False: None)
     assert scenes.first_path(scenes.run(scenes.OutroScene(), _ctx(tmp_path))) is None
 
 

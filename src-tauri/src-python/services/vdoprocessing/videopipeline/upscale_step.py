@@ -9,7 +9,7 @@ from typing import Dict, List, Optional
 
 from PIL import Image, ImageFilter, ImageOps
 
-from services import tuning
+from services import render_timings, tuning
 from services.config.upscaled_images import IMAGE_KEYS, map_path, needs_upscale, upscale_dir, upscale_enabled
 from services.logger.progress import tracker
 from services.projectfiles import replace_into, save_image_atomic, write_json_atomic
@@ -233,7 +233,9 @@ def upscale_waypoint_images(config_file_path: str, force: bool = False) -> dict:
             result["cached"] += 1
             result["map"][src] = str(out)
             continue
-        _upscale_photo(client, src, out, result)
+        with render_timings.piece("photo", "gpu" if client is not None else "cpu", Path(src).name) as timed:
+            _upscale_photo(client, src, out, result)
+            timed.units = 1 if src in result["map"] else 0
 
     if client is not None:
         client.free_memory()

@@ -27,6 +27,7 @@ class _Proc:
 
 def _sink(tmp_path, code):
     sink = FrameSink.__new__(FrameSink)
+    sink.clip_starts = [0]
     temp = tmp_path / "leg.tmp.mp4"
     temp.write_bytes(b"new")
     sink.proc_ref = {"proc": _Proc(code), "temp_path": str(temp), "real_path": str(tmp_path / "leg.mp4")}

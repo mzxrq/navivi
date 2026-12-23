@@ -11,6 +11,7 @@ from markupsafe import Markup
 from services import shapes
 from services import video_text
 from services.hudtheme import components, model, styles
+from services.hudtheme import look as look_mod
 from services.mapfetcher.graphicengine.summary_format import _fmt_distance
 from services.vdoprocessing.pydeckrecorder.leg_hud import _COMPASS_POINTS, _MODE_ICON_SVG
 
@@ -21,9 +22,29 @@ class Card(NamedTuple):
     height: int
     font: str = ""  # the theme's own font file, "" for the bundled one
     numbers: str = ""  # the theme's own figures font (counters, stop numbers), "" for none
+    look_class: str = ""  # classes for the page's <body>: the card look and corners ("" = today's drawing)
+
+
+def _in_look(theme: Dict) -> Tuple[Dict, str]:
+    """The theme as the card look draws it, and the page classes; unchanged for Bold and for a theme with no look."""
+    look = theme.get("look")
+    if look is None:
+        return theme, ""
+    drawn = look_mod.themed(theme, look)
+    if drawn is not theme:  # `paper`: the modes card, `soft`: the previous stop, `line`: the strokes on the white icon discs; Glass's 92% is an alpha byte
+        drawn = {**drawn, "paper": drawn["panel"], "soft": drawn["gold"], "line": model._text_on(drawn["text"])}
+        if look.name == "glass":
+            drawn["panel"] = drawn["paper"] = drawn["panel"] + "EB"
+    return drawn, look_mod.page_class(look)
 
 
 def _card(kind: str, style: str, theme: Dict, width: int, height: int, **data) -> Card:
+    look_class = ""
+    if kind in look_mod.BOXED:
+        look = theme.get("look")
+        theme, look_class = _in_look(theme)
+        if kind == "next" and look:
+            look_class = " ".join(filter(None, [look_class, *look_mod.next_classes(look)]))
     def pattern(name: str, pale: bool, rects: Sequence[Tuple[float, float]], tall, color: str = "") -> Markup:
         """The theme's background pattern over the (left, right) stretches of a card; `color` overrides its own."""
         ident = f"pat-{theme['id']}-{name}"
@@ -34,7 +55,7 @@ def _card(kind: str, style: str, theme: Dict, width: int, height: int, **data) -
 
     shared = {"theme": theme, "scene": Markup(theme["scene"]), "backdrop": Markup(theme["backdrop"]), "pattern": pattern,
               "pin": lambda glyph: model.pin_color(theme, glyph), "width": width, "height": height}
-    return Card(styles.render(kind, style, {**shared, **data}), width, height, theme.get("font", ""), theme.get("number_font", ""))
+    return Card(styles.render(kind, style, {**shared, **data}), width, height, theme.get("font", ""), theme.get("number_font", ""), look_class)
 
 
 def _walker(colour: str) -> Markup:

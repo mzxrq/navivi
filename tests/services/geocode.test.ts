@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
-import { boundsAround, distanceKm, geocodePlace, geocodeRoute, geocodeUrl, GeoPoint, Lookup, nameVariants, regionHintOf, regionOf, spikes, stripRegion } from "../../src/services/geocode";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { boundsAround, distanceKm, findPlaces, geocodePlace, relaxedQueries, geocodeRoute, geocodeUrl, GeoPoint, Lookup, geocodeSettings, nameVariants, regionHintOf, regionOf, spikes, stripRegion } from "../../src/services/geocode";
 
 const WAKAYAMA: GeoPoint = { lat: 34.0, lng: 135.19, country: "jp" };
 
@@ -257,5 +257,95 @@ describe("regionHintOf", () => {
     expect(regionHintOf("Wakayama Pref.\nWakayama City\nOsaka Pref.\nWakayamashi Sta.")).toBe("Wakayama");
     expect(regionHintOf("和歌山県の山道。和歌山県と大阪府の境。")).toBe("和歌山県");
     expect(regionHintOf("A walk in Paris")).toBeNull();
+  });
+});
+
+describe("relaxedQueries", () => {
+  it("turns の into a space, drops a generic tail, then keeps the longest word", () => {
+    expect(relaxedQueries("白浜の三段壁")[0]).toBe("白浜 三段壁");
+    expect(relaxedQueries("三段壁洞窟")).toContain("三段壁");
+    expect(relaxedQueries("公園前")).toEqual([]);
+    expect(relaxedQueries("白浜 三")).toEqual(["白浜"]);
+  });
+});
+
+describe("findPlaces", () => {
+  const hit = (name: string, lat: number, lng: number) => ({ name, lat: String(lat), lon: String(lng), display_name: `${name}, x`, address: { town: "白浜町", state: "和歌山県" } });
+  const answer = (...bodies: unknown[]) => {
+    const fetchMock = vi.fn();
+    for (const b of bodies) fetchMock.mockResolvedValueOnce({ ok: true, json: async () => b });
+    vi.stubGlobal("fetch", fetchMock);
+    return fetchMock;
+  };
+  afterEach(() => vi.unstubAllGlobals());
+  geocodeSettings.nominatimGapMs = 0;
+
+  it("keeps to Japan around the map, nearest first, with the region from the address", async () => {
+    const fetchMock = answer([hit("far", 35.5, 139.7), hit("三段壁", 33.68, 135.34)]);
+    const out = await findPlaces("三段壁", { near: { lat: 33.68, lng: 135.35 }, language: "ja" });
+    const url = String(fetchMock.mock.calls[0][0]);
+    for (const part of ["countrycodes=jp", "viewbox=", "addressdetails=1", "accept-language=ja"]) expect(url).toContain(part);
+    expect(out.map((p) => p.name)).toEqual(["三段壁", "far"]);
+    expect(out[0].region).toBe("白浜町, 和歌山県");
+  });
+
+  it("repeats a search inside the area when the answers are all far from the map", async () => {
+    const fetchMock = answer([hit("道", 34.9, 139.9)], [hit("南紀白浜空港", 33.66, 135.36)]);
+    const out = await findPlaces("南紀白浜", { near: { lat: 33.68, lng: 135.35 } });
+    expect(String(fetchMock.mock.calls[0][0])).not.toContain("bounded");
+    expect(String(fetchMock.mock.calls[1][0])).toContain("bounded=1");
+    expect(out[0].name).toBe("南紀白浜空港");
+  });
+
+  it("keeps the far answer after the nearby partial matches", async () => {
+    answer([hit("東京塔", 35.66, 139.75)], [hit("タワー食堂", 33.68, 135.34)]);
+    const out = await findPlaces("東京 タワー", { near: { lat: 33.68, lng: 135.35 } });
+    expect(out.map((p) => p.name)).toEqual(["タワー食堂", "東京塔"]);
+  });
+
+  it("returns the first answer when a looser request fails", async () => {
+    const fetchMock = answer([hit("far", 35.5, 139.7)]);
+    fetchMock.mockRejectedValueOnce(new Error("offline"));
+    const out = await findPlaces("far", { near: { lat: 33.68, lng: 135.35 } });
+    expect(out.map((p) => p.name)).toEqual(["far"]);
+  });
+
+  it("ranks the typed name before longer ones", async () => {
+    answer([hit("南紀白浜空港線", 33.66, 135.36), hit("南紀白浜空港", 33.67, 135.37)]);
+    const out = await findPlaces("南紀白浜空港", { near: { lat: 33.68, lng: 135.35 } });
+    expect(out[0].name).toBe("南紀白浜空港");
+  });
+
+  it("ranks the typed name first however it is spaced, cased or widthed", async () => {
+    const near = { lat: 33.68, lng: 135.35 };
+    for (const [typed, name] of [["東京 タワー", "東京タワー"], ["shirahama", "Shirahama"], ["ｓｈｉｒａｈａｍａ", "Shirahama"]]) {
+      answer([hit(`${name}駅`, 33.681, 135.351), hit(name, 33.69, 135.36)]);
+      expect((await findPlaces(typed, { near }))[0].name).toBe(name);
+    }
+  });
+
+  it("puts same-rank hits of different answers nearest first", async () => {
+    answer([hit("寺mid", 34.5, 135.4)], [hit("寺far", 35.5, 139.7)]);
+    const out = await findPlaces("寺", { near: { lat: 33.68, lng: 135.35 } });
+    expect(out.map((p) => p.name)).toEqual(["寺mid", "寺far"]);
+  });
+
+  it("does not swallow an abort during a retry", async () => {
+    const fetchMock = answer([hit("far", 35.5, 139.7)]);
+    fetchMock.mockRejectedValueOnce(new DOMException("Aborted", "AbortError"));
+    await expect(findPlaces("far", { near: { lat: 33.68, lng: 135.35 } })).rejects.toMatchObject({ name: "AbortError" });
+  });
+
+  it("names a Tokyo ward when the address has no town or city", async () => {
+    answer([{ name: "x", lat: "35.68", lon: "139.75", address: { city_district: "千代田区", state: "東京都" } }]);
+    expect((await findPlaces("x"))[0].region).toBe("千代田区, 東京都");
+  });
+
+  it("tries the looser spelling when nothing is found", async () => {
+    const fetchMock = answer([], [hit("三段壁", 33.68, 135.34)]);
+    const out = await findPlaces("白浜の三段壁", {});
+    expect(decodeURIComponent(String(fetchMock.mock.calls[1][0]))).toContain("q=白浜 三段壁");
+    expect(String(fetchMock.mock.calls[0][0])).not.toContain("countrycodes");
+    expect(out[0].name).toBe("三段壁");
   });
 });

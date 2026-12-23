@@ -39,7 +39,7 @@ export function CardsBanner() {
   const ask = async () => {
     await saveProject().catch(() => undefined);
     const estimate = await fetchRenderEstimate(metadata.directory_path);
-    setAsking({ seconds: estimate?.total_seconds ?? null });
+    setAsking({ seconds: estimate?.full_stages.route ?? null });
   };
   return (
     <div className="flex items-center gap-3 px-3 h-9 shrink-0 text-[12px] bg-amber-50 dark:bg-amber-500/10 border-b border-zinc-200 dark:border-white/5 text-zinc-700 dark:text-zinc-200">

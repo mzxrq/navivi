@@ -87,14 +87,16 @@ def _checkpoint_parts(
     cleaned_route: dict,
     audio_durations: Optional[list[float]],
     audio_pauses: Optional[list[Any]],
+    config_data: Optional[dict] = None,
 ) -> dict:
     """Per-input hashes behind _render_checkpoint_key, so an invalidation can name what changed."""
     parts: dict = {}
-    try:
-        with open(project_config_path, "r", encoding="utf-8") as f:
-            config_data = json.load(f)
-    except (OSError, ValueError):
-        config_data = {}
+    if config_data is None:
+        try:
+            with open(project_config_path, "r", encoding="utf-8") as f:
+                config_data = json.load(f)
+        except (OSError, ValueError):
+            config_data = {}
     # The photos the render will show (upscaled copies where they exist).
     shown = json.loads(json.dumps(config_data))
     apply_upscaled_images(shown, Path(project_config_path).parent)
@@ -144,6 +146,9 @@ def _checkpoint_parts(
     total_time = (config_data.get("settings") or {}).get("total_time_minutes")
     if total_time:
         parts["route.total_time"] = _short_hash(total_time)
+    lengths = [w.get("legSeconds") if isinstance(w, dict) else None for w in config_data.get("waypoints") or []]
+    if any(v is not None for v in lengths):
+        parts["route.leg_lengths"] = _short_hash(lengths)  # absent with none set; the leg's own key picks the one to redo
     _add_config_parts(parts, config_data)
     route_df =cleaned_route.get("route")
     if route_df is not None:
@@ -175,6 +180,7 @@ ROUTE_CHECKPOINT_PARTS = (
     "route.waypoints", "route.overview_flags", "route.photos", "route.markers", "route.map_style",
     "route.overview_voice", "route.map_language", "route.labels", "route.overview_version", "route.leg_version",
     "route.leg_voice", "route.storyboard", "route.leg_storyboard", "route.hud", "route.speeds", "route.total_time", "route.stopby_photo", "route.close_stopby_zoom", "route.overview_cards", "route.leg_page",
+    "route.leg_lengths",
 )
 
 

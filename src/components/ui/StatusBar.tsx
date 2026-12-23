@@ -3,7 +3,7 @@ import { useWorkspace } from "../../hooks/useWorkspace";
 import { useUI } from "../../hooks/useUI";
 import { layout } from "../../features/editor/model";
 import { useRenderEstimate } from "../../hooks/useRenderEstimate";
-import { formatDuration } from "../../services/renderEstimate";
+import { estimateLabel } from "../../services/renderEstimate";
 import { useAnimatedUnmount } from "../../hooks/useAnimatedUnmount";
 import {
   History,
@@ -81,7 +81,7 @@ export function StatusBar() {
     deleteVersion,
   } = useWorkspace();
   const { editorMode, notifications, clearNotifications, isRendering } = useUI();
-  const estimate = useRenderEstimate(
+  const { estimate, measuring } = useRenderEstimate(
     metadata.directory_path,
     editorMode === "map" && !isDirty && !isRendering,
     waypoints.length,
@@ -228,7 +228,7 @@ export function StatusBar() {
               icon={Clock}
               title={t`Estimated time for the Python backend to synthesize AI voiceovers and encode the video`}
             >
-              {estimate ? t`~${formatDuration(estimate.total_seconds)} to render` : t`Estimating render time…`}
+              {measuring ? t`Measuring this PC's speed…` : estimate ? estimateLabel(estimate) : t`Estimating render time…`}
             </Stat>
           </>
         ) : (

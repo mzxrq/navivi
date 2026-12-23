@@ -1,19 +1,22 @@
 import { ReactNode, useEffect, useState } from "react";
-import { fetchRenderEstimate, formatDuration, RenderEstimate } from "../../../services/renderEstimate";
+import { estimateFor, estimateLabel, fetchRenderEstimate, formatDuration, isMeasured, RenderEstimate } from "../../../services/renderEstimate";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { Dialog, dialogButton } from "../../../components/ui/Dialog";
 import { Checkbox } from "../../../components/ui/Checkbox";
 import { Switch } from "../../../components/ui/Switch";
-import { AlertTriangle, Check, Clock, Film, ImageIcon, MapPin, Mic, Route } from "../../../components/ui/icons";
+import { AlertTriangle, Check, Clock, Film, ImageIcon, MonitorPlay, MapPin, Mic, Route } from "../../../components/ui/icons";
 import { ASSET_GROUPS, AssetCounts, AssetGroup, scanAssets, withDependents } from "../../../services/assetCleanup";
 import { useWorkspace } from "../../../hooks/useWorkspace";
+
+// The rows of the estimate each group's files come from.
+const GROUP_ROWS: Record<AssetGroup, string> = { voice: "tts", subtitles: "subtitles", route: "route", photo: "attraction", cards: "intro" };
 
 const hasText = (s?: string) => !!s && s.trim().length > 0;
 
 export function GenerateDialog({ onClose, onConfirm }: { onClose: () => void; onConfirm: (clear: AssetGroup[], force: boolean) => void }) {
   const { waypoints, settings, metadata, updateSettings, setIsDirty, saveProject, setWaypoints } = useWorkspace();
-  const [estimate, setEstimate] = useState<RenderEstimate | null>(null);
+  const [asked, setAsked] = useState<RenderEstimate | null>(null);
   const [failed, setFailed] = useState(false);
   const [existing, setExisting] = useState<AssetCounts | null>(null);
   const [clear, setClear] = useState<AssetGroup[]>([]);
@@ -24,26 +27,27 @@ export function GenerateDialog({ onClose, onConfirm }: { onClose: () => void; on
     if (metadata.directory_path) scanAssets(metadata.directory_path).then(setExisting, () => setExisting(null));
   }, [metadata.directory_path]);
 
+  const locks = waypoints.map((w) => (w.lockNarrationAudio ? 1 : 0)).join("");
   useEffect(() => {
     let cancelled = false;
-    setEstimate(null);
+    setAsked(null);
     setFailed(false);
     const timer = setTimeout(async () => {
       await saveProject();
       const result = await fetchRenderEstimate(metadata.directory_path);
       if (cancelled) return;
-      if (result) setEstimate(result);
+      if (result) setAsked(result);
       else setFailed(true);
     }, 150);
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [settings.skip_rich_media]);
+  }, [settings.skip_rich_media, settings.upscale_popup_images, locks]);
 
   const skipRich = !!settings.skip_rich_media;
   const quick = !!settings.quick_export;
-  const intro = metadata.enable_intro !== false;
+  const cards = metadata.enable_intro !== false || settings.enable_outro !== false;
 
   const active = waypoints.filter((w) => !w.skipAssetGeneration && !w.isStub);
   const legs = Math.max(0, waypoints.length - 1);
@@ -62,6 +66,7 @@ export function GenerateDialog({ onClose, onConfirm }: { onClose: () => void; on
   // Force makes every stage again over what is there, so nothing is deleted first and the ticks below no longer matter.
   const makeAgain = force && present.length > 0;
   const effectiveClear = makeAgain ? [] : withDependents(clear).filter((g) => present.includes(g));
+  const estimate = asked && estimateFor(asked, makeAgain ? "all" : effectiveClear.map((g) => GROUP_ROWS[g]));
   const toggleGroup = (group: AssetGroup) =>
     setClear((prev) => (prev.includes(group) ? prev.filter((g) => g !== group) : [...prev, group]));
 
@@ -80,7 +85,7 @@ export function GenerateDialog({ onClose, onConfirm }: { onClose: () => void; on
 
   const steps: { key: string[]; icon: ReactNode; label: string; detail: string; off?: boolean }[] = [
     {
-      key: ["route"],
+      key: ["gps", "route"],
       icon: <Route className="w-3.5 h-3.5" />,
       label: t`Route videos`,
       detail: legs === 1 ? t`1 leg` : t`${legs} legs`,
@@ -93,7 +98,7 @@ export function GenerateDialog({ onClose, onConfirm }: { onClose: () => void; on
       off: skipRich,
     },
     {
-      key: ["attraction"],
+      key: ["upscale", "attraction"],
       icon: <ImageIcon className="w-3.5 h-3.5" />,
       label: t`Photo clips`,
       detail: skipRich ? t`Skipped` : t`${withPhotos.length} stops with photos`,
@@ -102,9 +107,15 @@ export function GenerateDialog({ onClose, onConfirm }: { onClose: () => void; on
     {
       key: ["intro"],
       icon: <Film className="w-3.5 h-3.5" />,
-      label: t`Title card`,
-      detail: intro ? t`Included` : t`Off`,
-      off: !intro,
+      label: t`Title and ending cards`,
+      detail: cards ? t`Included` : t`Off`,
+      off: !cards,
+    },
+    {
+      key: ["export"],
+      icon: <MonitorPlay className="w-3.5 h-3.5" />,
+      label: t`Export video`,
+      detail: "",
     },
   ];
 
@@ -155,7 +166,7 @@ export function GenerateDialog({ onClose, onConfirm }: { onClose: () => void; on
         </span>
         <span className="flex items-center gap-1.5">
           <Clock className="w-3.5 h-3.5" />
-          {estimate ? t`About ${formatDuration(estimate.total_seconds)}` : failed ? t`Time unavailable` : t`Estimating…`}
+          {estimate ? estimateLabel(estimate) : failed ? t`Time unavailable` : t`Estimating…`}
         </span>
       </div>
 
@@ -172,7 +183,7 @@ export function GenerateDialog({ onClose, onConfirm }: { onClose: () => void; on
             <span className="text-[12px] text-zinc-500 dark:text-zinc-500">{s.detail}</span>
             {estimate && !s.off && (
               <span className="w-14 text-right text-[12px] tabular-nums text-zinc-700 dark:text-zinc-300">
-                {formatDuration(s.key.reduce((a, k) => a + (estimate.stages[k] ?? 0), 0))}
+                {rowTime(s.key.reduce((a, k) => a + (estimate.stages[k] ?? 0), 0))}
               </span>
             )}
           </li>
@@ -295,8 +306,8 @@ export function GenerateDialog({ onClose, onConfirm }: { onClose: () => void; on
       <p className="mt-3 flex items-start gap-1.5 text-[11px] leading-snug text-zinc-400 dark:text-zinc-500">
         <Check className="w-3 h-3 mt-0.5 shrink-0" />
         <span>
-          {estimate && estimate.measured_stages > 0 ? (
-            <Trans>Based on your earlier renders on this PC. Unchanged clips are reused, so it may finish sooner.</Trans>
+          {estimate && isMeasured(estimate) ? (
+            <Trans>Based on your earlier renders on this PC. Other programs running at the same time make it slower.</Trans>
           ) : (
             <Trans>Rough estimate from this PC's hardware. It becomes accurate after your first render.</Trans>
           )}
@@ -305,6 +316,9 @@ export function GenerateDialog({ onClose, onConfirm }: { onClose: () => void; on
     </Dialog>
   );
 }
+
+// Blank for a row that only checks its files.
+const rowTime = (seconds: number) => (seconds < 30 ? "" : formatDuration(seconds));
 
 function OptionRow({
   label,

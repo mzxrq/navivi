@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import hashlib
 import io
 import itertools
+import json
 import math
 import random
+import shutil
 import subprocess
 from pathlib import Path
 from typing import Any, Dict, List, NamedTuple, Optional, Tuple
@@ -17,7 +20,7 @@ from PIL.ImageFont import FreeTypeFont, load_default, truetype
 from services.mapfetcher.graphicengine.base import _GraphicsEngineBase
 from services.logger.logger import setup_logger
 from services.tts.ttsengine import FFmpegManager
-from services import tuning, video_text
+from services import render_timings, tuning, video_text
 from services.projectfiles import replace_into
 from services.easing import smoothstep as _ease
 from services.mapfetcher.graphicengine.summary_format import _fmt_distance as _fmt_km
@@ -1550,19 +1553,31 @@ def _scrapbook_base(
     return base, cover
 
 
-def _scrapbook_timeline(cards: list, k: float, sx: float, sy: float, sr: float) -> Tuple[list, list, float, float]:
+def _scrapbook_walks(cards: list, k: float, sx: float, sy: float, sr: float) -> list:
+    """The footprints of each walk: card to card, the last into the stamp."""
     feet = dict(foot=26 * k, step=30 * k)
-    walk = min(tuning.OUTRO_SCRAPBOOK_WALK_SECONDS, 6.0 / max(1, len(cards)))
+    walks = []
+    for i in range(1, len(cards) + 1):
+        to, trim = (cards[i][1:3], 0.0) if i < len(cards) else ((sx, sy), sr * 1.05)
+        walks.append(_footsteps(cards[i - 1][1:3], to, 0.16 if i % 2 else -0.16, tuning.OUTRO_SCRAPBOOK_FOOTPRINT_COLOR, trim=trim, **feet))
+    return walks
+
+
+def scrapbook_walk_seconds(count: int) -> float:
+    return min(tuning.OUTRO_SCRAPBOOK_WALK_SECONDS, 6.0 / max(1, count))
+
+
+def _scrapbook_timeline(count: int, walks: list) -> Tuple[list, list, float, float]:
+    walk = scrapbook_walk_seconds(count)
     pop_at, marks = [], []  # when each card pops; (time, footprint) as the walk reaches it
     t = _SCRAPBOOK_START_SECONDS
-    for i in range(len(cards) + 1):
+    for i in range(count + 1):
         if i:
-            to, trim = (cards[i][1:3], 0.0) if i < len(cards) else ((sx, sy), sr * 1.05)
-            steps = _footsteps(cards[i - 1][1:3], to, 0.16 if i % 2 else -0.16, tuning.OUTRO_SCRAPBOOK_FOOTPRINT_COLOR, trim=trim, **feet)
+            steps = walks[i - 1]
             leg_start = t + _SCRAPBOOK_POP_SECONDS * 0.5
             marks += [(leg_start + walk * (j + 1) / len(steps), mark) for j, mark in enumerate(steps)]
             t = leg_start + walk
-        if i < len(cards):
+        if i < count:
             pop_at.append(t)
     stamp_at = t
     return pop_at, marks, stamp_at, stamp_at + _SCRAPBOOK_STAMP_SECONDS + tuning.OUTRO_SCRAPBOOK_HOLD_SECONDS
@@ -1603,11 +1618,23 @@ def _scrapbook_cards(
     return cards
 
 
-def _write_scrapbook_clip(
-    title: str, waypoints: List[Dict[str, Any]], brief: Optional[Dict[str, Any]],
-    output_path: Path, fps: int, size: Tuple[int, int], colors: Optional[Dict[str, Any]] = None,
-    heading: Optional[Dict[str, Any]] = None, cover_path: Optional[Path] = None,
-) -> bool:
+class ScrapbookPieces(NamedTuple):
+    """Every picture of the scrapbook: still `base` under the animated `cards`, `walks` (footprints) and `stamp`."""
+
+    base: Image.Image
+    paper_bg: Image.Image
+    cover: Optional[Image.Image]
+    cards: list  # (image, cx, cy, angle)
+    walks: list  # per walk, (image, left, top) in walking order
+    stamp: Tuple[Image.Image, float, float]
+    stamp_radius: float
+    logo_plate: Optional[Image.Image]
+
+
+def scrapbook_pieces(
+    title: str, waypoints: List[Dict[str, Any]], brief: Optional[Dict[str, Any]], size: Tuple[int, int],
+    colors: Optional[Dict[str, Any]] = None, heading: Optional[Dict[str, Any]] = None,
+) -> ScrapbookPieces:
     width, height = size
     stops = [(badge, wp) for badge, wp in _route_badges(waypoints) if _first_image(wp) and not wp.get("hideInOutro")][: tuning.OUTRO_MAX_CARDS]
     head, top, decor_lines, sizes = _scrapbook_heading(heading, height)
@@ -1619,22 +1646,94 @@ def _write_scrapbook_clip(
     lines = [title]
     if brief and brief.get("legs"):
         lines += [_fmt_km(brief["total_km"]), _engine().summary._format_duration_ja(brief["total_minutes"] * 60)]
-    stamp = _stamp(int(sr), lines)
-
     paper_bg = _scrapbook_paper(width, height)
     base, cover = _scrapbook_base(paper_bg, size, top, k, head, decor_lines, sizes, heading)
-    pop_at, marks, stamp_at, end = _scrapbook_timeline(cards, k, sx, sy, sr)
+    plate = _logo_plate(lambda v: int(round(v * height / _CANVAS_H)), int(width * tuning.OUTRO_LOGO_MAX_WIDTH))
+    return ScrapbookPieces(
+        base, paper_bg, cover, cards, _scrapbook_walks(cards, k, sx, sy, sr), (_stamp(int(sr), lines), sx, sy), sr, plate,
+    )
+
+
+def _write_scrapbook_clip(
+    title: str, waypoints: List[Dict[str, Any]], brief: Optional[Dict[str, Any]],
+    output_path: Path, fps: int, size: Tuple[int, int], colors: Optional[Dict[str, Any]] = None,
+    heading: Optional[Dict[str, Any]] = None, cover_path: Optional[Path] = None,
+) -> bool:
+    pieces = scrapbook_pieces(title, waypoints, brief, size, colors, heading)
+    cards, (stamp, sx, sy) = pieces.cards, pieces.stamp
+    pop_at, marks, stamp_at, end = _scrapbook_timeline(len(cards), pieces.walks)
     scene = _ScrapbookScene(
-        cards, marks, pop_at, stamp, (sx, sy), stamp_at, end, base, paper_bg, size,
+        cards, marks, pop_at, stamp, (sx, sy), stamp_at, end, pieces.base, pieces.paper_bg, size,
         Image.new("RGBA", size, (0, 0, 0, 0)), Image.new("RGBA", size, (0, 0, 0, 0)),
     )
 
-    ok = _pipe_frames(_scrapbook_frames(scene, fps), output_path, fps, size)
-    if ok and cover is not None and cover_path is not None:
+    return _save_cover(_pipe_frames(_scrapbook_frames(scene, fps), output_path, fps, size), pieces, cover_path)
+
+
+def _save_cover(ok: bool, pieces: ScrapbookPieces, cover_path: Optional[Path]) -> bool:
+    if ok and pieces.cover is not None and cover_path is not None:
         partial = cover_path.with_name(f".{cover_path.name}.partial")
-        cover.save(partial, format="PNG")
+        pieces.cover.save(partial, format="PNG")
         replace_into(partial, cover_path)
     return ok
+
+
+def _scrapbook_board(
+    title: str, waypoints: List[Dict[str, Any]], brief: Optional[Dict[str, Any]], fps: int, size: Tuple[int, int],
+    settings: Optional[Dict[str, Any]], heading: Optional[Dict[str, Any]],
+) -> tuple:
+    """(pieces, spec, end card, key) of the photo board; the key changes when anything it draws does."""
+    from services.photoboard import render
+    from services.photoboard.render import _ASSETS
+    from services.photoboard.spec import spec_from_pieces
+
+    pieces = scrapbook_pieces(title, waypoints, brief, size, _project_colors(settings), heading)
+    spec = spec_from_pieces(pieces, size, settings or {})
+    end_card = _end_card(size, pieces.paper_bg, _INK)
+    digest = hashlib.sha256(json.dumps([spec, fps, str(video_text.current_labels()["outro_logo_title"])], sort_keys=True).encode("utf-8"))
+    for part in (end_card.tobytes() if end_card is not None else b"", (_ASSETS / "board.js").read_bytes(), Path(render.__file__).read_bytes()):
+        digest.update(part)
+    return pieces, spec, end_card, digest.hexdigest()[:16]
+
+
+def _board_matches(clip: Path, key: str, pieces, cover_path: Optional[Path]) -> bool:
+    key_path = clip.with_suffix(".board.key")
+    return bool(
+        key_path.exists() and key_path.read_text(encoding="utf-8").strip() == key
+        and clip.exists() and clip.stat().st_size > 0 and (cover_path is None or pieces.cover is None or cover_path.exists())
+    )
+
+
+def scrapbook_is_current(
+    clip: Path, title: str, waypoints: List[Dict[str, Any]], brief, size: Tuple[int, int], settings, heading,
+) -> bool:
+    """Whether the next render keeps the photo board clip it has."""
+    pieces, _spec, _end_card, key = _scrapbook_board(title, waypoints, brief, tuning.INTRO_FPS, size, settings, heading)
+    return _board_matches(clip, key, pieces, clip.with_name(f"{clip.stem}.title_bg.png"))
+
+
+def _write_scrapbook_board_clip(
+    title: str, waypoints: List[Dict[str, Any]], brief: Optional[Dict[str, Any]],
+    output_path: Path, fps: int, size: Tuple[int, int], settings: Optional[Dict[str, Any]] = None,
+    heading: Optional[Dict[str, Any]] = None, cover_path: Optional[Path] = None,
+    reuse_from: Optional[Path] = None,
+) -> bool:
+    """The scrapbook clip as the photo board (services/photoboard) draws it; `reuse_from` = last run's clip, kept if nothing changed."""
+    from services.photoboard.render import write_photo_board
+
+    pieces, spec, end_card, key = _scrapbook_board(title, waypoints, brief, fps, size, settings, heading)
+    if reuse_from and _board_matches(reuse_from, key, pieces, cover_path):
+        shutil.copyfile(reuse_from, output_path)
+        output_path.with_suffix(".board.key").write_text(key, encoding="utf-8")
+        logger.info("Outro: the photo board is unchanged, reusing %s", reuse_from)
+        render_timings.reused()
+        return True
+    if reuse_from:
+        reuse_from.with_suffix(".board.key").unlink(missing_ok=True)  # no old key may vouch for a clip about to be replaced
+    ok = write_photo_board(spec, output_path, fps, end_card)
+    if ok and reuse_from:
+        output_path.with_suffix(".board.key").write_text(key, encoding="utf-8")  # moved beside the clip once it is in place
+    return _save_cover(ok, pieces, cover_path)
 
 
 class _ScrapbookScene(NamedTuple):
@@ -1850,6 +1949,7 @@ def generate_outro_clip(
     heading: Optional[Dict[str, Any]] = None,
     settings: Optional[Dict[str, Any]] = None,
     themed: Optional[Tuple[Dict[str, Any], list]] = None,
+    force: bool = False,
 ) -> Optional[str]:
     from services.vdoprocessing import outro_themed  # it imports this module
 
@@ -1884,10 +1984,11 @@ def generate_outro_clip(
         if themed_written:
             written, note = True, f"({len(themed[1])} places, themed scroll)"
         elif style == "scrapbook":
-            written = _write_scrapbook_clip(
+            written = _write_scrapbook_board_clip(
                 (heading or {}).get("subtitle") or project_name or "", waypoints, brief, partial_path, tuning.INTRO_FPS,
-                size or (1920, 1080), _project_colors(settings), heading,
+                size or (1920, 1080), settings, heading,
                 cover_path=video_dir_path / f"{Path(output_filename).stem}.title_bg.png",
+                reuse_from=None if force else output_path,
             )
             note = "(scrapbook)"
         elif style == "scroll":
@@ -1902,6 +2003,11 @@ def generate_outro_clip(
         if not written:
             return None
         replace_into(partial_path, output_path)
+        key_path, pending = output_path.with_suffix(".board.key"), partial_path.with_suffix(".board.key")
+        if pending.exists():
+            replace_into(pending, key_path)
+        else:
+            key_path.unlink(missing_ok=True)  # another style's clip or a forced render: no old key may vouch for it
         # Beside a clip that draws its own title, so no timeline title goes over it.
         marker = output_path.with_suffix(".themed.json")
         if themed_written:
@@ -1914,6 +2020,7 @@ def generate_outro_clip(
     finally:
         frame_path.unlink(missing_ok=True)
         partial_path.unlink(missing_ok=True)
+        partial_path.with_suffix(".board.key").unlink(missing_ok=True)
 
     logger.info("Outro clip generated: %s %s", output_path, note)
     return str(output_path)
