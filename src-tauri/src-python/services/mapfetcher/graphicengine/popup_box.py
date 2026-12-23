@@ -3,6 +3,7 @@
 
 import math
 import os
+import weakref
 from itertools import accumulate
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -23,6 +24,8 @@ from services.vdoprocessing.overview_model import (
 from .glyphs import drawable
 from .leader import CARD_CORNER_RADIUS, draw_leader_line
 from .pill_badge import render_pill_badge
+
+_KEEP_PAINTED = 64
 
 
 
@@ -53,6 +56,7 @@ class CardPainter:
 
     def __init__(self, engine) -> None:
         self.engine = engine
+        self._painted: Dict[tuple, tuple] = {}  # spec -> (photo, map under the card, finished patch), oldest first
 
     BESIDE_CARD_BASE_W = 210
 
@@ -441,6 +445,18 @@ class CardPainter:
     ) -> np.ndarray:
         """A photo card with its shadow and optional label, composited onto the card's own patch of the frame."""
         h, w = working_frame.shape[:2]
+        rx0, ry0 = max(0, box_x - 50), max(0, box_y - 48)
+        rx1, ry1 = min(w, box_x + total_w + 51), min(h, box_y + total_h + 59)
+        spec = (box_x, box_y, total_w, total_h, w, h, is_beside, card_scale, popup_info.get("label"),
+                bool(popup_info.get("show_label", True)), str(popup_info["data"].get("image_display", "")),
+                repr(CardStyle.from_popup(popup_info)), repr(LeaderStyle.from_popup(popup_info).border_color))
+        kept = self._painted.pop(spec, None)
+        if kept and kept[0]() is pop_img and np.array_equal(kept[1], working_frame[ry0:ry1, rx0:rx1]):
+            self._painted[spec] = kept
+            working_frame[ry0:ry1, rx0:rx1] = kept[2]
+            return working_frame
+        photo, under = weakref.ref(pop_img), working_frame[ry0:ry1, rx0:rx1].copy()
+
         pop_img = self._cover_fit(pop_img, total_w, total_h if known(CardStyle.from_popup(popup_info).name_w) and known(CardStyle.from_popup(popup_info).spot_label) else None)
         ph, pw = pop_img.shape[:2]
 
@@ -463,8 +479,6 @@ class CardPainter:
         if has_label and not is_cover and font.size < tuning.MIN_TEXT_PX:
             has_label = False  # same rule as _caption_block, so the drawn card matches its footprint
 
-        rx0, ry0 = max(0, box_x - 50), max(0, box_y - 48)
-        rx1, ry1 = min(w, box_x + total_w + 51), min(h, box_y + total_h + 59)
         box_x, box_y = box_x - rx0, box_y - ry0
         pil_canvas = self._card_body_canvas(
             popup_info, (rx1 - rx0, ry1 - ry0), box_x, box_y, total_w, total_h, is_cover
@@ -512,7 +526,10 @@ class CardPainter:
         card_badge = known(CardStyle.from_popup(popup_info).card_badge)
         if card_badge:
             self._draw_card_badge(base_pil, card_badge, photo_x, photo_y, h)
-        working_frame[ry0:ry1, rx0:rx1] = cv2.cvtColor(np.array(base_pil), cv2.COLOR_RGBA2BGR)
+        working_frame[ry0:ry1, rx0:rx1] = patch = cv2.cvtColor(np.array(base_pil), cv2.COLOR_RGBA2BGR)
+        self._painted[spec] = (photo, under, patch)
+        if len(self._painted) > _KEEP_PAINTED:
+            del self._painted[next(iter(self._painted))]
         return working_frame
 
     def _draw_popup(
