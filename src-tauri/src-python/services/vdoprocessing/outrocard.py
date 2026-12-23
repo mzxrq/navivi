@@ -1183,11 +1183,11 @@ def _pipe_frames(frames, output_path: Path, fps: int, size: Tuple[int, int]) -> 
     return True
 
 
-def scrapbook_layout(count: int, size: Tuple[int, int], top: float = 0.0, position: float = 0.5):
+def scrapbook_layout(count: int, size: Tuple[int, int], top: float = 0.0, position: float = 0.5, columns: Optional[int] = None):
     width, height = size
     rng = random.Random(7)
     best = None
-    for cols in range(2, 9):
+    for cols in ([columns] if columns else range(2, 9)):
         rows = math.ceil((count + 1) / cols)
         cell_w, cell_h = width * 0.97 / cols, (height - top) * 0.96 / rows
         # Nearly a full cell: neighbouring polaroids only just overlap, as in a real scrapbook.
@@ -1197,23 +1197,33 @@ def scrapbook_layout(count: int, size: Tuple[int, int], top: float = 0.0, positi
     card_w, cols, rows, cell_w, cell_h = best
     # Rows only as far apart as the cards need; the block sits at `position` in the room that leaves.
     cell_h = min(cell_h, card_w * _POLAROID_RATIO * 1.22)
-    x0, y0 = width * 0.015, top + (height - top - rows * cell_h) * min(max(position, 0.0), 1.0)
+    x0 = width * 0.015
+    if columns:  # a chosen column count: larger cards kept close together, in the middle
+        card_w *= tuning.OUTRO_SCRAPBOOK_FIXED_CARD_FILL / tuning.OUTRO_SCRAPBOOK_CARD_FILL
+        cell_w = min(cell_w, card_w * 1.3)
+        x0 = (width - cols * cell_w) / 2
+    y0 = top + (height - top - rows * cell_h) * min(max(position, 0.0), 1.0)
     # Every other row runs right to left, so the route line snakes from row to row instead of crossing back.
     cells = [(c if r % 2 == 0 else cols - 1 - c, r) for r in range(rows) for c in range(cols)]
+    # A short last row of a chosen column count is centred.
+    shift = (len(cells) - count - 1) / 2 * cell_w * (1 if rows % 2 else -1) if columns else 0.0
     stamp_cell = cells[count] if count < len(cells) else cells[-1]  # right after the last stop
     cards = []
     for c, r in cells[:count]:
         jx, jy = rng.uniform(-0.05, 0.05) * cell_w, rng.uniform(-0.04, 0.04) * cell_h
         # Neighbours lean opposite ways, so each card's edge stands out where they overlap.
         tilt = rng.uniform(3, 8) * (1 if (c + r) % 2 else -1)
-        cards.append((x0 + (c + 0.5) * cell_w + jx, y0 + (r + 0.5) * cell_h + jy, tilt))
+        cards.append((x0 + (c + 0.5) * cell_w + jx + (shift if r == rows - 1 else 0.0), y0 + (r + 0.5) * cell_h + jy, tilt))
     sc, sr = stamp_cell
-    stamp = (x0 + (sc + 0.5) * cell_w, y0 + (sr + 0.5) * cell_h, min(cell_w, cell_h) * 0.5)
+    stamp = (x0 + (sc + 0.5) * cell_w + shift, y0 + (sr + 0.5) * cell_h, min(cell_w, cell_h) * 0.5)
+    if columns:  # smaller, and still as near the last card
+        side = 1 if cards and cards[-1][0] > stamp[0] else -1
+        stamp = (stamp[0] + side * stamp[2] * 0.2, stamp[1], stamp[2] * 0.8)
     return card_w, cards, stamp
 
 
 _INK = tuning.OUTRO_SCRAPBOOK_INK  # scrapbook text on paper
-SCRAPBOOK_HEADING_SIZES = (64, 34)  # title, subtitle px at 1080p (the text item's default sizes)
+SCRAPBOOK_HEADING_SIZES = (96, 34)  # title, subtitle px at 1080p (the text item's default sizes)
 SCRAPBOOK_HEADING_MARGIN = 24  # px from the top
 _POLAROID_RATIO = 1.0  # card height / width: a 4:3 photo plus the white frame and name strip
 
@@ -1262,16 +1272,45 @@ def _with_shadow(img: Image.Image, blur: int) -> Image.Image:
     return out
 
 
+def _inked(rings: Image.Image, text: Image.Image, k: float) -> Image.Image:
+    """The stamp's masks as if pressed on paper: ragged edges, and patches the pad left thin or bare."""
+    pad = int(14 * k)
+    w, h = rings.width + 2 * pad, rings.height + 2 * pad
+    rng = np.random.default_rng(12)
+
+    def noise(cell: float) -> np.ndarray:
+        small = rng.random((max(2, int(h / cell)), max(2, int(w / cell)))).astype(np.float32)
+        out = np.asarray(Image.fromarray(small).resize((w, h), Image.BICUBIC))
+        return (out - out.mean()) / (out.std() + 1e-6)
+
+    def blur(mask: Image.Image, px: float) -> np.ndarray:
+        page = Image.new("L", (w, h), 0)
+        page.paste(mask, (pad, pad))
+        return np.asarray(page.filter(ImageFilter.GaussianBlur(px * k)), np.float32) / 255
+
+    ring = np.clip((blur(rings, 1.3) - 0.44 + 0.07 * noise(3 * k) + 0.06 * noise(9 * k)) * 5, 0, 1)
+    words = np.clip((blur(text, 0.45) - 0.47 + 0.05 * noise(2 * k) + 0.04 * noise(7 * k)) * 5, 0, 1)  # small kanji must stay readable
+    edge = np.maximum(ring, words)
+    pressed = np.clip(0.90 + 0.13 * noise(34 * k), 0.55, 1)  # uneven pressure
+    grain = np.where(noise(1.5 * k) > 1.7, 0.4, 1.0) * np.where((noise(5 * k) > 1.95) & (words < 0.5), 0.12, 1.0)
+    alpha = edge * pressed * grain
+    out = Image.new("RGBA", (w, h), (*tuning.OUTRO_SCRAPBOOK_STAMP_COLOR, 0))
+    out.putalpha(Image.fromarray((alpha * 240).astype(np.uint8)))
+    return out
+
+
 def _stamp(radius: int, lines: List[str]) -> Image.Image:
     """A round ink stamp: the title big, then each further line smaller."""
-    color = (*tuning.OUTRO_SCRAPBOOK_STAMP_COLOR, 235)
+    zoom, final = 3, radius  # inked at 3x, so the texture is finer than a pixel
+    radius *= zoom
     size = 2 * radius + 4
-    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(img)
+    rings, words = Image.new("L", (size, size), 0), Image.new("L", (size, size), 0)
+    draw = ImageDraw.Draw(rings)
     c = size / 2
-    draw.ellipse([2, 2, size - 3, size - 3], outline=color, width=max(3, radius // 17))
+    draw.ellipse([2, 2, size - 3, size - 3], outline=255, width=max(3, radius // 17))
     inner = radius * 0.86
-    draw.ellipse([c - inner, c - inner, c + inner, c + inner], outline=color, width=max(1, radius // 55))
+    draw.ellipse([c - inner, c - inner, c + inner, c + inner], outline=255, width=max(1, radius // 45))
+    draw = ImageDraw.Draw(words)
     bold = _GraphicsEngineBase.FONT_CANDIDATES_BOLD
     sizes = [radius * 0.42] + [radius * 0.25] * (len(lines) - 1)
     fonts = []
@@ -1284,9 +1323,10 @@ def _stamp(radius: int, lines: List[str]) -> Image.Image:
     total = sum(f.size for f in fonts) + gap * (len(fonts) - 1)
     y = c - total / 2
     for text, font in zip(lines, fonts):
-        draw.text((c, y + font.size / 2), text, font=font, fill=color, anchor="mm")
+        draw.text((c, y + font.size / 2), text, font=font, fill=255, anchor="mm")
         y += font.size + gap
-    return img
+    out = _inked(rings, words, radius / 145)
+    return out.resize((out.width * final // radius, out.height * final // radius), Image.LANCZOS)
 
 
 def _foot(length: float, color) -> Image.Image:
@@ -1325,13 +1365,13 @@ def _footsteps(a, b, bend: float, color, foot: float, step: float, trim: float =
 
 
 def _seal(size: int, text: str) -> Image.Image:
-    """A worn red square seal (hanko) with up to two characters stacked in pale ink, turned a little."""
+    """A worn red square seal (hanko) with two kanji stacked, or a short text on one line ("#8"), in pale ink, turned a little."""
     big = size * 2
     img = Image.new("RGBA", (big, big), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     d.rounded_rectangle([6, 6, big - 6, big - 6], radius=big // 12, fill=(*tuning.OUTRO_SCRAPBOOK_STAMP_COLOR, 235))
-    chars = list(text[:2])
-    font = _load_font(_GraphicsEngineBase.FONT_CANDIDATES_BOLD, int(big * (0.38 if len(chars) > 1 else 0.62)))
+    chars = list(text) if seal_text(text) == text else [text]
+    font = _load_font(_GraphicsEngineBase.FONT_CANDIDATES_BOLD, int(big * (0.38 if len(chars) > 1 else 0.62 if len(text) < 2 else 1.1 / len(text))))
     for i, ch in enumerate(chars):
         d.text((big / 2, big * ((0.3 + 0.4 * i) if len(chars) > 1 else 0.5)), ch, font=font, fill=(250, 240, 228, 255), anchor="mm")
     alpha = np.asarray(img.getchannel("A"), np.float32)
@@ -1346,10 +1386,10 @@ def seal_text(title: str) -> str:
     return tail if len(tail) == 2 and all(0x4E00 <= ord(c) <= 0x9FFF for c in tail) else ""
 
 
-def decor_spots(width: int, k: float, lines: List[Tuple[str, Any, float]]) -> Tuple[float, float, float]:
+def decor_spots(width: int, k: float, lines: List[Tuple[str, Any, float]], seal: str = "") -> Tuple[float, float, float]:
     probe = ImageDraw.Draw(Image.new("L", (1, 1)))
     half = max((probe.textlength(t, font=f) / 2 for t, f, _ in lines), default=0.0)
-    seal_w = max(f.size for _, f, _ in lines) * 1.1 + 28 * k if lines and seal_text(lines[0][0]) else 0.0
+    seal_w = max(f.size for _, f, _ in lines) * 1.1 + 28 * k if lines and (seal or seal_text(lines[0][0])) else 0.0
     gap, mid, tw, r = 40 * k, width / 2, 60 * k, 46 * k
     tx = max(tw + 8 * k, min(width * 0.3, mid - half - gap - tw))
     sx = max(r + 8 * k, min(width * 0.2, tx - tw - r * 0.6))
@@ -1416,18 +1456,19 @@ def _draw_scenery(
             d.line([(cx, cy), (cx + 24 * k * z * math.cos(a), cy + 24 * k * z * math.sin(a))], fill=col, width=int(2 * k * z))
 
 
-def _heading_decor(width: int, top: float, k: float, lines: List[Tuple[str, Any, float]]) -> Image.Image:
+def _heading_decor(width: int, top: float, k: float, lines: List[Tuple[str, Any, float]], seal_label: str = "") -> Image.Image:
     z = _DECOR_ZOOM
     h = int(top + 30 * k)
     img = Image.new("RGBA", (width * z, h * z), (0, 0, 0, 0))
     xs = np.arange(0, width * z + 1, 6, dtype=np.float32)
     front = _ridge_layers(img, xs, width, h, top, k)
-    _draw_scenery(ImageDraw.Draw(img), xs, front, decor_spots(width, k, lines), top, k)
+    _draw_scenery(ImageDraw.Draw(img), xs, front, decor_spots(width, k, lines, seal_label), top, k)
     img = img.resize((width, h), Image.LANCZOS)
-    if lines and seal_text(lines[0][0]):
+    seal_label = seal_label or (seal_text(lines[0][0]) if lines else "")
+    if lines and seal_label:
         text, font, cy = max(lines, key=lambda line: line[1].size)
         probe = ImageDraw.Draw(img)
-        seal = _seal(int(font.size * 1.05), seal_text(lines[0][0]))
+        seal = _seal(int(font.size * 1.05), seal_label)
         x = width / 2 + probe.textlength(text, font=font) / 2 + 28 * k
         img.alpha_composite(seal, (int(min(x, width - seal.width - 8)), int(max(0, cy - seal.height / 2))))
     return img
@@ -1481,8 +1522,12 @@ def _scrapbook_base(
 ) -> Tuple[Image.Image, Optional[Image.Image]]:
     width, _height = size
     base = paper_bg.convert("RGBA")
+    if (heading or {}).get("decor"):
+        from services.vdoprocessing import outro_decor
+
+        base.alpha_composite(outro_decor.draw(str(heading["decor"]), size, k))
     if top:
-        base.alpha_composite(_heading_decor(width, top, k, decor_lines))
+        base.alpha_composite(_heading_decor(width, top, k, decor_lines, str((heading or {}).get("seal") or "").strip()[:4]))
     hd = ImageDraw.Draw(base)
     y = SCRAPBOOK_HEADING_MARGIN * k
     for text, font in head:
@@ -1550,7 +1595,7 @@ def _scrapbook_cards(
     cards = []
     for (badge, wp), (cx, cy, angle) in zip(stops, spots):
         card = _polaroid(
-            _first_image(wp), "" if wp.get("noOutroBadge") else badge, str(wp.get("label") or wp.get("name") or ""), int(card_w),
+            _first_image(wp), "" if wp.get("noOutroBadge") or badge == "・" or badge.startswith("+") else badge, str(wp.get("label") or wp.get("name") or ""), int(card_w),
             (colors or {}).get("marker", tuning.OUTRO_BADGE_COLOR),
         )
         if card is not None:
@@ -1568,7 +1613,8 @@ def _write_scrapbook_clip(
     head, top, decor_lines, sizes = _scrapbook_heading(heading, height)
     k = height / 1080
     position = (heading or {}).get("content_position")
-    card_w, spots, (sx, sy, sr) = scrapbook_layout(len(stops), size, top, float(position) if isinstance(position, (int, float)) else 0.5)
+    card_w, spots, (sx, sy, sr) = scrapbook_layout(len(stops), size, top, float(position) if isinstance(position, (int, float)) else 0.5,
+        (heading or {}).get("columns"))
     cards = _scrapbook_cards(stops, spots, card_w, colors)
     lines = [title]
     if brief and brief.get("legs"):

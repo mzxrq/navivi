@@ -101,3 +101,23 @@ def test_ducked_music_dips_under_the_voice_and_comes_back(tmp_path, duck, drop):
     assert drop[0] < music_db(4.5) - music_db(0.4) < drop[1]
     assert 5.8 < FFmpegManager.get_media_duration(str(out)) < 6.3  # still as long as the video
 
+
+
+def test_music_parts_set_volume_per_stretch(tmp_path):
+    _run("-f", "lavfi", "-i", "color=c=red:s=320x180:r=30:d=6", "-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo",
+         "-t", "6", "-pix_fmt", "yuv420p", "-shortest", str(tmp_path / "v.mp4"))
+    _run("-f", "lavfi", "-i", "sine=frequency=200:duration=2", str(tmp_path / "music.wav"))
+    out = tmp_path / "v.mp4"
+    parts = [{"start": 0, "end": 2, "volume": 0.8}, {"start": 4, "end": 4.5, "volume": 0.2}]
+    music = {"path": str(tmp_path / "music.wav"), "volume": 0.5, "parts": parts}
+
+    VideoExporter._finish_timeline_output(FFMPEG, {"music": music, "burn_subtitles": False}, str(out), tmp_path)
+
+    def db(start):
+        heard = subprocess.run([FFMPEG, "-ss", str(start), "-t", "0.5", "-i", str(out), "-af", "volumedetect", "-f", "null", "-"],
+                               capture_output=True, text=True, check=True).stderr
+        return float(heard.split("mean_volume:")[1].split("dB")[0])
+
+    assert db(3) < -60  # a stretch between the parts is silent
+    assert db(5.4) > -60 and abs(db(5.4) - db(4.6)) < 2  # the last part plays on
+    assert 8 < db(0.5) - db(4.6) < 16  # 0.8 vs 0.2 is 12 dB

@@ -231,14 +231,14 @@ class Walker:
         next_df_idx = int(sq_dist_next.idxmin())
 
         next_fit_lons, next_fit_lats = _framed_points(df_raw, curr_df_idx, next_df_idx + 2, self.landmarks)
-        # Only move when the next stretch doesn't already fit the current frame.
         camera = self.state.camera
         top, bottom = _leg_bands(self.themed, output_size, self.bottom_reserve_px)
-        if not (next_fit_lons and any(
+        if not next_fit_lons:
+            return
+        off_screen = any(
             _off_screen(lo, la, camera, pitch, output_size, (top, bottom))
             for lo, la in zip(next_fit_lons, next_fit_lats)
-        )):
-            return
+        )
         new_lon, new_lat, new_zoom = _fit_view_for_path(
             next_fit_lons, next_fit_lats, output_size,
             padding_frac=tuning.LEG_FRAME_PADDING, pitch=pitch,
@@ -251,6 +251,9 @@ class Walker:
             output_size, pitch=pitch, padding_frac=tuning.LEG_FRAME_PADDING,
             bottom_margin_px=bottom, top_margin_px=top,
         )
+        # Move when the next stretch is out of frame, or so small in it that the frame could be this much tighter.
+        if not off_screen and new_zoom - camera[2] <= tuning.LEG_TIGHTEN_ZOOM_LEVELS:
+            return
 
         hop_frames = max(1, int(tuning.STOPBY_PIECE_HOP_SECONDS * clip.fps))
         views = _piece_glide(camera, (new_lon, new_lat, new_zoom), hop_frames)

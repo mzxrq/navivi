@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { t } from "@lingui/core/macro";
 import { Pause, Play, SkipBack } from "../../components/ui/icons";
 import { Tip } from "../../components/ui/Tip";
-import { cardOf, DEFAULT_EXTRA_VOLUME, fadeIns, layout, narrationStart, Overlay, placedCues, placedTexts, PlacedText, segmentAt, speedOf, trimmedLength, TimelineData } from "./model";
+import { cardOf, DEFAULT_EXTRA_VOLUME, fadeIns, layout, musicVolumeAt, narrationStart, Overlay, placedCues, placedTexts, PlacedText, segmentAt, speedOf, trimmedLength, TimelineData } from "./model";
 import { hexToRgb } from "../../utils/color";
 import { formatTime, mediaUrl, player, usePlayerTime, usePlaying } from "./player";
 import { OverlayLayer } from "./overlays";
@@ -428,7 +428,7 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
         music.src = musicSrc;
         loaded.current.music = musicSrc;
       }
-      music.volume = Math.min(1, Math.max(0, bed.volume));
+      music.volume = Math.min(1, Math.max(0, musicVolumeAt(bed, time)));
       const dur = bed.duration || music.duration;
       const wantMusic = dur && Number.isFinite(dur) ? time % dur : time;
       if (Math.abs(music.currentTime - wantMusic) > (isPlaying ? 0.6 : 0.05)) music.currentTime = wantMusic;

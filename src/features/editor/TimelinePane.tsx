@@ -39,6 +39,7 @@ import {
   moveRow,
   orderedRows,
   patchSound,
+  musicParts,
   type Sound,
   soundStartAt,
   speedOf,
@@ -51,7 +52,7 @@ import { formatTime, mediaUrl, player, usePlayerTime, usePlaying } from "./playe
 import { clipTitle } from "./clipNames";
 import { useWorkspace } from "../../hooks/useWorkspace";
 
-export type Selection = { type: "segment" | "text" | "overlay" | "sound"; id: string } | { type: "cue"; id: string; ids?: string[] } | null;
+export type Selection = { type: "segment" | "text" | "overlay" | "sound" | "music"; id: string } | { type: "cue"; id: string; ids?: string[] } | null;
 
 export const selectedCueIds = (s: Selection): string[] => (s?.type === "cue" ? (s.ids ?? [s.id]) : []);
 export const cueSelection = (ids: string[]): Selection => (ids.length ? { type: "cue", id: ids[0], ids } : null);
@@ -889,11 +890,19 @@ export function TimelinePane(props: PaneProps) {
         >
           {trackLabel("music", "A2", t`Music`)}
           <div className="relative flex-1" data-lane="music">
-            {timeline.music && (
-              <div className="absolute top-1 bottom-1 left-0 rounded-md bg-violet-500/20 ring-1 ring-violet-500/40 text-[10px] leading-[18px] px-1.5 truncate text-violet-800 dark:text-violet-300" style={{ width: Math.max(20, total * pps) }}>
-                {timeline.music.label}
-              </div>
-            )}
+            {timeline.music && musicParts(timeline.music, total).map((m, i) => {
+              const selected = selection?.type === "music" && selection.id === m.id;
+              return (
+                <div
+                  key={m.id}
+                  onPointerDown={() => onSelect({ type: "music", id: m.id })}
+                  className={`absolute top-1 bottom-1 rounded-md bg-violet-500/20 text-[10px] leading-[18px] px-1.5 truncate text-violet-800 dark:text-violet-300 cursor-pointer ${selected ? "ring-2 ring-violet-500 z-10" : "ring-1 ring-violet-500/40"}`}
+                  style={{ left: m.start * pps, width: Math.max(6, (m.end - m.start) * pps - 1) }}
+                >
+                  {i === 0 && timeline.music!.label}
+                </div>
+              );
+            })}
           </div>
         </div>
         )}

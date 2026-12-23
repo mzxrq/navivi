@@ -359,10 +359,22 @@ export function hudWithHidden(hud: Record<string, unknown>, ids: string[]): Reco
   return { ...hud, layout };
 }
 
+/** `hud` with the leg cards of a template that says "replace_legs": they take the place of the project's own leg banners. */
+function hudWithLegCards(hud: Record<string, unknown>, cards: Record<string, Entry>): Record<string, unknown> {
+  const layout = Object.fromEntries(Object.entries((hud.layout ?? {}) as Record<string, Entry>)
+    .filter(([id, e]) => !id.startsWith(CUSTOM_PREFIX) || (e.on ?? "legs") !== "legs")
+    .map(([id, e]) => [id, id.startsWith(CUSTOM_PREFIX) && e.on === "both" ? { ...e, on: "stops" } : e]));
+  return { ...hud, layout: { ...layout, ...cards } };
+}
+
 /** `hud` with a theme add-on's template laid in: its banners, and the cards it replaces hidden. Left as it is when the
  * project has a banner of its own (an empty one does not count) or the template cannot be read. */
 export function hudWithTemplate(hud: Record<string, unknown>, text: string): Record<string, unknown> {
   const own = (hud.layout ?? {}) as Record<string, Entry>;
+  try {
+    const template = JSON.parse(text);
+    if (template?.format === TEMPLATE_FORMAT && template.hud?.replace_legs) return hudWithLegCards(hud, template.hud.layout ?? {});
+  } catch { /* told below */ }
   const drawn = ([id, e]: [string, Entry]) => id.startsWith(CUSTOM_PREFIX) && !!((e.items as unknown[] | undefined)?.length || e.paint || e.shape || e.decor || e.style);
   if (Object.entries(own).some(drawn)) return hud;
   const page = pageFromTemplate(text);

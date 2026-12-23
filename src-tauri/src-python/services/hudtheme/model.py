@@ -156,12 +156,32 @@ def _theme_font(folder: Path, name) -> str:
     return ""
 
 
+PIN_SETTINGS = {"stop": "marker_color", "start": "start_pin_color", "end": "end_pin_color", "stopby": "stopby_pin_color"}
+
+
+def theme_pins(theme_id) -> Dict[str, str]:
+    """theme.json "pins": the start, end and stop-by pins' colors on the map and the cards, unless the project sets its own."""
+    folder = _theme_folders().get(theme_id)
+    try:
+        found = json.loads((folder / "theme.json").read_text(encoding="utf-8")).get("pins") if folder else None
+    except (OSError, ValueError):
+        return {}
+    return {k: v for k, v in _hexes(found).items() if k in ("start", "end", "stopby")} if isinstance(found, dict) else {}
+
+
+def project_pins(settings: Dict) -> Dict[str, str]:
+    """The pin colors the project sets itself ([r, g, b]), by the kinds of `pin_color`."""
+    found = {kind: settings.get(key) for kind, key in PIN_SETTINGS.items()}
+    return {kind: "#%02X%02X%02X" % tuple(rgb[:3]) for kind, rgb in found.items()
+            if isinstance(rgb, (list, tuple)) and len(rgb) >= 3 and all(isinstance(c, int) and 0 <= c <= 255 for c in rgb[:3])}
+
+
 def load_theme(theme_id: str, dark: bool = False, scene: Optional[str] = None, palette: Optional[Dict] = None) -> Dict:
     folder = _theme_folders().get(theme_id)
     if folder is None:
         raise FileNotFoundError(f"no theme '{theme_id}' (have {', '.join(theme_ids())})")
     data = json.loads((folder / "theme.json").read_text(encoding="utf-8"))
-    layout = data.get("layout") or {}
+    layout, room = data.get("layout") or {}, data.get("room") or {}
     font = _theme_font(folder, data.get("font"))
     numbers = _theme_font(folder, data.get("number_font"))  # the figures of a theme's banners and counters
     if dark:
@@ -173,13 +193,13 @@ def load_theme(theme_id: str, dark: bool = False, scene: Optional[str] = None, p
             own["gold"] = _text_on(own["panel"])
         data = {"colors": {**data["colors"], **own},
                 "mode_colors": {**data["mode_colors"], **_hexes(palette.get("mode_colors"))}}
-    # The map's own pins, whatever the theme; only a closed place's red is picked per theme, off its banner.
+    # The map's own pins (a theme may name its own, which the map then wears too); a closed place's red is picked off the banner.
     pins = {"stop": _hex(tuning.DEFAULT_MARKER_COLOR), "stopby": _hex(tuning.STOPBY_PIN_COLOR),
             "start": _hex(tuning.START_PIN_COLOR), "end": _hex(tuning.END_PIN_COLOR),
-            "closed": data["colors"]["closed"]}
+            "closed": data["colors"]["closed"], **theme_pins(theme_id)}
     return {
         "id": f"{theme_id}-dark" if dark else theme_id, "dark": dark, **data["colors"], "text": _text_on(data["colors"]["panel"]), **_on_panel(data["colors"]),
-        "mode_colors": data["mode_colors"], "pins": pins, "layout": layout, "font": font,
+        "mode_colors": data["mode_colors"], "pins": pins, "layout": layout, "room": room, "font": font,
         "cards": str(folder / "cards") if (folder / "cards").is_dir() else "", "number_font": numbers,
         "scene": _named_scene(scene)
         or (folder / ("scene_dark.svg" if dark else "scene.svg")).read_text(encoding="utf-8"),

@@ -110,11 +110,12 @@ def ferry_card(theme: Dict, style: str = styles.DEFAULT) -> Card:
 def next_card(theme: Dict, glyph: str, name: str, previous_glyph: str, previous: str, labels: Dict,
               off_route: bool = False, style: str = styles.DEFAULT) -> Card:
     words = labels["themed_hud"]
+    left = {"left_glyph": str(previous_glyph or ""), "left": str(previous or "")}
     if str(glyph)[:1] in ("+", "・"):
         previous_glyph = previous = ""
     return _card("next", style, theme, 366, 104, glyph=str(glyph), name=str(name or ""),
                  previous_glyph=str(previous_glyph or ""), previous=str(previous or ""),
-                 heading=words["extra" if off_route else "next"], previous_label=words["previous"])
+                 heading=words["extra" if off_route else "next"], previous_label=words["previous"], **left)
 
 
 def place_card(theme: Dict, glyph: str, name: str, style: str = styles.DEFAULT) -> Card:

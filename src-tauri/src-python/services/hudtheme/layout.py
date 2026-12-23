@@ -287,4 +287,5 @@ def project_hud(project_dir, settings: Dict, title: str, subtitle: str = "") -> 
     if found is None:
         return None
     return {**found, "title": title, "subtitle": subtitle, "dark": model.is_dark(settings or {}),
+            "pins": model.project_pins(settings or {}),
             "fingerprint": fingerprint(project_dir)}

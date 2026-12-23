@@ -3,7 +3,7 @@
 import hashlib
 import os
 import json
-from typing import Iterable
+from typing import Iterable, Optional
 
 _ROUTE_INPUT_FIELDS = (
     "lat", "lng", "routeMode", "customRoute", "viaPoints", "drawStyle", "isStopBy", "connectToRoute",
@@ -77,8 +77,10 @@ def stop_is_numbered(waypoints: list, pos: int) -> bool:
 def returns_to(waypoints: list, pos: int):
     if not 0 < pos < len(waypoints) - 1 or waypoints[pos].get("isStopBy") or waypoints[pos].get("is_stopby"):
         return None
+    from services import tuning
+
     return next((i for i, w in enumerate(waypoints[:pos])
-                 if not (w.get("isStopBy") or w.get("is_stopby")) and same_place(waypoints[pos], w)), None)
+                 if not (w.get("isStopBy") or w.get("is_stopby")) and same_place(waypoints[pos], w, tuning.RETURN_STOP_MATCH_DEGREES)), None)
 
 
 def stopby_labels(waypoints: list) -> dict:
@@ -101,11 +103,11 @@ def is_stopby_label(label) -> bool:
     return label == "・" or str(label or "").startswith("+")
 
 
-def same_place(a: dict, b: dict) -> bool:
+def same_place(a: dict, b: dict, tol: Optional[float] = None) -> bool:
     from services import tuning
 
     if a.get("lat") is None or b.get("lat") is None:
         return False
-    tol = tuning.LOOP_ROUTE_MATCH_DEGREES
+    tol = tuning.LOOP_ROUTE_MATCH_DEGREES if tol is None else tol
     return (abs(float(a["lat"]) - float(b["lat"])) <= tol
             and abs(float(a.get("lng", a.get("lon")) or 0) - float(b.get("lng", b.get("lon")) or 0)) <= tol)

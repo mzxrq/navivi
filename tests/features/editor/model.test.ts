@@ -49,6 +49,13 @@ import {
   overlayStartAt,
   placedOverlays,
   addSound,
+  splitSound,
+  duplicateSound,
+  splitMusic,
+  musicParts,
+  musicVolumeAt,
+  removeMusicPart,
+  patchMusicPart,
   layerCount,
   addLayer,
   removeLayer,
@@ -1276,5 +1283,46 @@ describe("subtitles and their voice", () => {
     const t = voiced();
     const trimmed = { ...t, segments: [{ ...t.segments[0], trimOut: 15 }] };
     expect(withVoiceInSync(t, trimmed).subtitles).toBe(t.subtitles);
+  });
+});
+
+describe("splitting audio", () => {
+  const bed = { ...emptyTimeline(), music: { path: "m.mp3", label: "m", volume: 0.5 } };
+
+  it("cuts a sound in two that play on as one", () => {
+    const { timeline: t, sound } = addSound(emptyTimeline(), { rel: "a.wav", name: "a", duration: 10 }, 2);
+    const cut = splitSound(t, sound.id, 5)!;
+    expect(cut.sounds!.map((s) => [s.start, s.trimIn, s.length])).toEqual([[2, 0, 3], [5, 3, 7]]);
+    expect(splitSound(t, sound.id, 2.1)).toBeNull();
+  });
+
+  it("duplicates a sound right after itself, moving to a free layer if that spot is taken", () => {
+    const { timeline: t, sound } = addSound(emptyTimeline(), { rel: "a.wav", name: "a", duration: 4 }, 1);
+    const one = duplicateSound(t, sound.id)!;
+    expect(one.sound).toMatchObject({ start: 5, track: sound.track, trimIn: 0, length: 4, volume: 1 });
+    expect(one.sound.id).not.toBe(sound.id);
+    expect(duplicateSound(one.timeline, sound.id)!.sound.track).toBe(sound.track + 1);
+    expect(duplicateSound(t, "nope")).toBeNull();
+  });
+
+  it("cuts the music bed, sets a volume per part and mutes a part", () => {
+    expect(splitMusic(emptyTimeline(), 5, 20)).toBeNull();
+    expect(splitMusic(bed, 0.1, 20)).toBeNull();
+    const cut = splitMusic(bed, 8, 20)!;
+    const [a, b] = cut.music!.parts!;
+    expect([a.start, a.end, b.start, b.end, a.volume, b.volume]).toEqual([0, 8, 8, 20, 0.5, 0.5]);
+    const quiet = patchMusicPart(cut, b.id, 0.1, 20);
+    expect([musicVolumeAt(quiet.music!, 3), musicVolumeAt(quiet.music!, 9)]).toEqual([0.5, 0.1]);
+    const muted = removeMusicPart(quiet, a.id, 20);
+    expect(musicVolumeAt(muted.music!, 3)).toBe(0);
+    expect(musicParts(muted.music!, 20)).toHaveLength(2);
+    expect(musicVolumeAt(muted.music!, 15)).toBe(0.1);
+    expect(musicVolumeAt(muted.music!, 500)).toBe(0.1); // the last part runs on if the video grows
+    expect(musicParts(muted.music!, 30)[1].end).toBe(30);
+    expect(splitMusic(cut, 12, 20)!.music!.parts).toHaveLength(3);
+  });
+
+  it("plays the whole video at the bed volume until it is cut", () => {
+    expect(musicVolumeAt(bed.music, 99)).toBe(0.5);
   });
 });

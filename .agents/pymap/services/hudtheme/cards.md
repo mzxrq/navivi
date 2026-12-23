@@ -24,6 +24,7 @@ with the route travelled, for a style with data-walked; `bare`: without its ferr
 
 The place coming up, its circle coloured as its map pin. A stop-by not connected to the route is
 announced as an extra sight instead of the next stop. A stop-by's card does not name the place before.
+`left` and `left_glyph` always hold the place before, for a theme that wants it on a stop-by's card too (Seigaiha).
 
 ## place_card
 

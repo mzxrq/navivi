@@ -3,6 +3,7 @@
 from typing import Optional
 
 from services import tuning
+from services.hudtheme import model
 from services.vdoprocessing.route_inputs import is_stopby_label
 from services.vdoprocessing.storyboard import of as storyboard_of
 
@@ -14,7 +15,9 @@ def _project_color(
 ) -> tuple:
     raw = settings.get(key)
     if raw is None:
-        return tuple(default_bgr)
+        kind = next((k for k, name in model.PIN_SETTINGS.items() if name == key), None)
+        pin = model.theme_pins((settings.get("hud") or {}).get("theme")).get(kind) if kind else None
+        return tuple(int(pin[i:i + 2], 16) for i in (5, 3, 1)) if pin else tuple(default_bgr)
     try:
         r, g, b = (int(v) for v in list(raw)[:3])
     except (TypeError, ValueError):

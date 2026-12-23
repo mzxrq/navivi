@@ -150,6 +150,8 @@ OVERVIEW_FADE_IN_SECONDS = 0.3
 CLOSED_HOLD_SECONDS = 3.0
 # Start and end this close (degrees, ~30 m) make a loop route: the E pin is drawn half green, half red.
 LOOP_ROUTE_MATCH_DEGREES = 0.0003
+# A return stop is an exact copy of an earlier stop ("Add return stop"); a real stop 25 m away is not one.
+RETURN_STOP_MATCH_DEGREES = 0.00002
 # Base route line: modes without their own color, and the ending highlight. Grey reads as "route" on land and water.
 DEFAULT_LINE_COLOR: Tuple[int, int, int] = (110, 110, 110)  # #6e6e6e grey
 DEFAULT_MARKER_COLOR: Tuple[int, int, int] = (245, 135, 66)  # #4287f5 blue — every other numbered pin
@@ -459,6 +461,8 @@ LEG_GLIDE_MAX_SECONDS = 3.0
 LEG_PRIOR_TRAIL_FADE_SHARE = 0.5
 # ...and keeps that view's zoom while the leg fits at it and is at most this many levels smaller than it could be.
 LEG_KEEP_ZOOM_SLACK = 1.0
+# After a stop-by the camera tightens onto the next stretch when it could be framed this many zoom levels closer (keep it above the slack).
+LEG_TIGHTEN_ZOOM_LEVELS = 1.0
 # A leg starting farther than this from the end of the one before (a sub course) opens on its own instead.
 LEG_JOIN_MAX_GAP_METERS = 100
 STOPBY_PIECE_HOP_SECONDS = 1.0
@@ -1162,6 +1166,7 @@ OUTRO_SCRAPBOOK_FOOTPRINT_COLOR: Tuple[int, int, int, int] = (120, 92, 72, 150) 
 OUTRO_SCRAPBOOK_VIGNETTE = 0.16  # how much darker the paper's corners are
 # How much of its grid cell a scrapbook card takes (1.0 = touching its neighbours).
 OUTRO_SCRAPBOOK_CARD_FILL = 0.8
+OUTRO_SCRAPBOOK_FIXED_CARD_FILL = 0.78  # the same with settings.outro_scrapbook_columns (the row is that much closer)
 # Card names, and the default color of the title and subtitle (editable in the timeline), RGB.
 OUTRO_SCRAPBOOK_INK: Tuple[int, int, int] = (60, 55, 50)
 DEFAULT_ENABLE_OUTRO = True

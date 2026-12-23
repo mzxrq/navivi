@@ -1273,6 +1273,16 @@ class VideoExporter:
         if music_path and Path(music_path).exists():
             mixed = tmp_dir / "with_music.mp4"
             volume = max(0.0, float(music.get("volume", 0.25)))
+            parts = music.get("parts")
+            if parts is not None:  # volume per stretch of the video; outside every part the bed is silent
+                last = len(parts) - 1  # the last part plays on to the end, however long the video turned out
+                terms = [
+                    (f"gte(t,{float(x['start']):.3f})" if i == last else f"between(t,{float(x['start']):.3f},{float(x['end']):.3f})")
+                    + f"*{max(0.0, float(x['volume'])):.3f}" for i, x in enumerate(parts)
+                ]
+                volume = "'" + ("+".join(terms) or "0") + "':eval=frame"
+            else:
+                volume = f"{volume:.3f}"
             voice, bed, ducking = "[0:a]", "[m]", ""
             if music.get("duck"):  # the video's own sound, narration included, presses the music down
                 voice, bed = "[v]", "[d]"
@@ -1282,7 +1292,7 @@ class VideoExporter:
                     ffmpeg_cmd, "-y", *tuning.ffmpeg_log_args(), "-i", str(output_path),
                     "-stream_loop", "-1", "-i", str(music_path),
                     "-filter_complex",
-                    f"[1:a]volume={volume:.3f}[m]{ducking};{voice}{bed}amix=inputs=2:duration=first:normalize=0[a]",
+                    f"[1:a]volume={volume}[m]{ducking};{voice}{bed}amix=inputs=2:duration=first:normalize=0[a]",
                     "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-ar", "44100", "-ac", "2",
                     "-shortest", str(mixed),
                 ],

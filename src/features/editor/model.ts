@@ -299,6 +299,51 @@ export const patchSound = (t: TimelineData, id: string, patch: Partial<Sound>): 
   sounds: t.sounds?.map((s) => (s.id === id ? { ...s, ...patch } : s)),
 });
 
+/** Cuts a sound in two at timeline `time`; null if the cut is not inside it or leaves a piece under MIN_CUE. */
+export function splitSound(t: TimelineData, id: string, time: number): TimelineData | null {
+  const s = t.sounds?.find((x) => x.id === id);
+  const at = s ? time - s.start : 0;
+  if (!s || at < MIN_CUE || at > s.length - MIN_CUE) return null;
+  const tail: Sound = { ...s, id: newId(), start: time, trimIn: s.trimIn + at, length: s.length - at };
+  return { ...t, sounds: t.sounds!.flatMap((x) => (x.id === id ? [{ ...s, length: at }, tail] : [x])) };
+}
+
+// The last part has no end of its own: it plays to the end of the video, however long the clips make it later.
+export const musicParts = (m: MusicBed, total: number): MusicPart[] =>
+  m.parts?.map((x, i, all) => (i === all.length - 1 ? { ...x, end: Math.max(x.end, total) } : x)) ?? [{ id: "all", start: 0, end: total, volume: m.volume }];
+
+const withParts = (t: TimelineData, parts: MusicPart[]): TimelineData => ({ ...t, music: t.music && { ...t.music, parts } });
+
+/** Cuts the music bed in two at `time`; null if there is no music or the cut is not inside a part with MIN_CUE either side. */
+export function splitMusic(t: TimelineData, time: number, total: number): TimelineData | null {
+  if (!t.music) return null;
+  const parts = musicParts(t.music, total);
+  const p = parts.find((x) => time - x.start >= MIN_CUE && x.end - time >= MIN_CUE);
+  if (!p) return null;
+  return withParts(t, parts.flatMap((x) => (x === p ? [{ ...p, end: time }, { ...p, id: newId(), start: time }] : [x])));
+}
+
+export const patchMusicPart = (t: TimelineData, id: string, volume: number, total: number): TimelineData =>
+  t.music ? withParts(t, musicParts(t.music, total).map((x) => (x.id === id ? { ...x, volume } : x))) : t;
+
+/** Muting a part (not deleting it, so the last one keeps running to the end of the video). */
+export const removeMusicPart = (t: TimelineData, id: string, total: number): TimelineData => patchMusicPart(t, id, 0, total);
+
+/** The volume the bed plays at `time`. */
+export const musicVolumeAt = (m: MusicBed, time: number) => m.parts ? (m.parts.find((x, i, all) => time >= x.start && (time < x.end || i === all.length - 1))?.volume ?? 0) : m.volume;
+
+/** A copy of a sound right after the original, on its track or else on the first layer with nothing playing then. */
+export function duplicateSound(t: TimelineData, id: string): { timeline: TimelineData; sound: Sound } | null {
+  const s = t.sounds?.find((x) => x.id === id);
+  if (!s) return null;
+  const start = s.start + s.length;
+  const busy = (track: number) => t.sounds!.some((x) => x.track === track && x.start < start + s.length && x.start + x.length > start);
+  let track = s.track;
+  while (busy(track)) track++;
+  const sound: Sound = { ...s, id: newId(), start, track };
+  return { timeline: { ...t, sounds: [...t.sounds!, sound] }, sound };
+}
+
 export const removeSound = (t: TimelineData, id: string): TimelineData => ({ ...t, sounds: t.sounds?.filter((s) => s.id !== id) });
 
 const soundFields = (t: Pick<TimelineData, "sounds" | "layers" | "rows" | "hidden">) => ({
@@ -308,7 +353,16 @@ const soundFields = (t: Pick<TimelineData, "sounds" | "layers" | "rows" | "hidde
   ...(t.rows ? { rows: t.rows } : {}),
 });
 
+/** A stretch of the music bed with its own volume. The bed keeps playing from the timeline's start, so cutting a piece out mutes it. */
+export interface MusicPart {
+  id: string;
+  start: number;
+  end: number;
+  volume: number;
+}
+
 export interface MusicBed {
+  parts?: MusicPart[]; // none: the whole video at `volume`
   path: string;
   label: string;
   duration?: number;
@@ -1091,7 +1145,7 @@ export function toManifest(projectName: string, timeline: TimelineData, captionS
     ...(options.logo !== undefined ? { logo: options.logo } : {}),
     // Omitted: the export falls back to the project's saved settings.
     ...(captionStyle ? { caption_style: captionStyle } : {}),
-    music: timeline.music && !isOff(timeline, "music") ? { path: timeline.music.path, volume: timeline.music.volume, ...(timeline.music.duck ? { duck: true } : {}) } : null,
+    music: timeline.music && !isOff(timeline, "music") ? { path: timeline.music.path, volume: timeline.music.volume, ...(timeline.music.parts ? { parts: timeline.music.parts.map(({ start, end, volume }) => ({ start, end, volume })) } : {}), ...(timeline.music.duck ? { duck: true } : {}) } : null,
     // Written even when false: a saved timeline without the flag is from before it existed (timelineFromEditorState).
     editor: { version: EDITOR_VERSION, ...timeline, customized: !!timeline.customized },
   };
