@@ -125,6 +125,23 @@ def test_a_full_disk_does_not_stop_the_recording(tmp_path, monkeypatch):
     assert len(produced) == 1 and not (tmp_path / "live").exists()
 
 
+def test_plan_only_draws_no_flight(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from services.vdoprocessing.route2vdo import RouteAnimator
+
+    drawn = []
+    animator = RouteAnimator.__new__(RouteAnimator)
+    animator.config = {"only_leg_file": 2}
+    animator.out_dir = tmp_path
+    animator.spatial_renderer = SimpleNamespace(
+        mode_speed_kmh={}, legs=SimpleNamespace(render_waypoints=lambda legs, fps: drawn.append(legs) or ["flight.mp4"]))
+    flight = {"lats": [35.0, 36.0], "lons": [135.0, 136.0], "labels": ["A", "B"], "mode": "airplane"}
+    assert animator._render_residential_pydeck([flight], 24) == ["flight.mp4"]
+    animator.config["live_only"] = True
+    assert animator._render_residential_pydeck([flight], 24) == [] and len(drawn) == 1
+
+
 def test_a_page_layouts_walk_has_no_plan(tmp_path, monkeypatch):
     from types import SimpleNamespace
 

@@ -12,6 +12,7 @@ _KEEP_DAYS = 30
 
 def live_walks(config_path: str) -> List[Dict[str, Any]]:
     """Each walk that has a video: its color now, whether the video has it, and its live plan when that matches the video."""
+    from services.hudtheme.model import resolve_theme
     from services.projectfiles import live_cache_dir, read_json_object
     from services.vdoprocessing.route2vdo import input_hash, leg_clips
     from services.vdoprocessing.videopipeline.helpers import project_video_dir, walk_color
@@ -19,6 +20,8 @@ def live_walks(config_path: str) -> List[Dict[str, Any]]:
     path = Path(config_path)
     config = json.loads(path.read_text(encoding="utf-8"))
     settings, stops = config.get("settings") or {}, config.get("waypoints") or []
+    theme = (settings.get("hud") or {}).get("theme")
+    themed = bool(settings.get("hud")) and resolve_theme(theme, [], 0.0) is not None
     route, plans = project_video_dir(config.get("directory_path") or path.parent) / "route", live_cache_dir(path.parent)
     _sweep(plans)
     walks = []
@@ -26,6 +29,8 @@ def live_walks(config_path: str) -> List[Dict[str, Any]]:
         number = noted.name.split("_")[2]
         if not number.isdigit() or not leg_clips(route, f"02_waypoint_{number}_*.mp4"):
             continue
+        if themed != any(route.glob(f"02_waypoint_{number}_*.cards.json")):
+            continue  # its info boxes are drawn in: recording it alone would lose them ("Make cards editable" keeps them)
         leg, parts = int(number), read_json_object(noted).get("parts") or {}
         color = walk_color(settings, stops[leg - 1] if 0 < leg <= len(stops) else {})  # 00: the added start
         walks.append({

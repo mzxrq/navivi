@@ -12,32 +12,32 @@ import { fadeIns, layout, type Segment } from "../../../../src/features/editor/m
 import { player } from "../../../../src/features/editor/player";
 
 const KEY = "pk.test-key";
-const plan = (leg: number, clips = [{ file: `0${leg}.mp4`, start: 0 }], frames = 240) => ({ path: `C:\\cache\\live\\p\\0${leg}\\plan.json`, made: 7, fps: 24, size: [1920, 1080] as [number, number], frames, clips });
+const plan = (leg: number, clips = [{ file: `02_waypoint_0${leg}_X.mp4`, start: 0 }], frames = 240) => ({ path: `C:\\cache\\live\\p\\0${leg}\\plan.json`, made: 7, fps: 24, size: [1920, 1080] as [number, number], frames, clips });
 const walk = (leg: number, over: Partial<LiveWalk> = {}): LiveWalk => ({ leg, color: [1, 2, 3], recorded: true, plan: plan(leg), ...over });
 const clip = (file: string, over: Partial<Segment> = {}): Segment =>
   ({ id: file, label: file, kind: "waypoint", video: `assets/video/route/${file}`, videoDuration: 10, trimIn: 0, trimOut: 10, audioOffset: 0, volume: 1, muted: false, fadeIntoNext: 0, ...over }) as Segment;
 
 describe("liveFrame", () => {
-  const cut = plan(9, [{ file: "09.mp4", start: 0 }, { file: "09_cont2.mp4", start: 100 }], 240);
+  const cut = plan(9, [{ file: "02_waypoint_09_X.mp4", start: 0 }, { file: "02_waypoint_09_X_cont2.mp4", start: 100 }], 240);
   const at = (seg: Segment, local: number) => liveFrame(pieceOf([walk(9, { plan: cut })], seg)!, seg, local);
 
   it("follows trims, splits and held last frames", () => {
-    expect(at(clip("09.mp4", { trimIn: 1, trimOut: 3 }), 0.5)).toBe(36);
-    expect(at(clip("09.mp4", { trimIn: 2, trimOut: 4, cont: true }), 0)).toBe(48);
-    expect(at(clip("09.mp4", { trimIn: 0, trimOut: 2 }), 9)).toBe(48); // the voice runs on over the last picture
-    expect(at(clip("09.mp4"), 13 / 24)).toBe(13); // no rounding down of 12.999…
+    expect(at(clip("02_waypoint_09_X.mp4", { trimIn: 1, trimOut: 3 }), 0.5)).toBe(36);
+    expect(at(clip("02_waypoint_09_X.mp4", { trimIn: 2, trimOut: 4, cont: true }), 0)).toBe(48);
+    expect(at(clip("02_waypoint_09_X.mp4", { trimIn: 0, trimOut: 2 }), 9)).toBe(48); // the voice runs on over the last picture
+    expect(at(clip("02_waypoint_09_X.mp4"), 13 / 24)).toBe(13); // no rounding down of 12.999…
   });
   it("starts the second piece where the first ends, and never leaves a piece", () => {
-    expect(at(clip("09_cont2.mp4"), 1)).toBe(124);
-    expect(at(clip("09_cont2_padded.mp4", { videoDuration: 20, trimOut: 20 }), 19)).toBe(239);
-    expect(at(clip("09.mp4"), 9.9)).toBe(99);
+    expect(at(clip("02_waypoint_09_X_cont2.mp4"), 1)).toBe(124);
+    expect(at(clip("02_waypoint_09_X_cont2_padded.mp4", { videoDuration: 20, trimOut: 20 }), 19)).toBe(239);
+    expect(at(clip("02_waypoint_09_X.mp4"), 9.9)).toBe(99);
   });
   it("leaves the user's own footage and burned-in subtitles to their video", () => {
     const walks = [walk(9, { plan: cut })];
-    expect(pieceOf(walks, clip("mine.mp4", { replacedFrom: "assets/video/route/09.mp4" }))).toBeNull();
-    expect(pieceOf(walks, clip("09.mp4", { own: true }))).toBeNull();
-    expect(pieceOf(walks, clip("09_subtitled.mp4"))).toBeNull();
-    expect(pieceOf([walk(9, { plan: null })], clip("09.mp4"))).toBeNull();
+    expect(pieceOf(walks, clip("mine.mp4", { replacedFrom: "assets/video/route/02_waypoint_09_X.mp4" }))).toBeNull();
+    expect(pieceOf(walks, clip("02_waypoint_09_X.mp4", { own: true }))).toBeNull();
+    expect(pieceOf(walks, clip("02_waypoint_09_X_subtitled.mp4"))).toBeNull();
+    expect(pieceOf([walk(9, { plan: null })], clip("02_waypoint_09_X.mp4"))).toBeNull();
   });
 });
 
@@ -83,7 +83,7 @@ describe("LiveWalks", () => {
     vi.unstubAllGlobals();
   });
 
-  const three = [clip("01.mp4"), clip("02.mp4"), clip("03.mp4")];
+  const three = [clip("02_waypoint_01_X.mp4"), clip("02_waypoint_02_X.mp4"), clip("02_waypoint_03_X.mp4")];
   const all = [walk(1), walk(2), walk(3)];
 
   it("keeps this walk and the next one, never more than two", async () => {
@@ -98,7 +98,7 @@ describe("LiveWalks", () => {
   });
 
   it("keeps the walk before while it dissolves", async () => {
-    const { container } = render(show([clip("01.mp4", { fadeIntoNext: 1 }), three[1], three[2]], all));
+    const { container } = render(show([clip("02_waypoint_01_X.mp4", { fadeIntoNext: 1 }), three[1], three[2]], all));
     go(9.99);
     await flush();
     go(10.2);
@@ -208,6 +208,16 @@ describe("LiveWalks", () => {
     say(frames(container)[0], { ready: true });
     rerender(show(three, all, () => [9, 9, 9]));
     expect(posts.pop()!.message).toEqual({ color: [9, 9, 9] });
+  });
+
+  it("does not try a failed page again on every edit of the timeline", async () => {
+    const { container, rerender } = render(show(three, all));
+    await flush();
+    await load(frames(container)[0]);
+    say(frames(container)[0], { failed: "no map" });
+    rerender(show(three, [...all]));
+    await flush();
+    expect(frames(container).map((f) => f.dataset.leg)).not.toContain("1");
   });
 
   it("removes everything with the editor and ignores late answers", async () => {

@@ -220,6 +220,17 @@ Behavior:
 - [ ] **Step 4:** Full Python suite in five groups, `npm test`, `npx tsc --noEmit`, `cargo check`. Expected: only the five Python failures known on this PC.
 - [ ] **Step 5: Commit** `docs: live walks`, then one final review (Sonnet) with one round of fixes. Ask the user before pushing.
 
+**Measured (2026-12-23):**
+
+| Check | Result |
+|---|---|
+| Live frame against its recording, 10 moments, cut Katsuragi walk and Shirahama walk | all 20 match their own frame best; average difference 1.2 of 255 (video compression) |
+| New color on the picture | shown in the first picture taken, 0.5 s after the change |
+| Voice against picture | 0.08 s (trial player, Task 1) |
+| Export after one color change | that walk alone, 118 s, then up to date with its plan |
+| `leg NN --live` with kept info boxes | walk itself 2 s; 30 s with the start and the walks before it |
+| Playback | 60 screen updates a second, longest gap 17 ms |
+
 ## For the user to try
 
 Real playback in the installed app on another PC, and a long project on a weak one.

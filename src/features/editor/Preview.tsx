@@ -13,6 +13,7 @@ import { CardScopeSwitch } from "./CardScopeSwitch";
 import type { Selection } from "./TimelinePane";
 import { LiveWalks } from "./live/LiveWalks";
 import { pieceOf, type LiveWalk } from "./live/livePage";
+import { videoStops } from "../../utils/courses";
 import { walkColor } from "../../utils/walkColor";
 import { useLineColorDraft } from "../../utils/lineColorDraft";
 import { useWorkspace } from "../../hooks/useWorkspace";
@@ -299,7 +300,7 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
   const { waypoints, settings } = useWorkspace();
   const dragged = useLineColorDraft();
   const colorOf = (leg: number) => {
-    const stop = waypoints[leg - 1];
+    const stop = videoStops(waypoints)[leg - 1];
     return stop && dragged?.id === stop.id ? dragged.color : walkColor(stop ?? {}, settings);
   };
   const live = useRef(new Set<number>());

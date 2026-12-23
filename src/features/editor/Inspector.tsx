@@ -26,6 +26,7 @@ import { ColorPicker } from "../../components/ui/ColorPicker";
 import { CaptionRow, CaptionStyleFields, IntInput } from "../../components/ui/CaptionStyleFields";
 import { useWorkspace } from "../../hooks/useWorkspace";
 import type { TextStyle } from "../../types";
+import { videoStops } from "../../utils/courses";
 import { formatTimeValue, parseTime } from "../../utils/timeInput";
 import {
   DEFAULT_TEXT_KICKER_STYLE,
@@ -813,7 +814,7 @@ function SoundSection({ sound, p }: { sound: Sound; p: InspectorProps }) {
 function WalkColorSection({ seg }: { seg: Segment }) {
   const { waypoints } = useWorkspace();
   const leg = walkLegOf(seg, waypoints);
-  const stop = leg ? waypoints[leg - 1] : undefined; // 0: the way to the first stop, which has no color of its own
+  const stop = leg ? videoStops(waypoints)[leg - 1] : undefined; // 0: the way to the first stop, which has no color of its own
   return stop ? <Section title={t`Line color`}><LineColorField key={stop.id} wp={stop} /></Section> : null;
 }
 

@@ -513,6 +513,8 @@ class RouteAnimator:
             leg_mode = tuning.MODE_ALIASES.get(str(leg_mode).lower(), str(leg_mode).lower())
 
             if leg_mode in tuning.RESIDENTIAL_2D_FALLBACK_MODES:
+                if self.config.get("live_only"):
+                    continue
                 logger.info(
                     f"Residential leg {i} is '{leg_mode}' — rendering it with the "
                     "2D SpatialRenderer instead of the chase camera."

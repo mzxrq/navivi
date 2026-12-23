@@ -14,7 +14,7 @@ import type { Overlay } from "./model";
 import { useStopRegen } from "../../hooks/useStopRegen";
 import { RegenQueueCard } from "./RegenQueueCard";
 import { VoicePiecesDialog, type PiecesSource } from "./VoicePiecesDialog";
-import { type RegenKind, type RouteClip, fileIsStop, isBusyClip, legOf, narrationOf, onlyNarration, routeClipOf, stopIndexOf } from "../../services/stopRegen";
+import { type RegenKind, type RouteClip, fileIsStop, isBusyClip, legIsCurrent, legOf, narrationOf, onlyNarration, routeClipOf, stopIndexOf } from "../../services/stopRegen";
 import { Tip } from "../../components/ui/Tip";
 import { openContextMenu, separator } from "../../components/ui/menuItems";
 import { probeDuration, toAbsoluteProjectPath, toRelativeProjectPath } from "../../services/fileSystem";
@@ -561,7 +561,7 @@ export function EditorView() {
     // wrong stop, so every Make-again here would rebuild a neighbour's files (same guard as the sentences dialog).
     const stale =
       (stopIndex !== null && !fileIsStop(stem(seg.audio ?? sourceOf(seg)), waypoints[stopIndex])) ||
-      (leg !== null && !fileIsStop(stem(sourceOf(seg)), waypoints[leg]));
+      (leg !== null && !legIsCurrent(seg, waypoints));
     const staleNote = { type: "label" as const, label: t`This clip is from before the stops changed: rebuild the timeline first.` };
     openContextMenu(e, [
       !!seg.replacedFrom && { label: t`Use the generated clip again`, icon: Undo2, onSelect: () => void useGeneratedAgain(seg) },

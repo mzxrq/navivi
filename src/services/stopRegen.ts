@@ -1,6 +1,7 @@
 import { runStage } from "./sidecar";
 import { isUnlinked, parseTimedSrt, sourceOf, withVoiceCues } from "../features/editor/model";
 import type { Segment, TimedText, TimelineData } from "../features/editor/model";
+import { videoStops, type Stop } from "../utils/courses";
 
 export type RegenKind = "voice" | "subtitles" | "photo";
 
@@ -25,7 +26,7 @@ export function regenModes(kind: RegenKind, index: number, stop: RegenStop, piec
 }
 
 // main.py prints its result indented, so the reply is the block that starts at the last unindented brace.
-export function lastJson(stdout: string): { success?: boolean; error?: string; skipped?: string } {
+export function lastJson(stdout: string): { success?: boolean; error?: string; skipped?: string; video_paths?: string[] } {
   const start = stdout.lastIndexOf("\n{");
   try {
     return JSON.parse(start >= 0 ? stdout.slice(start + 1) : stdout.trim());
@@ -36,15 +37,17 @@ export function lastJson(stdout: string): { success?: boolean; error?: string; s
 
 // One sidecar call at a time (a new call kills the running one), so the modes run in sequence.
 // A mode that has nothing to make for this stop answers success with `skipped`; the first such reason is returned.
-export async function runRegen(configPath: string, modes: string[], onStep?: (done: number, total: number) => void): Promise<{ skipped?: string }> {
+export async function runRegen(configPath: string, modes: string[], onStep?: (done: number, total: number) => void): Promise<{ skipped?: string; videos?: string[] }> {
   let skipped: string | undefined;
+  let videos: string[] | undefined;
   for (let i = 0; i < modes.length; i++) {
     onStep?.(i, modes.length);
     const reply = lastJson(await runStage(configPath, modes[i]));
     if (reply.success === false) throw new Error(reply.error ?? "The media pipeline reported an error");
     if (reply.skipped && !skipped) skipped = String(reply.skipped);
+    videos = reply.video_paths ?? videos;
   }
-  return { skipped };
+  return { skipped, videos };
 }
 
 type ClipFile = Pick<Segment, "video" | "replacedFrom">;
@@ -106,6 +109,21 @@ export const legModes = (leg: number) => [`leg ${leg} --force`];
 /** Only its live plan: the video stays. */
 export const livePlanModes = (leg: number) => [`leg ${leg} --live`];
 
+const pieceNo = (file: string) => Number(/_cont(\d+)/.exec(file)?.[1] ?? 1);
+/** After `leg NN`: its clips under their new names (an older project's last walk was called 到着_…, a piece may be _padded now). */
+export function withLegFiles(timeline: TimelineData, leg: number, files: string[]): TimelineData {
+  let changed = false;
+  const segments = timeline.segments.map((seg) => {
+    const old = base(sourceOf(seg));
+    const made = legOf(seg) === leg ? files.map(base).find((f) => pieceNo(f) === pieceNo(old)) : undefined;
+    if (!made || made === old) return seg;
+    changed = true;
+    const path = sourceOf(seg).slice(0, -old.length) + made;
+    return seg.replacedFrom ? { ...seg, replacedFrom: path } : { ...seg, video: path };
+  });
+  return changed ? { ...timeline, segments } : timeline;
+}
+
 /** After `leg NN`: its clips get their new length and voice start (from <clip>.timing.json); their cues move with the voice. */
 export function refreshLeg(timeline: TimelineData, leg: number, io: RefreshIo) {
   return refreshMedia(timeline, "photo", { audio: () => false, video: (name) => name.startsWith(`02_waypoint_${pad(leg)}_`), timing: true }, io);
@@ -124,11 +142,20 @@ const letters = (s: string) => s.normalize("NFKC").toLowerCase().replace(/[^\p{L
 export const fileIsStop = (file: string, wp: { name?: string } | undefined) =>
   !!wp?.name && letters(file.replace(/^0[24]_(?:waypoint|attraction)_\d+_?/, "").replace(/(_cont\d+)?(_padded)?$/, "")) === letters(wp.name);
 
-/** The walk a clip plays, while its number still means the same stops (see fileIsStop); null for other footage. */
-export function walkLegOf(seg: Segment, waypoints: { name?: string }[]): number | null {
-  const leg = seg.own || seg.replacedFrom ? null : legOf(seg);
-  return leg !== null && fileIsStop(base(seg.video).replace(/\.[^.]+$/, ""), waypoints[leg]) ? leg : null;
+/** Whether a walking clip's number still means the same stops. Its file is named after the stop the walk ends at, past any stop-bys. */
+export function legIsCurrent(seg: ClipFile, waypoints: Stop[]): boolean {
+  const leg = legOf(seg);
+  if (leg === null || /[\\/]sub_course[\\/]/.test(sourceOf(seg))) return false;
+  const file = base(sourceOf(seg)).replace(/\.[^.]+$/, "");
+  const names = [file, file.replace(/^(02_waypoint_\d+_)(?:到着|Arrival)_+/, "$1")]; // how older versions named the last walk
+  const ahead = videoStops(waypoints).slice(leg);
+  const end = ahead.findIndex((w) => !w.isStopBy);
+  return ahead.slice(0, end < 0 ? undefined : end + 1).some((w) => names.some((name) => fileIsStop(name, w)));
 }
+
+/** The walk a clip plays, while it is current; null for other footage. */
+export const walkLegOf = (seg: Segment, waypoints: Stop[]): number | null =>
+  !seg.own && !seg.replacedFrom && legIsCurrent(seg, waypoints) ? legOf(seg) : null;
 
 export type StopNarration = "arrival" | "attraction";
 

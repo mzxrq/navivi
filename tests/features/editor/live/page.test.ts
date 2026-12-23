@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import script from "../../../../src/features/editor/live/page.js?raw";
 
 type Layer = { id: string; props: Record<string, unknown>; clone: (p: Record<string, unknown>) => Layer };
@@ -99,6 +99,28 @@ describe("the live walk's page", () => {
     expect(ring.getAttribute("r")).toBe(String(Math.trunc(14 + 50 * u * u * (3 - 2 * u))));
     expect([ring.getAttribute("cx"), ring.getAttribute("cy"), white.getAttribute("stroke-width"), ring.getAttribute("stroke-width")]).toEqual(["800", "400", "9", "4"]);
     expect(await circles(10 + 22)).toHaveLength(0);
+  });
+
+  it("calls a map ready with slow tiles, not one without its style or whose tiles cannot be fetched", async () => {
+    vi.useFakeTimers();
+    for (const [styled, broken, answer] of [[false, false, "failed"], [true, true, "failed"], [true, false, "ready"]] as const) {
+      const said: any[] = [];
+      vi.spyOn(window, "postMessage").mockImplementation(((m: any) => said.push(m)) as never);
+      let onError = () => undefined as void;
+      Object.assign(page.deckgl, { getMapboxMap: () => ({ on: (_: string, f: () => void) => (onError = f), loaded: () => false, getStyle: () => (styled ? { layers: [] } : undefined) }) });
+      const stop = new AbortController();
+      const add = window.addEventListener.bind(window);
+      vi.spyOn(window, "addEventListener").mockImplementation(((type: string, f: any) => add(type, f, { signal: stop.signal })) as never);
+      (0, eval)(script);
+      window.dispatchEvent(new MessageEvent("message", { source: window, data: { plan, base: "", frame: 0, color: [1, 2, 3] } }));
+      await vi.advanceTimersByTimeAsync(1000);
+      if (broken) onError();
+      await vi.advanceTimersByTimeAsync(20000);
+      stop.abort();
+      expect(Object.keys(said.filter((m) => m.ready || m.failed).pop() ?? {})).toEqual([answer]);
+      vi.restoreAllMocks();
+    }
+    vi.useRealTimers();
   });
 
   it("says that it failed when an instruction fails", async () => {

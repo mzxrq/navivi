@@ -1,6 +1,7 @@
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { legOf, walkLegOf } from "../../../services/stopRegen";
 import { trimmedLength, type Segment } from "../model";
+import type { Stop } from "../../../utils/courses";
 
 export type Rgb = [number, number, number];
 export interface LivePlan {
@@ -30,13 +31,13 @@ const fileOf = (path: string) => path.split(/[\\/]/).pop()!.replace(/_padded(?=\
 
 /** The walk whose video this clip plays; null for the user's own footage and for a clip with its subtitles drawn in. */
 export const walkOf = (walks: LiveWalk[], seg: Segment) => {
-  if (seg.own || seg.replacedFrom || !seg.video) return null;
+  if (seg.own || seg.replacedFrom || !seg.video || /[\\/]sub_course[\\/]/.test(seg.video)) return null;
   const file = fileOf(seg.video);
   return walks.find((w) => w.plan?.clips.some((c) => c.file === file) || (!w.plan && legOf(seg) === w.leg && !/_subtitled/.test(file))) ?? null;
 };
 
 /** The walks this timeline plays; not those from before the stops changed, whose numbers now mean other stops. */
-export const currentWalks = (walks: LiveWalk[], segments: Segment[], waypoints: { name?: string }[]) => {
+export const currentWalks = (walks: LiveWalk[], segments: Segment[], waypoints: Stop[]) => {
   const legs = new Set(segments.map((s) => walkLegOf(s, waypoints)));
   return walks.filter((w) => legs.has(w.leg));
 };

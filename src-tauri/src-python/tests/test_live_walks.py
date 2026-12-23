@@ -61,6 +61,17 @@ def test_a_current_walk(project):
         "leg": 1, "color": BLUE, "recorded": True, "plan": {"path": str(made), "made": int(made.stat().st_mtime * 1000), **SHAPE}}
 
 
+def test_a_walk_with_its_boxes_in_the_picture_is_left_alone(project):
+    """Recording it alone would take the boxes out of its video: only "Make cards editable" does that whole."""
+    themed = {"line_color": RED, "hud": {"theme": "light"}}
+    save(project, themed)
+    assert walks(project) == {}
+    (project / "assets/video/route/02_waypoint_01_X.cards.json").write_text("{}", encoding="utf-8")
+    assert list(walks(project)) == [1]
+    save(project, {"line_color": RED})  # and the other way round: its boxes lie on the timeline, a new video would have them too
+    assert list(walks(project)) == [2]
+
+
 def test_a_new_color_keeps_the_plan(project):
     save(project, {"line_color": BLUE}, lineColor=RED)
     found = walks(project)

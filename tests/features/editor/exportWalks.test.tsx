@@ -35,12 +35,14 @@ vi.mock("../../../src/services/sidecar", () => ({
 }));
 
 import { ExportDialog } from "../../../src/features/editor/ExportDialog";
+import { enqueue } from "../../../src/hooks/useStopRegen";
 import { emptyTimeline } from "../../../src/features/editor/model";
 
 const clip = (n: number, name: string) => ({ id: name, label: name, kind: "waypoint", video: `assets/video/route/02_waypoint_0${n}_${name}.mp4`, videoDuration: 5, trimIn: 0, trimOut: 5, audioOffset: 0, volume: 1, muted: false, fadeIntoNext: 0 });
 const walk = (leg: number, recorded: boolean) => ({ leg, color: [1, 2, 3], recorded, plan: null });
 const timeline = { ...emptyTimeline(), segments: [clip(1, "B"), clip(2, "C"), clip(3, "D")] } as any;
-const open = () => render(<I18nProvider i18n={i18n}><ExportDialog timeline={timeline} projectDir="C:/p" projectName="P" onClose={vi.fn()} /></I18nProvider>);
+const dialog = () => <I18nProvider i18n={i18n}><ExportDialog timeline={timeline} projectDir="C:/p" projectName="P" onClose={vi.fn()} /></I18nProvider>;
+const open = () => render(dialog());
 const start = () => fireEvent.click(screen.getByRole("button", { name: "Export" }));
 
 beforeEach(() => {
@@ -49,7 +51,7 @@ beforeEach(() => {
   m.stage.mockReset().mockResolvedValue('{"success": true}');
   m.workspace = {
     waypoints: ["A", "B", "C", "D"].map((name) => ({ id: name, name })), settings: {}, metadata: { directory_path: "C:/p" }, timeline, updateSettings: vi.fn(),
-    saveProject: async () => void m.log.push("save"), setTimeline: vi.fn(),
+    saveProject: async () => void m.log.push("save"), setTimeline: vi.fn((next: any) => void (m.workspace.timeline = next)),
   };
 });
 afterEach(cleanup);
@@ -73,6 +75,23 @@ it("exports at once when no color changed", async () => {
   start();
   await screen.findByText("Video exported");
   expect(m.log).toEqual(["save", "ask", "manifest", "export_video"]);
+});
+
+it("keeps what a job before it changed in the timeline", async () => {
+  m.walks = [walk(1, false), walk(2, false)];
+  let done!: () => void;
+  enqueue({ index: 7, kind: "voice", run: () => new Promise<void>((r) => (done = () => {
+    m.workspace.timeline = { ...timeline, subtitles: [{ id: "new" }] };
+    r();
+  })) } as any);
+  const view = open();
+  start();
+  await screen.findByText("Generating walks: 1 of 2");
+  await act(async () => done());
+  view.rerender(dialog());
+  await screen.findByText("Video exported");
+  expect(m.saved.subtitles).toEqual([{ id: "new" }]);
+  expect(m.saved.segments.map((s: any) => s.videoDuration)).toEqual([10, 10, 5]);
 });
 
 it("stops while recording and exports nothing", async () => {

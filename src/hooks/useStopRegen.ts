@@ -6,7 +6,7 @@ import { useWorkspace } from "./useWorkspace";
 import { useUI } from "./useUI";
 import { refreshMedia } from "../features/editor/player";
 import { probeDuration, toAbsoluteProjectPath } from "../services/fileSystem";
-import { RegenKind, RouteClip, StopNarration, legModes, livePlanModes, onlyNarration, refreshLeg, refreshRouteClip, refreshStopMedia, regenModes, routeClipModes, runRegen, withOutroBurnedIn, withoutThemedOutroTitle } from "../services/stopRegen";
+import { RegenKind, RouteClip, StopNarration, legModes, livePlanModes, onlyNarration, refreshLeg, refreshRouteClip, refreshStopMedia, regenModes, routeClipModes, runRegen, withLegFiles, withOutroBurnedIn, withoutThemedOutroTitle } from "../services/stopRegen";
 import { inSubCourse, mainStops } from "../utils/courses";
 import { videoLookDefaults } from "../config/constants";
 import { call } from "../services/backend";
@@ -167,11 +167,19 @@ export function useStopRegen() {
     }
   };
 
-  const readLeg = (dir: string, from: TimelineData, leg: number) =>
-    refreshLeg(from, leg, {
+  /** Makes a walk's video again and puts its clips' new names, lengths and voice starts in the timeline as it is then. */
+  const recordLeg = async (dir: string, leg: number) => {
+    const { videos } = await runRegen(`${dir}/job_config.json`, legModes(leg));
+    refreshMedia();
+    const named = withLegFiles(liveTimeline.current, leg, videos ?? []);
+    const next = (await refreshLeg(named, leg, {
       probe: async (rel, mediaKind) => probeDuration(convertFileSrc(await toAbsoluteProjectPath(rel, dir)), mediaKind, 0),
       readText: async (rel) => readTextFile(await toAbsoluteProjectPath(rel, dir)),
-    });
+    })) ?? named;
+    if (next === liveTimeline.current) return;
+    liveTimeline.current = next; // the next walk may come before the screen is drawn again
+    setTimeline(next);
+  };
 
   // A walking clip (02_waypoint_NN_*): `stop` is the stop it is listed under in the queue.
   const regenerateLeg = (leg: number, stop: number) => {
@@ -181,10 +189,7 @@ export function useStopRegen() {
       showToast(t`Making the walking clip again. This can take a few minutes.`, "info");
       try {
         await saveProject();
-        await runRegen(`${dir}/job_config.json`, legModes(leg));
-        refreshMedia();
-        const next = await readLeg(dir, liveTimeline.current, leg);
-        if (next) setTimeline(next);
+        await recordLeg(dir, leg);
         showToast(t`The walking clip is ready.`, "success");
       } catch (err: any) {
         const message = String(err?.message ?? err);
@@ -216,7 +221,6 @@ export function useStopRegen() {
   /** Records these walks again, one after the other, before an export; returns the timeline with their new clips. The project is saved already. `onStep` may throw to stop. */
   const recordWalks = async (legs: number[], onStep: (done: number, total: number) => void): Promise<TimelineData> => {
     const dir = metadata.directory_path;
-    let latest = liveTimeline.current;
     for (const [i, leg] of legs.entries()) {
       onStep(i, legs.length);
       await new Promise<void>((resolve, reject) => {
@@ -224,10 +228,7 @@ export function useStopRegen() {
           index: Math.max(0, leg - 1), kind: "record", leg,
           run: async () => {
             try {
-              await runRegen(`${dir}/job_config.json`, legModes(leg));
-              refreshMedia();
-              const next = await readLeg(dir!, latest, leg);
-              if (next) setTimeline((latest = next));
+              await recordLeg(dir!, leg);
               resolve();
             } catch (err) {
               reject(err);
@@ -242,7 +243,7 @@ export function useStopRegen() {
         enqueue(job);
       }).finally(() => (stopRecord = null));
     }
-    return latest;
+    return liveTimeline.current;
   };
 
   return { busy, waiting, regenerate, regenerateClip, regenerateLeg, makeLive, recordWalks, stopInfo };

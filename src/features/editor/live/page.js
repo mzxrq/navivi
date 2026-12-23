@@ -170,6 +170,13 @@
     for (const end = Date.now() + ms; !done() && Date.now() < end; ) await new Promise((r) => setTimeout(r, 50));
     return done();
   };
+  const styled = (map) => {
+    try {
+      return !!map.getStyle();
+    } catch {
+      return false; // still on its way
+    }
+  };
   const fail = (e) => tell({ failed: String((e && e.message) || e) });
   addEventListener("message", async (event) => {
     if (event.source !== parent) return;
@@ -177,9 +184,16 @@
     try {
       if (m.plan) {
         if (!(await until(() => window.deckgl, 10000))) throw new Error("The map did not start.");
-        await window.livePlayer.begin(m.plan, m.base, m.frame, m.color);
         const map = window.deckgl.getMapboxMap && window.deckgl.getMapboxMap();
-        await until(() => !map || map.loaded(), 4000); // its tiles
+        let tiles = false;
+        let broken = false;
+        if (map) {
+          map.on("data", (e) => (tiles = tiles || !!e.tile));
+          map.on("error", () => (broken = true));
+        }
+        await window.livePlayer.begin(m.plan, m.base, m.frame, m.color);
+        await until(() => !map || map.loaded(), 4000);
+        if (map && (!styled(map) || (broken && !tiles))) throw new Error("The map did not load."); // slow tiles are fine
         tell({ ready: true });
       } else if (m.show !== undefined) await show(m.show);
       else if (m.color) await window.livePlayer.color(m.color);

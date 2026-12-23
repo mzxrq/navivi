@@ -122,9 +122,10 @@ export function LiveWalks({ placed, fades, walks, mapKey, colorOf, live, onChang
   }, []);
 
   // A walk made again has a new plan at the same place, and one that failed gets another chance.
-  const [before, setBefore] = useState(walks);
-  if (before !== walks) {
-    setBefore(walks);
+  const plans = walks.map((w) => `${w.leg} ${w.plan?.path} ${w.plan?.made}`).join();
+  const [before, setBefore] = useState(plans);
+  if (before !== plans) {
+    setBefore(plans);
     setFailed(new Set());
   }
 
