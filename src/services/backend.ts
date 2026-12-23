@@ -30,6 +30,8 @@ export interface Commands {
   run_python_utility: [SidecarArgs, string];
   cancel_python_blueprint: [void, string];
   cancel_python_install: [void, string];
+  run_python_background: [SidecarArgs, string];
+  cancel_python_background: [void, string];
   start_render: [{ configPath: string; force?: boolean }, string];
   cancel_render: [void, string];
   export_video: [{ projectDir: string }, string];

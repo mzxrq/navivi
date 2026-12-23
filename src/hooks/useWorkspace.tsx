@@ -636,9 +636,11 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     const draft = await timelineFromDraft(projectDir, parts);
     if (metadataRef.current.directory_path !== projectDir) return;
     timelineDirRef.current = projectDir;
-    if (mergeDraft(timelineRef.current, draft) === timelineRef.current) return;
+    const merged = mergeDraft(timelineRef.current, draft);
+    if (merged === timelineRef.current) return merged;
     amendTimeline((t) => mergeDraft(t, draft));
     setIsDirty(true);
+    return merged;
   }, [amendTimeline, setIsDirty]);
   const adoptRenderedOverview = useCallback(async (projectDir: string) => {
     const rendered = await readRenderedOverviewNarration(projectDir);

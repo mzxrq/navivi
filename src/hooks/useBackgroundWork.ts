@@ -1,0 +1,319 @@
+import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { useWorkspace } from "./useWorkspace";
+import { useUI } from "./useUI";
+import { enqueue, useStopRegen } from "./useStopRegen";
+import { refreshMedia } from "../features/editor/player";
+import { callSidecarUtility, makePart, type DraftReply } from "../services/sidecar";
+import { call } from "../services/backend";
+import { type DraftPart, type Job, type Stage, skippedJobs, stageOf, workLeft } from "../services/background";
+import type { TimelineData } from "../features/editor/model";
+
+const SETTLE_MS = 3000;
+
+type Remembered = { paused?: boolean; old?: Record<string, string> };
+const storeKey = (dir: string) => `navivi-background:${dir}`;
+function remembered(dir: string): Remembered {
+  try {
+    return JSON.parse(localStorage.getItem(storeKey(dir)) ?? "{}") ?? {};
+  } catch {
+    return {};
+  }
+}
+
+const fresh = (dir: string) => ({
+  dir,
+  jobs: [] as Job[],
+  parts: [] as DraftPart[],
+  current: null as string | null,
+  opened: false, // Video was opened: from then on the work goes on, over the map too
+  paused: !!remembered(dir).paused,
+  old: remembered(dir).old,
+  failed: {} as Record<string, string>,
+  errors: {} as Record<string, string>,
+  pageLayout: false,
+});
+let state = fresh("");
+let ws: ReturnType<typeof useWorkspace>;
+let ui: ReturnType<typeof useUI>;
+let timeline: TimelineData | undefined;
+
+let queued = false;
+let holds = 0;
+let finishing: { resolve: () => void; reject: (error: Error) => void } | null = null;
+let settle: ReturnType<typeof setTimeout> | undefined;
+let looking: Promise<void> | null = null;
+let looks = 0;
+let voiceServerLeft = false;
+
+const listeners = new Set<() => void>();
+const subscribe = (l: () => void) => (listeners.add(l), () => void listeners.delete(l));
+
+const left = () => workLeft(state.jobs, { old: state.old ?? {}, failed: state.failed, skip: timeline ? skippedJobs(state.parts, timeline) : new Set() });
+
+const view = () => ({
+  jobs: state.jobs,
+  parts: state.parts,
+  current: state.current,
+  paused: state.paused,
+  failed: state.failed,
+  errors: state.errors,
+  pageLayout: state.pageLayout,
+  left: left(),
+  stage: (state.current ? stageOf(state.jobs, left(), state.current) : null) as Stage | null,
+  pause,
+  resume,
+  retry,
+});
+let snapshot = view();
+/** What the work is doing now, outside React. */
+export const background = () => snapshot;
+
+function changed() {
+  snapshot = view();
+  listeners.forEach((l) => l());
+}
+
+function remember() {
+  try {
+    localStorage.setItem(storeKey(state.dir), JSON.stringify({ paused: state.paused, old: state.old }));
+  } catch (e) {
+    console.warn("The state of the background work was not kept:", e);
+  }
+}
+
+function pause() {
+  state.paused = true;
+  remember();
+  pump();
+}
+
+function resume() {
+  state.paused = false;
+  remember();
+  pump();
+}
+
+/** Tries a part that failed again; every one without an id. */
+function retry(id?: string) {
+  const without = (all: Record<string, string>) => Object.fromEntries(Object.entries(all).filter(([k]) => id !== undefined && k !== id));
+  state.failed = without(state.failed);
+  state.errors = without(state.errors);
+  pump();
+}
+
+const waiting = () => !state.dir || !!looking || settle !== undefined || ui.isRendering;
+
+/** What to run now: a part, "idle" to stop the voice server, or nothing. */
+function nextStep(): string | null {
+  if (waiting()) return null;
+  const go = state.opened && !holds && (!state.paused || !!finishing);
+  const next = go ? left()[0] : undefined;
+  return voiceServerLeft && next?.kind !== "voice" ? "idle" : next?.id ?? null;
+}
+
+function pump() {
+  if (!queued && nextStep()) {
+    queued = true;
+    enqueue({
+      index: -1,
+      kind: "background",
+      run: async () => {
+        const step = nextStep(); // what the user asked for came first, and may have changed it
+        try {
+          if (step) await runStep(step);
+        } finally {
+          queued = false;
+          pump();
+        }
+      },
+    });
+  }
+  changed();
+  if (finishing && !queued && !waiting() && !left().length) endFinish();
+}
+
+function endFinish() {
+  const { resolve, reject } = finishing!;
+  finishing = null;
+  const unmade = Object.keys(state.failed)[0];
+  if (unmade) reject(new Error(state.errors[unmade]));
+  else resolve();
+}
+
+async function runStep(id: string) {
+  const dir = state.dir;
+  if (id === "idle") {
+    voiceServerLeft = false;
+    await makePart(dir, "idle").catch((e) => console.warn("The voice server was not stopped:", e));
+    return;
+  }
+  const before = state.jobs.find((j) => j.id === id)!;
+  const keep = before.kind === "voice" && left()[1]?.kind === "voice";
+  const seen = looks;
+  state.current = id;
+  if (before.kind === "voice") voiceServerLeft = keep;
+  changed();
+  try {
+    const reply = await makePart(dir, keep ? `${id} --keep-server` : id);
+    if (state.dir !== dir) return;
+    if (before.state === "stale") refreshMedia(); // the same file name, another picture or voice
+    // An edit was saved meanwhile: the answer may be older than what is on screen.
+    if (looks !== seen) return void refreshWork();
+    await take(dir, reply);
+    const after = state.jobs.find((j) => j.id === id);
+    if (after && after.state !== "ready" && after.key === before.key) fail(before, "Nothing was made.");
+  } catch (e) {
+    if (state.dir !== dir) return;
+    const message = e instanceof Error ? e.message : String(e);
+    if (/process was cancelled/i.test(message)) voiceServerLeft = false; // it went with the process
+    else fail(before, message);
+  } finally {
+    if (state.dir === dir) state.current = null;
+  }
+}
+
+function fail(job: Job, message: string) {
+  console.warn(`${job.id} could not be made:`, message);
+  state.failed = { ...state.failed, [job.id]: job.key };
+  state.errors = { ...state.errors, [job.id]: message };
+}
+
+async function take(dir: string, reply: DraftReply) {
+  state.jobs = reply.jobs;
+  state.parts = reply.parts;
+  state.pageLayout = !!reply.page_layout;
+  if (!state.old) {
+    state.old = Object.fromEntries(reply.jobs.filter((j) => j.state === "stale").map((j) => [j.id, j.key]));
+    remember();
+  }
+  if (!state.opened || state.pageLayout) return;
+  // Python's parts are changed while they are read, and are needed again as they came.
+  const merged = await ws.mergeBackground(dir, structuredClone(reply.parts));
+  if (merged && state.dir === dir) timeline = merged;
+}
+
+/** Saves and asks Python for the whole list again; asked while it is answering, it asks once more. */
+export function refreshWork(): Promise<void> {
+  looks++;
+  looking ??= (async () => {
+    let seen;
+    do {
+      seen = looks;
+      const dir = state.dir;
+      if (!dir) return;
+      try {
+        if (ws.isDirty) await ws.saveProject(undefined, undefined, undefined, false);
+        const reply = await callSidecarUtility<DraftReply>("draft_timeline", { job_config: `${dir}/job_config.json` });
+        if (seen !== looks || state.dir !== dir) continue;
+        if (reply.success) await take(dir, reply);
+        else console.warn("The timeline's parts could not be listed:", reply.error);
+      } catch (e) {
+        console.warn("The timeline's parts could not be listed:", e);
+      }
+    } while (seen !== looks);
+  })().finally(() => {
+    looking = null;
+    pump();
+  });
+  return looking;
+}
+
+function stopSettling() {
+  clearTimeout(settle);
+  settle = undefined;
+}
+
+/** For an export: makes what is still missing, also while paused, those that failed once more. Rejects when one cannot be made. */
+export async function finishWork(): Promise<void> {
+  if (!state.opened) return;
+  stopSettling();
+  const done = new Promise<void>((resolve, reject) => (finishing = { resolve, reject }));
+  state.failed = {};
+  state.errors = {};
+  void refreshWork();
+  return done;
+}
+
+/** Ends the wait of `finishWork`; the part that is being made is finished. */
+export function stopWork() {
+  finishing?.reject(new Error("Process was cancelled"));
+  finishing = null;
+  changed();
+}
+
+/** No new part starts until the returned function is called. */
+export function holdWork(): () => void {
+  holds++;
+  let held = true;
+  return () => {
+    if (held) holds--;
+    held = false;
+    pump();
+  };
+}
+
+const cancelPart = () => {
+  if (state.current) void call("cancel_python_background").catch(console.error);
+};
+
+/** The voices, walks and clips the timeline lacks, made one after the other while the user goes on. Runs once, in App. */
+export function useBackgroundWork() {
+  ws = useWorkspace();
+  ui = useUI();
+  const { busy } = useStopRegen();
+  const { waypoints, settings, metadata, routeSegments, isProjectLoading } = ws;
+  const dir = isProjectLoading || ui.currentView !== "editor" ? "" : metadata.directory_path ?? "";
+  const inVideo = ui.editorMode === "timeline";
+  // By content: every save hands the metadata out anew.
+  const content = useMemo(() => JSON.stringify([waypoints, settings, metadata, routeSegments]), [waypoints, settings, metadata, routeSegments]);
+
+  useEffect(() => {
+    timeline = ws.timeline;
+    pump();
+  }, [ws.timeline]);
+
+  useEffect(() => {
+    if (state.dir !== dir) {
+      cancelPart();
+      stopSettling();
+      stopWork();
+      state = fresh(dir);
+      changed();
+    }
+    if (!dir) return;
+    if (inVideo && !state.opened) {
+      state.opened = true;
+      void refreshWork();
+    } else if (!state.old) void refreshWork(); // before anything is edited: what is out of date now stays as it is
+  }, [dir, inVideo]);
+
+  const last = useRef({ dir, content });
+  useEffect(() => {
+    const was = last.current;
+    last.current = { dir, content };
+    if (!dir || was.dir !== dir || was.content === content || !state.opened) return;
+    stopSettling();
+    settle = setTimeout(() => {
+      settle = undefined;
+      void refreshWork();
+    }, SETTLE_MS);
+  }, [dir, content]);
+
+  const rendering = ui.isRendering;
+  useEffect(() => {
+    if (!rendering) return;
+    cancelPart();
+    return () => void refreshWork();
+  }, [rendering]);
+
+  // "Regenerate" made something: what depends on it may be out of date now.
+  const regenerating = !!busy;
+  useEffect(() => {
+    if (regenerating) return () => void refreshWork();
+  }, [regenerating]);
+
+  return useBackground();
+}
+
+/** The same work, watched from any screen. */
+export const useBackground = () => useSyncExternalStore(subscribe, background);

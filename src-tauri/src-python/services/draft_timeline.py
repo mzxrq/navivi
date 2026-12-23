@@ -80,12 +80,34 @@ def _key(course: _Course, job: str) -> str:
         return _hash([_look(course, "route.leg_lengths", "route.leg_voice", "route.leg_version", "route.leg_storyboard"),
                       [s.get("lineColor") for s in course.stops], _said(course.overview_voice), _said(course.opening),
                       _settings(course, _NOT_ON_OVERVIEW)])
+    if kind == "voice":
+        where, _, index = number.partition(":")
+        voices = {"overview": [course.overview_voice, course.opening], "ending": [course.finale_voice]}.get(where) or [
+            (course.leg_voices if where == "leg" else course.clip_voices).get(int(index))]
+        return _hash([[v.script for v in voices if v],
+                      {k: v for k, v in course.settings.items() if k.startswith(("tts", "global_pronunciation", "pronunciation"))}])
+    if kind == "clip":
+        look = {k: v for k, v in course.settings.items() if k.startswith(("attraction_", "theme", "fps", "photo_", "place_label"))}
+        return _hash([{k: v for k, v in course.stops[int(number)].items() if k != "arrivingNarration"},
+                      _said(course.clip_voices.get(int(number))), look])
+    if kind == "sub_course":
+        return _hash([_sub_stops(course.config), course.settings])
     own = {k: v for k, v in course.settings.items() if k.startswith((f"{kind}_", "theme", "fps", "photo_board", "logo"))}
     shared = [_titles(course), own, course.parts.get("route.photos"), course.parts.get("route.labels")]
+    if kind == "photos":
+        return _hash([course.parts.get("route.photos"), course.settings.get("upscale_images")])
+    if kind == "ending":
+        finale = {k: v for k, v in course.settings.items() if k.startswith("finale_")}
+        return _hash([*shared, finale, course.stops[-1], _said(course.finale_voice)])
     if kind == "intro":
         clips = sorted((p.name, int(p.stat().st_mtime)) for p in (course.video_dir / "attraction").glob("04_attraction_*.mp4"))
         return _hash([*shared, clips, _said(course.opening), _said(course.overview_voice)])
     return _hash([*shared, course.parts.get("route.waypoints")])
+
+
+def part_key(config_path, job: str) -> str:
+    """Read before the work: an edit made meanwhile leaves the part out of date."""
+    return _key(read_course(config_path), job)
 
 
 def _note(project_dir, job: str) -> Path:
@@ -232,7 +254,7 @@ class _Draft:
     def _job_list(self) -> list:
         first = next((j for j, state in self.jobs.items() if j.startswith("walk:") and state == "missing"), None)
         listed = sorted(self.jobs, key=lambda j: (j != first, _ORDER.index(j.partition(":")[0])))  # stable: play order within a kind
-        return [{"id": j, "kind": j.partition(":")[0], "state": self.jobs[j]} for j in listed]
+        return [{"id": j, "kind": j.partition(":")[0], "state": self.jobs[j], "key": _key(self.course, j)} for j in listed]
 
     # Voices
 

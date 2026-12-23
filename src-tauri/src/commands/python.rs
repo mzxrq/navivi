@@ -29,6 +29,8 @@ pub struct BlueprintState {
     pub process: Mutex<Option<Child>>,
     // Engine installs have a slot of their own: a long download must not be killed by the next voice-list or preview call, and must not kill a render's stage.
     pub install_process: Mutex<Option<Child>>,
+    // The video editor's background parts: a script written meanwhile must not kill one, nor the next part kill the script.
+    pub background_process: Mutex<Option<Child>>,
     pub render_process: Mutex<Option<Child>>,
     pub render_cancelled: AtomicBool,
 }
@@ -116,6 +118,31 @@ pub async fn run_python_install(app: AppHandle, action: String, payload: String)
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+/// One part of the draft timeline (`make <job>`) on the project's job_config.json, in a slot of its own.
+#[tauri::command]
+pub async fn run_python_background(app: AppHandle, action: String, payload: String) -> Result<String, String> {
+    if !payload.starts_with("make ") {
+        return Err(format!("Not a background mode: {payload}"));
+    }
+    vc_runtime_guard()?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<BlueprintState>();
+        run_in_slot(&app, &action, &payload, &state.background_process, None, true)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command(async)]
+pub fn cancel_python_background(state: State<'_, BlueprintState>) -> Result<String, String> {
+    let mut lock = lock_slot(&state.background_process);
+    if let Some(mut child) = lock.take() {
+        kill_tree(&mut child);
+        let _ = child.wait();
+    }
+    Ok("Cancelled".to_string())
 }
 
 #[tauri::command(async)]

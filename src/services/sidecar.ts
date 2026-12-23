@@ -1,5 +1,6 @@
 import { announceSetupRequired, isSetupRequired } from "./setup";
 import { call } from "./backend";
+import type { DraftPart, Job } from "./background";
 
 // The Python sidecar (src-tauri/src-python/main.py), reached through the Rust command `run_python_blueprint`.
 //
@@ -47,6 +48,20 @@ export function runStage(configPath: string, mode: string): Promise<string> {
     if (isSetupRequired(e)) announceSetupRequired();
     throw messageOf(e);
   });
+}
+
+export type DraftReply = { parts: DraftPart[]; jobs: Job[]; page_layout?: boolean };
+
+/** One part of the draft timeline, in the background's own process slot; answers with the whole list as it is then, rejects with the error's text. */
+export async function makePart(projectDir: string, step: string): Promise<DraftReply> {
+  const reply = parseReply<DraftReply>(
+    await call("run_python_background", { action: `${projectDir}/job_config.json`, payload: `make ${step}` }).catch((e) => {
+      if (isSetupRequired(e)) announceSetupRequired();
+      throw messageOf(e);
+    }),
+  );
+  if (!reply.success) throw reply.error;
+  return reply;
 }
 
 // Read-only modes: Rust runs them beside the tracked process (`run_python_utility`, same list as UTILITY_MODES in commands/python.rs), so asking

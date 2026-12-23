@@ -255,3 +255,46 @@ def test_an_outro_that_is_there_is_not_drawn_to_guess_its_length(project, monkey
 
     monkeypatch.setattr(_Course, "outro", lambda self: pytest.fail("drew the outro"))
     assert made(project)["success"]
+
+
+def _keys(project):
+    return {j["id"]: j["key"] for j in made(project)["jobs"]}
+
+
+def test_an_edit_changes_the_key_of_its_own_parts_only(project):
+    render(project)
+    before = _keys(project)
+    assert all(before.values())
+    project.config["waypoints"][2]["attractionNarration"] = "Another text for the Beach."
+    changed = {job for job, key in _keys(project).items() if before[job] != key}
+    assert {"voice:stop:2", "clip:2"} <= changed
+    assert not changed & {"voice:stop:1", "clip:1", "clip:0", "walk:1", "voice:overview", "ending"}
+
+
+def test_regenerating_a_clip_by_hand_brings_it_up_to_date(project, monkeypatch):
+    from services.cli import intro_outro_commands
+    from services.vdoprocessing import videopipeline
+    from services.vdoprocessing.videopipeline import audio_step
+
+    render(project)
+    made(project)
+    monkeypatch.setattr(audio_step, "existing_audio_data", lambda _path: {})  # the voices here are not real sound files
+    project.config["video_title"] = "Another title"
+    assert {"intro", "outro"} <= set(jobs(made(project), "stale"))
+    monkeypatch.setattr(videopipeline, "render_intro_clip", lambda path, **_: str(project.dir / "assets/video/00_intro.mp4"))
+    monkeypatch.setattr(videopipeline, "render_outro_clip", lambda path, **_: str(project.dir / "assets/video/99_outro.mp4"))
+    intro_outro_commands.test_intro_video(str(project.path))
+    intro_outro_commands.test_outro_video(str(project.path))
+    assert not {"intro", "outro"} & set(jobs(made(project), "stale"))
+
+
+def test_idle_only_stops_the_voice_server(project, monkeypatch):
+    from services.cli import draft_commands
+    from services.vdoprocessing.videopipeline import audio_step
+
+    stopped = []
+    monkeypatch.setattr(audio_step, "stop_tts_server", lambda: stopped.append(True))
+    monkeypatch.setattr(draft_timeline, "draft", lambda _path: pytest.fail("not needed"))
+    save(project)
+    assert draft_commands.make(str(project.path), "idle")["success"]
+    assert stopped == [True]

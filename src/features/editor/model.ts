@@ -1203,7 +1203,7 @@ export const clipKey = (video: string) =>
   (/[\\/]sub_course[\\/]/.test(video) ? "sub:" : "") + stem(video).replace(/(_subtitled|_padded)+$/, "").replace(/^(0[24]_[a-z]+)_\d+/, "$1");
 
 // clipKey, except for clips of same-named stops, which only their numbered file name tells apart.
-function keyer(clips: Segment[]): (video: string) => string {
+export function keyer(clips: Pick<Segment, "video" | "replacedFrom">[]): (video: string) => string {
   const files = new Map<string, Set<string>>();
   for (const s of clips) files.set(clipKey(sourceOf(s)), (files.get(clipKey(sourceOf(s))) ?? new Set()).add(stem(sourceOf(s))));
   return (video) => ((files.get(clipKey(video))?.size ?? 0) > 1 ? stem(video) : clipKey(video));

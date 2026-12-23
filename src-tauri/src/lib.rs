@@ -75,6 +75,7 @@ pub fn run() {
         .manage(BlueprintState {
             process: Mutex::new(None),
             install_process: Mutex::new(None),
+            background_process: Mutex::new(None),
             render_process: Mutex::new(None),
             render_cancelled: AtomicBool::new(false),
         })
@@ -85,6 +86,8 @@ pub fn run() {
             runtime::runtime_cancel,
             python::run_python_install,
             python::cancel_python_install,
+            python::run_python_background,
+            python::cancel_python_background,
             python::cancel_python_blueprint,
             render::cancel_render,
             render::start_render,

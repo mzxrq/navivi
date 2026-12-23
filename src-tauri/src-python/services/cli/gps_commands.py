@@ -70,7 +70,9 @@ def test_overview_video(
         raise FileNotFoundError(f"job_config.json not found: {config_path}")
 
     output_video_dir = output_video_dir or str(project_route_video_dir(config_path.parent))
+    from services.draft_timeline import note_made, part_key
 
+    key = part_key(config_path, "overview")
     _tracker.show("Parsing GPS track...")
     cleaned_route = process_gps(str(config_path))
     _tracker.clear()
@@ -86,6 +88,8 @@ def test_overview_video(
         force=force,
         render_mode="overview",
     )
+    if video_paths:
+        note_made(config_path, "overview", key)
     _tracker.clear()
 
     return {

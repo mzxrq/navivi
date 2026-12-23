@@ -1,0 +1,298 @@
+// @vitest-environment jsdom
+import { act, cleanup, renderHook } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+const m = vi.hoisted(() => ({
+  ws: {} as any, ui: {} as any,
+  draft: vi.fn(), make: vi.fn(), cancel: vi.fn(async () => ""), log: [] as string[],
+}));
+vi.mock("../../src/hooks/useWorkspace", () => ({ useWorkspace: () => m.ws }));
+vi.mock("../../src/hooks/useUI", () => ({ useUI: () => m.ui }));
+vi.mock("../../src/services/sidecar", async (original) => ({ ...(await original<object>()), callSidecarUtility: (mode: string, input: unknown) => m.draft(mode, input) }));
+vi.mock("../../src/services/backend", () => ({
+  call: (name: string, args: { payload: string }) => (name === "run_python_background" ? m.make(args.payload) : m.cancel()),
+}));
+
+import { background, finishWork, holdWork, refreshWork, stopWork, useBackgroundWork } from "../../src/hooks/useBackgroundWork";
+import { enqueue } from "../../src/hooks/useStopRegen";
+import { emptyTimeline } from "../../src/features/editor/model";
+
+type State = "missing" | "stale" | "ready";
+let world: Record<string, { state: State; key: string }>;
+const reply = () => ({ success: true, parts: [], jobs: Object.entries(world).map(([id, j]) => ({ id, kind: id.split(":")[0], ...j })) });
+const need = (...ids: string[]) => (world = Object.fromEntries(ids.map((id) => [id, { state: "missing" as State, key: "k" }])));
+let finish: Record<string, (error?: string) => void>;
+let n = 0;
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.spyOn(console, "warn").mockImplementation(() => undefined);
+  localStorage.clear();
+  finish = {};
+  m.log = [];
+  m.ws = {
+    metadata: { directory_path: `C:/p${n++}` }, waypoints: [], settings: {}, timeline: emptyTimeline(), isDirty: false, isProjectLoading: false,
+    saveProject: vi.fn(async () => { m.log.push("save"); m.ws.isDirty = false; }), mergeBackground: vi.fn(async () => m.ws.timeline),
+  };
+  m.ui = { currentView: "editor", editorMode: "timeline", isRendering: false };
+  m.draft.mockReset().mockImplementation(async () => reply());
+  m.cancel.mockClear();
+  m.make.mockReset().mockImplementation((payload: string) => new Promise((resolve, reject) => {
+    const id = payload.split(" ")[1];
+    m.log.push(payload);
+    finish[id] = (error) => {
+      if (error) return reject(error);
+      if (world[id]) world[id].state = "ready";
+      resolve(JSON.stringify(reply()));
+    };
+  }));
+});
+
+// The work outlives a screen: end what a test left running.
+afterEach(async () => {
+  act(() => background().pause());
+  for (let i = 0; i < 3; i++) {
+    Object.values(finish).forEach((end) => end("Process was cancelled"));
+    await tick(5000);
+  }
+  cleanup();
+});
+
+const tick = (ms = 0) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+async function open() {
+  const hook = renderHook(() => useBackgroundWork());
+  await tick();
+  return { ...hook, again: async () => { hook.rerender(); await tick(); } };
+}
+const done = async (id: string, error?: string) => { finish[id](error); await tick(); };
+const made = () => m.log.filter((l) => l.startsWith("make"));
+
+it("makes the parts one after the other, and keeps the voice server for the next voice only", async () => {
+  need("voice:leg:1", "voice:leg:2", "clip:0");
+  await open();
+  expect(made()).toEqual(["make voice:leg:1 --keep-server"]);
+  await done("voice:leg:1");
+  await done("voice:leg:2");
+  await done("clip:0");
+  expect(made()).toEqual(["make voice:leg:1 --keep-server", "make voice:leg:2", "make clip:0"]);
+  expect(m.ws.mergeBackground).toHaveBeenCalledTimes(4);
+  expect(background().current).toBeNull();
+});
+
+it("does not start before Video was opened, but goes on over the map after that", async () => {
+  need("clip:0", "clip:1");
+  m.ui = { ...m.ui, editorMode: "map" };
+  const { again } = await open();
+  expect(made()).toEqual([]);
+  expect(m.ws.mergeBackground).not.toHaveBeenCalled();
+  m.ui = { ...m.ui, editorMode: "timeline" };
+  await again();
+  m.ui = { ...m.ui, editorMode: "map" };
+  await again();
+  await done("clip:0");
+  expect(made()).toEqual(["make clip:0", "make clip:1"]);
+});
+
+it("Pause lets the current part finish, and is remembered", async () => {
+  need("clip:0", "clip:1");
+  const { unmount } = await open();
+  act(() => background().pause());
+  await done("clip:0");
+  expect(made()).toEqual(["make clip:0"]);
+  unmount();
+  const dir = m.ws.metadata.directory_path;
+  m.ws = { ...m.ws, metadata: { directory_path: "C:/other" } };
+  need();
+  (await open()).unmount();
+  need("clip:1");
+  m.ws = { ...m.ws, metadata: { directory_path: dir } };
+  await open();
+  expect(background().paused).toBe(true);
+  expect(made()).toEqual(["make clip:0"]);
+  act(() => background().resume());
+  await tick();
+  expect(made()).toEqual(["make clip:0", "make clip:1"]);
+});
+
+it("pausing between two voices stops the voice server", async () => {
+  need("voice:leg:1", "voice:leg:2");
+  await open();
+  act(() => background().pause());
+  await done("voice:leg:1");
+  expect(made()).toEqual(["make voice:leg:1 --keep-server", "make idle"]);
+});
+
+it("an edit waits three seconds after the last key, then only that part is made again", async () => {
+  need("clip:0", "voice:stop:0");
+  world["clip:0"].state = world["voice:stop:0"].state = "ready";
+  const { again } = await open();
+  const type = async (text: string) => { m.ws = { ...m.ws, isDirty: true, waypoints: [{ attractionNarration: text }] }; await again(); };
+  await type("a");
+  await tick(2000);
+  await type("ab");
+  await tick(2000);
+  expect(made()).toEqual([]);
+  world["voice:stop:0"] = { state: "stale", key: "edited" };
+  await tick(1100);
+  expect(m.log).toEqual(["save", "make voice:stop:0"]);
+});
+
+it("a failed part is passed over until Try again", async () => {
+  need("clip:0", "clip:1");
+  await open();
+  await done("clip:0", "No voice engine");
+  await done("clip:1");
+  expect(made()).toEqual(["make clip:0", "make clip:1"]);
+  expect(Object.keys(background().failed)).toEqual(["clip:0"]);
+  act(() => background().retry("clip:0"));
+  await tick();
+  expect(made()).toHaveLength(3);
+});
+
+it("a part that comes back unmade is a failed one, not an endless loop", async () => {
+  need("clip:0");
+  m.make.mockImplementation(async (payload: string) => { m.log.push(payload); return JSON.stringify(reply()); });
+  await open();
+  await tick(60000);
+  expect(made()).toEqual(["make clip:0"]);
+  expect(Object.keys(background().failed)).toEqual(["clip:0"]);
+});
+
+it("a script changed while its voice was made is voiced again", async () => {
+  need("voice:stop:0");
+  await open();
+  const unmade = m.make.getMockImplementation()!;
+  world["voice:stop:0"] = { state: "stale", key: "edited" };
+  m.make.mockImplementation(unmade);
+  const answer = finish["voice:stop:0"];
+  finish["voice:stop:0"] = () => undefined;
+  const old = world;
+  world = { ...old }; // the reply is worked out from what is saved by then: still out of date
+  Object.defineProperty(world["voice:stop:0"], "state", { get: () => "stale", set: () => undefined, enumerable: true, configurable: true });
+  await act(async () => answer());
+  await tick();
+  expect(made()).toEqual(["make voice:stop:0", "make voice:stop:0"]);
+  expect(background().failed).toEqual({});
+});
+
+it("a part of the project that was open before stays out of this one", async () => {
+  need("clip:0");
+  const { again } = await open();
+  const merges = m.ws.mergeBackground.mock.calls.length;
+  const late = finish["clip:0"];
+  m.ws = { ...m.ws, metadata: { directory_path: "C:/next" } };
+  m.draft.mockImplementation(async () => ({ success: true, parts: [], jobs: [] }));
+  await again();
+  expect(m.cancel).toHaveBeenCalled();
+  await act(async () => late());
+  await tick();
+  expect(m.ws.mergeBackground.mock.calls.slice(merges).every(([dir]: string[]) => dir === "C:/next")).toBe(true);
+  expect(background().jobs).toEqual([]);
+});
+
+it("an old project's out-of-date clips are left alone, also the next time", async () => {
+  need("clip:0", "clip:1");
+  world["clip:0"].state = "stale";
+  m.ui = { ...m.ui, editorMode: "map" }; // looked at when the project opens, before anything is edited
+  const { again } = await open();
+  world["clip:1"].state = "stale";
+  world["clip:1"].key = "edited";
+  m.ui = { ...m.ui, editorMode: "timeline" };
+  await again();
+  expect(made()).toEqual(["make clip:1"]);
+});
+
+it("what the user asks for goes before the next part", async () => {
+  need("clip:0", "clip:1");
+  await open();
+  act(() => void enqueue({ index: 3, kind: "photo", run: async () => void m.log.push("asked") }));
+  await done("clip:0");
+  await tick();
+  expect(m.log.filter((l) => l !== "save")).toEqual(["make clip:0", "asked", "make clip:1"]);
+});
+
+it("the old Generate screen stops the part, and the work goes on after it", async () => {
+  need("clip:0");
+  const { again } = await open();
+  m.ui = { ...m.ui, isRendering: true };
+  await again();
+  expect(m.cancel).toHaveBeenCalledTimes(1);
+  await done("clip:0", "Process was cancelled");
+  expect(made()).toHaveLength(1);
+  expect(background().failed).toEqual({});
+  m.ui = { ...m.ui, isRendering: false };
+  await again();
+  expect(made()).toHaveLength(2);
+});
+
+it("an export finishes what is missing, also while paused, then holds the work", async () => {
+  need("clip:0", "clip:1");
+  await open();
+  act(() => background().pause());
+  await done("clip:0");
+  let finished = false;
+  void finishWork().then(() => (finished = true));
+  await tick();
+  expect(made()).toEqual(["make clip:0", "make clip:1"]);
+  expect(finished).toBe(false);
+  await done("clip:1");
+  expect(finished).toBe(true);
+  const release = holdWork();
+  act(() => background().resume());
+  need("clip:5");
+  await act(async () => { await refreshWork(); });
+  expect(made()).toHaveLength(2);
+  release();
+  await tick();
+  expect(made()).toHaveLength(3);
+});
+
+it("a stopped export stops waiting", async () => {
+  need("clip:0");
+  await open();
+  const waiting = finishWork();
+  const failed = expect(waiting).rejects.toThrow("Process was cancelled");
+  await tick();
+  act(() => stopWork());
+  await failed;
+  expect(m.cancel).not.toHaveBeenCalled(); // the part itself is still wanted
+});
+
+it("a page layout keeps today's Generate", async () => {
+  m.draft.mockResolvedValue({ success: true, parts: [], jobs: [], page_layout: true });
+  await open();
+  expect(m.ws.mergeBackground).not.toHaveBeenCalled();
+  expect(background().pageLayout).toBe(true);
+});
+
+it("goes on where it was after a generated picture was asked back, and leaves a replaced one alone", async () => {
+  need("clip:1");
+  const file = "assets/video/04_attraction_01_Falls.mp4";
+  m.draft.mockImplementation(async () => ({ ...reply(), parts: [{ file_path: `C:/p/${file}`, jobs: ["clip:1"] }] }));
+  m.ws.timeline = { ...emptyTimeline(), segments: [{ id: "a", video: "mine.mp4", replacedFrom: file }] };
+  const { again } = await open();
+  expect(made()).toEqual([]);
+  m.ws = { ...m.ws, timeline: { ...emptyTimeline(), segments: [{ id: "a", video: file }] } };
+  await again();
+  expect(made()).toEqual(["make clip:1"]);
+});
+
+it("looks again after Regenerate: what depends on the new voice may be out of date", async () => {
+  need("walk:1");
+  world["walk:1"].state = "ready";
+  await open();
+  world["walk:1"] = { state: "stale", key: "longer" };
+  await act(async () => void enqueue({ index: 1, kind: "voice", run: async () => undefined }));
+  await tick();
+  expect(made()).toEqual(["make walk:1"]);
+});
+
+it("a part shown as made does not hide a failed export", async () => {
+  need("clip:0");
+  await open();
+  await done("clip:0", "No internet connection");
+  const waiting = expect(finishWork()).rejects.toThrow("No internet connection");
+  await tick();
+  await done("clip:0", "No internet connection");
+  await waiting;
+});

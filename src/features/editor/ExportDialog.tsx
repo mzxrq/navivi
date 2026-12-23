@@ -17,6 +17,7 @@ import { call } from "../../services/backend";
 import { addWarning, RenderWarning } from "../../utils/pipelineLog";
 import { RenderWarnings } from "../../components/ui/render/RenderWarnings";
 import { stopRecording, useStopRegen } from "../../hooks/useStopRegen";
+import { finishWork, holdWork, stopWork } from "../../hooks/useBackgroundWork";
 import { askLiveWalks } from "./live/useLiveWalks";
 import { currentWalks } from "./live/livePage";
 
@@ -44,6 +45,9 @@ export function ExportDialog({ timeline, projectDir, projectName, onClose }: Exp
   const [error, setError] = useState("");
   const [progress, setProgress] = useState(0);
   const [warnings, setWarnings] = useState<RenderWarning[]>([]);
+  const newest = useRef(timeline);
+  newest.current = timeline;
+  const finishing = useRef(false);
   const startedAt = useRef(0);
   const stopped = useRef(false);
   const [now, setNow] = useState(0);
@@ -62,18 +66,22 @@ export function ExportDialog({ timeline, projectDir, projectName, onClose }: Exp
     stopped.current = false;
     let unlisten: (() => void) | undefined;
     let unwarn: (() => void) | undefined;
+    let release: (() => void) | undefined;
     setWarnings([]);
     try {
       // The progress bar is a nicety: if registering for it fails the export still runs, without one (and the dialog is not stuck).
       unlisten = await listen<number>("export-progress", (e) => setProgress((p) => Math.max(p, e.payload))).catch(() => undefined);
       unwarn = await listen<string>("export-warning", (e) => setWarnings((list) => addWarning(list, e.payload))).catch(() => undefined);
+      finishing.current = true;
+      await finishWork().finally(() => (finishing.current = false));
+      release = holdWork();
       // A line color changed since a walk was recorded: the live map shows it already, its video is made again now.
       await saveProject();
-      const old = currentWalks(await askLiveWalks(projectDir), timeline.segments, waypoints).filter((w) => !w.recorded);
+      const old = currentWalks(await askLiveWalks(projectDir), newest.current.segments, waypoints).filter((w) => !w.recorded);
       const goOn = () => {
         if (stopped.current) throw new Error("Process was cancelled");
       };
-      const latest = !old.length ? timeline : await recordWalks(old.map((w) => w.leg), (done, total) => {
+      const latest = !old.length ? newest.current : await recordWalks(old.map((w) => w.leg), (done, total) => {
         goOn();
         setRecording({ n: done + 1, total });
       });
@@ -92,6 +100,7 @@ export function ExportDialog({ timeline, projectDir, projectName, onClose }: Exp
       }
     } finally {
       setRecording(null);
+      release?.();
       unlisten?.();
       unwarn?.();
     }
@@ -100,7 +109,8 @@ export function ExportDialog({ timeline, projectDir, projectName, onClose }: Exp
   // Ends the export's Python process (and ffmpeg, Chromium with it); the call then comes back as cancelled.
   const stop = () => {
     stopped.current = true;
-    if (recording) stopRecording();
+    if (finishing.current) stopWork();
+    else if (recording) stopRecording();
     else call("cancel_export").catch(() => undefined);
   };
 

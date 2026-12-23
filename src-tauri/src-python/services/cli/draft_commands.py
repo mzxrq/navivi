@@ -10,9 +10,12 @@ from services.logger.progress import tracker as _tracker
 
 
 def make(config_path: str, job: str, keep_server: bool = False) -> Dict[str, Any]:
-    from services.draft_timeline import _key, draft, note_made, read_course
+    from services.draft_timeline import draft
     from services.vdoprocessing.videopipeline.audio_step import stop_tts_server
 
+    if job == "idle":  # no voice follows after all
+        stop_tts_server()
+        return {"success": True, "parts": [], "jobs": []}
     kind, *rest = job.split(":")
     steps = {
         "voice": _voice, "walk": _walk, "record": _record, "clip": _clip, "photos": _photos, "intro": _intro,
@@ -20,8 +23,6 @@ def make(config_path: str, job: str, keep_server: bool = False) -> Dict[str, Any
     }
     if kind not in steps:
         raise ValueError(f"Unknown job '{job}'.")
-    # Read before the work: an edit made meanwhile leaves the part out of date.
-    key = _key(read_course(config_path), job) if kind in ("intro", "overview", "outro") else None
     if kind == "voice":
         try:
             _voice(config_path, rest[0], int(rest[1]) if len(rest) > 1 else None)
@@ -30,8 +31,6 @@ def make(config_path: str, job: str, keep_server: bool = False) -> Dict[str, Any
                 stop_tts_server()
     else:
         steps[kind](config_path, *(int(n) for n in rest))
-    if key:
-        note_made(config_path, job, key)
     _tracker.clear()
     return draft(config_path)
 
