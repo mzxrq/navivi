@@ -1,18 +1,23 @@
-# The overview's "caption" photo card: a taller photo with the name on a white strip that fades into it.
-# On only for a project with settings.overview_card_caption; its "boxes" move ({"dy"}) or fix ({"box"}) a place's card.
+# The overview's "caption" photo card: a square photo with the name in white on a black strip.
+# On only for a project with settings.overview_card_caption; its "boxes" move ({"dy"}), fix ({"box"}) or drop ({"hide"}) a place's card.
 
-from typing import Dict, Tuple
+from typing import Dict, List, Optional, Tuple
 
 import cv2
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw
 
 from services.vdoprocessing.overview_model import CardSpot, CardStyle, known
 
-STRIP_H = 40
-FADE_H = 20
-PHOTO_RATIO = 0.88
-GAP_PX = 30
+STRIP_H = 38
+INK = (17, 17, 17)
+GAP_PX = 22
+MAX_LEADER_PX = 480
+NAME_PX = 32  # 1080p
+NAME_WRAP_BELOW_PX = 22  # a name that would be smaller than this on one line takes two
+NAME_TWO_LINES_PX = 25
+NAME_SIDE_PX = 7
+LINE_RATIO = 1.12
 
 
 def applies(painter, popup: Dict) -> bool:
@@ -20,8 +25,14 @@ def applies(painter, popup: Dict) -> bool:
     return bool(painter.caption and known(style.spot_label) and known(style.named_card) and popup.get("label"))
 
 
+def shown(caption: Optional[Dict], popups: List[Dict]) -> List[Dict]:
+    """The places the overview shows: all but the ones with "hide", whose numbers stay theirs."""
+    boxes = (caption or {}).get("boxes") or {}
+    return [p for p in popups if not (boxes.get(p.get("label") or "") or {}).get("hide")]
+
+
 def footprint_height(card_w: int) -> int:
-    return int(card_w * PHOTO_RATIO) + STRIP_H
+    return card_w
 
 
 def geometry(painter, popup: Dict, box: Tuple[int, int, int, int], h: int) -> Tuple[int, int, int, int]:
@@ -29,7 +40,9 @@ def geometry(painter, popup: Dict, box: Tuple[int, int, int, int], h: int) -> Tu
     spot = CardSpot.from_popup(popup)
     th = footprint_height(int(painter.BESIDE_CARD_BASE_W * float(spot.card_scale)))
     y = min(y, h - th - 24)
-    own = (painter.caption.get("boxes") or {}).get(popup["label"]) or {}
+    boxes = painter.caption.get("boxes") or {}
+    badge = known(CardStyle.from_popup(popup).card_badge) or [""]
+    own = boxes.get(f"{popup['label']}#{badge[0]}") or boxes.get(popup["label"]) or {}  # "name#4": places that share a name
     px = h / 1080
     if own.get("box"):
         bx, by, bw, bh = (v * px for v in own["box"])
@@ -37,6 +50,27 @@ def geometry(painter, popup: Dict, box: Tuple[int, int, int, int], h: int) -> Tu
         tw, th = int(bw * grow), int(bh * grow)
         return int(bx + (bw - tw) / 2), int(by + (bh - th) / 2), tw, th
     return x, y + int(float(own.get("dy") or 0) * px), tw, th
+
+
+def name_lines(name: str, width: int, unit: float, font_at, measure) -> Tuple[List[str], int]:
+    """The name on one line, or on two when that keeps it larger, and its font size."""
+    from .popup_box import _name_breaks  # popup_box imports this module
+
+    def largest(lines: List[str], start: float) -> int:
+        size = max(9, int(start * unit))
+        while size > 9 and max(measure(line, font_at(size)) for line in lines) > width:
+            size -= 1
+        return size
+
+    best = [name], largest([name], NAME_PX)
+    if best[1] >= int(NAME_WRAP_BELOW_PX * unit):
+        return best
+    for i in _name_breaks(name) or ([(len(name) + 1) // 2] if len(name) > 3 else []):
+        lines = [name[:i].strip(), name[i:].strip()]
+        size = largest(lines, NAME_TWO_LINES_PX)
+        if size > best[1]:
+            best = lines, size
+    return best
 
 
 def draw(painter, frame: np.ndarray, popup: Dict, img: np.ndarray, box, is_beside: bool, card_scale: float):
@@ -55,27 +89,25 @@ def draw(painter, frame: np.ndarray, popup: Dict, img: np.ndarray, box, is_besid
 
     fh, fw = out.shape[:2]
     pil = Image.fromarray(cv2.cvtColor(out, cv2.COLOR_BGR2RGB))
-    fade = min(FADE_H, max(0, th - STRIP_H))
-    strip = min(STRIP_H, th)
-    top = y + th - strip - fade
-    region = pil.crop((x, top, x + tw, y + th))
-    r = np.concatenate([np.linspace(0, 1, fade), np.ones(strip)])
-    t = r * r * (3 - 2 * r)
-    alpha = Image.fromarray((t[:, None].repeat(tw, 1) * 255).astype("uint8"))
-    soft = Image.composite(region.filter(ImageFilter.GaussianBlur(7)), region, alpha)
-    soft = Image.composite(Image.new("RGB", region.size, "white"), soft, alpha)
-    corner = Image.new("L", region.size, 0)
-    ImageDraw.Draw(corner).rounded_rectangle([0, -20, tw - 1, region.height - 1], radius=14, fill=255)
-    pil.paste(soft, (x, top), corner)
+    measure = ImageDraw.Draw(pil).textlength
+
+    def font_at(size: int):
+        return painter.engine._card_font(painter.engine.FONT_CANDIDATES_REGULAR, size)
+
+    lines, size = name_lines(popup["label"], tw - 2 * NAME_SIDE_PX, fh / 1080, font_at,
+                             lambda text, font: measure(text, font=font))
+    line_h = size * LINE_RATIO
+    strip = min(max(STRIP_H, int(len(lines) * line_h) + 6), th)
+    card = Image.new("RGB", (tw, th), INK)
+    card.paste(pil.crop((x, y, x + tw, y + th - strip)), (0, 0))
+    corner = Image.new("L", (tw * 4, th * 4), 0)
+    ImageDraw.Draw(corner).rounded_rectangle([0, 0, tw * 4 - 1, th * 4 - 1], radius=14 * 4, fill=255)
+    pil.paste(card, (x, y), corner.resize((tw, th), Image.LANCZOS))
 
     d = ImageDraw.Draw(pil)
-    fonts = painter.engine.FONT_CANDIDATES_REGULAR
-    size = max(9, int(32 * fh / 1080))
-    font = painter.engine._card_font(fonts, size)
-    while size > 9 and d.textlength(popup["label"], font=font) > tw - 14:
-        size -= 1
-        font = painter.engine._card_font(fonts, size)
-    d.text((x + tw / 2, y + th - strip / 2 - 3), popup["label"], font=font, fill=(17, 17, 17), anchor="mm")
+    for i, line in enumerate(lines):
+        d.text((x + tw / 2, y + th - strip / 2 - 1 + (i - (len(lines) - 1) / 2) * line_h), line, font=font_at(size),
+               fill=(255, 255, 255), anchor="mm")
     if badge:
         rgba = pil.convert("RGBA")
         painter._draw_card_badge(rgba, badge, x, y, fh)
