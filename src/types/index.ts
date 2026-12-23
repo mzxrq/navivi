@@ -343,6 +343,8 @@ export interface WorkspaceState {
   timeline: TimelineData;
   setTimeline: (action: SetStateAction<TimelineData>) => void;
   autoLoadTimeline: (projectDir: string) => Promise<TimelineData>;
+  /** A draft's parts put into the timeline while they are being made: no undo step. */
+  mergeBackground: (projectDir: string, parts: unknown[]) => Promise<void>;
   adoptRenderedOverview: (projectDir: string) => Promise<void>;
   undoTimeline: () => void;
   redoTimeline: () => void;

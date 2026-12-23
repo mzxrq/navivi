@@ -11,7 +11,7 @@ vi.mock("../../../src/services/projectfs/paths", () => ({
   writeFileSafely: vi.fn(),
 }));
 
-import { loadTimelineData } from "../../../src/services/projectfs/timeline";
+import { loadTimelineData, timelineFromDraft } from "../../../src/services/projectfs/timeline";
 
 const seg = (id: string, video: string) => ({ id, label: video, kind: "custom", video, videoDuration: 5, trimIn: 0, trimOut: 5, audioOffset: 0, volume: 1, muted: false, fadeIntoNext: 0 });
 const json = (stale: boolean) =>
@@ -22,7 +22,7 @@ const json = (stale: boolean) =>
   });
 // jsdom never loads media: fire the error handler so the probe falls back at once.
 Object.defineProperty(HTMLMediaElement.prototype, "load", { value() {} });
-Object.defineProperty(HTMLMediaElement.prototype, "src", { set() { setTimeout(() => this.onerror?.()); } });
+Object.defineProperty(HTMLMediaElement.prototype, "src", { configurable: true, set() { setTimeout(() => this.onerror?.()); } });
 
 describe("loadTimelineData", () => {
   it("uses the saved editor state as it is", async () => {
@@ -37,4 +37,15 @@ describe("loadTimelineData", () => {
     expect(t.segments.map((s) => s.video)).toEqual(["99_outro.mp4", "00_intro.mp4"]);
     expect(t.segments.every((s) => s.gen)).toBe(true);
   });
+});
+
+it("reads a draft without asking for files that do not exist yet", async () => {
+  const asked: string[] = [];
+  Object.defineProperty(HTMLMediaElement.prototype, "src", { configurable: true, set(v) { asked.push(v); setTimeout(() => this.onerror?.()); } });
+  const t = await timelineFromDraft("p", [
+    { file_path: "00_intro.mp4", state: "ready" },
+    { file_path: "02_waypoint_01_Falls.mp4", state: "estimated", voice: "estimated", video_duration: 8.5, audio_path: null },
+  ]);
+  expect(asked).toEqual(["00_intro.mp4"]);
+  expect(t.segments.map((s) => [s.state, s.voice, s.videoDuration])).toEqual([[undefined, undefined, 5], ["estimated", "estimated", 8.5]]);
 });

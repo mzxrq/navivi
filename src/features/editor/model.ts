@@ -34,7 +34,16 @@ export interface Segment {
   own?: boolean;
   // The rest of the clip before it, after a split: that clip's narration runs on over it.
   cont?: boolean;
+  // A drafted clip whose file is not there yet: its length is a guess, or its live plan's (a walk plays from that).
+  state?: "estimated" | "live";
+  // Its narration is not there yet: no `audio`, and the clip's length is a guess.
+  voice?: "estimated";
+  // Where the render started an unlinked narration; `audioStart` is the same until the user moves it.
+  voiceStart?: number;
 }
+
+/** No file to play yet. */
+export const isPending = (s: Segment) => !!s.state && !s.replacedFrom && !s.own;
 
 // The file that says which clip this is (its stop, its leg): not the footage it plays once that was replaced.
 export const sourceOf = <T extends { video?: string; replacedFrom?: string }>(s: T) => s.replacedFrom ?? s.video ?? "";
@@ -1245,8 +1254,10 @@ export function mergeRender(prev: TimelineData, next: TimelineData): TimelineDat
     const k = key(sourceOf(old));
     const speaks = !!old.audio || !voiced.has(k);
     voiced.add(k);
+    const pending = { state: made.state, voice: made.voice };
     const narration = speaks
       ? {
+          ...pending,
           audio: made.audio,
           audioDuration: made.audioDuration,
           audioOffset: same ? old.audioOffset : made.audioOffset,
@@ -1254,7 +1265,7 @@ export function mergeRender(prev: TimelineData, next: TimelineData): TimelineDat
           scene: made.scene,
           gen: made.gen,
         }
-      : { scene: made.scene, gen: made.gen };
+      : { ...pending, scene: made.scene, gen: made.gen };
     if (old.replacedFrom) segments.push({ ...old, ...narration, replacedFrom: made.video });
     else {
       const untrimmed = old.trimOut >= old.videoDuration - 0.01;
@@ -1310,6 +1321,87 @@ export function mergeRender(prev: TimelineData, next: TimelineData): TimelineDat
   return { ...merged, subtitles: subtitles.map((c) => (c.track ? c : place(c))), texts: texts.map(place) };
 }
 
+type Timed = { start: number; end: number };
+const near = (a: Timed, b: Timed) => Math.abs(a.start - b.start) < 0.05 && Math.abs(a.end - b.end) < 0.05;
+
+/** A clip's own subtitles at the times of its real voice; null when the new ones are to be taken as they are. */
+function retimedCues(mine: SubtitleCue[], was: TimedText[], now: SubtitleCue[]): SubtitleCue[] | null {
+  const words = (cues: { text: string }[]) => cues.map((c) => c.text).join("").replace(/\s/g, "");
+  if (words(was) !== words(now)) return null;
+  const paired = was.length === now.length;
+  if (!paired && mine.length === was.length && mine.every((c, i) => near(c, was[i]) && c.text === was[i].text)) return null;
+  const scale = was.length && now.length ? now[now.length - 1].end / was[was.length - 1].end : 1;
+  return mine.map((c) => {
+    const i = paired ? was.findIndex((w) => near(w, c)) : -1;
+    return i >= 0 ? { ...c, start: now[i].start, end: now[i].end } : { ...c, start: c.start * scale, end: c.end * scale };
+  });
+}
+
+/** The same for the titles the render makes: the user's words and look, the new times. */
+function retimedTitles(mine: TextClip[], was: any[], now: TextClip[], length: number): TextClip[] | null {
+  const words = (x: any) => JSON.stringify([x.kind, x.title?.text ?? "", x.subtitle?.text ?? "", x.kicker?.text ?? ""]);
+  if (was.length !== now.length || was.some((x, i) => words(x) !== words(now[i]))) return null;
+  return mine.map((x) => {
+    const i = was.findIndex((w) => w.kind === x.kind && near({ start: Number(w.start) || 0, end: Math.min(length, Number(w.end) || length) }, x));
+    return i < 0 ? x : { ...x, start: now[i].start, end: now[i].end, picture: now[i].picture };
+  });
+}
+
+/** Puts a draft (services/draft_timeline.py) into the timeline while its parts are being made. Not an edit: nothing is
+ * marked as the user's, and what they changed on a clip outlives the change from a guessed length to the real one. */
+export function mergeDraft(prev: TimelineData, next: TimelineData): TimelineData {
+  if (!next.segments.length) return prev;
+  const key = keyer(next.segments);
+  const order = next.segments.map((s) => key(s.video));
+  const placeOf = (s: Segment) => (s.own ? -1 : order.indexOf(key(sourceOf(s))));
+  const merged = mergeRender(prev, next);
+  let { segments, subtitles, texts } = merged;
+  if (!prev.customized) segments = [...segments].sort((a, b) => placeOf(a) - placeOf(b));
+
+  for (const old of prev.segments) {
+    const made = next.segments[placeOf(old)];
+    if (!made) continue;
+    const whole = prev.segments.filter((s) => placeOf(s) === placeOf(old)).length === 1;
+    if (whole && (old.state || old.voice) && old.replacedFrom && old.heldLength) {
+      const length = segmentLength(made);
+      const filled = old.trimOut - old.trimIn >= old.heldLength - 0.01;
+      const trimOut = filled ? Math.min(old.videoDuration, old.trimIn + length) : old.trimOut;
+      segments = segments.map((s) => (s.id === old.id ? { ...s, heldLength: length, trimOut } : s));
+    }
+    if (!old.gen || old.gen === made.gen) continue;
+    const [, wasCues, wasTexts] = JSON.parse(old.gen);
+    const mineOf = <T extends { segmentId: string }>(list: T[], id: string, generated: (x: T) => boolean) => list.filter((x) => x.segmentId === id && generated(x));
+    const spoken = (c: SubtitleCue) => !c.track;
+    const drawn = (x: TextClip) => !!x.kind;
+    const own = mineOf(prev.subtitles, old.id, spoken);
+    const unchanged = JSON.stringify(wasCues ?? []) === JSON.stringify(JSON.parse(made.gen ?? "[]")[1] ?? []);
+    const cues = whole ? retimedCues(own, wasCues ?? [], mineOf(next.subtitles, made.id, spoken)) : unchanged ? own : null;
+    if (cues) subtitles = [...subtitles.filter((c) => c.segmentId !== old.id || !spoken(c)), ...cues];
+    const titles = whole && retimedTitles(mineOf(prev.texts, old.id, drawn), (wasTexts ?? []).filter((x: any) => x.kind), mineOf(next.texts, made.id, drawn), segmentLength(old));
+    if (titles) texts = [...texts.filter((x) => x.segmentId !== old.id || !drawn(x)), ...titles];
+  }
+
+  // What has a time of its own goes along with the clip under it.
+  const before = layout(prev).placed;
+  const now = new Map(layout({ ...merged, segments }).placed.map((p) => [p.seg.id, p.start]));
+  const moved = (p?: PlacedSegment | null) => (p && now.has(p.seg.id) ? now.get(p.seg.id)! - p.start : 0);
+  segments = segments.map((s) => {
+    const made = next.segments[placeOf(s)];
+    const p = before.find((x) => x.seg.id === s.id);
+    if (!made || !p) return s;
+    const { audioStart, voiceStart } = p.seg;
+    const at = audioStart === voiceStart ? made.audioStart : audioStart === undefined ? undefined : +(audioStart + moved(p)).toFixed(3);
+    return { ...s, audioStart: s.audio ? at : undefined, voiceStart: made.voiceStart };
+  });
+  const sounds = prev.sounds?.map((s) => ({ ...s, start: +(s.start + moved(segmentAt(before, s.start))).toFixed(3) }));
+  const out: TimelineData = { ...merged, segments, subtitles, texts, ...(sounds ? { sounds } : {}), customized: prev.customized, removed: prev.removed };
+  const same = (k: keyof TimelineData) => {
+    const text = (t: TimelineData) => JSON.stringify(t[k], (name, value) => (name === "id" ? undefined : value));
+    return text(out) === text(prev);
+  };
+  return (Object.keys({ ...prev, ...out }) as (keyof TimelineData)[]).every(same) ? prev : out;
+}
+
 /** What the editor shows after the pipeline rebuilt timeline.json. */
 export const afterRender = (prev: TimelineData, next: TimelineData): TimelineData =>
   prev.customized ? mergeRender(prev, next) : carryOverLooks(prev, next);
@@ -1334,7 +1426,8 @@ export async function timelineFromPipeline(
     if (!audio && t.clip_id && startOf.has(t.clip_id)) {
       audio = voices.find((v) => Math.abs((v.startTime ?? 0) - startOf.get(t.clip_id)) < 0.05)?.source;
     }
-    const videoDuration = await probe(t.file_path, "video");
+    const state = t.state === "estimated" || t.state === "live" ? t.state : undefined;
+    const videoDuration = state ? Number(t.video_duration) : await probe(t.file_path, "video");
     const audioDuration = audio ? await probe(audio, "audio") : undefined;
     const label = t.clip_name || stem(t.file_path);
     segments.push({
@@ -1350,7 +1443,9 @@ export async function timelineFromPipeline(
       audioDuration,
       audioOffset: Number(t.audio_offset) || 0,
       // The overview voice that starts on the intro: a free narration at its own time.
-      ...(audio && typeof t.audio_start === "number" ? { audioStart: t.audio_start } : {}),
+      ...(audio && typeof t.audio_start === "number" ? { audioStart: t.audio_start, voiceStart: t.audio_start } : {}),
+      ...(state ? { state } : {}),
+      ...(t.voice === "estimated" ? { voice: "estimated" as const } : {}),
       subtitleFile: t.subtitle_path || undefined,
       extraAudio: t.extra_audio_path || undefined,
       extraVolume: typeof t.extra_audio_volume === "number" ? t.extra_audio_volume : undefined,
