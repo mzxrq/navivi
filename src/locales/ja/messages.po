@@ -2631,7 +2631,7 @@ msgstr "隣り合う地点どうしの距離、登り、歩行時間、経由点
 #~ msgid "Distance, mode and via points between neighbouring stops"
 #~ msgstr "隣り合う地点どうしの距離、移動手段、経由点"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:252
+#: src/components/ui/settings/VideoLookSettings.tsx:265
 msgid "Distance, time and mode on each card."
 msgstr "各カードに距離、時間、移動手段を表示します。"
 
@@ -2962,6 +2962,10 @@ msgstr "エンディングカード"
 #: src/features/map/components/stopEditor/ScriptsTab.tsx:84
 msgid "Ending narration"
 msgstr "エンディングのナレーション"
+
+#: src/components/ui/settings/VideoLookSettings.tsx:236
+msgid "Ending starts from"
+msgstr "エンディングの始まり方"
 
 #. placeholder {0}: dest?.name ?? "?"
 #: src/features/map/components/SubCourseSection.tsx:115
@@ -3653,7 +3657,7 @@ msgstr "グラデーションヒートマップ"
 msgid "Green"
 msgstr "緑"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:242
+#: src/components/ui/settings/VideoLookSettings.tsx:255
 msgid "Grid"
 msgstr "グリッド"
 
@@ -4204,6 +4208,14 @@ msgstr "最後に開いた日時"
 #: src/components/view/ProjectManager.tsx:553
 #~ msgid "Last Opened"
 #~ msgstr "最後に開いた日時"
+
+#: src/components/ui/settings/VideoLookSettings.tsx:243
+msgid "Last stop's photo"
+msgstr "最後の地点の写真"
+
+#: src/components/ui/settings/VideoLookSettings.tsx:242
+msgid "Last walk's map"
+msgstr "最後の区間の地図"
 
 #: src/components/ui/UpdateDialog.tsx:36
 msgid "Later"
@@ -4848,7 +4860,7 @@ msgstr "上へ"
 msgid "Move with the voice"
 msgstr "ナレーションと一緒に動かす"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:248
+#: src/components/ui/settings/VideoLookSettings.tsx:261
 msgid "Moves the photos up or down below the title: 0% just under it, 100% at the bottom."
 msgstr "タイトルの下で写真を上下に動かします。0%でタイトルのすぐ下、100%で一番下です。"
 
@@ -5397,6 +5409,10 @@ msgstr "初回のみのセットアップ"
 msgid "Only if a permit is needed: what to get, and where"
 msgstr "許可が必要な場合のみ：必要なものと入手場所"
 
+#: src/components/ui/settings/VideoLookSettings.tsx:236
+msgid "Only when the last stop has no narration. With narration it always starts from the photo."
+msgstr "最後の地点にナレーションがない場合だけ選べます。ナレーションがある場合は、いつも写真から始まります。"
+
 #: src/features/editor/Inspector.tsx:393
 #: src/features/editor/Inspector.tsx:737
 #: src/features/editor/Inspector.tsx:738
@@ -5575,7 +5591,7 @@ msgstr "アウトロ"
 msgid "Outro description"
 msgstr "アウトロの説明文"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:235
+#: src/components/ui/settings/VideoLookSettings.tsx:248
 msgid "Outro style"
 msgstr "アウトロのスタイル"
 
@@ -5785,8 +5801,8 @@ msgstr "地点の写真"
 msgid "Photos grow to fill the frame when the traveler arrives."
 msgstr "旅行者が到着すると、写真が拡大して画面いっぱいになります。"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:248
-#: src/components/ui/settings/VideoLookSettings.tsx:249
+#: src/components/ui/settings/VideoLookSettings.tsx:261
+#: src/components/ui/settings/VideoLookSettings.tsx:262
 msgid "Photos position"
 msgstr "写真の位置"
 
@@ -6645,8 +6661,8 @@ msgstr "ルートの色"
 #~ msgid "Route colour"
 #~ msgstr "ルートの色"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:252
-#: src/components/ui/settings/VideoLookSettings.tsx:253
+#: src/components/ui/settings/VideoLookSettings.tsx:265
+#: src/components/ui/settings/VideoLookSettings.tsx:266
 msgid "Route facts"
 msgstr "ルートの情報"
 
@@ -6868,7 +6884,7 @@ msgstr "台本から地名を探して読みを追加します（autoの印）�
 msgid "Scenes"
 msgstr "シーン"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:243
+#: src/components/ui/settings/VideoLookSettings.tsx:256
 msgid "Scrapbook"
 msgstr "スクラップブック"
 
@@ -6884,7 +6900,7 @@ msgstr "スクリプト"
 msgid "Script writers"
 msgstr "台本ライター"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:241
+#: src/components/ui/settings/VideoLookSettings.tsx:254
 msgid "Scrolling"
 msgstr "スクロール"
 

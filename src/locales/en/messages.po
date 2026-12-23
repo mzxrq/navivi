@@ -2635,7 +2635,7 @@ msgstr "Distance, climb, walking time and via points between neighbouring stops"
 #~ msgid "Distance, mode and via points between neighbouring stops"
 #~ msgstr "Distance, mode and via points between neighbouring stops"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:252
+#: src/components/ui/settings/VideoLookSettings.tsx:265
 msgid "Distance, time and mode on each card."
 msgstr "Distance, time and mode on each card."
 
@@ -2966,6 +2966,10 @@ msgstr "Ending card"
 #: src/features/map/components/stopEditor/ScriptsTab.tsx:84
 msgid "Ending narration"
 msgstr "Ending narration"
+
+#: src/components/ui/settings/VideoLookSettings.tsx:236
+msgid "Ending starts from"
+msgstr "Ending starts from"
 
 #. placeholder {0}: dest?.name ?? "?"
 #: src/features/map/components/SubCourseSection.tsx:115
@@ -3657,7 +3661,7 @@ msgstr "Gradient Heatmap"
 msgid "Green"
 msgstr "Green"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:242
+#: src/components/ui/settings/VideoLookSettings.tsx:255
 msgid "Grid"
 msgstr "Grid"
 
@@ -4212,6 +4216,14 @@ msgstr "Last opened"
 #: src/components/view/ProjectManager.tsx:553
 #~ msgid "Last Opened"
 #~ msgstr "Last Opened"
+
+#: src/components/ui/settings/VideoLookSettings.tsx:243
+msgid "Last stop's photo"
+msgstr "Last stop's photo"
+
+#: src/components/ui/settings/VideoLookSettings.tsx:242
+msgid "Last walk's map"
+msgstr "Last walk's map"
 
 #: src/components/ui/UpdateDialog.tsx:36
 msgid "Later"
@@ -4866,7 +4878,7 @@ msgstr "Move up"
 msgid "Move with the voice"
 msgstr "Move with the voice"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:248
+#: src/components/ui/settings/VideoLookSettings.tsx:261
 msgid "Moves the photos up or down below the title: 0% just under it, 100% at the bottom."
 msgstr "Moves the photos up or down below the title: 0% just under it, 100% at the bottom."
 
@@ -5415,6 +5427,10 @@ msgstr "One-time setup"
 msgid "Only if a permit is needed: what to get, and where"
 msgstr "Only if a permit is needed: what to get, and where"
 
+#: src/components/ui/settings/VideoLookSettings.tsx:236
+msgid "Only when the last stop has no narration. With narration it always starts from the photo."
+msgstr "Only when the last stop has no narration. With narration it always starts from the photo."
+
 #: src/features/editor/Inspector.tsx:393
 #: src/features/editor/Inspector.tsx:737
 #: src/features/editor/Inspector.tsx:738
@@ -5593,7 +5609,7 @@ msgstr "Outro"
 msgid "Outro description"
 msgstr "Outro description"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:235
+#: src/components/ui/settings/VideoLookSettings.tsx:248
 msgid "Outro style"
 msgstr "Outro style"
 
@@ -5803,8 +5819,8 @@ msgstr "Photos at stops"
 msgid "Photos grow to fill the frame when the traveler arrives."
 msgstr "Photos grow to fill the frame when the traveler arrives."
 
-#: src/components/ui/settings/VideoLookSettings.tsx:248
-#: src/components/ui/settings/VideoLookSettings.tsx:249
+#: src/components/ui/settings/VideoLookSettings.tsx:261
+#: src/components/ui/settings/VideoLookSettings.tsx:262
 msgid "Photos position"
 msgstr "Photos position"
 
@@ -6663,8 +6679,8 @@ msgstr "Route color"
 #~ msgid "Route colour"
 #~ msgstr "Route colour"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:252
-#: src/components/ui/settings/VideoLookSettings.tsx:253
+#: src/components/ui/settings/VideoLookSettings.tsx:265
+#: src/components/ui/settings/VideoLookSettings.tsx:266
 msgid "Route facts"
 msgstr "Route facts"
 
@@ -6886,7 +6902,7 @@ msgstr "Scans the scripts for place names and adds their readings (marked auto).
 msgid "Scenes"
 msgstr "Scenes"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:243
+#: src/components/ui/settings/VideoLookSettings.tsx:256
 msgid "Scrapbook"
 msgstr "Scrapbook"
 
@@ -6902,7 +6918,7 @@ msgstr "Script"
 msgid "Script writers"
 msgstr "Script writers"
 
-#: src/components/ui/settings/VideoLookSettings.tsx:241
+#: src/components/ui/settings/VideoLookSettings.tsx:254
 msgid "Scrolling"
 msgstr "Scrolling"
 

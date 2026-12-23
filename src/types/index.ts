@@ -210,6 +210,7 @@ export interface ProjectSettings {
   outro_style?: "scroll" | "grid" | "scrapbook";
   outro_route_info?: boolean;
   finale_narration?: string; // spoken over the whole-route finale (98_finale_narration.wav)
+  finale_shrink_without_voice?: boolean; // the finale opens on the last stop's photo without narration too; unset = on the last walk's map
   enable_finale?: boolean; // before the outro: the last stop's photo shrinks onto its pin and the camera pulls back to the whole route
   quiet_stop_transition?: "slide" | "zoom"; // between walking legs: slide on from the leg before, or zoom out and in
   outro_content_position?: number; // scrapbook: where the photos sit below the title, 0 = top .. 1 = bottom
