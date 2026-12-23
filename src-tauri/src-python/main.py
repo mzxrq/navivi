@@ -235,6 +235,12 @@ if __name__ == "__main__":
             print(json.dumps(estimate(sys.argv[2])))
             sys.exit(0)
 
+        if command_arg == "live_walks":
+            from services.live_walks import live_walks
+
+            print(json.dumps({"success": True, "walks": live_walks(json.loads(sys.argv[2])["job_config"])}, ensure_ascii=False))
+            sys.exit(0)
+
         if command_arg == "full_pipeline":
             if len(sys.argv) < 3:
                 raise ValueError("full_pipeline requires a source path")
@@ -285,8 +291,10 @@ if __name__ == "__main__":
                     job_config_arg, route_dir_arg, force=force_arg, leg_index=leg_index_arg
                 )
             elif mode_arg == "leg":
-                # [NOTE] [Animation] One walking leg made again (argv[3]: the NN of its 02_waypoint_NN_* clips), every other leg worked out but not rendered.
-                result = test_residential_video(job_config_arg, route_dir_arg, force=force_arg, leg_file=int(sys.argv[3]))
+                # [NOTE] [Animation] One walking leg made again (argv[3]: the NN of its 02_waypoint_NN_* clips), every other leg worked out but not rendered. --live: only its live plan.
+                live = "--live" in sys.argv
+                leg_file = int(next(a for a in sys.argv[3:] if a != "--live"))
+                result = test_residential_video(job_config_arg, route_dir_arg, force=force_arg, leg_file=leg_file, live_only=live)
             elif mode_arg == "tts":
                 waypoint_index_arg = int(sys.argv[3]) if len(sys.argv) > 3 else 0
                 result = test_tts(job_config_arg, None, waypoint_index_arg, force=force_arg, retake=retake_arg)

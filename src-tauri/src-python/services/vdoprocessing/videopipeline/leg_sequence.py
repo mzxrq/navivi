@@ -18,6 +18,7 @@ from .helpers import (
     _project_route_to_pixels,
     _resolve_leg_geometry_from_cache,
     logger,
+    walk_color,
 )
 from .narration_step import MAX_EARLY_ARRIVAL_SECONDS, at_spans, leg_walk_plan, pace_spans, waypoint_cue_key
 from .render_look import _is_return_stop, _leg_pin, _returns_to, overview_pin_glyphs

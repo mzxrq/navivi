@@ -21,6 +21,19 @@ def test_the_mode_can_be_given():
     assert walk_color(settings, {}, "driving") == [4, 5, 6]
 
 
+def test_the_leg_gets_its_stops_and_modes_color():
+    from types import SimpleNamespace
+
+    from services.vdoprocessing.videopipeline.leg_sequence import _leg_timing_fields
+
+    narration = SimpleNamespace(total_time=5.0, start_cue_seconds=None, piece_start_cues=None, arrival_wait_seconds=None)
+    settings = {"line_color": [1, 2, 3], "mode_line_colors": {"driving": [4, 5, 6]}}
+    color = lambda pos, mode: _leg_timing_fields(  # noqa: E731
+        SimpleNamespace(start_pos=pos, mode=mode), narration, ([],) * 4, [{"lineColor": [7, 8, 9]}, {}], settings)["line_color"]
+    assert [color(0, "driving"), color(1, "driving"), color(1, "walking"), color(5, "walking")] == [
+        [7, 8, 9], [4, 5, 6], [1, 2, 3], [1, 2, 3]]
+
+
 def test_the_stored_part_is_the_colors_hash():
     parts = _leg_fingerprint_parts([], "", {"walker_color": [1, 2, 3]})
     assert parts["kw.walker_color"] == input_hash([1, 2, 3])

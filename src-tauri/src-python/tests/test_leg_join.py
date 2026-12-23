@@ -146,7 +146,7 @@ def test_unjoined_render_removes_the_old_view(tmp_path, monkeypatch):
     old.write_text("{}", encoding="utf-8")
     animator = SimpleNamespace(
         out_dir=tmp_path, _reusable_leg_files=lambda *a: _LegReuse([], [], [], {}),
-        _leg_hud_card_png=lambda *a, **k: None, _mapbox_token=lambda: "", _write_piece_plan=lambda *a: None,
+        _leg_hud_card_png=lambda *a, **k: None, _mapbox_token=lambda: "", _write_piece_plan=lambda *a: None, config={}, _live_plan=lambda *a: None,
     )
     plan = SimpleNamespace(kwargs={"mode": "walking"}, num=2, prefix="02_waypoint_02_", output_path=str(clip),
                            themed=None)
@@ -277,7 +277,7 @@ def test_a_rerendered_leg_keeps_the_banners_file_it_just_wrote(tmp_path, monkeyp
     old.write_text("{}", encoding="utf-8")
     animator = SimpleNamespace(
         out_dir=tmp_path, _reusable_leg_files=lambda *a: _LegReuse([], [sidecar, old], [], {}),
-        _leg_hud_card_png=lambda *a, **k: None, _mapbox_token=lambda: "", _write_piece_plan=lambda *a: None,
+        _leg_hud_card_png=lambda *a, **k: None, _mapbox_token=lambda: "", _write_piece_plan=lambda *a: None, config={}, _live_plan=lambda *a: None,
     )
     themed = SimpleNamespace(sidecar=sidecar, cards_path=tmp_path / "02_waypoint_02_b.cards.json", write_trace=lambda: None)
     plan = SimpleNamespace(kwargs={"mode": "walking"}, num=2, prefix="02_waypoint_02_", output_path=str(clip), themed=themed)

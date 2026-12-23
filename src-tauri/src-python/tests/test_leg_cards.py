@@ -119,6 +119,7 @@ def test_the_sink_feeds_the_trace_through_a_cut(tmp_path, monkeypatch):
 
     hud, fps = _leg(tmp_path, monkeypatch), 10
     sink = FrameSink.__new__(FrameSink)
+    sink.clip_starts = [0]
     sink.output_path, sink.fps, sink.produced_paths = str(tmp_path / "leg.mp4"), fps, [str(tmp_path / "leg.mp4")]
     sink.proc_ref, sink.frame_state = {"proc": _Proc}, {"count": 0, "last": None, "cuts": 0, "clip_start": 0}
     sink.finalize, sink._spawn_ffmpeg = _nothing, _spawn

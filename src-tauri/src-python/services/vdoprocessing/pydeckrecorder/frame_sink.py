@@ -18,6 +18,7 @@ class FrameSink:
         self.editor = FFmpegEngine()
         self.proc_ref: dict = {}
         self.produced_paths = [output_path]
+        self.clip_starts = [0]
         self.frame_state = {"count": 0, "last": None, "cuts": 0, "clip_start": 0}
 
     @classmethod
@@ -47,10 +48,13 @@ class FrameSink:
     async def write(self, png_bytes: bytes) -> None:
         if self.on_write:
             self.on_write(self.frame_state["count"])
-        self.proc_ref["proc"].stdin.write(png_bytes)
-        await self.proc_ref["proc"].stdin.drain()
+        await self._send(png_bytes)
         self.frame_state["count"] += 1
         self.frame_state["last"] = png_bytes
+
+    async def _send(self, png_bytes: bytes) -> None:
+        self.proc_ref["proc"].stdin.write(png_bytes)
+        await self.proc_ref["proc"].stdin.drain()
 
     async def finalize(self) -> None:
         from services.vdoprocessing.vdoexporter import _replace_with_retry
@@ -83,3 +87,4 @@ class FrameSink:
         self.produced_paths.append(new_path)
         self.frame_state["cuts"] += 1
         self.frame_state["clip_start"] = self.frame_state["count"]
+        self.clip_starts.append(self.frame_state["count"])

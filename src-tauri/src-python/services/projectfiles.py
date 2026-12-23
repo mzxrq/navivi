@@ -1,5 +1,6 @@
 # Notes: .agents/pymap/services/projectfiles.md
 
+import hashlib
 import json
 import os
 import time
@@ -68,6 +69,13 @@ def tile_cache_dir() -> Path:
 def hud_cache_dir() -> Path:
     """Info box pictures by content, shared by every project (hudtheme/render.py)."""
     return _shared_cache_base() / "hud"
+
+
+def live_cache_dir(project_dir: "PathLike") -> Path:
+    """The project's walks as the video editor plays them (pydeckrecorder/live_plan.py), one folder per walk."""
+    project = os.path.abspath(project_dir)
+    key = hashlib.sha1(os.path.normcase(project).encode("utf-8")).hexdigest()[:8]
+    return _shared_cache_base() / "live" / f"{os.path.basename(project)}-{key}"
 
 
 def write_atomic(path: "PathLike", data: Union[str, bytes]) -> None:

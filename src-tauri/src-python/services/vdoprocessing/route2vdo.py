@@ -8,6 +8,7 @@ import os
 import re
 import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 from typing import Dict, Any, List, NamedTuple, Optional, Tuple
 
@@ -19,7 +20,7 @@ from services.mapbox_token import resolve_mapbox_token
 from services.page_layout import leg_frame, sections_for
 from services.mapfetcher.maplanguage import resolve_map_style
 from services.mapfetcher.street_photos import attach_cue_spans, clear_of, resolve_mapillary_token, street_view_landmarks, turn_photos
-from services.projectfiles import meta_dir, write_json_atomic
+from services.projectfiles import live_cache_dir, meta_dir, write_json_atomic
 from services.vdoprocessing.spatial_renderer import SpatialRenderer
 from services.vdoprocessing.route_inputs import photo_inputs_hash
 from services.vdoprocessing.storyboard import for_config as storyboard_for
@@ -742,7 +743,9 @@ class RouteAnimator:
         if return_pair or slides_on:
             leg_kwargs["end_view_path"] = str(self.out_dir / f"{leg_glob_prefix}endview.json")
         no_fade = self.out_dir / f"{leg_glob_prefix}nofade"
-        if slide and (photos.dest_quiet or slides_on):
+        if self.config.get("live_only"):
+            pass  # a plan alone leaves the videos' folder as it is
+        elif slide and (photos.dest_quiet or slides_on):
             no_fade.touch()
         else:
             no_fade.unlink(missing_ok=True)
@@ -907,6 +910,36 @@ class RouteAnimator:
                 stash_leg(stale_leg_files + [fingerprint_path], variant_dir)
         return _LegReuse(existing_leg_files, stale_leg_files, changed, leg_parts)
 
+    def _live_plan(self, plan: "_LegPlan", parts: Dict[str, str], pictures: bool = True):
+        """Where the walk's live plan goes, or None: a page layout's walk is composed after recording, so it plays its video."""
+        if not self.config.get("res_route_path") or sections_for(self.config, "leg") or leg_frame(self.config):
+            return None
+        from services.vdoprocessing.pydeckrecorder.live_plan import LivePlan
+
+        folder = live_cache_dir(Path(self.config["res_route_path"]).parent)
+        return LivePlan(folder / f"{plan.num:02d}", parts, pictures)
+
+    def _plan_live(self, plan: "_LegPlan", leg_latlon: List, dest_label: str, res_data: Dict[str, Any], hud_card_png) -> None:
+        """`leg NN --live`: the walk's instructions alone; everything a recording leaves beside its clip is thrown away."""
+        from services.vdoprocessing.pydeckrecorder.pedestrian import render_residential_leg_pydeck
+
+        parts = _leg_fingerprint_parts(leg_latlon, dest_label, plan.kwargs, route_inputs=res_data.get("route_inputs"))
+        if plan.themed:
+            parts["hud"] = plan.themed.fingerprint
+        live = self._live_plan(plan, parts, pictures=False)
+        if live is None:
+            return
+        with tempfile.TemporaryDirectory(prefix="navivi_live_") as folder:
+            kwargs = dict(plan.kwargs)
+            if kwargs.get("end_view_path"):
+                kwargs["end_view_path"] = str(Path(folder) / "endview.json")
+            if plan.themed and plan.themed.sidecar:
+                plan.themed.sidecar = Path(folder) / plan.themed.sidecar.name
+                plan.themed.cards_path = Path(folder) / plan.themed.cards_path.name
+            render_residential_leg_pydeck(
+                leg_latlon, dest_label, str(Path(folder) / Path(plan.output_path).name), themed=plan.themed,
+                hud_card_png=hud_card_png, mapbox_key=self._mapbox_token(), live=live, **kwargs)
+
     def _run_leg(
         self, ctx: "_ResContext", i: int, plan: "_LegPlan", res_data: Dict[str, Any], leg_latlon: List,
         dest_label: str,
@@ -914,6 +947,13 @@ class RouteAnimator:
         from services.vdoprocessing.pydeckrecorder.pedestrian import render_residential_leg_pydeck
 
         leg_kwargs = plan.kwargs
+        hud_card_png = None if plan.themed else self._leg_hud_card_png(
+            leg_kwargs["mode"], ctx.leg_totals[i],
+            after=(sum(km for km, _ in ctx.leg_totals[i + 1:]), sum(s for _, s in ctx.leg_totals[i + 1:])),
+        )
+        if self.config.get("live_only"):
+            self._plan_live(plan, leg_latlon, dest_label, res_data, hud_card_png)
+            return []
         leg_fingerprint = _leg_fingerprint(leg_latlon, dest_label, leg_kwargs)
         fingerprint_path = self.out_dir / f"{plan.prefix}inputs.json"
         reuse = self._reusable_leg_files(plan, leg_latlon, dest_label, res_data, leg_fingerprint)
@@ -932,10 +972,7 @@ class RouteAnimator:
             leg_paths = render_residential_leg_pydeck(
                 leg_latlon, dest_label, plan.output_path,
                 themed=plan.themed,
-                hud_card_png=None if plan.themed else self._leg_hud_card_png(
-                    leg_kwargs["mode"], ctx.leg_totals[i],
-                    after=(sum(km for km, _ in ctx.leg_totals[i + 1:]), sum(s for _, s in ctx.leg_totals[i + 1:])),
-                ),
+                hud_card_png=hud_card_png, live=self._live_plan(plan, reuse.parts),
                 # Not in leg_kwargs: a token change must not re-render finished legs (see the fingerprint).
                 mapbox_key=self._mapbox_token(), **leg_kwargs,
             )
