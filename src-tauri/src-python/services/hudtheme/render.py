@@ -3,20 +3,27 @@
 
 from __future__ import annotations
 
+import hashlib
 import io
+import os
+import time
+from importlib.metadata import version
 from pathlib import Path
-from typing import List, Sequence
+from typing import List, Optional, Sequence
 
 from PIL import Image
 
 from services.hudtheme import styles
 from services.hudtheme.cards import Card
 from services.hudtheme.look import LOOK_CSS
+from services.projectfiles import hud_cache_dir, write_atomic
 
 PAD = 24  # artboard px of empty margin around each picture, for the card's shadow
 _VIEWPORT = {"width": 1100, "height": 600}  # room for the biggest card
 _FONT_DIR = Path(__file__).parents[2] / "assets" / "fonts"
 _HOST = "https://hud.local/"
+_KEEP_DAYS = 30  # a picture no render used for this long is removed
+_swept = False
 _FONTS = (
     ("Zen Maru Gothic", 700, "ZenMaruGothic-Bold.ttf"),
     ("Zen Maru Gothic", 900, "ZenMaruGothic-Black.ttf"),
@@ -115,15 +122,77 @@ def _new_page(browser, scale: float, font: str = "", numbers: str = "", look: bo
     return page
 
 
-def render_cards(cards: Sequence[Card], scale: float) -> List[Image.Image]:
-    from playwright.sync_api import sync_playwright
+def _page_key(font: str, numbers: str, look: bool) -> str:
+    """All that decides a picture besides its own card: this file, the CSS, the fonts and the browser."""
+    fonts = [_FONT_DIR / name for _, _, name in _FONTS] + [Path(f) for f in (font, numbers) if f]
+    stamps = [(str(f), f.stat().st_size, f.stat().st_mtime_ns) for f in fonts if f.is_file()]
+    return repr((Path(__file__).read_bytes(), _page_html(), LOOK_CSS if look else "", font, numbers, stamps, version("playwright")))
 
+
+def _card_key(card: Card, scale: float, page: str) -> str:
+    return hashlib.sha256(repr((card.html, card.look_class, float(scale), page)).encode("utf-8")).hexdigest()
+
+
+def _kept(path: Path) -> Optional[Image.Image]:
+    try:
+        with Image.open(path) as picture:
+            picture = picture.convert("RGBA")
+        os.utime(path)  # still in use
+        return picture
+    except (OSError, SyntaxError, ValueError):  # not there, or cut short
+        return None
+
+
+def _keep(path: Path, picture: Image.Image) -> None:
+    data = io.BytesIO()
+    picture.save(data, "PNG", compress_level=1)
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        write_atomic(path, data.getvalue())
+    except OSError:
+        pass  # a full disk costs the next render time, never this one
+
+
+def _sweep() -> None:
+    global _swept
+    if _swept:
+        return
+    _swept = True
+    before = time.time() - _KEEP_DAYS * 86400
+    for path in hud_cache_dir().glob("*.png"):
+        try:
+            if path.stat().st_mtime < before:
+                path.unlink()
+        except OSError:
+            pass
+
+
+def render_cards(cards: Sequence[Card], scale: float) -> List[Image.Image]:
     if not cards:
         return []
+    # the page is shared by all the cards: the first font found, a look if any card has one
+    font = next((c.font for c in cards if c.font), "")
+    numbers = next((c.numbers for c in cards if c.numbers), "")
+    look = any(c.look_class for c in cards)
+    page = _page_key(font, numbers, look)
+    paths = [hud_cache_dir() / f"{_card_key(card, scale, page)}.png" for card in cards]
+    out = [_kept(path) for path in paths]
+    missing = [i for i, picture in enumerate(out) if picture is None]
+    if missing:
+        _sweep()
+        for i, picture in zip(missing, _draw([cards[i] for i in missing], scale, font, numbers, look)):
+            out[i] = picture
+            _keep(paths[i], picture)
+    return out
+
+
+def _draw(cards: Sequence[Card], scale: float, font: str, numbers: str, look: bool) -> List[Image.Image]:
+    from playwright.sync_api import sync_playwright
+
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True, args=["--disable-gpu"])
         try:
-            page = _new_page(browser, scale, next((c.font for c in cards if c.font), ""), next((c.numbers for c in cards if c.numbers), ""), any(c.look_class for c in cards))
+            page = _new_page(browser, scale, font, numbers, look)
             out = []
             for card in cards:
                 page.evaluate("([html, look]) => { document.body.className = look; document.body.innerHTML = html; }", [card.html, card.look_class])

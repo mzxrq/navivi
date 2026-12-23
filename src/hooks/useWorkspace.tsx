@@ -1,4 +1,5 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { fullScreen } from "../features/editor/fullScreen";
 import { join } from "@tauri-apps/api/path";
 import { copyFile } from "@tauri-apps/plugin-fs";
 import { t } from "@lingui/core/macro";
@@ -591,7 +592,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         activeEl?.tagName === "TEXTAREA" ||
         activeEl?.getAttribute("contenteditable") === "true";
 
-      if (isTyping) return;
+      if (isTyping || fullScreen.on) return;
 
       const action = historyKey(e);
       if (!action) return;

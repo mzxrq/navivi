@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import re
+from functools import lru_cache
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -84,7 +85,9 @@ def _units(text: str, steady: bool = False) -> Markup:
         for p in parts)
 
 
-def _environment(folders) -> SandboxedEnvironment:
+@lru_cache(maxsize=32)  # keeps the compiled files; an edited one is read again by itself
+def _environment(folders: tuple, path: Optional[Path] = None) -> SandboxedEnvironment:
+    """`path`: the file to be drawn, so one added later to an earlier folder is not hidden by the kept one."""
     env = SandboxedEnvironment(loader=FileSystemLoader([str(f) for f in folders]), autoescape=True,
                                undefined=StrictUndefined, trim_blocks=True, lstrip_blocks=True)
     env.filters.update(words=_words, units=_units, g=lambda v: format(v, "g"), f1=lambda v: format(v, ".1f"))
@@ -111,7 +114,7 @@ def render(card: str, style: str, data: Dict) -> str:
     builtin = BUILTIN_DIR / card / f"{DEFAULT}.html"
     if path != builtin:
         try:
-            return _fill(_environment(_folders(own)), card, path, data)
+            return _fill(_environment(tuple(_folders(own)), path), card, path, data)
         except Exception as error:  # any fault in a user's file
             logger.warning("Style file %s failed (%s); using the built-in one.", path, error)
     return _fill(_environment((BUILTIN_DIR,)), card, builtin, data)

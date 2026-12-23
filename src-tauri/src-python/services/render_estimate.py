@@ -20,7 +20,7 @@ _ALWAYS_MADE = ("intro", "outro", "export")
 # Seconds per unit (characters, photos, seconds of 1080p video) for pieces this PC has not made yet.
 REFERENCE_RATES: Dict[str, float] = {
     "photo|gpu": 2.4, "photo|cpu": 3.3, "clip": 6.0, "clip|still": 0.5, "clip|shots": 18.0, "clip|ltx": 18.0, "clip|refit": 0.2, "clip|footage": 0.3,
-    "intro": 2.3, "overview": 2.5, "leg": 4.7, "ending": 14.4, "outro": 2.5, "export": 0.7,
+    "intro": 2.3, "overview": 1.6, "leg": 4.7, "ending": 14.4, "outro": 2.5, "export": 0.7,
     "stage|gps": 2.0, "stage|narration": 6.7, "stage|subtitles": 1.0, "stage|photos": 4.1, "stage|attractions": 8.4,
     "stage|route": 25.0, "stage|finish": 2.1,
 }
