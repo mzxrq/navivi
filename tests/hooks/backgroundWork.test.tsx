@@ -150,6 +150,17 @@ it("a failed part is passed over until Try again", async () => {
   expect(made()).toHaveLength(3);
 });
 
+it("a part that failed and was made after an edit is no longer a failed one", async () => {
+  need("walk:1", "voice:leg:1");
+  await open();
+  await done("walk:1", "No map");
+  world["walk:1"].key = "with its voice";
+  await done("voice:leg:1");
+  await done("walk:1");
+  expect(background().failed).toEqual({});
+  expect(background().errors).toEqual({});
+});
+
 it("a part that comes back unmade is a failed one, not an endless loop", async () => {
   need("clip:0");
   m.make.mockImplementation(async (payload: string) => { m.log.push(payload); return JSON.stringify(reply()); });

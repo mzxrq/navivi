@@ -191,6 +191,9 @@ async function take(dir: string, reply: DraftReply) {
   state.jobs = reply.jobs;
   state.parts = reply.parts;
   state.pageLayout = !!reply.page_layout;
+  const still = (id: string) => reply.jobs.some((j) => j.id === id && j.state !== "ready" && j.key === state.failed[id]);
+  state.failed = Object.fromEntries(Object.entries(state.failed).filter(([id]) => still(id)));
+  state.errors = Object.fromEntries(Object.entries(state.errors).filter(([id]) => id in state.failed));
   if (!state.old) {
     state.old = Object.fromEntries(reply.jobs.filter((j) => j.state === "stale").map((j) => [j.id, j.key]));
     remember();
