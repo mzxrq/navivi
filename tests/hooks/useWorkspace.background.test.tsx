@@ -50,3 +50,24 @@ it("a part of the project that was open before is not put into this one", async 
   await act(async () => { finish(draft()); await late; });
   expect(result.current.timeline.segments).toEqual([]);
 });
+
+it("a part that arrives during a drag waits until it is let go", async () => {
+  const { result } = renderHook(() => useWorkspace(), { wrapper });
+  await act(async () => result.current.setMetadata((m) => ({ ...m, directory_path: "p" })));
+  files.timelineFromDraft.mockResolvedValue(draft());
+  await act(async () => result.current.mergeBackground("p", []));
+  const base = result.current.timeline;
+  files.timelineFromDraft.mockResolvedValue(draft({ videoDuration: 7, trimOut: 7, state: undefined }));
+
+  window.dispatchEvent(new Event("pointerdown"));
+  let late!: Promise<unknown>;
+  await act(async () => { late = result.current.mergeBackground("p", []); await new Promise((r) => setTimeout(r, 20)); });
+  expect(result.current.timeline).toBe(base);
+  await act(async () => {
+    window.addEventListener("pointerup", () => result.current.setTimeline({ ...base, segments: base.segments.map((s) => ({ ...s, volume: 0.3 })) }), { once: true });
+    window.dispatchEvent(new Event("pointerup"));
+    await late;
+  });
+  expect(result.current.timeline.segments[0]).toMatchObject({ volume: 0.3, videoDuration: 7 });
+  expect(result.current.timeline.segments[0].state).toBeUndefined();
+});

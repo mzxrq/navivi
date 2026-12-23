@@ -171,3 +171,42 @@ it("a half-made timeline is the same after saving and opening", async () => {
   expect(back.segments.map((s) => [s.state, s.voice])).toEqual(t.segments.map((s) => [s.state, s.voice]));
   expect(mergeDraft(back, await read([intro(), walk(), outro()]))).toBe(back);
 });
+
+describe("what the final review found", () => {
+  it("keeps a voice where the user put it, with its subtitles, when only a title's picture is new", async () => {
+    const t = mergeDraft(emptyTimeline(), await arrived());
+    const id = t.segments[1].id;
+    const moved = userEdit(t, {
+      ...t,
+      segments: t.segments.map((s) => (s.id === id ? { ...s, audioOffset: 2 } : s)),
+      subtitles: t.subtitles.map((c) => ({ ...c, start: c.start + 2, end: c.end + 2 })),
+    });
+    const named = { texts: [{ kind: "place", start: 0, end: 10, title: { text: "Falls" }, subtitle: { text: "" } }] };
+    const out = mergeDraft(moved, await read([intro(), walk({ ...real, ...named }), outro()]));
+    expect(out.segments[1].audioOffset).toBe(2);
+    expect(texts(out)).toEqual([["Walk to the falls.", 2, 7], ["It is close.", 7, 12]]);
+    // Other words are another voice: it starts where the render puts it.
+    const other = mergeDraft(moved, await read([intro(), walk({ ...real, audio_offset: 0, subtitles: [cue(0, 5, "Something else.")] }), outro()]));
+    expect(other.segments[1].audioOffset).toBe(0);
+  });
+
+  it("leaves a voice linked to its clip in a timeline saved before its start was kept", async () => {
+    const t = mergeDraft(emptyTimeline(), await arrived());
+    const free = await read([intro(), walk({ ...real, audio_start: 3 }), outro()]);
+    expect(mergeDraft({ ...t, customized: true }, free).segments[1].audioStart).toBeUndefined();
+    expect(mergeDraft(await first(), free).segments[1].audioStart).toBe(3); // no voice until now
+  });
+
+  it("does not bring a deleted walk back as the pieces its plan has", async () => {
+    const t = await first();
+    const mine = userEdit(t, { ...t, segments: t.segments.filter((s) => !/02_waypoint/.test(s.video)) });
+    const second = walk({ ...real, clip_name: "02_waypoint_01_Falls_cont2", file_path: "02_waypoint_01_Falls_cont2.mp4", state: "live", video_duration: 4, audio_path: undefined, subtitles: [] });
+    const out = mergeDraft(mine, await read([intro(), walk({ ...real, state: "live" }), second, outro()]));
+    expect(out.segments.map((s) => s.label)).toEqual(["00_intro", "99_outro"]);
+    // Two pieces of which one was deleted: the other stays.
+    const both = mergeDraft(t, await read([intro(), walk({ ...real, state: "live" }), second, outro()]));
+    const one = userEdit(both, { ...both, segments: both.segments.filter((s) => s.label !== "02_waypoint_01_Falls") });
+    expect(mergeDraft(one, await read([intro(), walk({ ...real, state: "live" }), second, outro()])).segments.map((s) => s.label))
+      .toEqual(["00_intro", "02_waypoint_01_Falls_cont2", "99_outro"]);
+  });
+});

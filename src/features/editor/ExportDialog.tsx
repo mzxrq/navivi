@@ -48,6 +48,8 @@ export function ExportDialog({ timeline, projectDir, projectName, onClose }: Exp
   const [warnings, setWarnings] = useState<RenderWarning[]>([]);
   const newest = useRef(timeline);
   newest.current = timeline;
+  const save = useRef(saveProject); // making the missing parts can take minutes, and changes the project
+  save.current = saveProject;
   const [finishing, setFinishing] = useState(false);
   const { stage } = useBackground();
   const startedAt = useRef(0);
@@ -78,7 +80,7 @@ export function ExportDialog({ timeline, projectDir, projectName, onClose }: Exp
       await finishWork().finally(() => setFinishing(false));
       release = holdWork();
       // A line color changed since a walk was recorded: the live map shows it already, its video is made again now.
-      await saveProject();
+      await save.current();
       const old = currentWalks(await askLiveWalks(projectDir), newest.current.segments, waypoints).filter((w) => !w.recorded);
       const goOn = () => {
         if (stopped.current) throw new Error("Process was cancelled");

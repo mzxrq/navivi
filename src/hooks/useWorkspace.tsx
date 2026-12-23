@@ -62,6 +62,7 @@ import { loadAddons } from "./useAddons";
 import { missingAddonIds, requiredAddonIds } from "../utils/requiredAddons";
 import { UnsavedChanges } from "../components/ui/UnsavedChanges";
 import { emitAppEvent } from "../utils/appEvents";
+import { pointerReleased } from "../utils/pointerHeld";
 import { newProjectLook } from "../features/editor/cardLook";
 
 const WorkspaceContext = createContext<WorkspaceState | undefined>(undefined);
@@ -634,6 +635,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   /** The parts of a draft put into the open timeline: no undo step, and nothing when another project is open by now. */
   const mergeBackground = useCallback(async (projectDir: string, parts: unknown[]) => {
     const draft = await timelineFromDraft(projectDir, parts);
+    await pointerReleased();
     if (metadataRef.current.directory_path !== projectDir) return;
     timelineDirRef.current = projectDir;
     const merged = mergeDraft(timelineRef.current, draft);

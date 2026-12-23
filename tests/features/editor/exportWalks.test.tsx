@@ -154,3 +154,18 @@ it("shows why a walk could not be recorded and exports nothing", async () => {
   await screen.findByText("No internet connection");
   await waitFor(() => expect(m.log).not.toContain("export_video"));
 });
+
+it("saves the project as it is after the missing parts were made, not as it was at the click", async () => {
+  m.walks = [];
+  let made!: () => void;
+  m.finish = () => new Promise<undefined>((r) => (made = () => r(undefined)));
+  const view = open();
+  start();
+  await waitFor(() => expect(m.log).toContain("finish"));
+  m.workspace = { ...m.workspace, saveProject: async () => void m.log.push("save with the new script") };
+  view.rerender(dialog());
+  await act(async () => made());
+  await screen.findByText("Video exported");
+  expect(m.log).toContain("save with the new script");
+  expect(m.log).not.toContain("save");
+});

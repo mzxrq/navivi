@@ -1352,9 +1352,14 @@ function retimedTitles(mine: TextClip[], was: any[], now: TextClip[], length: nu
 export function mergeDraft(prev: TimelineData, next: TimelineData): TimelineData {
   if (!next.segments.length) return prev;
   const key = keyer(next.segments);
+  // A walk is one clip until its plan cuts it at a stop-by: deleted before, its later pieces are not new clips.
+  const walkOf = (k: string) => k.replace(/_cont\d+$/, "");
+  const shown = new Set(prev.segments.filter((s) => !s.own).map((s) => walkOf(key(sourceOf(s)))));
+  const gone = next.segments.map((s) => key(s.video)).filter((k) => walkOf(k) !== k && !shown.has(walkOf(k)) && prev.removed?.includes(walkOf(k)) && !prev.removed.includes(k));
+  const removed = gone.length ? [...prev.removed!, ...gone] : prev.removed;
   const order = next.segments.map((s) => key(s.video));
   const placeOf = (s: Segment) => (s.own ? -1 : order.indexOf(key(sourceOf(s))));
-  const merged = mergeRender(prev, next);
+  const merged = mergeRender({ ...prev, removed }, next);
   let { segments, subtitles, texts } = merged;
   if (!prev.customized) segments = [...segments].sort((a, b) => placeOf(a) - placeOf(b));
 
@@ -1369,7 +1374,7 @@ export function mergeDraft(prev: TimelineData, next: TimelineData): TimelineData
       segments = segments.map((s) => (s.id === old.id ? { ...s, heldLength: length, trimOut } : s));
     }
     if (!old.gen || old.gen === made.gen) continue;
-    const [, wasCues, wasTexts] = JSON.parse(old.gen);
+    const [wasOffset, wasCues, wasTexts] = JSON.parse(old.gen);
     const mineOf = <T extends { segmentId: string }>(list: T[], id: string, generated: (x: T) => boolean) => list.filter((x) => x.segmentId === id && generated(x));
     const spoken = (c: SubtitleCue) => !c.track;
     const drawn = (x: TextClip) => !!x.kind;
@@ -1377,6 +1382,8 @@ export function mergeDraft(prev: TimelineData, next: TimelineData): TimelineData
     const unchanged = JSON.stringify(wasCues ?? []) === JSON.stringify(JSON.parse(made.gen ?? "[]")[1] ?? []);
     const cues = whole ? retimedCues(own, wasCues ?? [], mineOf(next.subtitles, made.id, spoken)) : unchanged ? own : null;
     if (cues) subtitles = [...subtitles.filter((c) => c.segmentId !== old.id || !spoken(c)), ...cues];
+    // The user's own place for the voice, which those subtitles are at.
+    if (cues && (wasOffset ?? 0) === (JSON.parse(made.gen ?? "[]")[0] ?? 0)) segments = segments.map((s) => (s.id === old.id ? { ...s, audioOffset: old.audioOffset } : s));
     const titles = whole && retimedTitles(mineOf(prev.texts, old.id, drawn), (wasTexts ?? []).filter((x: any) => x.kind), mineOf(next.texts, made.id, drawn), segmentLength(old));
     if (titles) texts = [...texts.filter((x) => x.segmentId !== old.id || !drawn(x)), ...titles];
   }
@@ -1390,11 +1397,13 @@ export function mergeDraft(prev: TimelineData, next: TimelineData): TimelineData
     const p = before.find((x) => x.seg.id === s.id);
     if (!made || !p) return s;
     const { audioStart, voiceStart } = p.seg;
-    const at = audioStart === voiceStart ? made.audioStart : audioStart === undefined ? undefined : +(audioStart + moved(p)).toFixed(3);
+    // Saved before `voiceStart` was kept: whether the user linked the voice to its clip is not known, so it stays.
+    const unknown = prev.customized && !!p.seg.audio && voiceStart === undefined;
+    const at = audioStart === voiceStart && !unknown ? made.audioStart : audioStart === undefined ? undefined : +(audioStart + moved(p)).toFixed(3);
     return { ...s, audioStart: s.audio ? at : undefined, voiceStart: made.voiceStart };
   });
   const sounds = prev.sounds?.map((s) => ({ ...s, start: +(s.start + moved(segmentAt(before, s.start))).toFixed(3) }));
-  const out: TimelineData = { ...merged, segments, subtitles, texts, ...(sounds ? { sounds } : {}), customized: prev.customized, removed: prev.removed };
+  const out: TimelineData = { ...merged, segments, subtitles, texts, ...(sounds ? { sounds } : {}), customized: prev.customized, removed };
   const same = (k: keyof TimelineData) => {
     const text = (t: TimelineData) => JSON.stringify(t[k], (name, value) => (name === "id" ? undefined : value));
     return text(out) === text(prev);
