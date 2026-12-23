@@ -1,0 +1,42 @@
+# services/draft_timeline.py
+
+`python main.py draft_timeline '{"job_config": …}'` answers with the whole video before its media exist:
+`parts` are `timeline.json` tracks (built by the render's own `scene_clips` / `legs_clips` / `assemble`, so names,
+order, cards and texts are a render's), `jobs` are what `make <job>` (services/cli/draft_commands.py) can make, in
+making order. Read-only for the app: it only writes the notes below. A page-layout project gets no draft
+(`page_layout: true`): its clips are composed over the whole list after a render.
+
+## draft
+A part adds to its track: `state` (`ready`: the file is there, maybe out of date; `live`: a walk that plays from its
+plan and has no current video; `estimated`: nothing yet, `duration` is a guess), `jobs` (what it waits for) and
+`voice: "estimated"` with no `audio_path` while its voice is missing. An older version of a part stays in the list
+while it is remade. Job states: `missing`, `stale` (it is there, made from something else), `ready`.
+
+## walk_key
+What a walk shows but its color. It errs towards making a walk again: settings are listed by what does *not* show on
+a walk (`_NOT_ON_WALKS`), so a new setting remakes walks until it is added there. Every stop's position counts for
+every walk, as the walks show how far is left.
+
+## _state
+What a part was made from is noted in `.navivi/made/<job>.txt`, one file each, because a draft can be read while a
+job writes. `render_pieces` cannot tell: it compares with the last whole render, which this way of working may never
+run. A part without a note goes by `render_pieces`, and when that calls it current it is noted as such, so later
+edits are seen. A whole render checks every part itself, so it removes the notes and drafts (`forget_notes`).
+
+## DRAFT
+`Cache/live/<project>/NN/draft.json` means the walk's plan is ahead of its video. The folder then also holds what a
+recording leaves beside its clip (cards, `.timing.json`, `_pieces.json`, `endview.json`, `nofade`), which the timeline
+builder and the next walk's opening camera (`RouteAnimator._end_view`) read from there. Recording the walk
+(`leg NN --force`) removes it.
+
+## _Draft._walks
+The last walk is also recorded when the ending opens on its last frame (`finale_step._shrinks` is false).
+The first missing walk comes before the voices, as long as its voice is estimated, so something plays soon; it is
+made again once its voice is there.
+
+# services/cli/draft_commands.py
+
+## make
+Answers with the new draft, which saves the app a second start of Python. `--keep-server` leaves the voice server
+running for the next voice (38 s for the first, 10 s for each one after). An overview without a script stays silent:
+writing one needs the language model, which the Assistant does.

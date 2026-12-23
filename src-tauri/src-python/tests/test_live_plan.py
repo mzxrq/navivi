@@ -162,3 +162,78 @@ def test_each_project_has_its_own_folder(tmp_path, monkeypatch):
     a, b = live_cache_dir(tmp_path / "x" / "trip"), live_cache_dir(tmp_path / "y" / "trip")
     assert a != b and a.parent == b.parent == tmp_path / "cache" / "live"
     assert a.name.startswith("trip-") and a == live_cache_dir(str(tmp_path / "x" / "trip"))
+
+
+def _animator(tmp_path, monkeypatch, **config):
+    from services.vdoprocessing import route2vdo
+
+    monkeypatch.setenv("NAVIVI_CACHE_DIR", str(tmp_path / "cache"))
+    animator = object.__new__(route2vdo.RouteAnimator)
+    animator.config = {"res_route_path": str(tmp_path / "trip" / "job_config.json"), **config}
+    animator.out_dir = tmp_path / "trip" / "route"
+    animator.out_dir.mkdir(parents=True)
+    animator._mapbox_token = lambda: None
+    return animator
+
+
+def test_a_walk_without_a_video_keeps_its_notes_beside_its_plan(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from services.projectfiles import live_cache_dir
+    from services.vdoprocessing.pydeckrecorder import pedestrian
+
+    animator = _animator(tmp_path, monkeypatch, live_only=True)
+
+    def record(latlon, label, output, themed, live, end_view_path, **_):
+        folder = Path(output).parent
+        live.folder.mkdir(parents=True)
+        (folder / Path(output).name.replace(".mp4", ".timing.json")).write_text("{}", encoding="utf-8")
+        Path(end_view_path).write_text('{"zoom": 15}', encoding="utf-8")
+        return [output, output.replace(".mp4", "_cont2.mp4")]
+
+    monkeypatch.setattr(pedestrian, "render_residential_leg_pydeck", record)
+    plan = SimpleNamespace(num=1, prefix="02_waypoint_01_", output_path="02_waypoint_01_X.mp4", themed=None, no_fade=True,
+                           kwargs={"end_view_path": "x"}, connected_ids=["pond"], dest_id="b")
+    animator._plan_live(plan, [(35.0, 135.0), (35.1, 135.1)], "X", {}, None)
+    folder = live_cache_dir(tmp_path / "trip") / "01"
+    assert {p.name for p in folder.iterdir()} == {
+        "02_waypoint_01_X.timing.json", "02_waypoint_01_endview.json", "02_waypoint_01_nofade", "02_waypoint_01_pieces.json"}
+    pieces = json.loads((folder / "02_waypoint_01_pieces.json").read_text(encoding="utf-8"))
+    assert pieces == {"leg": 1, "pieces": [{"file": "02_waypoint_01_X.mp4", "target_waypoint_id": "pond"},
+                                           {"file": "02_waypoint_01_X_cont2.mp4", "target_waypoint_id": "b"}]}
+    assert list(animator.out_dir.iterdir()) == []
+
+
+def test_a_walk_opens_where_the_one_before_it_ends_now(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from services.projectfiles import live_cache_dir
+
+    animator = _animator(tmp_path, monkeypatch)
+    recorded = animator.out_dir / "02_waypoint_01_endview.json"
+    plan = SimpleNamespace(num=1, prefix="02_waypoint_01_", kwargs={"end_view_path": str(recorded)})
+    folder = live_cache_dir(tmp_path / "trip") / "01"
+    folder.mkdir(parents=True)
+    (folder / "02_waypoint_01_endview.json").write_text("{}", encoding="utf-8")
+    assert animator._end_view(plan) == str(recorded)  # the plan is of the recorded walk
+    (folder / "draft.json").write_text("{}", encoding="utf-8")
+    assert animator._end_view(plan) == str(folder / "02_waypoint_01_endview.json")
+    assert animator._end_view(SimpleNamespace(num=1, prefix="02_waypoint_01_", kwargs={})) is None
+
+
+def test_a_plan_alone_needs_no_flat_map_pictures(monkeypatch, tmp_path):
+    import pandas as pd
+
+    from services.mapfetcher import maptile
+
+    monkeypatch.setattr(maptile, "fetch_mosaic", lambda *a, **k: pytest.fail("downloaded a map picture"))
+    downloader = object.__new__(maptile.TileDownloader)
+    downloader.provider, downloader.extents_only = {}, True
+    path = tmp_path / "map.png"
+    box = {"min_lon": 135.0, "min_lat": 33.0, "max_lon": 135.2, "max_lat": 33.1}
+    _, extent, size = downloader.fetch_overview_image(box, str(path))
+    assert size == (1920, 1080) and not path.exists()
+    assert (extent[1] - extent[0]) / (extent[3] - extent[2]) == pytest.approx(16 / 9, rel=0.01)
+    walk = pd.DataFrame({"latitude": [33.0, 33.01], "longitude": [135.0, 135.01]})
+    west, east, south, north = downloader.fetch_residential_chunk(walk, str(path))
+    assert west < 135.0 * 111319.49 < 135.01 * 111319.49 < east and south < north and not path.exists()

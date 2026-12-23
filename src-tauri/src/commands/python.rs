@@ -230,6 +230,8 @@ const UTILITY_MODES: &[&str] = &[
     "photo_board_spec",
     // Which walks have a live plan or an old color: reads the project's notes, sweeps only the shared cache.
     "live_walks",
+    // The whole video as a list before its media exist: reads the project, notes only what each part was made from.
+    "draft_timeline",
 ];
 
 #[tauri::command]

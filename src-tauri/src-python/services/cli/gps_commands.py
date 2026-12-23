@@ -51,6 +51,15 @@ def _existing_narration(config_path: str) -> dict:
     return audio
 
 
+def _estimated_voices(config_path: str, audio: dict) -> None:
+    """A walk planned before its voice exists is as long as the voice will be."""
+    from services.draft_timeline import read_course
+
+    voices, had = read_course(config_path).leg_voices, audio.get("audio_durations") or []
+    lengths = [had[i] if i < len(had) else 0.0 for i in range(max([len(had), *(i + 1 for i in voices)]))]
+    audio["audio_durations"] = [seconds or (voices[i].seconds if i in voices else 0.0) for i, seconds in enumerate(lengths)]
+
+
 def test_overview_video(
     job_config_path: str, output_video_dir: str | None = None, force: bool = False
 ) -> Dict[str, Any]:
@@ -134,6 +143,11 @@ def test_residential_video(
 
     _tracker.show("Rendering residential video...")
     audio = _existing_narration(str(config_path))
+    key = None
+    if live_only:
+        _estimated_voices(str(config_path), audio)
+    elif leg_file is not None:
+        key = _walk_key(config_path, leg_file)
     video_paths = render_route_video(
         cleaned_route=cleaned_route,
         project_config_path=str(config_path),
@@ -150,11 +164,22 @@ def test_residential_video(
     if live_only:
         return {"success": True}
 
+    if key and video_paths:
+        from services.draft_timeline import note_recorded
+
+        note_recorded(config_path, leg_file, key)
     video_paths = _pad_stopby_pieces(config_path, video_paths, audio)
     return {
         "success": bool(video_paths),
         "video_paths": video_paths,
     }
+
+
+def _walk_key(config_path: Path, leg_file: int) -> Optional[str]:
+    from services.draft_timeline import read_course, walk_key
+
+    course = read_course(config_path)
+    return next((walk_key(course, a, b) for a, b in course.leg_ends() if a + 1 == leg_file), None)
 
 
 def _pad_stopby_pieces(config_path: Path, video_paths: List[str], audio: Dict[str, Any]) -> List[str]:

@@ -258,11 +258,12 @@ class _Overview(NamedTuple):
 
 
 def _fetch_overview(job_config_mgr, config_path: Path, route_df, project_config: dict,
-                    render_mode: str, map_output_path: str) -> _Overview:
+                    render_mode: str, map_output_path: str, live_only: bool = False) -> _Overview:
     logger.info("Step 4: Computing bounding box and fetching overview map tile...")
     tracker.show("Fetching overview map tile...")
 
     fetcher = MapFetcher(job_config=job_config_mgr or JobConfigManager(str(config_path)))
+    fetcher.downloader.extents_only = live_only
 
     purge_map_images_on_language_change(config_path.parent, project_config.get("map_language"))
     from services.config.sub_course import sub_course_overview
@@ -272,7 +273,7 @@ def _fetch_overview(job_config_mgr, config_path: Path, route_df, project_config:
 
     map_output_path, extent, (img_w, img_h) = fetcher.fetch_image(
         bounding_box=bbox, output_filename=map_output_path,
-        raster=render_mode == "recap_frame",  # a layout preview, not the video: stays off the GPU
+        raster=live_only or render_mode == "recap_frame",  # a layout preview, not the video: stays off the GPU
     )
     if not map_output_path:
         raise RuntimeError(
@@ -478,7 +479,7 @@ class _RenderCtx(NamedTuple):
 def _render_project(ctx: _RenderCtx, cleaned_route: dict, route_df) -> list[str]:
     """Overview map, route geometry, leg sequence, then the animator's render; returns its output paths."""
     ov = _fetch_overview(ctx.job_config_mgr, ctx.config_path, route_df, ctx.project_config, ctx.render_mode,
-                         ctx.map_output_path)
+                         ctx.map_output_path, ctx.live_only)
     geo = _route_geometry(route_df, ov, ctx.waypoints, ctx.config_path)
     stats = _route_stats(route_df, geo, ctx.settings)
     _inject_popups(ctx, geo)
