@@ -23,6 +23,11 @@ job writes. `render_pieces` cannot tell: it compares with the last whole render,
 run. A part without a note goes by `render_pieces`, and when that calls it current it is noted as such, so later
 edits are seen. A whole render checks every part itself, so it removes the notes and drafts (`forget_notes`).
 
+## _key
+What a part is made from, as one text; the app compares it to know whether a failed part is worth another try.
+Regenerate by hand (intro, outro, overview, `leg NN --force`) writes the note too, else the worker would make the part
+again. `part_key` is read before the work, so an edit made meanwhile leaves the part out of date.
+
 ## DRAFT
 `Cache/live/<project>/NN/draft.json` means the walk's plan is ahead of its video. The folder then also holds what a
 recording leaves beside its clip (cards, `.timing.json`, `_pieces.json`, `endview.json`, `nofade`), which the timeline
@@ -38,5 +43,10 @@ made again once its voice is there.
 
 ## make
 Answers with the new draft, which saves the app a second start of Python. `--keep-server` leaves the voice server
-running for the next voice (38 s for the first, 10 s for each one after). An overview without a script stays silent:
-writing one needs the language model, which the Assistant does.
+running for the next voice (38 s for the first, 10 s for each one after); `make idle` stops it when no voice follows.
+
+## _script
+`voice:script` writes the overview's script with the project's AI model when there is none, or an automatic one for
+other stops, as a whole render does. It is a job of its own, before `voice:overview`, because it decides that voice's
+length, and because the app must take the text over before it saves. Not listed with "AI features" off. The model is
+unloaded afterwards: the voices need its memory.

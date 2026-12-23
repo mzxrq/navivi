@@ -148,3 +148,6 @@ fullscreen photo transition start.
 (`ignore_start` for a piece that does not begin with the leg's opening).
 The voice is delayed by the clip's opening (see pydeckrecorder.pedestrian).
 `use_cues` False: cues are ignored, only the audio's length counts.
+
+## needed_overview_script
+One rule for the render and the editor's background work (`voice:script`): a script the user wrote is never replaced.

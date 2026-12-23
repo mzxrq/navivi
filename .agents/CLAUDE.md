@@ -37,6 +37,8 @@ python -m pytest tests/test_subtitle.py -q
 python main.py <job_config.json> <mode> [waypoint_index] [--force] [--no-llm]
 python main.py full_pipeline <job_config.json> [output_dir] [--force]
 python main.py <job_config.json> "leg NN --live"    # only the walk's live plan for the editor; --force records its video
+python main.py draft_timeline '{"job_config": "<path>"}'   # the whole video as a list, before its parts are made (read-only)
+python main.py <job_config.json> make <job> [--keep-server]   # one part of that list, e.g. voice:stop:1, walk:2, clip:0, overview
 python main.py render_timeline <timeline.json> [output_video]
 ```
 
@@ -79,6 +81,8 @@ Rust commands (`commands/`: `python.rs`, `render.rs`, `files.rs`, `archive.rs`, 
 - `run_python_blueprint({ action, payload })` → runs `python src-python/main.py <action> <payload>` and returns stdout.
   **Naming is misleading:** `action` is the job_config path (argv[1]) and `payload` is the mode (argv[2]).
   One tracked process at a time; a new call kills the previous one. `cancel_python_blueprint` kills it.
+- `run_python_background({ action, payload })` / `cancel_python_background` → the same in a process slot of its own, for the
+  editor's background work only (`payload` must start with `make `).
 - `start_render({ configPath, force? })` → `main.py full_pipeline <config> [--force]`, streams
   `render-log` / `render-error` events per line, then `render-finish` = `Success | Failed | Cancelled`. `cancel_render` stops it.
 - `export_video({ projectDir })` → `main.py render_timeline <projectDir>/timeline.json`, emits `render-complete`.

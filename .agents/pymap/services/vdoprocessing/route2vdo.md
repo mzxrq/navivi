@@ -282,3 +282,7 @@ SpatialRenderer.
 
 [HACK] [IO] Walks up from the output dir looking for job_config.json since this CLI has no direct reference
 to the job — swallows any read failure and just falls back to the raw route labels.
+
+## _add_leg_joins, _end_view
+A walk planned without a recording (`leg NN --live`) leaves its cards, timing, pieces, last camera and `nofade` mark beside
+its plan in `Cache/live`. While `draft.json` lies there, the next walk opens on that camera, not on the old video's.
