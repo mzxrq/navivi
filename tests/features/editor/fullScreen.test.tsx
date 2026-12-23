@@ -61,6 +61,24 @@ describe("full screen", () => {
     expect(container.querySelector("video")).toBe(video);
   });
 
+  it("keeps the keyboard away from the hidden editor", async () => {
+    render(<><button>Hidden</button>{preview()}<div role="menu"><button>Entry</button></div></>);
+    const [hidden, entry] = ["Hidden", "Entry"].map((name) => screen.getByText(name));
+    hidden.focus();
+    await act(() => fullScreen.enter());
+    const exit = screen.getByRole("button", { name: "Exit full screen" });
+    expect(document.activeElement).toBe(exit);
+    act(() => hidden.focus());
+    expect(document.activeElement).toBe(exit);
+    act(() => screen.getByRole("button", { name: "Play" }).focus());
+    expect(document.activeElement).not.toBe(exit);
+    act(() => entry.focus());
+    expect(document.activeElement).toBe(entry);
+    await act(() => fullScreen.exit());
+    act(() => hidden.focus());
+    expect(document.activeElement).toBe(hidden);
+  });
+
   it("ends when the editor closes", async () => {
     const { unmount } = render(preview());
     await act(() => fullScreen.enter());

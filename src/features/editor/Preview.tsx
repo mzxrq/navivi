@@ -540,6 +540,19 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
   const { idle, wake } = useIdle(full);
   useEffect(() => () => void fullScreen.exit(), []);
 
+  // The editor behind is out of sight: Tab or Enter must not reach its buttons.
+  const fullButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!full) return;
+    const hold = () => {
+      const at = document.activeElement;
+      if (at && at !== document.body && !at.closest('[data-idle], [role="menu"]')) fullButton.current?.focus();
+    };
+    hold();
+    document.addEventListener("focusin", hold);
+    return () => document.removeEventListener("focusin", hold);
+  }, [full]);
+
   const openMenu = (e: React.MouseEvent) =>
     openContextMenu(e, [
       full
@@ -616,6 +629,7 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
             </div>
           )}
           <button
+            ref={fullButton}
             type="button"
             onClick={() => void (full ? fullScreen.exit() : fullScreen.enter())}
             className="flex items-center gap-1.5 h-8 px-3 shrink-0 rounded-lg text-[13px] font-medium whitespace-nowrap text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/10 transition-colors"
