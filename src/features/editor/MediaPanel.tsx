@@ -10,6 +10,7 @@ import { call } from "../../services/backend";
 import { probeDuration } from "../../services/fileSystem";
 import { isPhoto, PHOTO_EXTENSIONS, preparePhotos } from "../../services/imageImport";
 import { callSidecar } from "../../services/sidecar";
+import { ClipStill } from "./ClipStill";
 import type { Footage } from "./model";
 
 export const MEDIA_DRAG = "application/x-navivi-media";
@@ -202,7 +203,7 @@ export function MediaPanel({ dir, refreshKey, canReplace, busy, onAdd, onReplace
                         {isPhoto(rel) ? (
                           <img src={src} alt="" loading="lazy" draggable={false} className="absolute inset-0 w-full h-full object-cover" />
                         ) : (
-                          <video src={`${src}#t=0.5`} preload="metadata" muted playsInline className="absolute inset-0 w-full h-full object-cover pointer-events-none" />
+                          <ClipStill url={src} at={0.5} className="absolute inset-0 w-full h-full object-cover pointer-events-none" />
                         )}
                         <div className="absolute top-1 right-1 flex gap-1">
                           <button type="button" disabled={busy} aria-label={t`Add to the timeline`} onClick={() => onAdd(rel)} className={itemButton}>

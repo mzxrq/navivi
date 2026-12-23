@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { t } from "@lingui/core/macro";
 import { AUDIO_DRAG, MEDIA_DRAG } from "./MediaPanel";
+import { ClipStill } from "./ClipStill";
 import { Loader2, Plus, Trash2, UnlinkIcon, VolumeX } from "../../components/ui/icons";
 import { Tip } from "../../components/ui/Tip";
 import { openContextMenu } from "../../components/ui/menuItems";
@@ -676,7 +677,7 @@ export function TimelinePane(props: PaneProps) {
                     transform: dragging ? `translateX(${drag!.dx}px)` : undefined,
                   }}
                 >
-                  <video src={`${thumb}#t=${p.seg.trimIn + 0.1}`} preload="metadata" muted playsInline className="absolute inset-0 w-full h-full object-cover opacity-60 pointer-events-none" />
+                  <ClipStill url={thumb} at={p.seg.trimIn + 0.1} className="absolute inset-0 w-full h-full object-cover opacity-60 pointer-events-none" />
                   <div className={`absolute left-0 top-0 bottom-0 w-1 ${kindColor[p.seg.kind]}`} />
                   <div className="absolute inset-x-2 top-1 flex items-center gap-1 text-[11px] font-medium text-zinc-900 dark:text-white drop-shadow-sm pointer-events-none">
                     <span className="truncate" title={p.seg.label}>{titleOf(p.seg)}</span>
