@@ -566,15 +566,17 @@ class CardPainter:
         alpha: float = 1.0,
         line_only: bool = False,
         skip_line: bool = False,
+        in_place: bool = False,
     ) -> np.ndarray:
+        """`in_place`: the caller owns `target_frame`, so it may be drawn on (a whole frame is ~1 ms to copy)."""
         if popup_info.get("waiting"):  # a walk card whose turn has not come: neither it nor its leader
             return target_frame
-        return self._render_popup_box(target_frame, popup_info, alpha, line_only, skip_line)
+        return self._render_popup_box(target_frame, popup_info, alpha, line_only, skip_line, in_place)
 
     def _render_popup_box(
-        self, target_frame: np.ndarray, popup_info: Dict, alpha: float, line_only: bool, skip_line: bool,
+        self, target_frame: np.ndarray, popup_info: Dict, alpha: float, line_only: bool, skip_line: bool, in_place: bool,
     ) -> np.ndarray:
-        working_frame = target_frame.copy()
+        working_frame = target_frame if in_place and alpha >= 1.0 else target_frame.copy()
         image_path = popup_info["data"].get("popup_image")
 
         # [NOTE] [Animation] Missing/unreadable popup_image silently skips the entire card draw, returning the frame unchanged rather than raising or drawing a placeholder.

@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 
 from services.mapfetcher.graphicengine import GraphicsEngine
+from services.mapfetcher.graphicengine.cards import _blend_card
 
 
 @pytest.fixture
@@ -121,3 +122,26 @@ def test_keeps_at_most_64_and_the_one_in_use_stays(popup):
         engine.cards.render_popup_box(frame, popup)
     assert len(engine.cards._painted) == 64
     assert len(painted) == 81
+
+
+@pytest.mark.parametrize("alpha", [1.0, 0.4])
+def test_drawing_in_place_gives_the_same_picture(popup, alpha):
+    engine, frame = GraphicsEngine(), land()
+    expected = fresh(frame, popup, alpha)
+    out = engine.cards.render_popup_box(frame, popup, alpha=alpha, in_place=True)
+    assert np.array_equal(out, expected)
+    assert (out is frame) == (alpha == 1.0)  # a fading card still needs the frame without it
+
+
+@pytest.mark.parametrize("alpha", [1.0, 0.37, 0.0])
+def test_blending_a_card_rounds_as_it_always_did(alpha):
+    rng = np.random.default_rng(3)
+    frame, card = land(), rng.integers(0, 256, (200, 300, 4), np.uint8)
+    card[:40, :, 3], card[40:80, :, 3] = 0, 255
+    a = (card[:, :, 3].astype(np.float32) / 255.0)[..., None] * alpha
+    expected = frame.copy()
+    expected[50:250, 70:370] = (card[:, :, :3].astype(np.float32) * a + frame[50:250, 70:370].astype(np.float32) * (1 - a)).astype(np.uint8)
+    _blend_card(frame, card, 70, 50, alpha)
+    assert np.array_equal(frame, expected)
+    _blend_card(frame, card[:0], 70, 50, alpha)
+    assert np.array_equal(frame, expected)
