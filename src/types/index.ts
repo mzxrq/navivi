@@ -377,6 +377,7 @@ export interface WorkspaceState {
   recentProjects: RecentProjects[];
   setRecentProjects: Dispatch<SetStateAction<RecentProjects[]>>;
   isDirty: boolean;
+  savedAt: number | null; // when this project was written last; null for one never saved
   dirtyRevision: number;
   setIsDirty: (val: boolean) => void;
   resetWorkspace: () => void;

@@ -8,15 +8,8 @@ import {
   X,
   Minus,
   Square,
-  Map,
   Settings2,
-  Sparkles,
-  Undo2,
-  Redo2,
-  Film,
 } from "../ui/icons";
-import { useAssistant } from "../../hooks/useAssistant";
-import { useAiReady } from "../../hooks/useAiReady";
 import { Tip } from "./Tip";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { SaveAs } from "./SaveAs";
@@ -32,8 +25,6 @@ export function TitleBar() {
   const {
     currentView,
     setCurrentView,
-    editorMode,
-    setEditorMode,
     showToast,
     setShowAppSettings,
     isRendering,
@@ -45,22 +36,12 @@ export function TitleBar() {
     loadProject,
     isDirty,
     setIsDirty,
-    undoMap,
-    redoMap,
-    canUndoMap,
-    canRedoMap,
-    undoTimeline,
-    redoTimeline,
-    canUndoTimeline,
-    canRedoTimeline,
     setActiveWaypointId,
     setWaypoints,
     setMetadata,
   } = useWorkspace();
 
   const { importRouteFile, importDocument, importPhotos } = useFileActions();
-  const { panelOpen, setPanelOpen } = useAssistant();
-  const aiReady = useAiReady();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [showSaveAs, setShowSaveAs] = useState(false);
   const [saveMode, setSaveMode] = useState<"initial" | "duplicate">("initial");
@@ -121,6 +102,14 @@ export function TitleBar() {
     clearProjectState();
     setCurrentView(targetView);
   };
+
+  const back = useRef(handleSafeNavigation);
+  back.current = handleSafeNavigation;
+  useEffect(() => {
+    const toProjects = () => void back.current("title_screen");
+    window.addEventListener("back-to-projects", toProjects);
+    return () => window.removeEventListener("back-to-projects", toProjects);
+  }, []);
 
   const openProject = async (folder: boolean) => {
     try {
@@ -233,16 +222,11 @@ export function TitleBar() {
     }
   };
 
-  const handleUndo = () => (editorMode === "map" ? undoMap() : undoTimeline());
-  const canUndo = editorMode === "map" ? canUndoMap : canUndoTimeline;
-  const handleRedo = () => (editorMode === "map" ? redoMap() : redoTimeline());
-  const canRedo = editorMode === "map" ? canRedoMap : canRedoTimeline;
-
   return (
     <>
       <div
         data-tauri-drag-region
-        className="absolute top-0 inset-x-0 h-9 z-100000 flex items-center justify-between select-none shrink-0 bg-frame transition-colors"
+        className={`absolute top-0 inset-x-0 h-9 z-100000 flex items-center justify-between select-none shrink-0 bg-frame transition-colors ${currentView === "editor" ? "short:h-14 short:bg-transparent short:pointer-events-none short:[&_button]:pointer-events-auto" : ""}`}
       >
         <div className="flex items-center gap-0.5 h-full shrink-0 pl-2">
           <div className="relative" ref={menuRef}>
@@ -394,31 +378,6 @@ export function TitleBar() {
             )}
           </div>
 
-          {currentView === "editor" && (
-            <>
-              <div className="w-px h-4 mx-1 bg-zinc-200 dark:bg-white/10" />
-              <button
-                type="button"
-                onClick={handleUndo}
-                disabled={!canUndo || isRendering}
-                aria-label={t`Undo`}
-                className={barButton}
-              >
-                <Undo2 className="w-3.5 h-3.5" />
-                <Tip label={t`Undo`} kbd="Ctrl+Z" align="start" />
-              </button>
-              <button
-                type="button"
-                onClick={handleRedo}
-                disabled={!canRedo || isRendering}
-                aria-label={t`Redo`}
-                className={barButton}
-              >
-                <Redo2 className="w-3.5 h-3.5" />
-                <Tip label={t`Redo`} kbd="Ctrl+Y" />
-              </button>
-            </>
-          )}
         </div>
 
         <div
@@ -428,81 +387,34 @@ export function TitleBar() {
           <span className="truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">
             {currentView === "title_screen" ? (
               <Trans>Projects</Trans>
-            ) : currentView === "new_project" ? (
-              <Trans>Setup</Trans>
             ) : (
-              metadata.project_name
+              currentView === "new_project" && <Trans>Setup</Trans>
             )}
           </span>
         </div>
 
         <div className="flex items-center h-full shrink-0">
-          {currentView === "editor" && (
-            <div
-              role="tablist"
-              aria-label={t`Editor view`}
-              className="flex items-center p-0.5 mr-1 rounded-lg bg-zinc-200/60 dark:bg-white/5"
-            >
-              {(
-                [
-                  { id: "map", icon: Map, label: t`Map` },
-                  { id: "timeline", icon: Film, label: t`Timeline` },
-                ] as const
-              ).map(({ id, icon: Icon, label }) => {
-                const active = editorMode === id;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    disabled={isRendering}
-                    onClick={() => setEditorMode(id)}
-                    className={`flex items-center gap-1.5 h-6 px-2.5 rounded-md text-[12px] font-medium transition-colors disabled:opacity-50 ${
-                      active
-                        ? "bg-white dark:bg-zinc-800 text-navi shadow-sm"
-                        : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
-                    }`}
-                  >
-                    <Icon className="w-3.5 h-3.5" /> {label}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          {currentView === "editor" && aiReady && (
-            <button
-              type="button"
-              onClick={() => setPanelOpen(!panelOpen)}
-              aria-label={t`Assistant`}
-              aria-pressed={panelOpen}
-              className={`${barButton} ${panelOpen ? "bg-navi/10! text-navi!" : ""}`}
-            >
-              <Sparkles className="w-4 h-4" />
-              <Tip label={t`Assistant`} align="end" />
-            </button>
-          )}
-
           {isOffered(update) && (
             <button
               type="button"
               onClick={openUpdateDialog}
-              className="h-6 px-2.5 mr-1 rounded-md text-[12px] font-medium text-navi bg-navi/10 hover:bg-navi/20 transition-colors"
+              className={`h-6 px-2.5 mr-1 rounded-md text-[12px] font-medium text-navi bg-navi/10 hover:bg-navi/20 transition-colors ${currentView === "editor" ? "short:hidden" : ""}`}
             >
               <Trans>Update</Trans>
             </button>
           )}
 
-          <button
-            type="button"
-            onClick={() => setShowAppSettings(true)}
-            aria-label={t`App Settings`}
-            className={`${barButton} mr-1`}
-          >
-            <Settings2 className="w-4 h-4" />
-            <Tip label={t`App Settings`} align="end" />
-          </button>
+          {currentView !== "editor" && (
+            <button
+              type="button"
+              onClick={() => setShowAppSettings(true)}
+              aria-label={t`App Settings`}
+              className={`${barButton} mr-1`}
+            >
+              <Settings2 className="w-4 h-4" />
+              <Tip label={t`App Settings`} align="end" />
+            </button>
+          )}
 
           <div className="flex h-full items-center gap-1 pr-2 text-zinc-500 dark:text-zinc-400">
             <button

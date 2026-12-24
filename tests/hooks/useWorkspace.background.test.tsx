@@ -17,6 +17,7 @@ vi.mock("../../src/hooks/useUI", () => ({ useUI: () => ({ editorMode: "map", isR
 vi.mock("../../src/components/ui/UnsavedChanges", () => ({ UnsavedChanges: () => null }));
 
 import { useWorkspace, WorkspaceProvider } from "../../src/hooks/useWorkspace";
+import { saveProjectData, saveTimelineManifest } from "../../src/services/fileSystem";
 import { emptyTimeline } from "../../src/features/editor/model";
 
 const wrapper = ({ children }: { children: ReactNode }) => <WorkspaceProvider>{children}</WorkspaceProvider>;
@@ -49,6 +50,18 @@ it("a part of the project that was open before is not put into this one", async 
   await act(async () => result.current.setMetadata((m) => ({ ...m, directory_path: "other" })));
   await act(async () => { finish(draft()); await late; });
   expect(result.current.timeline.segments).toEqual([]);
+});
+
+it("knows when the project was saved", async () => {
+  const { result } = renderHook(() => useWorkspace(), { wrapper });
+  expect(result.current.savedAt).toBeNull();
+  vi.mocked(saveProjectData).mockResolvedValue({ projectDir: "p", projName: "P", projId: "1" } as any);
+  vi.mocked(saveTimelineManifest).mockResolvedValue(true);
+  const before = Date.now();
+  await act(async () => void (await result.current.saveProject()));
+  expect(result.current.savedAt).toBeGreaterThanOrEqual(before);
+  act(() => result.current.resetWorkspace());
+  expect(result.current.savedAt).toBeNull();
 });
 
 it("a part that arrives during a drag waits until it is let go", async () => {

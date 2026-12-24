@@ -10,3 +10,4 @@ export const raisedPill = `${pill} bg-raised font-semibold text-zinc-800 hover:b
 export const panelPill = `${pill} bg-panel font-semibold text-zinc-800 hover:brightness-95 dark:text-zinc-100 dark:hover:brightness-125`;
 
 export const mutedText = "text-zinc-600 dark:text-zinc-400";
+export const roundButton = `${panelPill} group/tool relative size-10`;

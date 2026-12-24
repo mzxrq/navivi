@@ -2,6 +2,7 @@ import { Sidebar } from "./features/map/components/Sidebar";
 import { MapArea } from "./features/map/components/MapArea";
 import { EditorView } from "./features/editor/EditorView";
 import { TitleBar } from "./components/ui/TitleBar";
+import { TopBar } from "./components/ui/TopBar";
 import { ProjectManager } from "./components/view/ProjectManager";
 import { NewProject } from "./components/ui/NewProject";
 import { AppSettings } from "./components/ui/AppSettings";
@@ -54,7 +55,12 @@ export default function App() {
       {currentView === "new_project" && <NewProject />}
 
       {currentView === "editor" && (
-        <div className="flex flex-1 overflow-hidden relative animate-in fade-in zoom-in-95 duration-300">
+        <div className="shrink-0 pt-9 pb-3 short:py-1">
+          <TopBar />
+        </div>
+      )}
+      {currentView === "editor" && (
+        <div className="flex flex-1 min-h-0 overflow-hidden relative animate-in fade-in zoom-in-95 duration-300">
           {editorMode === "map" ? (
             <>
               <Sidebar />

@@ -91,6 +91,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const { editorMode, isRendering, showToast } = useUI();
   const [isDirty, setIsDirtyState] = useState(false);
   const [isProjectLoading, setIsProjectLoading] = useState(false);
+  const [savedAt, setSavedAt] = useState<number | null>(null);
   const dirtyRevisionRef = useRef(0);
   const resetCountRef = useRef(0); // bumped by a reset or a load, so a late my-look read cannot touch a newer workspace
   // Every edit bumps this, so autosave can tell "still the same unsaved edit" from "edited again".
@@ -439,6 +440,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       setMetadata((current) => withSaved(current, result));
       // Thrown only now: a retry has to know the folder this save used, or it makes another copy.
       if (!timelineSaved) throw new Error(t`Could not save the timeline`);
+      setSavedAt(Date.now());
       if (dirtyRevisionRef.current === saveRevision) {
         isDirtyRef.current = false;
         setIsDirtyState(false);
@@ -547,6 +549,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       );
 
       setIsDirty(false);
+      setSavedAt(typeof data.updated_at === "number" ? data.updated_at : null);
       setProjectThumbnail(data.thumbnail_path || null);
       addToRecents(
         data.project_name || appConfig.defaultProjectName,
@@ -584,6 +587,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     setProjectThumbnail(null);
     setVersions([]);
     setIsDirty(false);
+    setSavedAt(null);
   };
 
   useEffect(() => {
@@ -687,6 +691,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         saveProject,
         loadProject,
         isDirty,
+        savedAt,
         dirtyRevision,
         setIsDirty,
         recentProjects,

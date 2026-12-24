@@ -744,7 +744,7 @@ export function EditorView() {
   const empty = timeline.segments.length === 0;
 
   return (
-    <div className="flex flex-col h-full w-full pt-9 bg-white dark:bg-[#0c0c0e]">
+    <div className="flex flex-col h-full w-full bg-white dark:bg-[#0c0c0e]">
       <div className="flex items-center gap-0.5 h-11 px-3 shrink-0 border-b border-zinc-200 dark:border-white/5">
         <button type="button" aria-label={t`Media`} aria-pressed={mediaOpen} onClick={() => setMediaOpen((v) => !v)} className={`${toolButton} ${mediaOpen ? "bg-zinc-100 dark:bg-white/10" : ""}`}>
           <Images className="w-4 h-4" />
