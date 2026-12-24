@@ -1,6 +1,6 @@
 import { Trans } from "@lingui/react/macro";
 import { Map } from "../../ui/icons";
-import { focusRing } from "./styles";
+import { focusRing } from "../../ui/frame";
 
 export function TemplateTile({ onClick }: { onClick: () => void }) {
   return (

@@ -69,7 +69,7 @@ export function LaneHead({ timeline, lane, hint, commit, onDragStart, onContextM
   };
   return (
     <div
-      className="group/label sticky left-0 z-20 hover:z-40 focus-within:z-40 shrink-0 flex items-center gap-0.5 pl-1 cursor-ns-resize bg-zinc-50 dark:bg-[#09090b] text-zinc-500 dark:text-zinc-400"
+      className="group/label sticky left-0 z-20 hover:z-40 focus-within:z-40 shrink-0 flex items-center gap-0.5 pl-1 cursor-ns-resize bg-panel text-zinc-500 dark:text-zinc-400"
       style={{ width: LANE_HEAD_W }}
       onPointerDown={onDragStart}
       onContextMenu={onContextMenu}
@@ -86,7 +86,7 @@ export function LaneHead({ timeline, lane, hint, commit, onDragStart, onContextM
           type="button"
           aria-label={t`Delete layer ${name}`}
           onClick={(e) => (count ? openContextMenu(e, [{ label: t`Delete ${name} and everything on it (${count})`, icon: Trash2, danger: true, onSelect: remove }]) : remove())}
-          className={`${cell} cursor-pointer opacity-0 group-hover/label:opacity-100 focus-visible:opacity-100 bg-zinc-50 dark:bg-[#09090b] text-red-500 hover:bg-red-500/10 ${lane === "clips" ? "absolute left-1" : ""}`}
+          className={`${cell} cursor-pointer opacity-0 group-hover/label:opacity-100 focus-visible:opacity-100 bg-panel text-red-500 hover:bg-red-500/10 ${lane === "clips" ? "absolute left-1" : ""}`}
         >
           <Trash2 className="w-3.5 h-3.5" />
           <Tip label={t`Delete layer ${name}`} align="start" />

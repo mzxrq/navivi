@@ -148,6 +148,14 @@ input[type="number"] {
   --color-navidark-100: #c5c6c6;
 }
 
+/* A menu or a small panel that opens over the page, and a window in its middle. */
+@utility pop-box {
+  @apply rounded-2xl bg-panel shadow-xl ring-1 ring-black/5 dark:ring-white/10;
+}
+@utility pop-window {
+  @apply rounded-[20px] bg-panel shadow-2xl dark:ring-1 dark:ring-white/10;
+}
+
 body {
   font-family: "Inter", sans-serif;
   -webkit-font-smoothing: antialiased;

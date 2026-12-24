@@ -23,7 +23,7 @@ export function HeatmapLegend({ state, is3D, onEnable3D }: HeatmapLegendProps) {
   return (
     <div
       style={panelAlphaStyle(opacity)}
-      className="absolute top-14 left-3 z-10 w-40 rounded-lg border border-zinc-200 bg-white/(--panel-alpha) p-2 text-[10px] shadow-sm backdrop-blur-md dark:border-white/10 dark:bg-zinc-900/(--panel-alpha)"
+      className="absolute top-4 left-4 z-10 w-40 rounded-lg border border-zinc-200 bg-white/(--panel-alpha) p-2 text-[10px] shadow-sm backdrop-blur-md dark:border-white/10 dark:bg-zinc-900/(--panel-alpha)"
     >
       {anyColored && (
         <>

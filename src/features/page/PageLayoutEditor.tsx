@@ -30,13 +30,13 @@ import { fillCss, Paint } from "./paint";
 import { TEMPLATE_EXT, hiddenCards, hudWithHidden, pageFromTemplate, templateText, kindChoice, kindOptions, kindsOf, StopKind, Banner, BannerAnim, BannerOn, Box, Fit, builtinShown, LEG_CARDS, compassFromHud, ghostCardsFromHud, hudWithBuiltin, hudWithCompass, ON_OF_PAGE, PAGES, Page, PageId, Section, SectionKind, SectionPage, SIDE_BY_SIDE, bannersFromHud, clampBox, hudWithBanners, isShared, layoutFromPages, newId, onPage, pageBackgrounds, pageSections, snapBox, ARTBOARD, MAX_DECOR, decorDoc, reorder, copyPage, forKind } from "./pageModel";
 
 const iconButton =
-  "size-7 flex items-center justify-center rounded-lg text-zinc-500 hover:text-zinc-800 hover:bg-zinc-100 dark:hover:text-zinc-200 dark:hover:bg-white/5 disabled:opacity-30 disabled:pointer-events-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-navi";
+  "size-7 flex items-center justify-center rounded-lg text-zinc-500 hover:text-zinc-800 hover:bg-raised dark:hover:text-zinc-200 dark:hover:bg-white/5 disabled:opacity-30 disabled:pointer-events-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-navi";
 const toolButton = `relative group/tool ${iconButton}`;
 const group = "flex flex-col gap-2 p-3 border-b border-zinc-200 dark:border-white/10";
 const caption = "text-[11px] text-zinc-500";
-const outlined = "h-8 rounded-lg border border-zinc-200 dark:border-white/10 text-[13px] text-zinc-800 dark:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-white/5";
+const outlined = "h-8 rounded-lg border border-zinc-200 dark:border-white/10 text-[13px] text-zinc-800 dark:text-zinc-100 hover:bg-raised";
 const addButton =
-  "min-h-8 w-full px-2 py-1 flex items-center gap-2 rounded-lg text-left text-[13px] text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/5 disabled:opacity-40 disabled:pointer-events-none transition-colors";
+  "min-h-8 w-full px-2 py-1 flex items-center gap-2 rounded-lg text-left text-[13px] text-zinc-700 dark:text-zinc-200 hover:bg-raised disabled:opacity-40 disabled:pointer-events-none transition-colors";
 
 /** An "Add" row; a disabled one says why on hover (the span takes the hover, a disabled button gets none). */
 function AddRow({ why, onClick, children }: { why?: string | null; onClick: () => void; children: React.ReactNode }) {
@@ -319,7 +319,7 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
   const arrange = ([[1, t`Bring forward`, ArrowUp], [-1, t`Send back`, ArrowDown]] as const);
 
   return createPortal(
-    <div className="fixed inset-x-0 top-10 bottom-7 z-99999 flex flex-col bg-white dark:bg-zinc-900 animate-in fade-in duration-150">
+    <div className="fixed inset-x-0 top-9 bottom-10 short:top-0 short:bottom-7 short:pt-14 z-99999 flex flex-col bg-white dark:bg-zinc-900 animate-in fade-in duration-150">
       <header className="h-12 shrink-0 flex items-center gap-3 px-3 border-b border-zinc-200 dark:border-white/10">
         <p className="text-[13px] font-semibold text-zinc-900 dark:text-zinc-100 whitespace-nowrap"><Trans>Page layout</Trans></p>
         <Segmented<PageId> compact value={tab} onChange={(next) => { setTab(next); setSelected(null); }} options={PAGES.map((p) => ({ id: p, label: pageName(p) }))} />

@@ -178,7 +178,7 @@ export function ComboBox({ value, onChange, options, label, allowCustom, validat
             id={`${id}-list`}
             role="listbox"
             style={{ position: "fixed", left: rect.left, width: rect.width, zIndex: 100000, ...listPlacement(rect) }}
-            className="overflow-y-auto custom-scrollbar rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-xl p-1"
+            className="overflow-y-auto custom-scrollbar pop-box p-1.5"
           >
             {(() => {
               const heading = (group: string) => (
@@ -201,8 +201,8 @@ export function ComboBox({ value, onChange, options, label, allowCustom, validat
                   onClick={() => choose(option)}
                   onMouseEnter={() => setActive(i)}
                   style={previewFont ? { fontFamily: `"${option}", sans-serif` } : undefined}
-                  className={`h-8 px-2.5 rounded-lg flex items-center gap-2 text-[13px] cursor-pointer text-zinc-800 dark:text-zinc-100 ${
-                    i === active ? "bg-zinc-100 dark:bg-white/10" : ""
+                  className={`h-9 px-2.5 rounded-[10px] flex items-center gap-2 text-[13px] cursor-pointer text-zinc-800 dark:text-zinc-100 ${
+                    i === active ? "bg-raised" : ""
                   }`}
                 >
                   <span className="flex-1 truncate">{option}</span>

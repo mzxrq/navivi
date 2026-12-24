@@ -83,7 +83,7 @@ function StopRow({ wp, index, uncertain, token, open, onToggle, onChange, onRemo
             <Trans>Check location</Trans>
           </span>
         )}
-        <button type="button" onClick={onToggle} aria-expanded={open} className="shrink-0 flex items-center gap-1 h-7 px-2 rounded-md text-[12px] text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/5 transition-colors">
+        <button type="button" onClick={onToggle} aria-expanded={open} className="shrink-0 flex items-center gap-1 h-7 px-2 rounded-md text-[12px] text-zinc-600 dark:text-zinc-300 hover:bg-raised transition-colors">
           <MapPin className="w-3.5 h-3.5" />
           <Trans>Location</Trans>
           <ChevronDown className={`w-3 h-3 opacity-60 transition-transform ${open ? "rotate-180" : ""}`} />
@@ -110,7 +110,7 @@ function StopRow({ wp, index, uncertain, token, open, onToggle, onChange, onRemo
               placeholder={t`Search for the right place`}
               className={`${dialogInput} select-text h-8`}
             />
-            <button type="button" onClick={search} disabled={searching || !query.trim()} className="shrink-0 flex items-center gap-1.5 h-8 px-3 rounded-lg text-[12px] font-medium bg-zinc-100 dark:bg-white/10 text-zinc-700 dark:text-zinc-200 hover:bg-zinc-200 dark:hover:bg-white/15 disabled:opacity-40 transition-colors">
+            <button type="button" onClick={search} disabled={searching || !query.trim()} className="shrink-0 flex items-center gap-1.5 h-8 px-3 rounded-lg text-[12px] font-medium bg-raised text-zinc-700 dark:text-zinc-200 hover:bg-zinc-200 dark:hover:bg-white/15 disabled:opacity-40 transition-colors">
               {searching ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
               <Trans>Search</Trans>
             </button>
@@ -269,16 +269,16 @@ export function AutoDirectorModal() {
     setChecked((c) => ({ ...c, [id]: true }));
   };
   const quietButton =
-    "h-8 px-3 rounded-lg text-[13px] font-medium text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/5 transition-colors";
+    "h-8 px-3 rounded-lg text-[13px] font-medium text-zinc-600 dark:text-zinc-300 hover:bg-raised transition-colors";
   const primaryButton = "h-8 px-4 rounded-lg text-[13px] font-medium bg-navi text-white hover:brightness-110 transition";
   const footer = "flex justify-end gap-2 px-5 py-3 border-t border-zinc-100 dark:border-white/5 shrink-0";
 
   return (
-    <div className="fixed inset-x-0 top-10 bottom-0 bg-zinc-950/30 backdrop-blur-[2px] z-99999 flex items-center justify-center p-4">
+    <div className="fixed inset-x-0 top-9 bottom-0 short:top-0 short:pt-14 bg-zinc-950/30 backdrop-blur-[2px] z-99999 flex items-center justify-center p-4">
       <div
         role="dialog"
         aria-label={title}
-        className="select-none bg-white dark:bg-zinc-900 rounded-xl w-full max-w-xl shadow-xl border border-zinc-200 dark:border-white/10 flex flex-col max-h-[80vh] overflow-hidden"
+        className="select-none w-full max-w-xl pop-window flex flex-col max-h-[80vh] overflow-hidden"
       >
         <div className="flex items-start gap-3 px-5 pt-4 pb-3 border-b border-zinc-100 dark:border-white/5 shrink-0">
           <div className="flex-1 min-w-0">
@@ -294,7 +294,7 @@ export function AutoDirectorModal() {
             onClick={close}
             aria-label={t`Close`}
             title={t`Close`}
-            className="p-1 -mr-1 rounded-md text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 dark:hover:text-zinc-200 dark:hover:bg-white/5 transition-colors"
+            className="p-1 -mr-1 rounded-md text-zinc-400 hover:text-zinc-700 hover:bg-raised dark:hover:text-zinc-200 dark:hover:bg-white/5 transition-colors"
           >
             <X className="w-4 h-4" />
           </button>

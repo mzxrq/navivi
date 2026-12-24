@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import { t } from "@lingui/core/macro";
+import { SIZE_BAR_H } from "./videoSize";
 
 const STEP = 20;
 
@@ -20,7 +21,8 @@ export function VideoSizeBar({ height, onResize }: VideoSizeBarProps) {
       title={t`Drag to resize the video`}
       aria-valuenow={height}
       tabIndex={0}
-      className="group/bar shrink-0 h-1.5 flex items-center justify-center cursor-row-resize touch-none border-t border-zinc-200 dark:border-white/5 bg-zinc-50 dark:bg-[#09090b] hover:bg-navi/20 focus-visible:bg-navi/30 outline-none transition-colors"
+      className="group/bar shrink-0 flex items-center justify-center cursor-row-resize touch-none rounded-full focus-visible:bg-navi/30 outline-none transition-colors"
+      style={{ height: SIZE_BAR_H }}
       onPointerDown={(e) => {
         if (e.button !== 0) return;
         e.currentTarget.setPointerCapture(e.pointerId);
@@ -40,7 +42,7 @@ export function VideoSizeBar({ height, onResize }: VideoSizeBarProps) {
         onResize(height + (e.key === "ArrowUp" ? STEP : -STEP), true);
       }}
     >
-      <span className="w-10 h-0.5 rounded-full bg-zinc-300 dark:bg-zinc-700 group-hover/bar:bg-navi" />
+      <span className="w-10 h-1 rounded-full bg-zinc-500/60 transition-colors group-hover/bar:bg-navi" />
     </div>
   );
 }

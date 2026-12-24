@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { MousePointer2, MapPin, Pencil } from "../../../components/ui/icons";
 import { t } from "@lingui/core/macro";
+import { floatBar, floatButton } from "../../../components/ui/frame";
 import { Tip } from "../../../components/ui/Tip";
 
 export type AddType = "normal" | "start" | "end" | "stopby";
@@ -96,7 +97,7 @@ export function MapToolbar({
       <div
         role="toolbar"
         aria-label={t`Map tools`}
-        className="flex items-center gap-0.5 p-1 rounded-xl bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border border-zinc-200 dark:border-white/10 shadow-sm"
+        className={`${floatBar} flex items-center gap-1 p-1`}
       >
         {tools.map(({ id, icon: Icon, label, key }) => {
           const active = activeMode === id;
@@ -107,13 +108,9 @@ export function MapToolbar({
               onClick={() => selectTool(id)}
               aria-pressed={active}
               aria-label={`${label} (${key})`}
-              className={`group/tool relative flex items-center justify-center w-8 h-7 rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-navi/40 ${
-                active
-                  ? "bg-navi text-white shadow-sm"
-                  : "text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-white/5"
-              }`}
+              className={`group/tool relative ${floatButton(active)}`}
             >
-              <Icon className="w-3.5 h-3.5" />
+              <Icon className="size-4" />
               <Tip label={label} kbd={key} />
             </button>
           );
@@ -121,7 +118,7 @@ export function MapToolbar({
       </div>
 
       {isAddMode && (
-        <div className="flex items-center gap-2 h-9 pl-3.5 pr-1 rounded-xl bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border border-zinc-200 dark:border-white/10 shadow-sm animate-in fade-in slide-in-from-top-1 duration-150">
+        <div className={`${floatBar} flex items-center gap-2 h-10 pl-4 pr-1.5 animate-in fade-in slide-in-from-top-1 duration-150`}>
           <span className="text-[12px] text-zinc-500 whitespace-nowrap">
             {t`Click the map to add:`}
           </span>
@@ -132,10 +129,10 @@ export function MapToolbar({
                 type="button"
                 onClick={() => setAddType(type.id)}
                 aria-pressed={addType === type.id}
-                className={`h-7 px-2.5 rounded-lg text-[12px] font-medium transition-colors ${
+                className={`h-7 px-3 rounded-full text-[12px] font-medium transition-colors ${
                   addType === type.id
                     ? "bg-navi/10 text-navi"
-                    : "text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-white/5"
+                    : "text-zinc-600 hover:bg-raised dark:text-zinc-400 dark:hover:bg-white/5"
                 }`}
               >
                 {type.label}

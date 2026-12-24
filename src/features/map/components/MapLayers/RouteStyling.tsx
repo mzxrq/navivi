@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useWorkspace } from "../../../../hooks/useWorkspace";
 import { Palette, X } from "../../../../components/ui/icons";
+import { floatButton } from "../../../../components/ui/frame";
 import { Slider } from "../../../../components/ui/Slider";
 import { Switch } from "../../../../components/ui/Switch";
 import { ColorSwatches, RGB, rgbToHex } from "../../../../components/ui/ColorSwatches";
@@ -74,17 +75,13 @@ export function RouteStyling() {
         aria-expanded={isOpen}
         title={t`Route Lines Config`}
         aria-label={t`Route Lines Config`}
-        className={`flex items-center justify-center w-7 h-7 rounded-lg transition-colors ${
-          isOpen
-            ? "bg-navi text-white shadow-sm"
-            : "text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-white/5"
-        }`}
+        className={floatButton(isOpen)}
       >
-        <Palette className="w-3.5 h-3.5" />
+        <Palette className="size-4" />
       </button>
 
       {isOpen && (
-        <div className="absolute top-full right-0 mt-2 w-72 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-white/10 shadow-lg z-40 animate-in fade-in zoom-in-95 duration-100">
+        <div className="absolute top-full right-0 mt-2 w-72 pop-box z-40 animate-in fade-in zoom-in-95 duration-100">
           <div className="flex items-center justify-between px-3.5 pt-3 pb-2">
             <h3 className="text-[13px] font-semibold text-zinc-900 dark:text-zinc-100">
               <Trans>Map Appearance</Trans>
@@ -94,7 +91,7 @@ export function RouteStyling() {
               onClick={() => setIsOpen(false)}
               title={t`Close`}
               aria-label={t`Close`}
-              className="p-1 -mr-1 rounded-md text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 dark:hover:text-zinc-200 dark:hover:bg-white/5 transition-colors"
+              className="p-1 -mr-1 rounded-md text-zinc-400 hover:text-zinc-700 hover:bg-raised dark:hover:text-zinc-200 dark:hover:bg-white/5 transition-colors"
             >
               <X className="w-3.5 h-3.5" />
             </button>

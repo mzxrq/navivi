@@ -112,7 +112,7 @@ function AudioRow({ dir, rel, playing, onPlay, onMusic, onSound }: { dir: string
       draggable
       onDragStart={(e) => startFileDrag(e, AUDIO_DRAG, rel)}
       title={baseName(rel)}
-      className="flex items-center gap-1 h-8 px-1 rounded-md cursor-grab active:cursor-grabbing hover:bg-zinc-100 dark:hover:bg-white/5"
+      className="flex items-center gap-1 h-8 px-1 rounded-md cursor-grab active:cursor-grabbing hover:bg-raised"
     >
       <button type="button" aria-label={listen} onClick={onPlay} className={rowButton}>
         {playing ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
@@ -170,10 +170,10 @@ export function MediaPanel({ dir, refreshKey, canReplace, busy, onAdd, onReplace
   const titles: Record<Section, string> = { videos: t`Your videos`, photos: t`Photos`, waypoints: t`Waypoint clips`, audio: t`Audio` };
 
   return (
-    <aside className="relative w-56 shrink-0 flex flex-col min-h-0 border-r border-zinc-200 dark:border-white/5">
+    <aside className="relative w-56 shrink-0 flex flex-col min-h-0 overflow-hidden rounded-[20px] bg-panel">
       <div className="flex items-center justify-between h-10 pl-3 pr-2 shrink-0">
         <span className="text-[12px] font-semibold text-zinc-700 dark:text-zinc-200">{t`Media`}</span>
-        <button type="button" onClick={() => void importFiles()} className="flex items-center gap-1 h-7 px-2 rounded-md text-[12px] font-medium text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/5 transition-colors">
+        <button type="button" onClick={() => void importFiles()} className="flex items-center gap-1 h-7 px-2 rounded-md text-[12px] font-medium text-zinc-600 dark:text-zinc-300 hover:bg-raised transition-colors">
           <Plus className="w-3.5 h-3.5" /> {t`Import`}
         </button>
       </div>
@@ -183,7 +183,7 @@ export function MediaPanel({ dir, refreshKey, canReplace, busy, onAdd, onReplace
           .filter((section) => media[section].length)
           .map((section) => (
             <details key={section} open>
-              <summary className="px-1 py-1 rounded-md cursor-pointer select-none text-[11px] font-medium text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-white/5">
+              <summary className="px-1 py-1 rounded-md cursor-pointer select-none text-[11px] font-medium text-zinc-500 dark:text-zinc-400 hover:bg-raised">
                 {titles[section]} <span className="text-zinc-400 dark:text-zinc-500">({media[section].length})</span>
               </summary>
               <div className={section === "audio" ? "pt-1" : "grid grid-cols-2 gap-1.5 pt-1"}>

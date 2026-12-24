@@ -8,13 +8,13 @@ export interface AppEvents {
   "enter-draw-mode": { wpId: string };
   "focus-waypoint": { wpId: string };
   "elevation-hover": number[] | null;
-  "preview-finished": void;
   "open-context-menu": ContextMenuState;
   "close-context-menus": void;
   "open-app-settings-tab": string;
   "assistant-attach": void;
   "export-project": { dir?: string; name?: string };
   "export-csv": void;
+  "back-to-projects": void;
   "project-saved": { dir: string; saveAs?: boolean };
 }
 

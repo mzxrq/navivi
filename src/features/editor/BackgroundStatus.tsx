@@ -31,7 +31,7 @@ export function stageText({ kind, done, total }: Stage): string {
 }
 
 const tryAgain = () => t({ message: "Try again", context: "background work" });
-const textButton = "h-8 px-2.5 rounded-lg text-[12px] font-medium text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/5 transition-colors";
+const textButton = "h-8 px-2.5 rounded-lg text-[12px] font-medium text-zinc-600 dark:text-zinc-300 hover:bg-raised transition-colors";
 
 /** In the editor's bar: what is being made for the timeline, how far it is, and Pause. */
 export function BackgroundStatus() {

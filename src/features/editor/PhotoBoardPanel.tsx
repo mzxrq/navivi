@@ -18,7 +18,7 @@ const layerName = (id: LayerId) => ({ photos: t`Photos`, trails: t`Footprint tra
 const presetName = (p: Preset) => ({ fade: t`Fade`, slide_up: t`Slide up`, pop: t`Pop`, drop: t`Drop`, draw_on: t`Draw on`, stamp: t`Stamp` })[p];
 
 const tab = (on: boolean) =>
-  `h-7 px-2.5 rounded-lg text-[12px] font-medium transition-colors ${on ? "bg-navi/10 text-navi" : "text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/5"}`;
+  `h-7 px-2.5 rounded-lg text-[12px] font-medium transition-colors ${on ? "bg-navi/10 text-navi" : "text-zinc-600 dark:text-zinc-300 hover:bg-raised"}`;
 
 /** The scrapbook outro's layers: a live preview, then the chosen layer's animation and timing. `start`/`length` place the clip on the timeline. */
 export function PhotoBoardPanel({ start, length, onTitle }: { start: number; length: number; onTitle?: () => void }) {
@@ -140,7 +140,7 @@ export function PhotoBoardPanel({ start, length, onTitle }: { start: number; len
           type="button"
           disabled={!(id in stored)}
           onClick={reset}
-          className="flex items-center gap-1.5 h-8 px-2.5 -mx-2.5 rounded-lg text-[12px] font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/5 disabled:opacity-40 transition-colors"
+          className="flex items-center gap-1.5 h-8 px-2.5 -mx-2.5 rounded-lg text-[12px] font-medium text-zinc-700 dark:text-zinc-200 hover:bg-raised disabled:opacity-40 transition-colors"
         >
           <RotateCcw className="w-3.5 h-3.5" />
           {t`Reset`}

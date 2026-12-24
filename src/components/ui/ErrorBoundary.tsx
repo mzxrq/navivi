@@ -92,7 +92,7 @@ export class ErrorBoundary extends Component<Props, State> {
           </button>
         </div>
         <div className="flex-1 min-h-0 overflow-y-auto flex items-center justify-center p-6">
-        <div className="w-full max-w-lg rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-white/10 shadow-xl overflow-hidden">
+        <div className="w-full max-w-lg pop-box overflow-hidden">
           <div className="p-6">
             <div className="flex items-start gap-3.5">
               <span className="w-9 h-9 rounded-xl bg-red-500/10 text-red-500 flex items-center justify-center shrink-0">
@@ -125,14 +125,14 @@ export class ErrorBoundary extends Component<Props, State> {
             <button
               type="button"
               onClick={() => this.setState({ showDetails: !showDetails })}
-              className="h-8 px-3 rounded-lg text-[13px] font-medium text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/5 transition-colors"
+              className="h-8 px-3 rounded-lg text-[13px] font-medium text-zinc-600 dark:text-zinc-300 hover:bg-raised transition-colors"
             >
               {showDetails ? t`Hide details` : t`Show details`}
             </button>
             <button
               type="button"
               onClick={this.handleCopy}
-              className="flex items-center gap-1.5 h-8 px-3 rounded-lg text-[13px] font-medium text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/5 transition-colors"
+              className="flex items-center gap-1.5 h-8 px-3 rounded-lg text-[13px] font-medium text-zinc-600 dark:text-zinc-300 hover:bg-raised transition-colors"
             >
               {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
               {copied ? t`Copied` : t`Copy error`}

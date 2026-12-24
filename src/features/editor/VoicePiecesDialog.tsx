@@ -107,7 +107,7 @@ export function VoicePiecesDialog({ dir, sources, title, busy, onClose }: { dir:
   const at = Math.min(page, pages - 1);
   const first = size === Infinity ? 0 : at * size;
   const pageRows = shown.slice(first, first + size);
-  const pager = "w-7 h-7 rounded-md flex items-center justify-center text-zinc-500 hover:bg-zinc-100 dark:hover:bg-white/5 disabled:opacity-40 disabled:pointer-events-none";
+  const pager = "w-7 h-7 rounded-md flex items-center justify-center text-zinc-500 hover:bg-raised disabled:opacity-40 disabled:pointer-events-none";
   return (
     <Dialog
       title={title}
@@ -153,7 +153,7 @@ export function VoicePiecesDialog({ dir, sources, title, busy, onClose }: { dir:
                   key={n}
                   type="button"
                   onClick={() => (setSize(n), setPage(0))}
-                  className={`h-6 px-2 rounded-md transition-colors ${size === n ? "bg-navi/10 text-navi" : "hover:bg-zinc-100 dark:hover:bg-white/5"}`}
+                  className={`h-6 px-2 rounded-md transition-colors ${size === n ? "bg-navi/10 text-navi" : "hover:bg-raised"}`}
                 >
                   {n === Infinity ? t`All` : n}
                 </button>
@@ -188,7 +188,7 @@ export function VoicePiecesDialog({ dir, sources, title, busy, onClose }: { dir:
                   title={playing === k ? t`Stop` : t`Listen`}
                   onClick={(e) => (e.preventDefault(), play(r))}
                   className={`w-6 h-6 shrink-0 rounded-md flex items-center justify-center transition-colors ${
-                    playing === k ? "bg-navi/10 text-navi" : "text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/5"
+                    playing === k ? "bg-navi/10 text-navi" : "text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-raised"
                   }`}
                 >
                   {playing === k ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
@@ -213,7 +213,7 @@ export function VoicePiecesDialog({ dir, sources, title, busy, onClose }: { dir:
                   title={r.locked ? t`Unlock` : t`Lock this take`}
                   onClick={(e) => (e.preventDefault(), void lock(r))}
                   className={`w-6 h-6 shrink-0 rounded-md flex items-center justify-center transition-colors ${
-                    r.locked ? "bg-navi/10 text-navi" : "text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/5"
+                    r.locked ? "bg-navi/10 text-navi" : "text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-raised"
                   }`}
                 >
                   {r.locked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}

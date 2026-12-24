@@ -102,7 +102,7 @@ export function WaypointVideos({ wp }: { wp: Waypoint }) {
             onClick={add}
             className="w-48 aspect-4/3 rounded-lg border border-dashed border-zinc-300 dark:border-white/15 flex flex-col items-center justify-center gap-1.5 text-zinc-500 hover:text-zinc-800 hover:border-zinc-400 hover:bg-zinc-50 dark:hover:text-zinc-200 dark:hover:border-white/25 dark:hover:bg-white/2 transition-colors"
           >
-            <span className="w-8 h-8 rounded-full bg-zinc-100 dark:bg-white/5 flex items-center justify-center">
+            <span className="w-8 h-8 rounded-full bg-raised flex items-center justify-center">
               <Plus className="w-4 h-4" />
             </span>
             <span className="text-[12px] font-medium">

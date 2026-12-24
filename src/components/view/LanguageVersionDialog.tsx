@@ -109,7 +109,7 @@ export function LanguageVersionDialog({ project, onClose, onDone, onError }: Pro
                 disabled={running}
                 onClick={() => pick(o.id)}
                 className={`px-3 h-8 rounded-md text-[13px] border transition-colors ${
-                  target === o.id ? "bg-navi/10 text-navi border-navi/40" : "border-zinc-200 dark:border-white/10 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/5"
+                  target === o.id ? "bg-navi/10 text-navi border-navi/40" : "border-zinc-200 dark:border-white/10 text-zinc-600 dark:text-zinc-300 hover:bg-raised"
                 }`}
               >
                 {o.label}

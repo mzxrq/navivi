@@ -10,7 +10,7 @@ import { PanelHeader } from "./PanelHeader";
 import { ProjectThumb } from "./ProjectThumb";
 import { formatOpened, statsLine } from "./projectFormat";
 import { movedIndex } from "./selection";
-import { focusRing, mutedText, panel } from "./styles";
+import { focusRing, mutedText, panel } from "../../ui/frame";
 
 export type ViewMode = "grid" | "list";
 

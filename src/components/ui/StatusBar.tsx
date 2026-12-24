@@ -1,23 +1,17 @@
 import { useState, useEffect, useRef } from "react";
 import { useWorkspace } from "../../hooks/useWorkspace";
 import { useUI } from "../../hooks/useUI";
-import { layout } from "../../features/editor/model";
-import { useRenderEstimate } from "../../hooks/useRenderEstimate";
-import { estimateLabel } from "../../services/renderEstimate";
+import { useBackground } from "../../hooks/useBackgroundWork";
+import { useExportTime } from "../../hooks/useExportTime";
+import { formatDuration } from "../../services/renderEstimate";
 import { useAnimatedUnmount } from "../../hooks/useAnimatedUnmount";
 import {
   History,
-  Bell,
-  MapPin,
-  Clock,
   Check,
   CheckCircle2,
   X,
   Copy,
   Trash2,
-  Film,
-  ImageIcon,
-  Layers,
 } from "../ui/icons";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
@@ -54,7 +48,7 @@ function NotificationItem({ notif }: { notif: any }) {
       <button
         type="button"
         onClick={handleCopy}
-        className="flex items-center justify-center w-6 h-6 rounded-md shrink-0 text-zinc-400 opacity-0 group-hover:opacity-100 focus:opacity-100 hover:text-zinc-700 hover:bg-zinc-100 dark:hover:text-zinc-200 dark:hover:bg-white/10 transition"
+        className="flex items-center justify-center w-6 h-6 rounded-md shrink-0 text-zinc-400 opacity-0 group-hover:opacity-100 focus:opacity-100 hover:text-zinc-700 hover:bg-raised dark:hover:text-zinc-200 dark:hover:bg-white/10 transition"
         title={t`Copy Message`}
         aria-label={t`Copy Message`}
       >
@@ -71,21 +65,16 @@ function NotificationItem({ notif }: { notif: any }) {
 export function StatusBar() {
   const {
     waypoints,
-    timeline,
     metadata,
-    isDirty,
     versions,
     refreshVersions,
     createVersion,
     restoreVersion,
     deleteVersion,
   } = useWorkspace();
-  const { editorMode, notifications, clearNotifications, isRendering } = useUI();
-  const { estimate, measuring } = useRenderEstimate(
-    metadata.directory_path,
-    editorMode === "map" && !isDirty && !isRendering,
-    waypoints.length,
-  );
+  const { notifications, clearNotifications, isRendering } = useUI();
+  const { seconds, rough, measuring } = useExportTime();
+  const { unlisted } = useBackground();
 
   // Popup States
   const [showNotifications, setShowNotifications] = useState(false);
@@ -136,18 +125,9 @@ export function StatusBar() {
     if (showNotifications) setHasUnread(false);
   }, [showNotifications]);
 
-  // ✨ TIMELINE STATS
-  const totalDuration = layout(timeline).total;
-  const totalClips = timeline.segments.length;
-
-  // ✨ MAP STATS & REALISTIC ESTIMATION
-  // Count how many waypoints actually have user-added images or scripts
-  const populatedStops = waypoints.filter(
-    (wp) =>
-      (wp.images && wp.images.length > 0) ||
-      wp.arrivingNarration ||
-      wp.attractionNarration,
-  ).length;
+  const time = formatDuration(seconds ?? 0);
+  const nothing = !metadata.directory_path || !waypoints.length || isRendering || (seconds === null && !!unlisted);
+  const timeText = nothing ? "" : measuring ? t`Measuring this PC's speed…` : seconds === null ? t`Estimating…` : t`Exporting this video takes about ${time}`;
 
   const toggleNotifications = () => {
     setShowNotifications(!showNotifications);
@@ -211,82 +191,33 @@ export function StatusBar() {
 
   const canSaveVersion = !!metadata.directory_path && !!metadata.project_id;
   const popover =
-    "absolute bottom-full right-0 mb-2 max-h-[min(26rem,calc(100vh-6rem))] rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-white/10 shadow-lg flex flex-col overflow-hidden duration-150";
+    "absolute bottom-full right-0 mb-2 max-h-[min(26rem,calc(100vh-6rem))] pop-box flex flex-col overflow-hidden duration-150";
 
   return (
-    <div className="relative z-9999 h-7 flex items-center justify-between gap-4 px-3 select-none bg-zinc-50/85 dark:bg-zinc-950/85 backdrop-blur-xl border-t border-zinc-200/80 dark:border-white/10 text-[11px] text-zinc-500 dark:text-zinc-400">
-      <div className="flex items-center gap-3 min-w-0 overflow-hidden whitespace-nowrap">
-        {editorMode === "map" ? (
-          <>
-            <Stat icon={MapPin} title={t`Total stops on the map`}>
-              {t`${waypoints.length} stops`}
-            </Stat>
-            <Stat icon={ImageIcon} title={t`Stops containing custom images or AI scripts`}>
-              {t`${populatedStops} with media`}
-            </Stat>
-            <Stat
-              icon={Clock}
-              title={t`Estimated time for the Python backend to synthesize AI voiceovers and encode the video`}
-            >
-              {measuring ? t`Measuring this PC's speed…` : estimate ? estimateLabel(estimate) : t`Estimating render time…`}
-            </Stat>
-          </>
-        ) : (
-          <>
-            <Stat icon={Clock} title={t`Total video duration`}>
-              <span className="tabular-nums">{totalDuration.toFixed(1)}s</span>
-            </Stat>
-            <Stat icon={Layers} title={t`Subtitle lines in the timeline`}>
-              {t`${timeline.subtitles.length} subtitles`}
-            </Stat>
-            <Stat icon={Film} title={t`Total individual clips`}>
-              {t`${totalClips} clips`}
-            </Stat>
-          </>
-        )}
-      </div>
+    <footer className="relative z-9999 h-10 short:h-7 shrink-0 flex items-center justify-between gap-4 px-4 select-none text-[13px] text-zinc-600 dark:text-zinc-400">
+      <p title={seconds !== null && rough ? t`Rough estimate from this PC's hardware. It becomes accurate after your first render.` : undefined} className="min-w-0 truncate tabular-nums">
+        {timeText}
+      </p>
 
       <div ref={actionsRef} className="relative flex items-center gap-1 shrink-0">
-        {isDirty ? (
-          <span
-            className="flex items-center gap-1.5 px-1.5 text-amber-600 dark:text-amber-400 cursor-default"
-            title={t`Unsaved Changes - Press Ctrl+S to save`}
-          >
-            <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-            <Trans>Unsaved</Trans>
-          </span>
-        ) : (
-          <span
-            className="flex items-center gap-1 px-1.5 cursor-default"
-            title={t`All changes safely stored to disk`}
-          >
-            <Check className="w-3 h-3" />
-            <Trans>Saved</Trans>
-          </span>
-        )}
-
-        <div className="w-px h-3 mx-1 bg-zinc-200 dark:bg-white/10" />
-
         <button
           type="button"
           onClick={toggleHistory}
           aria-expanded={showHistory}
-          className={`${barButton} gap-1 px-1.5 ${showHistory ? "bg-navi/10 text-navi" : ""}`}
+          className={`${barButton} ${showHistory ? "bg-panel text-zinc-900 dark:text-zinc-100" : ""}`}
         >
-          <History className="w-3.5 h-3.5" /> <Trans>History</Trans>
+          <Trans>Versions</Trans>
         </button>
 
         <button
           type="button"
           onClick={toggleNotifications}
           aria-expanded={showNotifications}
-          className={`${barButton} relative w-6 ${showNotifications ? "bg-navi/10 text-navi" : ""}`}
-          title={t`System Logs & Notifications`}
-          aria-label={t`System Logs & Notifications`}
+          className={`${barButton} relative ${showNotifications ? "bg-panel text-zinc-900 dark:text-zinc-100" : ""}`}
         >
-          <Bell className="w-3.5 h-3.5" />
+          <Trans>Messages</Trans>
           {hasUnread && (
-            <span className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-navi ring-2 ring-zinc-50 dark:ring-zinc-950" />
+            <span className="absolute top-0.5 right-1 size-2 rounded-full bg-navi" />
           )}
         </button>
 
@@ -422,29 +353,12 @@ export function StatusBar() {
           </div>
         )}
       </div>
-    </div>
+    </footer>
   );
 }
 
 const barButton =
-  "flex items-center justify-center h-5 rounded-md text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200/70 hover:text-zinc-900 dark:hover:bg-white/10 dark:hover:text-zinc-100 transition-colors";
-
-function Stat({
-  icon: Icon,
-  title,
-  children,
-}: {
-  icon: any;
-  title: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <span className="flex items-center gap-1.5 cursor-default" title={title}>
-      <Icon className="w-3 h-3 text-zinc-400 dark:text-zinc-500" />
-      {children}
-    </span>
-  );
-}
+  "flex items-center h-7 short:h-6 px-3 rounded-full font-medium hover:bg-panel hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors";
 
 function CloseButton({ onClick }: { onClick: () => void }) {
   return (
@@ -452,7 +366,7 @@ function CloseButton({ onClick }: { onClick: () => void }) {
       type="button"
       onClick={onClick}
       aria-label={t`Close`}
-      className="flex items-center justify-center w-7 h-7 rounded-lg text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 dark:hover:text-zinc-200 dark:hover:bg-white/5 transition-colors"
+      className="flex items-center justify-center w-7 h-7 rounded-lg text-zinc-400 hover:text-zinc-700 hover:bg-raised dark:hover:text-zinc-200 dark:hover:bg-white/5 transition-colors"
     >
       <X className="w-3.5 h-3.5" />
     </button>

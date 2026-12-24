@@ -9,13 +9,13 @@ import { call } from "../../services/backend";
 type Job = { index: number | RouteClip; kind: string };
 
 const iconButton =
-  "w-6 h-6 rounded-md flex items-center justify-center text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/5 disabled:opacity-30 disabled:pointer-events-none transition-colors";
+  "w-6 h-6 rounded-md flex items-center justify-center text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-raised disabled:opacity-30 disabled:pointer-events-none transition-colors";
 
 // The "make again" queue as a corner card, like the background render's.
 export function RegenQueueCard({ busy, waiting, label }: { busy: Job; waiting: Job[]; label: (job: Job) => string }) {
   return createPortal(
-    <div className="fixed bottom-10 right-4 z-99999 animate-in slide-in-from-bottom-5 duration-300">
-      <div className="w-[min(22rem,calc(100vw-2rem))] rounded-xl border border-zinc-200 dark:border-white/10 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-xl shadow-[0_10px_40px_-10px_rgba(0,0,0,0.5)] p-3.5 flex flex-col gap-2.5">
+    <div className="fixed bottom-12 right-4 z-99999 animate-in slide-in-from-bottom-5 duration-300">
+      <div className="w-[min(22rem,calc(100vw-2rem))] pop-box p-3.5 flex flex-col gap-2.5">
         <div className="flex items-start gap-2.5">
           <div className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 bg-navi/10 text-navi">
             <Loader2 className="w-4 h-4 animate-spin" />
@@ -55,7 +55,7 @@ export function RegenQueueCard({ busy, waiting, label }: { busy: Job; waiting: J
           <button
             type="button"
             onClick={() => call("cancel_python_blueprint").catch(console.error)}
-            className="h-7 px-2.5 rounded-md text-[12px] text-zinc-500 hover:text-red-500 hover:bg-zinc-100 dark:hover:bg-white/5 transition-colors"
+            className="h-7 px-2.5 rounded-md text-[12px] text-zinc-500 hover:text-red-500 hover:bg-raised transition-colors"
           >
             <Trans>Stop this one</Trans>
           </button>
@@ -63,7 +63,7 @@ export function RegenQueueCard({ busy, waiting, label }: { busy: Job; waiting: J
             <button
               type="button"
               onClick={() => waiting.forEach(() => removeQueued(0))}
-              className="ml-auto h-7 px-2.5 rounded-md text-[12px] text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/5 transition-colors"
+              className="ml-auto h-7 px-2.5 rounded-md text-[12px] text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200 hover:bg-raised transition-colors"
             >
               <Trans>Clear the queue</Trans>
             </button>

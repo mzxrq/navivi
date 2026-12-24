@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Route, Film, Trash2, SlidersHorizontal } from "../../../components/ui/icons";
+import { Route, Trash2 } from "../../../components/ui/icons";
 import {
   DragDropContext,
   Droppable,
@@ -14,17 +14,10 @@ import { LocationSearch } from "../../../components/ui/LocationSearch";
 import { OverviewPanel } from "./OverviewPanel";
 import { reorderSub, SubCourseSection, SUB_LIST } from "./SubCourseSection";
 import { inSubCourse, mainStops } from "../../../utils/courses";
-import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
-import { emitAppEvent } from "../../../utils/appEvents";
 
 export function Sidebar() {
-  const {
-    isRendering,
-    setEditorMode,
-    setExportOpen,
-    setShowAppSettings,
-  } = useUI();
+  const { isRendering } = useUI();
 
   const {
     waypoints,
@@ -36,29 +29,11 @@ export function Sidebar() {
   const [isListEditMode, setIsListEditMode] = useState(false);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
 
-  const [isPreviewing, setIsPreviewing] = useState(false);
   const sidebarRef = useRef<HTMLElement>(null);
 
   const handleCloseEditor = () => {
     setActiveWaypointId(null);
   };
-
-  const exportVideo = () => {
-    setEditorMode("timeline");
-    setExportOpen("new");
-  };
-
-  const openProjectSettings = () => {
-    setShowAppSettings(true);
-    setTimeout(() => emitAppEvent("open-app-settings-tab", "project"), 50);
-  };
-
-  useEffect(() => {
-    const handlePreviewFinish = () => setIsPreviewing(false);
-    window.addEventListener("preview-finished", handlePreviewFinish);
-    return () =>
-      window.removeEventListener("preview-finished", handlePreviewFinish);
-  }, []);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -108,12 +83,12 @@ export function Sidebar() {
   const main = mainStops(waypoints);
   const stopCount = main.filter((w) => !w.isStopBy).length;
   const stopByCount = main.length - stopCount;
-  const canEditList = waypoints.length > 0 && !isRendering && !isPreviewing;
+  const canEditList = waypoints.length > 0 && !isRendering;
 
   return (
     <aside
       ref={sidebarRef}
-      className="pt-10 w-90 shrink-0 bg-zinc-50 dark:bg-[#09090b] border-r border-zinc-200 dark:border-white/5 flex flex-col h-full select-none z-100 relative transition-colors"
+      className="w-90 shrink-0 overflow-hidden rounded-[20px] bg-panel flex flex-col h-full select-none z-100 relative transition-colors"
     >
       {isRendering && <div className="absolute inset-0 z-60 cursor-not-allowed" />}
 
@@ -126,7 +101,7 @@ export function Sidebar() {
           <OverviewPanel />
         </div>
 
-        <div className="sticky top-0 z-30 -mx-3 px-4 py-2 bg-zinc-50/90 dark:bg-[#09090b]/90 backdrop-blur-md flex items-center gap-2">
+        <div className="sticky top-0 z-30 -mx-3 px-4 py-2 bg-panel/90 backdrop-blur-md flex items-center gap-2">
           <h2 className="text-[12px] font-semibold text-zinc-900 dark:text-zinc-100">
             <Trans>Route</Trans>
           </h2>
@@ -217,9 +192,9 @@ export function Sidebar() {
         )}
       </div>
 
-      <div className="shrink-0 px-3 py-3 border-t border-zinc-200 dark:border-white/5 bg-zinc-50 dark:bg-[#09090b]">
-        {isListEditMode ? (
-          showClearConfirm ? (
+      {isListEditMode && (
+        <div className="shrink-0 px-3 py-3 border-t border-zinc-200 dark:border-white/5">
+          {showClearConfirm ? (
             <div className="flex items-center gap-2 animate-in fade-in duration-150">
               <span className="flex-1 text-[12px] text-zinc-600 dark:text-zinc-400 truncate">
                 <Trans>Remove all {waypoints.length} stops?</Trans>
@@ -261,29 +236,9 @@ export function Sidebar() {
                 <Trans>Done</Trans>
               </button>
             </div>
-          )
-        ) : (
-          <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={openProjectSettings}
-            title={t`Project settings`}
-            aria-label={t`Project settings`}
-            className="h-9 w-9 shrink-0 rounded-lg flex items-center justify-center text-zinc-500 dark:text-zinc-400 border border-zinc-200 dark:border-white/10 hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-white/5 dark:hover:text-zinc-100 transition-colors"
-          >
-            <SlidersHorizontal className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={exportVideo}
-            disabled={waypoints.length === 0 || isRendering || isPreviewing}
-            className="flex-1 min-w-0 h-9 rounded-lg flex items-center justify-center gap-2 text-[13px] font-semibold text-white bg-navi hover:brightness-110 transition-colors disabled:opacity-40 disabled:pointer-events-none"
-          >
-            <Film className="w-4 h-4" /> <Trans>Export video</Trans>
-          </button>
-          </div>
-        )}
-      </div>
+          )}
+        </div>
+      )}
     </aside>
   );
 }

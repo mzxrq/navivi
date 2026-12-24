@@ -2,6 +2,7 @@ import { Sidebar } from "./features/map/components/Sidebar";
 import { MapArea } from "./features/map/components/MapArea";
 import { EditorView } from "./features/editor/EditorView";
 import { TitleBar } from "./components/ui/TitleBar";
+import { TopBar } from "./components/ui/TopBar";
 import { ProjectManager } from "./components/view/ProjectManager";
 import { NewProject } from "./components/ui/NewProject";
 import { AppSettings } from "./components/ui/AppSettings";
@@ -36,7 +37,7 @@ export default function App() {
 
   return (
     <div
-      className="flex flex-col h-screen w-screen bg-zinc-50 dark:bg-[#09090b] overflow-hidden text-zinc-900 dark:text-zinc-100 selection:bg-emerald-500/30 relative transition-colors"
+      className="flex flex-col h-screen w-screen bg-frame overflow-hidden text-zinc-900 dark:text-zinc-100 selection:bg-emerald-500/30 relative transition-colors"
       onKeyDown={(e) => {
         if (e.key === "F12") e.preventDefault();
       }}
@@ -54,14 +55,17 @@ export default function App() {
       {currentView === "new_project" && <NewProject />}
 
       {currentView === "editor" && (
-        <div className="flex flex-1 overflow-hidden relative animate-in fade-in zoom-in-95 duration-300">
+        <div className="relative z-300 shrink-0 pt-9 pb-3 short:py-1">
+          <TopBar />
+        </div>
+      )}
+      {currentView === "editor" && (
+        <div className="flex flex-1 min-h-0 overflow-hidden relative animate-in fade-in zoom-in-95 duration-300">
           {editorMode === "map" ? (
-            <>
+            <div className="flex min-w-0 flex-1 gap-3 px-4 pb-1">
               <Sidebar />
-              <div className="flex flex-col flex-1 h-full relative">
-                <MapArea />
-              </div>
-            </>
+              <MapArea />
+            </div>
           ) : (
             <EditorView />
           )}

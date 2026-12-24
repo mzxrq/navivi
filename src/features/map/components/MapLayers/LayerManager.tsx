@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { Check, Layers, X } from "../../../../components/ui/icons";
+import { floatButton } from "../../../../components/ui/frame";
 import { Switch } from "../../../../components/ui/Switch";
 import { mapStyles } from "../../../../config/constants";
 import { t } from "@lingui/core/macro";
@@ -53,18 +54,14 @@ export function LayerManager({
         onClick={() => setIsOpen(!isOpen)}
         aria-expanded={isOpen}
         title={t`Layer Manager`}
-        className={`flex items-center gap-1.5 h-7 px-2 rounded-lg text-[12px] font-medium transition-colors ${
-          isOpen
-            ? "bg-navi text-white shadow-sm"
-            : "text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-white/5"
-        }`}
+        className={`${floatButton(isOpen)} px-3`}
       >
-        <Layers className="w-3.5 h-3.5" />
+        <Layers className="size-4" />
         <Trans>Layers</Trans>
       </button>
 
       {isOpen && (
-        <div className="absolute top-full right-0 mt-2 w-72 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-white/10 shadow-lg z-40 animate-in fade-in zoom-in-95 duration-100">
+        <div className="absolute top-full right-0 mt-2 w-72 pop-box z-40 animate-in fade-in zoom-in-95 duration-100">
           <div className="flex items-center justify-between px-3.5 pt-3 pb-2">
             <h3 className="text-[13px] font-semibold text-zinc-900 dark:text-zinc-100">
               <Trans>Base Map Style</Trans>
@@ -74,7 +71,7 @@ export function LayerManager({
               onClick={() => setIsOpen(false)}
               title={t`Close`}
               aria-label={t`Close`}
-              className="p-1 -mr-1 rounded-md text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 dark:hover:text-zinc-200 dark:hover:bg-white/5 transition-colors"
+              className="p-1 -mr-1 rounded-md text-zinc-400 hover:text-zinc-700 hover:bg-raised dark:hover:text-zinc-200 dark:hover:bg-white/5 transition-colors"
             >
               <X className="w-3.5 h-3.5" />
             </button>

@@ -25,12 +25,12 @@ export function Dialog({ title, subtitle, children, footer, onClose, width = "w-
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-x-0 top-10 bottom-0 z-99999 flex items-center justify-center p-4 bg-zinc-950/30 backdrop-blur-[2px] animate-in fade-in duration-150"
+      className="fixed inset-x-0 top-9 bottom-0 short:top-0 short:pt-14 z-99999 flex items-center justify-center p-4 bg-zinc-950/30 backdrop-blur-[2px] animate-in fade-in duration-150"
     >
       <div
         role="dialog"
         aria-modal="true"
-        className={`${width} max-w-full max-h-full flex flex-col rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-white/10 shadow-2xl overflow-hidden ${zoom ? "animate-in zoom-in-95 duration-150" : ""}`}
+        className={`${width} max-w-full max-h-full flex flex-col pop-window overflow-hidden ${zoom ? "animate-in zoom-in-95 duration-150" : ""}`}
       >
         <div className="px-5 pt-5 pb-1">
           <h3 className="text-[14px] font-semibold text-zinc-900 dark:text-zinc-100">{title}</h3>
@@ -48,7 +48,7 @@ export function Dialog({ title, subtitle, children, footer, onClose, width = "w-
 
 export const dialogButton = {
   secondary:
-    "h-8 px-3.5 rounded-lg text-[13px] font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/5 transition-colors",
+    "h-8 px-3.5 rounded-lg text-[13px] font-medium text-zinc-700 dark:text-zinc-200 hover:bg-raised transition-colors",
   primary:
     "h-8 px-3.5 rounded-lg text-[13px] font-semibold text-white bg-navi hover:brightness-110 transition disabled:opacity-40 disabled:pointer-events-none",
   danger:

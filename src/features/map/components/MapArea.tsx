@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, useRef } from "react";
 import Map, { Marker, MapRef, Source } from "react-map-gl/mapbox";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { UploadCloud } from "../../../components/ui/icons";
+import { floatBar } from "../../../components/ui/frame";
 import { MapToolbar } from "./MapToolbar";
 import { DrawBar } from "./DrawBar";
 import { MapCompass } from "./MapCompass";
@@ -572,8 +573,8 @@ export function MapArea() {
     setIsDirty(true);
   };
   return (
-    <main {...fileDropHandlers} className="flex-1 relative bg-zinc-100 dark:bg-[#09090b] overflow-hidden transition-colors">
-      <div className="absolute z-200 top-14 left-1/2 -translate-x-1/2 max-w-[calc(100%-2rem)] flex flex-col items-center gap-2 pointer-events-none *:pointer-events-auto">
+    <main {...fileDropHandlers} className="flex-1 min-w-0 relative rounded-[20px] bg-panel overflow-hidden transition-colors">
+      <div className="absolute z-200 top-4 left-1/2 -translate-x-1/2 max-w-[calc(100%-2rem)] flex flex-col items-center gap-2 pointer-events-none *:pointer-events-auto">
         <MapToolbar
           isAddMode={isAddMode}
           setIsAddMode={setIsAddMode}
@@ -606,7 +607,7 @@ export function MapArea() {
         )}
 
         {isViaMode && (
-          <div className="flex items-center gap-2 h-9 pl-3.5 pr-1 rounded-xl bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border border-zinc-200 dark:border-white/10 shadow-sm animate-in fade-in slide-in-from-top-1 duration-150">
+          <div className={`${floatBar} flex items-center gap-2 h-10 pl-4 pr-1.5 animate-in fade-in slide-in-from-top-1 duration-150`}>
             <span className="w-1.5 h-1.5 rounded-full bg-violet-500 shrink-0" />
             <span className="text-[12px] text-zinc-600 dark:text-zinc-300 truncate">
               <Trans>
@@ -621,7 +622,7 @@ export function MapArea() {
                 viaTargetWpIdRef.current = null;
                 emitAppEvent("exit-via-mode");
               }}
-              className="h-7 px-2.5 rounded-lg text-[12px] font-semibold bg-navi text-white hover:brightness-110 transition shrink-0"
+              className="h-7 px-3 rounded-full text-[12px] font-semibold bg-navi text-on-accent hover:brightness-110 transition shrink-0"
             >
               <Trans>Done</Trans>
             </button>
@@ -629,7 +630,7 @@ export function MapArea() {
         )}
       </div>
 
-      <div className="absolute top-14 right-4 z-200 flex items-center gap-0.5 p-1 rounded-xl bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border border-zinc-200 dark:border-white/10 shadow-sm">
+      <div className={`${floatBar} absolute top-4 right-4 z-200 flex items-center gap-1 p-1`}>
         <MapCompass mapRef={mapRef} ready={isMapLoaded} />
 
         <RouteStyling />
