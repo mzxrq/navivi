@@ -469,7 +469,7 @@ msgstr "再生位置に追加"
 msgid "Add English voices"
 msgstr "英語ボイスを追加"
 
-#: src/features/editor/TimelinePane.tsx:931
+#: src/features/editor/TimelinePane.tsx:947
 msgid "Add layer"
 msgstr "レイヤーを追加"
 
@@ -909,7 +909,7 @@ msgstr "読み方を自動入力"
 msgid "Auto-save"
 msgstr "自動保存"
 
-#: src/hooks/useAutoSave.ts:33
+#: src/hooks/useAutoSave.ts:36
 msgid "Auto-save failed"
 msgstr "自動保存に失敗しました"
 
@@ -995,7 +995,7 @@ msgstr "バナーの中身"
 msgid "Banner theme"
 msgstr "バナーのテーマ"
 
-#: src/features/editor/TimelinePane.tsx:769
+#: src/features/editor/TimelinePane.tsx:785
 msgid "Banners, images and video over the picture"
 msgstr "映像に重ねるバナー・画像・動画"
 
@@ -1387,7 +1387,7 @@ msgstr "カードの前にきれいな地図を表示"
 #: src/components/ui/settings/AiModelsTab.tsx:275
 #: src/components/ui/settings/AiModelsTab.tsx:277
 #: src/components/ui/settings/VoiceSettings.tsx:635
-#: src/components/ui/StatusBar.tsx:333
+#: src/components/ui/StatusBar.tsx:335
 #: src/features/map/components/DrawBar.tsx:415
 #: src/features/map/components/Sidebar.tsx:217
 msgid "Clear"
@@ -1397,7 +1397,7 @@ msgstr "クリア"
 msgid "Clear all"
 msgstr "すべて削除"
 
-#: src/components/ui/StatusBar.tsx:331
+#: src/components/ui/StatusBar.tsx:333
 msgid "Clear All Notifications"
 msgstr "すべての通知を消去"
 
@@ -1467,7 +1467,7 @@ msgstr "クリップ"
 msgid "Clip effects"
 msgstr "クリップ効果"
 
-#: src/components/ui/StatusBar.tsx:288
+#: src/components/ui/StatusBar.tsx:290
 msgid "clips"
 msgstr "クリップ"
 
@@ -1495,7 +1495,7 @@ msgstr "録音から声をクローンします。生成にかかる時間はナ
 #: src/components/ui/settings/AddonsTab.tsx:174
 #: src/components/ui/setup/FontDownloadDialog.tsx:80
 #: src/components/ui/setup/InstallToast.tsx:46
-#: src/components/ui/StatusBar.tsx:368
+#: src/components/ui/StatusBar.tsx:370
 #: src/components/ui/TitleBar.tsx:439
 #: src/features/assistant/AssistantPanel.tsx:21
 #: src/features/map/components/MapLayers/LayerManager.tsx:72
@@ -1648,8 +1648,8 @@ msgstr "詳細をコピー"
 msgid "Copy error"
 msgstr "エラーをコピー"
 
-#: src/components/ui/StatusBar.tsx:52
 #: src/components/ui/StatusBar.tsx:53
+#: src/components/ui/StatusBar.tsx:54
 msgid "Copy Message"
 msgstr "メッセージをコピー"
 
@@ -1741,7 +1741,7 @@ msgstr "iPhoneの写真を変換できませんでした。"
 msgid "Could not copy: {0}"
 msgstr "コピーできませんでした: {0}"
 
-#: src/components/ui/StatusBar.tsx:186
+#: src/components/ui/StatusBar.tsx:187
 msgid "Could not delete this version"
 msgstr "このバージョンを削除できませんでした。"
 
@@ -1800,11 +1800,11 @@ msgstr "ドキュメントを読み込めませんでした。"
 msgid "Could not read the file: {0}"
 msgstr "ファイルを読み込めませんでした: {0}"
 
-#: src/hooks/useWorkspace.tsx:631
+#: src/hooks/useWorkspace.tsx:641
 msgid "Could not read the saved timeline."
 msgstr "保存されたタイムラインを読み込めませんでした。"
 
-#: src/hooks/useWorkspace.tsx:631
+#: src/hooks/useWorkspace.tsx:641
 msgid "Could not read the saved timeline. A copy was kept as timeline.json.bak."
 msgstr "保存されたタイムラインを読み込めませんでした。コピーは timeline.json.bak に保存しました。"
 
@@ -1813,7 +1813,7 @@ msgstr "保存されたタイムラインを読み込めませんでした。コ
 msgid "Could not redraw the cards: {0}"
 msgstr "カードを描き直せませんでした: {0}"
 
-#: src/components/ui/StatusBar.tsx:171
+#: src/components/ui/StatusBar.tsx:172
 msgid "Could not restore this version"
 msgstr "このバージョンを復元できませんでした"
 
@@ -1823,11 +1823,11 @@ msgid "Could not save the lock: {0}"
 msgstr "ロックを保存できませんでした: {0}"
 
 #: src/features/editor/ExportDialog.tsx:217
-#: src/hooks/useWorkspace.tsx:442
+#: src/hooks/useWorkspace.tsx:448
 msgid "Could not save the timeline"
 msgstr "タイムラインを保存できませんでした"
 
-#: src/components/ui/StatusBar.tsx:157
+#: src/components/ui/StatusBar.tsx:158
 msgid "Could not save this version"
 msgstr "このバージョンを保存できませんでした"
 
@@ -2041,7 +2041,7 @@ msgstr "地点を削除"
 msgid "Delete subtitle"
 msgstr "字幕を削除"
 
-#: src/components/ui/StatusBar.tsx:178
+#: src/components/ui/StatusBar.tsx:179
 msgid "Delete this saved version?"
 msgstr "この保存済みバージョンを削除しますか？"
 
@@ -2057,8 +2057,8 @@ msgstr "このテンプレートを削除しますか？"
 msgid "Delete title"
 msgstr "タイトルを削除"
 
-#: src/components/ui/StatusBar.tsx:305
-#: src/components/ui/StatusBar.tsx:306
+#: src/components/ui/StatusBar.tsx:307
+#: src/components/ui/StatusBar.tsx:308
 msgid "Delete version"
 msgstr "バージョンを削除"
 
@@ -2223,11 +2223,11 @@ msgstr "描画を終了"
 msgid "Done. Tell me more, or press Create project."
 msgstr "準備できました。補足があれば教えてください。よければ「プロジェクトを作成」を押してください。"
 
-#: src/features/editor/TimelinePane.tsx:867
+#: src/features/editor/TimelinePane.tsx:883
 msgid "Double-click to add a subtitle"
 msgstr "ダブルクリックで字幕を追加"
 
-#: src/features/editor/TimelinePane.tsx:809
+#: src/features/editor/TimelinePane.tsx:825
 msgid "Double-click to add a title"
 msgstr "ダブルクリックでタイトルを追加"
 
@@ -2252,7 +2252,7 @@ msgstr "ダウンロード中"
 msgid "Drafting narration..."
 msgstr "ナレーションの草稿を作成中..."
 
-#: src/features/editor/TimelinePane.tsx:916
+#: src/features/editor/TimelinePane.tsx:932
 msgid "Drag audio here from the media panel"
 msgstr "メディアパネルから音声をここにドラッグ"
 
@@ -2285,7 +2285,7 @@ msgstr "ドラッグして、このポイントに入る曲線の形を整えま
 msgid "Drag to shape the curve leaving this point"
 msgstr "ドラッグして、このポイントから出る曲線の形を整えます"
 
-#: src/features/editor/TimelinePane.tsx:718
+#: src/features/editor/TimelinePane.tsx:734
 msgid "Drag to shift the narration"
 msgstr "ドラッグでナレーションをずらす"
 
@@ -2509,7 +2509,7 @@ msgstr "アプリケーションで予期しないレンダリングエラーが
 msgid "Estimating time left…"
 msgstr "残り時間の推定中…"
 
-#: src/components/ui/StatusBar.tsx:130
+#: src/components/ui/StatusBar.tsx:131
 #: src/features/editor/ExportDialog.tsx:319
 msgid "Estimating…"
 msgstr "見積もり中…"
@@ -2589,7 +2589,7 @@ msgstr "動画を書き出す"
 msgid "Export…"
 msgstr "書き出し…"
 
-#: src/components/ui/StatusBar.tsx:130
+#: src/components/ui/StatusBar.tsx:131
 #: src/features/editor/ExportDialog.tsx:319
 msgid "Exporting this video takes about {time}"
 msgstr "この動画の書き出しには約{time}かかります"
@@ -2618,7 +2618,7 @@ msgstr "次へフェード"
 msgid "Fade into next clip"
 msgstr "次のクリップへフェード"
 
-#: src/features/editor/TimelinePane.tsx:678
+#: src/features/editor/TimelinePane.tsx:694
 msgid "Fades into the next clip"
 msgstr "次のクリップへフェードします"
 
@@ -2890,10 +2890,12 @@ msgid "Generate intro video"
 msgstr "イントロ動画を生成"
 
 #: src/features/editor/BackgroundStatus.tsx:29
+#: src/features/editor/BackgroundStatus.tsx:64
 #: src/features/editor/BackgroundStatus.tsx:101
 #: src/features/editor/BackgroundStatus.tsx:101
 #: src/features/editor/ExportDialog.tsx:413
 #: src/features/editor/live/LiveWalks.tsx:212
+#: src/features/editor/Preview.tsx:638
 #: src/features/editor/TimelinePane.tsx:155
 msgid "Generating"
 msgstr "生成中"
@@ -3015,7 +3017,7 @@ msgstr "カット"
 msgid "Hardware mode"
 msgstr "ハードウェアモード"
 
-#: src/features/editor/TimelinePane.tsx:859
+#: src/features/editor/TimelinePane.tsx:875
 msgid "Has its own style"
 msgstr "個別のスタイルあり"
 
@@ -3864,8 +3866,8 @@ msgstr "歩くクリップを作り直しています。数分かかることが
 msgid "Making this clip again. This can take a few minutes."
 msgstr "このクリップを作り直しています。数分かかることがあります。"
 
-#: src/features/editor/TimelinePane.tsx:681
-#: src/features/editor/TimelinePane.tsx:683
+#: src/features/editor/TimelinePane.tsx:697
+#: src/features/editor/TimelinePane.tsx:699
 #: src/features/map/components/stopEditor/StopHeader.tsx:182
 msgid "Making this stop again..."
 msgstr "この地点を作り直しています..."
@@ -3933,7 +3935,7 @@ msgstr "1行の最大文字数"
 msgid "Maximize"
 msgstr "最大化"
 
-#: src/components/ui/StatusBar.tsx:130
+#: src/components/ui/StatusBar.tsx:131
 msgid "Measuring this PC's speed…"
 msgstr "このPCの速度を測定中…"
 
@@ -3947,7 +3949,7 @@ msgstr "メディア"
 msgid "Menu"
 msgstr "メニュー"
 
-#: src/components/ui/StatusBar.tsx:218
+#: src/components/ui/StatusBar.tsx:220
 msgid "Messages"
 msgstr "通知"
 
@@ -4211,7 +4213,7 @@ msgid "New stops go to the sub course"
 msgstr "新しい地点はサブコースに入ります"
 
 #: src/features/editor/EditorView.tsx:718
-#: src/features/editor/TimelinePane.tsx:496
+#: src/features/editor/TimelinePane.tsx:517
 msgid "New subtitle"
 msgstr "新しい字幕"
 
@@ -4265,7 +4267,7 @@ msgstr "検索に一致するアドオンはありません。"
 msgid "no bold"
 msgstr "太字なし"
 
-#: src/features/editor/TimelinePane.tsx:704
+#: src/features/editor/TimelinePane.tsx:720
 msgid "No clips yet"
 msgstr "クリップがありません"
 
@@ -4326,7 +4328,7 @@ msgstr "まだ点がありません"
 msgid "No projects match your search."
 msgstr "一致するプロジェクトがありません。"
 
-#: src/components/ui/StatusBar.tsx:344
+#: src/components/ui/StatusBar.tsx:346
 msgid "No recent activity"
 msgstr "最近のアクティビティはありません"
 
@@ -4350,7 +4352,7 @@ msgstr "この地点へ向かうルートがないため、説明の冒頭の一
 msgid "No route was found for {failed} leg(s). They are drawn as straight lines."
 msgstr "{failed}区間のルートが見つかりませんでした。直線で描かれます。"
 
-#: src/components/ui/StatusBar.tsx:268
+#: src/components/ui/StatusBar.tsx:270
 msgid "No saved versions yet"
 msgstr "保存されたバージョンはまだありません"
 
@@ -4798,7 +4800,7 @@ msgstr "写真のクレジット"
 msgid "Photo credits (Wikimedia Commons), to include where you publish the video:"
 msgstr "写真のクレジット（Wikimedia Commons）。動画を公開する場所に記載してください:"
 
-#: src/features/editor/TimelinePane.tsx:821
+#: src/features/editor/TimelinePane.tsx:837
 msgid "Photo credits typed in the stop editor appear here"
 msgstr "地点エディターで入力した写真のクレジットはここに表示されます"
 
@@ -5351,7 +5353,7 @@ msgstr "置き換える"
 msgid "Replace existing voice"
 msgstr "既存のボイスを置き換える"
 
-#: src/features/editor/TimelinePane.tsx:697
+#: src/features/editor/TimelinePane.tsx:713
 msgid "Replace picture"
 msgstr "映像を差し替え"
 
@@ -5425,7 +5427,7 @@ msgstr "ビューをリセット (北)"
 msgid "Restart & Update"
 msgstr "再起動して更新"
 
-#: src/components/ui/StatusBar.tsx:298
+#: src/components/ui/StatusBar.tsx:300
 msgid "Restore"
 msgstr "復元"
 
@@ -5433,7 +5435,7 @@ msgstr "復元"
 msgid "Restore {name}"
 msgstr "{name} を元に戻す"
 
-#: src/components/ui/StatusBar.tsx:296
+#: src/components/ui/StatusBar.tsx:298
 msgid "Restore version"
 msgstr "バージョンを復元"
 
@@ -5461,11 +5463,11 @@ msgstr "右"
 msgid "Right-click the leg to clear via points"
 msgstr "区間を右クリックすると中継点を削除できます"
 
-#: src/features/editor/TimelinePane.tsx:787
+#: src/features/editor/TimelinePane.tsx:803
 msgid "Right-click to add a banner, text, an image or a video"
 msgstr "右クリックでバナー、テキスト、画像、動画を追加"
 
-#: src/features/editor/TimelinePane.tsx:710
+#: src/features/editor/TimelinePane.tsx:726
 msgid "Right-click: every narration's sentences"
 msgstr "右クリック: すべてのナレーションの文"
 
@@ -5477,7 +5479,7 @@ msgstr "下から浮上"
 msgid "Road and path data that drawn routes snap to in Japan."
 msgstr "日本国内で、描いたルートが沿う道路・小道のデータ。"
 
-#: src/components/ui/StatusBar.tsx:198
+#: src/components/ui/StatusBar.tsx:199
 #: src/features/editor/ExportDialog.tsx:322
 msgid "Rough estimate from this PC's hardware. It becomes accurate after your first render."
 msgstr "このPCのハードウェアからの概算です。最初のレンダリング後に精度が上がります。"
@@ -5601,7 +5603,7 @@ msgstr "彩度と明度"
 #: src/components/ui/SaveAs.tsx:114
 #: src/components/ui/ScriptInput.tsx:287
 #: src/components/ui/settings/OnlineAiSettings.tsx:272
-#: src/components/ui/StatusBar.tsx:254
+#: src/components/ui/StatusBar.tsx:256
 #: src/components/ui/UnsavedChanges.tsx:38
 #: src/features/page/PageLayoutEditor.tsx:337
 msgid "Save"
@@ -5615,7 +5617,7 @@ msgstr ".srtを保存"
 msgid "Save (Ctrl+Enter)"
 msgstr "保存 (Ctrl+Enter)"
 
-#: src/components/ui/StatusBar.tsx:272
+#: src/components/ui/StatusBar.tsx:274
 msgid "Save a version to create a restore point"
 msgstr "バージョンを保存して復元ポイントを作成"
 
@@ -5635,7 +5637,7 @@ msgstr "新規保存"
 msgid "Save As..."
 msgstr "名前を付けて保存..."
 
-#: src/components/ui/StatusBar.tsx:252
+#: src/components/ui/StatusBar.tsx:254
 msgid "Save current version"
 msgstr "現在のばーしょんを保存"
 
@@ -5655,7 +5657,7 @@ msgstr "プロジェクトを名前を付けて保存"
 msgid "Save Settings"
 msgstr "設定を保存"
 
-#: src/components/ui/StatusBar.tsx:147
+#: src/components/ui/StatusBar.tsx:148
 msgid "Save the project before creating a version"
 msgstr "バージョンを作成する前にプロジェクトを保存してください"
 
@@ -5675,7 +5677,7 @@ msgstr "ナレーションを作成または再生するには、先にプロジ
 msgid "Save the project first."
 msgstr "先にプロジェクトを保存してください。"
 
-#: src/components/ui/StatusBar.tsx:269
+#: src/components/ui/StatusBar.tsx:271
 msgid "Save the project to enable version history"
 msgstr "バージョン履歴を有効にするにはプロジェクトを保存してください"
 
@@ -6388,7 +6390,7 @@ msgstr "完了する前に停止しました。"
 msgid "Stopped."
 msgstr "中止しました。"
 
-#: src/components/ui/StatusBar.tsx:287
+#: src/components/ui/StatusBar.tsx:289
 msgid "stops"
 msgstr "地点"
 
@@ -6503,7 +6505,7 @@ msgstr "更新後はもう一度有効にしてください。"
 msgid "Sync with the editor's map"
 msgstr "エディターの地図に合わせる"
 
-#: src/components/ui/StatusBar.tsx:323
+#: src/components/ui/StatusBar.tsx:325
 msgid "System Log"
 msgstr "システムログ"
 
@@ -6650,7 +6652,7 @@ msgstr "最後の地点の写真がピンへ縮み、カメラが引いてルー
 msgid "The legs with cards in the video are drawn again. This takes about {0}."
 msgstr "カードが動画に焼き込まれた区間を描き直します。所要時間の目安: {0}。"
 
-#: src/features/editor/TimelinePane.tsx:659
+#: src/features/editor/TimelinePane.tsx:675
 msgid "The length is an estimate until the voice is ready."
 msgstr "音声ができるまでは、おおよその長さです。"
 
@@ -6898,7 +6900,7 @@ msgid "This project is still an archive file. Open it once, then make a version 
 msgstr "このプロジェクトはまだアーカイブファイルです。一度開いてから、言語バージョンを作成してください。"
 
 #. placeholder {0}: missing.join(", ")
-#: src/hooks/useWorkspace.tsx:497
+#: src/hooks/useWorkspace.tsx:507
 msgid "This project uses add-ons that are not installed or not switched on: {0}. Until you add them in Settings > Add-ons it uses the standard look, voice and local AI model."
 msgstr "このプロジェクトは、インストールされていない、またはオンになっていないアドオン（{0}）を使っています。設定 > アドオンで追加するまで、標準の見た目・音声とローカルのAIモデルで動きます。"
 
@@ -6922,11 +6924,11 @@ msgstr "このエリアはすべての動画で同じ範囲を使います。"
 msgid "This subtitle has its own style."
 msgstr "この字幕には個別のスタイルがあります。"
 
-#: src/components/ui/StatusBar.tsx:183
+#: src/components/ui/StatusBar.tsx:184
 msgid "This version could not be deleted"
 msgstr "このバージョンは削除できません"
 
-#: src/components/ui/StatusBar.tsx:168
+#: src/components/ui/StatusBar.tsx:169
 msgid "This version is no longer available"
 msgstr "このバージョンはもう利用できません"
 
@@ -7202,7 +7204,7 @@ msgstr "ナレーションからリンク解除"
 msgid "Unlink narration"
 msgstr "ナレーションのリンクを解除"
 
-#: src/features/editor/TimelinePane.tsx:718
+#: src/features/editor/TimelinePane.tsx:734
 msgid "Unlinked: drag it anywhere"
 msgstr "リンク解除中：自由にドラッグできます"
 
@@ -7325,15 +7327,15 @@ msgstr "既定の字幕スタイルを使用しています。ここでの変更
 msgid "Version {version}"
 msgstr "バージョン {version}"
 
-#: src/components/ui/StatusBar.tsx:230
+#: src/components/ui/StatusBar.tsx:232
 msgid "Version History"
 msgstr "バージョン履歴"
 
-#: src/components/ui/StatusBar.tsx:243
+#: src/components/ui/StatusBar.tsx:245
 msgid "Version label"
 msgstr "バージョンラベル"
 
-#: src/components/ui/StatusBar.tsx:209
+#: src/components/ui/StatusBar.tsx:211
 msgid "Versions"
 msgstr "バージョン"
 

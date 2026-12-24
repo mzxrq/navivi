@@ -90,24 +90,6 @@ it("Export video goes to Video with the export window open; going back to the ma
   expect(shown()).toBe("editor map false");
 });
 
-it("there is nothing to export without stops on the map, or without clips in Video", () => {
-  m.ws.waypoints = [];
-  show();
-  expect(button("Export video").disabled).toBe(true);
-  cleanup();
-  m.ws.waypoints = [{ id: "a" }];
-  m.ws.timeline = { segments: [] };
-  show();
-  expect(button("Export video").disabled).toBe(false);
-  fireEvent.click(tab("Video"));
-  expect(button("Export video").disabled).toBe(true);
-  cleanup();
-  m.work.pageLayout = true; // its clips are made by the export
-  show();
-  fireEvent.click(tab("Video"));
-  expect(button("Export video").disabled).toBe(false);
-});
-
 it("Back to projects asks first when something is not saved", () => {
   show();
   fireEvent.click(button("Back to projects"));
@@ -124,4 +106,20 @@ it("nothing here can be used while a video is exported", () => {
   show();
   fireEvent.click(screen.getByText("render"));
   for (const b of [button("Back to projects"), tab("Map"), tab("Video"), button("Undo"), button("Redo"), button("Export video"), button("Settings"), button("Menu")]) expect(b.disabled).toBe(true);
+});
+
+it("in Video a new project can be exported before its clips are there", () => {
+  m.ws.timeline.segments = [];
+  show();
+  fireEvent.click(tab("Video"));
+  expect(button("Export video").disabled).toBe(false);
+});
+
+it("a project without stops and clips has nothing to export", () => {
+  m.ws.timeline.segments = [];
+  m.ws.waypoints = [];
+  show();
+  expect(button("Export video").disabled).toBe(true);
+  fireEvent.click(tab("Video"));
+  expect(button("Export video").disabled).toBe(true);
 });

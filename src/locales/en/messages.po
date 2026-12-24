@@ -469,7 +469,7 @@ msgstr "Add at the playhead"
 msgid "Add English voices"
 msgstr "Add English voices"
 
-#: src/features/editor/TimelinePane.tsx:931
+#: src/features/editor/TimelinePane.tsx:947
 msgid "Add layer"
 msgstr "Add layer"
 
@@ -909,7 +909,7 @@ msgstr "Auto-fill readings"
 msgid "Auto-save"
 msgstr "Auto-save"
 
-#: src/hooks/useAutoSave.ts:33
+#: src/hooks/useAutoSave.ts:36
 msgid "Auto-save failed"
 msgstr "Auto-save failed"
 
@@ -995,7 +995,7 @@ msgstr "Banner items"
 msgid "Banner theme"
 msgstr "Banner theme"
 
-#: src/features/editor/TimelinePane.tsx:769
+#: src/features/editor/TimelinePane.tsx:785
 msgid "Banners, images and video over the picture"
 msgstr "Banners, images and video over the picture"
 
@@ -1387,7 +1387,7 @@ msgstr "Clean map before the card"
 #: src/components/ui/settings/AiModelsTab.tsx:275
 #: src/components/ui/settings/AiModelsTab.tsx:277
 #: src/components/ui/settings/VoiceSettings.tsx:635
-#: src/components/ui/StatusBar.tsx:333
+#: src/components/ui/StatusBar.tsx:335
 #: src/features/map/components/DrawBar.tsx:415
 #: src/features/map/components/Sidebar.tsx:217
 msgid "Clear"
@@ -1397,7 +1397,7 @@ msgstr "Clear"
 msgid "Clear all"
 msgstr "Clear all"
 
-#: src/components/ui/StatusBar.tsx:331
+#: src/components/ui/StatusBar.tsx:333
 msgid "Clear All Notifications"
 msgstr "Clear All Notifications"
 
@@ -1467,7 +1467,7 @@ msgstr "Clip"
 msgid "Clip effects"
 msgstr "Clip effects"
 
-#: src/components/ui/StatusBar.tsx:288
+#: src/components/ui/StatusBar.tsx:290
 msgid "clips"
 msgstr "clips"
 
@@ -1495,7 +1495,7 @@ msgstr "Clones a voice from a recording in about a third of the natural voice's 
 #: src/components/ui/settings/AddonsTab.tsx:174
 #: src/components/ui/setup/FontDownloadDialog.tsx:80
 #: src/components/ui/setup/InstallToast.tsx:46
-#: src/components/ui/StatusBar.tsx:368
+#: src/components/ui/StatusBar.tsx:370
 #: src/components/ui/TitleBar.tsx:439
 #: src/features/assistant/AssistantPanel.tsx:21
 #: src/features/map/components/MapLayers/LayerManager.tsx:72
@@ -1648,8 +1648,8 @@ msgstr "Copy details"
 msgid "Copy error"
 msgstr "Copy error"
 
-#: src/components/ui/StatusBar.tsx:52
 #: src/components/ui/StatusBar.tsx:53
+#: src/components/ui/StatusBar.tsx:54
 msgid "Copy Message"
 msgstr "Copy Message"
 
@@ -1741,7 +1741,7 @@ msgstr "Could not convert the iPhone photos."
 msgid "Could not copy: {0}"
 msgstr "Could not copy: {0}"
 
-#: src/components/ui/StatusBar.tsx:186
+#: src/components/ui/StatusBar.tsx:187
 msgid "Could not delete this version"
 msgstr "Could not delete this version"
 
@@ -1800,11 +1800,11 @@ msgstr "Could not read the document."
 msgid "Could not read the file: {0}"
 msgstr "Could not read the file: {0}"
 
-#: src/hooks/useWorkspace.tsx:631
+#: src/hooks/useWorkspace.tsx:641
 msgid "Could not read the saved timeline."
 msgstr "Could not read the saved timeline."
 
-#: src/hooks/useWorkspace.tsx:631
+#: src/hooks/useWorkspace.tsx:641
 msgid "Could not read the saved timeline. A copy was kept as timeline.json.bak."
 msgstr "Could not read the saved timeline. A copy was kept as timeline.json.bak."
 
@@ -1813,7 +1813,7 @@ msgstr "Could not read the saved timeline. A copy was kept as timeline.json.bak.
 msgid "Could not redraw the cards: {0}"
 msgstr "Could not redraw the cards: {0}"
 
-#: src/components/ui/StatusBar.tsx:171
+#: src/components/ui/StatusBar.tsx:172
 msgid "Could not restore this version"
 msgstr "Could not restore this version"
 
@@ -1823,11 +1823,11 @@ msgid "Could not save the lock: {0}"
 msgstr "Could not save the lock: {0}"
 
 #: src/features/editor/ExportDialog.tsx:217
-#: src/hooks/useWorkspace.tsx:442
+#: src/hooks/useWorkspace.tsx:448
 msgid "Could not save the timeline"
 msgstr "Could not save the timeline"
 
-#: src/components/ui/StatusBar.tsx:157
+#: src/components/ui/StatusBar.tsx:158
 msgid "Could not save this version"
 msgstr "Could not save this version"
 
@@ -2041,7 +2041,7 @@ msgstr "Delete stop"
 msgid "Delete subtitle"
 msgstr "Delete subtitle"
 
-#: src/components/ui/StatusBar.tsx:178
+#: src/components/ui/StatusBar.tsx:179
 msgid "Delete this saved version?"
 msgstr "Delete this saved version?"
 
@@ -2057,8 +2057,8 @@ msgstr "Delete this template?"
 msgid "Delete title"
 msgstr "Delete title"
 
-#: src/components/ui/StatusBar.tsx:305
-#: src/components/ui/StatusBar.tsx:306
+#: src/components/ui/StatusBar.tsx:307
+#: src/components/ui/StatusBar.tsx:308
 msgid "Delete version"
 msgstr "Delete version"
 
@@ -2223,11 +2223,11 @@ msgstr "Done drawing"
 msgid "Done. Tell me more, or press Create project."
 msgstr "Done. Tell me more, or press Create project."
 
-#: src/features/editor/TimelinePane.tsx:867
+#: src/features/editor/TimelinePane.tsx:883
 msgid "Double-click to add a subtitle"
 msgstr "Double-click to add a subtitle"
 
-#: src/features/editor/TimelinePane.tsx:809
+#: src/features/editor/TimelinePane.tsx:825
 msgid "Double-click to add a title"
 msgstr "Double-click to add a title"
 
@@ -2252,7 +2252,7 @@ msgstr "Downloading"
 msgid "Drafting narration..."
 msgstr "Drafting narration..."
 
-#: src/features/editor/TimelinePane.tsx:916
+#: src/features/editor/TimelinePane.tsx:932
 msgid "Drag audio here from the media panel"
 msgstr "Drag audio here from the media panel"
 
@@ -2285,7 +2285,7 @@ msgstr "Drag to shape the curve coming into this point"
 msgid "Drag to shape the curve leaving this point"
 msgstr "Drag to shape the curve leaving this point"
 
-#: src/features/editor/TimelinePane.tsx:718
+#: src/features/editor/TimelinePane.tsx:734
 msgid "Drag to shift the narration"
 msgstr "Drag to shift the narration"
 
@@ -2509,7 +2509,7 @@ msgstr "The application encountered an unexpected rendering error. Your saved fi
 msgid "Estimating time left…"
 msgstr "Estimating time left…"
 
-#: src/components/ui/StatusBar.tsx:130
+#: src/components/ui/StatusBar.tsx:131
 #: src/features/editor/ExportDialog.tsx:319
 msgid "Estimating…"
 msgstr "Estimating…"
@@ -2589,7 +2589,7 @@ msgstr "Export video"
 msgid "Export…"
 msgstr "Export…"
 
-#: src/components/ui/StatusBar.tsx:130
+#: src/components/ui/StatusBar.tsx:131
 #: src/features/editor/ExportDialog.tsx:319
 msgid "Exporting this video takes about {time}"
 msgstr "Exporting this video takes about {time}"
@@ -2618,7 +2618,7 @@ msgstr "Fade into next"
 msgid "Fade into next clip"
 msgstr "Fade into next clip"
 
-#: src/features/editor/TimelinePane.tsx:678
+#: src/features/editor/TimelinePane.tsx:694
 msgid "Fades into the next clip"
 msgstr "Fades into the next clip"
 
@@ -2890,10 +2890,12 @@ msgid "Generate intro video"
 msgstr "Generate intro video"
 
 #: src/features/editor/BackgroundStatus.tsx:29
+#: src/features/editor/BackgroundStatus.tsx:64
 #: src/features/editor/BackgroundStatus.tsx:101
 #: src/features/editor/BackgroundStatus.tsx:101
 #: src/features/editor/ExportDialog.tsx:413
 #: src/features/editor/live/LiveWalks.tsx:212
+#: src/features/editor/Preview.tsx:638
 #: src/features/editor/TimelinePane.tsx:155
 msgid "Generating"
 msgstr "Generating"
@@ -3015,7 +3017,7 @@ msgstr "Hard cut"
 msgid "Hardware mode"
 msgstr "Hardware mode"
 
-#: src/features/editor/TimelinePane.tsx:859
+#: src/features/editor/TimelinePane.tsx:875
 msgid "Has its own style"
 msgstr "Has its own style"
 
@@ -3864,8 +3866,8 @@ msgstr "Making the walking clip again. This can take a few minutes."
 msgid "Making this clip again. This can take a few minutes."
 msgstr "Making this clip again. This can take a few minutes."
 
-#: src/features/editor/TimelinePane.tsx:681
-#: src/features/editor/TimelinePane.tsx:683
+#: src/features/editor/TimelinePane.tsx:697
+#: src/features/editor/TimelinePane.tsx:699
 #: src/features/map/components/stopEditor/StopHeader.tsx:182
 msgid "Making this stop again..."
 msgstr "Making this stop again..."
@@ -3933,7 +3935,7 @@ msgstr "Max characters per line"
 msgid "Maximize"
 msgstr "Maximize"
 
-#: src/components/ui/StatusBar.tsx:130
+#: src/components/ui/StatusBar.tsx:131
 msgid "Measuring this PC's speed…"
 msgstr "Measuring this PC's speed…"
 
@@ -3947,7 +3949,7 @@ msgstr "Media"
 msgid "Menu"
 msgstr "Menu"
 
-#: src/components/ui/StatusBar.tsx:218
+#: src/components/ui/StatusBar.tsx:220
 msgid "Messages"
 msgstr "Messages"
 
@@ -4211,7 +4213,7 @@ msgid "New stops go to the sub course"
 msgstr "New stops go to the sub course"
 
 #: src/features/editor/EditorView.tsx:718
-#: src/features/editor/TimelinePane.tsx:496
+#: src/features/editor/TimelinePane.tsx:517
 msgid "New subtitle"
 msgstr "New subtitle"
 
@@ -4265,7 +4267,7 @@ msgstr "No add-ons match your search."
 msgid "no bold"
 msgstr "no bold"
 
-#: src/features/editor/TimelinePane.tsx:704
+#: src/features/editor/TimelinePane.tsx:720
 msgid "No clips yet"
 msgstr "No clips yet"
 
@@ -4326,7 +4328,7 @@ msgstr "No points yet"
 msgid "No projects match your search."
 msgstr "No projects match your search."
 
-#: src/components/ui/StatusBar.tsx:344
+#: src/components/ui/StatusBar.tsx:346
 msgid "No recent activity"
 msgstr "No recent activity"
 
@@ -4350,7 +4352,7 @@ msgstr "No route leads to this stop; only its description's opening line was add
 msgid "No route was found for {failed} leg(s). They are drawn as straight lines."
 msgstr "No route was found for {failed} leg(s). They are drawn as straight lines."
 
-#: src/components/ui/StatusBar.tsx:268
+#: src/components/ui/StatusBar.tsx:270
 msgid "No saved versions yet"
 msgstr "No saved versions yet"
 
@@ -4798,7 +4800,7 @@ msgstr "Photo credits"
 msgid "Photo credits (Wikimedia Commons), to include where you publish the video:"
 msgstr "Photo credits (Wikimedia Commons), to include where you publish the video:"
 
-#: src/features/editor/TimelinePane.tsx:821
+#: src/features/editor/TimelinePane.tsx:837
 msgid "Photo credits typed in the stop editor appear here"
 msgstr "Photo credits typed in the stop editor appear here"
 
@@ -5351,7 +5353,7 @@ msgstr "Replace"
 msgid "Replace existing voice"
 msgstr "Replace existing voice"
 
-#: src/features/editor/TimelinePane.tsx:697
+#: src/features/editor/TimelinePane.tsx:713
 msgid "Replace picture"
 msgstr "Replace picture"
 
@@ -5425,7 +5427,7 @@ msgstr "Reset View (North)"
 msgid "Restart & Update"
 msgstr "Restart & Update"
 
-#: src/components/ui/StatusBar.tsx:298
+#: src/components/ui/StatusBar.tsx:300
 msgid "Restore"
 msgstr "Restore"
 
@@ -5433,7 +5435,7 @@ msgstr "Restore"
 msgid "Restore {name}"
 msgstr "Restore {name}"
 
-#: src/components/ui/StatusBar.tsx:296
+#: src/components/ui/StatusBar.tsx:298
 msgid "Restore version"
 msgstr "Restore version"
 
@@ -5461,11 +5463,11 @@ msgstr "Right"
 msgid "Right-click the leg to clear via points"
 msgstr "Right-click the leg to clear via points"
 
-#: src/features/editor/TimelinePane.tsx:787
+#: src/features/editor/TimelinePane.tsx:803
 msgid "Right-click to add a banner, text, an image or a video"
 msgstr "Right-click to add a banner, text, an image or a video"
 
-#: src/features/editor/TimelinePane.tsx:710
+#: src/features/editor/TimelinePane.tsx:726
 msgid "Right-click: every narration's sentences"
 msgstr "Right-click: every narration's sentences"
 
@@ -5477,7 +5479,7 @@ msgstr "Rise"
 msgid "Road and path data that drawn routes snap to in Japan."
 msgstr "Road and path data that drawn routes snap to in Japan."
 
-#: src/components/ui/StatusBar.tsx:198
+#: src/components/ui/StatusBar.tsx:199
 #: src/features/editor/ExportDialog.tsx:322
 msgid "Rough estimate from this PC's hardware. It becomes accurate after your first render."
 msgstr "Rough estimate from this PC's hardware. It becomes accurate after your first render."
@@ -5601,7 +5603,7 @@ msgstr "Saturation and brightness"
 #: src/components/ui/SaveAs.tsx:114
 #: src/components/ui/ScriptInput.tsx:287
 #: src/components/ui/settings/OnlineAiSettings.tsx:272
-#: src/components/ui/StatusBar.tsx:254
+#: src/components/ui/StatusBar.tsx:256
 #: src/components/ui/UnsavedChanges.tsx:38
 #: src/features/page/PageLayoutEditor.tsx:337
 msgid "Save"
@@ -5615,7 +5617,7 @@ msgstr "Save .srt"
 msgid "Save (Ctrl+Enter)"
 msgstr "Save (Ctrl+Enter)"
 
-#: src/components/ui/StatusBar.tsx:272
+#: src/components/ui/StatusBar.tsx:274
 msgid "Save a version to create a restore point"
 msgstr "Save a version to create a restore point"
 
@@ -5635,7 +5637,7 @@ msgstr "Save as new"
 msgid "Save As..."
 msgstr "Save As..."
 
-#: src/components/ui/StatusBar.tsx:252
+#: src/components/ui/StatusBar.tsx:254
 msgid "Save current version"
 msgstr "Save current version"
 
@@ -5655,7 +5657,7 @@ msgstr "Save Project As"
 msgid "Save Settings"
 msgstr "Save Settings"
 
-#: src/components/ui/StatusBar.tsx:147
+#: src/components/ui/StatusBar.tsx:148
 msgid "Save the project before creating a version"
 msgstr "Save the project before creating a version"
 
@@ -5675,7 +5677,7 @@ msgstr "Save the project first to write or hear the narration."
 msgid "Save the project first."
 msgstr "Save the project first."
 
-#: src/components/ui/StatusBar.tsx:269
+#: src/components/ui/StatusBar.tsx:271
 msgid "Save the project to enable version history"
 msgstr "Save the project to enable version history"
 
@@ -6388,7 +6390,7 @@ msgstr "Stopped before it finished."
 msgid "Stopped."
 msgstr "Stopped."
 
-#: src/components/ui/StatusBar.tsx:287
+#: src/components/ui/StatusBar.tsx:289
 msgid "stops"
 msgstr "stops"
 
@@ -6503,7 +6505,7 @@ msgstr "Switch it on again after updating."
 msgid "Sync with the editor's map"
 msgstr "Sync with the editor's map"
 
-#: src/components/ui/StatusBar.tsx:323
+#: src/components/ui/StatusBar.tsx:325
 msgid "System Log"
 msgstr "System Log"
 
@@ -6650,7 +6652,7 @@ msgstr "The last stop's photo shrinks onto its pin and the camera pulls back to 
 msgid "The legs with cards in the video are drawn again. This takes about {0}."
 msgstr "The legs with cards in the video are drawn again. This takes about {0}."
 
-#: src/features/editor/TimelinePane.tsx:659
+#: src/features/editor/TimelinePane.tsx:675
 msgid "The length is an estimate until the voice is ready."
 msgstr "The length is an estimate until the voice is ready."
 
@@ -6898,7 +6900,7 @@ msgid "This project is still an archive file. Open it once, then make a version 
 msgstr "This project is still an archive file. Open it once, then make a version of it."
 
 #. placeholder {0}: missing.join(", ")
-#: src/hooks/useWorkspace.tsx:497
+#: src/hooks/useWorkspace.tsx:507
 msgid "This project uses add-ons that are not installed or not switched on: {0}. Until you add them in Settings > Add-ons it uses the standard look, voice and local AI model."
 msgstr "This project uses add-ons that are not installed or not switched on: {0}. Until you add them in Settings > Add-ons it uses the standard look, voice and local AI model."
 
@@ -6922,11 +6924,11 @@ msgstr "This section uses the same area in every clip."
 msgid "This subtitle has its own style."
 msgstr "This subtitle has its own style."
 
-#: src/components/ui/StatusBar.tsx:183
+#: src/components/ui/StatusBar.tsx:184
 msgid "This version could not be deleted"
 msgstr "This version could not be deleted"
 
-#: src/components/ui/StatusBar.tsx:168
+#: src/components/ui/StatusBar.tsx:169
 msgid "This version is no longer available"
 msgstr "This version is no longer available"
 
@@ -7202,7 +7204,7 @@ msgstr "Unlink from voice"
 msgid "Unlink narration"
 msgstr "Unlink narration"
 
-#: src/features/editor/TimelinePane.tsx:718
+#: src/features/editor/TimelinePane.tsx:734
 msgid "Unlinked: drag it anywhere"
 msgstr "Unlinked: drag it anywhere"
 
@@ -7325,15 +7327,15 @@ msgstr "Uses the default subtitle style. Changes here apply to this subtitle onl
 msgid "Version {version}"
 msgstr "Version {version}"
 
-#: src/components/ui/StatusBar.tsx:230
+#: src/components/ui/StatusBar.tsx:232
 msgid "Version History"
 msgstr "Version History"
 
-#: src/components/ui/StatusBar.tsx:243
+#: src/components/ui/StatusBar.tsx:245
 msgid "Version label"
 msgstr "Version label"
 
-#: src/components/ui/StatusBar.tsx:209
+#: src/components/ui/StatusBar.tsx:211
 msgid "Versions"
 msgstr "Versions"
 

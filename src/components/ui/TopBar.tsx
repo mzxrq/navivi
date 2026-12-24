@@ -41,7 +41,7 @@ export function TopBar() {
   const aiReady = useAiReady();
   const { pageLayout } = useBackground();
   const onMap = editorMode === "map";
-  const nothing = onMap ? !waypoints.length : !timeline.segments.length && !pageLayout;
+  const nothing = !waypoints.length && (onMap || (!timeline.segments.length && !pageLayout));
   const steps = [
     { label: t`Undo`, kbd: "Ctrl+Z", icon: Undo2, can: onMap ? canUndoMap : canUndoTimeline, run: onMap ? undoMap : undoTimeline },
     { label: t`Redo`, kbd: "Ctrl+Y", icon: Redo2, can: onMap ? canRedoMap : canRedoTimeline, run: onMap ? redoMap : redoTimeline },

@@ -284,7 +284,7 @@ export function ExportDialog({ timeline, walks, projectDir, projectName, onClose
             <button className={dialogButton.secondary} onClick={phase === "working" ? stop : onClose}>
               {phase === "working" ? <Trans>Stop export</Trans> : <Trans>Cancel</Trans>}
             </button>
-            <button className={dialogButton.primary} disabled={working || (!timeline.segments.length && !inOneGo && !unlisted)} onClick={run}>
+            <button className={dialogButton.primary} disabled={working || !projectDir} onClick={run}>
               {phase === "error" || unlisted ? <Trans>Try again</Trans> : <Trans>Export</Trans>}
             </button>
           </>

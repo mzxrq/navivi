@@ -82,6 +82,7 @@ const view = () => ({
   /** What an export would make now: what is left, what failed and what an old project left waiting. */
   toExport: wanted({}, {}),
   unlisted: state.unlisted,
+  listing: state.opened && !!looking && !state.jobs.length && !state.pageLayout,
   stage: stageNow(),
   pause,
   resume,
@@ -277,6 +278,7 @@ export function refreshWork(): Promise<void> {
     looking = null;
     pump();
   });
+  changed();
   return looking;
 }
 
