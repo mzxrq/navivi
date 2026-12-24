@@ -178,7 +178,7 @@ describe("a clip's own sound", () => {
     const silent = insertFootage(start(), 1, clip);
     expect(silent.sounds).toEqual(start().sounds);
     const loud = insertFootage(start([{ ...free(11, 2), role: undefined, track: 0 }]), 1, { ...clip, sound: true });
-    const added = loud.sounds!.at(-1)!;
+    const added = loud.sounds!.slice(-1)[0];
     expect(added).toMatchObject({ path: "mine.mp4", role: "clip", follows: true, link: { clip: loud.segments[1].id, at: 0 }, track: 1, volume: 1 });
     expect(heard(loud, added.id)).toEqual([10, 0, 4]);
   });

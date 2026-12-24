@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const invoke = vi.hoisted(() => vi.fn());
 vi.mock("@tauri-apps/api/core", () => ({ invoke }));
 
-import { emptyTimeline, type Segment, type TimelineData } from "../../src/features/editor/model";
-import { fileIsStop, isBusyClip, lastJson, legOf, narrationOf, onlyNarration, refreshLeg, refreshRouteClip, refreshStopMedia, regenModes, regenTargetOf, routeClipModes, legIsCurrent, runRegen, walkLegOf, withLegFiles, stopIndexOf, withOutroBurnedIn, withoutThemedOutroTitle } from "../../src/services/stopRegen";
+import { emptyTimeline, type Segment, type Sound, type TimelineData } from "../../src/features/editor/model";
+import { clipFiles, fileIsStop, isBusyClip, lastJson, legOf, narrationOf, onlyNarration, refreshLeg, refreshRouteClip, refreshStopMedia, regenModes, regenTargetOf, routeClipModes, legIsCurrent, runRegen, walkLegOf, withLegFiles, stopIndexOf, withOutroBurnedIn, withoutThemedOutroTitle } from "../../src/services/stopRegen";
 
 beforeEach(() => invoke.mockReset());
 
@@ -65,19 +65,23 @@ describe("lastJson", () => {
 
 const seg = (patch: Partial<Segment>): Segment => ({
   id: "s", label: "x", kind: "route", video: "assets/video/route/a.mp4", videoDuration: 10, trimIn: 0, trimOut: 10,
-  audioOffset: 0, volume: 1, muted: false, fadeIntoNext: 0, ...patch,
+  fadeIntoNext: 0, ...patch,
+});
+const voice = (clip: string, name: string, length: number, over: Partial<Sound> = {}): Sound => ({
+  id: `v-${clip}`, path: `assets/audio/${name}.wav`, subtitleFile: `assets/subtitles/${name}.srt`, label: name, track: -1, role: "voice", link: { clip, at: 0 }, trimIn: 0, length, duration: length, volume: 1, ...over,
 });
 
 const timeline = (): TimelineData => ({
   ...emptyTimeline(),
   segments: [
-    seg({ id: "leg", audio: "assets/audio/02_waypoint_04_Castle.wav", audioDuration: 4, subtitleFile: "assets/subtitles/02_waypoint_04_Castle.srt" }),
-    seg({ id: "other", audio: "assets/audio/02_waypoint_05_Park.wav", audioDuration: 4, subtitleFile: "assets/subtitles/02_waypoint_05_Park.srt" }),
+    seg({ id: "leg" }),
+    seg({ id: "other" }),
     seg({ id: "photo", kind: "attraction", video: "assets/video/attraction/04_attraction_03_Castle.mp4", videoDuration: 6, trimOut: 6 }),
   ],
+  sounds: [voice("leg", "02_waypoint_04_Castle", 4), voice("other", "02_waypoint_05_Park", 4)],
   subtitles: [
-    { id: "c1", segmentId: "leg", start: 0, end: 1, text: "old" },
-    { id: "c2", segmentId: "other", start: 0, end: 1, text: "keep" },
+    { id: "c1", voice: "v-leg", start: 0, end: 1, text: "old" },
+    { id: "c2", voice: "v-other", start: 0, end: 1, text: "keep" },
   ],
 });
 
@@ -89,9 +93,14 @@ describe("refreshStopMedia", () => {
 
   it("measures a remade voice again and swaps only that clip's cues", async () => {
     const out = await refreshStopMedia(timeline(), 3, "voice", io);
-    expect(out?.segments.find((s) => s.id === "leg")?.audioDuration).toBe(7);
-    expect(out?.segments.find((s) => s.id === "other")?.audioDuration).toBe(4);
+    expect(out?.sounds?.map((s) => [s.length, s.duration])).toEqual([[7, 7], [4, 4]]);
     expect(out?.subtitles.map((c) => c.text).sort()).toEqual(["keep", "new line"]);
+  });
+
+  it("finds a remade voice wherever the user put it", async () => {
+    const t = timeline();
+    const moved = { ...t, segments: t.segments.slice(1), sounds: [{ ...t.sounds![0], link: undefined, start: 20 }, t.sounds![1]] };
+    expect((await refreshStopMedia(moved, 3, "voice", io))?.sounds).toMatchObject([{ start: 20, length: 7 }, { length: 4 }]);
   });
 
   it("measures a remade photo clip and keeps its untrimmed end", async () => {
@@ -107,6 +116,13 @@ describe("refreshStopMedia", () => {
 });
 
 describe("stopIndexOf", () => {
+  it("a clip's files are its picture's and its linked voice's", () => {
+    const t = timeline();
+    expect(clipFiles(t, t.segments[0])).toMatchObject({ video: "assets/video/route/a.mp4", audio: "assets/audio/02_waypoint_04_Castle.wav" });
+    expect(stopIndexOf(clipFiles(t, t.segments[0]))).toBe(3);
+    expect(clipFiles({ ...t, sounds: [] }, t.segments[0]).audio).toBeUndefined();
+  });
+
   it("finds the stop from a clip's photo clip or narration file", () => {
     expect(stopIndexOf({ video: "assets/video/attraction/04_attraction_06_九品寺.mp4" })).toBe(6);
     expect(stopIndexOf({ video: "assets/video/route/02_leg.mp4", audio: "assets/audio/02_waypoint_07_九品寺.wav" })).toBe(6);
@@ -122,10 +138,11 @@ describe("intro and overview clips", () => {
   const clips = (): TimelineData => ({
     ...emptyTimeline(),
     segments: [
-      seg({ id: "intro", video: "assets/video/00_intro.mp4", videoDuration: 20, trimOut: 20, audio: "assets/audio/00_intro_narration.wav", audioDuration: 19, subtitleFile: "assets/subtitles/00_intro_narration.srt" }),
-      seg({ id: "overview", video: "assets/video/route/01_overview.mp4", videoDuration: 80, trimOut: 80, audio: "assets/audio/00_overview_narration.wav", audioDuration: 75 }),
-      seg({ id: "leg", audio: "assets/audio/02_waypoint_02_Park.wav", audioDuration: 4 }),
+      seg({ id: "intro", video: "assets/video/00_intro.mp4", videoDuration: 20, trimOut: 20 }),
+      seg({ id: "overview", video: "assets/video/route/01_overview.mp4", videoDuration: 80, trimOut: 80 }),
+      seg({ id: "leg" }),
     ],
+    sounds: [voice("intro", "00_intro_narration", 19), voice("overview", "00_overview_narration", 75, { subtitleFile: undefined }), voice("leg", "02_waypoint_02_Park", 4)],
   });
 
   it("are made again through their own modes; the voice is never forced", () => {
@@ -142,7 +159,7 @@ describe("intro and overview clips", () => {
     const out = await refreshRouteClip(clips(), "intro", "video", io);
     expect(out?.segments.map((s) => s.videoDuration)).toEqual([22.5, 80, 10]);
     const voiced = await refreshRouteClip(clips(), "overview", "voice", io);
-    expect(voiced?.segments.map((s) => s.audioDuration)).toEqual([21, 21, 4]);
+    expect(voiced?.sounds?.map((s) => s.length)).toEqual([21, 21, 4]);
     expect(voiced?.subtitles.map((c) => c.text)).toEqual(["ようこそ"]);
   });
 });
@@ -171,10 +188,11 @@ describe("walking clip made again", () => {
   const legs = (): TimelineData => ({
     ...emptyTimeline(),
     segments: [
-      seg({ id: "leg", video: "assets/video/route/02_waypoint_05_Temple.mp4", videoDuration: 12, trimOut: 12, audioOffset: 2.875,
-        audio: "assets/audio/02_waypoint_06_Temple.wav", audioDuration: 5, subtitleFile: "assets/subtitles/02_waypoint_06_Temple.srt" }),
+      seg({ id: "leg", video: "assets/video/route/02_waypoint_05_Temple.mp4", videoDuration: 12, trimOut: 12, gen: "[2.875]" }),
       seg({ id: "other", video: "assets/video/route/02_waypoint_06_Hill.mp4", videoDuration: 8, trimOut: 8 }),
     ],
+    sounds: [voice("leg", "02_waypoint_06_Temple", 5, { link: { clip: "leg", at: 2.875 } })],
+    subtitles: [{ id: "c", voice: "v-leg", start: 1, end: 2, text: "まもなく" }],
   });
 
   it("finds the leg number from the clip", () => {
@@ -184,10 +202,17 @@ describe("walking clip made again", () => {
 
   it("takes the leg's new length and voice start, and moves its cues", async () => {
     const out = await refreshLeg(legs(), 5, io);
-    expect(out?.segments[0]).toMatchObject({ videoDuration: 14, trimOut: 14, audioOffset: 2 });
+    expect(out?.segments[0]).toMatchObject({ videoDuration: 14, trimOut: 14 });
+    expect(out?.sounds).toMatchObject([{ link: { clip: "leg", at: 2 } }]);
     expect(out?.segments[1].videoDuration).toBe(8);
     expect(io.readText).toHaveBeenCalledWith("assets/video/route/02_waypoint_05_Temple.timing.json");
-    expect(out?.subtitles).toEqual([expect.objectContaining({ segmentId: "leg", start: 3, end: 4 })]);
+    expect(out?.subtitles).toEqual(legs().subtitles); // on the voice: they moved with it
+  });
+
+  it("a voice the user moved stays there", async () => {
+    const t = legs();
+    const moved = { ...t, sounds: [{ ...t.sounds![0], link: { clip: "leg", at: 4 } }] };
+    expect((await refreshLeg(moved, 5, io))?.sounds).toEqual(moved.sounds);
   });
 });
 

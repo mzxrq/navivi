@@ -1,6 +1,7 @@
 import { readDir, stat } from "@tauri-apps/plugin-fs";
 import { runStage } from "./sidecar";
-import { isUnlinked, parseTimedSrt, sourceOf, withVoiceCues } from "../features/editor/model";
+import { withNewVoice } from "../features/editor/audio";
+import { isUnmoved, isVoice, parseTimedSrt, sourceOf, voiceOf } from "../features/editor/model";
 import type { Segment, TimedText, TimelineData } from "../features/editor/model";
 import { videoStops, type Stop } from "../utils/courses";
 
@@ -71,7 +72,10 @@ export async function runRegen(configPath: string, modes: string[], onStep?: (do
 }
 
 type ClipFile = Pick<Segment, "video" | "replacedFrom">;
-type ClipFiles = Pick<Segment, "video" | "audio" | "replacedFrom">;
+type ClipFiles = ClipFile & { audio?: string };
+
+/** A clip with the file of the narration linked to it. */
+export const clipFiles = (timeline: TimelineData, seg: Segment): Segment & ClipFiles => ({ ...seg, audio: voiceOf(timeline, seg.id)?.path });
 
 const base = (path?: string) => (path ?? "").replace(/\\/g, "/").split("/").pop() ?? "";
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -210,53 +214,45 @@ async function refreshMedia(
   timeline: TimelineData, kind: RegenKind,
   match: { audio: (name: string) => boolean; video: (name: string) => boolean; timing?: boolean }, io: RefreshIo,
 ): Promise<TimelineData | null> {
-  let changed = false;
-  const reread = new Map<string, TimedText[]>();
-  const segments: Segment[] = [];
+  let out = timeline;
+
+  const voices = kind === "photo" ? [] : (timeline.sounds ?? []).filter((s) => isVoice(s) && match.audio(base(s.path)));
+  for (const path of new Set(voices.map((s) => s.path))) {
+    const parts = voices.filter((s) => s.path === path);
+    const duration = kind === "voice" ? await io.probe(path, "audio") : 0;
+    let lines: TimedText[] | undefined;
+    const { subtitleFile } = parts[0];
+    try {
+      if (subtitleFile) lines = parseTimedSrt(await io.readText(subtitleFile));
+    } catch {
+      // a narration without a readable subtitle file keeps the cues it has
+    }
+    if (lines || (duration > 0 && Math.abs(duration - parts[0].duration) > 0.01)) out = withNewVoice(out, parts.map((s) => s.id), { path, duration }, lines);
+  }
 
   for (const seg of timeline.segments) {
     let next = seg;
-    const audioName = base(seg.audio);
-    if (kind !== "photo" && seg.audio && match.audio(audioName)) {
-      if (kind === "voice") {
-        const length = await io.probe(seg.audio, "audio");
-        if (length > 0 && Math.abs(length - (seg.audioDuration ?? 0)) > 0.01) next = { ...next, audioDuration: length };
-      }
-      if (seg.subtitleFile) {
-        try {
-          reread.set(seg.id, parseTimedSrt(await io.readText(seg.subtitleFile)));
-        } catch {
-          // a narration without a readable subtitle file keeps the cues it has
-        }
-      }
-    }
     if (kind === "photo" && match.video(base(seg.video))) {
       const length = await io.probe(seg.video, "video");
       if (length > 0 && Math.abs(length - seg.videoDuration) > 0.01) {
         const untrimmed = seg.trimOut >= seg.videoDuration - 0.01;
         next = { ...next, videoDuration: length, trimOut: untrimmed ? length : Math.min(seg.trimOut, length) };
       }
-      if (match.timing && seg.audio && !isUnlinked(seg)) {
+      const voice = voiceOf(timeline, seg.id);
+      if (match.timing && voice && isUnmoved(voice, seg)) {
         try {
           const sidecar = seg.video.replace(/(_subtitled|_padded)*\.[^./\\]+$/, ".timing.json");
           const offset = Math.max(0, Number(JSON.parse(await io.readText(sidecar)).audio_offset_seconds) || 0);
-          if (Math.abs(offset - seg.audioOffset) > 0.01) {
-            next = { ...next, audioOffset: offset };
-            if (seg.subtitleFile) reread.set(seg.id, parseTimedSrt(await io.readText(seg.subtitleFile)));
-          }
+          const at = offset + voice.trimIn;
+          if (Math.abs(at - voice.link!.at) > 0.01) out = { ...out, sounds: out.sounds!.map((s) => (s.id === voice.id ? { ...s, link: { clip: seg.id, at } } : s)) };
         } catch {
           // no readable timing.json: the voice start stays
         }
       }
     }
-    if (next !== seg) changed = true;
-    segments.push(next);
+    if (next !== seg) out = { ...out, segments: out.segments.map((s) => (s.id === seg.id ? next : s)) };
   }
-
-  if (!changed && !reread.size) return null;
-  let out: TimelineData = { ...timeline, segments };
-  for (const [id, timed] of reread) out = withVoiceCues(out, id, timed);
-  return out;
+  return out === timeline ? null : out;
 }
 
 // outrocard's end card: its doors and the logo's hold (tuning.OUTRO_LOGO_FADE_SECONDS + OUTRO_LOGO_HOLD_SECONDS).

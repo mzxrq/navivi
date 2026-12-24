@@ -1,6 +1,6 @@
 import {
   anchorCue, clipLength, freeTrack, isVoice, layout, MIN_CUE, MIN_SEGMENT, newId, placeCue, placedCues, placedSounds, segmentAt, sourceOf, speedOf, trimmedLength,
-  type Footage, type PlacedCue, type PlacedSound, type Segment, type Sound, type SubtitleCue, type TimelineData,
+  type Footage, type PlacedCue, type PlacedSound, type Segment, type Sound, type SubtitleCue, type TimedText, type TimelineData,
 } from "./model";
 
 const ms = (seconds: number) => +seconds.toFixed(3);
@@ -58,7 +58,7 @@ export function splitSound(t: TimelineData, id: string, time: number): TimelineD
   const cut = ms(s.trimIn + at * (s.speed || 1));
   const next = changeSound(t, id, (x, was) => [
     { ...x, length: ms(at) },
-    { ...x, ...startingAt(x, was, time), id: tail, trimIn: cut, length: ms(s.length - at), ...(x.voiceStart !== undefined ? { voiceStart: ms(x.voiceStart + at) } : {}) },
+    { ...x, ...startingAt(x, was, time), id: tail, trimIn: cut, length: ms(s.length - at) },
   ]);
   return { ...next, subtitles: t.subtitles.map((c) => (c.voice === id && (c.start + c.end) / 2 >= cut ? { ...c, voice: tail } : c)) };
 }
@@ -174,6 +174,49 @@ export function duplicateClip(t: TimelineData, id: string): { timeline: Timeline
   segments.splice(i + 1, 0, copy);
   const sounds = t.sounds?.flatMap((s) => (s.follows && s.link?.clip === id ? [s, { ...s, id: newId(), link: { ...s.link, clip: copy.id } }] : [s]));
   return { timeline: { ...t, segments, ...(sounds ? { sounds } : {}) }, id: copy.id };
+}
+
+/** Subtitles in a voice's own time, put on the one of its parts that says them, in place of the narration's own. */
+export function withVoiceLines(t: TimelineData, ids: string[], lines: (TimedText & Partial<SubtitleCue>)[]): TimelineData {
+  const parts = t.sounds!.filter((s) => ids.includes(s.id)).sort((a, b) => a.trimIn - b.trimIn);
+  const partOf = (c: TimedText) => (parts.filter((s) => s.trimIn <= (c.start + c.end) / 2).pop() ?? parts[0]).id;
+  return {
+    ...t,
+    subtitles: [
+      ...t.subtitles.filter((c) => c.track || !c.voice || !ids.includes(c.voice)),
+      ...lines.map(({ segmentId: _clip, ...c }) => ({ ...c, id: c.id ?? newId(), voice: partOf(c) })),
+    ],
+  };
+}
+
+/** Gives the parts `ids` of a sound its new recording. Place, volume and mute stay, and so does a trim inside the new file;
+ * an end that was not trimmed goes on to the new end. */
+export function withNewVoice(t: TimelineData, ids: string[], file: Pick<Sound, "path" | "duration" | "subtitleFile">, lines?: (TimedText & Partial<SubtitleCue>)[]): TimelineData {
+  const parts = t.sounds?.filter((s) => ids.includes(s.id)) ?? [];
+  if (!parts.length) return t;
+  const { path, subtitleFile } = file;
+  const cut = new Map(
+    parts.map((s) => {
+      const duration = file.duration || s.duration; // 0: it could not be measured
+      const named = { ...s, path, duration, ...(subtitleFile ? { subtitleFile } : {}) };
+      if (s.follows || Math.abs(duration - s.duration) < 0.01) return [s.id, { ...named, duration: s.follows ? duration : s.duration }];
+      const rate = s.speed || 1;
+      const end = s.trimIn + s.length * rate;
+      const trimIn = Math.min(s.trimIn, Math.max(0, duration - MIN_CUE));
+      const until = end >= s.duration - 0.01 ? duration : Math.min(end, duration);
+      return [s.id, { ...named, trimIn, length: ms((until - trimIn) / rate) }];
+    }),
+  );
+  // Parts past the end of a shorter recording go, except the only one.
+  const past = parts.filter((s) => file.duration && s.trimIn > file.duration - MIN_CUE).map((s) => s.id);
+  const gone = past.length < parts.length ? past : past.slice(1);
+  const left = ids.filter((id) => !gone.includes(id));
+  const next = {
+    ...t,
+    sounds: t.sounds!.flatMap((s) => (gone.includes(s.id) ? [] : [cut.get(s.id) ?? s])),
+    subtitles: gone.length ? t.subtitles.map((c) => (gone.includes(c.voice!) ? { ...c, voice: left[left.length - 1] } : c)) : t.subtitles,
+  };
+  return lines ? withVoiceLines(next, left, lines) : next;
 }
 
 /** The voices that run into the next one. */

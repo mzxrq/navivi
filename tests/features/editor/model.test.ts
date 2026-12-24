@@ -497,7 +497,7 @@ describe("edits survive a re-render", () => {
 
 describe("footage from the media panel", () => {
   const gen = (id: string, file: string, over: Partial<Segment> = {}) =>
-    seg(id, { label: file, kind: "attraction", video: `assets/video/${file}.mp4`, gen: "v1", ...over });
+    seg(id, { label: file, kind: "attraction", video: `assets/video/${file}.mp4`, gen: "[0,1]", ...over });
   const spoken = (clip: string, file: string, over: Partial<Sound> = {}) => voice(clip, 0, 7.5, { path: `assets/audio/${file}.wav`, ...over });
   const ownSound = (clip: string): Sound => ({ ...voice(clip, 0, 10), id: `own-${clip}`, path: "assets/audio/old.wav", track: 0, role: "clip", follows: true, volume: 0.5 });
   const falls = "04_attraction_02_Falls";
@@ -539,7 +539,7 @@ describe("footage from the media panel", () => {
   it("a re-render keeps the footage and takes the new narration, even after the stop was renumbered", () => {
     const moved = "04_attraction_05_Falls";
     const next: TimelineData = {
-      ...timeline([gen("n1", moved, { gen: "v2", videoDuration: 12, trimOut: 12 }), gen("n2", "99_outro", { kind: "outro" })], [spoken("n1", moved, { length: 9, duration: 9 }), ownSound("n1"), spoken("n2", "99_outro")]),
+      ...timeline([gen("n1", moved, { gen: "[0,2]", videoDuration: 12, trimOut: 12 }), gen("n2", "99_outro", { kind: "outro" })], [spoken("n1", moved, { length: 9, duration: 9 }), ownSound("n1"), spoken("n2", "99_outro")]),
       subtitles: [{ id: "n", voice: "voice-n1", start: 0, end: 1, text: "new words" }],
     };
     const out = mergeRender(replaced(), next);
@@ -551,7 +551,7 @@ describe("footage from the media panel", () => {
 
   it("a re-render's burned-in title is drawn over the replaced picture", () => {
     const prev = userEdit(start(), replaceFootage(start(), "b", phone));
-    const outro = gen("n2", "99_outro", { kind: "outro", gen: "v2" });
+    const outro = gen("n2", "99_outro", { kind: "outro", gen: "[0,2]" });
     const next: TimelineData = { ...timeline([gen("n1", falls), outro]), texts: [{ id: "t", segmentId: "n2", start: 0, end: 2, kind: "outro", burned_in: true, title: { text: "Bye" }, subtitle: { text: "" } }] };
     expect(mergeRender(prev, next).texts.map((x) => [x.title.text, !!x.burned_in])).toEqual([["Bye", false]]);
   });
@@ -722,7 +722,7 @@ describe("cutting", () => {
   it("making the voice again replaces its subtitles", async () => {
     const t = cut(start(), 18);
     const srt = "1\n00:00:01,000 --> 00:00:04,000\nnew a\n\n2\n00:00:09,000 --> 00:00:11,000\nnew b\n";
-    const out = await refreshStopMedia(t, 2, "voice", { probe: async () => 12, readText: async () => srt });
+    const out = await refreshStopMedia(t, 1, "voice", { probe: async () => 12, readText: async () => srt });
     expect(out!.subtitles.map((c) => [c.text, c.voice, c.start, c.end])).toEqual([["new a", "v", 1, 4], ["new b", "v", 9, 11]]);
   });
 

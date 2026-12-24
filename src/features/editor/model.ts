@@ -1,6 +1,6 @@
 import type { ProjectSettings, TextStyle } from "../../types";
 import { type CardRef, CARD_FRAME, cardOverlay, carryCards } from "./cards";
-import { removeClips } from "./audio";
+import { removeClips, withNewVoice } from "./audio";
 import { fromOldTimeline } from "./oldTimeline";
 
 export type SegmentKind = "intro" | "overview" | "route" | "attraction" | "outro" | "custom";
@@ -196,7 +196,7 @@ export interface Sound {
   role?: "voice" | "clip"; // absent: added by the user
   follows?: true; // a clip's own sound: trimIn, length and speed are its picture's
   subtitleFile?: string;
-  voiceStart?: number; // where the render started an unlinked voice; `start` is the same until the user moves it
+  voiceStart?: number; // where the render started an unlinked voice's file, until the user links it
 }
 
 /** A sound where it plays, a following one with its clip's cut. */
@@ -1158,36 +1158,69 @@ const soundKeyer = (t: TimelineData) => keyer((t.sounds ?? []).map((s) => ({ vid
 export function userEdit(before: TimelineData, after: TimelineData): TimelineData {
   const rendered = before.segments.filter((s) => !s.own);
   const key = keyer(rendered);
-  const kept = new Set(after.segments.filter((s) => !s.own).map((s) => key(sourceOf(s))));
-  const gone = rendered.map((s) => key(sourceOf(s))).filter((k) => !kept.has(k));
+  const soundKey = soundKeyer(before);
+  const made = (t: TimelineData) => (t.sounds ?? []).filter((s) => s.role);
+  const kept = new Set([...after.segments.filter((s) => !s.own).map((s) => key(sourceOf(s))), ...made(after).map((s) => `sound:${soundKey(s.path)}`)]);
+  // A clip's own sound goes with the picture it belongs to, and comes back with it.
+  const swapped = new Set(after.segments.filter((s) => s.replacedFrom).map((s) => s.id));
+  const gone = [
+    ...rendered.map((s) => key(sourceOf(s))),
+    ...made(before).filter((s) => !(s.follows && swapped.has(s.link!.clip))).map((s) => `sound:${soundKey(s.path)}`),
+  ].filter((k) => !kept.has(k));
   const removed = [...new Set([...(after.removed ?? []), ...gone])].filter((k) => !kept.has(k));
   return { ...after, customized: true, removed };
+}
+
+const genOf = (s?: Segment): any[] => JSON.parse(s?.gen ?? "[]");
+
+/** Whether a voice is still where the render put it, on `clip` or at its own time. */
+export const isUnmoved = (s: Sound, clip?: Segment) =>
+  s.link ? clip?.gen !== undefined && Math.abs(s.link.at - s.trimIn - (genOf(clip)[0] ?? 0)) < 0.01 : s.voiceStart !== undefined && Math.abs(s.start! - s.trimIn - s.voiceStart) < 0.01;
+
+/** Which clip and sound of a render each of the user's is. */
+function pairUp(prev: TimelineData, next: TimelineData) {
+  const key = keyer(next.segments);
+  const fresh = new Map(next.segments.map((s) => [key(s.video), s]));
+  const madeClip = (s: Segment) => (s.own ? undefined : fresh.get(key(sourceOf(s))));
+  const mine = new Map<string, string>(); // the render's clip id -> the user's (first) clip of it
+  const theirs = new Map<string, string>(); // the user's clip id -> the render's
+  for (const s of prev.segments) {
+    const made = madeClip(s);
+    if (!made) continue;
+    theirs.set(s.id, made.id);
+    if (!mine.has(made.id)) mine.set(made.id, s.id);
+  }
+  const soundKey = soundKeyer(next);
+  const madeSound = (s: Sound) => {
+    const made = next.sounds?.filter((m) => m.role && m.role === s.role) ?? [];
+    const clip = isVoice(s) && s.link ? theirs.get(s.link.clip) : undefined;
+    return made.find((m) => soundKey(m.path) === soundKey(s.path)) ?? (clip ? made.find((m) => m.link?.clip === clip) : undefined);
+  };
+  // The clip a render's sound is for. One with a time of its own is the narration of the clip that has none linked.
+  const clipOf = (m: Sound) => m.link?.clip ?? next.segments.find((s) => !voiceOf(next, s.id) && genOf(s)[3] != null)?.id;
+  // The file of a clip's voice is gone and not there again yet: until then the clip keeps what it has.
+  const waits = (made: Segment) => made.voice === "estimated" && !!prev.sounds?.some((s) => isVoice(s) && s.link && theirs.get(s.link.clip) === made.id);
+  return { key, fresh, madeClip, mine, theirs, soundKey, madeSound, clipOf, waits };
 }
 
 /** The user's timeline with a new render's files put into it. Order, trims, deletions and added clips stay theirs;
  * a clip's subtitles and texts stay theirs until the render makes different ones for it. */
 export function mergeRender(prev: TimelineData, next: TimelineData): TimelineData {
-  const fresh = new Map<string, Segment>();
-  const key = keyer(next.segments);
-  for (const s of next.segments) fresh.set(key(s.video), s);
+  const { key, fresh, madeClip, mine, theirs, soundKey, madeSound, clipOf, waits } = pairUp(prev, next);
   const own = (s: Segment) => s.own || (!s.gen && !s.replacedFrom && !fresh.has(key(s.video)) && /[\\/]custom[\\/]/.test(s.video));
   const known = new Set(prev.segments.filter((s) => !s.own).map((s) => key(sourceOf(s))));
   const removed = new Set(prev.removed ?? []);
+  const looks = carryOverLooks(prev, next);
 
   const segments: Segment[] = [];
-  const subtitles: SubtitleCue[] = [];
   const texts: TextClip[] = [];
-  const looks = carryOverLooks(prev, next);
-  // A split or duplicated clip is several clips of one file: only the one that had the narration gets the new one.
-  const voiced = new Set(prev.segments.filter((s) => !s.own && s.audio).map((s) => key(sourceOf(s))));
-  const revoiced: string[] = [];
-  const take =(from: TimelineData, fromId: string, toId: string) => {
-    for (const c of from.subtitles) if (c.segmentId === fromId) subtitles.push({ ...c, segmentId: toId });
+  const changed = new Set<string>(); // the render's clips with another narration or other texts than before
+  const take = (from: TimelineData, fromId: string, toId: string) => {
     for (const x of from.texts) if (x.segmentId === fromId) texts.push({ ...x, segmentId: toId });
   };
 
   for (const old of prev.segments) {
-    const made = old.own ? undefined : fresh.get(key(sourceOf(old)));
+    const made = madeClip(old);
     if (!made) {
       if (!own(old)) continue; // its stop is gone from the map
       segments.push(old);
@@ -1195,43 +1228,28 @@ export function mergeRender(prev: TimelineData, next: TimelineData): TimelineDat
       continue;
     }
     // A timeline saved before `gen` existed has nothing to compare: its subtitles count as the user's.
-    const same = old.gen === undefined || old.gen === made.gen;
-    const k = key(sourceOf(old));
-    const speaks = !!old.audio || !voiced.has(k);
-    voiced.add(k);
-    const pending = { state: made.state, voice: made.voice };
-    const narration = speaks
-      ? {
-          ...pending,
-          audio: made.audio,
-          audioDuration: made.audioDuration,
-          audioOffset: same ? old.audioOffset : made.audioOffset,
-          subtitleFile: made.subtitleFile,
-          scene: made.scene,
-          gen: made.gen,
-        }
-      : { ...pending, scene: made.scene, gen: made.gen };
-    if (old.replacedFrom) segments.push({ ...old, ...narration, replacedFrom: made.video });
+    const same = old.gen === undefined || old.gen === made.gen || waits(made);
+    const news = { state: made.state, voice: made.voice, scene: made.scene, gen: waits(made) ? old.gen : made.gen };
+    if (old.replacedFrom) segments.push({ ...old, ...news, replacedFrom: made.video });
     else {
       const untrimmed = old.trimOut >= old.videoDuration - 0.01;
       const trimOut = untrimmed ? made.videoDuration : Math.min(old.trimOut, made.videoDuration);
       segments.push({
         ...old,
-        ...narration,
+        ...news,
         video: made.video,
         videoDuration: made.videoDuration,
         trimIn: Math.min(old.trimIn, Math.max(0, trimOut - MIN_SEGMENT)),
         trimOut,
-        extraAudio: made.extraAudio,
       });
     }
     if (same) take(prev, old.id, old.id);
-    else if (speaks) {
-      take(looks, made.id, old.id);
-      revoiced.push(old.id);
-    } else texts.push(...prev.texts.filter((x) => x.segmentId === old.id && !x.kind));
-    // Only the first subtitle track is the narration's.
-    if (!same) subtitles.push(...prev.subtitles.filter((c) => c.segmentId === old.id && c.track));
+    else {
+      changed.add(made.id);
+      // A split or duplicated clip is several clips of one file: only the first gets the new texts.
+      if (mine.get(made.id) === old.id) take(looks, made.id, old.id);
+      else texts.push(...prev.texts.filter((x) => x.segmentId === old.id && !x.kind));
+    }
     if (old.replacedFrom) for (const x of texts) if (x.segmentId === old.id) x.burned_in = false;
   }
 
@@ -1245,25 +1263,77 @@ export function mergeRender(prev: TimelineData, next: TimelineData): TimelineDat
     }
     if (!removed.has(k)) after = k;
   }
+  const kept = new Map(segments.map((s) => [s.id, s]));
 
-  const kept = new Set(segments.map((s) => s.id));
-  const mine = new Map<string, string>(); // the render's clip id -> the user's clip of it
-  for (const old of prev.segments) {
-    const made = old.own ? undefined : fresh.get(key(sourceOf(old)));
-    if (made && !mine.has(made.id)) mine.set(made.id, old.id);
+  const wasClip = new Map(prev.segments.map((s) => [s.id, s]));
+  const sounds = (prev.sounds ?? []).flatMap((s): Sound[] => {
+    const clip = s.link && kept.get(s.link.clip);
+    if (s.link && !clip) return [];
+    const made = madeSound(s);
+    if (!made) {
+      if (isVoice(s)) return clip ? (waits(next.segments.find((x) => x.id === theirs.get(clip.id)) ?? clip) ? [s] : []) : isUnmoved(s) ? [] : [s];
+      return s.role && s.follows && !clip?.own && !clip?.replacedFrom ? [] : [s];
+    }
+    const home = clipOf(made);
+    if (!isVoice(s) || !isUnmoved(s, wasClip.get(s.link?.clip ?? "")) || (s.link && theirs.get(s.link.clip) !== home)) return [s];
+    const { link, start: _start, voiceStart: _render, ...voice } = s;
+    if (!made.link) return link && prev.customized ? [s] : [{ ...voice, start: made.start! + s.trimIn, voiceStart: made.voiceStart }];
+    const to = link?.clip ?? mine.get(home!);
+    return to && kept.has(to) ? [{ ...s, start: undefined, voiceStart: undefined, link: { clip: to, at: +(made.link.at + s.trimIn).toFixed(3) } }] : [s];
+  });
+
+  // What the render has and the timeline has not, unless the user deleted it or its clip.
+  const parts = new Map((next.sounds ?? []).map((m) => [m.id, sounds.filter((s) => madeSound(s) === m).map((s) => s.id)]));
+  for (const m of next.sounds ?? []) {
+    const home = clipOf(m);
+    const clip = home && kept.get(mine.get(home) ?? home);
+    if (parts.get(m.id)!.length || !clip || removed.has(`sound:${soundKey(m.path)}`) || (m.role === "clip" && clip.replacedFrom)) continue;
+    sounds.push(m.link ? { ...m, link: { ...m.link, clip: clip.id } } : m);
+    parts.set(m.id, [m.id]);
   }
+
+  // Only the first subtitle track is the narration's. A narration the user deleted leaves what they made of its subtitles.
+  const heard = new Set(sounds.map((s) => s.id));
+  const deaf = new Set((next.sounds ?? []).filter((m) => isVoice(m) && !parts.get(m.id)!.length).map(clipOf));
+  const renewed = (clip?: string) => !!clip && changed.has(clip) && !deaf.has(clip);
+  const added = new Set(next.segments.filter((s) => kept.has(s.id)).map((s) => s.id));
+  const subtitles = [
+    ...prev.subtitles.filter((c) => (c.voice ? heard.has(c.voice) : kept.has(c.segmentId!) && (c.track || !renewed(theirs.get(c.segmentId!))))),
+    ...looks.subtitles.flatMap((c) => {
+      if (c.voice || !(added.has(c.segmentId!) || renewed(c.segmentId))) return [];
+      return [{ ...c, segmentId: mine.get(c.segmentId!) ?? c.segmentId }];
+    }),
+  ];
+
   const cards = (looks.overlays ?? []).filter((o) => o.card).map((o) => ({ ...o, segmentId: mine.get(o.segmentId) ?? o.segmentId }));
   const overlays = [...(prev.overlays ?? []).filter((o) => !o.card), ...cards].filter((o) => kept.has(o.segmentId));
-  const merged = { segments, subtitles, texts, music: prev.music, ...soundFields(prev), customized: true, removed: [...removed], ...(overlays?.length ? { overlays } : {}) };
-  if (!revoiced.length) return merged;
+  let merged: TimelineData = {
+    segments, subtitles, texts, music: prev.music, ...soundFields({ ...prev, sounds: sounds.length || prev.sounds ? sounds : undefined }),
+    customized: true, removed: [...removed], ...(overlays.length ? { overlays } : {}),
+  };
+  for (const m of next.sounds ?? []) {
+    const ids = parts.get(m.id)!;
+    const was = prev.sounds?.find((s) => ids.includes(s.id));
+    const home = clipOf(m)!;
+    // A voice whose clip was deleted is another one when its length is.
+    const other = added.has(home) || renewed(home) || (!mine.has(home) && !!was && Math.abs(was.duration - m.duration) > 0.01);
+    merged = withNewVoice(merged, ids, m, isVoice(m) && other ? looks.subtitles.filter((c) => c.voice === m.id) : undefined);
+  }
+
   // The render times a clip's subtitles and texts over the whole clip; a split one shows them on the piece they fall in.
-  const { placed } = layout(merged);
-  const starts = new Map(placed.flatMap((p, i) => (revoiced.includes(p.seg.id) && runEnd(segments, i) > i ? [[p.seg.id, p.start] as const] : [])));
+  const split = new Map(
+    layout(merged).placed.flatMap((p) => {
+      const made = theirs.get(p.seg.id);
+      const first = made && changed.has(made) && mine.get(made) === p.seg.id;
+      return first && segments.some((s) => s.cont && sourceOf(s) === sourceOf(p.seg)) ? [[p.seg.id, p.start] as const] : [];
+    }),
+  );
+  if (!split.size) return merged;
   const place = <T extends Anchored>(x: T) => {
-    const from = starts.get(x.segmentId);
+    const from = split.get(x.segmentId ?? "");
     return from === undefined ? x : anchorCue(merged, x, from + x.start, from + x.end);
   };
-  return { ...merged, subtitles: subtitles.map((c) => (c.track ? c : place(c))), texts: texts.map(place) };
+  return { ...merged, subtitles: merged.subtitles.map((c) => (c.track ? c : place(c))), texts: texts.map(place) };
 }
 
 type Timed = { start: number; end: number };
@@ -1304,51 +1374,58 @@ export function mergeDraft(prev: TimelineData, next: TimelineData): TimelineData
   const removed = gone.length ? [...prev.removed!, ...gone] : prev.removed;
   const order = next.segments.map((s) => key(s.video));
   const placeOf = (s: Segment) => (s.own ? -1 : order.indexOf(key(sourceOf(s))));
-  const merged = mergeRender({ ...prev, removed }, next);
-  let { segments, subtitles, texts } = merged;
+  const { mine, madeSound, clipOf, waits } = pairUp(prev, next);
+  let merged = mergeRender({ ...prev, removed }, next);
+  let { segments, texts } = merged;
   if (!prev.customized) segments = [...segments].sort((a, b) => placeOf(a) - placeOf(b));
 
   for (const old of prev.segments) {
     const made = next.segments[placeOf(old)];
     if (!made) continue;
     const whole = prev.segments.filter((s) => placeOf(s) === placeOf(old)).length === 1;
-    if (whole && (old.state || old.voice) && old.replacedFrom && old.heldLength) {
-      const length = segmentLength(made);
+    if (whole && (old.state || old.voice) && old.replacedFrom && old.heldLength && !old.ownLength) {
+      const length = clipLength(next, made);
       const filled = old.trimOut - old.trimIn >= old.heldLength - 0.01;
       const trimOut = filled ? Math.min(old.videoDuration, old.trimIn + length) : old.trimOut;
       segments = segments.map((s) => (s.id === old.id ? { ...s, heldLength: length, trimOut } : s));
     }
-    if (!old.gen || old.gen === made.gen) continue;
-    const [wasOffset, wasCues, wasTexts] = JSON.parse(old.gen);
-    const mineOf = <T extends { segmentId: string }>(list: T[], id: string, generated: (x: T) => boolean) => list.filter((x) => x.segmentId === id && generated(x));
-    const spoken = (c: SubtitleCue) => !c.track;
+    if (!old.gen || old.gen === made.gen || waits(made)) continue;
+    const [wasOffset, wasCues, wasTexts] = genOf(old);
+    const [nowOffset, nowCues] = genOf(made);
+    const shifted = <T extends Timed>(cues: T[], by: number) => cues.map((c) => ({ ...c, start: c.start + by, end: c.end + by }));
+    const voice = next.sounds?.find((s) => isVoice(s) && clipOf(s) === made.id);
+    const parts = (prev.sounds ?? []).filter((s) => voice && madeSound(s) === voice).map((s) => s.id);
+    const now = next.subtitles.filter((c) => (voice ? c.voice === voice.id : c.segmentId === made.id));
+    const onClip = prev.subtitles.filter((c) => c.segmentId === old.id && !c.track);
+    if (voice && parts.length) {
+      // Subtitles on a voice are timed in its file; those the user put on the clip stay there.
+      const cues = mine.get(made.id) === old.id && retimedCues(prev.subtitles.filter((c) => !c.track && parts.includes(c.voice!)), shifted(wasCues ?? [], -(wasOffset ?? 0)), now);
+      const left = merged.sounds!.filter((s) => parts.includes(s.id)).map((s) => s.id);
+      if (cues) merged = withNewVoice(merged, left, voice, cues);
+      merged = { ...merged, subtitles: [...merged.subtitles, ...onClip.filter((c) => !merged.subtitles.some((x) => x.id === c.id))] };
+    } else if (voice && merged.sounds?.some((s) => s.id === voice.id)) {
+      const cues = whole && retimedCues(onClip, wasCues ?? [], shifted(now, nowOffset ?? 0));
+      if (cues) merged = withNewVoice(merged, [voice.id], voice, shifted(cues, -(nowOffset ?? 0)));
+    } else if (!voice) {
+      const cues = whole ? retimedCues(onClip, wasCues ?? [], now) : JSON.stringify(wasCues ?? []) === JSON.stringify(nowCues ?? []) ? onClip : null;
+      if (cues) merged = { ...merged, subtitles: [...merged.subtitles.filter((c) => c.segmentId !== old.id || c.track), ...cues] };
+    }
     const drawn = (x: TextClip) => !!x.kind;
-    const own = mineOf(prev.subtitles, old.id, spoken);
-    const unchanged = JSON.stringify(wasCues ?? []) === JSON.stringify(JSON.parse(made.gen ?? "[]")[1] ?? []);
-    const cues = whole ? retimedCues(own, wasCues ?? [], mineOf(next.subtitles, made.id, spoken)) : unchanged ? own : null;
-    if (cues) subtitles = [...subtitles.filter((c) => c.segmentId !== old.id || !spoken(c)), ...cues];
-    // The user's own place for the voice, which those subtitles are at.
-    if (cues && (wasOffset ?? 0) === (JSON.parse(made.gen ?? "[]")[0] ?? 0)) segments = segments.map((s) => (s.id === old.id ? { ...s, audioOffset: old.audioOffset } : s));
-    const titles = whole && retimedTitles(mineOf(prev.texts, old.id, drawn), (wasTexts ?? []).filter((x: any) => x.kind), mineOf(next.texts, made.id, drawn), segmentLength(old));
+    const titles = whole && retimedTitles(prev.texts.filter((x) => x.segmentId === old.id && drawn(x)), (wasTexts ?? []).filter((x: any) => x.kind), next.texts.filter((x) => x.segmentId === made.id && drawn(x)), clipLength(prev, old));
     if (titles) texts = [...texts.filter((x) => x.segmentId !== old.id || !drawn(x)), ...titles];
   }
 
   // What has a time of its own goes along with the clip under it.
   const before = layout(prev).placed;
   const now = new Map(layout({ ...merged, segments }).placed.map((p) => [p.seg.id, p.start]));
-  const moved = (p?: PlacedSegment | null) => (p && now.has(p.seg.id) ? now.get(p.seg.id)! - p.start : 0);
-  segments = segments.map((s) => {
-    const made = next.segments[placeOf(s)];
-    const p = before.find((x) => x.seg.id === s.id);
-    if (!made || !p) return s;
-    const { audioStart, voiceStart } = p.seg;
-    // Saved before `voiceStart` was kept: whether the user linked the voice to its clip is not known, so it stays.
-    const unknown = prev.customized && !!p.seg.audio && voiceStart === undefined;
-    const at = audioStart === voiceStart && !unknown ? made.audioStart : audioStart === undefined ? undefined : +(audioStart + moved(p)).toFixed(3);
-    return { ...s, audioStart: s.audio ? at : undefined, voiceStart: made.voiceStart };
+  const sounds = merged.sounds?.map((s) => {
+    const was = prev.sounds?.find((x) => x.id === s.id);
+    if (was?.start === undefined || s.link || (isVoice(was) && isUnmoved(was))) return s;
+    const p = segmentAt(before, was.start);
+    const by = p && now.has(p.seg.id) ? now.get(p.seg.id)! - p.start : 0;
+    return by ? { ...s, start: +(was.start + by).toFixed(3) } : s;
   });
-  const sounds = prev.sounds?.map((s) => ({ ...s, start: +(s.start + moved(segmentAt(before, s.start))).toFixed(3) }));
-  const out: TimelineData = { ...merged, segments, subtitles, texts, ...(sounds ? { sounds } : {}), customized: prev.customized, removed };
+  const out: TimelineData = { ...merged, segments, texts, ...(sounds ? { sounds } : {}), customized: prev.customized, removed };
   const same = (k: keyof TimelineData) => {
     const text = (t: TimelineData) => JSON.stringify(t[k], (name, value) => (name === "id" ? undefined : value));
     return text(out) === text(prev);
