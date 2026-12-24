@@ -84,3 +84,30 @@ it("a part that arrives during a drag waits until it is let go", async () => {
   expect(result.current.timeline.segments[0]).toMatchObject({ volume: 0.3, videoDuration: 7 });
   expect(result.current.timeline.segments[0].state).toBeUndefined();
 });
+
+it("two saves of a new project use one folder", async () => {
+  const { result } = renderHook(() => useWorkspace(), { wrapper });
+  const save = vi.mocked(saveProjectData).mockReset().mockResolvedValue({ projectDir: "p", projName: "P", projId: "1" } as any);
+  vi.mocked(saveTimelineManifest).mockResolvedValue(true);
+  await act(async () => void (await Promise.all([result.current.saveProject(), result.current.saveProject()])));
+  expect(save.mock.calls.map((c) => (c[2] as any).directory_path)).toEqual(["", "p"]);
+});
+
+it("a save that ends after another project was started leaves that one alone", async () => {
+  const { result } = renderHook(() => useWorkspace(), { wrapper });
+  let finish: (r: any) => void = () => {};
+  const save = vi.mocked(saveProjectData).mockReset().mockReturnValueOnce(new Promise((r) => (finish = r)) as any);
+  vi.mocked(saveTimelineManifest).mockResolvedValue(true);
+  let late!: Promise<unknown>;
+  await act(async () => void (late = result.current.saveProject()));
+  act(() => result.current.resetWorkspace());
+  act(() => result.current.setIsDirty(true));
+  await act(async () => { finish({ projectDir: "old", projName: "Old", projId: "1" }); await late; });
+  expect(result.current.metadata.directory_path).toBe("");
+  expect(result.current.savedAt).toBeNull();
+  expect(result.current.isDirty).toBe(true);
+  save.mockResolvedValue({ projectDir: "new", projName: "New", projId: "2" } as any);
+  await act(async () => void (await result.current.saveProject()));
+  expect((save.mock.calls[1][2] as any).directory_path).toBe("");
+  expect(result.current.metadata.directory_path).toBe("new");
+});

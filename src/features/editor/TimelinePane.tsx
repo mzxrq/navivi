@@ -159,6 +159,27 @@ export function TimelinePane(props: PaneProps) {
   const latest = useRef(timeline);
   latest.current = timeline;
 
+  // Not onWheel: React listens passively, so the page would scroll as well.
+  const onWheel = useRef<(e: WheelEvent) => void>(() => undefined);
+  onWheel.current = (e) => {
+    const el = scroller.current!;
+    if (e.ctrlKey) {
+      e.preventDefault();
+      props.onZoom(clamp(pps * (e.deltaY < 0 ? 1.15 : 1 / 1.15), 3, 240));
+      return;
+    }
+    const overIcons = e.clientX - el.getBoundingClientRect().left < LABEL_W;
+    if (overIcons || e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || el.scrollWidth <= el.clientWidth) return;
+    e.preventDefault();
+    el.scrollLeft += e.deltaY;
+  };
+  useEffect(() => {
+    const el = scroller.current!;
+    const listen = (e: WheelEvent) => onWheel.current(e);
+    el.addEventListener("wheel", listen, { passive: false });
+    return () => el.removeEventListener("wheel", listen);
+  }, []);
+
   const { placed, total } = useMemo(() => layout(timeline), [timeline]);
   const cues = useMemo(() => placedCues(listed(timeline), placed), [timeline, placed]);
   const guessedVoices = useMemo(() => new Set(timeline.segments.filter((s) => s.voice).map((s) => s.id)), [timeline.segments]);
@@ -597,11 +618,6 @@ export function TimelinePane(props: PaneProps) {
       onPointerDown={(e) => {
         const el = e.target as HTMLElement;
         if (el === e.currentTarget || el === lanesRef.current || el.dataset.lane || el.dataset.row) onSelect(null);
-      }}
-      onWheel={(e) => {
-        if (!e.ctrlKey) return;
-        e.preventDefault();
-        props.onZoom(clamp(pps * (e.deltaY < 0 ? 1.15 : 1 / 1.15), 3, 240));
       }}
     >
       <div ref={lanesRef} className="relative flex flex-col" style={{ width, minWidth: "100%" }}>

@@ -398,7 +398,10 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     setIsDirty(true);
   }, []);
 
+  // The folder a project was last saved to. A save that was already waiting still has the state from before it had one.
+  const savedTo = useRef<{ session: number; result: Parameters<typeof withSaved>[1] } | null>(null);
   const runSave = async (
+    session: number,
     overrideName?: string,
     asDuplicate?: boolean,
     safeFolderName?: string,
@@ -412,6 +415,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     }
 
     const saveRevision = dirtyRevisionRef.current;
+    const isOpen = () => session === resetCountRef.current; // not another project by now
+    const known = !metadata.directory_path && savedTo.current?.session === session ? withSaved(metadata, savedTo.current.result) : metadata;
     let freshThumbnail = projectThumbnail;
     if (thumbnailGetterRef.current) {
       try {
@@ -423,7 +428,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       const result = await saveProjectData(
         waypoints,
         routeSegments,
-        metadata,
+        known,
         settings,
         routingCache,
         overrideName,
@@ -437,16 +442,17 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       emitAppEvent("project-saved", { dir: result.projectDir, saveAs: !!asDuplicate });
 
       // Functional: text typed while the save ran (title, narration) must not be put back to what it was when the save began.
-      setMetadata((current) => withSaved(current, result));
+      savedTo.current = { session, result };
+      if (isOpen()) setMetadata((current) => withSaved(current, result));
       // Thrown only now: a retry has to know the folder this save used, or it makes another copy.
       if (!timelineSaved) throw new Error(t`Could not save the timeline`);
-      setSavedAt(Date.now());
-      if (dirtyRevisionRef.current === saveRevision) {
+      if (isOpen()) setSavedAt(Date.now());
+      if (isOpen() && dirtyRevisionRef.current === saveRevision) {
         isDirtyRef.current = false;
         setIsDirtyState(false);
       }
 
-      const savedMetadata = withSaved(metadata, result);
+      const savedMetadata = withSaved(known, result);
       if (recordVersion)
         await saveProjectVersion({
           projectId: result.projId,
@@ -461,10 +467,13 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
           routingCache,
           activeWaypointId,
         });
-      setVersions(await listProjectVersions(result.projectDir, result.projId));
+      const versions = await listProjectVersions(result.projectDir, result.projId);
 
       console.log(`Saved successfully to: ${result.projectDir}`);
-      setProjectThumbnail(result.thumbnailPath || null);
+      if (isOpen()) {
+        setVersions(versions);
+        setProjectThumbnail(result.thumbnailPath || null);
+      }
       try {
         await db.projects.touchOpened(result.projId);
       } catch (error) {
@@ -482,8 +491,9 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   // Saves run one after another. A manual save (Ctrl+S, the one before a render) used to be able to overlap an autosave, and both copy
   // files and write the database; the later call has the newer state, so it simply waits its turn.
   const saveQueue = useRef<Promise<unknown>>(Promise.resolve());
-  const saveProject = (...args: Parameters<typeof runSave>): ReturnType<typeof runSave> => {
-    const run = saveQueue.current.then(() => runSave(...args));
+  const saveProject: WorkspaceState["saveProject"] = (...args) => {
+    const session = resetCountRef.current;
+    const run = saveQueue.current.then(() => runSave(session, ...args));
     saveQueue.current = run.catch(() => undefined);
     return run;
   };
@@ -502,11 +512,11 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     forcePath?: string,
     isFolder = false,
   ): Promise<boolean> => {
-    resetCountRef.current++;
     setIsProjectLoading(true);
     try {
       const result = await loadProjectData(forcePath, isFolder);
       if (!result) return false;
+      resetCountRef.current++;
 
       const { selectedPath } = result;
       let data = result.data;

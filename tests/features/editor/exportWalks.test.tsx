@@ -397,3 +397,16 @@ it("the editor is locked while any export runs, so its window and Stop cannot be
   await screen.findByText("Video exported");
   expect(m.rendering).toBe(false);
 });
+
+it("a new project can be exported before anything of it is listed or made", async () => {
+  m.work = { ...m.work, stage: null, jobs: [], exportRates: null, unlisted: "" };
+  render(dialog(emptyTimeline()));
+  start();
+  await screen.findByText("Video exported");
+  expect(m.log[0]).toBe("finish");
+});
+
+it("waits for the folder of a project that was never saved", () => {
+  render(<I18nProvider i18n={i18n}><ExportDialog timeline={emptyTimeline()} walks={[]} projectDir="" projectName="P" onClose={vi.fn()} /></I18nProvider>);
+  expect((screen.getByRole("button", { name: "Export" }) as HTMLButtonElement).disabled).toBe(true);
+});

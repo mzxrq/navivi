@@ -305,7 +305,7 @@ function SeekBar({ total }: { total: number }) {
 }
 
 export function Preview({ timeline, projectDir, selection, onSelect, commit, onCardEdit, large, onToggleLarge, walks, makingWalks, onNeedWalk }: PreviewProps) {
-  const { pageLayout } = useBackground();
+  const { pageLayout, listing, stage } = useBackground();
   const { waypoints, settings } = useWorkspace();
   const dragged = useLineColorDraft();
   const colorOf = (leg: number) => {
@@ -635,7 +635,7 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
           <audio ref={extraRef} preload="auto" />
           {!placed.length && (
             <div className="absolute inset-0 flex items-center justify-center text-[13px] text-zinc-500">
-              {pageLayout ? t`This project is made in one go when you export it.` : t`Add a video to start`}
+              {pageLayout ? t`This project is made in one go when you export it.` : listing || stage ? t`Generating` : t`Add a video to start`}
             </div>
           )}
           <OverlayLayer timeline={timeline} projectDir={projectDir} selection={full ? null : selection} onSelect={full ? nothing : onSelect} commit={commit} onCardEdit={onCardEdit} />
