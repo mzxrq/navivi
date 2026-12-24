@@ -82,7 +82,7 @@ export function LegColorButton({ wp }: { wp: Waypoint }) {
         title={wp.lineColor ? t`Line color` : t`Line color: route color`}
         aria-label={t`Line color`}
         className={`flex items-center justify-center w-6 h-6 rounded-md transition-colors ${
-          open ? "bg-zinc-200/80 dark:bg-white/10" : "hover:bg-zinc-100 dark:hover:bg-white/5"
+          open ? "bg-zinc-200/80 dark:bg-white/10" : "hover:bg-raised"
         }`}
       >
         <span
@@ -97,7 +97,7 @@ export function LegColorButton({ wp }: { wp: Waypoint }) {
         <div
           role="dialog"
           onClick={(e) => e.stopPropagation()}
-          className="absolute left-0 top-full mt-1 z-50 p-3 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-white/10 shadow-lg animate-in fade-in zoom-in-95 duration-100"
+          className="absolute left-0 top-full mt-1 z-50 p-3 pop-box animate-in fade-in zoom-in-95 duration-100"
         >
           <div className="flex items-center justify-between gap-4 mb-2.5">
             <span className="text-[12px] font-medium text-zinc-700 dark:text-zinc-300 whitespace-nowrap">

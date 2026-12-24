@@ -57,14 +57,14 @@ function useDismiss(open: boolean, close: () => void) {
 }
 
 const menuClass =
-  "absolute top-full mt-1 z-50 p-1 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-white/10 shadow-lg animate-in fade-in zoom-in-95 duration-100";
+  "absolute top-full mt-1 z-50 p-1 pop-box animate-in fade-in zoom-in-95 duration-100";
 const menuItemClass =
-  "w-full flex items-center gap-2 h-7 px-2 rounded-md text-[12px] text-left text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/5 transition-colors";
+  "w-full flex items-center gap-2 h-7 px-2 rounded-md text-[12px] text-left text-zinc-700 dark:text-zinc-300 hover:bg-raised transition-colors";
 const iconButtonClass = (active = false) =>
   `flex items-center gap-1.5 h-7 px-2 rounded-lg text-[12px] font-medium transition-colors ${
     active
       ? "bg-navi text-white shadow-sm"
-      : "text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-white/5"
+      : "text-zinc-600 hover:bg-raised dark:text-zinc-400 dark:hover:bg-white/5"
   }`;
 
 export function DrawBar({
@@ -193,7 +193,7 @@ export function DrawBar({
             aria-haspopup="menu"
             aria-expanded={isLegMenuOpen}
             title={legLabel}
-            className={`w-full flex items-center gap-2 h-7 px-2 rounded-lg text-[12px] transition-colors hover:bg-zinc-100 dark:hover:bg-white/5 ${
+            className={`w-full flex items-center gap-2 h-7 px-2 rounded-lg text-[12px] transition-colors hover:bg-raised ${
               hasLeg ? "text-zinc-900 dark:text-zinc-100 font-medium" : "text-navi font-medium"
             }`}
           >
@@ -238,7 +238,7 @@ export function DrawBar({
 
         {hasLeg && (
           <>
-            <div className="flex items-center rounded-lg bg-zinc-100 dark:bg-white/5 p-0.5">
+            <div className="flex items-center rounded-lg bg-raised p-0.5">
               <button
                 type="button"
                 onClick={() => setIsEraserMode(false)}
@@ -354,7 +354,7 @@ export function DrawBar({
                       ))}
                     </div>
                   )}
-                  <div className="my-1 h-px bg-zinc-100 dark:bg-white/5" />
+                  <div className="my-1 h-px bg-raised" />
                   <button
                     type="button"
                     role="menuitem"
@@ -442,7 +442,7 @@ export function DrawBar({
                                   ? "bg-navi/20 ring-1 ring-navi/40"
                                   : selectedAnchorIdx === idx
                                   ? "bg-navi/10"
-                                  : "hover:bg-zinc-100 dark:hover:bg-white/5"
+                                  : "hover:bg-raised"
                             }`}
                           >
                             <span

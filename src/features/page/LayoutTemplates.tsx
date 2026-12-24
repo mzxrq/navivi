@@ -82,7 +82,7 @@ export function LayoutTemplates({ templates: { own, themes }, value, onPick, onS
         <ComboBox className="min-w-0 flex-1" label={t`Layout template`} value={shown} options={all.map((o) => o.name)}
           groupOf={(n) => (own.some((o) => o.name === n) ? t`Yours` : t`From themes`)}
           onChange={(n) => { const found = all.find((o) => o.name === n); if (found) onPick(found); }} />
-        <button type="button" className="relative group/tool size-8 shrink-0 flex items-center justify-center rounded-lg text-zinc-500 hover:text-red-500 hover:bg-zinc-100 dark:hover:bg-white/5 disabled:opacity-30 disabled:pointer-events-none" aria-label={t`Delete layout template`} disabled={!mine} onClick={() => setDeleting(true)}>
+        <button type="button" className="relative group/tool size-8 shrink-0 flex items-center justify-center rounded-lg text-zinc-500 hover:text-red-500 hover:bg-raised disabled:opacity-30 disabled:pointer-events-none" aria-label={t`Delete layout template`} disabled={!mine} onClick={() => setDeleting(true)}>
           <Trash2 className="size-4" /><Tip label={t`Delete layout template`} align="end" />
         </button>
       </div>
@@ -90,7 +90,7 @@ export function LayoutTemplates({ templates: { own, themes }, value, onPick, onS
         <input className="h-8 min-w-0 flex-1 px-2 rounded-lg bg-white dark:bg-zinc-950/40 border border-zinc-200 dark:border-white/10 text-[13px] text-zinc-900 dark:text-zinc-100 outline-none focus:border-navi"
           value={name} maxLength={40} aria-label={t`New template name`} placeholder={t`New name`}
           onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && saveNew()} />
-        <button type="button" className="h-8 px-2 rounded-lg border border-zinc-200 dark:border-white/10 text-[13px] text-zinc-800 dark:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-white/5 disabled:opacity-40" disabled={!typed || isTheme} onClick={saveNew}><Trans>Save as new</Trans></button>
+        <button type="button" className="h-8 px-2 rounded-lg border border-zinc-200 dark:border-white/10 text-[13px] text-zinc-800 dark:text-zinc-100 hover:bg-raised disabled:opacity-40" disabled={!typed || isTheme} onClick={saveNew}><Trans>Save as new</Trans></button>
       </div>
       {isTheme && <p className="text-[11px] text-red-500"><Trans>A theme already uses this name.</Trans></p>}
       {replacing && (

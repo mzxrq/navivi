@@ -52,7 +52,7 @@ function ToastItem({
       role={toast.type === "error" ? "alert" : "status"}
       onMouseEnter={stopTimer}
       onMouseLeave={startTimer}
-      className={`flex items-start gap-2.5 w-80 max-w-[calc(100vw-1.5rem)] pl-3 pr-1.5 py-2.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-white/10 shadow-lg pointer-events-auto select-none ${
+      className={`flex items-start gap-2.5 w-80 max-w-[calc(100vw-1.5rem)] pl-3 pr-1.5 py-2.5 pop-box pointer-events-auto select-none ${
         isExiting
           ? "animate-out fade-out slide-out-to-right-4 duration-200"
           : "animate-in fade-in slide-in-from-bottom-2 duration-200"
@@ -67,7 +67,7 @@ function ToastItem({
         onClick={triggerExit}
         aria-label={t`Dismiss`}
         title={t`Dismiss`}
-        className="flex items-center justify-center w-6 h-6 -my-0.5 rounded-md shrink-0 text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 dark:hover:text-zinc-200 dark:hover:bg-white/5 transition-colors"
+        className="flex items-center justify-center w-6 h-6 -my-0.5 rounded-md shrink-0 text-zinc-400 hover:text-zinc-700 hover:bg-raised dark:hover:text-zinc-200 dark:hover:bg-white/5 transition-colors"
       >
         <X className="w-3.5 h-3.5" />
       </button>

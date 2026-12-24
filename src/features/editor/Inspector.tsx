@@ -109,7 +109,7 @@ const input =
   "h-8 w-full px-2 rounded-lg bg-white dark:bg-zinc-950/40 border border-zinc-200 dark:border-white/10 text-[12px] text-zinc-900 dark:text-zinc-100 outline-none focus:border-navi focus:ring-2 focus:ring-navi/20 transition tabular-nums";
 
 const iconButton =
-  "flex items-center justify-center gap-1.5 h-8 px-2.5 rounded-lg text-[12px] font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/5 transition-colors";
+  "flex items-center justify-center gap-1.5 h-8 px-2.5 rounded-lg text-[12px] font-medium text-zinc-700 dark:text-zinc-200 hover:bg-raised transition-colors";
 
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -216,7 +216,7 @@ function CueList({ cues, onPick }: { cues: PlacedCue[]; onPick: (id: string) => 
               }}
               aria-current={on || undefined}
               className={`w-full flex gap-2 px-2 py-1.5 rounded-md text-left transition-colors ${
-                on ? "bg-navi/10" : "hover:bg-zinc-100 dark:hover:bg-white/5"
+                on ? "bg-navi/10" : "hover:bg-raised"
               }`}
             >
               <span className={`shrink-0 w-11 text-[11px] tabular-nums pt-px ${on ? "text-navi" : "text-zinc-400"}`}>

@@ -245,7 +245,7 @@ export function TitleBar() {
             {isMenuOpen && (
               <div
                 role="menu"
-                className="absolute top-full left-0 mt-1.5 min-w-60 w-max p-1 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-white/10 shadow-lg z-800 animate-in fade-in zoom-in-95 duration-100 origin-top-left"
+                className="absolute top-full left-0 mt-1.5 min-w-60 w-max max-h-[calc(100vh-4rem)] overflow-y-auto p-1.5 pop-box z-800 animate-in fade-in zoom-in-95 duration-100 origin-top-left"
               >
                 {currentView === "editor" && (
                   <>
@@ -510,10 +510,10 @@ function MenuItem({
       type="button"
       role="menuitem"
       onClick={onClick}
-      className={`w-full flex items-center justify-between gap-6 h-8 px-2.5 rounded-lg text-[13px] text-left text-zinc-700 dark:text-zinc-300 transition-colors ${
+      className={`w-full flex items-center justify-between gap-6 h-9 px-2.5 rounded-[10px] text-[13px] text-left text-zinc-700 dark:text-zinc-300 transition-colors ${
         danger
           ? "hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-400"
-          : "hover:bg-zinc-100 dark:hover:bg-white/5"
+          : "hover:bg-raised"
       }`}
     >
       <span>{children}</span>
@@ -523,5 +523,5 @@ function MenuItem({
 }
 
 function MenuSeparator() {
-  return <div role="separator" className="h-px my-1 mx-1.5 bg-zinc-100 dark:bg-white/5" />;
+  return <div role="separator" className="h-px my-1 mx-1.5 bg-raised" />;
 }

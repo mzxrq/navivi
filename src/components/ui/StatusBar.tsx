@@ -48,7 +48,7 @@ function NotificationItem({ notif }: { notif: any }) {
       <button
         type="button"
         onClick={handleCopy}
-        className="flex items-center justify-center w-6 h-6 rounded-md shrink-0 text-zinc-400 opacity-0 group-hover:opacity-100 focus:opacity-100 hover:text-zinc-700 hover:bg-zinc-100 dark:hover:text-zinc-200 dark:hover:bg-white/10 transition"
+        className="flex items-center justify-center w-6 h-6 rounded-md shrink-0 text-zinc-400 opacity-0 group-hover:opacity-100 focus:opacity-100 hover:text-zinc-700 hover:bg-raised dark:hover:text-zinc-200 dark:hover:bg-white/10 transition"
         title={t`Copy Message`}
         aria-label={t`Copy Message`}
       >
@@ -191,7 +191,7 @@ export function StatusBar() {
 
   const canSaveVersion = !!metadata.directory_path && !!metadata.project_id;
   const popover =
-    "absolute bottom-full right-0 mb-2 max-h-[min(26rem,calc(100vh-6rem))] rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-white/10 shadow-lg flex flex-col overflow-hidden duration-150";
+    "absolute bottom-full right-0 mb-2 max-h-[min(26rem,calc(100vh-6rem))] pop-box flex flex-col overflow-hidden duration-150";
 
   return (
     <footer className="relative z-9999 h-10 short:h-7 shrink-0 flex items-center justify-between gap-4 px-4 select-none text-[13px] text-zinc-600 dark:text-zinc-400">
@@ -366,7 +366,7 @@ function CloseButton({ onClick }: { onClick: () => void }) {
       type="button"
       onClick={onClick}
       aria-label={t`Close`}
-      className="flex items-center justify-center w-7 h-7 rounded-lg text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 dark:hover:text-zinc-200 dark:hover:bg-white/5 transition-colors"
+      className="flex items-center justify-center w-7 h-7 rounded-lg text-zinc-400 hover:text-zinc-700 hover:bg-raised dark:hover:text-zinc-200 dark:hover:bg-white/5 transition-colors"
     >
       <X className="w-3.5 h-3.5" />
     </button>

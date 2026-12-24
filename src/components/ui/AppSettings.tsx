@@ -147,9 +147,9 @@ export function AppSettings() {
         role="dialog"
         aria-modal="true"
         aria-label={t`Settings`}
-        className={`flex w-[clamp(46rem,78vw,72rem)] max-w-full h-[clamp(34rem,82vh,52rem)] max-h-full rounded-2xl overflow-hidden bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-white/10 shadow-2xl ${isAnimatingOut ? "animate-out zoom-out-95 duration-150" : "animate-in zoom-in-95 duration-150"}`}
+        className={`flex w-[clamp(46rem,78vw,72rem)] max-w-full h-[clamp(34rem,82vh,52rem)] max-h-full overflow-hidden pop-window ${isAnimatingOut ? "animate-out zoom-out-95 duration-150" : "animate-in zoom-in-95 duration-150"}`}
       >
-        <nav className="w-52 min-[1100px]:w-56 max-[700px]:w-40 shrink-0 flex flex-col p-2 bg-zinc-50 dark:bg-black/20 border-r border-zinc-200/80 dark:border-white/5">
+        <nav className="w-52 min-[1100px]:w-56 max-[700px]:w-40 shrink-0 flex flex-col p-2 bg-raised/50">
           <h2 className="px-2.5 pt-2 pb-3 text-[13px] font-semibold text-zinc-900 dark:text-zinc-100">
             <Trans>Settings</Trans>
           </h2>
@@ -201,7 +201,7 @@ export function AppSettings() {
               onClick={() => setShowAppSettings(false)}
               aria-label={t`Close`}
               title={t`Close`}
-              className="flex items-center justify-center w-8 h-8 rounded-lg text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 dark:hover:text-zinc-200 dark:hover:bg-white/5 transition-colors"
+              className="flex items-center justify-center w-8 h-8 rounded-lg text-zinc-400 hover:text-zinc-700 hover:bg-raised dark:hover:text-zinc-200 dark:hover:bg-white/5 transition-colors"
             >
               <X className="w-4 h-4" />
             </button>

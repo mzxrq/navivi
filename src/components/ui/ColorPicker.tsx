@@ -229,7 +229,7 @@ export function ColorPicker({ value, onChange, label, className = "w-full" }: Co
             role="dialog"
             aria-label={label}
             style={{ position: "fixed", width: WIDTH, zIndex: 100000, ...placement }}
-            className="rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-xl p-3 space-y-3 select-none"
+            className="pop-box p-3 space-y-3 select-none"
           >
             <div
               ref={squareRef}

@@ -110,7 +110,7 @@ export function StopHeader({ wp, wpIndex, isStart, isDest, isCollapsed, setIsCol
             onChange={(e) => updateWaypoint(wp.id, { name: e.target.value })}
             placeholder={t`Location Name`}
             aria-label={t`Location Name`}
-            className="flex-1 min-w-0 h-8 px-1.5 rounded-md bg-transparent text-[14px] font-semibold truncate hover:bg-zinc-100 dark:hover:bg-white/5 focus:bg-white dark:focus:bg-zinc-950 focus:outline-none focus:ring-2 focus:ring-navi/30 transition-colors"
+            className="flex-1 min-w-0 h-8 px-1.5 rounded-md bg-transparent text-[14px] font-semibold truncate hover:bg-raised focus:bg-white dark:focus:bg-zinc-950 focus:outline-none focus:ring-2 focus:ring-navi/30 transition-colors"
           />
           <button
             type="button"
@@ -118,7 +118,7 @@ export function StopHeader({ wp, wpIndex, isStart, isDest, isCollapsed, setIsCol
             disabled={isLocating}
             title={t`Get name from coordinate`}
             aria-label={t`Get name from coordinate`}
-            className="p-1.5 rounded-md text-zinc-400 hover:text-zinc-800 hover:bg-zinc-100 dark:hover:text-zinc-100 dark:hover:bg-white/5 transition-colors disabled:animate-pulse"
+            className="p-1.5 rounded-md text-zinc-400 hover:text-zinc-800 hover:bg-raised dark:hover:text-zinc-100 dark:hover:bg-white/5 transition-colors disabled:animate-pulse"
           >
             <LocateFixed className="w-3.5 h-3.5" />
           </button>
@@ -126,11 +126,11 @@ export function StopHeader({ wp, wpIndex, isStart, isDest, isCollapsed, setIsCol
           <div className="w-px h-5 bg-zinc-200 dark:bg-white/10 mx-1" />
 
           {isEndpoint ? (
-            <span className="h-6 px-2 flex items-center rounded-md bg-zinc-100 dark:bg-white/5 text-[11px] font-medium text-zinc-600 dark:text-zinc-400 shrink-0">
+            <span className="h-6 px-2 flex items-center rounded-md bg-raised text-[11px] font-medium text-zinc-600 dark:text-zinc-400 shrink-0">
               {isStart ? <Trans>Start</Trans> : <Trans>Destination</Trans>}
             </span>
           ) : (
-            <div className="flex items-center rounded-md bg-zinc-100 dark:bg-white/5 p-0.5 shrink-0">
+            <div className="flex items-center rounded-md bg-raised p-0.5 shrink-0">
               {[
                 { type: "stop", label: t`Stop`, change: { isStopBy: false, inaccessible: undefined } },
                 { type: "stopby", label: t`Stop-by`, change: { isStopBy: true, inaccessible: undefined } },
@@ -181,7 +181,7 @@ export function StopHeader({ wp, wpIndex, isStart, isDest, isCollapsed, setIsCol
             disabled={isRendering}
             title={regenBusy?.index === wpIndex ? t`Making this stop again...` : t`Make this stop's files again`}
             aria-label={t`Make this stop's files again`}
-            className="p-1.5 rounded-md text-zinc-400 hover:text-zinc-800 hover:bg-zinc-100 dark:hover:text-zinc-100 dark:hover:bg-white/5 transition-colors disabled:opacity-60"
+            className="p-1.5 rounded-md text-zinc-400 hover:text-zinc-800 hover:bg-raised dark:hover:text-zinc-100 dark:hover:bg-white/5 transition-colors disabled:opacity-60"
           >
             {regenBusy?.index === wpIndex ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RotateCcw className="w-3.5 h-3.5" />}
           </button>
@@ -191,7 +191,7 @@ export function StopHeader({ wp, wpIndex, isStart, isDest, isCollapsed, setIsCol
           onClick={() => setIsCollapsed(!isCollapsed)}
           title={isCollapsed ? t`Expand` : t`Collapse`}
           aria-label={isCollapsed ? t`Expand` : t`Collapse`}
-          className="p-1.5 rounded-md text-zinc-400 hover:text-zinc-800 hover:bg-zinc-100 dark:hover:text-zinc-100 dark:hover:bg-white/5 transition-colors"
+          className="p-1.5 rounded-md text-zinc-400 hover:text-zinc-800 hover:bg-raised dark:hover:text-zinc-100 dark:hover:bg-white/5 transition-colors"
         >
           {isCollapsed ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
         </button>
@@ -200,7 +200,7 @@ export function StopHeader({ wp, wpIndex, isStart, isDest, isCollapsed, setIsCol
           onClick={onClose}
           title={t`Close`}
           aria-label={t`Close`}
-          className="p-1.5 rounded-md text-zinc-400 hover:text-zinc-800 hover:bg-zinc-100 dark:hover:text-zinc-100 dark:hover:bg-white/5 transition-colors"
+          className="p-1.5 rounded-md text-zinc-400 hover:text-zinc-800 hover:bg-raised dark:hover:text-zinc-100 dark:hover:bg-white/5 transition-colors"
         >
           <X className="w-4 h-4" />
         </button>

@@ -343,7 +343,7 @@ export function ExportDialog({ timeline, walks, projectDir, projectName, onClose
           <div className="mt-3 space-y-2.5">
             <div>
               <OptionRow label={t`Save as`}>
-                <button type="button" onClick={chooseTarget} className="h-8 px-3.5 rounded-lg text-[13px] font-medium text-navi hover:bg-zinc-100 dark:hover:bg-white/5 transition-colors">
+                <button type="button" onClick={chooseTarget} className="h-8 px-3.5 rounded-lg text-[13px] font-medium text-navi hover:bg-raised transition-colors">
                   <Trans>Select Path</Trans>
                 </button>
               </OptionRow>

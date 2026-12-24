@@ -121,7 +121,7 @@ export function AssistantChat({ variant }: { variant: "hero" | "panel" }) {
                 {progress && progress.total > 1 && <span className="tabular-nums text-[12px] text-zinc-400">{progress.done}/{progress.total}</span>}
               </div>
               {progress?.label && <div className="mt-0.5 truncate text-[12px] text-zinc-500 dark:text-zinc-400">{progress.label}</div>}
-              <div className="mt-2.5 h-1 rounded-full bg-zinc-100 dark:bg-white/10 overflow-hidden">
+              <div className="mt-2.5 h-1 rounded-full bg-raised overflow-hidden">
                 <div className="h-full bg-navi transition-all" style={{ width: `${progress && progress.total ? Math.max(4, (progress.done / progress.total) * 100) : 4}%` }} />
               </div>
             </div>
@@ -186,7 +186,7 @@ export function AssistantChat({ variant }: { variant: "hero" | "panel" }) {
                 {picked.map((p) => (
                   <span key={p} className="inline-flex items-center gap-1 h-6 pl-2 pr-1 rounded-md border border-zinc-200 dark:border-white/10 text-[11px] text-zinc-600 dark:text-zinc-300">
                     {baseName(p)}
-                    <button type="button" aria-label={t`Remove`} onClick={() => setPicked((x) => x.filter((y) => y !== p))} className="w-4 h-4 rounded hover:bg-zinc-100 dark:hover:bg-white/10 flex items-center justify-center">
+                    <button type="button" aria-label={t`Remove`} onClick={() => setPicked((x) => x.filter((y) => y !== p))} className="w-4 h-4 rounded hover:bg-raised flex items-center justify-center">
                       <X className="w-3 h-3" />
                     </button>
                   </span>
@@ -194,7 +194,7 @@ export function AssistantChat({ variant }: { variant: "hero" | "panel" }) {
               </div>
             )}
             <div className="flex items-center justify-between gap-2 px-2.5 pb-2.5 pt-1">
-              <button type="button" onClick={attach} disabled={busy} aria-label={t`Attach files`} title={t`Attach an itinerary (PDF, Word, text), a GPX track or photos. Paste a web link into the message.`} className="w-8 h-8 rounded-lg flex items-center justify-center text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-white/10 hover:text-zinc-800 dark:hover:text-zinc-100 disabled:opacity-40 transition-colors">
+              <button type="button" onClick={attach} disabled={busy} aria-label={t`Attach files`} title={t`Attach an itinerary (PDF, Word, text), a GPX track or photos. Paste a web link into the message.`} className="w-8 h-8 rounded-lg flex items-center justify-center text-zinc-500 dark:text-zinc-400 hover:bg-raised hover:text-zinc-800 dark:hover:text-zinc-100 disabled:opacity-40 transition-colors">
                 <Plus className="w-[18px] h-[18px]" />
               </button>
               {busy ? (

@@ -75,7 +75,7 @@ function InstallItem({ job }: { job: InstallJob }) {
 
   return (
     <>
-      <div className="flex items-start gap-2.5 w-80 max-w-[calc(100vw-1.5rem)] pl-3 pr-1.5 py-2.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-white/10 shadow-lg pointer-events-auto select-none">
+      <div className="flex items-start gap-2.5 w-80 max-w-[calc(100vw-1.5rem)] pl-3 pr-1.5 py-2.5 pop-box pointer-events-auto select-none">
         <Icon className={`w-4 h-4 mt-px shrink-0 ${color}`} />
         <button type="button" onClick={() => setOpen(true)} className="flex-1 min-w-0 space-y-1.5 text-left" title={t`Show details`}>
           <p className="text-[13px] leading-snug text-zinc-800 dark:text-zinc-200 truncate">{headline}</p>
@@ -87,7 +87,7 @@ function InstallItem({ job }: { job: InstallJob }) {
           onClick={() => (job.state === "running" ? void cancelInstall(job.id) : dismissInstall(job.id))}
           aria-label={job.state === "running" ? t`Cancel install` : t`Dismiss`}
           title={job.state === "running" ? t`Cancel install` : t`Dismiss`}
-          className="flex items-center justify-center w-6 h-6 -my-0.5 rounded-md shrink-0 text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 dark:hover:text-zinc-200 dark:hover:bg-white/5 transition-colors"
+          className="flex items-center justify-center w-6 h-6 -my-0.5 rounded-md shrink-0 text-zinc-400 hover:text-zinc-700 hover:bg-raised dark:hover:text-zinc-200 dark:hover:bg-white/5 transition-colors"
         >
           <X className="w-3.5 h-3.5" />
         </button>

@@ -265,7 +265,7 @@ export function ScriptInput({
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={handleScanKanji}
-              className="w-6 h-6 rounded-md text-zinc-500 hover:text-zinc-800 hover:bg-zinc-100 dark:hover:text-zinc-200 dark:hover:bg-white/5 flex items-center justify-center transition-all opacity-0 group-focus-within:opacity-100"
+              className="w-6 h-6 rounded-md text-zinc-500 hover:text-zinc-800 hover:bg-raised dark:hover:text-zinc-200 dark:hover:bg-white/5 flex items-center justify-center transition-all opacity-0 group-focus-within:opacity-100"
               title={t`Scan script for all Kanji and add to Dictionary`}
               aria-label={t`Scan script for all Kanji and add to Dictionary`}
             >

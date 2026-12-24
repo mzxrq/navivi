@@ -81,7 +81,7 @@ export function RouteStyling() {
       </button>
 
       {isOpen && (
-        <div className="absolute top-full right-0 mt-2 w-72 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-white/10 shadow-lg z-40 animate-in fade-in zoom-in-95 duration-100">
+        <div className="absolute top-full right-0 mt-2 w-72 pop-box z-40 animate-in fade-in zoom-in-95 duration-100">
           <div className="flex items-center justify-between px-3.5 pt-3 pb-2">
             <h3 className="text-[13px] font-semibold text-zinc-900 dark:text-zinc-100">
               <Trans>Map Appearance</Trans>
@@ -91,7 +91,7 @@ export function RouteStyling() {
               onClick={() => setIsOpen(false)}
               title={t`Close`}
               aria-label={t`Close`}
-              className="p-1 -mr-1 rounded-md text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 dark:hover:text-zinc-200 dark:hover:bg-white/5 transition-colors"
+              className="p-1 -mr-1 rounded-md text-zinc-400 hover:text-zinc-700 hover:bg-raised dark:hover:text-zinc-200 dark:hover:bg-white/5 transition-colors"
             >
               <X className="w-3.5 h-3.5" />
             </button>

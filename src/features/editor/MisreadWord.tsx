@@ -67,7 +67,7 @@ export function MisreadWord() {
       {added.length > 0 && (
         <ul className="flex flex-wrap gap-1.5">
           {added.map((f) => (
-            <li key={f.word} className="h-6 px-2 leading-6 rounded-md bg-zinc-100 dark:bg-white/5 text-[12px] text-zinc-700 dark:text-zinc-200">
+            <li key={f.word} className="h-6 px-2 leading-6 rounded-md bg-raised text-[12px] text-zinc-700 dark:text-zinc-200">
               {f.word} → {f.reading} <span className="text-[11px] text-zinc-400">{f.scope === "global" ? t`all projects` : t`this project`}</span>
             </li>
           ))}

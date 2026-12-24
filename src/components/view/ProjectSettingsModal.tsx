@@ -299,7 +299,7 @@ function ProjectSettingsForm({
           <button
             type="button"
             onClick={() => setOption(Object.fromEntries(Object.keys(lookPatch({})).map((k) => [k, undefined])))}
-            className="shrink-0 h-8 px-3 rounded-lg text-[12px] font-medium text-zinc-500 hover:text-zinc-800 hover:bg-zinc-100 dark:hover:text-zinc-200 dark:hover:bg-white/5 transition-colors"
+            className="shrink-0 h-8 px-3 rounded-lg text-[12px] font-medium text-zinc-500 hover:text-zinc-800 hover:bg-raised dark:hover:text-zinc-200 dark:hover:bg-white/5 transition-colors"
           >
             <Trans>Reset the look</Trans>
           </button>
@@ -394,7 +394,7 @@ function ProjectSettingsForm({
             <button
               type="button"
               onClick={() => setMarker("")}
-              className="h-8 px-2.5 rounded-lg text-[12px] font-medium text-zinc-500 hover:text-zinc-800 hover:bg-zinc-100 dark:hover:text-zinc-200 dark:hover:bg-white/5 transition-colors"
+              className="h-8 px-2.5 rounded-lg text-[12px] font-medium text-zinc-500 hover:text-zinc-800 hover:bg-raised dark:hover:text-zinc-200 dark:hover:bg-white/5 transition-colors"
             >
               <Trans>Reset</Trans>
             </button>

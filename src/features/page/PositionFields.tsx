@@ -33,7 +33,7 @@ export function PositionFields({ box, disabled, sized, onChange }: { box: Box; d
       <div className="flex justify-between">
         {aligns.map(([label, Icon, patch]) => (
           <button key={label} type="button" aria-label={label} disabled={disabled} onClick={() => onChange(patch)}
-            className="relative group/tool size-7 flex items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-100 dark:hover:bg-white/5 disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-navi">
+            className="relative group/tool size-7 flex items-center justify-center rounded-lg text-zinc-500 hover:bg-raised disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-navi">
             <Icon className="size-4" /><Tip label={label} />
           </button>
         ))}

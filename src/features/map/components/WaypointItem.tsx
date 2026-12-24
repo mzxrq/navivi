@@ -156,7 +156,7 @@ export function WaypointItem({
         } ${
           isActive
             ? "bg-navi/8 dark:bg-navi/12"
-            : "hover:bg-zinc-100/80 dark:hover:bg-white/4"
+            : "hover:bg-raised dark:hover:bg-white/4"
         }`}
       >
         <div className="w-7 h-5 flex items-center justify-center shrink-0">
@@ -208,7 +208,7 @@ export function WaypointItem({
             {wp.isStopBy && (
               <span
                 className={`text-[10px] px-1 rounded shrink-0 ${
-                  wp.inaccessible ? "bg-red-500/10 text-red-600" : "bg-zinc-100 dark:bg-white/5 text-zinc-500"
+                  wp.inaccessible ? "bg-red-500/10 text-red-600" : "bg-raised text-zinc-500"
                 }`}
               >
                 {wp.inaccessible ? <Trans>Closed</Trans> : wp.isStreetView ? <Trans>Street view</Trans> : <Trans>Stop-by</Trans>}
@@ -289,7 +289,7 @@ export function WaypointItem({
                 className={`flex items-center gap-1 h-6 pl-1.5 pr-1 rounded-md text-[11px] font-medium transition-colors ${
                   isModeMenuOpen
                     ? "bg-zinc-200/80 text-zinc-900 dark:bg-white/10 dark:text-zinc-100"
-                    : "text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 dark:hover:text-zinc-100 dark:hover:bg-white/5"
+                    : "text-zinc-500 hover:text-zinc-900 hover:bg-raised dark:hover:text-zinc-100 dark:hover:bg-white/5"
                 }`}
               >
                 {mode.label}
@@ -299,7 +299,7 @@ export function WaypointItem({
               {isModeMenuOpen && (
                 <div
                   role="menu"
-                  className="absolute left-0 top-full mt-1 z-50 w-36 p-1 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-white/10 shadow-lg animate-in fade-in zoom-in-95 duration-100"
+                  className="absolute left-0 top-full mt-1 z-50 w-36 p-1 pop-box animate-in fade-in zoom-in-95 duration-100"
                 >
                   {modeOptions.map((option) => {
                     const Icon = option.icon;
@@ -318,7 +318,7 @@ export function WaypointItem({
                           selected
                             ? "text-zinc-900 dark:text-zinc-100 font-medium"
                             : "text-zinc-600 dark:text-zinc-400"
-                        } hover:bg-zinc-100 dark:hover:bg-white/5`}
+                        } hover:bg-raised`}
                       >
                         <Icon className="w-3.5 h-3.5" />
                         <span className="flex-1 text-left">{option.label}</span>
@@ -351,7 +351,7 @@ export function WaypointItem({
                     startDrawing();
                   }}
                   title={t`Edit the drawn path on the map`}
-                  className="flex items-center gap-1 h-6 px-1.5 rounded-md text-[11px] font-medium text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 dark:hover:text-zinc-100 dark:hover:bg-white/5 transition-colors"
+                  className="flex items-center gap-1 h-6 px-1.5 rounded-md text-[11px] font-medium text-zinc-500 hover:text-zinc-900 hover:bg-raised dark:hover:text-zinc-100 dark:hover:bg-white/5 transition-colors"
                 >
                   <Pencil className="w-3 h-3" />
                   <Trans>Edit path</Trans>
@@ -387,7 +387,7 @@ export function WaypointItem({
                   className={`flex items-center gap-1 h-6 px-1.5 rounded-md text-[11px] font-medium transition-colors ${
                     isViaActive
                       ? "bg-navi text-white"
-                      : "text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 dark:hover:text-zinc-100 dark:hover:bg-white/5"
+                      : "text-zinc-500 hover:text-zinc-900 hover:bg-raised dark:hover:text-zinc-100 dark:hover:bg-white/5"
                   }`}
                 >
                   <Route className="w-3 h-3" />
@@ -400,7 +400,7 @@ export function WaypointItem({
                 {viaCount > 0 && (
                   <span
                     title={t`Right-click the leg to clear via points`}
-                    className="flex items-center h-5 px-1.5 rounded-md bg-zinc-100 dark:bg-white/5 text-[10px] text-zinc-600 dark:text-zinc-400 tabular-nums"
+                    className="flex items-center h-5 px-1.5 rounded-md bg-raised text-[10px] text-zinc-600 dark:text-zinc-400 tabular-nums"
                   >
                     <Trans>{viaCount} via</Trans>
                   </span>

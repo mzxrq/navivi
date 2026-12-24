@@ -132,7 +132,7 @@ export function MapToolbar({
                 className={`h-7 px-3 rounded-full text-[12px] font-medium transition-colors ${
                   addType === type.id
                     ? "bg-navi/10 text-navi"
-                    : "text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-white/5"
+                    : "text-zinc-600 hover:bg-raised dark:text-zinc-400 dark:hover:bg-white/5"
                 }`}
               >
                 {type.label}

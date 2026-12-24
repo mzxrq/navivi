@@ -32,7 +32,7 @@ export function AppearanceTab() {
     <>
       <Section title={t`Interface`}>
         <Row title={t`Theme`}>
-          <div className="flex items-center p-0.5 rounded-lg bg-zinc-100 dark:bg-white/5">
+          <div className="flex items-center p-0.5 rounded-lg bg-raised">
             {[
               { id: "light", icon: Sun, label: i18n._("Light") },
               { id: "dark", icon: Moon, label: i18n._("Dark") },

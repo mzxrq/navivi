@@ -57,7 +57,7 @@ const secondaryButton =
 const primaryButton =
   "inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-lg bg-navi text-white text-[12px] font-semibold hover:brightness-110 disabled:opacity-40 disabled:pointer-events-none transition";
 const iconButton =
-  "flex items-center justify-center w-7 h-7 rounded-lg text-zinc-500 hover:bg-zinc-100 dark:hover:bg-white/5 disabled:opacity-40 disabled:pointer-events-none transition-colors";
+  "flex items-center justify-center w-7 h-7 rounded-lg text-zinc-500 hover:bg-raised disabled:opacity-40 disabled:pointer-events-none transition-colors";
 
 export function VoiceTab() {
   const { settings, updateSettings, setIsDirty } = useWorkspace();

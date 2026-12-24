@@ -58,7 +58,7 @@ export function RegenerateDialog({ onClose, onExport }: { onClose: () => void; o
         <button
           type="button"
           onClick={() => setPicked(chosen.length ? [] : groups)}
-          className="shrink-0 h-6 px-2 rounded-md text-[12px] text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/5 transition-colors"
+          className="shrink-0 h-6 px-2 rounded-md text-[12px] text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200 hover:bg-raised transition-colors"
         >
           {chosen.length ? <Trans>Keep all</Trans> : <Trans>Select all</Trans>}
         </button>

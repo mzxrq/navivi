@@ -597,7 +597,7 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
     ]);
 
   const transport =
-    "group/tool relative flex items-center justify-center w-8 h-8 rounded-lg text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/5 transition-colors";
+    "group/tool relative flex items-center justify-center w-8 h-8 rounded-lg text-zinc-600 dark:text-zinc-300 hover:bg-raised transition-colors";
 
   return (
     // Only classes change for full screen: a moved <video> would load again. z: the title bar's own, so page order puts this over it and under the menus.
@@ -682,7 +682,7 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
             ref={fullButton}
             type="button"
             onClick={() => void (full ? fullScreen.exit() : fullScreen.enter())}
-            className="flex items-center gap-1.5 h-8 px-3 shrink-0 rounded-lg text-[13px] font-medium whitespace-nowrap text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/10 transition-colors"
+            className="flex items-center gap-1.5 h-8 px-3 shrink-0 rounded-lg text-[13px] font-medium whitespace-nowrap text-zinc-700 dark:text-zinc-200 hover:bg-raised transition-colors"
           >
             {full ? <Minimize2 className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
             {full ? t`Exit full screen` : t`Full screen`}

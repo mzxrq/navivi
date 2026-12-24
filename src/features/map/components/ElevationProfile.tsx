@@ -85,7 +85,7 @@ export function ElevationProfile({ legs }: { legs: LegElevation[] }) {
             onClick={() => setHidden(true)}
             aria-label={t`Hide elevation profile`}
             title={t`Hide elevation profile`}
-            className="w-6 h-6 -mr-1.5 flex items-center justify-center rounded-md text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 dark:hover:text-zinc-200 dark:hover:bg-white/5 transition-colors"
+            className="w-6 h-6 -mr-1.5 flex items-center justify-center rounded-md text-zinc-400 hover:text-zinc-700 hover:bg-raised dark:hover:text-zinc-200 dark:hover:bg-white/5 transition-colors"
           >
             <ChevronDown className="w-4 h-4" />
           </button>

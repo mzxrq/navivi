@@ -119,7 +119,7 @@ export function FontDownloadDialog({ language, onClose }: { language: FontLangua
                 type="button"
                 disabled={installing !== null}
                 onClick={() => install(f.family)}
-                className="shrink-0 inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg border border-zinc-200 dark:border-white/10 text-[12px] font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/10 transition-colors disabled:opacity-40"
+                className="shrink-0 inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg border border-zinc-200 dark:border-white/10 text-[12px] font-medium text-zinc-700 dark:text-zinc-200 hover:bg-raised transition-colors disabled:opacity-40"
               >
                 {installing === f.family ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
                 {installing === f.family ? t`Installing…` : t`Install`}

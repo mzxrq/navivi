@@ -57,7 +57,7 @@ export function LegLengthButton({ wp }: { wp: Waypoint }) {
       role="menuitemradio"
       aria-checked={selected}
       onClick={onPick}
-      className={`w-full flex items-center gap-2 h-7 px-2 rounded-md text-[12px] transition-colors hover:bg-zinc-100 dark:hover:bg-white/5 ${
+      className={`w-full flex items-center gap-2 h-7 px-2 rounded-md text-[12px] transition-colors hover:bg-raised ${
         selected ? "text-zinc-900 dark:text-zinc-100 font-medium" : "text-zinc-600 dark:text-zinc-400"
       }`}
     >
@@ -81,8 +81,8 @@ export function LegLengthButton({ wp }: { wp: Waypoint }) {
           open
             ? "bg-zinc-200/80 text-zinc-900 dark:bg-white/10 dark:text-zinc-100"
             : set
-              ? "text-navi hover:bg-zinc-100 dark:hover:bg-white/5"
-              : "text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 dark:hover:text-zinc-100 dark:hover:bg-white/5"
+              ? "text-navi hover:bg-raised"
+              : "text-zinc-500 hover:text-zinc-900 hover:bg-raised dark:hover:text-zinc-100 dark:hover:bg-white/5"
         }`}
       >
         {set ? `${wp.legSeconds} ${t`seconds`}` : t`Automatic`}
@@ -93,7 +93,7 @@ export function LegLengthButton({ wp }: { wp: Waypoint }) {
           role="menu"
           aria-label={t`Leg length`}
           onClick={(e) => e.stopPropagation()}
-          className="absolute left-0 top-full mt-1 z-50 w-48 p-1 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-white/10 shadow-lg animate-in fade-in zoom-in-95 duration-100"
+          className="absolute left-0 top-full mt-1 z-50 w-48 p-1 pop-box animate-in fade-in zoom-in-95 duration-100"
         >
           <div className="px-2 pt-1 pb-1.5 text-[11px] font-medium text-zinc-500">
             <Trans>Leg length</Trans>
@@ -114,7 +114,7 @@ export function LegLengthButton({ wp }: { wp: Waypoint }) {
                 onKeyDown={(e) => {
                   if (e.key === "Enter") commitDraft();
                 }}
-                className="w-20 h-7 px-2 rounded-md bg-zinc-100 dark:bg-white/5 text-zinc-900 dark:text-zinc-100 tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-navi"
+                className="w-20 h-7 px-2 rounded-md bg-raised text-zinc-900 dark:text-zinc-100 tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-navi"
               />
               <Trans>seconds</Trans>
             </label>

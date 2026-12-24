@@ -11,7 +11,7 @@ export interface Toggle {
 // Independent on/off buttons (bold, italic, underline) in one rounded group; each is a square icon with a tooltip.
 export function ToggleGroup({ items, className = "" }: { items: Toggle[]; className?: string }) {
   return (
-    <div role="group" className={`inline-flex shrink-0 p-0.5 gap-0.5 rounded-lg bg-zinc-100 dark:bg-white/5 ${className}`}>
+    <div role="group" className={`inline-flex shrink-0 p-0.5 gap-0.5 rounded-lg bg-raised ${className}`}>
       {items.map((item) => (
         <button
           key={item.id}
