@@ -1,5 +1,5 @@
 import type { RouteSegment, Waypoint } from "../types";
-import { layout, placedCues, type TimelineData } from "../features/editor/model";
+import { layout, listed, placedCues, type TimelineData } from "../features/editor/model";
 import { distanceMeters, type LatLon } from "./gpxTrack";
 import { legEstimate, legFacts } from "./legEstimate";
 import { stopLabel } from "./stopLabel";
@@ -87,6 +87,6 @@ export const hasSubtitles = (timeline: TimelineData) => timeline.segments.length
 export function subtitlesCsv(timeline: TimelineData): string {
   const { placed } = layout(timeline);
   const label = new Map(placed.map((p) => [p.seg.id, p.seg.label]));
-  const rows = placedCues(timeline, placed).map((c, i) => [i + 1, label.get(c.segmentId) ?? "", round(c.globalStart, 2), round(c.globalEnd, 2), c.text]);
+  const rows = placedCues(listed(timeline), placed).map((c, i) => [i + 1, label.get(c.segmentId) ?? "", round(c.globalStart, 2), round(c.globalEnd, 2), c.text]);
   return toCsv(["index", "segment", "start_s", "end_s", "text"], rows);
 }

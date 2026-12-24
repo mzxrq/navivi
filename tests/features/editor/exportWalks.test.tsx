@@ -279,9 +279,10 @@ it("a page-layout project is made in one go, with one percentage, then exported 
   start();
   await waitFor(() => expect(m.full).toBeTruthy());
   await act(async () => m.full.onProgress({ stage: "narration", done: 0, total: 0, warnings: [] }));
-  await act(async () => m.full.onProgress({ stage: "route", done: 3, total: 5, warnings: [{ code: "voice", detail: "Kada" }] }));
-  expect(screen.getByText("Generating walks: 3 of 5")).toBeTruthy();
-  expect(percent()).toBe("40"); // the voice's 40 s and two of five walks, of 200 s
+  await act(async () => m.full.onProgress({ stage: "route", done: 131, total: 131, warnings: [{ code: "voice", detail: "Kada" }] }));
+  // The frames of its first walk: neither that many walks, nor the end of the 100 s this takes.
+  expect(screen.queryByText(/131/)).toBeNull();
+  expect(percent()).toBe("20"); // the voice's 40 s of 200 s
   await act(async () => m.full.resolve());
   await waitFor(() => expect(m.log).toContain("export_video"));
   expect(m.log).toEqual(["save", "hold", "save", "full C:/p", "adopt", "load", "manifest", "export_video"]);
@@ -303,6 +304,7 @@ it("makes all of a page-layout project again, with that time", async () => {
 it("stops a page-layout run and can start it again", async () => {
   inOneGo();
   render(dialog(emptyTimeline()));
+  await screen.findByText(/Exporting this video takes/);
   start();
   await waitFor(() => expect(m.log).toContain("full C:/p"));
   fireEvent.click(screen.getByRole("button", { name: "Stop export" }));
@@ -310,4 +312,14 @@ it("stops a page-layout run and can start it again", async () => {
   expect(m.log.slice(-3)).toEqual(["cancel full", "adopt", "release"]);
   expect(m.log).not.toContain("export_video");
   expect((again as HTMLButtonElement).disabled).toBe(false);
+});
+
+it("says that hidden and muted lanes are left out, and lists only what the video will have", () => {
+  const { unmount } = render(dialog({ ...timeline, music: { path: "b.mp3", label: "bgm", volume: 1 } }));
+  expect(screen.queryByText(/Hidden and muted lanes/)).toBeNull();
+  expect(screen.getByText("bgm")).toBeTruthy();
+  unmount();
+  render(dialog({ ...timeline, music: { path: "b.mp3", label: "bgm", volume: 1 }, off: ["music"] }));
+  expect(screen.getByText("Hidden and muted lanes are left out of the video.")).toBeTruthy();
+  expect(screen.queryByText("bgm")).toBeNull();
 });

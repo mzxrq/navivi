@@ -45,6 +45,7 @@ import {
   insertFootage,
   isUnlinked,
   replaceFootage,
+  listed,
   restoreFootage,
   setCuesLinked,
   layout,
@@ -61,6 +62,7 @@ import {
   unlinkAudio,
 } from "./model";
 import { ExportDialog } from "./ExportDialog";
+import { laneName } from "./LaneHead";
 import { RegenerateDialog } from "./RegenerateDialog";
 import { footageFrom, MediaPanel, MUSIC_DIR } from "./MediaPanel";
 import { LibraryTrack, MusicPicker } from "./MusicPicker";
@@ -151,7 +153,7 @@ export function EditorView() {
   };
 
   useEffect(() => {
-    if (!pps && total > 0) setPps(Math.min(80, Math.max(4, (window.innerWidth - 220) / total)));
+    if (!pps && total > 0) setPps(Math.min(80, Math.max(4, (window.innerWidth - 260) / total)));
   }, [pps, total]);
 
   // Importing awaits a file dialog, a copy and a probe; the timeline to build on is the one at the end, not the one at the click.
@@ -341,7 +343,7 @@ export function EditorView() {
   };
 
   const saveSrt = async () => {
-    const cues = placedCues(view, placed).map((c) => ({ start: c.globalStart, end: c.globalEnd, text: c.text }));
+    const cues = placedCues(listed(view), placed).map((c) => ({ start: c.globalStart, end: c.globalEnd, text: c.text }));
     const target = await dialogSave({ defaultPath: `${metadata.project_name || "subtitles"}.srt`, filters: [{ name: "SRT", extensions: ["srt"] }] });
     if (target) await writeTextFile(target, "\uFEFF" + cuesToSrt(cues)); // BOM: Windows players otherwise garble Japanese
   };
@@ -467,7 +469,7 @@ export function EditorView() {
       { label: t`Subtitle layer`, icon: Subtitles, onSelect: () => commit(addLayer(timeline, "subtitle")) },
       !!timeline.hidden?.length && separator,
       ...(timeline.hidden ?? []).map((key) => {
-        const name = ({ voice: "A1", music: "A2", credit: "T2", "video:0": "V2", "text:0": "T1", "subtitle:0": "S1" } as Record<string, string>)[key] ?? key;
+        const name = laneName(timeline, key);
         return { label: t`Restore ${name}`, icon: Undo2, onSelect: () => commit(showTrack(timeline, key)) };
       }),
     ]);
@@ -786,7 +788,7 @@ export function EditorView() {
           <ZoomOut className="w-4 h-4" />
           <Tip label={t`Zoom out`} />
         </button>
-        <button type="button" aria-label={t`Fit to window`} onClick={() => total > 0 && setPps(Math.min(80, Math.max(3, (window.innerWidth - 220) / total)))} className={toolButton}>
+        <button type="button" aria-label={t`Fit to window`} onClick={() => total > 0 && setPps(Math.min(80, Math.max(3, (window.innerWidth - 260) / total)))} className={toolButton}>
           <Maximize className="w-4 h-4" />
           <Tip label={t`Fit to window`} />
         </button>

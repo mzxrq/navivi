@@ -45,6 +45,7 @@ import {
   DEFAULT_TEXT_BOX,
   isUnlinked,
   layout,
+  listed,
   linkAudio,
   MIN_CUE,
   MIN_SEGMENT,
@@ -841,12 +842,12 @@ function WalkColorSection({ seg }: { seg: Segment }) {
 export function Inspector(p: InspectorProps) {
   const { timeline, selection, commit } = p;
   const { placed } = useMemo(() => layout(timeline), [timeline]);
-  const cues = useMemo(() => placedCues(timeline, placed), [timeline, placed]);
+  const cues = useMemo(() => placedCues(listed(timeline), placed), [timeline, placed]);
 
   const seg = selection?.type === "segment" ? timeline.segments.find((s) => s.id === selection.id) : undefined;
   const pickedCues = selectedCueIds(selection);
   const cue = selection?.type === "cue" && pickedCues.length === 1 ? cues.find((c) => c.id === selection.id) : undefined;
-  const text = selection?.type === "text" ? placedTexts(timeline, placed).find((x) => x.id === selection.id) : undefined;
+  const text = selection?.type === "text" ? placedTexts(listed(timeline), placed).find((x) => x.id === selection.id) : undefined;
   const patchText = (patch: Partial<TextClip>) =>
     text && commit({ ...timeline, texts: timeline.texts.map((x) => (x.id === text.id ? { ...x, ...patch } : x)) });
 
@@ -995,7 +996,7 @@ export function Inspector(p: InspectorProps) {
     );
   }
 
-  const overlay = selection?.type === "overlay" ? placedOverlays(timeline, placed, true).find((o) => o.id === selection.id) : undefined;
+  const overlay = selection?.type === "overlay" ? placedOverlays(listed(timeline), placed, true).find((o) => o.id === selection.id) : undefined;
   if (overlay) return <OverlaySection key={overlay.id} overlay={overlay} placed={placed} p={p} />;
   const sound = selection?.type === "sound" ? timeline.sounds?.find((s) => s.id === selection.id) : undefined;
   if (sound) return <SoundSection key={sound.id} sound={sound} p={p} />;

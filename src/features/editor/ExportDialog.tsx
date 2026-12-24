@@ -4,7 +4,7 @@ import { dirname } from "@tauri-apps/api/path";
 import { save } from "@tauri-apps/plugin-dialog";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
-import { AlertTriangle, CheckCircle, Clock, Folder, Loader2 } from "../../components/ui/icons";
+import { AlertTriangle, CheckCircle, Clock, EyeOff, Folder, Loader2 } from "../../components/ui/icons";
 import { Dialog, dialogButton } from "../../components/ui/Dialog";
 import { Segmented } from "../../components/ui/Segmented";
 import { Switch } from "../../components/ui/Switch";
@@ -14,7 +14,7 @@ import { collectCredits } from "../../utils/photoCredits";
 import { useUI } from "../../hooks/useUI";
 import { chapterList } from "./chapters";
 import { EXPORT_DIR_KEY, nextExportPath, withMp4 } from "./exportPath";
-import { exportOptionsFrom, layout, TimelineData } from "./model";
+import { exportOptionsFrom, laneOff, layout, placedCues, TimelineData } from "./model";
 import { formatTime } from "./player";
 import { call } from "../../services/backend";
 import { addWarning, RenderWarning } from "../../utils/pipelineLog";
@@ -30,8 +30,8 @@ import { newRun, type Run } from "../../services/progress";
 import { estimateFor, fetchRenderEstimate, formatDuration, isMeasured, type RenderEstimate } from "../../services/renderEstimate";
 import { routeState } from "../../utils/routeState";
 
-/** What a stage of the one-go run makes, in the words of the background work. */
-const PART_OF_STAGE: Record<string, string> = { narration: "voice", attractions: "clip", route: "walk" };
+/** What a stage of the one-go run counts, in the words of the background work. The route's own counts are of frames, tiles and walks in turn. */
+const PART_OF_STAGE: Record<string, string> = { narration: "voice", attractions: "clip" };
 
 interface ExportDialogProps {
   timeline: TimelineData;
@@ -74,7 +74,7 @@ export function ExportDialog({ timeline, walks, projectDir, projectName, onClose
   const startedAt = useRef(0);
   const stopped = useRef(false);
   const [now, setNow] = useState(0);
-  const { total } = layout(timeline);
+  const { placed, total } = layout(timeline);
   const [target, setTarget] = useState("");
   useEffect(() => {
     nextExportPath(projectDir, projectName).then(setTarget).catch(() => undefined); // no path: the exporter uses its own default
@@ -93,7 +93,8 @@ export function ExportDialog({ timeline, walks, projectDir, projectName, onClose
   const options = exportOptionsFrom(settings);
   const burn = settings.export_burn_subtitles ?? true;
   const fpsChoices = [...new Set([24, 30, 60, options.fps ?? 30])].sort((a, b) => a - b);
-  const narrated = timeline.segments.filter((s) => s.audio && !s.muted).length;
+  const narrated = laneOff(timeline, "voice") ? 0 : timeline.segments.filter((s) => s.audio && !s.muted).length;
+  const lines = placedCues(timeline, placed).length;
 
   const inOneGo = work.pageLayout;
   const [asked, setAsked] = useState<RenderEstimate | null>(null);
@@ -144,7 +145,6 @@ export function ExportDialog({ timeline, walks, projectDir, projectName, onClose
           stage = p.stage;
           mine.start({ id: stage, seconds: secondsOfStage.current[stage] ?? 0 });
         }
-        if (p.total > 1) mine.share(Math.max(0, p.done - 1) / p.total);
         setFull(p);
         setWarnings(p.warnings);
       },
@@ -252,8 +252,8 @@ export function ExportDialog({ timeline, walks, projectDir, projectName, onClose
     [t`Length`, formatTime(total, false)],
     [t`Clips`, String(timeline.segments.length)],
     [t`Narration`, narrated ? t`${narrated} clips` : t`None`],
-    [t`Subtitles`, timeline.subtitles.length ? burn ? t`${timeline.subtitles.length} lines, burned in` : t`${timeline.subtitles.length} lines, not burned in` : t`None`],
-    [t`Music`, timeline.music ? timeline.music.label : t`None`],
+    [t`Subtitles`, lines ? burn ? t`${lines} lines, burned in` : t`${lines} lines, not burned in` : t`None`],
+    [t`Music`, timeline.music && !laneOff(timeline, "music") ? timeline.music.label : t`None`],
   ];
 
   return (
@@ -315,6 +315,11 @@ export function ExportDialog({ timeline, walks, projectDir, projectName, onClose
                 <p className="mt-1 text-[11px]"><Trans>Rough estimate from this PC's hardware. It becomes accurate after your first render.</Trans></p>
               )}
             </div>
+          )}
+          {!working && !!timeline.off?.length && (
+            <p className="mt-3 flex items-center gap-1.5 text-[12px] text-zinc-500 dark:text-zinc-400">
+              <EyeOff className="w-3.5 h-3.5 shrink-0" /> <Trans>Hidden and muted lanes are left out of the video.</Trans>
+            </p>
           )}
           {!working && silent.length > 0 && (
             <div className="mt-3 flex items-start gap-2 rounded-lg bg-amber-500/10 px-3 py-2 text-[12px] leading-snug text-amber-700 dark:text-amber-400">

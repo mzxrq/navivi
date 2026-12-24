@@ -146,6 +146,7 @@ export {
   Maximize2, // RenderOverlay
   Minimize2,
   RotateCcw,
+  RectangleEllipsis, // LaneHead
   Zap,
   Bold, // text style editors
   Italic,

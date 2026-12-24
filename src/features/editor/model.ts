@@ -214,10 +214,25 @@ export const addLayer = (t: TimelineData, kind: LayerKind): TimelineData => ({ .
 // The tracks a render fills. Deleting one only switches it off (`hidden`), or the next render would bring it back.
 const BUILT_IN = ["voice", "music", "credit", "video:0", "text:0", "subtitle:0"];
 
-const isOff = (t: TimelineData, key: string) => !!t.hidden?.includes(key);
+const isDeleted = (t: TimelineData, key: string) => !!t.hidden?.includes(key);
+
+/** Whether the preview and the export go without this lane: deleted, or hidden or muted by the user. "clips:sound" is the footage's own sound. */
+export const laneOff = (t: TimelineData, key: string) => isDeleted(t, key) || !!t.off?.includes(key);
+
+/** The timeline as its lanes are listed: a hidden or muted one with everything on it. */
+export const listed = (t: TimelineData): TimelineData => (t.off ? { ...t, off: undefined } : t);
+
+function turnedOn({ off, ...t }: TimelineData, key: string): TimelineData {
+  const rest = off?.filter((k) => k !== key);
+  return rest?.length ? { ...t, off: rest } : t;
+}
+
+export const toggleLane = (t: TimelineData, key: string): TimelineData => (t.off?.includes(key) ? turnedOn(t, key) : { ...t, off: [...(t.off ?? []), key] });
+
+export const soundLane = (s: { track: number }) => (s.track < 0 ? "voice" : `audio:${s.track}`);
 
 export const showTrack = (t: TimelineData, key: string): TimelineData =>
-  isOff(t, key) ? { ...t, hidden: t.hidden!.filter((k) => k !== key) } : t;
+  isDeleted(t, key) ? { ...t, hidden: t.hidden!.filter((k) => k !== key) } : t;
 
 /** How many things deleting the track takes off the video. */
 export function trackItemCount(t: TimelineData, key: string): number {
@@ -229,10 +244,10 @@ export function trackItemCount(t: TimelineData, key: string): number {
   return layerItemCount(t, kind as LayerKind, +n);
 }
 
-/** `t` without the track: V1 loses its clips, another built-in track is switched off, an added one is removed. */
+/** `t` without the track: the video track loses its clips, another built-in track is switched off, an added one is removed. */
 export function removeTrack(t: TimelineData, key: string): TimelineData {
   if (key === "clips") return t.segments.reduce((out, s) => removeClip(out, s.id), t);
-  if (BUILT_IN.includes(key)) return isOff(t, key) ? t : { ...t, hidden: [...(t.hidden ?? []), key] };
+  if (BUILT_IN.includes(key)) return isDeleted(t, key) ? t : { ...turnedOn(t, key), hidden: [...(t.hidden ?? []), key] };
   const [kind, n] = key.split(":");
   return removeLayer(t, kind as LayerKind, +n, true) ?? t;
 }
@@ -285,6 +300,7 @@ export function removeLayer(t: TimelineData, kind: LayerKind, track: number, wit
     ...(t[key] ? { [key]: items.map((x) => (onTrack(kind, x) > track ? { ...x, track: onTrack(kind, x) - 1 } : x)) } : {}),
     layers: { ...t.layers, [kind]: layerCount(t, kind) - 1 },
     ...(t.rows ? { rows: rowsWithout(t.rows, kind, track) } : {}),
+    ...(t.off ? { off: rowsWithout(t.off, kind, track) } : {}),
   };
 }
 
@@ -355,9 +371,10 @@ export function duplicateSound(t: TimelineData, id: string): { timeline: Timelin
 
 export const removeSound = (t: TimelineData, id: string): TimelineData => ({ ...t, sounds: t.sounds?.filter((s) => s.id !== id) });
 
-const soundFields = (t: Pick<TimelineData, "sounds" | "layers" | "rows" | "hidden">) => ({
+const soundFields = (t: Pick<TimelineData, "sounds" | "layers" | "rows" | "hidden" | "off">) => ({
   ...(t.sounds?.length ? { sounds: t.sounds } : {}),
   ...(t.hidden?.length ? { hidden: t.hidden } : {}),
+  ...(t.off?.length ? { off: t.off } : {}),
   ...(t.layers ? { layers: t.layers } : {}),
   ...(t.rows ? { rows: t.rows } : {}),
 });
@@ -394,6 +411,8 @@ export interface TimelineData {
   rows?: string[];
   // Built-in tracks the user deleted, by the same keys: their content is kept but not shown or exported.
   hidden?: string[];
+  // Lanes the user hid or muted, by key; "clips:sound" is the footage's own sound. Still listed, left out of the preview and the export.
+  off?: string[];
   // The user has edited this timeline: a re-render merges into it (mergeRender) instead of replacing it.
   customized?: boolean;
   // Generated clips the user deleted (clipKey), so a re-render doesn't bring them back.
@@ -794,7 +813,7 @@ export function placedTexts(timeline: TimelineData, placed: PlacedSegment[]): Pl
   return (timeline.texts ?? [])
     .map((x) => {
       const p = bySegment.get(x.segmentId);
-      if (!p || isOff(timeline, x.kind === "credit" ? "credit" : `text:${x.track ?? 0}`)) return null;
+      if (!p || laneOff(timeline, x.kind === "credit" ? "credit" : `text:${x.track ?? 0}`)) return null;
       return { ...x, globalStart: p.start + x.start, globalEnd: p.start + Math.min(x.end, p.length) };
     })
     .filter((x): x is PlacedText => !!x)
@@ -813,7 +832,7 @@ export function placedOverlays(timeline: TimelineData, placed: PlacedSegment[], 
   const height = (o: Overlay) => -rows.indexOf(`video:${o.track ?? 0}`);
   return (timeline.overlays ?? []).flatMap((o) => {
     const p = bySegment.get(o.segmentId);
-    if (!p || (o.hidden && !withHidden) || p.length - o.start < 0.05 || isOff(timeline, `video:${o.track ?? 0}`)) return [];
+    if (!p || (o.hidden && !withHidden) || p.length - o.start < 0.05 || laneOff(timeline, `video:${o.track ?? 0}`)) return [];
     const runsOut = o.kind === "video" && o.videoDuration ? o.start + o.videoDuration - (o.trimIn ?? 0) : Infinity;
     // A trimmed or split-off clip begins later in the leg's trace.
     const card = o.card ? { card: { ...o.card, clipStart: o.card.clipStart + p.seg.trimIn, speed: speedOf(p.seg) } } : {};
@@ -826,7 +845,7 @@ export function placedCues(timeline: TimelineData, placed: PlacedSegment[]): Pla
   return timeline.subtitles
     .map((c) => {
       const p = bySegment.get(c.segmentId);
-      if (!p || isOff(timeline, `subtitle:${c.track ?? 0}`)) return null;
+      if (!p || laneOff(timeline, `subtitle:${c.track ?? 0}`)) return null;
       return { ...c, globalStart: p.start + c.start, globalEnd: p.start + Math.min(c.end, p.length) };
     })
     .filter((c): c is PlacedCue => !!c)
@@ -1079,8 +1098,9 @@ export function toManifest(projectName: string, timeline: TimelineData, captionS
     text: c.text,
     ...(c.style ? { style: c.style } : {}),
   }));
-  const voiceOff = isOff(timeline, "voice");
-  const sounds = (timeline.sounds ?? []).filter((s) => s.start < total && !(voiceOff && s.track < 0));
+  const voiceOff = laneOff(timeline, "voice");
+  const footageOff = laneOff(timeline, "clips:sound");
+  const sounds = (timeline.sounds ?? []).filter((s) => s.start < total && !laneOff(timeline, soundLane(s)));
   return {
     project_name: projectName,
     ...(sounds.length ? { sounds: sounds.map((s) => ({ path: s.path, start: s.start, trimIn: s.trimIn, length: s.length, volume: s.volume })) } : {}),
@@ -1090,12 +1110,13 @@ export function toManifest(projectName: string, timeline: TimelineData, captionS
       clip_name: s.label,
       ...(s.scene ? { scene: s.scene } : {}),
       file_path: s.video,
+      ...(laneOff(timeline, "clips") ? { blank: true } : {}),
       // A free narration goes in unlinked_audio instead, at its own time.
       audio_path: placed[i].free ? null : (s.audio ?? null),
       audio_offset: placed[i].free ? 0 : s.audioOffset,
       subtitle_path: s.subtitleFile ?? null,
-      extra_audio_path: s.extraAudio ?? null,
-      extra_audio_volume: s.extraAudio ? (s.extraVolume ?? DEFAULT_EXTRA_VOLUME) : null,
+      extra_audio_path: (!footageOff && s.extraAudio) || null,
+      extra_audio_volume: !footageOff && s.extraAudio ? (s.extraVolume ?? DEFAULT_EXTRA_VOLUME) : null,
       trim_in: s.trimIn,
       trim_out: s.trimOut < s.videoDuration - 0.01 ? s.trimOut : null,
       ...(speedOf(s) !== 1 ? { speed: speedOf(s) } : {}),
@@ -1154,7 +1175,7 @@ export function toManifest(projectName: string, timeline: TimelineData, captionS
     ...(options.logo !== undefined ? { logo: options.logo } : {}),
     // Omitted: the export falls back to the project's saved settings.
     ...(captionStyle ? { caption_style: captionStyle } : {}),
-    music: timeline.music && !isOff(timeline, "music") ? { path: timeline.music.path, volume: timeline.music.volume, ...(timeline.music.parts ? { parts: timeline.music.parts.map(({ start, end, volume }) => ({ start, end, volume })) } : {}), ...(timeline.music.duck ? { duck: true } : {}) } : null,
+    music: timeline.music && !laneOff(timeline, "music") ? { path: timeline.music.path, volume: timeline.music.volume, ...(timeline.music.parts ? { parts: timeline.music.parts.map(({ start, end, volume }) => ({ start, end, volume })) } : {}), ...(timeline.music.duck ? { duck: true } : {}) } : null,
     // Written even when false: a saved timeline without the flag is from before it existed (timelineFromEditorState).
     editor: { version: EDITOR_VERSION, ...timeline, customized: !!timeline.customized },
   };
@@ -1169,7 +1190,7 @@ export function timelineFromEditorState(raw: any): TimelineData | null {
     texts: Array.isArray(e.texts) ? e.texts : [],
     music: e.music ?? null,
     ...(Array.isArray(e.overlays) && e.overlays.length ? { overlays: e.overlays } : {}),
-    ...soundFields({ sounds: Array.isArray(e.sounds) ? e.sounds : undefined, layers: e.layers && typeof e.layers === "object" ? e.layers : undefined, rows: Array.isArray(e.rows) ? e.rows : undefined, hidden: Array.isArray(e.hidden) ? e.hidden : undefined }),
+    ...soundFields({ sounds: Array.isArray(e.sounds) ? e.sounds : undefined, layers: e.layers && typeof e.layers === "object" ? e.layers : undefined, rows: Array.isArray(e.rows) ? e.rows : undefined, hidden: Array.isArray(e.hidden) ? e.hidden : undefined, off: Array.isArray(e.off) ? e.off : undefined }),
     // A timeline saved before the flag existed is the user's if they had trimmed something.
     ...((e.customized ?? e.segments.some((s: Segment) => s.trimIn > 0.01 || s.trimOut < s.videoDuration - 0.01 || speedOf(s) !== 1)) ? { customized: true } : {}),
     ...(Array.isArray(e.removed) && e.removed.length ? { removed: e.removed } : {}),
