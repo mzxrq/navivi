@@ -10,7 +10,6 @@ import { RegenKind, filesMadeSince, madeNote, RouteClip, StopNarration, legModes
 import { inSubCourse, mainStops } from "../utils/courses";
 import { videoLookDefaults } from "../config/constants";
 import { call } from "../services/backend";
-import type { TimelineData } from "../features/editor/model";
 
 // `leg`: a walking clip job's NN (02_waypoint_NN_*); `index` is then the stop it is listed under.
 // "live": only its live plan. "record": its video again, for an export. "background": the next part of useBackgroundWork, never shown here.
