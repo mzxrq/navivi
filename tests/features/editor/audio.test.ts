@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  duplicateClip, editClip, linkedSounds, linkSound, moveSound, overlappingVoices, removeClips, removeSound, resizeClip, setCuesLinked, splitSound, trimSound, unlinkSound, duplicateSound,
+  duplicateClip, editClip, linkedSounds, linkSound, moveSound, overlappingVoices, patchSound, removeClips, removeSound, resizeClip, setCuesLinked, splitSound, trimSound, unlinkSound, duplicateSound, withVoiceLines,
 } from "../../../src/features/editor/audio";
-import { emptyTimeline, insertFootage, layout, placedCues, placedSounds, replaceFootage, splitAt, voiceOf, type Segment, type Sound, type TimelineData } from "../../../src/features/editor/model";
+import { emptyTimeline, insertFootage, layout, placedCues, placedSounds, removeTrack, replaceFootage, splitAt, voiceOf, type Segment, type Sound, type TimelineData } from "../../../src/features/editor/model";
 
 const seg = (id: string, over: Partial<Segment> = {}): Segment => ({ id, label: id, kind: "route", video: `${id}.mp4`, videoDuration: 10, trimIn: 0, trimOut: 10, fadeIntoNext: 0, ...over });
 const voice = (clip: string, at: number, length: number, over: Partial<Sound> = {}): Sound => ({
@@ -298,4 +298,53 @@ describe("linking subtitles", () => {
     expect(tied.subtitles.map((c) => c.voice)).toEqual(["vb", undefined, undefined]); // nobody speaks over the last one
     expect(words(tied)).toEqual(said);
   });
+});
+
+describe("a voice that starts before the video does", () => {
+  // Its clip's 2 s head start is lost with the clip before it: it plays from 0.
+  const t = removeClips({ ...start(), segments: [seg("a"), seg("b")], sounds: [voice("b", -2, 10)] }, ["a"], "delete");
+
+  it("goes where it is put", () => {
+    expect(heard(t, "vb")).toEqual([0, 0, 10]);
+    expect(heard(moveSound(t, "vb", 3), "vb")[0]).toBe(3);
+    expect(placedSounds(splitSound(t, "vb", 3)!, layout(t).placed).map((s) => [s.globalStart, s.trimIn, s.length])).toEqual([[0, 0, 3], [3, 3, 7]]);
+    const twice = duplicateSound(t, "vb")!;
+    expect(heard(twice.timeline, twice.sound.id)[0]).toBe(10);
+  });
+});
+
+describe("a clip's whole picture at its own speed", () => {
+  const made = (over: Partial<Segment> = {}): TimelineData => ({ ...start(), segments: [seg("a"), seg("b", { gen: JSON.stringify([2, [], [], 10]), ...over }), seg("c")] });
+  const back = (t: TimelineData) => clips(editClip(editClip(t, "b", { trimIn: 3, speed: 2 }), "b", { trimIn: 0, trimOut: 10, speed: undefined }));
+
+  it("is as long as the render made it again, for its voice", () => {
+    expect(back(made())).toEqual(clips(made()));
+    expect(clips(editClip(made(), "b", { speed: 2 }))[1]).toEqual(["b", 10, 5]);
+  });
+
+  it("does not grow for a voice the user moved", () => {
+    expect(back(moveSound(made(), "vb", 25))[1]).toEqual(["b", 10, 10]);
+  });
+});
+
+it("a video's own sound on another lane is still cut with its video", () => {
+  const t = start([own("a")]);
+  const other = patchSound(moveSound(t, "oa", 0), "oa", { track: 1 });
+  expect(heard(editClip(other, "a", { trimOut: 4 }), "oa")).toEqual([0, 0, 4]);
+  expect(heard(editClip(moveSound(t, "oa", 1), "a", { trimOut: 4 }), "oa")).toEqual([1, 0, 10]);
+});
+
+it("new subtitles of a voice that is there twice go on the first one", () => {
+  const { timeline } = duplicateSound(start(), "vb")!;
+  const ids = timeline.sounds!.map((s) => s.id);
+  const out = withVoiceLines(timeline, ids, [{ start: 0, end: 4, text: "new" }]);
+  expect(out.subtitles.find((c) => c.text === "new")!.voice).toBe("vb");
+});
+
+it("a voice deleted with its lane leaves its subtitles in the video", () => {
+  const t = { ...patchSound(start(), "vb", { track: 1 }), layers: { audio: 2 } };
+  const out = removeTrack(t, "audio:1");
+  expect(out.sounds).toEqual([]);
+  expect(words(out)).toEqual(words(removeSound(t, "vb")));
+  expect(words(out)).toHaveLength(3);
 });

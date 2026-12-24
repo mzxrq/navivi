@@ -77,3 +77,16 @@ def test_more_sounds_than_fit_in_one_command(tmp_path, clip, monkeypatch):
     out = _export(tmp_path, clip, [6], [_sound(beep, s) for s in starts])
     assert _onsets(out, True) == pytest.approx(starts, abs=0.03)
     assert max(asked) == 2
+
+
+def test_surround_sound_starts_with_the_rest(tmp_path, clip):
+    beep = tmp_path / "surround.wav"
+    _ffmpeg("-f", "lavfi", "-i", "sine=f=1000:d=0.1:r=44100", "-af", "pan=5.1|FL=c0|FR=c0|FC=c0|LFE=c0|BL=c0|BR=c0", beep)
+    out = _export(tmp_path, clip, [4], [_sound(beep, 2, role="clip")])
+    assert _onsets(out, True) == pytest.approx([2], abs=0.03)
+
+
+def test_a_silent_video_is_no_missing_sound(tmp_path, clip, capfd):
+    _export(tmp_path, clip, [4], [_sound(clip, 0, 4, role="clip"), _sound(tmp_path / "gone.mp4", 0, 4, role="clip")])
+    warnings = [json.loads(line.split(" ", 1)[1])["detail"] for line in capfd.readouterr().err.splitlines() if line.startswith("NAVIVI_WARNING")]
+    assert warnings == ["gone.mp4"]

@@ -7,7 +7,7 @@ import { useBackground } from "../../hooks/useBackgroundWork";
 import { type Doing, doingOf } from "../../services/background";
 import { Loader2, Plus, UnlinkIcon, VolumeX } from "../../components/ui/icons";
 import { patchOverlay } from "./overlays";
-import { type RouteClip, isBusyClip } from "../../services/stopRegen";
+import { type RouteClip, clipFiles, isBusyClip } from "../../services/stopRegen";
 import {
   anchorCue,
   genOf,
@@ -684,7 +684,7 @@ export function TimelinePane(props: PaneProps) {
                   {p.seg.fadeIntoNext > 0 && (
                     <div className="absolute right-0 bottom-0 w-4 h-4 bg-navi/70 pointer-events-none" style={{ clipPath: "polygon(100% 0,100% 100%,0 100%)" }} title={t`Fades into the next clip`} />
                   )}
-                  {props.busyJob && isBusyClip(p.seg, props.busyJob) && (
+                  {props.busyJob && isBusyClip(clipFiles(timeline, p.seg), props.busyJob) && (
                     <div className="absolute inset-0 z-10 flex items-center justify-center gap-1.5 bg-black/45 text-[11px] font-medium text-white pointer-events-none" title={t`Making this stop again...`}>
                       <Loader2 className="w-3.5 h-3.5 shrink-0 animate-spin" />
                       {p.length * pps > 110 && <span className="truncate">{t`Making this stop again...`}</span>}

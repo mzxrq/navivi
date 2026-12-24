@@ -1250,7 +1250,8 @@ class VideoExporter:
         ]
         playable = {p: bool(VideoExporter._first_codec(Path(p), "a")) for p in {x["path"] for x in heard}}
         for x in {x["path"]: x for x in heard if not playable[x["path"]]}.values():
-            warn_user(warning(x), Path(x["path"]).name)
+            if x.get("role") != "clip" or not Path(x["path"]).is_file():  # a video may have no sound
+                warn_user(warning(x), Path(x["path"]).name)
         items = [x for x in heard if playable[x["path"]]]
         for first in range(0, len(items), VideoExporter._MIX_AT_ONCE):
             batch = items[first:first + VideoExporter._MIX_AT_ONCE]
@@ -1263,7 +1264,7 @@ class VideoExporter:
                 cut = ""
                 if "length" in item:
                     cut = f"atrim=start={float(item.get('trimIn') or 0):.3f}:duration={float(item['length']) * speed:.3f},asetpts=PTS-STARTPTS,"
-                chains.append(f"[{i}:a]{cut}{VideoExporter._tempo_filters(speed)}adelay={delay}|{delay},volume={max(0.0, float(item.get('volume', 1.0))):.3f}[n{i}]")
+                chains.append(f"[{i}:a]{cut}{VideoExporter._tempo_filters(speed)}adelay={delay}:all=1,volume={max(0.0, float(item.get('volume', 1.0))):.3f}[n{i}]")
             labels = "".join(f"[n{i}]" for i in range(len(batch) + 1))
             graph = ";".join(chains) + f";{labels}amix=inputs={len(batch) + 1}:duration=first:normalize=0[a]"
             mixed = tmp_dir / "with_unlinked_audio.mp4"

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { stopIndexOf, voiceFiles } from "../../../src/services/stopRegen";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
@@ -123,8 +124,8 @@ it("offers the failed clip under the playhead again", () => {
 });
 
 const nothing = vi.fn();
-const pane = (s: Segment, sounds?: Sound[]) =>
-  show(<TimelinePane {...({ timeline: { ...emptyTimeline(), segments: [s], sounds }, projectDir: "C:/p", selection: null, pps: 40 } as any)}
+const pane = (s: Segment, sounds?: Sound[], more = {}) =>
+  show(<TimelinePane {...({ timeline: { ...emptyTimeline(), segments: [s], sounds }, projectDir: "C:/p", selection: null, pps: 40, ...more } as any)}
     {...Object.fromEntries(["onZoom", "onSelect", "setDraft", "commit", "onSegmentMenu", "onCueMenu", "onTextMenu", "onLaneMenu", "onAddText", "onMediaDrop", "onBrollDrop", "onAddLayer", "onMusicDrop", "onSoundDrop"].map((k) => [k, nothing])) as any} />);
 const TIP = "The length is an estimate until the voice is ready.";
 
@@ -178,4 +179,11 @@ it("an empty video asks for a clip only when none is on its way", () => {
   preview();
   expect(screen.queryByText("Add a video to start")).toBeNull();
   expect(screen.getByText("Generating")).toBeTruthy();
+});
+
+it("covers a walk while its voice is made again", () => {
+  const voice = { id: "v", path: "assets/audio/02_waypoint_01_Falls.wav", label: "a", track: -1, role: "voice" as const, link: { clip: "a", at: 0 }, trimIn: 0, length: 6, duration: 6, volume: 1 };
+  const job = { index: stopIndexOf(voiceFiles(voice.path)), kind: "voice" };
+  pane(seg({ kind: "route", video: "02_waypoint_01_Lake.mp4" }), [voice], { busyJob: job });
+  expect(screen.getByTitle("Making this stop again...")).toBeTruthy();
 });

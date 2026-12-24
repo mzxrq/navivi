@@ -28,8 +28,8 @@ function changeSound(t: TimelineData, id: string, change: (s: Sound, at: PlacedS
 }
 
 /** `s` at `start` on the timeline, still on its clip if it is linked. */
-const startingAt = (s: Sound, at: PlacedSound, start: number): Partial<Sound> =>
-  s.link ? { link: { ...s.link, at: ms(s.link.at + start - at.globalStart) } } : { start: ms(start) };
+const startingAt = (t: TimelineData, s: Sound, start: number): Partial<Sound> =>
+  s.link ? { link: { ...s.link, at: ms(start - layout(t).placed.find((p) => p.seg.id === s.link!.clip)!.start) } } : { start: ms(start) };
 
 export const patchSound = (t: TimelineData, id: string, patch: Partial<Pick<Sound, "volume" | "muted" | "track">>): TimelineData => ({
   ...t,
@@ -37,7 +37,7 @@ export const patchSound = (t: TimelineData, id: string, patch: Partial<Pick<Soun
 });
 
 export const moveSound = (t: TimelineData, id: string, start: number): TimelineData =>
-  changeSound(t, id, (s, at) => [{ ...s, ...startingAt(s, at, Math.max(0, start)) }]);
+  Math.abs((placedSound(t, id)?.globalStart ?? start) - start) < 0.001 ? t : changeSound(t, id, (s) => [{ ...s, ...startingAt(t, s, Math.max(0, start)) }]);
 
 export function trimSound(t: TimelineData, id: string, edge: "start" | "end", time: number): TimelineData {
   return changeSound(t, id, (s, at) => {
@@ -45,7 +45,7 @@ export function trimSound(t: TimelineData, id: string, edge: "start" | "end", ti
     const end = at.globalStart + s.length;
     if (edge === "end") return [{ ...s, length: ms(Math.min((s.duration - s.trimIn) / rate, Math.max(MIN_CUE, time - at.globalStart))) }];
     const start = Math.min(end - MIN_CUE, Math.max(time, at.globalStart - s.trimIn / rate, 0));
-    return [{ ...s, ...startingAt(s, at, start), trimIn: ms(s.trimIn + (start - at.globalStart) * rate), length: ms(end - start) }];
+    return [{ ...s, ...startingAt(t, s, start), trimIn: ms(s.trimIn + (start - at.globalStart) * rate), length: ms(end - start) }];
   });
 }
 
@@ -60,9 +60,9 @@ export function splitSound(t: TimelineData, id: string, time: number): TimelineD
   if (!s || at < MIN_CUE || at > s.length - MIN_CUE) return null;
   const tail = newId();
   const cut = ms(s.trimIn + at * (s.speed || 1));
-  const next = changeSound(t, id, (x, was) => [
+  const next = changeSound(t, id, (x) => [
     { ...x, length: ms(at) },
-    { ...x, ...startingAt(x, was, time), id: tail, trimIn: cut, length: ms(s.length - at) },
+    { ...x, ...startingAt(t, x, time), id: tail, trimIn: cut, length: ms(s.length - at) },
   ]);
   return { ...next, subtitles: t.subtitles.map((c) => (c.voice === id && (c.start + c.end) / 2 >= cut ? { ...c, voice: tail } : c)) };
 }
@@ -111,7 +111,7 @@ export function duplicateSound(t: TimelineData, id: string): { timeline: Timelin
   const start = s.globalStart + s.length;
   const copy = newId();
   const track = freeTrack(t, start, s.length, s.track);
-  const timeline = changeSound(t, id, (x, at) => [t.sounds!.find((o) => o.id === id)!, { ...x, ...startingAt(x, at, start), id: copy, track }]);
+  const timeline = changeSound(t, id, (x) => [t.sounds!.find((o) => o.id === id)!, { ...x, ...startingAt(t, x, start), id: copy, track }]);
   return { timeline, sound: timeline.sounds!.find((x) => x.id === copy)! };
 }
 
@@ -169,9 +169,16 @@ export function resizeClip(t: TimelineData, id: string, edge: "in" | "out", dt: 
   });
 }
 
-/** A clip exactly as long as its picture, with this trim and speed. */
-export const editClip = (t: TimelineData, id: string, patch: Partial<Pick<Segment, "trimIn" | "trimOut" | "speed">>): TimelineData =>
-  withClip(t, id, ({ heldLength: _held, ...s }) => ({ ...s, ...patch, ownLength: true }));
+/** A clip exactly as long as its picture, with this trim and speed. The whole picture at its own speed is as the render
+ * made it: also as long as its voice, unless the user moved that. */
+export function editClip(t: TimelineData, id: string, patch: Partial<Pick<Segment, "trimIn" | "trimOut" | "speed">>): TimelineData {
+  return withClip(t, id, ({ heldLength: _held, ownLength: _own, ...s }) => {
+    const seg = { ...s, ...patch };
+    const whole = seg.trimIn < 0.01 && seg.trimOut > seg.videoDuration - 0.01 && speedOf(seg) === 1;
+    const asMade = whole && !t.sounds?.some((x) => isVoice(x) && x.link?.clip === id && !isUnmoved(x, seg));
+    return asMade ? seg : { ...seg, ownLength: true };
+  });
+}
 
 /** A copy of a clip after it, with its own sound but not its narration. */
 export function duplicateClip(t: TimelineData, id: string): { timeline: TimelineData; id: string } | null {
@@ -188,7 +195,8 @@ export function duplicateClip(t: TimelineData, id: string): { timeline: Timeline
 /** Subtitles in a voice's own time, put on the one of its parts that says them, in place of the narration's own. */
 export function withVoiceLines(t: TimelineData, ids: string[], lines: (TimedText & Partial<SubtitleCue>)[]): TimelineData {
   const parts = t.sounds!.filter((s) => ids.includes(s.id)).sort((a, b) => a.trimIn - b.trimIn);
-  const partOf = (c: TimedText) => (parts.filter((s) => s.trimIn <= (c.start + c.end) / 2).pop() ?? parts[0]).id;
+  // Of a voice and its copy, the first.
+  const partOf = (c: TimedText) => parts.reduce((a, b) => (b.trimIn > a.trimIn && b.trimIn <= (c.start + c.end) / 2 ? b : a)).id;
   return {
     ...t,
     subtitles: [

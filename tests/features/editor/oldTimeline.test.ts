@@ -193,3 +193,8 @@ it("a render's file gives linked voices, the overview's free one and the footage
   expect(t.subtitles.map((c) => [c.text, c.voice, c.start, c.end])).toEqual([["Hello", spoken.id, 0.5, 2.5], ["the route", spoken.id, 10.5, 13.5], ["Falls", linked.id, 0, 3]]);
   expect((toManifest("p", t) as any).subtitles.map((c: any) => [c.start, c.end])).toEqual([[1, 3], [11, 14], [22, 25]]);
 });
+
+it("knows which voice the render made for which clip", () => {
+  const t = fromOldTimeline(old([voiced("a", { audio: "assets/audio/02_leg.wav" }), seg("b"), voiced("c", { own: true })]));
+  expect(t.segments.map((s) => s.voiceFile)).toEqual(["02_leg", undefined, undefined]);
+});

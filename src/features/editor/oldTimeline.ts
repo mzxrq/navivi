@@ -1,4 +1,4 @@
-import { cuesOntoVoices, freeTrack, trimmedLength, type Segment, type Sound, type SubtitleCue, type TimelineData } from "./model";
+import { cuesOntoVoices, freeTrack, stem, trimmedLength, type Segment, type Sound, type SubtitleCue, type TimelineData } from "./model";
 
 /** A clip as saved before 2026-12-24: its voice and its own sound were fields of it. */
 export interface OldSegment extends Omit<Segment, "ownLength"> {
@@ -52,7 +52,8 @@ function oldLengths(segments: OldSegment[]): { lengths: number[]; split: Set<num
 export function fromOldTimeline(old: OldTimeline): TimelineData {
   const { lengths, split } = oldLengths(old.segments);
   const segments = old.segments.map((seg, i): Segment => {
-    const { audio, audioDuration: _d, audioOffset, audioStart, voiceStart, subtitleFile: _f, extraAudio: _x, extraVolume: _xv, volume: _v, muted: _m, heldLength, ...clip } = seg;
+    const { audio, audioDuration: _d, audioOffset, audioStart, voiceStart, subtitleFile: _f, extraAudio: _x, extraVolume: _xv, volume: _v, muted: _m, heldLength, ...rest } = seg;
+    const clip = { ...rest, ...(audio && !seg.own ? { voiceFile: stem(audio) } : {}) };
     const moved = !!audio && (audioStart !== undefined ? audioStart !== voiceStart : !!seg.gen && (JSON.parse(seg.gen)[0] ?? 0) !== (audioOffset ?? 0));
     if (!moved && !split.has(i)) return { ...clip, ...(heldLength !== undefined ? { heldLength } : {}) };
     return { ...clip, ownLength: true, ...(lengths[i] > trimmedLength(seg) + 0.001 ? { heldLength: lengths[i] } : {}) };
