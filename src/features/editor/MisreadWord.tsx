@@ -54,7 +54,7 @@ export function MisreadWord() {
           value={scope}
           onChange={setScope}
           label={t`Where to save`}
-          className="w-32 shrink-0"
+          className="w-40 shrink-0"
           options={[
             { value: "project", label: t`This project` },
             { value: "global", label: t`All projects` },
