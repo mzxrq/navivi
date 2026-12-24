@@ -18,10 +18,17 @@ describe("progressOf", () => {
     expect(progressOf(none, { id: "s1", elapsed: 1, share: 0.5 }, steps(50, 50)).percent).toBe(25);
   });
 
-  it("the time left follows the pace so far, within reason", () => {
-    expect(progressOf({ expected: 10, took: 20 }, null, steps(30)).left).toBe(60);
-    expect(progressOf({ expected: 10, took: 500 }, null, steps(30)).left).toBe(90);
-    expect(progressOf({ expected: 10, took: 0.1 }, null, steps(30)).left).toBe(15);
+  it("the time left follows the pace so far, by how much of the work that was", () => {
+    expect(progressOf({ expected: 90, took: 180 }, null, steps(10)).left).toBe(19);
+    expect(progressOf({ expected: 10, took: 20 }, null, steps(90)).left).toBe(99);
+    expect(progressOf({ expected: 10, took: 5000 }, null, steps(30)).left).toBe(90);
+  });
+
+  it("parts that were there already do not make the long one after them look half done", () => {
+    // A real run: 105 s of clips took 8 s, then 341 s of walks and 395 s more.
+    const { percent, left } = progressOf({ expected: 109, took: 19 }, { id: "s0", elapsed: 170 }, steps(341, 395));
+    expect(percent).toBe(35);
+    expect(left).toBeGreaterThan(450);
   });
 
   it("never says 100, nor nothing sensible", () => {

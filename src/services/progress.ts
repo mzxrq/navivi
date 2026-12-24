@@ -8,12 +8,13 @@ const MOST_BY_TIME = 0.95; // a step that takes longer than expected stands here
 /** How far the work is, in seconds of work. `left` has the running step too. */
 export function progressOf(done: { expected: number; took: number }, running: Running | null, left: Step[]): Progress {
   const seconds = (s: Step) => Math.max(0, s.seconds || 0);
-  const pace = done.expected > 0 ? Math.min(3, Math.max(0.5, done.took / done.expected)) : 1;
   const now = left.find((s) => s.id === running?.id);
   const length = now ? seconds(now) : 0;
-  const share = !length ? 0 : running!.share ?? Math.min(MOST_BY_TIME, running!.elapsed / (length * pace));
   const todo = left.reduce((sum, s) => sum + seconds(s), 0);
   const total = done.expected + todo;
+  // What is still to do counts as on time: a short first part says little about the rest.
+  const pace = total ? Math.min(3, Math.max(0.5, (done.took + todo) / total)) : 1;
+  const share = !length ? 0 : running!.share ?? Math.min(MOST_BY_TIME, running!.elapsed / (length * pace));
   return {
     percent: total ? Math.min(99, Math.floor(((done.expected + share * length) / total) * 100)) : 0,
     left: Math.round((todo - share * length) * pace),
