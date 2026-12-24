@@ -102,7 +102,7 @@ export function InstallToast() {
   const jobs = useInstalls();
   if (jobs.length === 0) return null;
   return (
-    <div className="fixed bottom-9 left-3 z-999 flex flex-col items-start gap-2 pointer-events-none">
+    <div className="fixed bottom-12 left-4 z-999 flex flex-col items-start gap-2 pointer-events-none">
       {jobs.map((job) => (
         <InstallItem key={job.id} job={job} />
       ))}

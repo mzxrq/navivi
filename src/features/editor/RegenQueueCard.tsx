@@ -14,7 +14,7 @@ const iconButton =
 // The "make again" queue as a corner card, like the background render's.
 export function RegenQueueCard({ busy, waiting, label }: { busy: Job; waiting: Job[]; label: (job: Job) => string }) {
   return createPortal(
-    <div className="fixed bottom-10 right-4 z-99999 animate-in slide-in-from-bottom-5 duration-300">
+    <div className="fixed bottom-12 right-4 z-99999 animate-in slide-in-from-bottom-5 duration-300">
       <div className="w-[min(22rem,calc(100vw-2rem))] rounded-xl border border-zinc-200 dark:border-white/10 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-xl shadow-[0_10px_40px_-10px_rgba(0,0,0,0.5)] p-3.5 flex flex-col gap-2.5">
         <div className="flex items-start gap-2.5">
           <div className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 bg-navi/10 text-navi">

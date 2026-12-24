@@ -345,7 +345,8 @@ export function useBackgroundWork() {
   }, [ws.timeline]);
 
   useEffect(() => {
-    if (state.dir !== dir) {
+    const other = state.dir !== dir;
+    if (other) {
       cancelPart();
       stopSettling();
       stopWork();
@@ -356,14 +357,15 @@ export function useBackgroundWork() {
     if (inVideo && !state.opened) {
       state.opened = true;
       void refreshWork();
-    } else if (!state.old) void refreshWork(); // before anything is edited: what is out of date now stays as it is
+    } else if (other || !state.old) void refreshWork(); // before anything is edited: what is out of date now stays as it is
   }, [dir, inVideo]);
 
   const last = useRef({ dir, content });
   useEffect(() => {
     const was = last.current;
     last.current = { dir, content };
-    if (!dir || was.dir !== dir || was.content === content || !state.opened) return;
+    if (!dir || was.dir !== dir || was.content === content) return;
+    if (!state.opened && settings.auto_save_interval === 0) return; // listing saves first, and nothing is made yet that needs it
     stopSettling();
     settle = setTimeout(() => {
       settle = undefined;

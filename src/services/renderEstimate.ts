@@ -33,16 +33,6 @@ export function estimateFor(e: RenderEstimate, again: "all" | string[]): RenderE
 /** One number, not a range: this PC has made these pieces before. */
 export const isMeasured = (e: RenderEstimate) => e.high_seconds <= e.low_seconds * 1.25;
 
-export function estimateLabel(e: RenderEstimate): string {
-  if (e.nothing_new) return t`Nothing new to make`;
-  const minutes = (s: number) => (s < 600 ? Math.max(1, Math.round(s / 60)) : Math.round(s / 300) * 5);
-  const low = minutes(e.low_seconds);
-  const high = minutes(e.high_seconds);
-  if (isMeasured(e) || low === high) return t`About ${formatDuration(e.total_seconds)} to make`;
-  if (high < 60) return t`About ${low} to ${high} min to make`;
-  return t`About ${formatDuration(low * 60)} to ${formatDuration(high * 60)} to make`;
-}
-
 export function formatDuration(seconds: number): string {
   const m = Math.max(1, Math.round(seconds / 60));
   if (m < 60) return t`${m} min`;

@@ -80,7 +80,7 @@ export function Toast() {
   if (!activeToasts || activeToasts.length === 0) return null;
 
   return (
-    <div className="fixed bottom-9 right-3 z-999 flex flex-col items-end gap-2 pointer-events-none">
+    <div className="fixed bottom-12 right-4 z-999 flex flex-col items-end gap-2 pointer-events-none">
       {activeToasts.map((toast) => (
         <ToastItem key={toast.id} toast={toast} hideToast={hideToast} />
       ))}
