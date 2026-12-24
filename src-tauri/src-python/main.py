@@ -302,10 +302,10 @@ if __name__ == "__main__":
                 leg_file = int(next(a for a in sys.argv[3:] if a != "--live"))
                 result = test_residential_video(job_config_arg, route_dir_arg, force=force_arg, leg_file=leg_file, live_only=live)
             elif mode_arg == "make":
-                # [NOTE] [Editor] One part of the draft timeline (argv[3]: a job id of `draft_timeline`). --keep-server: more voices follow.
+                # [NOTE] [Editor] One part of the draft timeline (argv[3]: a job id of `draft_timeline`). --keep-server: more voices follow. --force: a new one, nothing kept.
                 from services.cli.draft_commands import make
 
-                result = make(job_config_arg, sys.argv[3], keep_server="--keep-server" in sys.argv)
+                result = make(job_config_arg, sys.argv[3], keep_server="--keep-server" in sys.argv, force=force_arg)
             elif mode_arg == "tts":
                 waypoint_index_arg = int(sys.argv[3]) if len(sys.argv) > 3 else 0
                 result = test_tts(job_config_arg, None, waypoint_index_arg, force=force_arg, retake=retake_arg)

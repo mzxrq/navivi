@@ -207,8 +207,8 @@ def test_make_sends_each_job_to_its_step(project, monkeypatch):
     save(project)
     for job in ("voice:leg:2", "voice:overview", "walk:1", "record:3", "clip:0", "intro", "overview", "ending", "outro", "photos"):
         assert draft_commands.make(str(project.path), job)["success"]
-    assert called == [("_voice", "leg", 2), ("_voice", "overview", None), ("_walk", 1), ("_record", 3), ("_clip", 0),
-                      ("_intro",), ("_overview",), ("_ending",), ("_outro",), ("_photos",)]
+    assert called == [("_voice", "leg", 2, False), ("_voice", "overview", None, False), ("_walk", 1, False), ("_record", 3, False),
+                      ("_clip", 0, False), *((name, False) for name in ("_intro", "_overview", "_ending", "_outro", "_photos"))]
     with pytest.raises(ValueError):
         draft_commands.make(str(project.path), "nonsense")
 
@@ -424,3 +424,138 @@ def test_another_card_theme_makes_the_outro_again(project):
     before = _keys(project)
     project.config["settings"]["hud"] = {"theme": "nature"}
     assert _keys(project)["outro"] != before["outro"]
+
+
+# How long each part takes, and making it again
+
+
+def seconds(drafted):
+    return {j["id"]: j["seconds"] for j in drafted["jobs"]}
+
+
+def test_every_part_tells_how_long_it_takes(project):
+    drafted = made(project)
+    assert all(s > 0 for s in seconds(drafted).values())
+    assert set(drafted["record_seconds"]) == {"1", "2", "3"} and min(drafted["record_seconds"].values()) > 0
+    assert set(drafted["export_rates"]) == {"720p", "1080p", "1440p", "4k"}
+    assert drafted["measured"] is False
+
+
+def test_a_longer_text_takes_longer(project):
+    before = seconds(made(project))
+    project.config["waypoints"][1]["attractionNarration"] = "This is the Shrine, " + "and it is very old " * 20
+    after = seconds(made(project))
+    assert after["voice:stop:1"] > before["voice:stop:1"] and after["clip:1"] > before["clip:1"]
+    assert after["voice:stop:2"] == before["voice:stop:2"]
+
+
+def test_the_first_voice_to_make_carries_the_start_of_the_voice_server(project):
+    first = seconds(made(project))
+    assert first["voice:overview"] > first["voice:leg:1"] + 5
+
+
+def test_a_locked_voice_takes_no_time_to_make_again(project):
+    render(project)
+    unlocked = seconds(made(project))["voice:stop:1"]
+    project.config["waypoints"][1]["lockNarrationAudio"] = True
+    assert seconds(made(project))["voice:stop:1"] < unlocked
+
+
+def test_the_script_and_the_sub_course_have_a_time(project):
+    _no_script(project)
+    project.config["sub_course"] = {"name": "Side trip", "waypoints": [
+        dict(w, id=f"s{i}") for i, w in enumerate(project.config["waypoints"][:2])]}
+    found = seconds(made(project))
+    assert found["voice:script"] > 0 and found["sub_course"] > found["voice:script"]
+
+
+def test_making_a_part_teaches_the_time_around_it(project, monkeypatch):
+    from services import render_timings
+    from services.cli import draft_commands
+
+    monkeypatch.setattr(draft_commands, "_photos", lambda _path, _force: None)
+    save(project)
+    draft_commands.make(str(project.path), "photos")
+    assert render_timings.rate("stage", "job:photos")[1] == 1
+
+
+class _Voice:
+    """A voice engine that notes what it was asked for."""
+
+    def __init__(self, folder, config):
+        self.folder, self.config, self.bypass_cache, self.said = folder, config, False, []
+
+    async def generate_speech(self, text, output_filename):
+        import wave
+
+        self.said.append((output_filename, self.bypass_cache))
+        with wave.open(str(self.folder / output_filename), "wb") as f:
+            f.setnchannels(1), f.setsampwidth(2), f.setframerate(8000), f.writeframes(b"\1\0" * 8000)
+        return str(self.folder / output_filename)
+
+
+@pytest.fixture
+def voice(project, monkeypatch):
+    from services.cli import draft_commands
+    from services.tts import ttsengine
+    from tests.test_render_pieces import audio_step_config
+
+    render(project)
+    client = _Voice(project.dir / "assets" / "audio", audio_step_config(project))
+    monkeypatch.setattr(ttsengine, "make_tts_client", lambda *_a, **_k: client)
+
+    def make(job, **options):
+        save(project)
+        client.said.clear()
+        draft_commands.make(str(project.path), job, keep_server=True, **options)
+        return client.said
+
+    return make
+
+
+def test_a_voice_asked_for_again_uses_no_kept_take(voice):
+    assert voice("voice:stop:1", force=True) == [("04_attraction_01_Shrine.wav", True)]
+    assert voice("voice:leg:2", force=True) == [("02_waypoint_03_Beach.wav", True)]
+    assert voice("voice:stop:1") == []
+
+
+def test_a_locked_voice_stays_when_asked_for_again(project, voice):
+    voice("voice:stop:1", force=True)  # a real sound file
+    project.config["waypoints"][1]["lockNarrationAudio"] = True
+    assert voice("voice:stop:1", force=True) == []
+
+
+def test_force_reaches_the_photo_clips_ending_and_outro(project, monkeypatch):
+    from services.cli import attraction_commands, draft_commands, intro_outro_commands
+    from services.vdoprocessing.videopipeline import finale_step
+
+    asked = {}
+
+    def maker(name):
+        return lambda *_a, force=False, **_k: asked.update({name: force}) or {"success": True}
+
+    monkeypatch.setattr(attraction_commands, "test_attraction_video", maker("clip"))
+    monkeypatch.setattr(finale_step, "render_finale_clip", maker("ending"))
+    monkeypatch.setattr(intro_outro_commands, "test_outro_video", maker("outro"))
+    save(project)
+    for force in (False, True):
+        for job in ("clip:1", "ending", "outro"):
+            draft_commands.make(str(project.path), job, force=force)
+        assert asked == dict.fromkeys(("clip", "ending", "outro"), force)
+
+
+def test_a_walk_made_again_leaves_its_old_recording_behind(project, monkeypatch):
+    from services.cli import draft_commands, gps_commands
+
+    render(project)
+    assert "walk:3" in jobs(made(project), "ready")
+    monkeypatch.setattr(gps_commands, "test_residential_video", lambda *_a, **_k: plan(project, 3))
+    after = draft_commands.make(str(project.path), "walk:3", force=True)
+    states = {j["id"]: j["state"] for j in after["jobs"]}
+    assert states["walk:3"] == "ready"
+    assert next(p for p in after["parts"] if "02_waypoint_03" in p["file_path"])["state"] == "live"
+    from services.draft_timeline import _Draft, read_course
+
+    drafted = _Draft(read_course(project.path))
+    drafted.build()
+    assert drafted.recorded[3] == "stale"

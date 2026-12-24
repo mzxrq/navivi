@@ -101,8 +101,8 @@ def _newer(path: Path, than: Path) -> bool:
 class _Voice:
     """One narration file: what it says, whether it is made again, and how long it is or will be."""
 
-    def __init__(self, text: str, path: Path, make: bool, chars_per_second: float, script: str = ""):
-        self.chars, self.path, self.make, self.script = len(text), path, make, script
+    def __init__(self, text: str, path: Path, make: bool, chars_per_second: float, script: str = "", locked: bool = False):
+        self.chars, self.path, self.make, self.script, self.locked = len(text), path, make, script, locked
         self.seconds = (0.0 if make else _media_seconds(path)) or self.chars / chars_per_second
 
 
@@ -163,10 +163,10 @@ class _Course:
             if not script:
                 return None
             text, path = a.apply_pronunciation_dictionary(script, words), self.audio_dir / filename
+            locked = bool(stop and stop.get("lockNarrationAudio"))
             kept = output_is_valid(path) and (
-                bool(stop and stop.get("lockNarrationAudio"))
-                or (_says(path, text, script, stop, filename) and a._voice_matches(path, self.client)))
-            return _Voice(text, path, not kept, self.cps, script)
+                locked or (_says(path, text, script, stop, filename) and a._voice_matches(path, self.client)))
+            return _Voice(text, path, not kept, self.cps, script, locked)
 
         opening, rest = a.overview_pieces(self.config, self.dir)
         self.overview_voice = voice(rest, a.OVERVIEW_NARRATION_FILENAME)

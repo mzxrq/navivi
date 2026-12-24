@@ -9,7 +9,8 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from services import tuning
 from services.projectfiles import live_cache_dir, meta_dir, output_is_valid, read_json_object, write_atomic
-from services.render_pieces import SILENT_LEG_SECONDS, _Course, _sub_stops
+from services.render_estimate import Speed
+from services.render_pieces import SILENT_LEG_SECONDS, Piece, _Course, _sub_stops
 
 DRAFT = "draft.json"  # in a walk's live folder: the plan is ahead of the walk's video, if it has one
 _ORDER = ("voice", "photos", "walk", "clip", "intro", "overview", "record", "ending", "outro", "sub_course")
@@ -179,8 +180,9 @@ def draft(config_path: str) -> Dict[str, Any]:
         course = read_course(config_path)
         if has_page_layout(course.config):
             return {"success": True, "parts": [], "jobs": [], "page_layout": True}
-        parts, jobs = _Draft(course).build()
-        return {"success": True, "parts": parts, "jobs": jobs}
+        drafted = _Draft(course)
+        parts, jobs = drafted.build()
+        return {"success": True, "parts": parts, "jobs": jobs, **drafted.times()}
     finally:
         audio_step.set_route_only_legs(switches[0])
         stopby_visits.set_visit_all_stopbys(switches[1])
@@ -205,6 +207,9 @@ class _Draft:
         self.places: Dict[str, str] = {}
         self.about: Dict[str, Tuple[str, List[str]]] = {}  # clip path: (its state, the jobs it waits for)
         self.jobs: Dict[str, str] = {}
+        self.pieces: Dict[str, List[Piece]] = {}  # what each job makes, or would make again
+        self.recorded: Dict[int, str] = {}
+        self.speed = Speed()
 
     def build(self) -> Tuple[list, list]:
         from services.vdoprocessing.videopipeline import scene_list as s
@@ -215,8 +220,9 @@ class _Draft:
 
         course, config_path, folder = self.course, str(self.course.config_path), str(self.course.dir)
         self._voices()
-        if any(p.make for p in course._photos()):
-            self.jobs["photos"] = "missing"
+        photos = [p for p in course._photos() if p.make]
+        if photos:
+            self.jobs["photos"], self.pieces["photos"] = "missing", photos
         clip_paths = self._photo_clips()
         audio = self._overview_audio()
         voice = place_overview_voice(
@@ -271,7 +277,25 @@ class _Draft:
         first = next((j for j in self.jobs if j.startswith("walk:")), None)
         first = first if self.jobs.get(first) == "missing" else None
         listed = sorted(self.jobs, key=lambda j: (j != first, _ORDER.index(j.partition(":")[0])))  # stable: play order within a kind
-        return [{"id": j, "kind": j.partition(":")[0], "state": self.jobs[j], "key": _key(self.course, j)} for j in listed]
+        self._add_server_start([j for j in listed if j.startswith("voice:") and j != "voice:script"])
+        return [{"id": j, "kind": j.partition(":")[0], "state": self.jobs[j], "key": _key(self.course, j),
+                 "seconds": self._seconds(j)} for j in listed]
+
+    def _add_server_start(self, voices: List[str]) -> None:
+        """The first voice to be made starts the voice server, which is kept for the others."""
+        first = next((j for j in voices if self.jobs[j] != "ready"), voices[0] if voices else None)
+        if first and self.pieces[first]:
+            engine = self.pieces[first][0].variant.partition(":")[0] or "irodori"
+            self.pieces[first].append(Piece("voice_start", engine, "", 1, True))
+
+    def _seconds(self, job: str) -> float:
+        kind = "script" if job == "voice:script" else job.partition(":")[0]
+        return self.speed.part(kind, self.pieces.get(job, []), self.jobs[job] != "ready")
+
+    def times(self) -> dict:
+        records = {str(n): self.speed.part("record", self.pieces[f"record:{n}"], state != "ready")
+                   for n, state in self.recorded.items()}
+        return {"record_seconds": records, "export_rates": self.speed.export_rates(), "measured": self.speed.measured}
 
     # Voices
 
@@ -293,7 +317,10 @@ class _Draft:
 
     def _voice_job(self, job: str, *voices) -> None:
         from services.localization.subtitle import SubtitleBuilder
+        from services.vdoprocessing.videopipeline.audio_step import voice_variant
 
+        making = [v for v in voices if v.make] or [v for v in voices if not v.locked]
+        self.pieces[job] = [Piece("voice", voice_variant(self.course.client), v.path.stem, v.chars, v.make) for v in making]
         states = []
         for v in voices:
             here = output_is_valid(v.path)
@@ -337,6 +364,8 @@ class _Draft:
         self.jobs[job] = _state(self.course, job, here, changed)
         if not here:
             seconds = (seconds() if callable(seconds) else seconds) or self.course.intro().units
+        self.pieces[job] = [self.course._clip_piece(
+            job, job, path, self.jobs[job] != "ready", 0.0 if callable(seconds) else seconds or 0.0)]
         return self._file(path, here, seconds, [job, *(["voice:script", "voice:overview"] if job != "outro" else [])])
 
     def _file(self, path: Path, here: bool, seconds: float, jobs: List[str]) -> str:
@@ -353,6 +382,7 @@ class _Draft:
         for piece in self.course._clips(set()):
             path, i = folder / piece.name, int(piece.name.split("_")[2])
             here = output_is_valid(path)
+            self.pieces[f"clip:{i}"] = [piece]
             self.jobs[f"clip:{i}"] = "ready" if not piece.make else "stale" if here else "missing"
             if not here and tuning.ATTRACTION_LABEL_ON_TEXT_TRACK:
                 self.places[str(path)] = self.course.stops[i].get("label")
@@ -366,6 +396,7 @@ class _Draft:
             return None
         path = course.video_dir / tuning.FINALE_OUTPUT_FILENAME
         here = output_is_valid(path)
+        self.pieces["ending"] = pieces
         self.jobs["ending"] = "missing" if not here else "stale" if pieces[0].make else "ready"
         return self._file(path, here, pieces[0].units, ["voice:ending", "ending"])
 
@@ -409,11 +440,12 @@ class _Draft:
         from services.vdoprocessing.route2vdo import leg_clips, pieces_complete
 
         course, number = self.course, start + 1
-        self.recorded = getattr(self, "recorded", {})
         files = leg_clips(course.route_dir, f"02_waypoint_{number:02d}_*.mp4")
         piece = course.leg(start, end, color=False)
         recorded = self.recorded[number] = _state(course, f"walk:{number}", bool(files) and pieces_complete(files), piece.make)
         jobs = [*(f"voice:leg:{i}" for i in range(start + 1, end + 1)), f"walk:{number}"]
+        live = Piece("live", "", str(number), piece.units, True)
+        self.pieces[f"record:{number}"], self.pieces[f"walk:{number}"] = [piece], [live]
         if not self._can_be_live(course.stops[start]):
             self.jobs[f"record:{number}"] = recorded
             jobs[-1] = f"record:{number}"
@@ -421,6 +453,7 @@ class _Draft:
             folder = walk_folder(course.dir, number)
             ahead, shape = read_json_object(folder / DRAFT), read_json_object(folder / "inputs.json").get("shape") or {}
             if ahead and shape.get("clips"):
+                piece.units = live.units = shape["frames"] / float(shape.get("fps") or 24)
                 self.jobs[f"walk:{number}"] = "ready" if ahead.get("key") == walk_key(course, start, end) else "stale"
                 return self._live(folder, shape, jobs)
             self.jobs[f"walk:{number}"] = recorded
@@ -470,10 +503,12 @@ class _Draft:
         path = read_sub_config(self.course.config_path)[0].parent / "timeline.json"
         try:
             sub_course = _Course(*read_sub_config(self.course.config_path))
-            changed = any(p.make for p in [*sub_course.assets(), *sub_course.legs()])
+            pieces = [*sub_course.assets(), *sub_course.legs()]
+            making = [p for p in pieces if p.make]
         finally:
             JobConfigManager(self.course.config_path)
-        sub = read_json_object(path)
+        sub, changed = read_json_object(path), bool(making)
+        self.pieces["sub_course"] = making or pieces
         self.jobs["sub_course"] = "missing" if not sub.get("video_tracks") else "stale" if changed else "ready"
         if not sub.get("video_tracks"):
             return tracks

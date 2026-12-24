@@ -12,7 +12,7 @@ from services.logger.logger import setup_logger
 
 logger = setup_logger("RenderTimings")
 
-KINDS = ("voice", "voice_start", "photo", "clip", "intro", "overview", "leg", "ending", "outro", "export", "stage")
+KINDS = ("voice", "voice_start", "photo", "clip", "intro", "overview", "live", "leg", "ending", "outro", "export", "stage")
 KEEP = 20
 
 _clock = time.monotonic

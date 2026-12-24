@@ -12,6 +12,10 @@ plan and has no current video; `estimated`: nothing yet, `duration` is a guess),
 `voice: "estimated"` with no `audio_path` while its voice is missing. An older version of a part stays in the list
 while it is remade. Job states: `missing`, `stale` (it is there, made from something else), `ready`.
 
+Each job also has `seconds`: how long making it takes on this PC (`render_estimate.Speed`), or making it again when it is
+ready. The first voice to be made carries the start of the voice server. `record_seconds` is each walk's recording, which
+only an export needs; `export_rates` the export's seconds per second of video for each size.
+
 ## walk_key
 What a walk shows but its color. It errs towards making a walk again: settings are listed by what does *not* show on
 a walk (`_NOT_ON_WALKS`), so a new setting remakes walks until it is added there. Every stop's position counts for
@@ -47,6 +51,8 @@ made again once its voice is there.
 ## make
 Answers with the new draft, which saves the app a second start of Python. `--keep-server` leaves the voice server
 running for the next voice (38 s for the first, 10 s for each one after); `make idle` stops it when no voice follows.
+`--force` is "Regenerate": no kept take, raw clip or finished clip is used again, but for voices and sentences the user
+locked. A walk made again empties its note, so its old recording no longer counts and the export records it anew.
 
 ## _script
 `voice:script` writes the overview's script with the project's AI model when there is none, or an automatic one for

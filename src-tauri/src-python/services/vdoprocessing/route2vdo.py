@@ -970,9 +970,12 @@ class RouteAnimator:
             if plan.themed and plan.themed.sidecar:
                 plan.themed.sidecar = Path(folder) / plan.themed.sidecar.name
                 plan.themed.cards_path = Path(folder) / plan.themed.cards_path.name
-            clips = render_residential_leg_pydeck(
-                leg_latlon, dest_label, str(Path(folder) / Path(plan.output_path).name), themed=plan.themed,
-                hud_card_png=hud_card_png, mapbox_key=self._mapbox_token(), live=live, **kwargs)
+            with render_timings.piece("live", name=str(plan.num)) as timed:
+                clips = render_residential_leg_pydeck(
+                    leg_latlon, dest_label, str(Path(folder) / Path(plan.output_path).name), themed=plan.themed,
+                    hud_card_png=hud_card_png, mapbox_key=self._mapbox_token(), live=live, **kwargs)
+                shape = _stored_leg_inputs(live.folder / "inputs.json").get("shape") or {}
+                timed.units = shape.get("frames", 0) / float(shape.get("fps") or 24)
             if plan.themed and plan.themed.sidecar:
                 plan.themed.write_trace()
             shutil.copytree(folder, live.folder, dirs_exist_ok=True, ignore=shutil.ignore_patterns("*.mp4"))
