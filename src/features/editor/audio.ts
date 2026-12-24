@@ -49,6 +49,10 @@ export function trimSound(t: TimelineData, id: string, edge: "start" | "end", ti
   });
 }
 
+/** Its first `trimIn` seconds are left out, and it starts where it did. */
+export const playFrom = (t: TimelineData, id: string, trimIn: number): TimelineData =>
+  changeSound(t, id, (s) => [{ ...s, trimIn, length: ms(Math.min(s.length, (s.duration - trimIn) / (s.speed || 1))) }]);
+
 /** Cuts a sound in two at timeline `time`; null if the cut is not inside it or leaves a piece under MIN_CUE. */
 export function splitSound(t: TimelineData, id: string, time: number): TimelineData | null {
   const s = placedSound(t, id);

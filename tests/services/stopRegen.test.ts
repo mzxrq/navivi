@@ -4,7 +4,7 @@ const invoke = vi.hoisted(() => vi.fn());
 vi.mock("@tauri-apps/api/core", () => ({ invoke }));
 
 import { emptyTimeline, type Segment, type Sound, type TimelineData } from "../../src/features/editor/model";
-import { clipFiles, fileIsStop, isBusyClip, lastJson, legOf, narrationOf, onlyNarration, refreshLeg, refreshRouteClip, refreshStopMedia, regenModes, regenTargetOf, routeClipModes, legIsCurrent, runRegen, walkLegOf, withLegFiles, stopIndexOf, withOutroBurnedIn, withoutThemedOutroTitle } from "../../src/services/stopRegen";
+import { clipFiles, voiceFiles, fileIsStop, isBusyClip, lastJson, legOf, narrationOf, onlyNarration, refreshLeg, refreshRouteClip, refreshStopMedia, regenModes, regenTargetOf, routeClipModes, legIsCurrent, runRegen, walkLegOf, withLegFiles, stopIndexOf, withOutroBurnedIn, withoutThemedOutroTitle } from "../../src/services/stopRegen";
 
 beforeEach(() => invoke.mockReset());
 
@@ -121,6 +121,11 @@ describe("stopIndexOf", () => {
     expect(clipFiles(t, t.segments[0])).toMatchObject({ video: "assets/video/route/a.mp4", audio: "assets/audio/02_waypoint_04_Castle.wav" });
     expect(stopIndexOf(clipFiles(t, t.segments[0]))).toBe(3);
     expect(clipFiles({ ...t, sounds: [] }, t.segments[0]).audio).toBeUndefined();
+  });
+
+  it("a narration is known by its own file, wherever it is", () => {
+    const target = (name: string) => regenTargetOf(voiceFiles(`assets/audio/${name}.wav`));
+    expect(["00_intro_narration", "00_overview_narration", "02_waypoint_04_Castle", "04_attraction_03_Castle", "mine"].map(target)).toEqual(["intro", "overview", 3, 3, null]);
   });
 
   it("finds the stop from a clip's photo clip or narration file", () => {

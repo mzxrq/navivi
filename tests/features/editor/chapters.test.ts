@@ -10,9 +10,6 @@ const clip = (name: string, seconds: number, folder = "assets/video"): Segment =
   videoDuration: seconds,
   trimIn: 0,
   trimOut: seconds,
-  audioOffset: 0,
-  volume: 1,
-  muted: false,
   fadeIntoNext: 0,
 });
 

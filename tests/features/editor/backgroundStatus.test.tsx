@@ -13,11 +13,11 @@ vi.mock("../../../src/hooks/useUI", () => ({ useUI: () => ({ isRendering: m.rend
 import { BackgroundStatus } from "../../../src/features/editor/BackgroundStatus";
 import { Preview } from "../../../src/features/editor/Preview";
 import { TimelinePane } from "../../../src/features/editor/TimelinePane";
-import { emptyTimeline, type Segment } from "../../../src/features/editor/model";
+import { emptyTimeline, type Segment, type Sound } from "../../../src/features/editor/model";
 import { player } from "../../../src/features/editor/player";
 
 const VIDEO = "assets/video/attraction/04_attraction_01_Falls.mp4";
-const seg = (over: Partial<Segment> = {}): Segment => ({ id: "a", label: "Falls", kind: "attraction", video: VIDEO, videoDuration: 8, trimIn: 0, trimOut: 8, audioOffset: 0, volume: 1, muted: false, fadeIntoNext: 0, ...over }) as Segment;
+const seg = (over: Partial<Segment> = {}): Segment => ({ id: "a", label: "Falls", kind: "attraction", video: VIDEO, videoDuration: 8, trimIn: 0, trimOut: 8, fadeIntoNext: 0, ...over }) as Segment;
 const job = (id: string) => ({ id, kind: id.split(":")[0], state: "missing", key: "k" });
 const part = { file_path: `C:/p/${VIDEO}`, jobs: ["voice:stop:1", "clip:1"] };
 const show = (ui: React.ReactElement) => render(<I18nProvider i18n={i18n}>{ui}</I18nProvider>);
@@ -123,8 +123,8 @@ it("offers the failed clip under the playhead again", () => {
 });
 
 const nothing = vi.fn();
-const pane = (s: Segment) =>
-  show(<TimelinePane {...({ timeline: { ...emptyTimeline(), segments: [s] }, projectDir: "C:/p", selection: null, pps: 40 } as any)}
+const pane = (s: Segment, sounds?: Sound[]) =>
+  show(<TimelinePane {...({ timeline: { ...emptyTimeline(), segments: [s], sounds }, projectDir: "C:/p", selection: null, pps: 40 } as any)}
     {...Object.fromEntries(["onZoom", "onSelect", "setDraft", "commit", "onSegmentMenu", "onCueMenu", "onTextMenu", "onLaneMenu", "onAddText", "onMediaDrop", "onBrollDrop", "onAddLayer", "onMusicDrop", "onSoundDrop"].map((k) => [k, nothing])) as any} />);
 const TIP = "The length is an estimate until the voice is ready.";
 
@@ -139,7 +139,7 @@ it("marks a clip whose length is a guess, and its voice as waiting or generating
 });
 
 it("draws a clip with its real voice as before", () => {
-  const { container } = pane(seg({ audio: "assets/audio/a.wav", audioDuration: 6 }));
+  const { container } = pane(seg(), [{ id: "v", path: "assets/audio/a.wav", label: "a", track: -1, role: "voice", link: { clip: "a", at: 0 }, trimIn: 0, length: 6, duration: 6, volume: 1 }]);
   expect(container.querySelector(`[title="${TIP}"]`)).toBeNull();
   expect(container.querySelector('[data-lane="voice"]')!.textContent).toBe("Falls");
 });

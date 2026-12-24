@@ -75,7 +75,14 @@ type ClipFile = Pick<Segment, "video" | "replacedFrom">;
 type ClipFiles = ClipFile & { audio?: string };
 
 /** A clip with the file of the narration linked to it. */
+export type { ClipFiles };
 export const clipFiles = (timeline: TimelineData, seg: Segment): Segment & ClipFiles => ({ ...seg, audio: voiceOf(timeline, seg.id)?.path });
+
+/** What a narration would be the voice of, for the questions below. */
+export const voiceFiles = (path: string): ClipFiles => ({
+  video: /^00_intro_narration/.test(base(path)) ? "00_intro.mp4" : /^00_overview_narration/.test(base(path)) ? "01_overview.mp4" : "",
+  audio: path,
+});
 
 const base = (path?: string) => (path ?? "").replace(/\\/g, "/").split("/").pop() ?? "";
 const pad = (n: number) => String(n).padStart(2, "0");

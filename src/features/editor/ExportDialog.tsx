@@ -14,7 +14,7 @@ import { collectCredits } from "../../utils/photoCredits";
 import { useUI } from "../../hooks/useUI";
 import { chapterList } from "./chapters";
 import { EXPORT_DIR_KEY, nextExportPath, withMp4 } from "./exportPath";
-import { exportOptionsFrom, laneOff, layout, placedCues, TimelineData } from "./model";
+import { exportOptionsFrom, isHeard, isVoice, laneOff, layout, placedCues, placedSounds, TimelineData } from "./model";
 import { formatTime } from "./player";
 import { call } from "../../services/backend";
 import { playChime } from "../../utils/chime";
@@ -94,7 +94,7 @@ export function ExportDialog({ timeline, walks, projectDir, projectName, onClose
   const options = exportOptionsFrom(settings);
   const burn = settings.export_burn_subtitles ?? true;
   const fpsChoices = [...new Set([24, 30, 60, options.fps ?? 30])].sort((a, b) => a - b);
-  const narrated = laneOff(timeline, "voice") ? 0 : timeline.segments.filter((s) => s.audio && !s.muted).length;
+  const narrated = placedSounds(timeline, placed).filter((s) => isVoice(s) && isHeard(timeline, s)).length;
   const lines = placedCues(timeline, placed).length;
 
   const inOneGo = work.pageLayout;

@@ -829,7 +829,7 @@ const onVoice = (cue: SubtitleCue, v: PlacedSound, globalStart: number, globalEn
   const inFile = (time: number) => +(time - v.globalStart + v.trimIn).toFixed(3);
   return { ...rest, voice: v.id, start: inFile(globalStart), end: inFile(globalEnd) };
 };
-const speakingAt = (voices: PlacedSound[], time: number) => voices.find((v) => time >= v.globalStart && time < v.globalStart + v.length);
+export const speakingAt = (voices: PlacedSound[], time: number) => voices.find((v) => time >= v.globalStart && time < v.globalStart + v.length);
 
 /** Places a subtitle at global times. One on a clip stays on clips; any other goes on the voice that speaks then (its own
  * while that still does, or always with `keep`), else on the clip under it. */
@@ -1171,7 +1171,8 @@ export function userEdit(before: TimelineData, after: TimelineData): TimelineDat
   return { ...after, customized: true, removed };
 }
 
-const genOf = (s?: Segment): any[] => JSON.parse(s?.gen ?? "[]");
+/** What the render made for a clip: [the voice's start, its subtitles, its texts, the voice's length]. */
+export const genOf = (s?: Segment): any[] => JSON.parse(s?.gen ?? "[]");
 
 /** Whether a voice is still where the render put it, on `clip` or at its own time. */
 export const isUnmoved = (s: Sound, clip?: Segment) =>
