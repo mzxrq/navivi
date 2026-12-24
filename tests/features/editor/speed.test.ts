@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { clampSpeed, splitAt, trimmedLength, type Segment } from "../../../src/features/editor/model";
 
-const seg = (p: Partial<Segment> = {}) => ({ id: "a", kind: "route", label: "a", video: "a.mp4", videoDuration: 10, trimIn: 0, trimOut: 10, audioOffset: 0, ...p }) as Segment;
+const seg = (p: Partial<Segment> = {}) => ({ id: "a", kind: "route", label: "a", video: "a.mp4", videoDuration: 10, trimIn: 0, trimOut: 10, fadeIntoNext: 0, ...p }) as Segment;
 
 describe("clip speed", () => {
   it("scales the length", () => {

@@ -1,5 +1,6 @@
 import type { ProjectSettings, TextStyle } from "../../types";
 import { type CardRef, CARD_FRAME, cardOverlay, carryCards } from "./cards";
+import { removeClips } from "./audio";
 import { fromOldTimeline } from "./oldTimeline";
 
 export type SegmentKind = "intro" | "overview" | "route" | "attraction" | "outro" | "custom";
@@ -248,9 +249,9 @@ export function trackItemCount(t: TimelineData, key: string): number {
   return layerItemCount(t, kind as LayerKind, +n);
 }
 
-/** `t` without the track: the video track loses its clips, another built-in track is switched off, an added one is removed. */
+/** `t` without the track: the video track loses its clips and the audio linked to them, another built-in track is switched off, an added one is removed. */
 export function removeTrack(t: TimelineData, key: string): TimelineData {
-  if (key === "clips") return t.segments.reduce((out, s) => removeClip(out, s.id), t);
+  if (key === "clips") return removeClips(t, t.segments.map((s) => s.id), "delete");
   if (BUILT_IN.includes(key)) return isDeleted(t, key) ? t : { ...turnedOn(t, key), hidden: [...(t.hidden ?? []), key] };
   const [kind, n] = key.split(":");
   return removeLayer(t, kind as LayerKind, +n, true) ?? t;
@@ -308,37 +309,11 @@ export function removeLayer(t: TimelineData, kind: LayerKind, track: number, wit
   };
 }
 
-/** The first audio layer, from `track` on, with nothing playing then. */
+/** The first audio layer, from `track` on (-1: the voice lane), with nothing playing then. */
 export function freeTrack(t: TimelineData, start: number, length: number, track = 0): number {
-  const taken = new Set(placedSounds(t, layout(t).placed).filter((s) => s.globalStart < start + length - 0.001 && s.globalStart + s.length > start + 0.001).map((s) => s.track));
+  const taken = new Set(placedSounds(t, layout(t).placed).filter((s) => s.globalStart < start + length - 0.001 && s.globalStart + s.length > start + 0.001).map((s) => Math.max(-1, s.track)));
   while (taken.has(track)) track++;
   return track;
-}
-
-/** A new sound at `start`, on `track` or else on the first layer with nothing playing then. */
-export function addSound(t: TimelineData, file: Footage, start: number, track?: number): { timeline: TimelineData; sound: Sound } {
-  const sound: Sound = { id: newId(), path: file.rel, label: file.name, track: track ?? freeTrack(t, start, file.duration), start, trimIn: 0, length: file.duration, duration: file.duration, volume: 1 };
-  return { timeline: { ...t, sounds: [...(t.sounds ?? []), sound] }, sound };
-}
-
-/** A sound's new timing when its left edge is dragged to `start`: the file is trimmed with it. */
-export function soundStartAt(s: Sound, start: number) {
-  const at = Math.min(s.start + s.length - MIN_CUE, Math.max(start, s.start - s.trimIn, 0));
-  return { start: at, trimIn: s.trimIn + at - s.start, length: s.length + s.start - at };
-}
-
-export const patchSound = (t: TimelineData, id: string, patch: Partial<Sound>): TimelineData => ({
-  ...t,
-  sounds: t.sounds?.map((s) => (s.id === id ? { ...s, ...patch } : s)),
-});
-
-/** Cuts a sound in two at timeline `time`; null if the cut is not inside it or leaves a piece under MIN_CUE. */
-export function splitSound(t: TimelineData, id: string, time: number): TimelineData | null {
-  const s = t.sounds?.find((x) => x.id === id);
-  const at = s ? time - s.start : 0;
-  if (!s || at < MIN_CUE || at > s.length - MIN_CUE) return null;
-  const tail: Sound = { ...s, id: newId(), start: time, trimIn: s.trimIn + at, length: s.length - at };
-  return { ...t, sounds: t.sounds!.flatMap((x) => (x.id === id ? [{ ...s, length: at }, tail] : [x])) };
 }
 
 // The last part has no end of its own: it plays to the end of the video, however long the clips make it later.
@@ -364,20 +339,6 @@ export const removeMusicPart = (t: TimelineData, id: string, total: number): Tim
 
 /** The volume the bed plays at `time`. */
 export const musicVolumeAt = (m: MusicBed, time: number) => m.parts ? (m.parts.find((x, i, all) => time >= x.start && (time < x.end || i === all.length - 1))?.volume ?? 0) : m.volume;
-
-/** A copy of a sound right after the original, on its track or else on the first layer with nothing playing then. */
-export function duplicateSound(t: TimelineData, id: string): { timeline: TimelineData; sound: Sound } | null {
-  const s = t.sounds?.find((x) => x.id === id);
-  if (!s) return null;
-  const start = s.start + s.length;
-  const busy = (track: number) => t.sounds!.some((x) => x.track === track && x.start < start + s.length && x.start + x.length > start);
-  let track = s.track;
-  while (busy(track)) track++;
-  const sound: Sound = { ...s, id: newId(), start, track };
-  return { timeline: { ...t, sounds: [...t.sounds!, sound] }, sound };
-}
-
-export const removeSound = (t: TimelineData, id: string): TimelineData => ({ ...t, sounds: t.sounds?.filter((s) => s.id !== id) });
 
 const soundFields = (t: Pick<TimelineData, "sounds" | "layers" | "rows" | "hidden" | "off">) => ({
   ...(t.sounds?.length ? { sounds: t.sounds } : {}),
@@ -466,12 +427,26 @@ export interface Footage {
   rel: string;
   duration: number;
   name: string;
+  sound?: boolean; // it has sound of its own
+}
+
+/** `t` with the footage's own sound on its clip, on an audio layer that is free then. */
+function withFootageSound(t: TimelineData, clip: string, footage: Footage, volume: number): TimelineData {
+  if (!footage.sound) return t;
+  const p = layout(t).placed.find((x) => x.seg.id === clip)!;
+  const length = trimmedLength(p.seg);
+  const sound: Sound = {
+    id: newId(), path: footage.rel, label: footage.name, track: freeTrack(t, p.start, length), role: "clip", follows: true, link: { clip, at: 0 },
+    trimIn: p.seg.trimIn, length, duration: footage.duration, volume,
+  };
+  return { ...t, sounds: [...(t.sounds ?? []), sound] };
 }
 
 export function insertFootage(timeline: TimelineData, at: number, footage: Footage): TimelineData {
+  const id = newId();
   const segments = [...timeline.segments];
   segments.splice(at, 0, {
-    id: newId(),
+    id,
     label: footage.name,
     kind: "custom",
     own: true,
@@ -481,7 +456,7 @@ export function insertFootage(timeline: TimelineData, at: number, footage: Foota
     trimOut: footage.duration,
     fadeIntoNext: 0,
   });
-  return { ...timeline, segments };
+  return withFootageSound({ ...timeline, segments }, id, footage, 1);
 }
 
 /** Another picture for a clip, which keeps its length, narration, subtitles and texts. */
@@ -503,7 +478,8 @@ export function replaceFootage(timeline: TimelineData, id: string, footage: Foot
   });
   // A title drawn into the old picture has to be drawn over the new one.
   const texts = timeline.texts.map((x) => (x.segmentId === id && x.burned_in ? { ...x, burned_in: false } : x));
-  return { ...timeline, segments, texts };
+  const sounds = timeline.sounds?.filter((s) => !(s.follows && s.link?.clip === id));
+  return withFootageSound({ ...timeline, segments, texts, ...(sounds ? { sounds } : {}) }, id, footage, voiceOf(timeline, id) ? DEFAULT_EXTRA_VOLUME : 1);
 }
 
 export type DropTarget = { insert: number } | { replace: string };
@@ -522,10 +498,11 @@ export function dropTarget(placed: PlacedSegment[], time: number): DropTarget {
 export function restoreFootage(timeline: TimelineData, id: string, duration: number): TimelineData {
   const segments = timeline.segments.map((s) => {
     if (s.id !== id || !s.replacedFrom) return s;
-    const { replacedFrom, heldLength: _held, ...rest } = s;
+    const { replacedFrom, heldLength: _held, ownLength: _own, ...rest } = s;
     return { ...rest, video: replacedFrom, videoDuration: duration, trimIn: 0, trimOut: duration };
   });
-  return { ...timeline, segments };
+  const sounds = timeline.sounds?.filter((s) => !(s.follows && s.link?.clip === id));
+  return { ...timeline, segments, ...(sounds ? { sounds } : {}) };
 }
 
 export interface PlacedSegment {
@@ -544,30 +521,31 @@ export function layout(timeline: TimelineData): { placed: PlacedSegment[]; total
   return { placed, total };
 }
 
-type Anchored = { segmentId: string; start: number; end: number };
+type Anchored = { segmentId?: string; start: number; end: number };
 
 /** Cut in two at a timeline time; null where there is no picture to cut (too near an edge, or a held frame). */
 export function splitAt(timeline: TimelineData, time: number): TimelineData | null {
   const { placed } = layout(timeline);
   const i = placed.findIndex((p) => time >= p.start && time < p.start + p.length);
   if (i < 0) return null;
-  const { seg, start } = placed[i];
+  const { seg, start, length } = placed[i];
   const at = time - start;
   if (at < MIN_SEGMENT || at > trimmedLength(seg) - MIN_SEGMENT) return null;
 
-  const { heldLength, ...whole } = seg;
-  const { audio: _a, audioDuration: _d, audioStart: _s, subtitleFile: _f, ...picture } = whole;
+  const { heldLength: _held, ...whole } = seg;
   const cut = seg.trimIn + at * speedOf(seg);
+  const rest = newId();
+  const held = length > trimmedLength(seg) + 0.001 ? { heldLength: length - at } : {};
   const segments = [...timeline.segments];
-  segments.splice(
-    i,
-    1,
-    { ...whole, trimOut: cut, fadeIntoNext: 0 },
-    { ...picture, id: newId(), audioOffset: 0, trimIn: cut, cont: true, ...(heldLength !== undefined ? { heldLength: Math.max(0, heldLength - at) } : {}) },
-  );
-  const next = { ...timeline, segments };
+  segments.splice(i, 1, { ...whole, ownLength: true, trimOut: cut, fadeIntoNext: 0 }, { ...whole, ownLength: true, ...held, id: rest, trimIn: cut, cont: true });
+  // Audio stays on the first part, unless it starts after the cut; each part has its own part of the clip's own sound.
+  const sounds = timeline.sounds?.flatMap((s) => {
+    if (s.link?.clip !== seg.id) return [s];
+    if (s.follows) return [s, { ...s, id: newId(), link: { clip: rest, at: 0 } }];
+    return [s.link.at < at ? s : { ...s, link: { clip: rest, at: s.link.at - at } }];
+  });
+  const next = { ...timeline, segments, ...(sounds ? { sounds } : {}) };
   const place = <T extends Anchored>(x: T) => (x.segmentId === seg.id ? anchorCue(next, x, start + x.start, start + x.end) : x);
-  const rest = segments[i + 1].id;
   const overlays = timeline.overlays?.flatMap((o) => {
     if (o.segmentId !== seg.id || o.end <= at) return [o];
     if (o.start >= at) return [{ ...o, segmentId: rest, start: o.start - at, end: o.end - at }];
