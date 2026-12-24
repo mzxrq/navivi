@@ -23,7 +23,7 @@ import { ProjectsPanel, type ViewMode } from "./projects/ProjectsPanel";
 import { ProjectsRail } from "./projects/ProjectsRail";
 import { SelectedPanel } from "./projects/SelectedPanel";
 import { TemplateTile } from "./projects/TemplateTile";
-import { accentPill, focusRing, panel, panelPill } from "./projects/styles";
+import { accentPill, focusRing, panel, panelPill } from "../ui/frame";
 
 type ModalActionType = "rename" | "duplicate" | "remove" | "settings" | "version" | null;
 
@@ -280,7 +280,7 @@ export function ProjectManager() {
   return (
     <>
       {isProjectLoading && (
-        <div className="fixed inset-x-0 top-10 bottom-0 z-9999 bg-white/60 dark:bg-zinc-950/60 backdrop-blur-sm flex flex-col items-center justify-center gap-3 animate-in fade-in duration-200">
+        <div className="fixed inset-x-0 top-9 bottom-0 z-9999 bg-white/60 dark:bg-zinc-950/60 backdrop-blur-sm flex flex-col items-center justify-center gap-3 animate-in fade-in duration-200">
           <div className="w-8 h-8 border-[3px] border-navi/25 border-t-navi rounded-full animate-spin" />
           <p className="text-[13px] font-medium text-zinc-600 dark:text-zinc-300">
             <Trans>Reading Project File...</Trans>
@@ -288,7 +288,7 @@ export function ProjectManager() {
         </div>
       )}
 
-      <div className="flex-1 min-h-0 flex flex-col w-full h-full pt-10 bg-frame relative z-10 select-none text-zinc-900 dark:text-zinc-100">
+      <div className="flex-1 min-h-0 flex flex-col w-full h-full pt-9 bg-frame relative z-10 select-none text-zinc-900 dark:text-zinc-100">
         <div className="grid min-h-0 flex-1 grid-cols-[64px_272px_minmax(0,1fr)_272px] grid-rows-[48px_minmax(0,1fr)_40px] gap-3 p-4 min-[1300px]:grid-cols-[64px_312px_minmax(0,1fr)_304px]">
           <ProjectsRail onAbout={() => openSettings("about")} onSettings={() => openSettings("general")} />
 

@@ -242,7 +242,7 @@ export function TitleBar() {
     <>
       <div
         data-tauri-drag-region
-        className="absolute top-0 inset-x-0 h-10 z-100000 flex items-center justify-between select-none shrink-0 bg-frame transition-colors"
+        className="absolute top-0 inset-x-0 h-9 z-100000 flex items-center justify-between select-none shrink-0 bg-frame transition-colors"
       >
         <div className="flex items-center gap-0.5 h-full shrink-0 pl-2">
           <div className="relative" ref={menuRef}>

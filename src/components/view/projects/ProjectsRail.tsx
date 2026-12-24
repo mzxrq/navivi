@@ -4,7 +4,7 @@ import { ACCENTS, accentLabel } from "../../../config/accents";
 import { useTheme } from "../../../hooks/useTheme";
 import { LayoutGrid, Settings } from "../../ui/icons";
 import { Tip } from "../../ui/Tip";
-import { focusRing } from "./styles";
+import { focusRing } from "../../ui/frame";
 
 const railButton = `group/tool relative flex size-10 items-center justify-center rounded-xl text-zinc-600 transition hover:bg-raised dark:text-zinc-400 ${focusRing}`;
 

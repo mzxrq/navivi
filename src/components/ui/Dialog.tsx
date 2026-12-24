@@ -25,7 +25,7 @@ export function Dialog({ title, subtitle, children, footer, onClose, width = "w-
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-x-0 top-10 bottom-0 z-99999 flex items-center justify-center p-4 bg-zinc-950/30 backdrop-blur-[2px] animate-in fade-in duration-150"
+      className="fixed inset-x-0 top-9 bottom-0 z-99999 flex items-center justify-center p-4 bg-zinc-950/30 backdrop-blur-[2px] animate-in fade-in duration-150"
     >
       <div
         role="dialog"

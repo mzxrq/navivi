@@ -36,7 +36,7 @@ export default function App() {
 
   return (
     <div
-      className="flex flex-col h-screen w-screen bg-zinc-50 dark:bg-[#09090b] overflow-hidden text-zinc-900 dark:text-zinc-100 selection:bg-emerald-500/30 relative transition-colors"
+      className="flex flex-col h-screen w-screen bg-frame overflow-hidden text-zinc-900 dark:text-zinc-100 selection:bg-emerald-500/30 relative transition-colors"
       onKeyDown={(e) => {
         if (e.key === "F12") e.preventDefault();
       }}

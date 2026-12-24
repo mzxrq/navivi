@@ -141,7 +141,7 @@ export function AppSettings() {
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) setShowAppSettings(false);
       }}
-      className={`fixed inset-x-0 top-10 bottom-0 z-99999 flex items-center justify-center p-4 bg-zinc-950/30 backdrop-blur-[2px] select-none ${isAnimatingOut ? "animate-out fade-out duration-150" : "animate-in fade-in duration-150"}`}
+      className={`fixed inset-x-0 top-9 bottom-0 z-99999 flex items-center justify-center p-4 bg-zinc-950/30 backdrop-blur-[2px] select-none ${isAnimatingOut ? "animate-out fade-out duration-150" : "animate-in fade-in duration-150"}`}
     >
       <div
         role="dialog"

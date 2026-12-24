@@ -8,7 +8,7 @@ import { Map } from "../../ui/icons";
 import { PanelHeader } from "./PanelHeader";
 import { ProjectThumb } from "./ProjectThumb";
 import { formatOpened } from "./projectFormat";
-import { accentPill, mutedText, panel, raisedPill } from "./styles";
+import { accentPill, mutedText, panel, raisedPill } from "../../ui/frame";
 
 type Props = {
   project: RecentProjects | undefined;

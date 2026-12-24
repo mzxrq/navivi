@@ -113,7 +113,7 @@ export function Sidebar() {
   return (
     <aside
       ref={sidebarRef}
-      className="pt-10 w-90 shrink-0 bg-zinc-50 dark:bg-[#09090b] border-r border-zinc-200 dark:border-white/5 flex flex-col h-full select-none z-100 relative transition-colors"
+      className="pt-9 w-90 shrink-0 bg-zinc-50 dark:bg-[#09090b] border-r border-zinc-200 dark:border-white/5 flex flex-col h-full select-none z-100 relative transition-colors"
     >
       {isRendering && <div className="absolute inset-0 z-60 cursor-not-allowed" />}
 

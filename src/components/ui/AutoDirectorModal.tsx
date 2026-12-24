@@ -274,7 +274,7 @@ export function AutoDirectorModal() {
   const footer = "flex justify-end gap-2 px-5 py-3 border-t border-zinc-100 dark:border-white/5 shrink-0";
 
   return (
-    <div className="fixed inset-x-0 top-10 bottom-0 bg-zinc-950/30 backdrop-blur-[2px] z-99999 flex items-center justify-center p-4">
+    <div className="fixed inset-x-0 top-9 bottom-0 bg-zinc-950/30 backdrop-blur-[2px] z-99999 flex items-center justify-center p-4">
       <div
         role="dialog"
         aria-label={title}

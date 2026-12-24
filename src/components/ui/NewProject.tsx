@@ -12,7 +12,7 @@ import { Trans } from "@lingui/react/macro";
 import { Switch } from "./Switch";
 import { DEFAULT_CHOICES, newProjectSettings, type NewProjectChoices } from "./newProjectSettings";
 import { FACTORY_LOOK, newProjectLook, type CardLook, type CardLookName } from "../../features/editor/cardLook";
-import { accentPill, focusRing, mutedText, panel, panelPill } from "../view/projects/styles";
+import { accentPill, focusRing, mutedText, panel, panelPill } from "./frame";
 import { setPendingImport, takeNewProjectStart } from "../../utils/pendingImport";
 import { mapDefaults, mapStyles } from "../../config/constants";
 import { findPlaces, type FoundPlace } from "../../services/geocode";
@@ -213,7 +213,7 @@ export function NewProject() {
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) close();
       }}
-      className="fixed inset-x-0 top-10 bottom-0 z-99999 flex items-center justify-center p-4 bg-zinc-950/30 backdrop-blur-[2px] animate-in fade-in duration-150 select-none"
+      className="fixed inset-x-0 top-9 bottom-0 z-99999 flex items-center justify-center p-4 bg-zinc-950/30 backdrop-blur-[2px] animate-in fade-in duration-150 select-none"
     >
       <form
         role="dialog"
