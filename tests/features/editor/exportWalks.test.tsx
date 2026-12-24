@@ -20,6 +20,7 @@ const m = vi.hoisted(() => ({
   events: {} as Record<string, (e: { payload: any }) => void>,
   exported: null as null | Promise<string>,
   toast: vi.fn(),
+  chime: vi.fn(),
   full: null as any,
   estimate: null as any,
 }));
@@ -42,6 +43,7 @@ vi.mock("../../../src/hooks/useBackgroundWork", () => ({
 }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: async (name: string, on: any) => ((m.events[name] = on), () => undefined) }));
 vi.mock("@tauri-apps/api/core", () => ({ convertFileSrc: (p: string) => p }));
+vi.mock("../../../src/utils/chime", () => ({ playChime: () => m.chime() }));
 vi.mock("../../../src/hooks/useWorkspace", () => ({ useWorkspace: () => m.workspace }));
 vi.mock("../../../src/hooks/useUI", () => ({ useUI: () => ({ showToast: m.toast, isRendering: false, setIsRendering: (on: boolean) => void (m.rendering = on) }) }));
 vi.mock("../../../src/services/fileSystem", () => ({
@@ -77,6 +79,7 @@ beforeEach(() => {
   i18n.loadAndActivate({ locale: "en", messages: {} });
   Object.assign(m, { log: [], saved: null, length: 10, cancel: () => undefined, finish: async () => undefined, stopWork: () => undefined, walks: [], exported: null });
   m.toast.mockClear();
+  m.chime.mockClear();
   m.full = m.estimate = null;
   m.work = {
     stage: { kind: "clip", done: 1, total: 3 }, left: [], toExport: [], jobs: [], failed: {}, measured: true,
@@ -108,6 +111,7 @@ it("exports at once when no color changed", async () => {
   open();
   start();
   await screen.findByText("Video exported");
+  expect(m.chime).toHaveBeenCalledTimes(1);
   expect(m.log).toEqual(["finish", "hold", "save", "ask", "manifest", "export_video", "release"]);
 });
 
@@ -170,6 +174,7 @@ it("says which error left a part unmade", async () => {
   start();
   await screen.findByText("No voice engine");
   expect(m.log).toEqual(["finish"]);
+  expect(m.chime).not.toHaveBeenCalled();
 });
 
 it("shows why a walk could not be recorded and exports nothing", async () => {

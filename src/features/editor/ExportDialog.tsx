@@ -17,6 +17,7 @@ import { EXPORT_DIR_KEY, nextExportPath, withMp4 } from "./exportPath";
 import { exportOptionsFrom, laneOff, layout, placedCues, TimelineData } from "./model";
 import { formatTime } from "./player";
 import { call } from "../../services/backend";
+import { playChime } from "../../utils/chime";
 import { addWarning, RenderWarning } from "../../utils/pipelineLog";
 import { RenderWarnings } from "../../components/ui/render/RenderWarnings";
 import { stopRecording, useStopRegen } from "../../hooks/useStopRegen";
@@ -217,6 +218,7 @@ export function ExportDialog({ timeline, walks, projectDir, projectName, onClose
       goOn(); // from here on Stop ends the export's own process
       setOutput(await call("export_video", { projectDir, outputPath: target || undefined }));
       setPhase("done");
+      playChime();
     } catch (e: any) {
       if (stopped.current) {
         setPhase("ready");
