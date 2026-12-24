@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-const open = async (page: Page, width: number, height: number) => {
+const open = async (page: Page, width: number, height: number, name?: string) => {
   await page.setViewportSize({ width, height });
   await page.addInitScript(() => {
     (window as any).__TAURI_INTERNALS__ = {
@@ -11,9 +11,10 @@ const open = async (page: Page, width: number, height: number) => {
   });
   await page.goto("/");
   await page.getByRole("button", { name: /New Project/i }).first().click();
+  if (name) await page.locator("#new-project-name").fill(name);
   await page.locator("button").filter({ hasText: /Create project/i }).click();
   await expect(page.getByRole("tab", { name: "Map" })).toBeVisible();
-  await page.waitForTimeout(500); // the screen zooms in for 0.3 s
+  await expect.poll(async () => Math.abs((await box(page, "aside")).x - 16) < 0.1, { timeout: 10_000 }).toBe(true); // the screen zooms in first
   page.setDefaultTimeout(5_000);
 };
 const box = async (page: Page, selector: string) => (await page.locator(selector).boundingBox())!;
@@ -60,6 +61,16 @@ for (const [width, height] of [[1440, 900], [1000, 600]]) {
     expect((await at()).timeline.height).toBeCloseTo(before.timeline.height - 40, 0);
   });
 }
+
+test("a long project name is cut and no button leaves a small window", async ({ page }) => {
+  await open(page, 1000, 600, "A very long name for a walk along the coast of Shirahama in the early summer rain");
+  const title = await box(page, "header h1");
+  const last = (await page.getByRole("button", { name: "Export video" }).boundingBox())!;
+  const minimize = (await page.getByRole("button", { name: "Minimize" }).boundingBox())!;
+  expect(title.x + title.width).toBeLessThanOrEqual((await page.getByRole("tablist").boundingBox())!.x);
+  expect(last.x + last.width).toBeLessThanOrEqual(minimize.x);
+  expect(minimize.x).toBeLessThan(1000);
+});
 
 test("an open window covers the top bar of a low window too", async ({ page }) => {
   await open(page, 1000, 600);

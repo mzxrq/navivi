@@ -18,7 +18,7 @@ export function useMapCamera(
     const lats = waypoints.map((wp) => wp.lat);
     const [minLng, maxLng, minLat, maxLat] = [Math.min(...lngs), Math.max(...lngs), Math.min(...lats), Math.max(...lats)];
     if (minLng === maxLng && minLat === maxLat) map.flyTo({ center: [minLng, minLat], zoom: 14, duration: 1000 });
-    else map.fitBounds([[minLng, minLat], [maxLng, maxLat]], { padding: 80, duration: 1000 });
+    else map.fitBounds([[minLng, minLat], [maxLng, maxLat]], { padding: { top: 120, bottom: 80, left: 80, right: 80 }, duration: 1000 });
   };
 
   // The map starts at the project's start point; opening a project (or the stops arriving a moment after the map mounts)
