@@ -400,7 +400,7 @@ export function TitleBar() {
               <button
                 type="button"
                 onClick={handleUndo}
-                disabled={!canUndo}
+                disabled={!canUndo || isRendering}
                 aria-label={t`Undo`}
                 className={barButton}
               >
@@ -410,7 +410,7 @@ export function TitleBar() {
               <button
                 type="button"
                 onClick={handleRedo}
-                disabled={!canRedo}
+                disabled={!canRedo || isRendering}
                 aria-label={t`Redo`}
                 className={barButton}
               >

@@ -260,6 +260,48 @@ it("an export finishes what is missing, also while paused, then holds the work",
   expect(made()).toHaveLength(3);
 });
 
+it("an export makes an old project's out-of-date parts too; stopped, they wait again", async () => {
+  need("clip:0", "clip:1");
+  world["clip:0"].state = world["clip:1"].state = "stale";
+  await open();
+  expect(made()).toEqual([]);
+  expect(background().toExport.map((j) => j.id)).toEqual(["clip:0", "clip:1"]); // the window's time counts them
+  const stopped = expect(finishWork()).rejects.toThrow("Process was cancelled");
+  await tick();
+  expect(made()).toEqual(["make clip:0"]);
+  act(() => stopWork());
+  await stopped;
+  await done("clip:0");
+  expect(made()).toHaveLength(1);
+  const finished = finishWork();
+  await tick();
+  await done("clip:1");
+  await finished;
+  expect(background().toExport).toEqual([]);
+  need("clip:2");
+  await act(async () => void refreshWork());
+  await tick();
+  await done("clip:2", "No internet connection");
+  expect(background().left).toEqual([]);
+  expect(background().toExport.map((j) => j.id)).toEqual(["clip:2"]); // the export tries it once more
+});
+
+it("an export does not take a list that could not be read for a finished one", async () => {
+  need("clip:0");
+  world["clip:0"].state = "ready";
+  await open();
+  m.draft.mockRejectedValue(new Error("Python is not found"));
+  const failed = expect(finishWork()).rejects.toThrow("Python is not found");
+  await tick();
+  await failed;
+  expect(background().unlisted).toBe("Python is not found");
+  m.draft.mockImplementation(async () => reply());
+  const finished = finishWork();
+  await tick();
+  await finished;
+  expect(background().unlisted).toBe("");
+});
+
 it("a stopped export stops waiting", async () => {
   need("clip:0");
   await open();

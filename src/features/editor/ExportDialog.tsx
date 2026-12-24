@@ -20,7 +20,7 @@ import { call } from "../../services/backend";
 import { addWarning, RenderWarning } from "../../utils/pipelineLog";
 import { RenderWarnings } from "../../components/ui/render/RenderWarnings";
 import { stopRecording, useStopRegen } from "../../hooks/useStopRegen";
-import { finishWork, holdWork, stopWork, useBackground } from "../../hooks/useBackgroundWork";
+import { background, finishWork, holdWork, stopWork, useBackground } from "../../hooks/useBackgroundWork";
 import { stageText } from "./BackgroundStatus";
 import { askLiveWalks } from "./live/useLiveWalks";
 import { currentWalks, type LiveWalk } from "./live/livePage";
@@ -117,7 +117,8 @@ export function ExportDialog({ timeline, walks, projectDir, projectName, onClose
   const estimate = asked && estimateFor(asked, again ? "all" : []);
 
   const working = phase === "working";
-  const parts = working ? work.left : [...work.left, ...work.jobs.filter((j) => j.id in work.failed)];
+  const parts = working ? work.left : work.toExport;
+  const unlisted = !working && !inOneGo && work.unlisted;
   const legs = (working && toRecord) || [...walks.filter((w) => !w.recorded).map((w) => w.leg), ...(working ? planned.current : [])];
   const stages = fullSteps(estimate?.stages ?? {});
   const stageNow = full === "over" ? stages.length - 1 : Math.max(0, stages.findIndex((s) => s.id === full?.stage));
@@ -164,6 +165,7 @@ export function ExportDialog({ timeline, walks, projectDir, projectName, onClose
   const makeParts = async (mine: Run) => {
     setFinishing(true);
     await finishWork(mine).finally(() => setFinishing(false));
+    if (background().pageLayout) return makeInOneGo(mine); // not known yet at the click
     release.current = holdWork();
     // A line color changed since a walk was recorded: the live map shows it already, its video is made again now.
     await saveNow.current();
@@ -212,6 +214,7 @@ export function ExportDialog({ timeline, walks, projectDir, projectName, onClose
       const latest = inOneGo ? await makeInOneGo(mine) : await makeParts(mine);
       mine.start({ id: "export", seconds: 0 });
       if (!(await saveTimelineManifest(projectDir, projectName, latest, settings.caption_style ?? {}, options))) throw new Error(t`Could not save the timeline`);
+      goOn(); // from here on Stop ends the export's own process
       setOutput(await call("export_video", { projectDir, outputPath: target || undefined }));
       setPhase("done");
     } catch (e: any) {
@@ -279,8 +282,8 @@ export function ExportDialog({ timeline, walks, projectDir, projectName, onClose
             <button className={dialogButton.secondary} onClick={phase === "working" ? stop : onClose}>
               {phase === "working" ? <Trans>Stop export</Trans> : <Trans>Cancel</Trans>}
             </button>
-            <button className={dialogButton.primary} disabled={working || (!timeline.segments.length && !inOneGo)} onClick={run}>
-              {phase === "error" ? <Trans>Try again</Trans> : <Trans>Export</Trans>}
+            <button className={dialogButton.primary} disabled={working || (!timeline.segments.length && !inOneGo && !unlisted)} onClick={run}>
+              {phase === "error" || unlisted ? <Trans>Try again</Trans> : <Trans>Export</Trans>}
             </button>
           </>
         )
@@ -307,7 +310,7 @@ export function ExportDialog({ timeline, walks, projectDir, projectName, onClose
             ))}
           </dl>
           )}
-          {!working && (
+          {!working && !unlisted && (
             <div className="mt-3 text-[12px] leading-snug text-zinc-500 dark:text-zinc-400">
               <p className="flex items-center gap-1.5 tabular-nums">
                 <Clock className="w-3.5 h-3.5 shrink-0" />
@@ -424,7 +427,7 @@ export function ExportDialog({ timeline, walks, projectDir, projectName, onClose
               </div>
             </div>
           )}
-          {phase === "error" && <p className="mt-3 max-h-32 overflow-y-auto text-[12px] text-red-500 whitespace-pre-wrap break-words">{error}</p>}
+          {(phase === "error" || unlisted) && <p className="mt-3 max-h-32 overflow-y-auto text-[12px] text-red-500 whitespace-pre-wrap break-words">{(phase === "error" && error) || unlisted}</p>}
         </>
       )}
       {chapters && phase !== "working" && (

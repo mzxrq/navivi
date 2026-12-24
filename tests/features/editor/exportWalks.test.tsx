@@ -38,6 +38,7 @@ vi.mock("../../../src/hooks/useBackgroundWork", () => ({
   holdWork: () => (m.log.push("hold"), () => void m.log.push("release")),
   stopWork: () => m.stopWork(),
   useBackground: () => m.work,
+  background: () => m.work,
 }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: async (name: string, on: any) => ((m.events[name] = on), () => undefined) }));
 vi.mock("@tauri-apps/api/core", () => ({ convertFileSrc: (p: string) => p }));
@@ -78,7 +79,7 @@ beforeEach(() => {
   m.toast.mockClear();
   m.full = m.estimate = null;
   m.work = {
-    stage: { kind: "clip", done: 1, total: 3 }, left: [], jobs: [], failed: {}, measured: true,
+    stage: { kind: "clip", done: 1, total: 3 }, left: [], toExport: [], jobs: [], failed: {}, measured: true,
     recordSeconds: { "1": 60, "2": 60, "3": 60 }, exportRates: { "720p": 1, "1080p": 4, "1440p": 8, "4k": 16 },
   };
   m.stage.mockReset().mockResolvedValue('{"success": true}');
@@ -200,7 +201,7 @@ const percent = () => screen.getByRole("progressbar").getAttribute("aria-valueno
 
 it("tells before it starts how long all of it takes", () => {
   m.walks = [walk(1, false), walk(2, true)]; // 60 s, and 15 s of video at 4 s each
-  m.work.left = [job("clip:0", 180)];
+  m.work.toExport = [job("clip:0", 180)];
   open();
   expect(screen.getByText("Exporting this video takes about 5 min")).toBeTruthy();
   expect(screen.queryByText(/Rough estimate/)).toBeNull();
@@ -213,13 +214,6 @@ it("says it is a rough guess on a PC that never made these parts, and waits for 
   m.work = { ...m.work, exportRates: null };
   view.rerender(dialog());
   expect(screen.getByText("Estimating…")).toBeTruthy();
-});
-
-it("counts a part that could not be made, as the export tries it again", () => {
-  m.work.jobs = [job("clip:0", 180)];
-  m.work.failed = { "clip:0": "k" };
-  open();
-  expect(screen.getByText("Exporting this video takes about 4 min")).toBeTruthy();
 });
 
 it("one percentage goes from the first part to the finished file", async () => {
@@ -294,6 +288,45 @@ it("a page-layout project is made in one go, with one percentage, then exported 
   await screen.findByText("Video exported");
   expect(m.rendering).toBe(false);
   expect(screen.getByText(/Kada/)).toBeTruthy();
+});
+
+it("a project that turns out to have a page layout after the click is still made, not exported as it was", async () => {
+  inOneGo();
+  m.work.pageLayout = false; // Python has not answered yet
+  m.finish = async () => void (m.work = { ...m.work, pageLayout: true });
+  render(dialog());
+  start();
+  await waitFor(() => expect(m.full).toBeTruthy());
+  await act(async () => m.full.resolve());
+  await screen.findByText("Video exported");
+  expect(m.log.indexOf("full C:/p")).toBeLessThan(m.log.indexOf("export_video"));
+  expect(m.log).toContain("load");
+  expect(m.log.filter((l) => l === "hold")).toHaveLength(m.log.filter((l) => l === "release").length);
+});
+
+it("Stop between the last part and the file is not lost", async () => {
+  inOneGo();
+  let loaded!: () => void;
+  m.workspace.autoLoadTimeline = () => new Promise((r) => (loaded = () => r(timeline)));
+  render(dialog(emptyTimeline()));
+  await screen.findByText(/Exporting this video takes/);
+  start();
+  await waitFor(() => expect(m.full).toBeTruthy());
+  await act(async () => m.full.resolve());
+  await waitFor(() => expect(loaded).toBeTruthy());
+  fireEvent.click(screen.getByRole("button", { name: "Stop export" }));
+  await act(async () => loaded());
+  await screen.findByRole("button", { name: "Export" });
+  expect(m.log).not.toContain("export_video");
+});
+
+it("shows why the parts could not be listed, and can try again", async () => {
+  m.work = { ...m.work, left: [], jobs: [], exportRates: null, unlisted: "Python is not found" };
+  render(dialog(emptyTimeline()));
+  expect(screen.getByText("Python is not found")).toBeTruthy();
+  expect(screen.queryByText(/Estimating/)).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  await waitFor(() => expect(m.log).toContain("finish"));
 });
 
 it("makes all of a page-layout project again, with that time", async () => {

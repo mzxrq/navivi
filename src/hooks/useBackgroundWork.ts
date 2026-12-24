@@ -32,6 +32,7 @@ const fresh = (dir: string) => ({
   again: remembered(dir).again ?? [], // asked for by the user although there is one
   failed: {} as Record<string, string>,
   errors: {} as Record<string, string>,
+  unlisted: "", // why Python could not list the parts, the last time it was asked
   pageLayout: false,
   recordSeconds: {} as Record<string, number>,
   exportRates: null as Record<string, number> | null,
@@ -54,7 +55,10 @@ let run: Run | null = null;
 const listeners = new Set<() => void>();
 const subscribe = (l: () => void) => (listeners.add(l), () => void listeners.delete(l));
 
-const left = () => workLeft(state.jobs, { old: state.old ?? {}, failed: state.failed, again: state.again, skip: timeline ? skippedJobs(state.parts, timeline) : new Set() });
+const wanted = (old: Record<string, string>, failed: Record<string, string>) =>
+  workLeft(state.jobs, { old, failed, again: state.again, skip: timeline ? skippedJobs(state.parts, timeline) : new Set() });
+// An export wants everything up to date, also what an old project left waiting.
+const left = () => wanted(finishing ? {} : state.old ?? {}, state.failed);
 
 /** Between two parts it is the next one's, so the text does not blink. */
 function stageNow(): Stage | null {
@@ -75,6 +79,9 @@ const view = () => ({
   exportRates: state.exportRates,
   measured: state.measured,
   left: left(),
+  /** What an export would make now: what is left, what failed and what an old project left waiting. */
+  toExport: wanted({}, {}),
+  unlisted: state.unlisted,
   stage: stageNow(),
   pause,
   resume,
@@ -169,6 +176,7 @@ function endFinish() {
   // Without an AI model no script is written; the overview is silent then. A part asked for again still has the one it had.
   const unmade = Object.keys(state.failed).find((id) => id !== "voice:script" && state.jobs.find((j) => j.id === id)?.state !== "ready");
   if (unmade) reject(new Error(state.errors[unmade]));
+  else if (state.unlisted) reject(new Error(state.unlisted));
   else resolve();
 }
 
@@ -225,6 +233,7 @@ function fail(job: Job, message: string) {
 }
 
 async function take(dir: string, reply: DraftReply) {
+  state.unlisted = "";
   state.jobs = reply.jobs;
   state.parts = reply.parts;
   state.pageLayout = !!reply.page_layout;
@@ -258,9 +267,10 @@ export function refreshWork(): Promise<void> {
         const reply = await callSidecarUtility<DraftReply>("draft_timeline", { job_config: `${dir}/job_config.json` });
         if (seen !== looks || state.dir !== dir) continue;
         if (reply.success) await take(dir, reply);
-        else console.warn("The timeline's parts could not be listed:", reply.error);
+        else throw new Error(reply.error);
       } catch (e) {
         console.warn("The timeline's parts could not be listed:", e);
+        if (state.dir === dir) state.unlisted = e instanceof Error ? e.message : String(e);
       }
     } while (seen !== looks);
   })().finally(() => {
