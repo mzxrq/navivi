@@ -88,7 +88,7 @@ export function Sidebar() {
   return (
     <aside
       ref={sidebarRef}
-      className="w-90 shrink-0 bg-zinc-50 dark:bg-[#09090b] border-r border-zinc-200 dark:border-white/5 flex flex-col h-full select-none z-100 relative transition-colors"
+      className="w-90 shrink-0 overflow-hidden rounded-[20px] bg-panel flex flex-col h-full select-none z-100 relative transition-colors"
     >
       {isRendering && <div className="absolute inset-0 z-60 cursor-not-allowed" />}
 
@@ -101,7 +101,7 @@ export function Sidebar() {
           <OverviewPanel />
         </div>
 
-        <div className="sticky top-0 z-30 -mx-3 px-4 py-2 bg-zinc-50/90 dark:bg-[#09090b]/90 backdrop-blur-md flex items-center gap-2">
+        <div className="sticky top-0 z-30 -mx-3 px-4 py-2 bg-panel/90 backdrop-blur-md flex items-center gap-2">
           <h2 className="text-[12px] font-semibold text-zinc-900 dark:text-zinc-100">
             <Trans>Route</Trans>
           </h2>

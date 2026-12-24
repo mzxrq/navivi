@@ -62,12 +62,10 @@ export default function App() {
       {currentView === "editor" && (
         <div className="flex flex-1 min-h-0 overflow-hidden relative animate-in fade-in zoom-in-95 duration-300">
           {editorMode === "map" ? (
-            <>
+            <div className="flex min-w-0 flex-1 gap-3 px-4 pb-1">
               <Sidebar />
-              <div className="flex flex-col flex-1 h-full relative">
-                <MapArea />
-              </div>
-            </>
+              <MapArea />
+            </div>
           ) : (
             <EditorView />
           )}

@@ -11,3 +11,7 @@ export const panelPill = `${pill} bg-panel font-semibold text-zinc-800 hover:bri
 
 export const mutedText = "text-zinc-600 dark:text-zinc-400";
 export const roundButton = `${panelPill} group/tool relative size-10`;
+/** A bar that floats over the map, and a button in it. */
+export const floatBar = "rounded-3xl bg-panel/95 shadow-sm backdrop-blur-md";
+export const floatButton = (on: boolean) =>
+  `flex h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-full text-[13px] font-medium transition-colors ${focusRing} ${on ? "bg-navi text-on-accent" : "text-zinc-700 hover:bg-raised dark:text-zinc-300"}`;

@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { Check, Layers, X } from "../../../../components/ui/icons";
+import { floatButton } from "../../../../components/ui/frame";
 import { Switch } from "../../../../components/ui/Switch";
 import { mapStyles } from "../../../../config/constants";
 import { t } from "@lingui/core/macro";
@@ -53,13 +54,9 @@ export function LayerManager({
         onClick={() => setIsOpen(!isOpen)}
         aria-expanded={isOpen}
         title={t`Layer Manager`}
-        className={`flex items-center gap-1.5 h-7 px-2 rounded-lg text-[12px] font-medium transition-colors ${
-          isOpen
-            ? "bg-navi text-white shadow-sm"
-            : "text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-white/5"
-        }`}
+        className={`${floatButton(isOpen)} px-3`}
       >
-        <Layers className="w-3.5 h-3.5" />
+        <Layers className="size-4" />
         <Trans>Layers</Trans>
       </button>
 

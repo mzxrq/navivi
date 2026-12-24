@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useWorkspace } from "../../../../hooks/useWorkspace";
 import { Palette, X } from "../../../../components/ui/icons";
+import { floatButton } from "../../../../components/ui/frame";
 import { Slider } from "../../../../components/ui/Slider";
 import { Switch } from "../../../../components/ui/Switch";
 import { ColorSwatches, RGB, rgbToHex } from "../../../../components/ui/ColorSwatches";
@@ -74,13 +75,9 @@ export function RouteStyling() {
         aria-expanded={isOpen}
         title={t`Route Lines Config`}
         aria-label={t`Route Lines Config`}
-        className={`flex items-center justify-center w-7 h-7 rounded-lg transition-colors ${
-          isOpen
-            ? "bg-navi text-white shadow-sm"
-            : "text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-white/5"
-        }`}
+        className={floatButton(isOpen)}
       >
-        <Palette className="w-3.5 h-3.5" />
+        <Palette className="size-4" />
       </button>
 
       {isOpen && (

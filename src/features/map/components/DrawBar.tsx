@@ -184,8 +184,8 @@ export function DrawBar({
   const legLabel = hasLeg ? `${activeWp!.name} → ${nextWp!.name}` : t`Choose a leg`;
 
   return (
-    <div className="select-none w-[min(40rem,calc(100vw-2rem))] max-w-full rounded-xl bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border border-zinc-200 dark:border-white/10 shadow-sm animate-in fade-in slide-in-from-top-1 duration-150">
-      <div className="flex flex-wrap items-center gap-1 p-1">
+    <div className="select-none w-[min(40rem,calc(100vw-2rem))] max-w-full rounded-3xl bg-panel/95 shadow-sm backdrop-blur-md animate-in fade-in slide-in-from-top-1 duration-150">
+      <div className="flex flex-wrap items-center gap-1 p-1.5">
         <div ref={legMenuRef} className="relative min-w-0 flex-1 basis-44">
           <button
             type="button"

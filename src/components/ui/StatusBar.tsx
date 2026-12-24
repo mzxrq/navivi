@@ -214,7 +214,7 @@ export function StatusBar() {
     "absolute bottom-full right-0 mb-2 max-h-[min(26rem,calc(100vh-6rem))] rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-white/10 shadow-lg flex flex-col overflow-hidden duration-150";
 
   return (
-    <div className="relative z-9999 h-7 flex items-center justify-between gap-4 px-3 select-none bg-zinc-50/85 dark:bg-zinc-950/85 backdrop-blur-xl border-t border-zinc-200/80 dark:border-white/10 text-[11px] text-zinc-500 dark:text-zinc-400">
+    <footer className="relative z-9999 h-7 flex items-center justify-between gap-4 px-3 select-none bg-zinc-50/85 dark:bg-zinc-950/85 backdrop-blur-xl border-t border-zinc-200/80 dark:border-white/10 text-[11px] text-zinc-500 dark:text-zinc-400">
       <div className="flex items-center gap-3 min-w-0 overflow-hidden whitespace-nowrap">
         {editorMode === "map" ? (
           <>
@@ -422,7 +422,7 @@ export function StatusBar() {
           </div>
         )}
       </div>
-    </div>
+    </footer>
   );
 }
 
