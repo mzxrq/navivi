@@ -5,9 +5,16 @@ export type Job = { id: string; kind: string; state: "missing" | "stale" | "read
 export type DraftPart = { file_path: string; jobs?: string[]; video_duration?: number };
 export type Stage = { kind: string; done: number; total: number };
 
-/** The jobs to do now, in Python's order. `old`: out of date when the project was first opened here; `failed`: could not be made. */
-export const workLeft = (jobs: Job[], { old, failed, skip }: { old: Record<string, string>; failed: Record<string, string>; skip: Set<string> }) =>
-  jobs.filter((j) => j.state !== "ready" && !skip.has(j.id) && failed[j.id] !== j.key && !(j.state === "stale" && old[j.id] === j.key));
+/** The jobs to do now, in Python's order. `old`: out of date when the project was first opened here; `failed`: could not be made; `again`: asked for by the user. */
+export const workLeft = (jobs: Job[], { old, failed, skip, again }: { old: Record<string, string>; failed: Record<string, string>; skip: Set<string>; again: string[] }) =>
+  jobs.filter((j) => !skip.has(j.id) && failed[j.id] !== j.key && (again.includes(j.id) || (j.state !== "ready" && !(j.state === "stale" && old[j.id] === j.key))));
+
+export const PART_GROUPS = { voice: ["voice"], walk: ["walk", "record", "overview"], clip: ["clip"], cards: ["intro", "ending", "outro"] };
+export type PartGroup = keyof typeof PART_GROUPS;
+
+/** The jobs of these groups; `locked` tells which stops keep the voices they have. */
+export const partsOf = (jobs: Job[], groups: PartGroup[], locked: (stop: number) => boolean) =>
+  jobs.filter((j) => groups.some((g) => PART_GROUPS[g].includes(j.kind)) && !(/^voice:(leg|stop):/.test(j.id) && locked(Number(j.id.split(":")[2]))));
 
 /** What this timeline does not play: the video of a clip with the user's own picture, everything of a clip they deleted. */
 export function skippedJobs(parts: DraftPart[], timeline: TimelineData): Set<string> {
@@ -33,7 +40,7 @@ export function stageOf(jobs: Job[], left: Job[], current: string): Stage | null
   if (!now) return null;
   const kind = stageKind(now);
   const same = (j: Job) => stageKind(j) === kind;
-  const done = jobs.filter((j) => j.state === "ready" && same(j)).length;
+  const done = jobs.filter((j) => j.state === "ready" && same(j) && !left.includes(j)).length;
   return { kind, done, total: done + left.filter(same).length };
 }
 

@@ -61,6 +61,7 @@ import {
   unlinkAudio,
 } from "./model";
 import { ExportDialog } from "./ExportDialog";
+import { RegenerateDialog } from "./RegenerateDialog";
 import { footageFrom, MediaPanel, MUSIC_DIR } from "./MediaPanel";
 import { LibraryTrack, MusicPicker } from "./MusicPicker";
 import { Inspector } from "./Inspector";
@@ -100,6 +101,7 @@ export function EditorView() {
   const [selection, setSelection] = useState<Selection>(null);
   const [pps, setPps] = useState(0);
   const [exportOpen, setExportOpen] = useState(false);
+  const [regenerateOpen, setRegenerateOpen] = useState(false);
   const [musicOpen, setMusicOpen] = useState(false);
   const [mediaOpen, setMediaOpen] = useState(true);
   const [placing, setPlacing] = useState(false);
@@ -776,6 +778,10 @@ export function EditorView() {
           <Sparkles className="w-4 h-4" />
           <Tip label={t`Auto edit: order clips, add fades and subtitles`} />
         </button>
+        <button type="button" aria-label={t`Regenerate parts`} onClick={() => setRegenerateOpen(true)} disabled={!work.jobs.length || isRendering} className={toolButton}>
+          <RotateCcw className="w-4 h-4" />
+          <Tip label={t`Regenerate parts`} />
+        </button>
         <div className="flex-1" />
         <button type="button" aria-label={t`Zoom out`} onClick={() => setPps((v) => Math.max(3, v / 1.3))} className={toolButton}>
           <ZoomOut className="w-4 h-4" />
@@ -867,6 +873,7 @@ export function EditorView() {
       {piecesFor && dir && (
         <VoicePiecesDialog dir={dir} title={piecesFor.title} sources={piecesFor.sources} busy={voicingFiles()} onClose={() => setPiecesFor(null)} />
       )}
+      {regenerateOpen && <RegenerateDialog onClose={() => setRegenerateOpen(false)} />}
       {exportOpen && <ExportDialog timeline={timeline} projectDir={dir} projectName={metadata.project_name} onClose={() => setExportOpen(false)} />}
     </div>
   );

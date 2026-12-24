@@ -13,7 +13,7 @@ vi.mock("../../src/services/backend", () => ({
   call: (name: string, args: { payload: string }) => (name === "run_python_background" ? m.make(args.payload) : m.cancel()),
 }));
 
-import { background, finishWork, holdWork, refreshWork, stopWork, useBackgroundWork, workProgress } from "../../src/hooks/useBackgroundWork";
+import { background, finishWork, regenerateParts, holdWork, refreshWork, stopWork, useBackgroundWork, workProgress } from "../../src/hooks/useBackgroundWork";
 import { enqueue } from "../../src/hooks/useStopRegen";
 import { emptyTimeline } from "../../src/features/editor/model";
 
@@ -354,4 +354,70 @@ it("a new round of work starts at nothing", async () => {
   await tick(3100);
   expect(background().current).toBe("clip:1");
   expect(workProgress()!.percent).toBeLessThan(5);
+});
+
+const ready = (...ids: string[]) => { need(...ids); ids.forEach((id) => (world[id].state = "ready")); };
+
+it("parts asked for again are made although they are ready, then leave the list", async () => {
+  ready("voice:leg:1", "voice:leg:2", "clip:0", "clip:1");
+  await open();
+  expect(made()).toEqual([]);
+  act(() => regenerateParts(["voice", "clip"]));
+  await tick();
+  expect(background().stage).toEqual({ kind: "voice", done: 0, total: 2 });
+  await done("voice:leg:1");
+  expect(background().stage).toEqual({ kind: "voice", done: 1, total: 2 });
+  await done("voice:leg:2");
+  await done("clip:0");
+  await done("clip:1");
+  expect(made()).toEqual(["make voice:leg:1 --force --keep-server", "make voice:leg:2 --force", "make clip:0 --force", "make clip:1 --force"]);
+  expect(background().left).toEqual([]);
+});
+
+it("a part that can't be made again can be tried again, and does not stop an export", async () => {
+  ready("clip:0");
+  await open();
+  act(() => regenerateParts(["clip"]));
+  await tick();
+  await done("clip:0", "No memory");
+  expect(Object.keys(background().failed)).toEqual(["clip:0"]);
+  act(() => background().retry("clip:0"));
+  await tick();
+  expect(made()).toEqual(["make clip:0 --force", "make clip:0 --force"]);
+  const over = vi.fn();
+  void finishWork().then(over);
+  await done("clip:0", "No memory");
+  await done("clip:0", "No memory");
+  expect(over).toHaveBeenCalled(); // the clip it had is still there
+});
+
+it("goes on with what was asked for again after the project is opened again", async () => {
+  ready("clip:0", "clip:1");
+  const { unmount } = await open();
+  act(() => regenerateParts(["clip"]));
+  await tick();
+  await done("clip:0");
+  const mine = m.ws.metadata.directory_path;
+  unmount();
+  m.ws = { ...m.ws, metadata: { directory_path: "C:/other" } };
+  ready();
+  const other = await open();
+  await done("clip:1", "Process was cancelled"); // as closing the project does
+  other.unmount();
+  m.log = [];
+  ready("clip:0", "clip:1");
+  m.ws = { ...m.ws, metadata: { directory_path: mine } };
+  await open();
+  expect(made()).toEqual(["make clip:1 --force"]);
+});
+
+it("Regenerate goes on although the work was paused, and leaves locked voices alone", async () => {
+  ready("voice:stop:0", "voice:stop:1");
+  m.ws.waypoints = [{ lockNarrationAudio: true }, {}];
+  await open();
+  act(() => background().pause());
+  act(() => regenerateParts(["voice"]));
+  await tick();
+  expect(made()).toEqual(["make voice:stop:1 --force"]);
+  expect(background().paused).toBe(false);
 });

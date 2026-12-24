@@ -5,13 +5,13 @@ import { enqueue, useStopRegen } from "./useStopRegen";
 import { refreshMedia } from "../features/editor/player";
 import { callSidecarUtility, makePart, type DraftReply } from "../services/sidecar";
 import { call } from "../services/backend";
-import { type DraftPart, type Job, type Stage, skippedJobs, stageOf, workLeft } from "../services/background";
+import { type DraftPart, type Job, type PartGroup, type Stage, partsOf, skippedJobs, stageOf, workLeft } from "../services/background";
 import { newRun, type Progress } from "../services/progress";
 import type { TimelineData } from "../features/editor/model";
 
 const SETTLE_MS = 3000;
 
-type Remembered = { paused?: boolean; old?: Record<string, string> };
+type Remembered = { paused?: boolean; old?: Record<string, string>; again?: string[] };
 const storeKey = (dir: string) => `navivi-background:${dir}`;
 function remembered(dir: string): Remembered {
   try {
@@ -29,6 +29,7 @@ const fresh = (dir: string) => ({
   opened: false, // Video was opened: from then on the work goes on, over the map too
   paused: !!remembered(dir).paused,
   old: remembered(dir).old,
+  again: remembered(dir).again ?? [], // asked for by the user although there is one
   failed: {} as Record<string, string>,
   errors: {} as Record<string, string>,
   pageLayout: false,
@@ -50,7 +51,7 @@ let run: ReturnType<typeof newRun> | null = null;
 const listeners = new Set<() => void>();
 const subscribe = (l: () => void) => (listeners.add(l), () => void listeners.delete(l));
 
-const left = () => workLeft(state.jobs, { old: state.old ?? {}, failed: state.failed, skip: timeline ? skippedJobs(state.parts, timeline) : new Set() });
+const left = () => workLeft(state.jobs, { old: state.old ?? {}, failed: state.failed, again: state.again, skip: timeline ? skippedJobs(state.parts, timeline) : new Set() });
 
 /** Between two parts it is the next one's, so the text does not blink. */
 function stageNow(): Stage | null {
@@ -87,7 +88,7 @@ function changed() {
 
 function remember() {
   try {
-    localStorage.setItem(storeKey(state.dir), JSON.stringify({ paused: state.paused, old: state.old }));
+    localStorage.setItem(storeKey(state.dir), JSON.stringify({ paused: state.paused, old: state.old, again: state.again }));
   } catch (e) {
     console.warn("The state of the background work was not kept:", e);
   }
@@ -111,6 +112,16 @@ function retry(id?: string) {
   state.failed = without(state.failed);
   state.errors = without(state.errors);
   pump();
+}
+
+const isLocked = (stop: number) => !!ws.waypoints[stop]?.lockNarrationAudio;
+
+/** Makes these kinds of parts again; what there is stays until the new one is ready. */
+export function regenerateParts(groups: PartGroup[]) {
+  const asked = partsOf(state.jobs, groups, isLocked).map((j) => j.id);
+  state.again = [...new Set([...state.again, ...asked])];
+  state.failed = Object.fromEntries(Object.entries(state.failed).filter(([id]) => !asked.includes(id)));
+  resume();
 }
 
 const waiting = () => !state.dir || !!looking || settle !== undefined || ui.isRendering;
@@ -147,8 +158,8 @@ function pump() {
 function endFinish() {
   const { resolve, reject } = finishing!;
   finishing = null;
-  // Without an AI model no script is written; the overview is silent then, as after Generate.
-  const unmade = Object.keys(state.failed).find((id) => id !== "voice:script");
+  // Without an AI model no script is written; the overview is silent then. A part asked for again still has the one it had.
+  const unmade = Object.keys(state.failed).find((id) => id !== "voice:script" && state.jobs.find((j) => j.id === id)?.state !== "ready");
   if (unmade) reject(new Error(state.errors[unmade]));
   else resolve();
 }
@@ -168,14 +179,19 @@ async function runStep(id: string) {
   const round = (run ??= newRun());
   round.start(before);
   let made = false;
+  const again = state.again.includes(id);
   changed();
   try {
-    const reply = await makePart(dir, keep ? `${id} --keep-server` : id);
+    const reply = await makePart(dir, [id, again && "--force", keep && "--keep-server"].filter(Boolean).join(" "));
     if (state.dir !== dir) return;
     made = true;
+    if (again) {
+      state.again = state.again.filter((a) => a !== id);
+      remember();
+    }
     // The file has a script the app does not know: its next save would put the old text back.
     if (id === "voice:script" || id === "voice:overview") await ws.adoptRenderedOverview(dir);
-    if (before.state === "stale") refreshMedia(); // the same file name, another picture or voice
+    if (before.state !== "missing") refreshMedia(); // the same file name, another picture or voice
     // An edit was saved meanwhile: the answer may be older than what is on screen.
     if (looks !== seen) return void refreshWork();
     await take(dir, reply);
@@ -202,7 +218,7 @@ async function take(dir: string, reply: DraftReply) {
   state.jobs = reply.jobs;
   state.parts = reply.parts;
   state.pageLayout = !!reply.page_layout;
-  const still = (id: string) => reply.jobs.some((j) => j.id === id && j.state !== "ready" && j.key === state.failed[id]);
+  const still = (id: string) => reply.jobs.some((j) => j.id === id && (j.state !== "ready" || state.again.includes(id)) && j.key === state.failed[id]);
   state.failed = Object.fromEntries(Object.entries(state.failed).filter(([id]) => still(id)));
   state.errors = Object.fromEntries(Object.entries(state.errors).filter(([id]) => id in state.failed));
   if (!state.old) {
