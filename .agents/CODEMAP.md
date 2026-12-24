@@ -100,6 +100,7 @@ prefers lean source files). Update it when you move or rewrite something listed 
 
 - One window for every way in: `useUI().exportOpen` (`"new"`, or `"again"` = make everything again) opens `ExportDialog` in Video. The map's button, the start screen and its right-click menu switch to Video first. There is no other render or review screen.
 - While it works `isRendering` is on for every project: the bar's buttons, undo and editing wait, so its window and Stop cannot be left behind. The background worker does not look at `isRendering` (the export waits for it); `holdWork` is what keeps it still.
+- Recording a walk ends its live plan, and its info boxes move to other files: after recording, the export takes the timeline from a new list (`relisted`), never the one on screen.
 - An export makes everything that is out of date, also what an old project left waiting (`toExport`; the background alone leaves those). A list Python could not give (`unlisted`) stops it with the reason, and a page layout found only after the click still goes through the one-go run.
 - `exportPlan.ts` lists the steps with their measured seconds; `services/progress.ts` turns them into one percentage: time done against time left, at this run's own pace. It never goes down and says 100 only when the file is there.
 - A page-layout project has no list of parts: `services/fullRender.ts` runs the whole pipeline in one go (`start_render`), and each stage counts by its time only, because the pipeline's own counters mislead.

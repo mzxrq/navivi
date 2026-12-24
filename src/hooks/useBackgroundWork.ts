@@ -280,6 +280,13 @@ export function refreshWork(): Promise<void> {
   return looking;
 }
 
+/** For an export that recorded walks: the timeline with their new files, before it is drawn. */
+export async function relisted(): Promise<TimelineData> {
+  await refreshWork();
+  if (state.unlisted || !timeline) throw new Error(state.unlisted || "The recorded walks could not be listed.");
+  return timeline;
+}
+
 function stopSettling() {
   clearTimeout(settle);
   settle = undefined;

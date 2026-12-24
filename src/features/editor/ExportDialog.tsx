@@ -21,7 +21,7 @@ import { playChime } from "../../utils/chime";
 import { addWarning, RenderWarning } from "../../utils/pipelineLog";
 import { RenderWarnings } from "../../components/ui/render/RenderWarnings";
 import { stopRecording, useStopRegen } from "../../hooks/useStopRegen";
-import { background, finishWork, holdWork, stopWork, useBackground } from "../../hooks/useBackgroundWork";
+import { background, finishWork, holdWork, relisted, stopWork, useBackground } from "../../hooks/useBackgroundWork";
 import { stageText } from "./BackgroundStatus";
 import { askLiveWalks } from "./live/useLiveWalks";
 import { currentWalks, type LiveWalk } from "./live/livePage";
@@ -173,7 +173,7 @@ export function ExportDialog({ timeline, walks, projectDir, projectName, onClose
     const legs = currentWalks(await askLiveWalks(projectDir), newest.current.segments, waypoints).filter((w) => !w.recorded).map((w) => w.leg);
     goOn();
     setToRecord(legs);
-    const latest = !legs.length ? newest.current : await recordWalks(legs, (done, total) => {
+    if (legs.length) await recordWalks(legs, (done, total) => {
       goOn();
       mine.end(true);
       mine.start({ id: `record:${legs[done]}`, seconds: secondsOf.current[legs[done]] ?? 0 });
@@ -184,7 +184,7 @@ export function ExportDialog({ timeline, walks, projectDir, projectName, onClose
     mine.end(true);
     setToRecord([]);
     setRecording(null);
-    return latest;
+    return legs.length ? relisted() : newest.current; // a recorded walk's info boxes are no longer its live ones
   };
 
   const goOn = () => {

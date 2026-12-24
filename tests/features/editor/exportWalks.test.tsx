@@ -14,6 +14,7 @@ const m = vi.hoisted(() => ({
   cancel: () => undefined as void,
   finish: async () => undefined as void,
   stopWork: () => undefined as void,
+  relisted: async () => undefined as any,
   workspace: {} as any,
   work: {} as any,
   round: null as any,
@@ -38,6 +39,7 @@ vi.mock("../../../src/hooks/useBackgroundWork", () => ({
   finishWork: (round: any) => (m.log.push("finish"), (m.round = round), m.finish()),
   holdWork: () => (m.log.push("hold"), () => void m.log.push("release")),
   stopWork: () => m.stopWork(),
+  relisted: () => (m.log.push("relist"), m.relisted()),
   useBackground: () => m.work,
   background: () => m.work,
 }));
@@ -77,7 +79,7 @@ const start = () => fireEvent.click(screen.getByRole("button", { name: "Export" 
 
 beforeEach(() => {
   i18n.loadAndActivate({ locale: "en", messages: {} });
-  Object.assign(m, { log: [], saved: null, length: 10, cancel: () => undefined, finish: async () => undefined, stopWork: () => undefined, walks: [], exported: null });
+  Object.assign(m, { log: [], saved: null, length: 10, cancel: () => undefined, finish: async () => undefined, stopWork: () => undefined, relisted: async () => m.workspace.timeline, walks: [], exported: null });
   m.toast.mockClear();
   m.chime.mockClear();
   m.full = m.estimate = null;
@@ -102,8 +104,27 @@ it("records only the walks whose color changed, then exports their new clips", a
   await screen.findByText("Generating walks: 1 of 2");
   await act(async () => next());
   await screen.findByText("Video exported");
-  expect(m.log).toEqual(["finish", "hold", "save", "ask", "leg 1 --force", "leg 3 --force", "manifest", "export_video", "release"]);
+  expect(m.log).toEqual(["finish", "hold", "save", "ask", "leg 1 --force", "leg 3 --force", "relist", "manifest", "export_video", "release"]);
   expect(m.saved.segments.map((s: any) => s.videoDuration)).toEqual([10, 5, 10]);
+});
+
+it("exports the last walk's info boxes from its recording, not from the live files that are gone", async () => {
+  m.walks = [walk(1, false)];
+  const recorded = { ...timeline, overlays: [{ id: "box", path: "route/box.png" }] };
+  m.relisted = async () => recorded;
+  open();
+  start();
+  await screen.findByText("Video exported");
+  expect(m.saved.overlays).toEqual(recorded.overlays);
+});
+
+it("exports nothing when the recorded walks could not be listed", async () => {
+  m.walks = [walk(1, false)];
+  m.relisted = () => Promise.reject(new Error("Python is not found"));
+  open();
+  start();
+  await screen.findByText("Python is not found");
+  expect(m.log).not.toContain("export_video");
 });
 
 it("exports at once when no color changed", async () => {

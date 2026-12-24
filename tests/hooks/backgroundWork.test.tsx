@@ -13,7 +13,7 @@ vi.mock("../../src/services/backend", () => ({
   call: (name: string, args: { payload: string }) => (name === "run_python_background" ? m.make(args.payload) : m.cancel()),
 }));
 
-import { background, finishWork, regenerateParts, holdWork, refreshWork, stopWork, useBackgroundWork, workProgress } from "../../src/hooks/useBackgroundWork";
+import { background, finishWork, regenerateParts, holdWork, refreshWork, relisted, stopWork, useBackgroundWork, workProgress } from "../../src/hooks/useBackgroundWork";
 import { enqueue } from "../../src/hooks/useStopRegen";
 import { emptyTimeline } from "../../src/features/editor/model";
 import { newRun } from "../../src/services/progress";
@@ -300,6 +300,19 @@ it("an export does not take a list that could not be read for a finished one", a
   await tick();
   await finished;
   expect(background().unlisted).toBe("");
+});
+
+it("gives the timeline as it is after a new list, or says why there is none", async () => {
+  need("walk:1");
+  world["walk:1"].state = "ready";
+  await open();
+  const recorded = { ...emptyTimeline(), overlays: [{ id: "box" }] };
+  m.ws.mergeBackground.mockResolvedValue(recorded);
+  let got: unknown;
+  await act(async () => void (got = await relisted()));
+  expect(got).toBe(recorded);
+  m.draft.mockRejectedValue(new Error("Python is not found"));
+  await act(async () => void (await expect(relisted()).rejects.toThrow("Python is not found")));
 });
 
 it("a stopped export stops waiting", async () => {
