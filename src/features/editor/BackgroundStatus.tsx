@@ -56,12 +56,12 @@ export function BackgroundStatus() {
   if (isRendering) return null;
   const stage = work.stage;
   const paused = work.paused && work.left.length > 0;
-  if (!stage && !paused && !failed.length && !ready) return null;
+  if (!stage && !paused && !failed.length && !ready && !work.listing) return null;
   const part = progress?.percent ?? 0;
   return (
     <div className="flex items-center gap-2 ml-3 text-[12px] text-zinc-500 dark:text-zinc-400 tabular-nums whitespace-nowrap">
-      {stage || paused || !failed.length ? (
-        <span role="status">{stage ? stageText(stage) : paused ? t`Paused` : t`Everything is ready`}</span>
+      {stage || paused || work.listing || !failed.length ? (
+        <span role="status">{stage ? stageText(stage) : paused ? t`Paused` : work.listing ? t`Generating` : t`Everything is ready`}</span>
       ) : (
         <span role="status" title={work.errors[failed[0]]}>{t`Could not generate this`}</span>
       )}

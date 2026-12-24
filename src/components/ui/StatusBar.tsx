@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useWorkspace } from "../../hooks/useWorkspace";
 import { useUI } from "../../hooks/useUI";
 import { useBackground } from "../../hooks/useBackgroundWork";
+import { BackgroundStatus } from "../../features/editor/BackgroundStatus";
 import { useExportTime } from "../../hooks/useExportTime";
 import { formatDuration } from "../../services/renderEstimate";
 import { useAnimatedUnmount } from "../../hooks/useAnimatedUnmount";
@@ -72,7 +73,7 @@ export function StatusBar() {
     restoreVersion,
     deleteVersion,
   } = useWorkspace();
-  const { notifications, clearNotifications, isRendering } = useUI();
+  const { notifications, clearNotifications, isRendering, editorMode } = useUI();
   const { seconds, rough, measuring } = useExportTime();
   const { unlisted } = useBackground();
 
@@ -198,6 +199,7 @@ export function StatusBar() {
       <p title={seconds !== null && rough ? t`Rough estimate from this PC's hardware. It becomes accurate after your first render.` : undefined} className="min-w-0 truncate tabular-nums">
         {timeText}
       </p>
+      {editorMode === "map" && <BackgroundStatus />}
 
       <div ref={actionsRef} className="relative flex items-center gap-1 shrink-0">
         <button

@@ -89,8 +89,8 @@ it("shows nothing with nothing to do, nor over the old Generate screen", () => {
   expect(show(<BackgroundStatus />).container.textContent).toBe("");
 });
 
-const preview = (s: Segment) =>
-  show(<Preview timeline={{ ...emptyTimeline(), segments: [s] }} projectDir="C:/p" selection={null} onSelect={vi.fn()} commit={vi.fn()} onCardEdit={vi.fn()} large={false} onToggleLarge={vi.fn()} walks={[]} makingWalks={[]} onNeedWalk={vi.fn()} />);
+const preview = (...segments: Segment[]) =>
+  show(<Preview timeline={{ ...emptyTimeline(), segments }} projectDir="C:/p" selection={null} onSelect={vi.fn()} commit={vi.fn()} onCardEdit={vi.fn()} large={false} onToggleLarge={vi.fn()} walks={[]} makingWalks={[]} onNeedWalk={vi.fn()} />);
 const sources = (c: HTMLElement) => [...c.querySelectorAll("video, audio")].map((el) => el.getAttribute("src")).filter(Boolean);
 
 it("shows the stop's photo for a clip that is not made, and asks for no file", () => {
@@ -142,4 +142,40 @@ it("draws a clip with its real voice as before", () => {
   const { container } = pane(seg({ audio: "assets/audio/a.wav", audioDuration: 6 }));
   expect(container.querySelector(`[title="${TIP}"]`)).toBeNull();
   expect(container.querySelector('[data-lane="voice"]')!.textContent).toBe("Falls");
+});
+
+it("says something is going on while the parts of a new project are listed", () => {
+  Object.assign(m.work, { listing: true });
+  show(<BackgroundStatus />);
+  expect(screen.getByText("Generating")).toBeTruthy();
+  expect(screen.queryByRole("button")).toBeNull();
+});
+
+it("the wheel moves the timeline sideways over the lanes, and up and down over their icons", () => {
+  const { container } = pane(seg());
+  const box = container.querySelector(".custom-scrollbar") as HTMLElement;
+  Object.defineProperties(box, { scrollWidth: { value: 2000, configurable: true }, clientWidth: { value: 500 } });
+  const wheel = (clientX: number, over = {}) => fireEvent.wheel(box, { clientX, deltaY: 100, ...over }); // false: the browser does not scroll as well
+  expect(wheel(300)).toBe(false);
+  expect(box.scrollLeft).toBe(100);
+  wheel(300, { deltaY: -40 });
+  expect(box.scrollLeft).toBe(60);
+  expect(wheel(10)).toBe(true);
+  expect(wheel(300, { shiftKey: true })).toBe(true); // the browser's own sideways scrolling, as a touchpad's
+  expect(wheel(300, { deltaX: 30, deltaY: 2 })).toBe(true);
+  expect(box.scrollLeft).toBe(60);
+  expect(wheel(300, { ctrlKey: true })).toBe(false); // zoom
+  expect(box.scrollLeft).toBe(60);
+  Object.defineProperty(box, "scrollWidth", { value: 500 });
+  expect(wheel(300)).toBe(true); // nothing to the side: up and down as before
+});
+
+it("an empty video asks for a clip only when none is on its way", () => {
+  const { unmount } = preview();
+  expect(screen.getByText("Add a video to start")).toBeTruthy();
+  unmount();
+  Object.assign(m.work, { listing: true });
+  preview();
+  expect(screen.queryByText("Add a video to start")).toBeNull();
+  expect(screen.getByText("Generating")).toBeTruthy();
 });

@@ -531,3 +531,19 @@ it("over the map the parts are listed when the project opens and after each save
   expect(m.draft).toHaveBeenCalledTimes(2);
   expect(made()).toEqual([]);
 });
+
+it("says that it is listing the parts of a project it knows nothing of yet, once Video is open", async () => {
+  need("clip:0");
+  let answer!: () => void;
+  m.draft.mockImplementationOnce(() => new Promise((r) => (answer = () => r(reply()))));
+  m.ui = { ...m.ui, editorMode: "map" };
+  const { again } = await open();
+  expect(background().listing).toBe(false); // on the map nothing is made yet
+  m.ui = { ...m.ui, editorMode: "timeline" };
+  await again();
+  expect(background().listing).toBe(true);
+  answer();
+  await tick();
+  expect(background().listing).toBe(false);
+  expect(background().stage).not.toBeNull();
+});
