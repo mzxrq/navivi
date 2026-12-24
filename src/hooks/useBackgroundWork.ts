@@ -69,6 +69,7 @@ const view = () => ({
   paused: state.paused,
   failed: state.failed,
   errors: state.errors,
+  again: state.again,
   pageLayout: state.pageLayout,
   recordSeconds: state.recordSeconds,
   exportRates: state.exportRates,
@@ -123,14 +124,15 @@ function retry(id?: string) {
 const isLocked = (stop: number) => !!ws.waypoints[stop]?.lockNarrationAudio;
 
 /** Makes these kinds of parts again; what there is stays until the new one is ready. */
-export function regenerateParts(groups: PartGroup[]) {
-  const asked = partsOf(state.jobs, groups, isLocked).map((j) => j.id);
+export const regenerateParts = (groups: PartGroup[]) => regenerateJobs(partsOf(state.jobs, groups, isLocked).map((j) => j.id));
+
+export function regenerateJobs(asked: string[]) {
   state.again = [...new Set([...state.again, ...asked])];
   state.failed = Object.fromEntries(Object.entries(state.failed).filter(([id]) => !asked.includes(id)));
   resume();
 }
 
-const waiting = () => !state.dir || !!looking || settle !== undefined || ui.isRendering;
+const waiting = () => !state.dir || !!looking || settle !== undefined;
 
 /** What to run now: a part, "idle" to stop the voice server, or nothing. */
 function nextStep(): string | null {
@@ -351,13 +353,6 @@ export function useBackgroundWork() {
       void refreshWork();
     }, SETTLE_MS);
   }, [dir, content]);
-
-  const rendering = ui.isRendering;
-  useEffect(() => {
-    if (!rendering) return;
-    cancelPart();
-    return () => void refreshWork();
-  }, [rendering]);
 
   // "Regenerate" made something: what depends on it may be out of date now.
   const regenerating = !!busy;

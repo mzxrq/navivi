@@ -224,17 +224,17 @@ it("what the user asks for goes before the next part", async () => {
   expect(m.log.filter((l) => l !== "save")).toEqual(["make clip:0", "asked", "make clip:1"]);
 });
 
-it("the old Generate screen stops the part, and the work goes on after it", async () => {
+it("the editor being locked for an export does not stop the parts that export waits for", async () => {
   need("clip:0");
   const { again } = await open();
   m.ui = { ...m.ui, isRendering: true };
   await again();
-  expect(m.cancel).toHaveBeenCalledTimes(1);
-  await done("clip:0", "Process was cancelled");
-  expect(made()).toHaveLength(1);
-  expect(background().failed).toEqual({});
-  m.ui = { ...m.ui, isRendering: false };
-  await again();
+  expect(m.cancel).not.toHaveBeenCalled();
+  await done("clip:0");
+  need("clip:0", "clip:1");
+  await tick();
+  await act(async () => void refreshWork());
+  await tick();
   expect(made()).toHaveLength(2);
 });
 

@@ -46,7 +46,7 @@ export function ExportDialog({ timeline, walks, projectDir, projectName, onClose
   const { settings, waypoints, routeSegments, updateSettings, saveProject, autoLoadTimeline, adoptRenderedOverview } = useWorkspace();
   const { recordWalks } = useStopRegen();
   const [recording, setRecording] = useState<{ n: number; total: number } | null>(null);
-  const { showToast } = useUI();
+  const { showToast, setIsRendering } = useUI();
   const photoCredits = collectCredits(waypoints);
   const chapters = chapterList(timeline, waypoints.map((w) => w.name), { intro: t`Intro`, overview: t`Route overview` });
   const copyChapters = () =>
@@ -197,6 +197,7 @@ export function ExportDialog({ timeline, walks, projectDir, projectName, onClose
     planned.current = new Set();
     setToRecord(null);
     setPhase("working");
+    setIsRendering(true);
     startedAt.current = Date.now();
     setNow(startedAt.current);
     stopped.current = false;
@@ -221,6 +222,7 @@ export function ExportDialog({ timeline, walks, projectDir, projectName, onClose
         setPhase("error");
       }
     } finally {
+      setIsRendering(false);
       setRecording(null);
       release.current?.();
       release.current = null;

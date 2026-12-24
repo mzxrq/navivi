@@ -164,6 +164,13 @@ def test_a_new_script_makes_the_voice_and_its_walk_again(project):
     assert "voice:leg:1" in todo and "walk:1" in todo and "walk:2" not in todo
 
 
+@pytest.mark.parametrize("name", ["pronunciation_dictionary", "global_pronunciation_dictionary"])
+def test_a_new_reading_makes_only_the_voices_that_say_the_word_again(project, name):
+    render(project)
+    project.config["settings"][name] = [{"word": "Beach", "reading": "Bi-chi"}]
+    assert {j for j in jobs(made(project), "stale", "missing") if j.startswith("voice")} == {"voice:leg:2", "voice:stop:2"}
+
+
 def test_a_new_color_is_no_job(project):
     """The editor draws the new color itself, and the export records it."""
     render(project)

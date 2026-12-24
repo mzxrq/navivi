@@ -88,7 +88,7 @@ const DefaultMetadata: ProjectMetadata = {
 const getDefaultTimeline = (): TimelineData => emptyTimeline();
 
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
-  const { editorMode, isRendering, isBackgroundRender, showToast } = useUI();
+  const { editorMode, isRendering, showToast } = useUI();
   const [isDirty, setIsDirtyState] = useState(false);
   const [isProjectLoading, setIsProjectLoading] = useState(false);
   const dirtyRevisionRef = useRef(0);
@@ -588,7 +588,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-        if (isRendering && !(isBackgroundRender && editorMode === "timeline")) return;
+      if (isRendering) return;
       const activeEl = document.activeElement;
       const isTyping =
         activeEl?.tagName === "INPUT" ||
@@ -606,7 +606,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [editorMode, undoMap, redoMap, undoTimeline, redoTimeline, isRendering, isBackgroundRender]);
+  }, [editorMode, undoMap, redoMap, undoTimeline, redoTimeline, isRendering]);
 
   const autoLoadTimeline = async (projectDir: string) => {
     const previous = timelineDirRef.current === projectDir ? timelineRef.current : undefined;

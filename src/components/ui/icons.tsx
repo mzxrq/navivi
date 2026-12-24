@@ -16,9 +16,7 @@ export {
   Search,
   MapPin, //X, Loader2, //LocationSearch
   CheckCircle,
-  XCircle,
   Info,
-  PlayCircle, //Loader2, AlertTriangle, //RenderOverlay
   Mic,
   Sparkles,
   Settings2,
@@ -72,7 +70,6 @@ export {
   LayoutGrid,
   Gauge,
   List, //Map, Clock //TitleScreen
-  Cpu,
   Check, // EngineSelect
   Pause,
   Scissors,
@@ -88,7 +85,6 @@ export {
   ZoomIn,
   ZoomOut, // TimelineView
   Layers, //TimelineTrack
-  MonitorPlay, //ExportPanel
   CheckCircle2,
   AlertCircle, // Toast
   Copy,
@@ -142,12 +138,10 @@ export {
   LocateFixed, // WaypointEditor
   ClipboardPaste,
   Flag, // ContextMenu
-  SquareTerminal, // PipelineLogPanel
-  Maximize2, // RenderOverlay
+  Maximize2,
   Minimize2,
   RotateCcw,
   RectangleEllipsis, // LaneHead
-  Zap,
   Bold, // text style editors
   Italic,
   Underline,

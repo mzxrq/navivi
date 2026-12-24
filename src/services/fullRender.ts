@@ -1,6 +1,6 @@
 import { t } from "@lingui/core/macro";
 import { listen } from "@tauri-apps/api/event";
-import { appendPipelineOutput, emptyPipelineLog, lastPipelineError, stageCount, type RenderWarning } from "../utils/pipelineLog";
+import { appendPipelineOutput, emptyPipelineLog, lastPipelineError, stageCount, stageId, type RenderWarning } from "../utils/pipelineLog";
 import { call } from "./backend";
 import { announceSetupRequired, announceVcRuntimeMissing, isSetupRequired, isVcRuntimeMissing } from "./setup";
 
@@ -17,7 +17,7 @@ export function fullRender(dir: string, { force, onProgress }: { force?: boolean
   const run = async () => {
     const read = (e: { payload: string }) => {
       log = appendPipelineOutput(log, e.payload);
-      onProgress({ stage: log.stages[log.stages.length - 1]?.id ?? "", ...stageCount(log), warnings: log.warnings });
+      onProgress({ stage: stageId(log), ...stageCount(log), warnings: log.warnings });
     };
     let finish!: (how: string) => void;
     const finished = new Promise<string>((resolve) => (finish = resolve));

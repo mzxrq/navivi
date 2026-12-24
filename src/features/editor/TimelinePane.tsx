@@ -818,7 +818,7 @@ export function TimelinePane(props: PaneProps) {
             {credits.map((x) => textBlock(x, "amber"))}
             {!credits.length && (
               <div className="absolute inset-0 flex items-center px-3 text-[11px] text-zinc-400 pointer-events-none">
-                {t`Photo credits typed in the stop editor appear here after Generate`}
+                {t`Photo credits typed in the stop editor appear here`}
               </div>
             )}
           </div>

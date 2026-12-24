@@ -8,6 +8,12 @@ export interface ReadingEntry {
 const key = (word: string) => word.normalize("NFKC").replace(/\s/g, "");
 export const sameWord = (a: string, b: string) => key(a) === key(b);
 
+/** The list with how the user says a word; an auto word becomes theirs, so the next scan can't put the old reading back. */
+export const withReading = (list: ReadingEntry[], fix: { word: string; reading: string }): ReadingEntry[] => {
+  const i = list.findIndex((e) => sameWord(e.word, fix.word));
+  return i < 0 ? [...list, fix] : list.map((e, j) => (j === i ? { word: e.word, reading: fix.reading } : e));
+};
+
 // Folds a MeCab scan of every script into the project dictionary: manual entries are never touched,
 // new words come in as `auto`, and `auto` words no script uses any more (or that a manual or shared entry,
 // or an earlier auto one, already covers) go. Returns null when nothing changed, so callers don't mark the

@@ -6,6 +6,7 @@ import { I18nProvider } from "@lingui/react";
 
 const m = vi.hoisted(() => ({
   log: [] as string[],
+  rendering: false,
   walks: [] as any[],
   stage: vi.fn<(config: string, mode: string) => Promise<string>>(),
   length: 10,
@@ -41,7 +42,7 @@ vi.mock("../../../src/hooks/useBackgroundWork", () => ({
 vi.mock("@tauri-apps/api/event", () => ({ listen: async (name: string, on: any) => ((m.events[name] = on), () => undefined) }));
 vi.mock("@tauri-apps/api/core", () => ({ convertFileSrc: (p: string) => p }));
 vi.mock("../../../src/hooks/useWorkspace", () => ({ useWorkspace: () => m.workspace }));
-vi.mock("../../../src/hooks/useUI", () => ({ useUI: () => ({ showToast: m.toast, isRendering: false }) }));
+vi.mock("../../../src/hooks/useUI", () => ({ useUI: () => ({ showToast: m.toast, isRendering: false, setIsRendering: (on: boolean) => void (m.rendering = on) }) }));
 vi.mock("../../../src/services/fileSystem", () => ({
   probeDuration: async () => m.length,
   toAbsoluteProjectPath: async (p: string) => p,
@@ -283,6 +284,7 @@ it("a page-layout project is made in one go, with one percentage, then exported 
   // The frames of its first walk: neither that many walks, nor the end of the 100 s this takes.
   expect(screen.queryByText(/131/)).toBeNull();
   expect(percent()).toBe("20"); // the voice's 40 s of 200 s
+  expect(m.rendering).toBe(true); // nothing may be edited meanwhile
   await act(async () => m.full.resolve());
   await waitFor(() => expect(m.log).toContain("export_video"));
   expect(m.log).toEqual(["save", "hold", "save", "full C:/p", "adopt", "load", "manifest", "export_video"]);
@@ -290,6 +292,7 @@ it("a page-layout project is made in one go, with one percentage, then exported 
   expect(percent()).toBe("70");
   await act(async () => exported("C:/p/out.mp4"));
   await screen.findByText("Video exported");
+  expect(m.rendering).toBe(false);
   expect(screen.getByText(/Kada/)).toBeTruthy();
 });
 
@@ -322,4 +325,16 @@ it("says that hidden and muted lanes are left out, and lists only what the video
   render(dialog({ ...timeline, music: { path: "b.mp3", label: "bgm", volume: 1 }, off: ["music"] }));
   expect(screen.getByText("Hidden and muted lanes are left out of the video.")).toBeTruthy();
   expect(screen.queryByText("bgm")).toBeNull();
+});
+
+it("the editor is locked while any export runs, so its window and Stop cannot be left behind", async () => {
+  let exported!: (path: string) => void;
+  m.exported = new Promise((r) => (exported = r));
+  render(dialog(timeline));
+  start();
+  await waitFor(() => expect(m.rendering).toBe(true));
+  await waitFor(() => expect(m.log).toContain("export_video"));
+  await act(async () => exported("C:/p/out.mp4"));
+  await screen.findByText("Video exported");
+  expect(m.rendering).toBe(false);
 });
