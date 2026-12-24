@@ -664,7 +664,7 @@ export function VoiceTab() {
           <p className="text-[12px] leading-relaxed text-zinc-500 dark:text-zinc-400">
             <Trans>
               A fast draft takes about half the time per line and sounds a little rougher. Use it while you are checking a project and switch to
-              Best for the final render. Narration you already have is kept; use Redo voice in the review step to remake it with this setting.
+              Best for the final render. Narration you already have is kept; use Regenerate parts to remake it with this setting.
             </Trans>
           </p>
         </div>

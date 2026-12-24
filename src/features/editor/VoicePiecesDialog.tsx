@@ -9,6 +9,7 @@ import { Checkbox } from "../../components/ui/Checkbox";
 import { ChevronLeft, ChevronRight, Loader2, Lock, Pause, Play, Search, Unlock } from "../../components/ui/icons";
 import { fileSystem } from "../../config/constants";
 import { useUI } from "../../hooks/useUI";
+import { MisreadWord } from "./MisreadWord";
 
 type Manifest = { voice?: unknown; pieces?: { text: string; takes: string[]; locked?: boolean }[] };
 /** One narration file (`file` = its name without .wav), `label` shown beside its sentences when there are several.
@@ -224,6 +225,7 @@ export function VoicePiecesDialog({ dir, sources, title, busy, onClose }: { dir:
         </div>
         </div>
       )}
+      <MisreadWord />
     </Dialog>
   );
 }

@@ -38,7 +38,7 @@ def test_intro_video(job_config_path: str, output_video_dir: Optional[str] = Non
     }
 
 
-def test_outro_video(job_config_path: str, output_video_dir: Optional[str] = None) -> Dict[str, Any]:
+def test_outro_video(job_config_path: str, output_video_dir: Optional[str] = None, force: bool = False) -> Dict[str, Any]:
     from services.vdoprocessing.videopipeline import render_outro_clip
 
     config_path = Path(job_config_path)
@@ -49,7 +49,7 @@ def test_outro_video(job_config_path: str, output_video_dir: Optional[str] = Non
 
     key = part_key(config_path, "outro")
     _tracker.show("Rendering outro clip...")
-    outro_path = render_outro_clip(str(config_path))
+    outro_path = render_outro_clip(str(config_path), force=force)
     if outro_path:
         note_made(config_path, "outro", key)
     _tracker.clear()

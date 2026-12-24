@@ -4,9 +4,9 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 
-const m = vi.hoisted(() => ({ work: {} as any, rendering: false, waypoints: [] as any[] }));
+const m = vi.hoisted(() => ({ work: {} as any, progress: null as any, rendering: false, waypoints: [] as any[] }));
 vi.mock("@tauri-apps/api/core", () => ({ convertFileSrc: (p: string) => p, invoke: async () => "" }));
-vi.mock("../../../src/hooks/useBackgroundWork", () => ({ useBackground: () => m.work }));
+vi.mock("../../../src/hooks/useBackgroundWork", () => ({ useBackground: () => m.work, useWorkProgress: () => m.progress }));
 vi.mock("../../../src/hooks/useWorkspace", () => ({ useWorkspace: () => ({ waypoints: m.waypoints, settings: {}, metadata: {}, updateSettings: vi.fn() }) }));
 vi.mock("../../../src/hooks/useUI", () => ({ useUI: () => ({ isRendering: m.rendering, showToast: vi.fn(), openContextMenu: vi.fn() }) }));
 
@@ -29,6 +29,7 @@ beforeEach(() => {
   vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => undefined);
   vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => undefined);
   m.rendering = false;
+  m.progress = null;
   m.waypoints = [{ id: "s", name: "Start" }, { id: "f", name: "Falls", images: ["assets/image/falls.jpg"] }];
   m.work = { jobs: [], parts: [part], left: [], current: null, paused: false, failed: {}, errors: {}, stage: null, pause: vi.fn(), resume: vi.fn(), retry: vi.fn() };
   act(() => player.set({ time: 1, playing: false }));
@@ -37,6 +38,7 @@ afterEach(() => (cleanup(), vi.useRealTimers(), vi.restoreAllMocks(), vi.unstubA
 
 it("tells which kind of part is being made and how far it is, and can be paused", () => {
   Object.assign(m.work, { current: "voice:stop:1", left: [job("voice:stop:1")], stage: { kind: "voice", done: 3, total: 11 } });
+  m.progress = { percent: 27, left: 60 };
   show(<BackgroundStatus />);
   expect(screen.getByText("Generating voices: 3 of 11")).toBeTruthy();
   expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("27");

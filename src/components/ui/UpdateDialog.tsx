@@ -9,12 +9,12 @@ import { closeUpdateDialog, downloadUpdate, skipUpdate } from "../../services/up
 /** `onRestart` belongs to the title bar, which asks about unsaved changes first. */
 export function UpdateDialog({ onRestart }: { onRestart: () => void }) {
   const { info, phase, percent, error, dialogOpen } = useUpdate();
-  const { isRendering, isBackgroundRender } = useUI();
+  const { isRendering } = useUI();
   const installing = useInstalls().some((j) => j.state === "running");
 
   if (!dialogOpen || !info?.available) return null;
 
-  const busy = isRendering || isBackgroundRender || installing;
+  const busy = isRendering || installing;
   const version = info.latestVersion;
   const megabytes = Math.round(info.size / 1_048_576);
   const busyText = t`Wait for the render or installation to finish.`;

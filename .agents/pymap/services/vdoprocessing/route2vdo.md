@@ -239,7 +239,7 @@ timing forever.
 
 Every themed leg renders clean now (`sidecar` always set): the clip is the map alone and `<clip>.cards.json` holds the cards. A leg on disk
 with no card file has its cards baked in: it is kept, compared by `_LegPlan.legacy_hud` (the fingerprint it was made with, so nothing
-re-renders for this change) and gets no card items. `force_clean_legs` in the config ("make cards editable") renders such legs again;
+re-renders for this change) and gets no card items. "Make cards editable" asks for the walk again (`make walk:N` / `record:N --force`, which keeps no clip);
 any render of a baked leg records the clean fingerprint.
 
 ## RouteAnimator._run_leg.leg_paths

@@ -72,8 +72,8 @@ Three ideas explain most of the code:
    the Python pipeline reads it. The app's database remembers *where* projects are and keeps settings, version history and caches.
 2. **One Python call at a time.** The Rust shell tracks a single Python process. Starting a new one kills the old one
    (you will see "Process was cancelled"). Screens that call Python must not overlap. See [section 13](#13-fixing-things-symptoms-causes-cures).
-3. **Every stage is checkpointed.** Pressing Generate on a finished project changes nothing: the pipeline only makes
-   what is missing. To remake something, delete its files (the app does this for you in the Review step and the Generate dialog).
+3. **Every stage is checkpointed.** Exporting a finished project makes nothing again: the pipeline only makes
+   what is missing. To remake something, use "Regenerate parts" in Video.
 
 ---
 
@@ -305,13 +305,13 @@ Read this as "if a user says *X* is broken, open *these* files". "Py" means `src
 | Subtitles from narration; look (font, size, colour, box, opacity) | `AppSettings.tsx` (Video tab), `components/ui/Caption*.tsx`, `SubtitleSample.tsx`, `utils/subtitleLook.ts` | `localization/subtitle.py`, `caption_box.py`, `fonts.py`, `google_fonts.py` |
 | Google Fonts download | `components/ui/setup/FontDownloadDialog.tsx` | CLI `google_fonts_catalog`, `install_google_font` |
 
-### Generating and reviewing
+### Making and exporting the video
 
 | Feature | Frontend | Python |
 |---|---|---|
-| Generate dialog (summary, estimate, existing-assets list) | `features/map/components/GenerateDialog.tsx`, `services/assetCleanup.ts`, `hooks/useRenderEstimate.ts` | `services/render_estimate.py`, CLI `estimate` |
-| Progress window, live log | `components/ui/render/RenderOverlay.tsx`, `PipelineLogPanel.tsx`, `utils/pipelineLog.ts` | `services/logger/progress.py`, `videopipeline/pipeline.py` |
-| Review step (redo clip / redo voice, edit text, fix pronunciation) | `components/ui/render/ReviewStep.tsx` | |
+| Parts made in the background, "Regenerate parts" | `hooks/useBackgroundWork.ts`, `services/background.ts`, `features/editor/RegenerateDialog.tsx` | `services/draft_timeline.py`, CLI `make` |
+| Export window (time, one percentage, Stop) | `features/editor/ExportDialog.tsx`, `exportPlan.ts`, `services/progress.ts` | `services/render_estimate.py`, `vdoexporter.py` |
+| Page-layout projects, made in one go | `services/fullRender.ts`, `utils/pipelineLog.ts` | `services/logger/progress.py`, `videopipeline/pipeline.py` |
 | Route animation (3D, pydeck in headless Chromium) | | `vdoprocessing/route2vdo.py`, `pydeckrecorder/*`, `videopipeline/render_step.py` |
 | Photo clips (moving: ComfyUI Wan 2.2 / LTX-Video; fallback: a depth-parallax move over the photo) | | `vdoprocessing/img2vdo.py`, `comfyui_i2v_client.py`, `ltx_keyframed.py`, `parallax_generator.py` (the fallback), `slow_move.py`, `shot_builder.py` |
 | Intro and outro cards | | `introclip.py`, `outrocard.py` |
@@ -372,7 +372,6 @@ and merged over the project's settings. A project file cannot switch them.
 | `geocode.ts` | place name → coordinates, kept inside the right region |
 | `placePhotos.ts` | free photos from Wikimedia |
 | `imageImport.ts` | photo import (HEIC → JPEG) |
-| `assetCleanup.ts` | count and delete generated files by group |
 | `renderEstimate.ts`, `setup.ts` | estimate and first-run setup helpers |
 
 ### 6.3 Conventions worth knowing
@@ -481,7 +480,7 @@ stage list depend on that count (`tests/test_pipeline_stages.py`).
 | 6 | Rendering overview and leg videos | `render_step.py`, `leg_pieces.py` | `assets/video/route/*.mp4` |
 | 7 | Building intro and outro clips (then the timeline) | `intro_step.py`, `outro_step.py`, `timeline_step.py` | `assets/video/00_intro.mp4`, ..., `timeline.json` |
 
-If you add or rename a stage, update `STAGES` in `pipeline.py` (sent to the app as `NAVIVI_STAGES`), `useStageLabels` in `PipelineLogPanel.tsx` and the status-pill mapping in `RenderOverlay.tsx`.
+If you add or rename a stage, update `STAGES` in `pipeline.py` (sent to the app as `NAVIVI_STAGES`) and `STAGE_ROWS` in `features/editor/exportPlan.ts`.
 
 ### 8.3 The packages
 
@@ -529,16 +528,13 @@ save  → saveProjectData writes job_config.json, copies photos/videos into asse
       → fires window event "project-saved" (the assistant moves its chat file along)
 ```
 
-### 9.2 Generate
+### 9.2 Export
 
 ```
-GenerateDialog → save project → (optional: delete ticked asset groups)
- → start_render → Python full_pipeline  → render-log lines → RenderOverlay / PipelineLogPanel
- → render-finish "Success" → buildReviewRows → ReviewStep  (or, with Quick export, straight to export)
- → Accept → export_video → timeline.json → VideoExporter → final .mp4
+Video opens → draft_timeline lists the parts → make <job>, one by one, in the background
+Export video → the parts that are left → the walks to record → timeline.json → export_video → VideoExporter → final .mp4
+Page layouts → start_render → Python full_pipeline → timeline.json → export_video → final .mp4
 ```
-
-Quick export skips the review. Fast render skips voices and photo clips.
 
 ### 9.3 The assistant builds a project
 

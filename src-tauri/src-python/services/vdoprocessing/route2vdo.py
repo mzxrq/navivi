@@ -899,7 +899,6 @@ class RouteAnimator:
             logger.info("Residential leg %d is missing a piece — rendering it again.", leg_file_num)
             existing_leg_files = []
         baked = bool(existing_leg_files and plan.themed and not plan.themed.cards_path.is_file())
-        forced = baked and bool(self.config.get("force_clean_legs"))
         if existing_leg_files and plan.themed and plan.themed.sidecar and not baked and not plan.themed.sidecar.is_file():
             logger.info("Residential leg %d has no banners file beside it — rendering it again.", leg_file_num)
             existing_leg_files = []  # the page layout's banners and compass are made with the leg
@@ -907,7 +906,7 @@ class RouteAnimator:
             leg_latlon, dest_label, leg_kwargs, route_inputs=res_data.get("route_inputs"),
         )
         if plan.themed:  # only themed legs record it, so no classic leg renders again
-            leg_parts["hud"] = plan.legacy_hud if baked and not forced else plan.themed.fingerprint
+            leg_parts["hud"] = plan.legacy_hud if baked else plan.themed.fingerprint
         stored_inputs = _stored_leg_inputs(fingerprint_path)
         old_parts = stored_inputs.get("parts") or {}
         changed = sorted(k for k in set(leg_parts) | set(old_parts) if leg_parts.get(k) != old_parts.get(k))
@@ -917,8 +916,6 @@ class RouteAnimator:
             path_changed = ["no per-input record from the earlier render"]
         else:
             path_changed = []
-        if forced:
-            path_changed = [*path_changed, "cards"]
         stale_leg_files: List[Path] = []
         if existing_leg_files and path_changed:
             if baked and plan.themed:
@@ -970,9 +967,12 @@ class RouteAnimator:
             if plan.themed and plan.themed.sidecar:
                 plan.themed.sidecar = Path(folder) / plan.themed.sidecar.name
                 plan.themed.cards_path = Path(folder) / plan.themed.cards_path.name
-            clips = render_residential_leg_pydeck(
-                leg_latlon, dest_label, str(Path(folder) / Path(plan.output_path).name), themed=plan.themed,
-                hud_card_png=hud_card_png, mapbox_key=self._mapbox_token(), live=live, **kwargs)
+            with render_timings.piece("live", name=str(plan.num)) as timed:
+                clips = render_residential_leg_pydeck(
+                    leg_latlon, dest_label, str(Path(folder) / Path(plan.output_path).name), themed=plan.themed,
+                    hud_card_png=hud_card_png, mapbox_key=self._mapbox_token(), live=live, **kwargs)
+                shape = _stored_leg_inputs(live.folder / "inputs.json").get("shape") or {}
+                timed.units = shape.get("frames", 0) / float(shape.get("fps") or 24)
             if plan.themed and plan.themed.sidecar:
                 plan.themed.write_trace()
             shutil.copytree(folder, live.folder, dirs_exist_ok=True, ignore=shutil.ignore_patterns("*.mp4"))

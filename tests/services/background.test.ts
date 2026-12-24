@@ -1,9 +1,9 @@
 import { expect, it } from "vitest";
-import { doingOf, type Job, skippedJobs, stageOf, unmadeLength, workLeft } from "../../src/services/background";
+import { doingOf, partsOf, type Job, skippedJobs, stageOf, unmadeLength, workLeft } from "../../src/services/background";
 import { emptyTimeline, type Segment, type TimelineData } from "../../src/features/editor/model";
 
-const job = (id: string, state: Job["state"] = "missing", key = "k"): Job => ({ id, kind: id.split(":")[0], state, key });
-const none = { old: {}, failed: {}, skip: new Set<string>() };
+const job = (id: string, state: Job["state"] = "missing", key = "k"): Job => ({ id, kind: id.split(":")[0], state, key, seconds: 1 });
+const none = { old: {}, failed: {}, skip: new Set<string>(), again: [] as string[] };
 const ids = (jobs: Job[]) => jobs.map((j) => j.id);
 
 it("goes in Python's order, over what is ready", () => {
@@ -21,6 +21,21 @@ it("passes over a failed part until it is edited", () => {
   const failed = { "clip:0": "k" };
   expect(ids(workLeft([job("clip:0"), job("clip:1")], { ...none, failed }))).toEqual(["clip:1"]);
   expect(ids(workLeft([job("clip:0", "missing", "edited")], { ...none, failed }))).toEqual(["clip:0"]);
+});
+
+it("a ready part comes back when it is asked for again, until it failed", () => {
+  const jobs = [job("clip:0", "ready"), job("clip:1", "ready"), job("clip:2", "stale")];
+  expect(ids(workLeft(jobs, { ...none, old: { "clip:2": "k" }, again: ["clip:1", "clip:2"] }))).toEqual(["clip:1", "clip:2"]);
+  expect(ids(workLeft(jobs, { ...none, again: ["clip:1"], failed: { "clip:1": "k" } }))).toEqual(["clip:2"]);
+  expect(ids(workLeft(jobs, { ...none, again: ["clip:1"], skip: new Set(["clip:1", "clip:2"]) }))).toEqual([]);
+});
+
+it("the parts of a group, without the locked voices", () => {
+  const jobs = ["voice:overview", "voice:stop:1", "voice:leg:2", "walk:1", "record:3", "clip:0", "intro", "overview", "ending", "outro", "photos"].map((id) => job(id, "ready"));
+  const of = (...groups: Parameters<typeof partsOf>[1]) => ids(partsOf(jobs, groups, (stop) => stop === 1));
+  expect(of("voice")).toEqual(["voice:overview", "voice:leg:2"]);
+  expect(of("walk")).toEqual(["walk:1", "record:3", "overview"]);
+  expect(of("clip", "cards")).toEqual(["clip:0", "intro", "ending", "outro"]);
 });
 
 const part = (file: string, jobs: string[]) => ({ file_path: `C:/p/assets/video/${file}.mp4`, jobs });
@@ -48,6 +63,8 @@ it("counts the parts of the same kind", () => {
   const jobs = [job("voice:leg:1", "ready"), job("voice:leg:2"), job("voice:stop:2", "stale"), job("clip:0")];
   const left = workLeft(jobs, { ...none, old: { "voice:stop:2": "k" } });
   expect(stageOf(jobs, left, "voice:leg:2")).toEqual({ kind: "voice", done: 1, total: 2 });
+  const all = [job("clip:0", "ready"), job("clip:1", "ready")];
+  expect(stageOf(all, all, "clip:0")).toEqual({ kind: "clip", done: 0, total: 2 }); // asked for again
   expect(stageOf([job("walk:1", "ready"), job("record:3")], [job("record:3")], "record:3")).toEqual({ kind: "walk", done: 1, total: 2 });
 });
 

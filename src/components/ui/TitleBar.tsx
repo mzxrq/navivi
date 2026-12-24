@@ -37,7 +37,6 @@ export function TitleBar() {
     showToast,
     setShowAppSettings,
     isRendering,
-    isBackgroundRender,
   } = useUI();
 
   const {
@@ -401,7 +400,7 @@ export function TitleBar() {
               <button
                 type="button"
                 onClick={handleUndo}
-                disabled={!canUndo}
+                disabled={!canUndo || isRendering}
                 aria-label={t`Undo`}
                 className={barButton}
               >
@@ -411,7 +410,7 @@ export function TitleBar() {
               <button
                 type="button"
                 onClick={handleRedo}
-                disabled={!canRedo}
+                disabled={!canRedo || isRendering}
                 aria-label={t`Redo`}
                 className={barButton}
               >
@@ -457,7 +456,7 @@ export function TitleBar() {
                     type="button"
                     role="tab"
                     aria-selected={active}
-                    disabled={isRendering && !(isBackgroundRender && id === "timeline")}
+                    disabled={isRendering}
                     onClick={() => setEditorMode(id)}
                     className={`flex items-center gap-1.5 h-6 px-2.5 rounded-md text-[12px] font-medium transition-colors disabled:opacity-50 ${
                       active

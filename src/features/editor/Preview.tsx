@@ -3,7 +3,7 @@ import { t } from "@lingui/core/macro";
 import { Maximize, Maximize2, Minimize2, Pause, Play, SkipBack } from "../../components/ui/icons";
 import { openContextMenu } from "../../components/ui/menuItems";
 import { Tip } from "../../components/ui/Tip";
-import { cardOf, DEFAULT_EXTRA_VOLUME, fadeIns, isPending, layout, musicVolumeAt, narrationStart, Overlay, placedCues, placedOverlays, type PlacedOverlay, placedTexts, PlacedText, segmentAt, speedOf, trimmedLength, TimelineData } from "./model";
+import { cardOf, DEFAULT_EXTRA_VOLUME, fadeIns, isPending, laneOff, layout, musicVolumeAt, narrationStart, Overlay, placedCues, placedOverlays, type PlacedOverlay, placedTexts, PlacedText, segmentAt, soundLane, speedOf, trimmedLength, TimelineData } from "./model";
 import { hexToRgb } from "../../utils/color";
 import { Slider } from "../../components/ui/Slider";
 import { formatTime, mediaUrl, player, usePlayerTime, usePlaying } from "./player";
@@ -19,6 +19,7 @@ import { videoStops } from "../../utils/courses";
 import { walkColor } from "../../utils/walkColor";
 import { useLineColorDraft } from "../../utils/lineColorDraft";
 import { useWorkspace } from "../../hooks/useWorkspace";
+import { useBackground } from "../../hooks/useBackgroundWork";
 import {
   DEFAULT_TEXT_KICKER_STYLE,
   DEFAULT_TEXT_SUBTITLE_STYLE,
@@ -304,6 +305,7 @@ function SeekBar({ total }: { total: number }) {
 }
 
 export function Preview({ timeline, projectDir, selection, onSelect, commit, onCardEdit, large, onToggleLarge, walks, makingWalks, onNeedWalk }: PreviewProps) {
+  const { pageLayout } = useBackground();
   const { waypoints, settings } = useWorkspace();
   const dragged = useLineColorDraft();
   const colorOf = (leg: number) => {
@@ -345,7 +347,7 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
         el.src = src;
         el.dataset.src = src;
       }
-      setLevel(el, seg.muted || stateRef.current.timeline.hidden?.includes("voice") ? 0 : Math.max(0, seg.volume));
+      setLevel(el, seg.muted || laneOff(stateRef.current.timeline, "voice") ? 0 : Math.max(0, seg.volume));
       if (Math.abs(el.currentTime - want) > (isPlaying ? 0.35 : 0.03)) el.currentTime = want;
       if (isPlaying) el.play().catch(() => undefined);
       else el.pause();
@@ -358,7 +360,7 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
     const active = new Set<string>();
     for (const s of timeline.sounds ?? []) {
       const local = time - s.start;
-      if (local < 0 || local >= s.length || (s.track < 0 && timeline.hidden?.includes("voice"))) continue;
+      if (local < 0 || local >= s.length || laneOff(timeline, soundLane(s))) continue;
       active.add(s.id);
       let el = soundEls.current.get(s.id);
       if (!el) {
@@ -462,7 +464,7 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
       voice.src = audioSrc;
       loaded.current.voice = audioSrc;
     }
-    setLevel(voice, seg.muted || timeline.hidden?.includes("voice") ? 0 : Math.max(0, seg.volume)); // as the export: the picture dissolves, the sound does not fade
+    setLevel(voice, seg.muted || laneOff(timeline, "voice") ? 0 : Math.max(0, seg.volume)); // as the export: the picture dissolves, the sound does not fade
     if (voiceActive) {
       if (Math.abs(voice.currentTime - wantVoice) > (isPlaying ? 0.35 : 0.03)) voice.currentTime = wantVoice;
       if (isPlaying) voice.play().catch(() => undefined);
@@ -473,7 +475,7 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
 
     // The footage's own sound (set up by the pipeline when "keep its sound" was on) follows the
     // trimmed picture and stops while its last frame is held.
-    const extraSrc = mediaUrl(projectDir, seg.extraAudio);
+    const extraSrc = laneOff(timeline, "clips:sound") ? "" : mediaUrl(projectDir, seg.extraAudio);
     if (extraSrc && !holding) {
       if (loaded.current.extra !== extraSrc) {
         extra.src = extraSrc;
@@ -487,7 +489,7 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
       extra.pause();
     }
 
-    const bed = timeline.hidden?.includes("music") ? null : timeline.music;
+    const bed = laneOff(timeline, "music") ? null : timeline.music;
     const musicSrc = mediaUrl(projectDir, bed?.path);
     if (bed && musicSrc) {
       if (loaded.current.music !== musicSrc) {
@@ -541,7 +543,7 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
       unsubscribe();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [placed, timeline.music, timeline.sounds, timeline.hidden]);
+  }, [placed, timeline.music, timeline.sounds, timeline.hidden, timeline.off]);
 
   useEffect(() => {
     if (player.time > total) player.set({ time: total });
@@ -627,12 +629,13 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
               onChange={() => sync(player.time, player.playing)}
             />
           </ShiftedLayer>
+          {laneOff(timeline, "clips") && <div className="absolute inset-0 bg-black" />}
           <audio ref={voiceRef} preload="auto" crossOrigin="anonymous" />
           <audio ref={musicRef} preload="auto" />
           <audio ref={extraRef} preload="auto" />
           {!placed.length && (
             <div className="absolute inset-0 flex items-center justify-center text-[13px] text-zinc-500">
-              {t`Add a video to start`}
+              {pageLayout ? t`This project is made in one go when you export it.` : t`Add a video to start`}
             </div>
           )}
           <OverlayLayer timeline={timeline} projectDir={projectDir} selection={full ? null : selection} onSelect={full ? nothing : onSelect} commit={commit} onCardEdit={onCardEdit} />

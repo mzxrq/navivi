@@ -45,6 +45,7 @@ import {
   insertFootage,
   isUnlinked,
   replaceFootage,
+  listed,
   restoreFootage,
   setCuesLinked,
   layout,
@@ -61,6 +62,8 @@ import {
   unlinkAudio,
 } from "./model";
 import { ExportDialog } from "./ExportDialog";
+import { laneName } from "./LaneHead";
+import { RegenerateDialog } from "./RegenerateDialog";
 import { footageFrom, MediaPanel, MUSIC_DIR } from "./MediaPanel";
 import { LibraryTrack, MusicPicker } from "./MusicPicker";
 import { Inspector } from "./Inspector";
@@ -86,7 +89,7 @@ const toolButton =
 
 export function EditorView() {
   const { timeline, setTimeline, metadata, autoLoadTimeline, waypoints } = useWorkspace();
-  const { showToast, isBackgroundBusy, isRendering } = useUI();
+  const { showToast, isRendering, exportOpen, setExportOpen } = useUI();
   const { busy: regenBusy, waiting: regenWaiting, regenerate, regenerateClip, regenerateLeg, makeLive, stopInfo } = useStopRegen();
   const regenLabel = ({ index, kind }: { index: number | RouteClip; kind: string }) => {
     const what = { voice: t`Voice`, subtitles: t`Subtitles`, photo: t`Photo clip`, video: t`Video`, walk: t`Walking clip`, live: t`Walking clip`, record: t`Walking clip` }[kind] ?? kind;
@@ -99,7 +102,7 @@ export function EditorView() {
   const [draft, setDraft] = useState<TimelineData | null>(null);
   const [selection, setSelection] = useState<Selection>(null);
   const [pps, setPps] = useState(0);
-  const [exportOpen, setExportOpen] = useState(false);
+  const [regenerateOpen, setRegenerateOpen] = useState(false);
   const [musicOpen, setMusicOpen] = useState(false);
   const [mediaOpen, setMediaOpen] = useState(true);
   const [placing, setPlacing] = useState(false);
@@ -150,7 +153,7 @@ export function EditorView() {
   };
 
   useEffect(() => {
-    if (!pps && total > 0) setPps(Math.min(80, Math.max(4, (window.innerWidth - 220) / total)));
+    if (!pps && total > 0) setPps(Math.min(80, Math.max(4, (window.innerWidth - 260) / total)));
   }, [pps, total]);
 
   // Importing awaits a file dialog, a copy and a probe; the timeline to build on is the one at the end, not the one at the click.
@@ -340,7 +343,7 @@ export function EditorView() {
   };
 
   const saveSrt = async () => {
-    const cues = placedCues(view, placed).map((c) => ({ start: c.globalStart, end: c.globalEnd, text: c.text }));
+    const cues = placedCues(listed(view), placed).map((c) => ({ start: c.globalStart, end: c.globalEnd, text: c.text }));
     const target = await dialogSave({ defaultPath: `${metadata.project_name || "subtitles"}.srt`, filters: [{ name: "SRT", extensions: ["srt"] }] });
     if (target) await writeTextFile(target, "\uFEFF" + cuesToSrt(cues)); // BOM: Windows players otherwise garble Japanese
   };
@@ -466,7 +469,7 @@ export function EditorView() {
       { label: t`Subtitle layer`, icon: Subtitles, onSelect: () => commit(addLayer(timeline, "subtitle")) },
       !!timeline.hidden?.length && separator,
       ...(timeline.hidden ?? []).map((key) => {
-        const name = ({ voice: "A1", music: "A2", credit: "T2", "video:0": "V2", "text:0": "T1", "subtitle:0": "S1" } as Record<string, string>)[key] ?? key;
+        const name = laneName(timeline, key);
         return { label: t`Restore ${name}`, icon: Undo2, onSelect: () => commit(showTrack(timeline, key)) };
       }),
     ]);
@@ -776,12 +779,16 @@ export function EditorView() {
           <Sparkles className="w-4 h-4" />
           <Tip label={t`Auto edit: order clips, add fades and subtitles`} />
         </button>
+        <button type="button" aria-label={t`Regenerate parts`} onClick={() => setRegenerateOpen(true)} disabled={(!work.jobs.length && !work.pageLayout) || isRendering} className={toolButton}>
+          <RotateCcw className="w-4 h-4" />
+          <Tip label={t`Regenerate parts`} />
+        </button>
         <div className="flex-1" />
         <button type="button" aria-label={t`Zoom out`} onClick={() => setPps((v) => Math.max(3, v / 1.3))} className={toolButton}>
           <ZoomOut className="w-4 h-4" />
           <Tip label={t`Zoom out`} />
         </button>
-        <button type="button" aria-label={t`Fit to window`} onClick={() => total > 0 && setPps(Math.min(80, Math.max(3, (window.innerWidth - 220) / total)))} className={toolButton}>
+        <button type="button" aria-label={t`Fit to window`} onClick={() => total > 0 && setPps(Math.min(80, Math.max(3, (window.innerWidth - 260) / total)))} className={toolButton}>
           <Maximize className="w-4 h-4" />
           <Tip label={t`Fit to window`} />
         </button>
@@ -793,11 +800,11 @@ export function EditorView() {
         {regenBusy && <RegenQueueCard busy={regenBusy} waiting={regenWaiting} label={regenLabel} />}
         <button
           type="button"
-          disabled={empty || isBackgroundBusy}
-          onClick={() => setExportOpen(true)}
+          disabled={(empty && !work.pageLayout) || isRendering}
+          onClick={() => setExportOpen("new")}
           className="ml-2 flex items-center gap-1.5 h-8 px-3.5 rounded-lg bg-navi text-white text-[13px] font-semibold hover:brightness-110 disabled:opacity-40 disabled:pointer-events-none transition"
         >
-          <Film className="w-4 h-4" /> <Trans>Export</Trans>
+          <Film className="w-4 h-4" /> <Trans>Export video</Trans>
         </button>
       </div>
 
@@ -867,7 +874,8 @@ export function EditorView() {
       {piecesFor && dir && (
         <VoicePiecesDialog dir={dir} title={piecesFor.title} sources={piecesFor.sources} busy={voicingFiles()} onClose={() => setPiecesFor(null)} />
       )}
-      {exportOpen && <ExportDialog timeline={timeline} projectDir={dir} projectName={metadata.project_name} onClose={() => setExportOpen(false)} />}
+      {regenerateOpen && <RegenerateDialog onExport={() => setExportOpen("again")} onClose={() => setRegenerateOpen(false)} />}
+      {exportOpen && <ExportDialog again={exportOpen === "again"} timeline={timeline} walks={walks} projectDir={dir} projectName={metadata.project_name} onClose={() => setExportOpen(false)} />}
     </div>
   );
 }

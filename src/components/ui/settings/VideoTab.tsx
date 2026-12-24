@@ -8,7 +8,6 @@ import { Segmented } from "../Segmented";
 import { Select } from "../Select";
 import { inputClass, Row, Section } from "../SettingsParts";
 import { StepButtons } from "../StepButtons";
-import { Switch } from "../Switch";
 import { useUpdateProject } from "./useUpdateProject";
 
 export type VideoPart = "style" | "output" | "generation" | "subtitles";
@@ -68,16 +67,6 @@ export function VideoTab({ show = ["style", "output", "generation", "subtitles"]
 
       {show.includes("generation") && (
         <Section title={t`Generation`}>
-          <Row
-            title={t`Quick export`}
-            description={t`Skips asset review and automatically stitches & exports finished video`}
-          >
-            <Switch
-              checked={!!settings.quick_export}
-              onChange={(v) => updateProject({ quick_export: v })}
-              label={t`Quick export`}
-            />
-          </Row>
           <Row
             title={t`Hardware mode`}
             description={t`Which pipeline to use when regenerating assets`}

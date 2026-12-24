@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { t } from "@lingui/core/macro";
 import { Loader2 } from "../../components/ui/icons";
-import { useBackground } from "../../hooks/useBackgroundWork";
+import { useBackground, useWorkProgress } from "../../hooks/useBackgroundWork";
 import { useUI } from "../../hooks/useUI";
 import { useWorkspace } from "../../hooks/useWorkspace";
 import { doingOf, type Stage } from "../../services/background";
@@ -36,6 +36,7 @@ const textButton = "h-8 px-2.5 rounded-lg text-[12px] font-medium text-zinc-600 
 /** In the editor's bar: what is being made for the timeline, how far it is, and Pause. */
 export function BackgroundStatus() {
   const work = useBackground();
+  const progress = useWorkProgress();
   const { isRendering } = useUI();
   const [ready, setReady] = useState(false);
   const worked = useRef(false);
@@ -56,7 +57,7 @@ export function BackgroundStatus() {
   const stage = work.stage;
   const paused = work.paused && work.left.length > 0;
   if (!stage && !paused && !failed.length && !ready) return null;
-  const part = stage ? Math.round((stage.done / Math.max(1, stage.total)) * 100) : 0;
+  const part = progress?.percent ?? 0;
   return (
     <div className="flex items-center gap-2 ml-3 text-[12px] text-zinc-500 dark:text-zinc-400 tabular-nums whitespace-nowrap">
       {stage || paused || !failed.length ? (

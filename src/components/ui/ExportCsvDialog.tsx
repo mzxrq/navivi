@@ -75,7 +75,7 @@ export function ExportCsvDialog() {
   const rows: { key: Table; label: string; hint: string; off: string }[] = [
     { key: "stops", label: t`Stops`, hint: t`Name, position, route mode, scripts and media counts for each stop`, off: t`No stops yet` },
     { key: "legs", label: t`Route legs`, hint: t`Distance, climb, walking time and via points between neighbouring stops`, off: t`Needs at least two stops on the route` },
-    { key: "subtitles", label: t`Subtitles`, hint: t`Every caption with its start and end time in the video`, off: t`Generate the video first` },
+    { key: "subtitles", label: t`Subtitles`, hint: t`Every caption with its start and end time in the video`, off: t`No subtitles yet` },
   ];
 
   return (

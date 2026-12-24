@@ -2,7 +2,6 @@ import { Sidebar } from "./features/map/components/Sidebar";
 import { MapArea } from "./features/map/components/MapArea";
 import { EditorView } from "./features/editor/EditorView";
 import { TitleBar } from "./components/ui/TitleBar";
-import { RenderOverlay } from "./components/ui/render/RenderOverlay";
 import { ProjectManager } from "./components/view/ProjectManager";
 import { NewProject } from "./components/ui/NewProject";
 import { AppSettings } from "./components/ui/AppSettings";
@@ -44,7 +43,6 @@ export default function App() {
       tabIndex={0}
     >
       <TitleBar />
-      <RenderOverlay />
       <AppSettings />
       <SetupGate />
       <VcRuntimeGate />

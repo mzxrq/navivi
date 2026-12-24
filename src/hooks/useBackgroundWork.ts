@@ -1,16 +1,17 @@
-import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useWorkspace } from "./useWorkspace";
 import { useUI } from "./useUI";
 import { enqueue, useStopRegen } from "./useStopRegen";
 import { refreshMedia } from "../features/editor/player";
 import { callSidecarUtility, makePart, type DraftReply } from "../services/sidecar";
 import { call } from "../services/backend";
-import { type DraftPart, type Job, type Stage, skippedJobs, stageOf, workLeft } from "../services/background";
+import { type DraftPart, type Job, type PartGroup, type Stage, partsOf, skippedJobs, stageOf, workLeft } from "../services/background";
+import { newRun, type Progress, type Run } from "../services/progress";
 import type { TimelineData } from "../features/editor/model";
 
 const SETTLE_MS = 3000;
 
-type Remembered = { paused?: boolean; old?: Record<string, string> };
+type Remembered = { paused?: boolean; old?: Record<string, string>; again?: string[] };
 const storeKey = (dir: string) => `navivi-background:${dir}`;
 function remembered(dir: string): Remembered {
   try {
@@ -28,9 +29,14 @@ const fresh = (dir: string) => ({
   opened: false, // Video was opened: from then on the work goes on, over the map too
   paused: !!remembered(dir).paused,
   old: remembered(dir).old,
+  again: remembered(dir).again ?? [], // asked for by the user although there is one
   failed: {} as Record<string, string>,
   errors: {} as Record<string, string>,
+  unlisted: "", // why Python could not list the parts, the last time it was asked
   pageLayout: false,
+  recordSeconds: {} as Record<string, number>,
+  exportRates: null as Record<string, number> | null,
+  measured: false,
 });
 let state = fresh("");
 let ws: ReturnType<typeof useWorkspace>;
@@ -39,16 +45,20 @@ let timeline: TimelineData | undefined;
 
 let queued = false;
 let holds = 0;
-let finishing: { resolve: () => void; reject: (error: Error) => void } | null = null;
+let finishing: { resolve: () => void; reject: (error: Error) => void; run?: Run } | null = null;
 let settle: ReturnType<typeof setTimeout> | undefined;
 let looking: Promise<void> | null = null;
 let looks = 0;
 let voiceServerLeft = false;
+let run: Run | null = null;
 
 const listeners = new Set<() => void>();
 const subscribe = (l: () => void) => (listeners.add(l), () => void listeners.delete(l));
 
-const left = () => workLeft(state.jobs, { old: state.old ?? {}, failed: state.failed, skip: timeline ? skippedJobs(state.parts, timeline) : new Set() });
+const wanted = (old: Record<string, string>, failed: Record<string, string>) =>
+  workLeft(state.jobs, { old, failed, again: state.again, skip: timeline ? skippedJobs(state.parts, timeline) : new Set() });
+// An export wants everything up to date, also what an old project left waiting.
+const left = () => wanted(finishing ? {} : state.old ?? {}, state.failed);
 
 /** Between two parts it is the next one's, so the text does not blink. */
 function stageNow(): Stage | null {
@@ -63,8 +73,15 @@ const view = () => ({
   paused: state.paused,
   failed: state.failed,
   errors: state.errors,
+  again: state.again,
   pageLayout: state.pageLayout,
+  recordSeconds: state.recordSeconds,
+  exportRates: state.exportRates,
+  measured: state.measured,
   left: left(),
+  /** What an export would make now: what is left, what failed and what an old project left waiting. */
+  toExport: wanted({}, {}),
+  unlisted: state.unlisted,
   stage: stageNow(),
   pause,
   resume,
@@ -74,14 +91,18 @@ let snapshot = view();
 /** What the work is doing now, outside React. */
 export const background = () => snapshot;
 
+/** How far the work is, by the seconds its parts take; null when nothing is made. */
+export const workProgress = (): Progress | null => (snapshot.stage ? (run ??= newRun()).at(snapshot.left) : null);
+
 function changed() {
+  if (!state.current && !left().length) run = null; // the next edit starts a new round
   snapshot = view();
   listeners.forEach((l) => l());
 }
 
 function remember() {
   try {
-    localStorage.setItem(storeKey(state.dir), JSON.stringify({ paused: state.paused, old: state.old }));
+    localStorage.setItem(storeKey(state.dir), JSON.stringify({ paused: state.paused, old: state.old, again: state.again }));
   } catch (e) {
     console.warn("The state of the background work was not kept:", e);
   }
@@ -107,7 +128,18 @@ function retry(id?: string) {
   pump();
 }
 
-const waiting = () => !state.dir || !!looking || settle !== undefined || ui.isRendering;
+const isLocked = (stop: number) => !!ws.waypoints[stop]?.lockNarrationAudio;
+
+/** Makes these kinds of parts again; what there is stays until the new one is ready. */
+export const regenerateParts = (groups: PartGroup[]) => regenerateJobs(partsOf(state.jobs, groups, isLocked).map((j) => j.id));
+
+export function regenerateJobs(asked: string[]) {
+  state.again = [...new Set([...state.again, ...asked])];
+  state.failed = Object.fromEntries(Object.entries(state.failed).filter(([id]) => !asked.includes(id)));
+  resume();
+}
+
+const waiting = () => !state.dir || !!looking || settle !== undefined;
 
 /** What to run now: a part, "idle" to stop the voice server, or nothing. */
 function nextStep(): string | null {
@@ -141,9 +173,10 @@ function pump() {
 function endFinish() {
   const { resolve, reject } = finishing!;
   finishing = null;
-  // Without an AI model no script is written; the overview is silent then, as after Generate.
-  const unmade = Object.keys(state.failed).find((id) => id !== "voice:script");
+  // Without an AI model no script is written; the overview is silent then. A part asked for again still has the one it had.
+  const unmade = Object.keys(state.failed).find((id) => id !== "voice:script" && state.jobs.find((j) => j.id === id)?.state !== "ready");
   if (unmade) reject(new Error(state.errors[unmade]));
+  else if (state.unlisted) reject(new Error(state.unlisted));
   else resolve();
 }
 
@@ -159,13 +192,23 @@ async function runStep(id: string) {
   const seen = looks;
   state.current = id;
   if (before.kind === "voice") voiceServerLeft = keep;
+  const round = (run ??= newRun());
+  round.start(before);
+  finishing?.run?.start(before);
+  let made = false;
+  const again = state.again.includes(id);
   changed();
   try {
-    const reply = await makePart(dir, keep ? `${id} --keep-server` : id);
+    const reply = await makePart(dir, [id, again && "--force", keep && "--keep-server"].filter(Boolean).join(" "));
     if (state.dir !== dir) return;
+    made = true;
+    if (again) {
+      state.again = state.again.filter((a) => a !== id);
+      remember();
+    }
     // The file has a script the app does not know: its next save would put the old text back.
     if (id === "voice:script" || id === "voice:overview") await ws.adoptRenderedOverview(dir);
-    if (before.state === "stale") refreshMedia(); // the same file name, another picture or voice
+    if (before.state !== "missing") refreshMedia(); // the same file name, another picture or voice
     // An edit was saved meanwhile: the answer may be older than what is on screen.
     if (looks !== seen) return void refreshWork();
     await take(dir, reply);
@@ -177,6 +220,8 @@ async function runStep(id: string) {
     if (/process was cancelled/i.test(message)) voiceServerLeft = false; // it went with the process
     else fail(before, message);
   } finally {
+    round.end(made);
+    finishing?.run?.end(made);
     if (state.dir === dir) state.current = null;
   }
 }
@@ -188,10 +233,14 @@ function fail(job: Job, message: string) {
 }
 
 async function take(dir: string, reply: DraftReply) {
+  state.unlisted = "";
   state.jobs = reply.jobs;
   state.parts = reply.parts;
   state.pageLayout = !!reply.page_layout;
-  const still = (id: string) => reply.jobs.some((j) => j.id === id && j.state !== "ready" && j.key === state.failed[id]);
+  state.recordSeconds = reply.record_seconds ?? {};
+  state.exportRates = reply.export_rates ?? null;
+  state.measured = !!reply.measured;
+  const still = (id: string) => reply.jobs.some((j) => j.id === id && (j.state !== "ready" || state.again.includes(id)) && j.key === state.failed[id]);
   state.failed = Object.fromEntries(Object.entries(state.failed).filter(([id]) => still(id)));
   state.errors = Object.fromEntries(Object.entries(state.errors).filter(([id]) => id in state.failed));
   if (!state.old) {
@@ -218,9 +267,10 @@ export function refreshWork(): Promise<void> {
         const reply = await callSidecarUtility<DraftReply>("draft_timeline", { job_config: `${dir}/job_config.json` });
         if (seen !== looks || state.dir !== dir) continue;
         if (reply.success) await take(dir, reply);
-        else console.warn("The timeline's parts could not be listed:", reply.error);
+        else throw new Error(reply.error);
       } catch (e) {
         console.warn("The timeline's parts could not be listed:", e);
+        if (state.dir === dir) state.unlisted = e instanceof Error ? e.message : String(e);
       }
     } while (seen !== looks);
   })().finally(() => {
@@ -230,16 +280,26 @@ export function refreshWork(): Promise<void> {
   return looking;
 }
 
+/** For an export that recorded walks: the timeline with their new files, before it is drawn. */
+export async function relisted(): Promise<TimelineData> {
+  await refreshWork();
+  if (state.unlisted || !timeline) throw new Error(state.unlisted || "The recorded walks could not be listed.");
+  return timeline;
+}
+
 function stopSettling() {
   clearTimeout(settle);
   settle = undefined;
 }
 
-/** For an export: makes what is still missing, also while paused, those that failed once more. Rejects when one cannot be made. */
-export async function finishWork(): Promise<void> {
-  if (!state.opened) return;
+/** For an export: makes what is still missing, also while paused, those that failed once more. Rejects when one cannot be made. `run` is told of each part. */
+export async function finishWork(run?: Run): Promise<void> {
+  if (!state.dir) return;
+  state.opened = true;
   stopSettling();
-  const done = new Promise<void>((resolve, reject) => (finishing = { resolve, reject }));
+  const done = new Promise<void>((resolve, reject) => (finishing = { resolve, reject, run }));
+  const now = state.jobs.find((j) => j.id === state.current);
+  if (now) run?.start(now);
   state.failed = {};
   state.errors = {};
   void refreshWork();
@@ -311,13 +371,6 @@ export function useBackgroundWork() {
     }, SETTLE_MS);
   }, [dir, content]);
 
-  const rendering = ui.isRendering;
-  useEffect(() => {
-    if (!rendering) return;
-    cancelPart();
-    return () => void refreshWork();
-  }, [rendering]);
-
   // "Regenerate" made something: what depends on it may be out of date now.
   const regenerating = !!busy;
   useEffect(() => {
@@ -329,3 +382,15 @@ export function useBackgroundWork() {
 
 /** The same work, watched from any screen. */
 export const useBackground = () => useSyncExternalStore(subscribe, background);
+
+/** `workProgress`, looked at again every second. */
+export function useWorkProgress(): Progress | null {
+  const making = !!useBackground().stage;
+  const [, tick] = useState(0);
+  useEffect(() => {
+    if (!making) return;
+    const id = setInterval(() => tick((n) => n + 1), 1000);
+    return () => clearInterval(id);
+  }, [making]);
+  return workProgress();
+}

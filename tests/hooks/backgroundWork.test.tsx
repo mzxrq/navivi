@@ -13,12 +13,13 @@ vi.mock("../../src/services/backend", () => ({
   call: (name: string, args: { payload: string }) => (name === "run_python_background" ? m.make(args.payload) : m.cancel()),
 }));
 
-import { background, finishWork, holdWork, refreshWork, stopWork, useBackgroundWork } from "../../src/hooks/useBackgroundWork";
+import { background, finishWork, regenerateParts, holdWork, refreshWork, relisted, stopWork, useBackgroundWork, workProgress } from "../../src/hooks/useBackgroundWork";
 import { enqueue } from "../../src/hooks/useStopRegen";
 import { emptyTimeline } from "../../src/features/editor/model";
+import { newRun } from "../../src/services/progress";
 
 type State = "missing" | "stale" | "ready";
-let world: Record<string, { state: State; key: string }>;
+let world: Record<string, { state: State; key: string; seconds?: number }>;
 const reply = () => ({ success: true, parts: [], jobs: Object.entries(world).map(([id, j]) => ({ id, kind: id.split(":")[0], ...j })) });
 const need = (...ids: string[]) => (world = Object.fromEntries(ids.map((id) => [id, { state: "missing" as State, key: "k" }])));
 let finish: Record<string, (error?: string) => void>;
@@ -223,17 +224,17 @@ it("what the user asks for goes before the next part", async () => {
   expect(m.log.filter((l) => l !== "save")).toEqual(["make clip:0", "asked", "make clip:1"]);
 });
 
-it("the old Generate screen stops the part, and the work goes on after it", async () => {
+it("the editor being locked for an export does not stop the parts that export waits for", async () => {
   need("clip:0");
   const { again } = await open();
   m.ui = { ...m.ui, isRendering: true };
   await again();
-  expect(m.cancel).toHaveBeenCalledTimes(1);
-  await done("clip:0", "Process was cancelled");
-  expect(made()).toHaveLength(1);
-  expect(background().failed).toEqual({});
-  m.ui = { ...m.ui, isRendering: false };
-  await again();
+  expect(m.cancel).not.toHaveBeenCalled();
+  await done("clip:0");
+  need("clip:0", "clip:1");
+  await tick();
+  await act(async () => void refreshWork());
+  await tick();
   expect(made()).toHaveLength(2);
 });
 
@@ -257,6 +258,61 @@ it("an export finishes what is missing, also while paused, then holds the work",
   release();
   await tick();
   expect(made()).toHaveLength(3);
+});
+
+it("an export makes an old project's out-of-date parts too; stopped, they wait again", async () => {
+  need("clip:0", "clip:1");
+  world["clip:0"].state = world["clip:1"].state = "stale";
+  await open();
+  expect(made()).toEqual([]);
+  expect(background().toExport.map((j) => j.id)).toEqual(["clip:0", "clip:1"]); // the window's time counts them
+  const stopped = expect(finishWork()).rejects.toThrow("Process was cancelled");
+  await tick();
+  expect(made()).toEqual(["make clip:0"]);
+  act(() => stopWork());
+  await stopped;
+  await done("clip:0");
+  expect(made()).toHaveLength(1);
+  const finished = finishWork();
+  await tick();
+  await done("clip:1");
+  await finished;
+  expect(background().toExport).toEqual([]);
+  need("clip:2");
+  await act(async () => void refreshWork());
+  await tick();
+  await done("clip:2", "No internet connection");
+  expect(background().left).toEqual([]);
+  expect(background().toExport.map((j) => j.id)).toEqual(["clip:2"]); // the export tries it once more
+});
+
+it("an export does not take a list that could not be read for a finished one", async () => {
+  need("clip:0");
+  world["clip:0"].state = "ready";
+  await open();
+  m.draft.mockRejectedValue(new Error("Python is not found"));
+  const failed = expect(finishWork()).rejects.toThrow("Python is not found");
+  await tick();
+  await failed;
+  expect(background().unlisted).toBe("Python is not found");
+  m.draft.mockImplementation(async () => reply());
+  const finished = finishWork();
+  await tick();
+  await finished;
+  expect(background().unlisted).toBe("");
+});
+
+it("gives the timeline as it is after a new list, or says why there is none", async () => {
+  need("walk:1");
+  world["walk:1"].state = "ready";
+  await open();
+  const recorded = { ...emptyTimeline(), overlays: [{ id: "box" }] };
+  m.ws.mergeBackground.mockResolvedValue(recorded);
+  let got: unknown;
+  await act(async () => void (got = await relisted()));
+  expect(got).toBe(recorded);
+  m.draft.mockRejectedValue(new Error("Python is not found"));
+  await act(async () => void (await expect(relisted()).rejects.toThrow("Python is not found")));
 });
 
 it("a stopped export stops waiting", async () => {
@@ -327,4 +383,128 @@ it("a part shown as made does not hide a failed export", async () => {
   await tick();
   await done("clip:0", "No internet connection");
   await waiting;
+});
+
+it("shows how far the work is by its seconds, and does not go back when a voice brings a new walk", async () => {
+  world = { "voice:leg:1": { state: "missing", key: "k", seconds: 20 }, "clip:0": { state: "missing", key: "k", seconds: 20 } };
+  await open();
+  await tick(10_000);
+  expect(workProgress()).toEqual({ percent: 25, left: 30 });
+  await tick(10_000);
+  expect(workProgress()!.percent).toBe(47);
+  world["walk:1"] = { state: "stale", key: "k2", seconds: 60 };
+  await done("voice:leg:1");
+  expect(workProgress()!.percent).toBe(47);
+  expect(workProgress()!.left).toBe(80);
+});
+
+it("a new round of work starts at nothing", async () => {
+  world = { "clip:0": { state: "missing", key: "k", seconds: 10 } };
+  const { again } = await open();
+  await tick(10_000);
+  await done("clip:0");
+  expect(workProgress()).toBeNull();
+  world["clip:1"] = { state: "missing", key: "k", seconds: 10 };
+  m.ws = { ...m.ws, waypoints: [{}] };
+  await again();
+  await tick(3100);
+  expect(background().current).toBe("clip:1");
+  expect(workProgress()!.percent).toBeLessThan(5);
+});
+
+const ready = (...ids: string[]) => { need(...ids); ids.forEach((id) => (world[id].state = "ready")); };
+
+it("parts asked for again are made although they are ready, then leave the list", async () => {
+  ready("voice:leg:1", "voice:leg:2", "clip:0", "clip:1");
+  await open();
+  expect(made()).toEqual([]);
+  act(() => regenerateParts(["voice", "clip"]));
+  await tick();
+  expect(background().stage).toEqual({ kind: "voice", done: 0, total: 2 });
+  await done("voice:leg:1");
+  expect(background().stage).toEqual({ kind: "voice", done: 1, total: 2 });
+  await done("voice:leg:2");
+  await done("clip:0");
+  await done("clip:1");
+  expect(made()).toEqual(["make voice:leg:1 --force --keep-server", "make voice:leg:2 --force", "make clip:0 --force", "make clip:1 --force"]);
+  expect(background().left).toEqual([]);
+});
+
+it("a part that can't be made again can be tried again, and does not stop an export", async () => {
+  ready("clip:0");
+  await open();
+  act(() => regenerateParts(["clip"]));
+  await tick();
+  await done("clip:0", "No memory");
+  expect(Object.keys(background().failed)).toEqual(["clip:0"]);
+  act(() => background().retry("clip:0"));
+  await tick();
+  expect(made()).toEqual(["make clip:0 --force", "make clip:0 --force"]);
+  const over = vi.fn();
+  void finishWork().then(over);
+  await done("clip:0", "No memory");
+  await done("clip:0", "No memory");
+  expect(over).toHaveBeenCalled(); // the clip it had is still there
+});
+
+it("goes on with what was asked for again after the project is opened again", async () => {
+  ready("clip:0", "clip:1");
+  const { unmount } = await open();
+  act(() => regenerateParts(["clip"]));
+  await tick();
+  await done("clip:0");
+  const mine = m.ws.metadata.directory_path;
+  unmount();
+  m.ws = { ...m.ws, metadata: { directory_path: "C:/other" } };
+  ready();
+  const other = await open();
+  await done("clip:1", "Process was cancelled"); // as closing the project does
+  other.unmount();
+  m.log = [];
+  ready("clip:0", "clip:1");
+  m.ws = { ...m.ws, metadata: { directory_path: mine } };
+  await open();
+  expect(made()).toEqual(["make clip:1 --force"]);
+});
+
+it("Regenerate goes on although the work was paused, and leaves locked voices alone", async () => {
+  ready("voice:stop:0", "voice:stop:1");
+  m.ws.waypoints = [{ lockNarrationAudio: true }, {}];
+  await open();
+  act(() => background().pause());
+  act(() => regenerateParts(["voice"]));
+  await tick();
+  expect(made()).toEqual(["make voice:stop:1 --force"]);
+  expect(background().paused).toBe(false);
+});
+
+it("an export from the map lists and makes the parts although Video was never opened", async () => {
+  need("clip:0");
+  m.ui = { ...m.ui, editorMode: "map" };
+  await open();
+  expect(made()).toEqual([]);
+  const over = vi.fn();
+  void finishWork(newRun()).then(over);
+  await tick();
+  expect(made()).toEqual(["make clip:0"]);
+  await done("clip:0");
+  expect(over).toHaveBeenCalled();
+});
+
+it("an export's own round takes in the part that is being made when it starts", async () => {
+  world = { "clip:0": { state: "missing", key: "k", seconds: 10 }, "clip:1": { state: "missing", key: "k", seconds: 10 } };
+  await open();
+  const round = newRun();
+  void finishWork(round).catch(() => undefined);
+  await tick(5000);
+  expect(round.at([...background().left, { id: "export", seconds: 20 }]).percent).toBe(12);
+  await done("clip:0");
+  expect(round.at([...background().left, { id: "export", seconds: 20 }]).percent).toBeGreaterThanOrEqual(25);
+});
+
+it("hands on the times Python gave", async () => {
+  need();
+  m.draft.mockImplementation(async () => ({ ...reply(), record_seconds: { "1": 5 }, export_rates: { "1080p": 0.7 }, measured: true }));
+  await open();
+  expect(background()).toMatchObject({ recordSeconds: { "1": 5 }, exportRates: { "1080p": 0.7 }, measured: true });
 });

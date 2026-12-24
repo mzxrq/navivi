@@ -15,13 +15,13 @@ type Props = {
   stats: ProjectStats | undefined;
   onOpen: () => void;
   onNew: () => void;
-  onQuickRender: () => void;
+  onExport: () => void;
   onVersion?: () => void;
   onShare: () => void;
   onReveal: () => void;
 };
 
-export function SelectedPanel({ project, stats, onOpen, onNew, onQuickRender, onVersion, onShare, onReveal }: Props) {
+export function SelectedPanel({ project, stats, onOpen, onNew, onExport, onVersion, onShare, onReveal }: Props) {
   const { i18n } = useLingui();
   const opened = project ? formatOpened(project.lastOpened, i18n.locale) : null;
   const rows = [
@@ -30,7 +30,7 @@ export function SelectedPanel({ project, stats, onOpen, onNew, onQuickRender, on
     opened?.relative ? { label: t`Last opened`, value: opened.relative, title: opened.full } : null,
   ].filter((r): r is { label: string; value: string; title?: string } => r !== null);
   const actions = [
-    { label: t`Create video`, onClick: onQuickRender },
+    { label: t`Export video`, onClick: onExport },
     onVersion && { label: t`Language version`, onClick: onVersion },
     { label: t`Export for sharing`, onClick: onShare },
     { label: t`Show folder`, onClick: onReveal },

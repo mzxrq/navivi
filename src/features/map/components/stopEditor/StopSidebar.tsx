@@ -2,10 +2,9 @@ import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
-import { MapPin, Sparkles, Trash2 } from "../../../../components/ui/icons";
+import { MapPin, Trash2 } from "../../../../components/ui/icons";
 import { Segmented } from "../../../../components/ui/Segmented";
 import { Switch } from "../../../../components/ui/Switch";
-import { useUI } from "../../../../hooks/useUI";
 import { useWorkspace } from "../../../../hooks/useWorkspace";
 import type { Waypoint } from "../../../../types";
 
@@ -38,8 +37,6 @@ interface StopSidebarProps {
 
 export function StopSidebar({ wp, isEndpoint, confirmDelete, setConfirmDelete }: StopSidebarProps) {
   const { waypoints, setWaypoints, updateWaypoint, setIsDirty, setActiveWaypointId } = useWorkspace();
-  const { markedWaypointIds } = useUI();
-  const isMarkedForRegen = markedWaypointIds?.includes(wp.id);
   const isStreetView = !!wp.isStreetView;
 
   const removeWaypoint = () => {
@@ -72,18 +69,6 @@ export function StopSidebar({ wp, isEndpoint, confirmDelete, setConfirmDelete }:
         </div>
       ) : (
       <div className="p-4 space-y-4 flex-1">
-        {isMarkedForRegen && (
-          <div className="p-2.5 rounded-md bg-amber-500/10 border border-amber-500/25 flex items-start gap-2">
-            <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
-            <span className="text-[11px] text-amber-800 dark:text-amber-300 leading-snug">
-              <Trans>
-                Marked for Regeneration: Edit image, narration, or route mode, then click Resume
-                Generation
-              </Trans>
-            </span>
-          </div>
-        )}
-
         <OptionRow
           title={t`Skip in Video Export`}
           description={
