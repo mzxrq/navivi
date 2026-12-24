@@ -28,7 +28,7 @@ export function CardsBanner() {
     regenerateJobs(walks.map((j) => j.id));
   };
   return (
-    <div className="flex items-center gap-3 px-3 h-9 shrink-0 text-[12px] bg-amber-50 dark:bg-amber-500/10 border-b border-zinc-200 dark:border-white/5 text-zinc-700 dark:text-zinc-200">
+    <div className="flex items-center gap-3 px-4 h-10 mb-3 shrink-0 rounded-[20px] text-[12px] bg-amber-50 dark:bg-amber-500/10 text-zinc-700 dark:text-zinc-200">
       <Layers className="w-3.5 h-3.5 shrink-0" />
       <span><Trans>Cards on some legs are part of the video.</Trans></span>
       <button type="button" onClick={() => setAsking(true)} className="h-6 px-2.5 rounded-md font-semibold text-white bg-navi hover:brightness-110 transition">

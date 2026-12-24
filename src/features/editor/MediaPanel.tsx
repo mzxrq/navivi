@@ -170,7 +170,7 @@ export function MediaPanel({ dir, refreshKey, canReplace, busy, onAdd, onReplace
   const titles: Record<Section, string> = { videos: t`Your videos`, photos: t`Photos`, waypoints: t`Waypoint clips`, audio: t`Audio` };
 
   return (
-    <aside className="relative w-56 shrink-0 flex flex-col min-h-0 border-r border-zinc-200 dark:border-white/5">
+    <aside className="relative w-56 shrink-0 flex flex-col min-h-0 overflow-hidden rounded-[20px] bg-panel">
       <div className="flex items-center justify-between h-10 pl-3 pr-2 shrink-0">
         <span className="text-[12px] font-semibold text-zinc-700 dark:text-zinc-200">{t`Media`}</span>
         <button type="button" onClick={() => void importFiles()} className="flex items-center gap-1 h-7 px-2 rounded-md text-[12px] font-medium text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/5 transition-colors">

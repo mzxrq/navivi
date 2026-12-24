@@ -319,7 +319,7 @@ export function PageLayoutEditor({ onClose }: { onClose: () => void }) {
   const arrange = ([[1, t`Bring forward`, ArrowUp], [-1, t`Send back`, ArrowDown]] as const);
 
   return createPortal(
-    <div className="fixed inset-x-0 top-9 bottom-7 z-99999 flex flex-col bg-white dark:bg-zinc-900 animate-in fade-in duration-150">
+    <div className="fixed inset-x-0 top-9 bottom-7 short:top-0 short:pt-14 z-99999 flex flex-col bg-white dark:bg-zinc-900 animate-in fade-in duration-150">
       <header className="h-12 shrink-0 flex items-center gap-3 px-3 border-b border-zinc-200 dark:border-white/10">
         <p className="text-[13px] font-semibold text-zinc-900 dark:text-zinc-100 whitespace-nowrap"><Trans>Page layout</Trans></p>
         <Segmented<PageId> compact value={tab} onChange={(next) => { setTab(next); setSelected(null); }} options={PAGES.map((p) => ({ id: p, label: pageName(p) }))} />

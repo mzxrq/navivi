@@ -513,7 +513,7 @@ export function TimelinePane(props: PaneProps) {
         })()
       : null;
 
-  const laneLabel = "sticky left-0 z-20 flex items-center justify-center bg-zinc-50 dark:bg-[#09090b] text-zinc-400 dark:text-zinc-500 text-[10px] font-semibold";
+  const laneLabel = "sticky left-0 z-20 flex items-center justify-center bg-panel text-zinc-400 dark:text-zinc-500 text-[10px] font-semibold";
   const rows = orderedRows(timeline);
   const row = (key: string) => ({ order: 100 + rows.indexOf(key) });
   const onLabelDown = (e: React.PointerEvent) => {
@@ -592,7 +592,7 @@ export function TimelinePane(props: PaneProps) {
   return (
     <div
       ref={scroller}
-      className="relative flex-1 min-h-0 overflow-auto custom-scrollbar bg-zinc-50 dark:bg-[#09090b] select-none"
+      className="relative flex-1 min-h-0 overflow-auto custom-scrollbar select-none"
       // A press on empty space (no clip, cue or title under it) clears the selection.
       onPointerDown={(e) => {
         const el = e.target as HTMLElement;
@@ -607,7 +607,7 @@ export function TimelinePane(props: PaneProps) {
       <div ref={lanesRef} className="relative flex flex-col" style={{ width, minWidth: "100%" }}>
         <Playhead scroller={scroller} pps={pps} />
 
-        <div className="sticky top-0 z-30 shrink-0 flex border-b border-zinc-200/70 dark:border-white/5 bg-zinc-50 dark:bg-[#09090b] cursor-pointer" style={{ height: LANE.ruler }} onPointerDown={seekFromRuler}>
+        <div className="sticky top-0 z-30 shrink-0 flex border-b border-zinc-200/70 dark:border-white/5 bg-panel cursor-pointer" style={{ height: LANE.ruler }} onPointerDown={seekFromRuler}>
           <div className={laneLabel} style={{ width: LABEL_W }} />
           <div className="relative flex-1">
             {ticks.map((s) => (

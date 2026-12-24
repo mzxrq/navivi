@@ -33,3 +33,38 @@ for (const [width, height] of [[1440, 900], [1000, 600]]) {
     await expect(page.locator("aside")).toContainText("1 stops");
   });
 }
+
+for (const [width, height] of [[1440, 900], [1000, 600]]) {
+  test(`the video screen's panels fit a ${width} x ${height} window`, async ({ page }) => {
+    await open(page, width, height);
+    await page.getByRole("tab", { name: "Video" }).click();
+    const timeline = page.getByRole("region", { name: "Timeline" });
+    const bar = page.getByRole("separator", { name: "Drag to resize the video" });
+    const at = async () => ({ settings: await box(page, "aside"), bar: (await bar.boundingBox())!, timeline: (await timeline.boundingBox())!, bottom: await box(page, "footer") });
+    const before = await at();
+    expect(width - (before.settings.x + before.settings.width)).toBeCloseTo(16, 0);
+    expect(before.settings.y + before.settings.height).toBeLessThanOrEqual(before.bar.y + 0.5);
+    expect(before.bar.height).toBeCloseTo(12, 0);
+    expect(before.timeline.y).toBeCloseTo(before.bar.y + before.bar.height, 0);
+    expect(before.timeline.x).toBeCloseTo(16, 0);
+    expect(before.timeline.width).toBeCloseTo(width - 32, 0);
+    expect(before.timeline.y + before.timeline.height).toBeLessThanOrEqual(before.bottom.y);
+    await expect(timeline.getByRole("button", { name: "Zoom in" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Export video" })).toHaveCount(1);
+    expect(before.settings.height).toBeGreaterThanOrEqual(232); // the video's smallest height
+
+    await page.mouse.move(width / 2, before.bar.y + 6);
+    await page.mouse.down();
+    await page.mouse.move(width / 2, before.bar.y + 46, { steps: 4 });
+    await page.mouse.up();
+    expect((await at()).timeline.height).toBeCloseTo(before.timeline.height - 40, 0);
+  });
+}
+
+test("an open window covers the top bar of a low window too", async ({ page }) => {
+  await open(page, 1000, 600);
+  await page.getByRole("button", { name: "Settings" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  for (const y of [6, 28, 50]) expect(await page.evaluate((y) => !!document.elementFromPoint(460, y)?.closest("header"), y)).toBe(false);
+  await expect(page.getByRole("button", { name: "Close", exact: true }).first()).toBeVisible();
+});

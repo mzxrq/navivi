@@ -13,7 +13,7 @@ export function AssistantPanel() {
   const aiReady = useAiReady();
   if (currentView !== "editor" || !panelOpen || !aiReady) return null;
   return (
-    <aside className="fixed top-12 right-3 bottom-10 w-[26rem] max-w-[calc(100vw-1.5rem)] z-9000 flex flex-col rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-xl animate-in fade-in duration-150">
+    <aside className="fixed top-24 short:top-14 right-4 bottom-10 w-[26rem] max-w-[calc(100vw-1.5rem)] z-9000 flex flex-col rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-xl animate-in fade-in duration-150">
       <div className="flex items-center justify-between px-4 h-11 shrink-0 border-b border-zinc-100 dark:border-white/5">
         <h3 className="text-[13px] font-semibold text-zinc-900 dark:text-zinc-100">
           <Trans>Assistant</Trans>
