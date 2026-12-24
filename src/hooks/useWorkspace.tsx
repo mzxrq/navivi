@@ -150,6 +150,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   timelineRef.current = timeline;
   // The project the timeline in memory belongs to, so a reload after a render keeps its looks.
   const timelineDirRef = useRef<string | null>(null);
+  // That project's timeline from before audio was its own object, until a save has kept it as a version.
+  const beforeAudio = useRef<{ dir: string; timeline: TimelineData } | null>(null);
 
   const setTimeline = useCallback(
     (action: React.SetStateAction<TimelineData>) => {
@@ -425,6 +427,23 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       } catch (e) {}
     }
     try {
+      const before = beforeAudio.current;
+      if (before && known.project_id && before.dir === known.directory_path) {
+        await saveProjectVersion({
+          projectId: known.project_id,
+          projectName: known.project_name,
+          label: t`Before the audio update`,
+          waypoints,
+          routeSegments,
+          metadata: known,
+          settings,
+          timeline: before.timeline,
+          routePoints,
+          routingCache,
+          activeWaypointId,
+        });
+        if (beforeAudio.current === before) beforeAudio.current = null;
+      }
       const result = await saveProjectData(
         waypoints,
         routeSegments,
@@ -628,7 +647,9 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     refreshMedia();
     let loaded: TimelineData;
     try {
-      loaded = await loadTimelineData(projectDir, previous);
+      const read = await loadTimelineData(projectDir, previous);
+      loaded = read.timeline;
+      if (read.old) beforeAudio.current = { dir: projectDir, timeline: read.old };
     } catch (error) {
       console.error("Failed to load timeline:", error);
       loaded = getDefaultTimeline();

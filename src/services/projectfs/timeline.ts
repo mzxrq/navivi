@@ -3,7 +3,7 @@ import { convertFileSrc } from "@tauri-apps/api/core";
 import { join } from "@tauri-apps/api/path";
 import { exists, readTextFile } from "@tauri-apps/plugin-fs";
 import { clearCardTraces, resolveCardPaths } from "../../features/editor/cards";
-import { afterRender, emptyTimeline, type ExportOptions, timelineFromEditorState, timelineFromPipeline, toManifest } from "../../features/editor/model";
+import { afterRender, emptyTimeline, type ExportOptions, savedEditor, timelineFromEditorState, timelineFromPipeline, toManifest } from "../../features/editor/model";
 import type { TextStyle, TimelineData } from "../../types";
 import { toAbsoluteProjectPath, toRelativeProjectPath, writeFileSafely } from "./paths";
 
@@ -48,16 +48,47 @@ export function probeDuration(url: string, kind: "video" | "audio", fallback: nu
   });
 }
 
+/** Whether a video has sound. Yes when that can't be read: the export leaves out what is not there. */
+export function hasSound(url: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const video = document.createElement("video") as HTMLVideoElement & { captureStream(): MediaStream };
+    const done = (sound: boolean) => {
+      clearTimeout(timer);
+      video.onloadeddata = video.onerror = null;
+      video.removeAttribute("src");
+      video.load();
+      resolve(sound);
+    };
+    const timer = setTimeout(() => done(true), 8000);
+    video.muted = true;
+    video.preload = "auto";
+    video.crossOrigin = "anonymous"; // a video of another origin cannot be captured
+    video.onloadeddata = () => {
+      try {
+        const stream = video.captureStream();
+        const sound = stream.getAudioTracks().length > 0;
+        stream.getTracks().forEach((track) => track.stop());
+        done(sound);
+      } catch {
+        done(true);
+      }
+    };
+    video.onerror = () => done(true);
+    video.src = url;
+  });
+}
+
 // The editor's own state if timeline.json has one, otherwise built from what the pipeline wrote,
 // keeping the looks set on `previous` (the same project's timeline before the pipeline rewrote it).
-export async function loadTimelineData(projectDir: string, previous?: TimelineData): Promise<TimelineData> {
+// `old`: the state in the file, when it is from before audio was its own object.
+export async function loadTimelineData(projectDir: string, previous?: TimelineData): Promise<{ timeline: TimelineData; old?: TimelineData }> {
   const loaded = await readTimelineData(projectDir);
   // What is in memory is newer than the copy the render kept in the file, unless only the file knows it was edited.
   const before = previous?.customized ? previous : (loaded.saved ?? previous);
-  return before && loaded.fromPipeline ? afterRender(before, loaded.timeline) : loaded.timeline;
+  return { timeline: before && loaded.fromPipeline ? afterRender(before, loaded.timeline) : loaded.timeline, old: loaded.old };
 }
 
-async function readTimelineData(projectDir: string): Promise<{ timeline: TimelineData; fromPipeline: boolean; saved?: TimelineData }> {
+async function readTimelineData(projectDir: string): Promise<{ timeline: TimelineData; fromPipeline: boolean; saved?: TimelineData; old?: TimelineData }> {
   const manifestPath = await join(projectDir, "timeline.json");
   if (!(await exists(manifestPath))) return { timeline: emptyTimeline(), fromPipeline: false };
   const raw = JSON.parse(await readTextFile(manifestPath));
@@ -65,9 +96,11 @@ async function readTimelineData(projectDir: string): Promise<{ timeline: Timelin
   // Card pictures and traces are absolute in the file: resolved like the other paths, for a moved project or an import.
   const abs = (p: string) => toAbsoluteProjectPath(p, projectDir);
   const saved = timelineFromEditorState(raw);
+  const read = savedEditor(raw);
+  const old = read?.old ? read.saved : undefined;
   // editor_stale: a render rewrote the tracks and kept the editor state beside them.
-  if (saved && !raw.editor_stale) return { timeline: await resolveCardPaths(saved, abs), fromPipeline: false };
-  return { timeline: await fromTracks(projectDir, raw), fromPipeline: true, saved: saved ? await resolveCardPaths(saved, abs) : undefined };
+  if (saved && !raw.editor_stale) return { timeline: await resolveCardPaths(saved, abs), fromPipeline: false, old };
+  return { timeline: await fromTracks(projectDir, raw), fromPipeline: true, saved: saved ? await resolveCardPaths(saved, abs) : undefined, old };
 }
 
 /** The clips of a draft (services/draft_timeline.py), for `mergeDraft`. */

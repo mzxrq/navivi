@@ -19,7 +19,7 @@ import { VoicePiecesDialog, type PiecesSource } from "./VoicePiecesDialog";
 import { type ClipFiles, type RegenKind, type RouteClip, clipFiles, fileIsStop, isBusyClip, legIsCurrent, legOf, narrationOf, onlyNarration, routeClipOf, stopIndexOf, voiceFiles } from "../../services/stopRegen";
 import { Tip } from "../../components/ui/Tip";
 import { openContextMenu, separator } from "../../components/ui/menuItems";
-import { probeDuration, toAbsoluteProjectPath, toRelativeProjectPath } from "../../services/fileSystem";
+import { hasSound, probeDuration, toAbsoluteProjectPath, toRelativeProjectPath } from "../../services/fileSystem";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import {
   addLayer,
@@ -34,6 +34,7 @@ import {
   cuesFromTimed,
   cuesToSrt,
   type DropTarget,
+  type Footage,
   insertFootage,
   isVoice,
   replaceFootage,
@@ -54,10 +55,11 @@ import {
   TimelineData,
   voiceOf,
 } from "./model";
-import { addSound, duplicateClip, duplicateSound, editClip, linkSound, patchSound, removeClips, removeSound, setCuesLinked, splitSound, unlinkSound, withVoiceLines } from "./audio";
+import { addSound, duplicateClip, duplicateSound, editClip, linkSound, patchSound, removeSound, setCuesLinked, splitSound, unlinkSound, withVoiceLines } from "./audio";
 import { ExportDialog } from "./ExportDialog";
 import { laneName } from "./LaneHead";
 import { RegenerateDialog } from "./RegenerateDialog";
+import { useClipDelete } from "./DeleteAudioDialog";
 import { footageFrom, MediaPanel, MUSIC_DIR } from "./MediaPanel";
 import { LibraryTrack, MusicPicker } from "./MusicPicker";
 import { Inspector } from "./Inspector";
@@ -155,6 +157,11 @@ export function EditorView() {
   latestTimeline.current = timeline;
   const commit = useCallback((next: TimelineData) => setTimeline(userEdit(latestTimeline.current, next)), [setTimeline]);
 
+  const clips = useClipDelete(latestTimeline, (next) => {
+    commit(next);
+    setSelection(null);
+  });
+
   const toRel = (abs: string) => toRelativeProjectPath(abs, dir);
 
   const importMedia = async (kind: "video" | "audio", subdir: string) => {
@@ -164,12 +171,13 @@ export function EditorView() {
     });
     if (!picked) return [];
     const files = Array.isArray(picked) ? picked : [picked];
-    const out: { rel: string; duration: number; name: string }[] = [];
+    const out: Footage[] = [];
     for (const file of files) {
       const copied = await call("copy_asset_file", { sourcePath: file, targetDir: `${dir}/assets/${subdir}` });
       const rel = toRel(copied);
       const abs = await toAbsoluteProjectPath(rel, dir);
-      out.push({ rel, duration: await probeDuration(convertFileSrc(abs), kind, kind === "video" ? 5 : 0), name: stem(file) });
+      const url = convertFileSrc(abs);
+      out.push({ rel, duration: await probeDuration(url, kind, kind === "video" ? 5 : 0), name: stem(file), ...(kind === "video" ? { sound: await hasSound(url) } : {}) });
     }
     return out;
   };
@@ -357,10 +365,7 @@ export function EditorView() {
     setSelection({ type: "sound", id: made.sound.id });
   };
 
-  const removeSegment = (id: string) => {
-    commit(removeClips(timeline, [id], "delete"));
-    setSelection(null);
-  };
+  const removeSegment = (id: string) => clips.remove([id]);
 
   const splitAudio = (id: string) => {
     const cut = splitSound(timeline, id, player.time);
@@ -656,6 +661,7 @@ export function EditorView() {
   };
 
   const soundMenu = (e: React.MouseEvent, s: PlacedSound) => {
+    const name = s.label;
     const voice = isVoice(s);
     const files = voiceFiles(s.path);
     const clip = voice ? routeClipOf(files) : null;
@@ -681,7 +687,7 @@ export function EditorView() {
       (!!clip || stopIndex !== null) && separator,
       player.time > s.globalStart && player.time < s.globalStart + s.length && { label: t`Split at the playhead`, icon: Scissors, kbd: "S", onSelect: () => splitAudio(s.id) },
       {
-        label: voice ? (s.muted ? t`Unmute narration` : t`Mute narration`) : s.muted ? t`Unmute ${s.label}` : t`Mute ${s.label}`,
+        label: voice ? (s.muted ? t`Unmute narration` : t`Mute narration`) : s.muted ? t`Unmute ${name}` : t`Mute ${name}`,
         icon: s.muted ? Volume2 : VolumeX,
         kbd: "M",
         onSelect: () => commit(patchSound(timeline, s.id, { muted: !s.muted })),
@@ -874,6 +880,7 @@ export function EditorView() {
           setDraft={setDraft}
           commit={commit}
           onSegmentMenu={segmentMenu}
+          onRemoveClips={clips.remove}
           onSoundMenu={soundMenu}
           onCueMenu={cueMenu}
           onTextMenu={textMenu}
@@ -893,6 +900,7 @@ export function EditorView() {
       {piecesFor && dir && (
         <VoicePiecesDialog dir={dir} title={piecesFor.title} sources={piecesFor.sources} busy={voicingFiles()} onClose={() => setPiecesFor(null)} />
       )}
+      {clips.question}
       {regenerateOpen && <RegenerateDialog onExport={() => setExportOpen("again")} onClose={() => setRegenerateOpen(false)} />}
       {exportOpen && <ExportDialog again={exportOpen === "again"} timeline={timeline} walks={walks} projectDir={dir} projectName={metadata.project_name} onClose={() => setExportOpen(false)} />}
     </div>

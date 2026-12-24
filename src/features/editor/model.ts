@@ -1024,6 +1024,12 @@ export function toManifest(projectName: string, timeline: TimelineData, captionS
 }
 
 export function timelineFromEditorState(raw: any): TimelineData | null {
+  const read = savedEditor(raw);
+  return read && (read.old ? fromOldTimeline(read.saved as any) : read.saved);
+}
+
+/** The editor state in timeline.json as it was saved; `old`: from before audio was its own object. */
+export function savedEditor(raw: any): { saved: TimelineData; old: boolean } | null {
   const e = raw?.editor;
   if (!e || ![1, EDITOR_VERSION].includes(e.version) || !Array.isArray(e.segments)) return null;
   const saved: TimelineData = {
@@ -1037,7 +1043,7 @@ export function timelineFromEditorState(raw: any): TimelineData | null {
     ...((e.customized ?? e.segments.some((s: Segment) => s.trimIn > 0.01 || s.trimOut < s.videoDuration - 0.01 || speedOf(s) !== 1)) ? { customized: true } : {}),
     ...(Array.isArray(e.removed) && e.removed.length ? { removed: e.removed } : {}),
   };
-  return e.version === 1 ? fromOldTimeline(saved as any) : saved;
+  return { saved, old: e.version === 1 };
 }
 
 const sameStyle = (a?: TextStyle, b?: TextStyle) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);

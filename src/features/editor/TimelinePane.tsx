@@ -70,6 +70,7 @@ interface PaneProps {
   setDraft: (t: TimelineData | null) => void;
   commit: (t: TimelineData) => void;
   onSegmentMenu: (e: React.MouseEvent, seg: Segment) => void;
+  onRemoveClips: (ids: string[]) => void;
   onSoundMenu: (e: React.MouseEvent, sound: PlacedSound) => void;
   onCueMenu: (e: React.MouseEvent, cue: PlacedCue) => void;
   onTextMenu: (e: React.MouseEvent, text: PlacedText) => void;
@@ -538,7 +539,7 @@ export function TimelinePane(props: PaneProps) {
   const on = (key: string) => !timeline.hidden?.includes(key);
   // The start of a lane (its drag handle), and its content: faded while the lane is off.
   const head = (key: string, hint?: string, onContextMenu?: (e: React.MouseEvent) => void) => (
-    <LaneHead timeline={timeline} lane={key} hint={hint} commit={commit} onDragStart={onLabelDown} onContextMenu={onContextMenu} onDelete={() => onSelect(null)} />
+    <LaneHead timeline={timeline} lane={key} hint={hint} commit={commit} onDragStart={onLabelDown} onContextMenu={onContextMenu} onDelete={() => onSelect(null)} onRemoveClips={props.onRemoveClips} />
   );
   const content = (key: string) => `relative flex-1 ${laneOff(timeline, key) ? "opacity-35" : ""}`;
   const SOUND_TONE = {
