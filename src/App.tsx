@@ -55,7 +55,7 @@ export default function App() {
       {currentView === "new_project" && <NewProject />}
 
       {currentView === "editor" && (
-        <div className="shrink-0 pt-9 pb-3 short:py-1">
+        <div className="relative z-300 shrink-0 pt-9 pb-3 short:py-1">
           <TopBar />
         </div>
       )}

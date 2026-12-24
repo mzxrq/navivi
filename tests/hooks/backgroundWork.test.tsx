@@ -509,29 +509,25 @@ it("hands on the times Python gave", async () => {
   expect(background()).toMatchObject({ recordSeconds: { "1": 5 }, exportRates: { "1080p": 0.7 }, measured: true });
 });
 
-it("over the map the list is asked for once when the project opens, and again after an edit; nothing is made", async () => {
+it("over the map the parts are listed when the project opens and after each save, never by saving an edit itself", async () => {
   need("clip:0");
   localStorage.setItem(`navivi-background:${m.ws.metadata.directory_path}`, JSON.stringify({ old: {} }));
   m.ui = { ...m.ui, editorMode: "map" };
+  m.ws.savedAt = 1;
   const { again } = await open();
   expect(m.draft).toHaveBeenCalledTimes(1);
   expect(background().toExport.map((j) => j.id)).toEqual(["clip:0"]);
   m.ws = { ...m.ws, waypoints: [{ id: "a" }], isDirty: true };
   await again();
+  await tick(10_000);
+  expect(m.log).toEqual([]); // auto-save may be ten minutes, or off
   expect(m.draft).toHaveBeenCalledTimes(1);
-  await tick(3000);
+  m.ws = { ...m.ws, isDirty: false, savedAt: 2 };
+  await again();
+  expect(m.draft).toHaveBeenCalledTimes(2);
+  m.ws = { ...m.ws, isDirty: true, savedAt: 3 }; // edited while it was being saved
+  await again();
+  expect(m.log).toEqual([]);
   expect(m.draft).toHaveBeenCalledTimes(2);
   expect(made()).toEqual([]);
-});
-
-it("with auto-save off, an edit over the map is not saved to list the parts", async () => {
-  need("clip:0");
-  m.ws.settings = { auto_save_interval: 0 };
-  m.ui = { ...m.ui, editorMode: "map" };
-  const { again } = await open();
-  m.ws = { ...m.ws, waypoints: [{ id: "a" }], isDirty: true };
-  await again();
-  await tick(3000);
-  expect(m.log).toEqual([]);
-  expect(m.draft).toHaveBeenCalledTimes(1);
 });

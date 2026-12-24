@@ -77,3 +77,12 @@ it("lists the parts again once this PC's speed was measured", () => {
   rerender();
   expect(m.refresh).toHaveBeenCalledTimes(1);
 });
+
+it("does not list them, which would save, while there are unsaved edits", () => {
+  m.ws.isDirty = true;
+  m.estimate = { estimate: null, measuring: true };
+  const { rerender } = renderHook(() => useExportTime());
+  m.estimate = { estimate: null, measuring: false };
+  rerender();
+  expect(m.refresh).not.toHaveBeenCalled();
+});

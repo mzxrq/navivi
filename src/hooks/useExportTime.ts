@@ -23,7 +23,7 @@ export function useExportTime(): { seconds: number | null; rough: boolean; measu
 
   const was = useRef(false);
   useEffect(() => {
-    if (was.current && !measuring) void refreshWork(); // its times were guesses until now
+    if (was.current && !measuring && !isDirty) void refreshWork(); // its times were guesses until now; unsaved edits list them after their save
     was.current = measuring;
   }, [measuring]);
 

@@ -333,7 +333,7 @@ export function useBackgroundWork() {
   ws = useWorkspace();
   ui = useUI();
   const { busy } = useStopRegen();
-  const { waypoints, settings, metadata, routeSegments, isProjectLoading } = ws;
+  const { waypoints, settings, metadata, routeSegments, isProjectLoading, savedAt, isDirty } = ws;
   const dir = isProjectLoading || ui.currentView !== "editor" ? "" : metadata.directory_path ?? "";
   const inVideo = ui.editorMode === "timeline";
   // By content: every save hands the metadata out anew.
@@ -365,13 +365,20 @@ export function useBackgroundWork() {
     const was = last.current;
     last.current = { dir, content };
     if (!dir || was.dir !== dir || was.content === content) return;
-    if (!state.opened && settings.auto_save_interval === 0) return; // listing saves first, and nothing is made yet that needs it
+    if (!state.opened) return; // listing saves first: before Video is opened it waits for the user's own save or auto-save
     stopSettling();
     settle = setTimeout(() => {
       settle = undefined;
       void refreshWork();
     }, SETTLE_MS);
   }, [dir, content]);
+
+  const lastSave = useRef({ dir, savedAt });
+  useEffect(() => {
+    const was = lastSave.current;
+    lastSave.current = { dir, savedAt };
+    if (dir && was.dir === dir && was.savedAt !== savedAt && !state.opened && !isDirty) void refreshWork();
+  }, [dir, savedAt]);
 
   // "Regenerate" made something: what depends on it may be out of date now.
   const regenerating = !!busy;

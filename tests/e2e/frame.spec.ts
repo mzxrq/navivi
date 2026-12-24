@@ -1,14 +1,23 @@
 import { expect, test, type Page } from "@playwright/test";
 
-const open = async (page: Page, width: number, height: number, name?: string) => {
+const open = async (page: Page, width: number, height: number, name?: string, ai = false) => {
   await page.setViewportSize({ width, height });
-  await page.addInitScript(() => {
+  await page.addInitScript((ai) => {
+    const models = [...new TextEncoder().encode(JSON.stringify({ models: ai ? [{ name: "schroneko/gemma-2-2b-jpn-it" }] : [] })), 0];
+    let read = false;
     (window as any).__TAURI_INTERNALS__ = {
       metadata: { currentWindow: { label: "main" }, currentWebview: { label: "main" } },
       transformCallback: () => 1,
-      invoke: async (cmd: string) => (cmd === "plugin:fs|read_dir" ? [] : null),
+      invoke: async (cmd: string) => {
+        if (cmd === "plugin:fs|read_dir") return [];
+        if (!ai) return null;
+        if (cmd === "plugin:http|fetch") return (read = false), 1;
+        if (cmd === "plugin:http|fetch_send") return { status: 200, statusText: "OK", url: "", headers: [], rid: 1 };
+        if (cmd === "plugin:http|fetch_read_body") return read ? [1] : ((read = true), models);
+        return null;
+      },
     };
-  });
+  }, ai);
   await page.goto("/");
   await page.getByRole("button", { name: /New Project/i }).first().click();
   if (name) await page.locator("#new-project-name").fill(name);
@@ -70,6 +79,32 @@ test("a long project name is cut and no button leaves a small window", async ({ 
   expect(title.x + title.width).toBeLessThanOrEqual((await page.getByRole("tablist").boundingBox())!.x);
   expect(last.x + last.width).toBeLessThanOrEqual(minimize.x);
   expect(minimize.x).toBeLessThan(1000);
+});
+
+test("the top bar's buttons stay beside the tabs with the assistant on", async ({ page }) => {
+  await open(page, 1000, 600, "A very long name for a walk along the coast of Shirahama in the early summer rain", true);
+  await expect(page.getByRole("button", { name: "Assistant" })).toBeVisible({ timeout: 10_000 });
+  for (const [width, height] of [[1000, 600], [1181, 700], [1181, 900], [1440, 900]]) {
+    await page.setViewportSize({ width, height });
+    const tabs = (await page.getByRole("tablist").boundingBox())!;
+    const undo = (await page.getByRole("button", { name: "Undo" }).boundingBox())!;
+    const last = (await page.getByRole("button", { name: "Export video" }).boundingBox())!;
+    const title = await box(page, "header h1");
+    expect(undo.x, `${width}`).toBeGreaterThanOrEqual(tabs.x + tabs.width);
+    expect(title.x + title.width, `${width}`).toBeLessThanOrEqual(tabs.x);
+    expect(last.x + last.width, `${width}`).toBeLessThanOrEqual(height > 760 ? width - 15 : (await page.getByRole("button", { name: "Minimize" }).boundingBox())!.x);
+  }
+});
+
+test("a tip of the top bar is in front of the panels", async ({ page }) => {
+  await open(page, 1000, 600);
+  const back = page.getByRole("button", { name: "Back to projects" });
+  const inFront = await back.locator("span[aria-hidden]").evaluate((tip: HTMLElement) => {
+    tip.style.pointerEvents = "auto";
+    const r = tip.getBoundingClientRect();
+    return tip.contains(document.elementFromPoint(r.x + r.width / 2, r.bottom - 3));
+  });
+  expect(inFront).toBe(true);
 });
 
 test("an open window covers the top bar of a low window too", async ({ page }) => {

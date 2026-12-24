@@ -52,7 +52,7 @@ export function TopBar() {
   ] as const;
 
   return (
-    <header data-tauri-drag-region className="grid h-12 shrink-0 select-none grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 px-4 short:pl-13 short:pr-30">
+    <header data-tauri-drag-region className="grid h-12 shrink-0 select-none grid-cols-[minmax(0,1fr)_auto_minmax(max-content,1fr)] items-center gap-3 px-4 short:pl-13 short:pr-30">
       <div data-tauri-drag-region className="flex min-w-0 items-center gap-3">
         <button type="button" disabled={isRendering} onClick={() => emitAppEvent("back-to-projects")} aria-label={t`Back to projects`} className={`${accentPill} group/tool relative size-12`}>
           <Route className="size-5" />
