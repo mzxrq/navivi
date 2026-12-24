@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useWorkspace } from "./useWorkspace";
 import { useUI } from "./useUI";
 import { enqueue, useStopRegen } from "./useStopRegen";
@@ -6,6 +6,7 @@ import { refreshMedia } from "../features/editor/player";
 import { callSidecarUtility, makePart, type DraftReply } from "../services/sidecar";
 import { call } from "../services/backend";
 import { type DraftPart, type Job, type Stage, skippedJobs, stageOf, workLeft } from "../services/background";
+import { newRun, type Progress } from "../services/progress";
 import type { TimelineData } from "../features/editor/model";
 
 const SETTLE_MS = 3000;
@@ -44,6 +45,7 @@ let settle: ReturnType<typeof setTimeout> | undefined;
 let looking: Promise<void> | null = null;
 let looks = 0;
 let voiceServerLeft = false;
+let run: ReturnType<typeof newRun> | null = null;
 
 const listeners = new Set<() => void>();
 const subscribe = (l: () => void) => (listeners.add(l), () => void listeners.delete(l));
@@ -74,7 +76,11 @@ let snapshot = view();
 /** What the work is doing now, outside React. */
 export const background = () => snapshot;
 
+/** How far the work is, by the seconds its parts take; null when nothing is made. */
+export const workProgress = (): Progress | null => (snapshot.stage ? (run ??= newRun()).at(snapshot.left) : null);
+
 function changed() {
+  if (!state.current && !left().length) run = null; // the next edit starts a new round
   snapshot = view();
   listeners.forEach((l) => l());
 }
@@ -159,10 +165,14 @@ async function runStep(id: string) {
   const seen = looks;
   state.current = id;
   if (before.kind === "voice") voiceServerLeft = keep;
+  const round = (run ??= newRun());
+  round.start(before);
+  let made = false;
   changed();
   try {
     const reply = await makePart(dir, keep ? `${id} --keep-server` : id);
     if (state.dir !== dir) return;
+    made = true;
     // The file has a script the app does not know: its next save would put the old text back.
     if (id === "voice:script" || id === "voice:overview") await ws.adoptRenderedOverview(dir);
     if (before.state === "stale") refreshMedia(); // the same file name, another picture or voice
@@ -177,6 +187,7 @@ async function runStep(id: string) {
     if (/process was cancelled/i.test(message)) voiceServerLeft = false; // it went with the process
     else fail(before, message);
   } finally {
+    round.end(made);
     if (state.dir === dir) state.current = null;
   }
 }
@@ -329,3 +340,15 @@ export function useBackgroundWork() {
 
 /** The same work, watched from any screen. */
 export const useBackground = () => useSyncExternalStore(subscribe, background);
+
+/** `workProgress`, looked at again every second. */
+export function useWorkProgress(): Progress | null {
+  const making = !!useBackground().stage;
+  const [, tick] = useState(0);
+  useEffect(() => {
+    if (!making) return;
+    const id = setInterval(() => tick((n) => n + 1), 1000);
+    return () => clearInterval(id);
+  }, [making]);
+  return workProgress();
+}

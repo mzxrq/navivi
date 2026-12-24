@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { doingOf, type Job, skippedJobs, stageOf, unmadeLength, workLeft } from "../../src/services/background";
 import { emptyTimeline, type Segment, type TimelineData } from "../../src/features/editor/model";
 
-const job = (id: string, state: Job["state"] = "missing", key = "k"): Job => ({ id, kind: id.split(":")[0], state, key });
+const job = (id: string, state: Job["state"] = "missing", key = "k"): Job => ({ id, kind: id.split(":")[0], state, key, seconds: 1 });
 const none = { old: {}, failed: {}, skip: new Set<string>() };
 const ids = (jobs: Job[]) => jobs.map((j) => j.id);
 

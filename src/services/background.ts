@@ -1,7 +1,7 @@
 import { keyer, sourceOf, type Segment, type TimelineData } from "../features/editor/model";
 
-/** One thing Python can make for the timeline (`make <id>`); `key` changes with what it is made from. */
-export type Job = { id: string; kind: string; state: "missing" | "stale" | "ready"; key: string };
+/** One thing Python can make for the timeline (`make <id>`); `key` changes with what it is made from; `seconds`: how long that takes on this PC. */
+export type Job = { id: string; kind: string; state: "missing" | "stale" | "ready"; key: string; seconds: number };
 export type DraftPart = { file_path: string; jobs?: string[]; video_duration?: number };
 export type Stage = { kind: string; done: number; total: number };
 

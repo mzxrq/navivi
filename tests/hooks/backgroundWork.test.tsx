@@ -13,12 +13,12 @@ vi.mock("../../src/services/backend", () => ({
   call: (name: string, args: { payload: string }) => (name === "run_python_background" ? m.make(args.payload) : m.cancel()),
 }));
 
-import { background, finishWork, holdWork, refreshWork, stopWork, useBackgroundWork } from "../../src/hooks/useBackgroundWork";
+import { background, finishWork, holdWork, refreshWork, stopWork, useBackgroundWork, workProgress } from "../../src/hooks/useBackgroundWork";
 import { enqueue } from "../../src/hooks/useStopRegen";
 import { emptyTimeline } from "../../src/features/editor/model";
 
 type State = "missing" | "stale" | "ready";
-let world: Record<string, { state: State; key: string }>;
+let world: Record<string, { state: State; key: string; seconds?: number }>;
 const reply = () => ({ success: true, parts: [], jobs: Object.entries(world).map(([id, j]) => ({ id, kind: id.split(":")[0], ...j })) });
 const need = (...ids: string[]) => (world = Object.fromEntries(ids.map((id) => [id, { state: "missing" as State, key: "k" }])));
 let finish: Record<string, (error?: string) => void>;
@@ -327,4 +327,31 @@ it("a part shown as made does not hide a failed export", async () => {
   await tick();
   await done("clip:0", "No internet connection");
   await waiting;
+});
+
+it("shows how far the work is by its seconds, and does not go back when a voice brings a new walk", async () => {
+  world = { "voice:leg:1": { state: "missing", key: "k", seconds: 20 }, "clip:0": { state: "missing", key: "k", seconds: 20 } };
+  await open();
+  await tick(10_000);
+  expect(workProgress()).toEqual({ percent: 25, left: 30 });
+  await tick(10_000);
+  expect(workProgress()!.percent).toBe(47);
+  world["walk:1"] = { state: "stale", key: "k2", seconds: 60 };
+  await done("voice:leg:1");
+  expect(workProgress()!.percent).toBe(47);
+  expect(workProgress()!.left).toBe(80);
+});
+
+it("a new round of work starts at nothing", async () => {
+  world = { "clip:0": { state: "missing", key: "k", seconds: 10 } };
+  const { again } = await open();
+  await tick(10_000);
+  await done("clip:0");
+  expect(workProgress()).toBeNull();
+  world["clip:1"] = { state: "missing", key: "k", seconds: 10 };
+  m.ws = { ...m.ws, waypoints: [{}] };
+  await again();
+  await tick(3100);
+  expect(background().current).toBe("clip:1");
+  expect(workProgress()!.percent).toBeLessThan(5);
 });
