@@ -14,17 +14,22 @@ const m = vi.hoisted(() => ({
   finish: async () => undefined as void,
   stopWork: () => undefined as void,
   workspace: {} as any,
+  work: {} as any,
+  round: null as any,
+  events: {} as Record<string, (e: { payload: any }) => void>,
+  exported: null as null | Promise<string>,
+  toast: vi.fn(),
 }));
 vi.mock("../../../src/hooks/useBackgroundWork", () => ({
-  finishWork: () => (m.log.push("finish"), m.finish()),
+  finishWork: (round: any) => (m.log.push("finish"), (m.round = round), m.finish()),
   holdWork: () => (m.log.push("hold"), () => void m.log.push("release")),
   stopWork: () => m.stopWork(),
-  useBackground: () => ({ stage: { kind: "clip", done: 1, total: 3 } }),
+  useBackground: () => m.work,
 }));
-vi.mock("@tauri-apps/api/event", () => ({ listen: async () => () => undefined }));
+vi.mock("@tauri-apps/api/event", () => ({ listen: async (name: string, on: any) => ((m.events[name] = on), () => undefined) }));
 vi.mock("@tauri-apps/api/core", () => ({ convertFileSrc: (p: string) => p }));
 vi.mock("../../../src/hooks/useWorkspace", () => ({ useWorkspace: () => m.workspace }));
-vi.mock("../../../src/hooks/useUI", () => ({ useUI: () => ({ showToast: vi.fn(), isRendering: false }) }));
+vi.mock("../../../src/hooks/useUI", () => ({ useUI: () => ({ showToast: m.toast, isRendering: false }) }));
 vi.mock("../../../src/services/fileSystem", () => ({
   probeDuration: async () => m.length,
   toAbsoluteProjectPath: async (p: string) => p,
@@ -34,6 +39,7 @@ vi.mock("../../../src/services/backend", () => ({
   call: async (name: string) => {
     m.log.push(name);
     if (name === "cancel_python_blueprint") m.cancel();
+    if (name === "export_video" && m.exported) return m.exported;
     return "C:/p/out.mp4";
   },
 }));
@@ -49,16 +55,21 @@ import { emptyTimeline } from "../../../src/features/editor/model";
 const clip = (n: number, name: string) => ({ id: name, label: name, kind: "waypoint", video: `assets/video/route/02_waypoint_0${n}_${name}.mp4`, videoDuration: 5, trimIn: 0, trimOut: 5, audioOffset: 0, volume: 1, muted: false, fadeIntoNext: 0 });
 const walk = (leg: number, recorded: boolean) => ({ leg, color: [1, 2, 3], recorded, plan: null });
 const timeline = { ...emptyTimeline(), segments: [clip(1, "B"), clip(2, "C"), clip(3, "D")] } as any;
-const dialog = () => <I18nProvider i18n={i18n}><ExportDialog timeline={timeline} projectDir="C:/p" projectName="P" onClose={vi.fn()} /></I18nProvider>;
+const dialog = (over: any = timeline) => <I18nProvider i18n={i18n}><ExportDialog timeline={over} walks={m.walks} projectDir="C:/p" projectName="P" onClose={vi.fn()} /></I18nProvider>;
 const open = () => render(dialog());
 const start = () => fireEvent.click(screen.getByRole("button", { name: "Export" }));
 
 beforeEach(() => {
   i18n.loadAndActivate({ locale: "en", messages: {} });
-  Object.assign(m, { log: [], saved: null, length: 10, cancel: () => undefined, finish: async () => undefined, stopWork: () => undefined });
+  Object.assign(m, { log: [], saved: null, length: 10, cancel: () => undefined, finish: async () => undefined, stopWork: () => undefined, walks: [], exported: null });
+  m.toast.mockClear();
+  m.work = {
+    stage: { kind: "clip", done: 1, total: 3 }, left: [], jobs: [], failed: {}, measured: true,
+    recordSeconds: { "1": 60, "2": 60, "3": 60 }, exportRates: { "720p": 1, "1080p": 4, "1440p": 8, "4k": 16 },
+  };
   m.stage.mockReset().mockResolvedValue('{"success": true}');
   m.workspace = {
-    waypoints: ["A", "B", "C", "D"].map((name) => ({ id: name, name })), settings: {}, metadata: { directory_path: "C:/p" }, timeline, updateSettings: vi.fn(),
+    waypoints: ["A", "B", "C", "D"].map((name) => ({ id: name, name })), settings: {}, routeSegments: [], metadata: { directory_path: "C:/p" }, timeline, updateSettings: vi.fn(),
     saveProject: async () => void m.log.push("save"), setTimeline: vi.fn((next: any) => void (m.workspace.timeline = next)),
   };
 });
@@ -121,7 +132,7 @@ it("exports the timeline with the parts that were made for it", async () => {
   const view = open();
   start();
   const next = { ...timeline, segments: [clip(1, "B")] };
-  view.rerender(<I18nProvider i18n={i18n}><ExportDialog timeline={next} projectDir="C:/p" projectName="P" onClose={vi.fn()} /></I18nProvider>);
+  view.rerender(dialog(next));
   await waitFor(() => expect(m.log).toEqual(["finish"]));
   expect(screen.getByText("Generating photo clips: 1 of 3")).toBeTruthy();
   await act(async () => made());
@@ -168,4 +179,72 @@ it("saves the project as it is after the missing parts were made, not as it was 
   await screen.findByText("Video exported");
   expect(m.log).toContain("save with the new script");
   expect(m.log).not.toContain("save");
+});
+
+const job = (id: string, seconds: number) => ({ id, kind: id.split(":")[0], state: "missing", key: "k", seconds });
+const percent = () => screen.getByRole("progressbar").getAttribute("aria-valuenow");
+
+it("tells before it starts how long all of it takes", () => {
+  m.walks = [walk(1, false), walk(2, true)]; // 60 s, and 15 s of video at 4 s each
+  m.work.left = [job("clip:0", 180)];
+  open();
+  expect(screen.getByText("Exporting this video takes about 5 min")).toBeTruthy();
+  expect(screen.queryByText(/Rough estimate/)).toBeNull();
+});
+
+it("says it is a rough guess on a PC that never made these parts, and waits for the list", () => {
+  m.work.measured = false;
+  const view = open();
+  expect(screen.getByText(/Rough estimate/)).toBeTruthy();
+  m.work = { ...m.work, exportRates: null };
+  view.rerender(dialog());
+  expect(screen.getByText("Estimating…")).toBeTruthy();
+});
+
+it("counts a part that could not be made, as the export tries it again", () => {
+  m.work.jobs = [job("clip:0", 180)];
+  m.work.failed = { "clip:0": "k" };
+  open();
+  expect(screen.getByText("Exporting this video takes about 4 min")).toBeTruthy();
+});
+
+it("one percentage goes from the first part to the finished file", async () => {
+  m.walks = [walk(1, false)];
+  m.work.left = [job("clip:0", 80)]; // 80 s, 60 s recording, 60 s file
+  let made!: () => void, recorded!: () => void, exported!: (path: string) => void;
+  m.finish = () => new Promise<void>((r) => (made = r));
+  m.stage.mockImplementationOnce(() => new Promise((r) => (recorded = () => r('{"success": true}'))));
+  m.exported = new Promise((r) => (exported = r));
+  const view = open();
+  start();
+  await waitFor(() => expect(m.log).toContain("finish"));
+  expect(percent()).toBe("0");
+  m.round.start(job("clip:0", 80));
+  m.round.end(true);
+  m.work = { ...m.work, left: [], stage: null };
+  view.rerender(dialog());
+  expect(percent()).toBe("40");
+  await act(async () => made());
+  await screen.findByText("Generating walks: 1 of 1");
+  expect(percent()).toBe("40");
+  await act(async () => recorded());
+  await waitFor(() => expect(m.log).toContain("export_video"));
+  await act(async () => m.events["export-progress"]({ payload: 50 }));
+  expect(percent()).toBe("85");
+  await act(async () => exported("C:/p/out.mp4"));
+  await screen.findByText("Video exported");
+});
+
+it("waits for routes that are still being calculated", async () => {
+  m.workspace.routeSegments = [{ mode: "calculating" }];
+  open();
+  start();
+  await waitFor(() => expect(m.toast).toHaveBeenCalledWith("Routes are still being calculated. Try again in a moment.", "info"));
+  expect(m.log).toEqual([]);
+});
+
+it("names the stops that say nothing", () => {
+  m.workspace.waypoints = [{ id: "a", name: "A", arrivingNarration: "Hello" }, { id: "b", name: "Beach" }];
+  open();
+  expect(screen.getByText(/1 stop has no narration and will be silent/).textContent).toContain("Beach");
 });

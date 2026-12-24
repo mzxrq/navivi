@@ -4,7 +4,7 @@ import { dirname } from "@tauri-apps/api/path";
 import { save } from "@tauri-apps/plugin-dialog";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
-import { CheckCircle, Folder, Loader2 } from "../../components/ui/icons";
+import { AlertTriangle, CheckCircle, Clock, Folder, Loader2 } from "../../components/ui/icons";
 import { Dialog, dialogButton } from "../../components/ui/Dialog";
 import { Segmented } from "../../components/ui/Segmented";
 import { Switch } from "../../components/ui/Switch";
@@ -23,17 +23,22 @@ import { stopRecording, useStopRegen } from "../../hooks/useStopRegen";
 import { finishWork, holdWork, stopWork, useBackground } from "../../hooks/useBackgroundWork";
 import { stageText } from "./BackgroundStatus";
 import { askLiveWalks } from "./live/useLiveWalks";
-import { currentWalks } from "./live/livePage";
+import { currentWalks, type LiveWalk } from "./live/livePage";
+import { exportSteps } from "./exportPlan";
+import { newRun, type Run } from "../../services/progress";
+import { formatDuration } from "../../services/renderEstimate";
+import { routeState } from "../../utils/routeState";
 
 interface ExportDialogProps {
   timeline: TimelineData;
+  walks: LiveWalk[];
   projectDir: string;
   projectName: string;
   onClose: () => void;
 }
 
-export function ExportDialog({ timeline, projectDir, projectName, onClose }: ExportDialogProps) {
-  const { settings, waypoints, updateSettings, saveProject } = useWorkspace();
+export function ExportDialog({ timeline, walks, projectDir, projectName, onClose }: ExportDialogProps) {
+  const { settings, waypoints, routeSegments, updateSettings, saveProject } = useWorkspace();
   const { recordWalks } = useStopRegen();
   const [recording, setRecording] = useState<{ n: number; total: number } | null>(null);
   const { showToast } = useUI();
@@ -47,14 +52,19 @@ export function ExportDialog({ timeline, projectDir, projectName, onClose }: Exp
   const [phase, setPhase] = useState<"ready" | "working" | "done" | "error">("ready");
   const [output, setOutput] = useState("");
   const [error, setError] = useState("");
-  const [progress, setProgress] = useState(0);
+  const round = useRef<Run | null>(null);
+  const [toRecord, setToRecord] = useState<number[] | null>(null); // the walks left to record, once that is known
+  const planned = useRef(new Set<number>()); // until then: every walk this export was seen to need
   const [warnings, setWarnings] = useState<RenderWarning[]>([]);
+  const secondsOf = useRef<Record<string, number>>({});
   const newest = useRef(timeline);
   newest.current = timeline;
   const saveNow = useRef(saveProject); // making the missing parts can take minutes, and changes the project
   saveNow.current = saveProject;
   const [finishing, setFinishing] = useState(false);
-  const { stage } = useBackground();
+  const work = useBackground();
+  const { stage } = work;
+  secondsOf.current = work.recordSeconds;
   const startedAt = useRef(0);
   const stopped = useRef(false);
   const [now, setNow] = useState(0);
@@ -79,9 +89,23 @@ export function ExportDialog({ timeline, projectDir, projectName, onClose }: Exp
   const fpsChoices = [...new Set([24, 30, 60, options.fps ?? 30])].sort((a, b) => a - b);
   const narrated = timeline.segments.filter((s) => s.audio && !s.muted).length;
 
+  const working = phase === "working";
+  const parts = working ? work.left : [...work.left, ...work.jobs.filter((j) => j.id in work.failed)];
+  const legs = (working && toRecord) || [...walks.filter((w) => !w.recorded).map((w) => w.leg), ...(working ? planned.current : [])];
+  const steps = exportSteps(parts, legs.map((leg) => ({ leg, recorded: false })), work, resolution, total);
+  if (working && !toRecord) for (const { id } of steps) if (id.startsWith("record:")) planned.current.add(Number(id.slice(7)));
+  const { percent, left } = (working && round.current?.at(steps)) || { percent: 0, left: 0 };
+  const time = formatDuration(steps.reduce((sum, s) => sum + s.seconds, 0));
+  const silent = settings.skip_rich_media ? [] : waypoints.filter((w) => !w.skipAssetGeneration && !w.isStub && !w.arrivingNarration?.trim() && !w.attractionNarration?.trim());
+
   const run = async () => {
+    const routes = routeState(routeSegments);
+    if (routes.pending) return showToast(t`Routes are still being calculated. Try again in a moment.`, "info");
+    if (routes.failed) showToast(t`No route was found for ${routes.failed} leg(s). They are drawn as straight lines.`, "warning");
+    const mine = (round.current = newRun());
+    planned.current = new Set();
+    setToRecord(null);
     setPhase("working");
-    setProgress(0);
     startedAt.current = Date.now();
     setNow(startedAt.current);
     stopped.current = false;
@@ -91,10 +115,10 @@ export function ExportDialog({ timeline, projectDir, projectName, onClose }: Exp
     setWarnings([]);
     try {
       // The progress bar is a nicety: if registering for it fails the export still runs, without one (and the dialog is not stuck).
-      unlisten = await listen<number>("export-progress", (e) => setProgress((p) => Math.max(p, e.payload))).catch(() => undefined);
+      unlisten = await listen<number>("export-progress", (e) => (mine.share(e.payload / 100), setNow(Date.now()))).catch(() => undefined);
       unwarn = await listen<string>("export-warning", (e) => setWarnings((list) => addWarning(list, e.payload))).catch(() => undefined);
       setFinishing(true);
-      await finishWork().finally(() => setFinishing(false));
+      await finishWork(mine).finally(() => setFinishing(false));
       release = holdWork();
       // A line color changed since a walk was recorded: the live map shows it already, its video is made again now.
       await saveNow.current();
@@ -102,13 +126,20 @@ export function ExportDialog({ timeline, projectDir, projectName, onClose }: Exp
       const goOn = () => {
         if (stopped.current) throw new Error("Process was cancelled");
       };
-      const latest = !old.length ? newest.current : await recordWalks(old.map((w) => w.leg), (done, total) => {
+      const legs = old.map((w) => w.leg);
+      setToRecord(legs);
+      const latest = !legs.length ? newest.current : await recordWalks(legs, (done, total) => {
         goOn();
+        mine.end(true);
+        mine.start({ id: `record:${legs[done]}`, seconds: secondsOf.current[legs[done]] ?? 0 });
+        setToRecord(legs.slice(done));
         setRecording({ n: done + 1, total });
       });
       goOn();
+      mine.end(true);
+      mine.start({ id: "export", seconds: 0 });
+      setToRecord([]);
       setRecording(null);
-      startedAt.current = Date.now();
       if (!(await saveTimelineManifest(projectDir, projectName, latest, settings.caption_style ?? {}, options))) throw new Error(t`Could not save the timeline`);
       setOutput(await call("export_video", { projectDir, outputPath: target || undefined }));
       setPhase("done");
@@ -141,9 +172,7 @@ export function ExportDialog({ timeline, projectDir, projectName, onClose }: Exp
     return () => window.clearInterval(id);
   }, [phase]);
 
-  // Time left from the pace so far; shown once there's enough progress to judge it.
   const elapsed = Math.max(0, (now - startedAt.current) / 1000);
-  const remaining = progress >= 3 && elapsed >= 3 ? (elapsed * (100 - progress)) / progress : null;
 
   const reveal = () => call("open_in_explorer", { path: output || projectDir }).catch(() => undefined);
 
@@ -202,7 +231,29 @@ export function ExportDialog({ timeline, projectDir, projectName, onClose }: Exp
               </div>
             ))}
           </dl>
-          {phase !== "working" && (
+          {!working && (
+            <div className="mt-3 text-[12px] leading-snug text-zinc-500 dark:text-zinc-400">
+              <p className="flex items-center gap-1.5 tabular-nums">
+                <Clock className="w-3.5 h-3.5 shrink-0" />
+                {work.exportRates ? t`Exporting this video takes about ${time}` : t`Estimating…`}
+              </p>
+              {work.exportRates && !work.measured && (
+                <p className="mt-1 text-[11px]"><Trans>Rough estimate from this PC's hardware. It becomes accurate after your first render.</Trans></p>
+              )}
+            </div>
+          )}
+          {!working && silent.length > 0 && (
+            <div className="mt-3 flex items-start gap-2 rounded-lg bg-amber-500/10 px-3 py-2 text-[12px] leading-snug text-amber-700 dark:text-amber-400">
+              <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
+              <span>
+                {silent.length === 1 ? t`1 stop has no narration and will be silent` : t`${silent.length} stops have no narration and will be silent`}
+                {": "}
+                {silent.slice(0, 3).map((w) => w.name || t`Untitled`).join(", ")}
+                {silent.length > 3 ? "…" : ""}
+              </span>
+            </div>
+          )}
+          {!working && (
           <div className="mt-3 space-y-2.5">
             <div>
               <OptionRow label={t`Save as`}>
@@ -275,20 +326,20 @@ export function ExportDialog({ timeline, projectDir, projectName, onClose }: Exp
                 <span className="flex items-center gap-2">
                   <Loader2 className="w-3.5 h-3.5 animate-spin" /> {recording ? stageText({ kind: "walk", done: recording.n, total: recording.total }) : finishing ? (stage ? stageText(stage) : t`Generating`) : <Trans>Stitching clips, narration and subtitles.</Trans>}
                 </span>
-                <span className="tabular-nums">{Math.round(progress)}%</span>
+                <span className="tabular-nums">{percent}%</span>
               </div>
               <div
                 className="mt-2 h-1.5 rounded-full bg-zinc-200 dark:bg-white/10 overflow-hidden"
                 role="progressbar"
                 aria-valuemin={0}
                 aria-valuemax={100}
-                aria-valuenow={Math.round(progress)}
+                aria-valuenow={percent}
               >
-                <div className="h-full bg-navi transition-[width] duration-300" style={{ width: `${progress}%` }} />
+                <div className="h-full bg-navi transition-[width] duration-300" style={{ width: `${percent}%` }} />
               </div>
               <div className="mt-1.5 flex items-center justify-between text-[11px] text-zinc-400 tabular-nums">
                 <span>{t`${formatTime(elapsed, false)} elapsed`}</span>
-                <span>{remaining === null ? t`Estimating time left…` : t`About ${formatTime(remaining, false)} left`}</span>
+                <span>{left ? t`About ${formatTime(left, false)} left` : t`Estimating time left…`}</span>
               </div>
             </div>
           )}

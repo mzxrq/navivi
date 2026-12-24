@@ -16,6 +16,7 @@ vi.mock("../../src/services/backend", () => ({
 import { background, finishWork, regenerateParts, holdWork, refreshWork, stopWork, useBackgroundWork, workProgress } from "../../src/hooks/useBackgroundWork";
 import { enqueue } from "../../src/hooks/useStopRegen";
 import { emptyTimeline } from "../../src/features/editor/model";
+import { newRun } from "../../src/services/progress";
 
 type State = "missing" | "stale" | "ready";
 let world: Record<string, { state: State; key: string; seconds?: number }>;
@@ -420,4 +421,35 @@ it("Regenerate goes on although the work was paused, and leaves locked voices al
   await tick();
   expect(made()).toEqual(["make voice:stop:1 --force"]);
   expect(background().paused).toBe(false);
+});
+
+it("an export from the map lists and makes the parts although Video was never opened", async () => {
+  need("clip:0");
+  m.ui = { ...m.ui, editorMode: "map" };
+  await open();
+  expect(made()).toEqual([]);
+  const over = vi.fn();
+  void finishWork(newRun()).then(over);
+  await tick();
+  expect(made()).toEqual(["make clip:0"]);
+  await done("clip:0");
+  expect(over).toHaveBeenCalled();
+});
+
+it("an export's own round takes in the part that is being made when it starts", async () => {
+  world = { "clip:0": { state: "missing", key: "k", seconds: 10 }, "clip:1": { state: "missing", key: "k", seconds: 10 } };
+  await open();
+  const round = newRun();
+  void finishWork(round).catch(() => undefined);
+  await tick(5000);
+  expect(round.at([...background().left, { id: "export", seconds: 20 }]).percent).toBe(12);
+  await done("clip:0");
+  expect(round.at([...background().left, { id: "export", seconds: 20 }]).percent).toBeGreaterThanOrEqual(25);
+});
+
+it("hands on the times Python gave", async () => {
+  need();
+  m.draft.mockImplementation(async () => ({ ...reply(), record_seconds: { "1": 5 }, export_rates: { "1080p": 0.7 }, measured: true }));
+  await open();
+  expect(background()).toMatchObject({ recordSeconds: { "1": 5 }, exportRates: { "1080p": 0.7 }, measured: true });
 });

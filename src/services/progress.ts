@@ -20,6 +20,8 @@ export function progressOf(done: { expected: number; took: number }, running: Ru
   };
 }
 
+export type Run = ReturnType<typeof newRun>;
+
 /** One round of work as it is shown: more work may come up, but its percent never goes down. */
 export function newRun() {
   const done = { expected: 0, took: 0 };

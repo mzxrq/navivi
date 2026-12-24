@@ -6,7 +6,7 @@ import { refreshMedia } from "../features/editor/player";
 import { callSidecarUtility, makePart, type DraftReply } from "../services/sidecar";
 import { call } from "../services/backend";
 import { type DraftPart, type Job, type PartGroup, type Stage, partsOf, skippedJobs, stageOf, workLeft } from "../services/background";
-import { newRun, type Progress } from "../services/progress";
+import { newRun, type Progress, type Run } from "../services/progress";
 import type { TimelineData } from "../features/editor/model";
 
 const SETTLE_MS = 3000;
@@ -33,6 +33,9 @@ const fresh = (dir: string) => ({
   failed: {} as Record<string, string>,
   errors: {} as Record<string, string>,
   pageLayout: false,
+  recordSeconds: {} as Record<string, number>,
+  exportRates: null as Record<string, number> | null,
+  measured: false,
 });
 let state = fresh("");
 let ws: ReturnType<typeof useWorkspace>;
@@ -41,12 +44,12 @@ let timeline: TimelineData | undefined;
 
 let queued = false;
 let holds = 0;
-let finishing: { resolve: () => void; reject: (error: Error) => void } | null = null;
+let finishing: { resolve: () => void; reject: (error: Error) => void; run?: Run } | null = null;
 let settle: ReturnType<typeof setTimeout> | undefined;
 let looking: Promise<void> | null = null;
 let looks = 0;
 let voiceServerLeft = false;
-let run: ReturnType<typeof newRun> | null = null;
+let run: Run | null = null;
 
 const listeners = new Set<() => void>();
 const subscribe = (l: () => void) => (listeners.add(l), () => void listeners.delete(l));
@@ -67,6 +70,9 @@ const view = () => ({
   failed: state.failed,
   errors: state.errors,
   pageLayout: state.pageLayout,
+  recordSeconds: state.recordSeconds,
+  exportRates: state.exportRates,
+  measured: state.measured,
   left: left(),
   stage: stageNow(),
   pause,
@@ -178,6 +184,7 @@ async function runStep(id: string) {
   if (before.kind === "voice") voiceServerLeft = keep;
   const round = (run ??= newRun());
   round.start(before);
+  finishing?.run?.start(before);
   let made = false;
   const again = state.again.includes(id);
   changed();
@@ -204,6 +211,7 @@ async function runStep(id: string) {
     else fail(before, message);
   } finally {
     round.end(made);
+    finishing?.run?.end(made);
     if (state.dir === dir) state.current = null;
   }
 }
@@ -218,6 +226,9 @@ async function take(dir: string, reply: DraftReply) {
   state.jobs = reply.jobs;
   state.parts = reply.parts;
   state.pageLayout = !!reply.page_layout;
+  state.recordSeconds = reply.record_seconds ?? {};
+  state.exportRates = reply.export_rates ?? null;
+  state.measured = !!reply.measured;
   const still = (id: string) => reply.jobs.some((j) => j.id === id && (j.state !== "ready" || state.again.includes(id)) && j.key === state.failed[id]);
   state.failed = Object.fromEntries(Object.entries(state.failed).filter(([id]) => still(id)));
   state.errors = Object.fromEntries(Object.entries(state.errors).filter(([id]) => id in state.failed));
@@ -262,11 +273,14 @@ function stopSettling() {
   settle = undefined;
 }
 
-/** For an export: makes what is still missing, also while paused, those that failed once more. Rejects when one cannot be made. */
-export async function finishWork(): Promise<void> {
-  if (!state.opened) return;
+/** For an export: makes what is still missing, also while paused, those that failed once more. Rejects when one cannot be made. `run` is told of each part. */
+export async function finishWork(run?: Run): Promise<void> {
+  if (!state.dir) return;
+  state.opened = true;
   stopSettling();
-  const done = new Promise<void>((resolve, reject) => (finishing = { resolve, reject }));
+  const done = new Promise<void>((resolve, reject) => (finishing = { resolve, reject, run }));
+  const now = state.jobs.find((j) => j.id === state.current);
+  if (now) run?.start(now);
   state.failed = {};
   state.errors = {};
   void refreshWork();

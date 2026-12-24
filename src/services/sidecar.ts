@@ -50,7 +50,11 @@ export function runStage(configPath: string, mode: string): Promise<string> {
   });
 }
 
-export type DraftReply = { parts: DraftPart[]; jobs: Job[]; page_layout?: boolean };
+export type DraftReply = {
+  parts: DraftPart[]; jobs: Job[]; page_layout?: boolean;
+  /** Seconds: of each walk's recording, by number; per second of video, by export size. `measured`: all of it timed on this PC. */
+  record_seconds?: Record<string, number>; export_rates?: Record<string, number>; measured?: boolean;
+};
 
 /** One part of the draft timeline, in the background's own process slot; answers with the whole list as it is then, rejects with the error's text. */
 export async function makePart(projectDir: string, step: string): Promise<DraftReply> {

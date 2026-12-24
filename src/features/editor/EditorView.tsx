@@ -874,7 +874,7 @@ export function EditorView() {
         <VoicePiecesDialog dir={dir} title={piecesFor.title} sources={piecesFor.sources} busy={voicingFiles()} onClose={() => setPiecesFor(null)} />
       )}
       {regenerateOpen && <RegenerateDialog onClose={() => setRegenerateOpen(false)} />}
-      {exportOpen && <ExportDialog timeline={timeline} projectDir={dir} projectName={metadata.project_name} onClose={() => setExportOpen(false)} />}
+      {exportOpen && <ExportDialog timeline={timeline} walks={walks} projectDir={dir} projectName={metadata.project_name} onClose={() => setExportOpen(false)} />}
     </div>
   );
 }
