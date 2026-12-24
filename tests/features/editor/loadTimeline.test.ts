@@ -13,7 +13,7 @@ vi.mock("../../../src/services/projectfs/paths", () => ({
 
 import { loadTimelineData, timelineFromDraft } from "../../../src/services/projectfs/timeline";
 
-const seg = (id: string, video: string) => ({ id, label: video, kind: "custom", video, videoDuration: 5, trimIn: 0, trimOut: 5, audioOffset: 0, volume: 1, muted: false, fadeIntoNext: 0 });
+const seg = (id: string, video: string) => ({ id, label: video, kind: "custom", video, videoDuration: 5, trimIn: 0, trimOut: 5, audio: `${id}.wav`, audioDuration: 4, audioOffset: 1, volume: 1, muted: false, fadeIntoNext: 0 });
 const json = (stale: boolean) =>
   JSON.stringify({
     ...(stale ? { editor_stale: true } : {}),
@@ -29,6 +29,8 @@ describe("loadTimelineData", () => {
     file = json(false);
     const t = await loadTimelineData("p");
     expect(t.segments.map((s) => s.id)).toEqual(["b", "a"]);
+    // saved before audio was its own object
+    expect(t.sounds).toMatchObject([{ path: "b.wav", link: { clip: "b", at: 1 } }, { path: "a.wav", link: { clip: "a", at: 1 } }]);
   });
 
   it("after a render rewrote the file, merges the new clips into the saved edits, even with nothing in memory", async () => {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   Segment,
+  Sound,
   TimelineData,
   anchorCue,
   autoArrange,
@@ -76,18 +77,18 @@ const seg = (id: string, over: Partial<Segment> = {}): Segment => ({
   videoDuration: 10,
   trimIn: 0,
   trimOut: 10,
-  audioOffset: 0,
-  volume: 1,
-  muted: false,
   fadeIntoNext: 0,
   ...over,
 });
+const voice = (clip: string, at: number, length: number, over: Partial<Sound> = {}): Sound => ({
+  id: `voice-${clip}`, path: `${clip}.wav`, label: clip, track: -1, role: "voice", link: { clip, at }, trimIn: 0, length, duration: length, volume: 1, ...over,
+});
 
-const timeline = (segments: Segment[]): TimelineData => ({ ...emptyTimeline(), segments });
+const timeline = (segments: Segment[], sounds?: Sound[]): TimelineData => ({ ...emptyTimeline(), segments, ...(sounds ? { sounds } : {}) });
 
 describe("layout", () => {
   it("places clips one after another; narration that runs past its video makes the clip longer", () => {
-    const { placed, total } = layout(timeline([seg("a"), seg("b", { trimOut: 5, audio: "b.wav", audioOffset: 2, audioDuration: 9 })]));
+    const { placed, total } = layout(timeline([seg("a"), seg("b", { trimOut: 5 })], [voice("b", 2, 9)]));
     expect(placed.map((p) => [p.start, p.length])).toEqual([
       [0, 10],
       [10, 11.5],
@@ -95,8 +96,12 @@ describe("layout", () => {
     expect(total).toBe(21.5);
   });
 
+  it("a clip whose length the user set does not follow its voice", () => {
+    expect(layout(timeline([seg("a", { trimOut: 5, ownLength: true }), seg("b", { trimOut: 5, ownLength: true, heldLength: 7 })], [voice("a", 0, 9), voice("b", 0, 9)])).total).toBe(12);
+  });
+
   it("leaves a pause after a voice that ends with its clip, before the next one speaks", () => {
-    const { placed } = layout(timeline([seg("a", { audio: "a.wav", audioOffset: 2, audioDuration: 8 }), seg("b")]));
+    const { placed } = layout(timeline([seg("a"), seg("b")], [voice("a", 2, 8)]));
     expect(placed[1].start).toBe(10.5);
   });
 
@@ -250,14 +255,11 @@ describe("placing subtitles", () => {
   });
 
   it("spreads text blocks over the narrated time, by their length", () => {
-    const narrated = timeline([seg("a", { trimOut: 12, videoDuration: 12, audio: "a.wav", audioOffset: 1, audioDuration: 10 })]);
+    const narrated = timeline([seg("a", { trimOut: 12, videoDuration: 12 })], [voice("a", 1, 10)]);
     const cues = autoTimeBlocks(narrated, ["aaaa", "bbbb"]);
     expect(cues).toHaveLength(2);
-    expect(cues[0].start).toBeCloseTo(1);
-    expect(cues[0].end).toBeCloseTo(6);
-    expect(cues[1].start).toBeCloseTo(6);
-    expect(cues[1].end).toBeCloseTo(11);
-    expect(cues.every((c) => c.segmentId === "a")).toBe(true);
+    expect(cues.map((c) => [c.voice, c.start, c.end])).toEqual([["voice-a", 0, 5], ["voice-a", 5, 10]]);
+    expect(placedCues({ ...narrated, subtitles: cues }, layout(narrated).placed).map((c) => [c.globalStart, c.globalEnd])).toEqual([[1, 6], [6, 11]]);
   });
 
   it("returns nothing when there is nothing to place", () => {
@@ -268,7 +270,8 @@ describe("placing subtitles", () => {
 
 describe("timeline.json", () => {
   const edited: TimelineData = {
-    segments: [seg("a", { audio: "a.wav", audioDuration: 4, audioOffset: 1, trimIn: 1, trimOut: 6 })],
+    segments: [seg("a", { trimIn: 1, trimOut: 6 })],
+    sounds: [voice("a", 1, 4)],
     subtitles: [{ id: "c1", segmentId: "a", start: 1, end: 3, text: "hello" }],
     texts: [],
     music: { path: "assets/audio/music/bed.mp3", label: "bed", volume: 0.3 },
@@ -280,7 +283,8 @@ describe("timeline.json", () => {
 
   it("writes what the exporter reads: trim, narration and global subtitle times", () => {
     const manifest = toManifest("Trip", edited);
-    expect(manifest.video_tracks[0]).toMatchObject({ file_path: "assets/video/a.mp4", audio_path: "a.wav", audio_offset: 1, trim_in: 1, trim_out: 6 });
+    expect(manifest.video_tracks[0]).toMatchObject({ file_path: "assets/video/a.mp4", trim_in: 1, trim_out: 6 });
+    expect(manifest.sounds).toEqual([{ path: "a.wav", start: 1, trimIn: 0, length: 4, volume: 1, role: "voice" }]);
     expect(manifest.subtitles).toEqual([{ start: 1, end: 3, text: "hello" }]);
     expect(manifest.burn_subtitles).toBe(true);
     expect(manifest.music).toEqual({ path: "assets/audio/music/bed.mp3", volume: 0.3 });
@@ -345,7 +349,8 @@ describe("timeline.json", () => {
     const probe = async (_: string, kind: "video" | "audio") => (kind === "video" ? 12 : 7);
     const built = await timelineFromPipeline(raw, probe);
     expect(built.segments).toHaveLength(1);
-    expect(built.segments[0]).toMatchObject({ kind: "route", videoDuration: 12, trimOut: 12, audioDuration: 7, audioOffset: 0.5, fadeIntoNext: 0.8 });
+    expect(built.segments[0]).toMatchObject({ kind: "route", videoDuration: 12, trimOut: 12, fadeIntoNext: 0.8 });
+    expect(built.sounds).toMatchObject([{ length: 7, link: { clip: built.segments[0].id, at: 0.5 } }]);
   });
 
   it("keeps the overview voice that starts on the intro at its own time", async () => {
@@ -357,13 +362,10 @@ describe("timeline.json", () => {
     };
     const probe = async (_: string, kind: "video" | "audio") => (kind === "video" ? 10 : 18);
     const built = await timelineFromPipeline(raw, probe);
-    const overview = built.segments[1];
-    expect(overview.audioStart).toBe(0.5);
     // the overview keeps its video length; the voice is not muxed onto it
     expect(layout(built).total).toBe(20);
     const manifest = toManifest("Trip", built);
-    expect(manifest.video_tracks[1].audio_path).toBeNull();
-    expect(manifest.unlinked_audio).toEqual([{ path: "assets/audio/overview.wav", start: 0.5, volume: 1 }]);
+    expect(manifest.sounds).toEqual([{ path: "assets/audio/overview.wav", start: 0.5, trimIn: 0, length: 18, volume: 1, role: "voice" }]);
   });
 });
 
@@ -372,7 +374,8 @@ describe("carryOverLooks", () => {
 
   it("keeps the editor's looks when the pipeline rebuilds the timeline", () => {
     const prev: TimelineData = {
-      segments: [seg("old-a", { label: "intro", video: "assets/video/intro.mp4", volume: 0.4 }), seg("old-b", { label: "leg" })],
+      segments: [seg("old-a", { label: "intro", video: "assets/video/intro.mp4" }), seg("old-b", { label: "leg" })],
+      sounds: [voice("old-a", 0, 5, { volume: 0.4, muted: true }), { id: "mine", path: "bell.mp3", label: "bell", track: 0, link: { clip: "old-b", at: 1 }, trimIn: 0, length: 2, duration: 2, volume: 1 }],
       subtitles: [
         { id: "c1", segmentId: "old-b", start: 0, end: 1, text: "hello", style: { font_size: 90 } },
         { id: "c2", segmentId: "old-b", start: 1, end: 2, text: "bye", style: { font_size: 90 } },
@@ -385,12 +388,16 @@ describe("carryOverLooks", () => {
     };
     const next: TimelineData = {
       segments: [seg("a", { label: "intro", video: "assets/video/intro.mp4" }), seg("b", { label: "leg", video: "other.mp4" })],
+      sounds: [voice("a", 0, 6)],
       subtitles: [{ id: "n1", segmentId: "b", start: 0, end: 1, text: "new line" }],
       texts: [{ id: "n2", segmentId: "a", start: 0, end: 3, kind: "intro", title: line("New trip"), subtitle: line("") }],
       music: null,
     };
     const out = carryOverLooks(prev, next);
-    expect(out.segments[0].volume).toBe(0.4);
+    expect(out.sounds).toEqual([
+      voice("a", 0, 6, { volume: 0.4, muted: true }),
+      expect.objectContaining({ id: "mine", link: { clip: "b", at: 1 } }),
+    ]);
     expect(out.subtitles[0].style).toEqual({ font_size: 90 });
     expect(out.texts[0]).toMatchObject({ position: "top", title: { text: "New trip", style: { font_size: 120 } }, subtitle: { margin_top: 40 } });
     expect(out.texts[1]).toMatchObject({ segmentId: "b", title: { text: "Mine" } });
