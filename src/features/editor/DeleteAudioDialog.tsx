@@ -15,7 +15,7 @@ export function useClipDelete(timeline: RefObject<TimelineData>, commit: (t: Tim
   const remove = (ids: string[]) => (linkedSounds(timeline.current, ids).length ? setAsked(ids) : answer(ids, "delete"));
 
   if (!asked) return { remove, question: null };
-  const n = new Set(linkedSounds(timeline.current, asked).map((s) => s.link!.clip)).size;
+  const n = asked.filter((id) => linkedSounds(timeline.current, [id]).length).length;
   const one = asked.length === 1;
   const question = (
     <Dialog

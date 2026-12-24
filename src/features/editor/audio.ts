@@ -1,5 +1,5 @@
 import {
-  anchorCue, clipLength, freeTrack, isVoice, layout, MIN_CUE, MIN_SEGMENT, newId, placeCue, placedCues, placedSounds, segmentAt, sourceOf, speedOf, trimmedLength,
+  anchorCue, clipLength, freeTrack, isUnmoved, isVoice, layout, MIN_CUE, MIN_SEGMENT, newId, placeCue, placedCues, placedSounds, segmentAt, sourceOf, speedOf, trimmedLength,
   type Footage, type PlacedCue, type PlacedSound, type Segment, type Sound, type SubtitleCue, type TimedText, type TimelineData,
 } from "./model";
 
@@ -67,7 +67,7 @@ export function splitSound(t: TimelineData, id: string, time: number): TimelineD
   return { ...next, subtitles: t.subtitles.map((c) => (c.voice === id && (c.start + c.end) / 2 >= cut ? { ...c, voice: tail } : c)) };
 }
 
-export const unlinkSound = (t: TimelineData, id: string): TimelineData => changeSound(t, id, ({ link: _link, ...s }, at) => [{ ...s, start: ms(at.globalStart) }]);
+export const unlinkSound = (t: TimelineData, id: string): TimelineData => changeSound(t, id, ({ link: _link, voiceStart: _render, ...s }, at) => [{ ...s, start: ms(at.globalStart) }]);
 
 /** Links a sound to the clip under its start. */
 export function linkSound(t: TimelineData, id: string): TimelineData {
@@ -121,7 +121,12 @@ export function addSound(t: TimelineData, file: Footage, start: number, track?: 
   return { timeline: { ...t, sounds: [...(t.sounds ?? []), sound] }, sound };
 }
 
-export const linkedSounds = (t: TimelineData, clipIds: string[]): Sound[] => (t.sounds ?? []).filter((s) => s.link && clipIds.includes(s.link.clip));
+export function linkedSounds(t: TimelineData, clipIds: string[]): Sound[] {
+  const overview = t.segments.some((s) => s.kind === "overview" && !s.cont && clipIds.includes(s.id));
+  // The render starts the overview's voice on the intro, so without a link; it is still the overview's.
+  const rendered = (s: Sound) => isVoice(s) && /00_overview_narration/.test(s.path) && (s.voiceStart === undefined || isUnmoved(s));
+  return (t.sounds ?? []).filter((s) => (s.link ? clipIds.includes(s.link.clip) : overview && rendered(s)));
+}
 
 /** Deletes clips with what is on them. Audio linked to them goes too, or stays unlinked at its second of the video with its subtitles. */
 export function removeClips(t: TimelineData, ids: string[], audio: "delete" | "keep"): TimelineData {

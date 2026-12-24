@@ -25,6 +25,29 @@ const heard = (t: TimelineData, id: string) => (({ globalStart, trimIn, length }
 const words = (t: TimelineData) => placedCues(t, layout(t).placed).map((c) => [c.text, c.globalStart, c.globalEnd]);
 const said = [["one", 12, 16], ["two", 17, 21], ["still", 23.5, 24.5]];
 
+describe("the overview's voice that the render starts on the intro", () => {
+  const t: TimelineData = { ...start(), segments: [seg("a", { kind: "intro" }), seg("b", { kind: "overview" }), seg("c")], sounds: [free(0.5, 15, { path: "assets/audio/00_overview_narration.wav", voiceStart: 0.5 })], subtitles: [{ id: "s", voice: "free", start: 0, end: 4, text: "one" }] };
+  const ids = (x: TimelineData, on = ["b"]) => linkedSounds(x, on).map((s) => s.id);
+
+  it("counts as the overview's, also in a project that does not say where the render put it", () => {
+    expect(ids(t)).toEqual(["free"]);
+    expect(ids({ ...t, sounds: [{ ...t.sounds![0], voiceStart: undefined }] })).toEqual(["free"]);
+    expect(ids(t, ["a", "c"])).toEqual([]);
+  });
+
+  it("goes with it or stays where it is", () => {
+    expect(removeClips(t, ["b"], "delete")).toMatchObject({ sounds: [], subtitles: [] });
+    const kept = removeClips(t, ["b"], "keep");
+    expect(heard(kept, "free")).toEqual([0.5, 0, 15]);
+    expect(kept.subtitles).toHaveLength(1);
+    expect(kept.sounds![0].voiceStart).toBeUndefined(); // so a new render leaves it where it is
+  });
+
+  it("is the user's own once they moved it", () => {
+    expect(ids(moveSound(t, "free", 4))).toEqual([]);
+  });
+});
+
 describe("editing a voice leaves the clips alone", () => {
   const t = start();
   it.each<[string, () => TimelineData]>([
