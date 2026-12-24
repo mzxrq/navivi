@@ -46,6 +46,7 @@ import {
   setCuesLinked,
   Overlay,
   overlayFrame,
+  wipeShown,
   overlayStartAt,
   placedOverlays,
   addSound,
@@ -948,6 +949,18 @@ describe("overlays", () => {
     const prev = withOverlays([seg("a")], [over("one", "a", 1, 5)]);
     const next = timeline([seg("fresh", { video: "assets/video/a.mp4" })]);
     expect(carryOverLooks(prev, next).overlays).toEqual([over("one", "fresh", 1, 5)]);
+  });
+});
+
+describe("a stop name card that wipes (the preview's copy of vdoexporter.wipe_filter)", () => {
+  it("opens from the left, stays, and closes back to the left", () => {
+    const wipe = { anim: "wipe", animOut: "wipe" };
+    expect(wipeShown(wipe, 0, 4)).toBe(0);
+    expect(wipeShown(wipe, 0.35, 4)).toBeCloseTo(0.875);
+    expect(wipeShown(wipe, 2, 4)).toBe(1);
+    expect(wipeShown(wipe, 3.65, 4)).toBeCloseTo(0.875);
+    expect(wipeShown(wipe, 4, 4)).toBe(0);
+    expect(wipeShown({}, 0, 4)).toBe(1);
   });
 });
 

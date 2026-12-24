@@ -302,6 +302,15 @@ def banner_anim(anim: Optional[str], start: float, x: int, y: int, width: int, h
     return ",".join(fades), f"{x}:'{y}{''.join(moves)}'" if moves else f"{x}:{y}"
 
 
+def wipe_filter(length: float, came_in: bool, goes_out: bool) -> str:
+    """A picture (time 0 = when it appears) uncovered left to right, and covered again right to left at its end; the editor's `wipeShown`."""
+    took = min(float(tuning.PLACE_WIPE_SECONDS), length / 2)
+    since = [*(["T"] if came_in else []), *([f"{length:.3f}-T"] if goes_out else [])]
+    left = "*".join(f"(1-pow(1-clip(({s})/{took:.3f},0,1),3))" for s in since)
+    when = "+".join([*([f"lt(t,{took:.3f})"] if came_in else []), *([f"gt(t,{length - took:.3f})"] if goes_out else [])])
+    return f"format=gbrap,geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='alpha(X,Y)*lt(X,W*{left})':enable='{when}'"
+
+
 def track_card_overlays(tracks: list) -> list:
     """The leg cards of a timeline the pipeline wrote (a track's `cards` + `clip_start`), as the card overlays the editor's manifest has."""
     out, at = [], 0.0
@@ -406,6 +415,11 @@ def _overlay_graph(pictures: list, factor: float, subtitle_filter: str) -> str:
                      f"scale={width}:{height}"]
             chains.append(f"[{i}:v]{','.join(parts)}[c{i}]")
             # [HACK] no eof_action=pass: stitched frames sit off the round times, so its last frame must hold until `end`
+            ending = ""
+        elif "wipe" in (picture.get("anim"), picture.get("animOut")):
+            length = float(item["end"]) - start
+            chains.append(f"[{i}:v]format=rgba,{see_through}scale={width}:{height},loop=loop=-1:size=1,trim=duration={length:.3f},"
+                          f"{wipe_filter(length, picture.get('anim') == 'wipe', picture.get('animOut') == 'wipe')},setpts=PTS+{start:.3f}/TB[c{i}]")
             ending = ""
         else:
             chains.append(f"[{i}:v]{see_through}{'format=rgba,loop=loop=-1:size=1,' + fade + ',' if fade else ''}scale={width}:{height}[c{i}]")
