@@ -12,7 +12,8 @@ import { RegenerateDialog } from "../../../src/features/editor/RegenerateDialog"
 
 const job = (id: string, seconds: number) => ({ id, kind: id.split(":")[0], state: "ready", key: "k", seconds });
 const onClose = vi.fn();
-const show = () => render(<I18nProvider i18n={i18n}><RegenerateDialog onClose={onClose} /></I18nProvider>);
+const onExport = vi.fn();
+const show = () => render(<I18nProvider i18n={i18n}><RegenerateDialog onClose={onClose} onExport={onExport} /></I18nProvider>);
 const box = (name: string) => screen.getByRole("checkbox", { name });
 const go = () => screen.getByRole("button", { name: "Regenerate" }) as HTMLButtonElement;
 
@@ -52,6 +53,18 @@ it("a kind the video does not have is not offered, and locked voices don't count
   expect(screen.queryByRole("checkbox", { name: "Photo clips" })).toBeNull();
   fireEvent.click(box("Voiceover"));
   expect(screen.getByText("About 2 min to make")).toBeTruthy();
+});
+
+it("a project made in one go has one row, and goes on to the export", () => {
+  m.work = { jobs: [], pageLayout: true };
+  show();
+  expect(screen.getByText("This project is made in one go when you export it.")).toBeTruthy();
+  expect(screen.getAllByRole("checkbox")).toHaveLength(1);
+  expect(go().disabled).toBe(true);
+  fireEvent.click(box("Make everything again"));
+  fireEvent.click(go());
+  expect(onExport).toHaveBeenCalled();
+  expect(m.regenerate).not.toHaveBeenCalled();
 });
 
 it("locks every stop's narration", () => {

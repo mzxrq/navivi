@@ -10,9 +10,12 @@ import { useWorkspace } from "../../hooks/useWorkspace";
 import { PART_GROUPS, partsOf, type PartGroup } from "../../services/background";
 import { formatDuration } from "../../services/renderEstimate";
 
+const row = "flex items-center gap-2.5 -mx-1 px-1 h-9 rounded-md text-[13px] text-zinc-800 dark:text-zinc-200 cursor-pointer hover:bg-zinc-50 dark:hover:bg-white/5";
+
 /** Pick kinds of parts to make again; the work itself goes on in the background. */
-export function RegenerateDialog({ onClose }: { onClose: () => void }) {
-  const { jobs } = useBackground();
+export function RegenerateDialog({ onClose, onExport }: { onClose: () => void; onExport: () => void }) {
+  const { jobs, pageLayout } = useBackground();
+  const [all, setAll] = useState(false);
   const { waypoints, setWaypoints, setIsDirty } = useWorkspace();
   const [picked, setPicked] = useState<PartGroup[]>([]);
 
@@ -41,7 +44,7 @@ export function RegenerateDialog({ onClose }: { onClose: () => void }) {
           <button type="button" onClick={onClose} className={dialogButton.secondary}>
             <Trans>Cancel</Trans>
           </button>
-          <button type="button" disabled={!chosen.length} onClick={() => (regenerateParts(chosen), onClose())} className={dialogButton.primary}>
+          <button type="button" disabled={pageLayout ? !all : !chosen.length} onClick={() => (pageLayout ? onExport() : regenerateParts(chosen), onClose())} className={dialogButton.primary}>
             <Trans>Regenerate</Trans>
           </button>
         </>
@@ -49,8 +52,9 @@ export function RegenerateDialog({ onClose }: { onClose: () => void }) {
     >
       <div className="flex items-start justify-between gap-3">
         <p className="text-[12px] leading-snug text-zinc-500 dark:text-zinc-400">
-          <Trans>Choose what to make again. The current version stays until the new one is ready.</Trans>
+          {pageLayout ? <Trans>This project is made in one go when you export it.</Trans> : <Trans>Choose what to make again. The current version stays until the new one is ready.</Trans>}
         </p>
+        {!pageLayout && (
         <button
           type="button"
           onClick={() => setPicked(chosen.length ? [] : groups)}
@@ -58,11 +62,20 @@ export function RegenerateDialog({ onClose }: { onClose: () => void }) {
         >
           {chosen.length ? <Trans>Keep all</Trans> : <Trans>Select all</Trans>}
         </button>
+        )}
       </div>
       <ul className="mt-2 space-y-0.5">
+        {pageLayout && (
+          <li>
+            <label className={row}>
+              <Checkbox label={t`Make everything again`} checked={all} onChange={() => setAll(!all)} />
+              <span className="flex-1">{t`Make everything again`}</span>
+            </label>
+          </li>
+        )}
         {groups.map((group) => (
           <li key={group}>
-            <label className="flex items-center gap-2.5 -mx-1 px-1 h-9 rounded-md text-[13px] text-zinc-800 dark:text-zinc-200 cursor-pointer hover:bg-zinc-50 dark:hover:bg-white/5">
+            <label className={row}>
               <Checkbox label={label[group]} checked={picked.includes(group)} onChange={() => toggle(group)} />
               <span className="flex-1">{label[group]}</span>
               <span className="text-[12px] tabular-nums text-zinc-500">{formatDuration(secondsOf([group]))}</span>

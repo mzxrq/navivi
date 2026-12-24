@@ -9,21 +9,6 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 
 #. js-lingui-explicit-id
-#: src/config/accents.ts:26
-msgid "Pink"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/components/ui/settings/AppearanceTab.tsx:37
-msgid "Light"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/components/ui/settings/AppearanceTab.tsx:38
-msgid "Dark"
-msgstr ""
-
-#. js-lingui-explicit-id
 #: src/config/accents.ts:21
 msgid "Navi Blue"
 msgstr "Navi青色"
@@ -49,9 +34,24 @@ msgid "Rose"
 msgstr "ローズ色"
 
 #. js-lingui-explicit-id
+#: src/config/accents.ts:26
+msgid "Pink"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/components/ui/settings/AiModelsTab.tsx:77
 msgid "Starting..."
 msgstr "ダウンロード開始中..."
+
+#. js-lingui-explicit-id
+#: src/components/ui/settings/AppearanceTab.tsx:37
+msgid "Light"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/components/ui/settings/AppearanceTab.tsx:38
+msgid "Dark"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/components/ui/settings/AppearanceTab.tsx:42
@@ -93,7 +93,7 @@ msgid "{0} characters"
 msgstr "{0} 文字"
 
 #. placeholder {0}: formatTime(elapsed, false)
-#: src/features/editor/ExportDialog.tsx:290
+#: src/features/editor/ExportDialog.tsx:415
 msgid "{0} elapsed"
 msgstr "{0} 経過"
 
@@ -113,17 +113,17 @@ msgid "{0} km"
 msgstr "{0} km"
 
 #. placeholder {0}: blocks.length
-#: src/features/editor/EditorView.tsx:320
+#: src/features/editor/EditorView.tsx:322
 msgid "{0} lines timed automatically. Drag them to adjust."
 msgstr "{0}行を自動でタイミング設定しました。ドラッグで調整できます。"
 
 #. placeholder {0}: timeline.subtitles.length
-#: src/features/editor/ExportDialog.tsx:154
+#: src/features/editor/ExportDialog.tsx:255
 msgid "{0} lines, burned in"
 msgstr "{0}行(映像に焼き込み)"
 
 #. placeholder {0}: timeline.subtitles.length
-#: src/features/editor/ExportDialog.tsx:154
+#: src/features/editor/ExportDialog.tsx:255
 msgid "{0} lines, not burned in"
 msgstr "{0}行(動画には焼き込まれません)"
 
@@ -166,6 +166,7 @@ msgid "{0} stops"
 msgstr "{0} 地点"
 
 #. placeholder {0}: silent.length
+#: src/features/editor/ExportDialog.tsx:323
 #: src/features/map/components/GenerateDialog.tsx:199
 msgid "{0} stops have no narration and will be silent"
 msgstr "{0}か所にナレーションがなく、無音になります"
@@ -181,12 +182,12 @@ msgid "{0} subtitles"
 msgstr "字幕 {0}件"
 
 #. placeholder {0}: cues.length
-#: src/features/editor/EditorView.tsx:330
+#: src/features/editor/EditorView.tsx:332
 msgid "{0} subtitles added from the narration"
 msgstr "ナレーションから字幕を{0}件追加しました"
 
 #. placeholder {0}: timed.length
-#: src/features/editor/EditorView.tsx:317
+#: src/features/editor/EditorView.tsx:319
 msgid "{0} subtitles imported"
 msgstr "字幕を{0}件読み込みました"
 
@@ -261,7 +262,7 @@ msgstr "{legs}区間"
 msgid "{m} min"
 msgstr "{m}分"
 
-#: src/features/editor/ExportDialog.tsx:153
+#: src/features/editor/ExportDialog.tsx:254
 msgid "{narrated} clips"
 msgstr "{narrated}クリップ"
 
@@ -354,6 +355,7 @@ msgstr "1枚の写真を変換できなかったため、スキップしまし�
 msgid "1 stop"
 msgstr "1か所"
 
+#: src/features/editor/ExportDialog.tsx:323
 #: src/features/map/components/GenerateDialog.tsx:198
 msgid "1 stop has no narration and will be silent"
 msgstr "1か所にナレーションがなく、無音になります"
@@ -448,8 +450,8 @@ msgstr "Windows のコンポーネントが見つかりません"
 msgid "About"
 msgstr "このアプリについて"
 
-#. placeholder {0}: formatTime(remaining, false)
-#: src/features/editor/ExportDialog.tsx:291
+#. placeholder {0}: formatTime(left, false)
+#: src/features/editor/ExportDialog.tsx:416
 msgid "About {0} left"
 msgstr "残り{0}"
 
@@ -460,6 +462,8 @@ msgid "About {0} to {1} to make"
 msgstr "作成時間 約{0}〜{1}"
 
 #. placeholder {0}: formatDuration(e.total_seconds)
+#. placeholder {0}: formatDuration(secondsOf(chosen))
+#: src/features/editor/RegenerateDialog.tsx:96
 #: src/services/renderEstimate.ts:41
 msgid "About {0} to make"
 msgstr "作成時間 約{0}"
@@ -521,8 +525,8 @@ msgstr "追加"
 msgid "Add {count} stops"
 msgstr "{count}件のスポットを追加"
 
-#: src/features/editor/EditorView.tsx:766
 #: src/features/editor/EditorView.tsx:768
+#: src/features/editor/EditorView.tsx:770
 msgid "Add a banner, text, an image or a video"
 msgstr "バナー、テキスト、画像、動画を追加"
 
@@ -530,11 +534,11 @@ msgstr "バナー、テキスト、画像、動画を追加"
 msgid "Add a Mapbox key in Settings to see a map here."
 msgstr "地図を表示するには、設定で Mapbox キーを追加してください。"
 
-#: src/features/editor/EditorView.tsx:310
+#: src/features/editor/EditorView.tsx:312
 msgid "Add a video first, then import subtitles"
 msgstr "先に動画を追加してから字幕を読み込んでください"
 
-#: src/features/editor/Preview.tsx:635
+#: src/features/editor/Preview.tsx:637
 msgid "Add a video to start"
 msgstr "動画を追加して開始"
 
@@ -572,9 +576,9 @@ msgstr "英語ボイスを追加"
 msgid "Add layer"
 msgstr "レイヤーを追加"
 
-#: src/features/editor/EditorView.tsx:707
-#: src/features/editor/EditorView.tsx:754
+#: src/features/editor/EditorView.tsx:709
 #: src/features/editor/EditorView.tsx:756
+#: src/features/editor/EditorView.tsx:758
 msgid "Add music"
 msgstr "音楽を追加"
 
@@ -633,7 +637,7 @@ msgstr "地点を自分で追加"
 msgid "Add street view here"
 msgstr "ここにストリートビューを追加"
 
-#: src/features/editor/EditorView.tsx:711
+#: src/features/editor/EditorView.tsx:713
 msgid "Add subtitle here"
 msgstr "ここに字幕を追加"
 
@@ -641,12 +645,12 @@ msgstr "ここに字幕を追加"
 msgid "Add the number of places ({count} か所)"
 msgstr "か所数を表示（{count} か所）"
 
-#: src/features/editor/EditorView.tsx:758
 #: src/features/editor/EditorView.tsx:760
+#: src/features/editor/EditorView.tsx:762
 msgid "Add title"
 msgstr "タイトルを追加"
 
-#: src/features/editor/EditorView.tsx:706
+#: src/features/editor/EditorView.tsx:708
 msgid "Add title here"
 msgstr "ここにタイトルを追加"
 
@@ -663,9 +667,9 @@ msgstr "この地点のナレーション中にポップアップ表示させる
 msgid "Add via point here"
 msgstr "ここに中継点を追加"
 
-#: src/features/editor/EditorView.tsx:686
-#: src/features/editor/EditorView.tsx:750
+#: src/features/editor/EditorView.tsx:688
 #: src/features/editor/EditorView.tsx:752
+#: src/features/editor/EditorView.tsx:754
 #: src/features/map/components/WaypointVideos.tsx:109
 msgid "Add video"
 msgstr "動画を追加"
@@ -812,11 +816,11 @@ msgstr "すべての区間"
 msgid "All media was automatically generated, stitched, and exported to your project folder without stopping for manual review"
 msgstr "手動での確認を挟むことなく、すべてのメディアが自動的に生成・結合され、プロジェクトフォルダにエクスポートされました"
 
-#: src/features/editor/EditorView.tsx:699
+#: src/features/editor/EditorView.tsx:701
 msgid "All narration sentences"
 msgstr "すべてのナレーションの文"
 
-#: src/features/editor/EditorView.tsx:696
+#: src/features/editor/EditorView.tsx:698
 msgid "All narration sentences..."
 msgstr "すべてのナレーションの文..."
 
@@ -837,8 +841,8 @@ msgstr "すべての動画クリップ"
 msgid "All voices"
 msgstr "すべての音声"
 
-#: src/features/editor/ExportDialog.tsx:246
-#: src/features/editor/ExportDialog.tsx:250
+#: src/features/editor/ExportDialog.tsx:371
+#: src/features/editor/ExportDialog.tsx:375
 msgid "Also save subtitles as .srt"
 msgstr "字幕を .srt としても保存する"
 
@@ -848,6 +852,7 @@ msgstr "音声クリップが見つからないため除外しました: {detail
 
 #: src/components/ui/render/BackgroundPill.tsx:43
 #: src/components/ui/render/GeneratingView.tsx:88
+#: src/services/fullRender.ts:37
 msgid "An unknown error occurred during rendering."
 msgstr "レンダリング中に予期せぬエラーが発生しました"
 
@@ -1002,12 +1007,12 @@ msgid "Attraction videos"
 msgstr "観光地動画"
 
 #: src/components/ui/settings/VoiceSettings.tsx:222
-#: src/features/editor/EditorView.tsx:166
+#: src/features/editor/EditorView.tsx:168
 #: src/features/editor/MediaPanel.tsx:170
 msgid "Audio"
 msgstr "音声"
 
-#: src/features/editor/EditorView.tsx:464
+#: src/features/editor/EditorView.tsx:466
 msgid "Audio layer"
 msgstr "音声レイヤー"
 
@@ -1020,11 +1025,11 @@ msgstr "自動"
 msgid "Auto"
 msgstr "自動"
 
-#: src/features/editor/EditorView.tsx:775
+#: src/features/editor/EditorView.tsx:777
 msgid "Auto edit"
 msgstr "自動編集"
 
-#: src/features/editor/EditorView.tsx:777
+#: src/features/editor/EditorView.tsx:779
 msgid "Auto edit: order clips, add fades and subtitles"
 msgstr "自動編集:クリップの並び替え、フェード、字幕を追加"
 
@@ -1075,7 +1080,7 @@ msgstr "自動作成では、プロンプト、地点名、位置情報、地点
 msgid "Automatic"
 msgstr "自動"
 
-#: src/features/editor/EditorView.tsx:457
+#: src/features/editor/EditorView.tsx:459
 msgid "B-roll (whole frame)"
 msgstr "Bロール（画面いっぱい）"
 
@@ -1083,8 +1088,8 @@ msgstr "Bロール（画面いっぱい）"
 msgid "Back"
 msgstr "戻る"
 
-#: src/features/editor/Preview.tsx:651
 #: src/features/editor/Preview.tsx:653
+#: src/features/editor/Preview.tsx:655
 msgid "Back to start"
 msgstr "最初に戻る"
 
@@ -1106,7 +1111,7 @@ msgid "Balanced"
 msgstr "標準"
 
 #: src/components/ui/settings/HudThemePicker.tsx:24
-#: src/features/editor/EditorView.tsx:453
+#: src/features/editor/EditorView.tsx:455
 #: src/features/page/PageLayoutEditor.tsx:157
 #: src/features/page/PageLayoutEditor.tsx:346
 #: src/features/page/PageLayoutEditor.tsx:382
@@ -1269,8 +1274,8 @@ msgstr "内蔵"
 msgid "Built-in leg cards"
 msgstr "標準のレッグカード"
 
-#: src/features/editor/ExportDialog.tsx:243
-#: src/features/editor/ExportDialog.tsx:244
+#: src/features/editor/ExportDialog.tsx:368
+#: src/features/editor/ExportDialog.tsx:369
 msgid "Burn subtitles into the video"
 msgstr "字幕を動画に焼き込む"
 
@@ -1314,7 +1319,8 @@ msgstr "キャンセル"
 #: src/components/view/ProjectManager.tsx:495
 #: src/components/view/ProjectSettingsModal.tsx:134
 #: src/features/editor/CardsBanner.tsx:57
-#: src/features/editor/ExportDialog.tsx:177
+#: src/features/editor/ExportDialog.tsx:278
+#: src/features/editor/RegenerateDialog.tsx:45
 #: src/features/editor/VoicePiecesDialog.tsx:119
 #: src/features/map/components/GenerateDialog.tsx:141
 #: src/features/map/components/OverviewNarration.tsx:307
@@ -1428,7 +1434,7 @@ msgstr "イントロの場面を切り替える"
 msgid "Changed a line color? Tick Route videos to apply it."
 msgstr "線の色を変えた場合は、「ルート動画」にチェックを入れると反映されます。"
 
-#: src/features/editor/ExportDialog.tsx:44
+#: src/features/editor/ExportDialog.tsx:54
 msgid "Chapters copied"
 msgstr "チャプターをコピーしました"
 
@@ -1497,22 +1503,26 @@ msgstr "ファイルを選択…"
 msgid "Choose folder…"
 msgstr "フォルダーを選択…"
 
-#: src/features/editor/EditorView.tsx:562
+#: src/features/editor/EditorView.tsx:564
 msgid "Choose sentences of the intro to voice again"
 msgstr "イントロで録り直す文を選ぶ"
 
-#: src/features/editor/EditorView.tsx:562
+#: src/features/editor/EditorView.tsx:564
 msgid "Choose sentences of the overview to voice again"
 msgstr "ルート紹介で録り直す文を選ぶ"
 
-#: src/features/editor/EditorView.tsx:574
+#: src/features/editor/EditorView.tsx:576
 msgid "Choose sentences of this narration to voice again"
 msgstr "このナレーションで録り直す文を選ぶ"
 
-#: src/features/editor/EditorView.tsx:615
-#: src/features/editor/EditorView.tsx:629
+#: src/features/editor/EditorView.tsx:617
+#: src/features/editor/EditorView.tsx:631
 msgid "Choose sentences to voice again..."
 msgstr "録り直す文を選ぶ..."
+
+#: src/features/editor/RegenerateDialog.tsx:55
+msgid "Choose what to make again. The current version stays until the new one is ready."
+msgstr "作り直すものを選んでください。新しいものができるまで、今のものが残ります。"
 
 #: src/components/ui/settings/GeneralTab.tsx:23
 msgid "Choose your preferred language for the application"
@@ -1629,11 +1639,11 @@ msgstr "クリップ効果"
 msgid "clips"
 msgstr "クリップ"
 
-#: src/features/editor/ExportDialog.tsx:152
+#: src/features/editor/ExportDialog.tsx:253
 msgid "Clips"
 msgstr "クリップ"
 
-#: src/features/editor/EditorView.tsx:339
+#: src/features/editor/EditorView.tsx:341
 msgid "Clips ordered, fades added and subtitles filled in"
 msgstr "クリップを並べ替え、フェードと字幕を追加しました"
 
@@ -1795,7 +1805,7 @@ msgstr "サイズ・ボックス・端からの距離をコピーします。位
 msgid "Copy"
 msgstr "コピー"
 
-#: src/features/editor/ExportDialog.tsx:300
+#: src/features/editor/ExportDialog.tsx:425
 msgid "Copy chapters"
 msgstr "チャプターをコピー"
 
@@ -1869,25 +1879,25 @@ msgid "Correct words or kanji that are read incorrectly by the AI voice. You can
 msgstr "以下に音声が誤って読み上げる単語や漢字を修正してください。"
 
 #. placeholder {0}: e?.message ?? e
-#: src/features/editor/EditorView.tsx:437
+#: src/features/editor/EditorView.tsx:439
 msgid "Could not add that: {0}"
 msgstr "追加できませんでした: {0}"
 
 #. placeholder {0}: e?.message ?? e
-#: src/features/editor/EditorView.tsx:262
+#: src/features/editor/EditorView.tsx:264
 msgid "Could not add the audio: {0}"
 msgstr "音声を追加できませんでした: {0}"
 
 #. placeholder {0}: e?.message ?? e
-#: src/features/editor/EditorView.tsx:248
-#: src/features/editor/EditorView.tsx:271
-#: src/features/editor/EditorView.tsx:284
+#: src/features/editor/EditorView.tsx:250
+#: src/features/editor/EditorView.tsx:273
+#: src/features/editor/EditorView.tsx:286
 msgid "Could not add the music: {0}"
 msgstr "音楽を追加できませんでした: {0}"
 
 #. placeholder {0}: e?.message ?? e
-#: src/features/editor/EditorView.tsx:197
-#: src/features/editor/EditorView.tsx:228
+#: src/features/editor/EditorView.tsx:199
+#: src/features/editor/EditorView.tsx:230
 msgid "Could not add the video: {0}"
 msgstr "動画を追加できませんでした: {0}"
 
@@ -1905,7 +1915,7 @@ msgid "Could not convert the iPhone photos."
 msgstr "iPhoneの写真を変換できませんでした。"
 
 #. placeholder {0}: String(e)
-#: src/features/editor/ExportDialog.tsx:45
+#: src/features/editor/ExportDialog.tsx:55
 msgid "Could not copy: {0}"
 msgstr "コピーできませんでした: {0}"
 
@@ -1914,12 +1924,12 @@ msgid "Could not delete this version"
 msgstr "このバージョンを削除できませんでした。"
 
 #. placeholder {0}: e?.message ?? e
-#: src/features/editor/EditorView.tsx:448
+#: src/features/editor/EditorView.tsx:450
 msgid "Could not draw the text: {0}"
 msgstr "テキストを描けませんでした: {0}"
 
-#: src/features/editor/BackgroundStatus.tsx:65
-#: src/features/editor/BackgroundStatus.tsx:100
+#: src/features/editor/BackgroundStatus.tsx:66
+#: src/features/editor/BackgroundStatus.tsx:101
 #: src/features/editor/TimelinePane.tsx:156
 msgid "Could not generate this"
 msgstr "生成できませんでした"
@@ -1969,7 +1979,7 @@ msgid "Could not read the document."
 msgstr "ドキュメントを読み込めませんでした。"
 
 #. placeholder {0}: e?.message ?? e
-#: src/features/editor/EditorView.tsx:323
+#: src/features/editor/EditorView.tsx:325
 msgid "Could not read the file: {0}"
 msgstr "ファイルを読み込めませんでした: {0}"
 
@@ -2004,7 +2014,7 @@ msgstr "このバージョンを復元できませんでした"
 msgid "Could not save the lock: {0}"
 msgstr "ロックを保存できませんでした: {0}"
 
-#: src/features/editor/ExportDialog.tsx:112
+#: src/features/editor/ExportDialog.tsx:213
 #: src/hooks/useRenderSession.ts:576
 #: src/hooks/useWorkspace.tsx:441
 msgid "Could not save the timeline"
@@ -2141,7 +2151,7 @@ msgstr "タイムラインでカスタマイズ"
 msgid "Cut"
 msgstr "切り取り"
 
-#: src/features/editor/EditorView.tsx:665
+#: src/features/editor/EditorView.tsx:667
 msgid "Cut to next clip"
 msgstr "次のクリップへカット"
 
@@ -2197,7 +2207,7 @@ msgid "Delete {0}"
 msgstr "{0}を削除"
 
 #. placeholder {0}: ids.length
-#: src/features/editor/EditorView.tsx:678
+#: src/features/editor/EditorView.tsx:680
 #: src/features/editor/Inspector.tsx:308
 msgid "Delete {0} subtitles"
 msgstr "{0} 件の字幕を削除"
@@ -2234,7 +2244,7 @@ msgstr "点を削除"
 msgid "Delete stop"
 msgstr "地点を削除"
 
-#: src/features/editor/EditorView.tsx:678
+#: src/features/editor/EditorView.tsx:680
 msgid "Delete subtitle"
 msgstr "字幕を削除"
 
@@ -2250,7 +2260,7 @@ msgstr "この地点を削除しますか？"
 msgid "Delete this template?"
 msgstr "このテンプレートを削除しますか？"
 
-#: src/features/editor/EditorView.tsx:683
+#: src/features/editor/EditorView.tsx:685
 msgid "Delete title"
 msgstr "タイトルを削除"
 
@@ -2416,7 +2426,7 @@ msgstr "保存しない"
 #: src/components/ui/ExportProjectDialog.tsx:81
 #: src/components/ui/render/FinishedView.tsx:80
 #: src/components/ui/setup/SetupGate.tsx:74
-#: src/features/editor/ExportDialog.tsx:171
+#: src/features/editor/ExportDialog.tsx:272
 #: src/features/map/components/DrawBar.tsx:383
 #: src/features/map/components/MapArea.tsx:626
 #: src/features/map/components/Sidebar.tsx:308
@@ -2551,7 +2561,7 @@ msgid "Drop photos or GPS files to plot route"
 msgstr "写真またはGPSファイルをドロップしてルートを作成"
 
 #: src/components/view/ProjectManager.tsx:256
-#: src/features/editor/EditorView.tsx:649
+#: src/features/editor/EditorView.tsx:651
 #: src/features/editor/Inspector.tsx:817
 #: src/features/editor/Inspector.tsx:988
 #: src/features/map/hooks/useStopMenus.ts:279
@@ -2745,10 +2755,11 @@ msgstr "PythonバックエンドがAI音声を合成し、動画をエンコー�
 msgid "Estimating render time…"
 msgstr "レンダリング時間を見積もり中…"
 
-#: src/features/editor/ExportDialog.tsx:291
+#: src/features/editor/ExportDialog.tsx:416
 msgid "Estimating time left…"
 msgstr "残り時間の推定中…"
 
+#: src/features/editor/ExportDialog.tsx:312
 #: src/features/map/components/GenerateDialog.tsx:169
 msgid "Estimating…"
 msgstr "見積もり中…"
@@ -2773,7 +2784,7 @@ msgstr "すべての字幕の基本の見た目になります"
 msgid "Every voice, subtitle and clip in this project is made again, even the ones you are happy with, and replaces the files you have now. This can take as long as your first render. Your own photos, videos and music are not touched."
 msgstr "このプロジェクトの音声、字幕、クリップをすべて作り直します。気に入っているものも含まれ、現在のファイルは置き換えられます。最初のレンダリングと同じくらい時間がかかることがあります。ご自身の写真、動画、音楽には手を加えません。"
 
-#: src/features/editor/BackgroundStatus.tsx:63
+#: src/features/editor/BackgroundStatus.tsx:64
 msgid "Everything is ready"
 msgstr "すべて準備できました"
 
@@ -2785,8 +2796,8 @@ msgstr "必要なものはすべてセットアップ済みです。"
 msgid "Exit"
 msgstr "終了"
 
-#: src/features/editor/Preview.tsx:592
-#: src/features/editor/Preview.tsx:685
+#: src/features/editor/Preview.tsx:594
+#: src/features/editor/Preview.tsx:687
 msgid "Exit full screen"
 msgstr "全画面表示を終了"
 
@@ -2800,8 +2811,8 @@ msgid "Expand Review"
 msgstr "レビューを展開"
 
 #: src/components/ui/render/WizardHeader.tsx:86
-#: src/features/editor/EditorView.tsx:800
-#: src/features/editor/ExportDialog.tsx:180
+#: src/features/editor/EditorView.tsx:806
+#: src/features/editor/ExportDialog.tsx:281
 msgid "Export"
 msgstr "エクスポート"
 
@@ -2836,7 +2847,7 @@ msgstr "共有用に書き出し..."
 msgid "Export layout file…"
 msgstr "レイアウトファイルをエクスポート…"
 
-#: src/features/editor/ExportDialog.tsx:161
+#: src/features/editor/ExportDialog.tsx:262
 #: src/features/map/components/GenerateDialog.tsx:117
 msgid "Export video"
 msgstr "動画を書き出す"
@@ -2844,6 +2855,10 @@ msgstr "動画を書き出す"
 #: src/components/ui/ExportProjectDialog.tsx:90
 msgid "Export…"
 msgstr "書き出し…"
+
+#: src/features/editor/ExportDialog.tsx:312
+msgid "Exporting this video takes about {time}"
+msgstr "この動画の書き出しには約{time}かかります"
 
 #: src/hooks/useRenderSession.ts:679
 msgid "exportSuccessToastMsg"
@@ -2869,7 +2884,7 @@ msgstr "フェード"
 msgid "Fade into next"
 msgstr "次へフェード"
 
-#: src/features/editor/EditorView.tsx:665
+#: src/features/editor/EditorView.tsx:667
 msgid "Fade into next clip"
 msgstr "次のクリップへフェード"
 
@@ -3042,8 +3057,8 @@ msgstr "枠に収める"
 msgid "Fit to narration"
 msgstr "ナレーションに合わせる"
 
-#: src/features/editor/EditorView.tsx:784
-#: src/features/editor/EditorView.tsx:786
+#: src/features/editor/EditorView.tsx:790
+#: src/features/editor/EditorView.tsx:792
 msgid "Fit to window"
 msgstr "ウィンドウに合わせる"
 
@@ -3096,7 +3111,7 @@ msgstr "足あと"
 msgid "Found where this photo came from: {0}. Check its license on that page and edit the credit."
 msgstr "この写真の出典が見つかりました: {0}。そのページでライセンスを確認し、クレジットを直してください。"
 
-#: src/features/editor/ExportDialog.tsx:234
+#: src/features/editor/ExportDialog.tsx:359
 msgid "Frame rate"
 msgstr "フレームレート"
 
@@ -3113,8 +3128,8 @@ msgstr "クレジット付きの自由に使える写真。場所の名前と位
 msgid "From {0}"
 msgstr "{0}から分岐"
 
-#: src/features/editor/EditorView.tsx:722
-#: src/features/editor/EditorView.tsx:731
+#: src/features/editor/EditorView.tsx:724
+#: src/features/editor/EditorView.tsx:733
 msgid "From a file…"
 msgstr "ファイルから…"
 
@@ -3122,8 +3137,8 @@ msgstr "ファイルから…"
 msgid "From an itinerary"
 msgstr "旅程表から作る"
 
-#: src/features/editor/EditorView.tsx:721
-#: src/features/editor/EditorView.tsx:730
+#: src/features/editor/EditorView.tsx:723
+#: src/features/editor/EditorView.tsx:732
 msgid "From narration"
 msgstr "ナレーションから"
 
@@ -3135,8 +3150,8 @@ msgstr "テーマから"
 msgid "Full photo"
 msgstr "全面表示"
 
-#: src/features/editor/Preview.tsx:593
-#: src/features/editor/Preview.tsx:685
+#: src/features/editor/Preview.tsx:595
+#: src/features/editor/Preview.tsx:687
 msgid "Full screen"
 msgstr "全画面表示"
 
@@ -3172,9 +3187,9 @@ msgid "Generate the video first"
 msgstr "先に動画を生成してください"
 
 #: src/features/editor/BackgroundStatus.tsx:29
-#: src/features/editor/BackgroundStatus.tsx:100
-#: src/features/editor/BackgroundStatus.tsx:100
-#: src/features/editor/ExportDialog.tsx:276
+#: src/features/editor/BackgroundStatus.tsx:101
+#: src/features/editor/BackgroundStatus.tsx:101
+#: src/features/editor/ExportDialog.tsx:401
 #: src/features/editor/live/LiveWalks.tsx:212
 #: src/features/editor/TimelinePane.tsx:156
 msgid "Generating"
@@ -3451,7 +3466,7 @@ msgstr "AI に接続できませんでした: {0}。設定の「AI モデル」�
 msgid "Ignores what already exists and makes every voice, subtitle and clip from scratch, even if nothing changed. Takes the longest."
 msgstr "既存のものを無視して、変更がなくてもすべての音声、字幕、クリップを最初から作り直します。最も時間がかかります。"
 
-#: src/features/editor/EditorView.tsx:455
+#: src/features/editor/EditorView.tsx:457
 #: src/features/editor/overlays.tsx:71
 msgid "Image"
 msgstr "画像"
@@ -3677,8 +3692,8 @@ msgstr "インターフェース"
 
 #: src/components/ui/cueTags.ts:69
 #: src/components/view/SceneListEditor.tsx:13
-#: src/features/editor/EditorView.tsx:93
-#: src/features/editor/ExportDialog.tsx:41
+#: src/features/editor/EditorView.tsx:94
+#: src/features/editor/ExportDialog.tsx:51
 #: src/features/editor/TimelinePane.tsx:158
 #: src/features/map/components/OverviewPanel.tsx:112
 msgid "Intro"
@@ -3728,6 +3743,7 @@ msgstr "このPCからファイルが削除されます。"
 msgid "Japanese"
 msgstr "日本語"
 
+#: src/features/editor/RegenerateDialog.tsx:63
 #: src/features/map/components/GenerateDialog.tsx:232
 msgid "Keep all"
 msgstr "すべて残す"
@@ -3762,6 +3778,7 @@ msgstr "作業を続ける"
 msgid "Keep working in the timeline editor. Export is available when it finishes."
 msgstr "タイムラインエディタで作業を続けられます。書き出しは完了後に使えます。"
 
+#: src/features/editor/RegenerateDialog.tsx:89
 #: src/features/map/components/GenerateDialog.tsx:299
 msgid "Keeps every stop's current voice take. This run won't re-record any of them, even if ticked above."
 msgstr "すべての地点の現在の音声を残します。上でチェックしていても、今回は録り直しません。"
@@ -3819,9 +3836,9 @@ msgstr "大"
 msgid "Larger map tiles for a crisper picture. They take longer to download."
 msgstr "より大きな地図タイルで、画像が鮮明になります。ダウンロードに時間がかかります。"
 
-#: src/features/editor/Preview.tsx:594
-#: src/features/editor/Preview.tsx:667
+#: src/features/editor/Preview.tsx:596
 #: src/features/editor/Preview.tsx:669
+#: src/features/editor/Preview.tsx:671
 msgid "Larger video"
 msgstr "動画を大きく表示"
 
@@ -3940,7 +3957,7 @@ msgid "Legs"
 msgstr "区間"
 
 #: src/features/assistant/AssistantChat.tsx:20
-#: src/features/editor/ExportDialog.tsx:151
+#: src/features/editor/ExportDialog.tsx:252
 #: src/features/editor/Inspector.tsx:799
 msgid "Length"
 msgstr "長さ"
@@ -3984,11 +4001,11 @@ msgstr "線の色：ルートの色"
 msgid "Line Thickness"
 msgstr "線の太さ"
 
-#: src/features/editor/EditorView.tsx:657
+#: src/features/editor/EditorView.tsx:659
 msgid "Link narration to clip"
 msgstr "ナレーションをクリップにリンク"
 
-#: src/features/editor/EditorView.tsx:676
+#: src/features/editor/EditorView.tsx:678
 msgid "Link to voice"
 msgstr "ナレーションにリンク"
 
@@ -4071,6 +4088,8 @@ msgstr "場所の名前"
 msgid "Lock"
 msgstr "ロック"
 
+#: src/features/editor/RegenerateDialog.tsx:88
+#: src/features/editor/RegenerateDialog.tsx:91
 #: src/features/map/components/GenerateDialog.tsx:298
 msgid "Lock all narration audio"
 msgstr "すべてのナレーション音声をロック"
@@ -4160,7 +4179,7 @@ msgstr "言語バージョンを作成"
 msgid "Make a language version..."
 msgstr "言語バージョンを作成..."
 
-#: src/features/editor/EditorView.tsx:623
+#: src/features/editor/EditorView.tsx:625
 #: src/features/map/components/stopEditor/StopHeader.tsx:51
 msgid "Make again for this stop"
 msgstr "この地点を作り直す"
@@ -4175,24 +4194,26 @@ msgstr "カードを編集できるようにする"
 msgid "Make every point smooth, or every point a corner"
 msgstr "すべてのポイントをなめらかに、または角にします"
 
+#: src/features/editor/RegenerateDialog.tsx:71
+#: src/features/editor/RegenerateDialog.tsx:72
 #: src/features/map/components/GenerateDialog.tsx:144
 #: src/features/map/components/GenerateDialog.tsx:266
 msgid "Make everything again"
 msgstr "すべて作り直す"
 
-#: src/features/editor/EditorView.tsx:610
+#: src/features/editor/EditorView.tsx:612
 msgid "Make the intro again"
 msgstr "イントロを作り直す"
 
-#: src/features/editor/EditorView.tsx:608
+#: src/features/editor/EditorView.tsx:610
 msgid "Make the outro again"
 msgstr "アウトロを作り直す"
 
-#: src/features/editor/EditorView.tsx:610
+#: src/features/editor/EditorView.tsx:612
 msgid "Make the overview again"
 msgstr "全体ルートを作り直す"
 
-#: src/features/editor/EditorView.tsx:606
+#: src/features/editor/EditorView.tsx:608
 msgid "Make the walking clip again"
 msgstr "歩くクリップを作り直す"
 
@@ -4324,8 +4345,8 @@ msgstr "最大化"
 msgid "Measuring this PC's speed…"
 msgstr "このPCの速度を測定中…"
 
-#: src/features/editor/EditorView.tsx:746
 #: src/features/editor/EditorView.tsx:748
+#: src/features/editor/EditorView.tsx:750
 #: src/features/editor/MediaPanel.tsx:175
 msgid "Media"
 msgstr "メディア"
@@ -4420,15 +4441,15 @@ msgstr "下へ"
 msgid "Move the photos (slow zoom and pan)"
 msgstr "写真に動きをつける（ゆっくりズーム・パン）"
 
-#: src/features/editor/EditorView.tsx:384
+#: src/features/editor/EditorView.tsx:386
 msgid "Move the playhead inside a clip's moving picture, at least half a second from its edges"
 msgstr "再生ヘッドを、クリップの映像が動いている部分の、端から0.5秒以上内側に移動してください"
 
-#: src/features/editor/EditorView.tsx:373
+#: src/features/editor/EditorView.tsx:375
 msgid "Move the playhead inside the music, away from its edges"
 msgstr ""
 
-#: src/features/editor/EditorView.tsx:379
+#: src/features/editor/EditorView.tsx:381
 msgid "Move the playhead inside the sound, away from its edges"
 msgstr ""
 
@@ -4449,14 +4470,14 @@ msgstr "タイトルの下で写真を上下に動かします。0%でタイト�
 msgid "Moving attraction videos"
 msgstr "動くアトラクション動画"
 
-#: src/features/editor/ExportDialog.tsx:155
+#: src/features/editor/ExportDialog.tsx:256
 #: src/features/editor/Inspector.tsx:1005
 #: src/features/editor/Inspector.tsx:1127
 #: src/features/editor/TimelinePane.tsx:914
 msgid "Music"
 msgstr "音楽"
 
-#: src/features/editor/ExportDialog.tsx:257
+#: src/features/editor/ExportDialog.tsx:382
 msgid "Music credit, to include where you publish the video:"
 msgstr "音楽のクレジット(動画の公開先に記載してください):"
 
@@ -4470,7 +4491,7 @@ msgstr "音楽の音量"
 msgid "Mute"
 msgstr "ミュート"
 
-#: src/features/editor/EditorView.tsx:651
+#: src/features/editor/EditorView.tsx:653
 #: src/features/editor/Inspector.tsx:951
 msgid "Mute narration"
 msgstr "ナレーションをミュート"
@@ -4499,14 +4520,14 @@ msgstr "各地点の名前、位置、移動手段、台本、写真・動画の
 #: src/components/ui/NewProject.tsx:400
 #: src/components/ui/settings/AiModelsTab.tsx:179
 #: src/features/assistant/AssistantChat.tsx:21
-#: src/features/editor/EditorView.tsx:614
-#: src/features/editor/ExportDialog.tsx:153
+#: src/features/editor/EditorView.tsx:616
+#: src/features/editor/ExportDialog.tsx:254
 #: src/features/editor/Inspector.tsx:923
 #: src/features/map/components/WaypointEditor.tsx:106
 msgid "Narration"
 msgstr "ナレーション"
 
-#: src/features/editor/EditorView.tsx:618
+#: src/features/editor/EditorView.tsx:620
 msgid "Narration and video"
 msgstr "ナレーションと動画"
 
@@ -4597,7 +4618,7 @@ msgstr "新しいプロジェクト名"
 msgid "New stops go to the sub course"
 msgstr "新しい地点はサブコースに入ります"
 
-#: src/features/editor/EditorView.tsx:716
+#: src/features/editor/EditorView.tsx:718
 #: src/features/editor/TimelinePane.tsx:497
 msgid "New subtitle"
 msgstr "新しい字幕"
@@ -4680,7 +4701,7 @@ msgstr "インストールされているモデルがありません"
 msgid "No music. Use Music in the toolbar."
 msgstr "音楽なし。ツールバーの音楽から追加できます。"
 
-#: src/features/editor/EditorView.tsx:329
+#: src/features/editor/EditorView.tsx:331
 msgid "No narration subtitles found for these clips"
 msgstr "これらのクリップにナレーション字幕が見つかりません"
 
@@ -4733,6 +4754,12 @@ msgstr "この地点へ向かうルートがないため、道順を書けませ
 msgid "No route leads to this stop; only its description's opening line was added."
 msgstr "この地点へ向かうルートがないため、説明の冒頭の一文だけを加えました。"
 
+#. placeholder {0}: routes.failed
+#: src/features/editor/ExportDialog.tsx:194
+#~ msgid "No route was found for {0} leg(s). They are drawn as straight lines."
+#~ msgstr ""
+
+#: src/features/editor/ExportDialog.tsx:195
 #: src/features/map/components/Sidebar.tsx:130
 msgid "No route was found for {failed} leg(s). They are drawn as straight lines."
 msgstr "{failed}区間のルートが見つかりませんでした。直線で描かれます。"
@@ -4770,9 +4797,9 @@ msgid "No words match \"{query}\"."
 msgstr "「{query}」に一致する語はありません。"
 
 #: src/components/ui/settings/OnlineAiSettings.tsx:82
-#: src/features/editor/ExportDialog.tsx:153
-#: src/features/editor/ExportDialog.tsx:154
-#: src/features/editor/ExportDialog.tsx:155
+#: src/features/editor/ExportDialog.tsx:254
+#: src/features/editor/ExportDialog.tsx:255
+#: src/features/editor/ExportDialog.tsx:256
 #: src/features/editor/Inspector.tsx:356
 #: src/features/editor/PhotoBoardPanel.tsx:70
 #: src/features/map/components/stopEditor/PhotosTab.tsx:59
@@ -4788,9 +4815,9 @@ msgstr "これらの写真には位置情報がありません。Webサイトや
 msgid "Normal"
 msgstr "通常"
 
-#: src/features/editor/Preview.tsx:594
-#: src/features/editor/Preview.tsx:667
+#: src/features/editor/Preview.tsx:596
 #: src/features/editor/Preview.tsx:669
+#: src/features/editor/Preview.tsx:671
 msgid "Normal size"
 msgstr "元の大きさに戻す"
 
@@ -4879,7 +4906,7 @@ msgstr "人に送ったりバックアップにしたりできる1つのファ�
 msgid "one finished video"
 msgstr "1本の完成動画"
 
-#: src/features/editor/ExportDialog.tsx:299
+#: src/features/editor/ExportDialog.tsx:424
 msgid "One line per stop, to paste into a YouTube description"
 msgstr "立ち寄り先ごとに1行。YouTubeの説明欄に貼り付けられます"
 
@@ -4927,7 +4954,7 @@ msgstr "「詳細」で原因を確認できます。"
 msgid "Open dictionary…"
 msgstr "辞書を開く…"
 
-#: src/features/editor/ExportDialog.tsx:192
+#: src/features/editor/ExportDialog.tsx:293
 msgid "Open folder"
 msgstr "フォルダを開く"
 
@@ -5040,7 +5067,7 @@ msgstr "出力"
 
 #: src/components/ui/settings/VideoLookSettings.tsx:226
 #: src/components/view/SceneListEditor.tsx:17
-#: src/features/editor/EditorView.tsx:93
+#: src/features/editor/EditorView.tsx:94
 msgid "Outro"
 msgstr "アウトロ"
 
@@ -5055,7 +5082,7 @@ msgstr "アウトロのスタイル"
 
 #: src/components/ui/NewProject.tsx:378
 #: src/components/ui/settings/VideoLookSettings.tsx:198
-#: src/features/editor/EditorView.tsx:93
+#: src/features/editor/EditorView.tsx:94
 #: src/features/page/PageLayoutEditor.tsx:48
 msgid "Overview"
 msgstr "全体"
@@ -5138,11 +5165,11 @@ msgstr "貼り付け"
 msgid "Paste your key. It is kept in this PC's credential store, never in the project or in shared files."
 msgstr "キーを貼り付けてください。キーはこのPCの資格情報ストアに保存され、プロジェクトや共有ファイルには含まれません。"
 
-#: src/features/editor/BackgroundStatus.tsx:76
+#: src/features/editor/BackgroundStatus.tsx:77
 #: src/features/editor/MediaPanel.tsx:109
 #: src/features/editor/MusicPicker.tsx:150
-#: src/features/editor/Preview.tsx:657
-#: src/features/editor/Preview.tsx:662
+#: src/features/editor/Preview.tsx:659
+#: src/features/editor/Preview.tsx:664
 msgid "Pause"
 msgstr "一時停止"
 
@@ -5156,7 +5183,7 @@ msgstr "この場所で一時停止"
 msgid "Pause on the stop map"
 msgstr "地点マップで一時停止"
 
-#: src/features/editor/BackgroundStatus.tsx:63
+#: src/features/editor/BackgroundStatus.tsx:64
 msgid "Paused"
 msgstr "一時停止中"
 
@@ -5189,13 +5216,14 @@ msgstr "フォトボード"
 msgid "Photo card"
 msgstr "写真カード"
 
-#: src/features/editor/EditorView.tsx:92
-#: src/features/editor/EditorView.tsx:631
+#: src/features/editor/EditorView.tsx:93
+#: src/features/editor/EditorView.tsx:633
 #: src/features/map/components/stopEditor/StopHeader.tsx:54
 msgid "Photo clip"
 msgstr "写真クリップ"
 
 #: src/components/view/ProjectSettingsModal.tsx:335
+#: src/features/editor/RegenerateDialog.tsx:22
 #: src/features/map/components/GenerateDialog.tsx:62
 #: src/features/map/components/GenerateDialog.tsx:103
 msgid "Photo clips"
@@ -5211,7 +5239,7 @@ msgstr "写真のクレジット"
 msgid "Photo credits"
 msgstr "写真のクレジット"
 
-#: src/features/editor/ExportDialog.tsx:263
+#: src/features/editor/ExportDialog.tsx:388
 msgid "Photo credits (Wikimedia Commons), to include where you publish the video:"
 msgstr "写真のクレジット（Wikimedia Commons）。動画を公開する場所に記載してください:"
 
@@ -5279,7 +5307,7 @@ msgstr "で、次に通るストリートビューではなく、その名前の
 msgid "Picture"
 msgstr "写真"
 
-#: src/features/editor/EditorView.tsx:458
+#: src/features/editor/EditorView.tsx:460
 msgid "Picture-in-picture"
 msgstr "ピクチャーインピクチャー"
 
@@ -5343,8 +5371,8 @@ msgstr "地点名"
 
 #: src/features/editor/MediaPanel.tsx:109
 #: src/features/editor/MusicPicker.tsx:150
-#: src/features/editor/Preview.tsx:657
-#: src/features/editor/Preview.tsx:662
+#: src/features/editor/Preview.tsx:659
+#: src/features/editor/Preview.tsx:664
 msgid "Play"
 msgstr "再生"
 
@@ -5731,6 +5759,16 @@ msgstr "バックグラウンドでやり直しています。タイムライン
 msgid "Refresh the model list"
 msgstr "モデル一覧を更新"
 
+#: src/features/editor/RegenerateDialog.tsx:48
+msgid "Regenerate"
+msgstr "再生成"
+
+#: src/features/editor/EditorView.tsx:781
+#: src/features/editor/EditorView.tsx:783
+#: src/features/editor/RegenerateDialog.tsx:41
+msgid "Regenerate parts"
+msgstr "パーツを再生成"
+
 #: src/components/ui/ErrorBoundary.tsx:146
 msgid "Reload Application"
 msgstr "アプリを再読み込み"
@@ -5745,7 +5783,7 @@ msgstr "アプリを再読み込み"
 #: src/components/ui/settings/PronunciationTab.tsx:290
 #: src/components/view/ProjectManager.tsx:438
 #: src/features/assistant/AssistantChat.tsx:189
-#: src/features/editor/EditorView.tsx:667
+#: src/features/editor/EditorView.tsx:669
 #: src/features/editor/Inspector.tsx:828
 #: src/features/editor/Inspector.tsx:991
 msgid "Remove"
@@ -5793,7 +5831,7 @@ msgstr "画像を削除"
 msgid "Remove logo"
 msgstr "ロゴを削除"
 
-#: src/features/editor/EditorView.tsx:707
+#: src/features/editor/EditorView.tsx:709
 #: src/features/editor/Inspector.tsx:1133
 msgid "Remove music"
 msgstr "音楽を削除"
@@ -5932,7 +5970,7 @@ msgstr "初期設定に戻す"
 msgid "Reset to the look"
 msgstr "テーマの見た目に戻す"
 
-#: src/features/editor/EditorView.tsx:662
+#: src/features/editor/EditorView.tsx:664
 #: src/features/editor/Inspector.tsx:878
 msgid "Reset trim"
 msgstr "トリミングをリセット"
@@ -5950,7 +5988,7 @@ msgstr "再起動して更新"
 msgid "Restore"
 msgstr "復元"
 
-#: src/features/editor/EditorView.tsx:470
+#: src/features/editor/EditorView.tsx:472
 msgid "Restore {name}"
 msgstr "{name} を元に戻す"
 
@@ -5958,7 +5996,7 @@ msgstr "{name} を元に戻す"
 msgid "Restore version"
 msgstr "バージョンを復元"
 
-#: src/features/editor/BackgroundStatus.tsx:76
+#: src/features/editor/BackgroundStatus.tsx:77
 msgid "Resume"
 msgstr "再開"
 
@@ -6018,6 +6056,7 @@ msgstr "下から浮上"
 msgid "Road and path data that drawn routes snap to in Japan."
 msgstr "日本国内で、描いたルートが沿う道路・小道のデータ。"
 
+#: src/features/editor/ExportDialog.tsx:315
 #: src/features/map/components/GenerateDialog.tsx:312
 msgid "Rough estimate from this PC's hardware. It becomes accurate after your first render."
 msgstr "このPCのハードウェアからの概算です。最初のレンダリング後に精度が上がります。"
@@ -6076,7 +6115,7 @@ msgid "Route only. Skips voiceover and photo clips."
 msgstr "ルートのみ。ナレーションと写真クリップを省略します。"
 
 #: src/components/ui/render/RenderWarnings.tsx:11
-#: src/features/editor/ExportDialog.tsx:41
+#: src/features/editor/ExportDialog.tsx:51
 #: src/hooks/useRenderSession.ts:351
 msgid "Route overview"
 msgstr "ルート全体"
@@ -6098,11 +6137,13 @@ msgstr "次の地点までの移動"
 msgid "Route video"
 msgstr "ルート動画"
 
+#: src/features/editor/RegenerateDialog.tsx:22
 #: src/features/map/components/GenerateDialog.tsx:61
 #: src/features/map/components/GenerateDialog.tsx:90
 msgid "Route videos"
 msgstr "ルート動画"
 
+#: src/features/editor/ExportDialog.tsx:193
 #: src/features/map/components/Sidebar.tsx:122
 #: src/hooks/useRenderSession.ts:689
 msgid "Routes are still being calculated. Try again in a moment."
@@ -6170,7 +6211,7 @@ msgstr "保存 (Ctrl+Enter)"
 msgid "Save a version to create a restore point"
 msgstr "バージョンを保存して復元ポイントを作成"
 
-#: src/features/editor/ExportDialog.tsx:208
+#: src/features/editor/ExportDialog.tsx:333
 msgid "Save as"
 msgstr "保存先"
 
@@ -6355,6 +6396,7 @@ msgid "Select"
 msgstr "選択"
 
 #: src/components/ui/ContextMenu.tsx:396
+#: src/features/editor/RegenerateDialog.tsx:63
 #: src/features/map/components/GenerateDialog.tsx:232
 msgid "Select all"
 msgstr "すべて選択"
@@ -6363,7 +6405,7 @@ msgstr "すべて選択"
 msgid "Select an item to change its look"
 msgstr "項目を選ぶと見た目を変更できます"
 
-#: src/features/editor/ExportDialog.tsx:210
+#: src/features/editor/ExportDialog.tsx:335
 msgid "Select Path"
 msgstr ""
 
@@ -6565,7 +6607,7 @@ msgstr "点の一覧を表示"
 msgid "Show the stop-bys"
 msgstr "立ち寄りスポットを表示する"
 
-#: src/features/editor/ExportDialog.tsx:168
+#: src/features/editor/ExportDialog.tsx:269
 msgid "Show video"
 msgstr "動画を表示"
 
@@ -6624,7 +6666,7 @@ msgstr "シンプル"
 
 #: src/components/ui/settings/LogoSettings.tsx:56
 #: src/components/ui/settings/LogoSettings.tsx:58
-#: src/features/editor/ExportDialog.tsx:215
+#: src/features/editor/ExportDialog.tsx:340
 #: src/features/page/ItemStyleControls.tsx:22
 #: src/features/page/ItemStyleControls.tsx:23
 msgid "Size"
@@ -6770,12 +6812,12 @@ msgstr "話し方"
 msgid "Speed"
 msgstr "速度"
 
-#: src/features/editor/EditorView.tsx:648
-#: src/features/editor/EditorView.tsx:771
+#: src/features/editor/EditorView.tsx:650
+#: src/features/editor/EditorView.tsx:773
 msgid "Split at the playhead"
 msgstr "再生ヘッドの位置で分割"
 
-#: src/features/editor/EditorView.tsx:773
+#: src/features/editor/EditorView.tsx:775
 msgid "Split at the playhead (S)"
 msgstr "再生ヘッドの位置で分割 (S)"
 
@@ -6886,7 +6928,7 @@ msgstr "開始位置"
 msgid "Stitch the clips and export when done, without pausing to review."
 msgstr "完了後、確認で止まらずにクリップを結合して書き出します。"
 
-#: src/features/editor/ExportDialog.tsx:276
+#: src/features/editor/ExportDialog.tsx:401
 msgid "Stitching clips, narration and subtitles."
 msgstr "クリップのつなぎ合わせ、ナレーション、字幕"
 
@@ -6924,7 +6966,7 @@ msgstr "経由地"
 msgid "Stop clips"
 msgstr "地点の動画"
 
-#: src/features/editor/ExportDialog.tsx:177
+#: src/features/editor/ExportDialog.tsx:278
 msgid "Stop export"
 msgstr "書き出しを中止"
 
@@ -7054,7 +7096,7 @@ msgstr "字幕"
 msgid "Subtitle (optional)"
 msgstr "サブタイトル（任意）"
 
-#: src/features/editor/EditorView.tsx:466
+#: src/features/editor/EditorView.tsx:468
 msgid "Subtitle layer"
 msgstr "字幕レイヤー"
 
@@ -7065,12 +7107,12 @@ msgstr "タイムライン内の字幕行"
 #: src/components/ui/ExportCsvDialog.tsx:78
 #: src/components/ui/render/PipelineLogPanel.tsx:42
 #: src/components/ui/settings/VideoTab.tsx:120
-#: src/features/editor/EditorView.tsx:92
-#: src/features/editor/EditorView.tsx:311
-#: src/features/editor/EditorView.tsx:630
-#: src/features/editor/EditorView.tsx:762
+#: src/features/editor/EditorView.tsx:93
+#: src/features/editor/EditorView.tsx:313
+#: src/features/editor/EditorView.tsx:632
 #: src/features/editor/EditorView.tsx:764
-#: src/features/editor/ExportDialog.tsx:154
+#: src/features/editor/EditorView.tsx:766
+#: src/features/editor/ExportDialog.tsx:255
 #: src/features/editor/Inspector.tsx:1114
 #: src/features/editor/TimelinePane.tsx:864
 #: src/features/map/components/GenerateDialog.tsx:60
@@ -7138,7 +7180,7 @@ msgid "Test connection"
 msgstr "接続をテスト"
 
 #: src/components/ui/settings/HudThemePicker.tsx:24
-#: src/features/editor/EditorView.tsx:454
+#: src/features/editor/EditorView.tsx:456
 #: src/features/editor/Inspector.tsx:334
 #: src/features/editor/Inspector.tsx:695
 #: src/features/editor/overlays.tsx:79
@@ -7155,7 +7197,7 @@ msgstr "テキスト"
 msgid "Text color"
 msgstr "文字の色"
 
-#: src/features/editor/EditorView.tsx:465
+#: src/features/editor/EditorView.tsx:467
 msgid "Text layer"
 msgstr "テキストレイヤー"
 
@@ -7195,7 +7237,7 @@ msgstr "OpenAI API に対応したサーバーのベースアドレス（例: ht
 msgid "The clip is ready."
 msgstr "クリップができました。"
 
-#: src/features/editor/ExportDialog.tsx:231
+#: src/features/editor/ExportDialog.tsx:356
 msgid "The clips are drawn at 1080p, so a larger size enlarges them: the file is bigger, not sharper."
 msgstr "クリップは1080pで描画されるため、サイズを大きくすると拡大されます。ファイルは大きくなりますが、鮮明にはなりません。"
 
@@ -7237,7 +7279,7 @@ msgid "The first sunlight reaches the harbour, and the town slowly wakes up."
 msgstr "朝の光が港に差し込み、街がゆっくりと目を覚まします。"
 
 #. placeholder {0}: e?.message ?? e
-#: src/features/editor/EditorView.tsx:213
+#: src/features/editor/EditorView.tsx:215
 msgid "The generated clip could not be found: {0}"
 msgstr "生成したクリップが見つかりません: {0}"
 
@@ -7447,7 +7489,7 @@ msgstr "このアドオンには、有効にするとあなたの権限でこの
 msgid "This add-on runs code"
 msgstr "このアドオンはコードを実行します"
 
-#: src/features/editor/EditorView.tsx:603
+#: src/features/editor/EditorView.tsx:605
 msgid "This clip is from before the stops changed: rebuild the timeline first."
 msgstr "このクリップは立ち寄り先を変更する前のものです。先にタイムラインを作り直してください。"
 
@@ -7519,6 +7561,11 @@ msgstr "このプロジェクトにはすでに素材があります"
 #: src/components/view/ProjectManager.tsx:94
 msgid "This project is archived. Please open it first to render"
 msgstr "このプロジェクトはアーカイブされています。レンダリングするにはまずプロジェクトを開いてください"
+
+#: src/features/editor/Preview.tsx:637
+#: src/features/editor/RegenerateDialog.tsx:55
+msgid "This project is made in one go when you export it."
+msgstr "このプロジェクトは、書き出すときにまとめて作成されます。"
 
 #: src/components/view/ProjectManager.tsx:260
 msgid "This project is still an archive file. Open it once, then duplicate it."
@@ -7623,7 +7670,7 @@ msgid "Time unavailable"
 msgstr "時間を取得できません"
 
 #: src/components/ui/TitleBar.tsx:450
-#: src/features/editor/Preview.tsx:303
+#: src/features/editor/Preview.tsx:304
 msgid "Timeline"
 msgstr "タイムライン"
 
@@ -7656,7 +7703,7 @@ msgstr "かぶせる向き"
 
 #: src/components/ui/NewProject.tsx:429
 #: src/components/ui/NewProject.tsx:430
-#: src/features/editor/EditorView.tsx:409
+#: src/features/editor/EditorView.tsx:411
 #: src/features/editor/Inspector.tsx:1044
 #: src/features/editor/PhotoBoardPanel.tsx:92
 #: src/features/map/components/OverviewPanel.tsx:236
@@ -7664,6 +7711,7 @@ msgstr "かぶせる向き"
 msgid "Title"
 msgstr "タイトル"
 
+#: src/features/editor/RegenerateDialog.tsx:22
 #: src/features/map/components/GenerateDialog.tsx:63
 #: src/features/map/components/GenerateDialog.tsx:110
 msgid "Title and ending cards"
@@ -7761,7 +7809,7 @@ msgid "Trim"
 msgstr "トリミング"
 
 #: src/components/ui/setup/SetupGate.tsx:133
-#: src/features/editor/ExportDialog.tsx:180
+#: src/features/editor/ExportDialog.tsx:281
 #: src/features/editor/PhotoBoardPanel.tsx:75
 msgid "Try again"
 msgstr "再試行"
@@ -7853,11 +7901,11 @@ msgstr "元に戻す"
 msgid "Unknown Location"
 msgstr "不明な場所"
 
-#: src/features/editor/EditorView.tsx:676
+#: src/features/editor/EditorView.tsx:678
 msgid "Unlink from voice"
 msgstr "ナレーションからリンク解除"
 
-#: src/features/editor/EditorView.tsx:657
+#: src/features/editor/EditorView.tsx:659
 msgid "Unlink narration"
 msgstr "ナレーションのリンクを解除"
 
@@ -7870,7 +7918,7 @@ msgstr "リンク解除中：自由にドラッグできます"
 msgid "Unlock"
 msgstr "ロックを外す"
 
-#: src/features/editor/EditorView.tsx:651
+#: src/features/editor/EditorView.tsx:653
 msgid "Unmute narration"
 msgstr "ナレーションのミュートを解除"
 
@@ -7894,6 +7942,7 @@ msgstr "未設定の場合は、マーカーの色を暗くした色になりま
 msgid "Unset, the project name."
 msgstr "未設定の場合は、プロジェクト名になります。"
 
+#: src/features/editor/ExportDialog.tsx:325
 #: src/features/map/components/GenerateDialog.tsx:201
 msgid "Untitled"
 msgstr "無題"
@@ -7963,7 +8012,7 @@ msgstr "既定のスタイルに戻す"
 msgid "Use route color"
 msgstr "ルートの色を使う"
 
-#: src/features/editor/EditorView.tsx:605
+#: src/features/editor/EditorView.tsx:607
 msgid "Use the generated clip again"
 msgstr "生成したクリップに戻す"
 
@@ -8010,14 +8059,14 @@ msgstr "中継点 {0} / {count}"
 
 #: src/components/ui/AppSettings.tsx:115
 #: src/components/ui/setup/ComponentsChecklist.tsx:278
-#: src/features/editor/EditorView.tsx:92
-#: src/features/editor/EditorView.tsx:166
-#: src/features/editor/EditorView.tsx:616
+#: src/features/editor/EditorView.tsx:93
+#: src/features/editor/EditorView.tsx:168
+#: src/features/editor/EditorView.tsx:618
 #: src/features/editor/TimelinePane.tsx:666
 msgid "Video"
 msgstr "動画"
 
-#: src/features/editor/ExportDialog.tsx:161
+#: src/features/editor/ExportDialog.tsx:262
 msgid "Video exported"
 msgstr "動画を書き出しました"
 
@@ -8025,7 +8074,7 @@ msgstr "動画を書き出しました"
 msgid "Video Exported Successfully!"
 msgstr "動画のエクスポートに成功しました"
 
-#: src/features/editor/EditorView.tsx:463
+#: src/features/editor/EditorView.tsx:465
 msgid "Video layer"
 msgstr "動画レイヤー"
 
@@ -8064,8 +8113,8 @@ msgstr "訪問済みのピン"
 
 #: src/components/ui/settings/VoiceSettings.tsx:339
 #: src/components/ui/settings/VoiceSettings.tsx:447
-#: src/features/editor/EditorView.tsx:92
-#: src/features/editor/EditorView.tsx:627
+#: src/features/editor/EditorView.tsx:93
+#: src/features/editor/EditorView.tsx:629
 #: src/features/editor/Inspector.tsx:1091
 #: src/features/map/components/stopEditor/StopHeader.tsx:52
 msgid "Voice"
@@ -8084,7 +8133,7 @@ msgstr "{0}文を録り直す"
 msgid "Voice 1 sentence again"
 msgstr "1文を録り直す"
 
-#: src/features/editor/EditorView.tsx:633
+#: src/features/editor/EditorView.tsx:635
 #: src/features/map/components/stopEditor/StopHeader.tsx:56
 msgid "Voice and photo clip"
 msgstr "音声と写真クリップ"
@@ -8093,7 +8142,7 @@ msgstr "音声と写真クリップ"
 msgid "Voice and subtitles"
 msgstr "音声と字幕"
 
-#: src/features/editor/EditorView.tsx:640
+#: src/features/editor/EditorView.tsx:642
 msgid "Voice and walking clip"
 msgstr "音声と歩くクリップ"
 
@@ -8123,6 +8172,7 @@ msgstr "音声・クリップ・地図"
 msgid "Voice: {voiceSeconds} s"
 msgstr "音声: {voiceSeconds}秒"
 
+#: src/features/editor/RegenerateDialog.tsx:22
 #: src/features/map/components/GenerateDialog.tsx:59
 msgid "Voiceover"
 msgstr "ナレーション"
@@ -8150,7 +8200,7 @@ msgstr "音量"
 msgid "Wait for the render or installation to finish."
 msgstr "レンダリングやインストールが終わるまでお待ちください。"
 
-#: src/features/editor/BackgroundStatus.tsx:100
+#: src/features/editor/BackgroundStatus.tsx:101
 #: src/features/editor/TimelinePane.tsx:156
 msgid "Waiting"
 msgstr "待機中"
@@ -8204,9 +8254,9 @@ msgstr "{name}へ"
 msgid "Walking"
 msgstr "徒歩"
 
-#: src/features/editor/EditorView.tsx:92
-#: src/features/editor/EditorView.tsx:92
-#: src/features/editor/EditorView.tsx:92
+#: src/features/editor/EditorView.tsx:93
+#: src/features/editor/EditorView.tsx:93
+#: src/features/editor/EditorView.tsx:93
 msgid "Walking clip"
 msgstr "歩くクリップ"
 
@@ -8412,7 +8462,7 @@ msgstr "最近のワークスペースはありませんね。新しいプロジ
 msgid "You have {0} · {megabytes} MB download"
 msgstr "現在 {0} · ダウンロード {megabytes} MB"
 
-#: src/features/editor/EditorView.tsx:335
+#: src/features/editor/EditorView.tsx:337
 msgid "You have edited this timeline. Auto edit replaces your clip order. Continue?"
 msgstr "このタイムラインは編集されています。自動編集を行うとクリップの並び順が置き換わります。続けますか？"
 
@@ -8451,14 +8501,14 @@ msgstr "自分の動画"
 msgid "Yours"
 msgstr "自分のテンプレート"
 
-#: src/features/editor/EditorView.tsx:788
-#: src/features/editor/EditorView.tsx:790
+#: src/features/editor/EditorView.tsx:794
+#: src/features/editor/EditorView.tsx:796
 #: src/features/page/CropDialog.tsx:66
 msgid "Zoom in"
 msgstr "拡大"
 
-#: src/features/editor/EditorView.tsx:780
-#: src/features/editor/EditorView.tsx:782
+#: src/features/editor/EditorView.tsx:786
+#: src/features/editor/EditorView.tsx:788
 #: src/features/page/CropDialog.tsx:64
 msgid "Zoom out"
 msgstr "縮小"

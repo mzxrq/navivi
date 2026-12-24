@@ -24,10 +24,14 @@ import { finishWork, holdWork, stopWork, useBackground } from "../../hooks/useBa
 import { stageText } from "./BackgroundStatus";
 import { askLiveWalks } from "./live/useLiveWalks";
 import { currentWalks, type LiveWalk } from "./live/livePage";
-import { exportSteps } from "./exportPlan";
+import { exportSteps, fullSteps } from "./exportPlan";
+import { fullRender, type FullProgress } from "../../services/fullRender";
 import { newRun, type Run } from "../../services/progress";
-import { formatDuration } from "../../services/renderEstimate";
+import { estimateFor, fetchRenderEstimate, formatDuration, isMeasured, type RenderEstimate } from "../../services/renderEstimate";
 import { routeState } from "../../utils/routeState";
+
+/** What a stage of the one-go run makes, in the words of the background work. */
+const PART_OF_STAGE: Record<string, string> = { narration: "voice", attractions: "clip", route: "walk" };
 
 interface ExportDialogProps {
   timeline: TimelineData;
@@ -35,10 +39,11 @@ interface ExportDialogProps {
   projectDir: string;
   projectName: string;
   onClose: () => void;
+  again?: boolean; // a page-layout project: all of it, whatever is ready
 }
 
-export function ExportDialog({ timeline, walks, projectDir, projectName, onClose }: ExportDialogProps) {
-  const { settings, waypoints, routeSegments, updateSettings, saveProject } = useWorkspace();
+export function ExportDialog({ timeline, walks, projectDir, projectName, onClose, again }: ExportDialogProps) {
+  const { settings, waypoints, routeSegments, updateSettings, saveProject, autoLoadTimeline, adoptRenderedOverview } = useWorkspace();
   const { recordWalks } = useStopRegen();
   const [recording, setRecording] = useState<{ n: number; total: number } | null>(null);
   const { showToast } = useUI();
@@ -61,6 +66,7 @@ export function ExportDialog({ timeline, walks, projectDir, projectName, onClose
   newest.current = timeline;
   const saveNow = useRef(saveProject); // making the missing parts can take minutes, and changes the project
   saveNow.current = saveProject;
+  const release = useRef<(() => void) | null>(null);
   const [finishing, setFinishing] = useState(false);
   const work = useBackground();
   const { stage } = work;
@@ -89,19 +95,104 @@ export function ExportDialog({ timeline, walks, projectDir, projectName, onClose
   const fpsChoices = [...new Set([24, 30, 60, options.fps ?? 30])].sort((a, b) => a - b);
   const narrated = timeline.segments.filter((s) => s.audio && !s.muted).length;
 
+  const inOneGo = work.pageLayout;
+  const [asked, setAsked] = useState<RenderEstimate | null>(null);
+  const [full, setFull] = useState<FullProgress | "over" | null>(null);
+  const cancelFull = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    if (!inOneGo) return;
+    let gone = false;
+    setAsked(null);
+    const id = window.setTimeout(async () => {
+      await saveNow.current(); // Python reads the size from the file
+      const reply = await fetchRenderEstimate(projectDir);
+      if (!gone) setAsked(reply);
+    }, 150);
+    return () => {
+      gone = true;
+      clearTimeout(id);
+    };
+  }, [inOneGo, projectDir, resolution]);
+  const estimate = asked && estimateFor(asked, again ? "all" : []);
+
   const working = phase === "working";
   const parts = working ? work.left : [...work.left, ...work.jobs.filter((j) => j.id in work.failed)];
   const legs = (working && toRecord) || [...walks.filter((w) => !w.recorded).map((w) => w.leg), ...(working ? planned.current : [])];
-  const steps = exportSteps(parts, legs.map((leg) => ({ leg, recorded: false })), work, resolution, total);
+  const stages = fullSteps(estimate?.stages ?? {});
+  const stageNow = full === "over" ? stages.length - 1 : Math.max(0, stages.findIndex((s) => s.id === full?.stage));
+  const steps = inOneGo ? stages.slice(working ? stageNow : 0) : exportSteps(parts, legs.map((leg) => ({ leg, recorded: false })), work, resolution, total);
+  const secondsOfStage = useRef<Record<string, number>>({});
+  secondsOfStage.current = Object.fromEntries(stages.map((s) => [s.id, s.seconds]));
+  const known = inOneGo ? !!estimate : !!work.exportRates;
+  const rough = inOneGo ? !!estimate && !isMeasured(estimate) : !work.measured;
   if (working && !toRecord) for (const { id } of steps) if (id.startsWith("record:")) planned.current.add(Number(id.slice(7)));
   const { percent, left } = (working && round.current?.at(steps)) || { percent: 0, left: 0 };
   const time = formatDuration(steps.reduce((sum, s) => sum + s.seconds, 0));
   const silent = settings.skip_rich_media ? [] : waypoints.filter((w) => !w.skipAssetGeneration && !w.isStub && !w.arrivingNarration?.trim() && !w.attractionNarration?.trim());
 
+  /** Everything a page-layout project lacks, made in one go; the timeline with it. */
+  const makeInOneGo = async (mine: Run) => {
+    release.current = holdWork();
+    await saveNow.current();
+    goOn();
+    let stage = "";
+    const { done, cancel } = fullRender(projectDir, {
+      force: again,
+      onProgress: (p) => {
+        if (p.stage !== stage) {
+          mine.end(true);
+          stage = p.stage;
+          mine.start({ id: stage, seconds: secondsOfStage.current[stage] ?? 0 });
+        }
+        if (p.total > 1) mine.share(Math.max(0, p.done - 1) / p.total);
+        setFull(p);
+        setWarnings(p.warnings);
+      },
+    });
+    cancelFull.current = cancel;
+    try {
+      await done.finally(() => adoptRenderedOverview(projectDir)); // the script it wrote, also when it ended early
+    } finally {
+      cancelFull.current = null;
+    }
+    mine.end(true);
+    setFull("over");
+    return autoLoadTimeline(projectDir);
+  };
+
+  /** The missing parts and the walks to record; the timeline with them. */
+  const makeParts = async (mine: Run) => {
+    setFinishing(true);
+    await finishWork(mine).finally(() => setFinishing(false));
+    release.current = holdWork();
+    // A line color changed since a walk was recorded: the live map shows it already, its video is made again now.
+    await saveNow.current();
+    const legs = currentWalks(await askLiveWalks(projectDir), newest.current.segments, waypoints).filter((w) => !w.recorded).map((w) => w.leg);
+    goOn();
+    setToRecord(legs);
+    const latest = !legs.length ? newest.current : await recordWalks(legs, (done, total) => {
+      goOn();
+      mine.end(true);
+      mine.start({ id: `record:${legs[done]}`, seconds: secondsOf.current[legs[done]] ?? 0 });
+      setToRecord(legs.slice(done));
+      setRecording({ n: done + 1, total });
+    });
+    goOn();
+    mine.end(true);
+    setToRecord([]);
+    setRecording(null);
+    return latest;
+  };
+
+  const goOn = () => {
+    if (stopped.current) throw new Error("Process was cancelled");
+  };
+
   const run = async () => {
     const routes = routeState(routeSegments);
     if (routes.pending) return showToast(t`Routes are still being calculated. Try again in a moment.`, "info");
-    if (routes.failed) showToast(t`No route was found for ${routes.failed} leg(s). They are drawn as straight lines.`, "warning");
+    const { failed } = routes;
+    if (failed) showToast(t`No route was found for ${failed} leg(s). They are drawn as straight lines.`, "warning");
     const mine = (round.current = newRun());
     planned.current = new Set();
     setToRecord(null);
@@ -111,35 +202,14 @@ export function ExportDialog({ timeline, walks, projectDir, projectName, onClose
     stopped.current = false;
     let unlisten: (() => void) | undefined;
     let unwarn: (() => void) | undefined;
-    let release: (() => void) | undefined;
+    setFull(null);
     setWarnings([]);
     try {
       // The progress bar is a nicety: if registering for it fails the export still runs, without one (and the dialog is not stuck).
       unlisten = await listen<number>("export-progress", (e) => (mine.share(e.payload / 100), setNow(Date.now()))).catch(() => undefined);
       unwarn = await listen<string>("export-warning", (e) => setWarnings((list) => addWarning(list, e.payload))).catch(() => undefined);
-      setFinishing(true);
-      await finishWork(mine).finally(() => setFinishing(false));
-      release = holdWork();
-      // A line color changed since a walk was recorded: the live map shows it already, its video is made again now.
-      await saveNow.current();
-      const old = currentWalks(await askLiveWalks(projectDir), newest.current.segments, waypoints).filter((w) => !w.recorded);
-      const goOn = () => {
-        if (stopped.current) throw new Error("Process was cancelled");
-      };
-      const legs = old.map((w) => w.leg);
-      setToRecord(legs);
-      const latest = !legs.length ? newest.current : await recordWalks(legs, (done, total) => {
-        goOn();
-        mine.end(true);
-        mine.start({ id: `record:${legs[done]}`, seconds: secondsOf.current[legs[done]] ?? 0 });
-        setToRecord(legs.slice(done));
-        setRecording({ n: done + 1, total });
-      });
-      goOn();
-      mine.end(true);
+      const latest = inOneGo ? await makeInOneGo(mine) : await makeParts(mine);
       mine.start({ id: "export", seconds: 0 });
-      setToRecord([]);
-      setRecording(null);
       if (!(await saveTimelineManifest(projectDir, projectName, latest, settings.caption_style ?? {}, options))) throw new Error(t`Could not save the timeline`);
       setOutput(await call("export_video", { projectDir, outputPath: target || undefined }));
       setPhase("done");
@@ -152,7 +222,8 @@ export function ExportDialog({ timeline, walks, projectDir, projectName, onClose
       }
     } finally {
       setRecording(null);
-      release?.();
+      release.current?.();
+      release.current = null;
       unlisten?.();
       unwarn?.();
     }
@@ -161,7 +232,8 @@ export function ExportDialog({ timeline, walks, projectDir, projectName, onClose
   // Ends the export's Python process (and ffmpeg, Chromium with it); the call then comes back as cancelled.
   const stop = () => {
     stopped.current = true;
-    if (finishing) stopWork();
+    if (cancelFull.current) cancelFull.current();
+    else if (finishing) stopWork();
     else if (recording) stopRecording();
     else call("cancel_export").catch(() => undefined);
   };
@@ -205,7 +277,7 @@ export function ExportDialog({ timeline, walks, projectDir, projectName, onClose
             <button className={dialogButton.secondary} onClick={phase === "working" ? stop : onClose}>
               {phase === "working" ? <Trans>Stop export</Trans> : <Trans>Cancel</Trans>}
             </button>
-            <button className={dialogButton.primary} disabled={phase === "working" || !timeline.segments.length} onClick={run}>
+            <button className={dialogButton.primary} disabled={working || (!timeline.segments.length && !inOneGo)} onClick={run}>
               {phase === "error" ? <Trans>Try again</Trans> : <Trans>Export</Trans>}
             </button>
           </>
@@ -223,6 +295,7 @@ export function ExportDialog({ timeline, walks, projectDir, projectName, onClose
         </div>
       ) : (
         <>
+          {timeline.segments.length > 0 && (
           <dl className="rounded-xl border border-zinc-200 dark:border-white/10 divide-y divide-zinc-100 dark:divide-white/5">
             {facts.map(([k, v]) => (
               <div key={k} className="flex items-center justify-between px-3 h-9 text-[13px]">
@@ -231,13 +304,14 @@ export function ExportDialog({ timeline, walks, projectDir, projectName, onClose
               </div>
             ))}
           </dl>
+          )}
           {!working && (
             <div className="mt-3 text-[12px] leading-snug text-zinc-500 dark:text-zinc-400">
               <p className="flex items-center gap-1.5 tabular-nums">
                 <Clock className="w-3.5 h-3.5 shrink-0" />
-                {work.exportRates ? t`Exporting this video takes about ${time}` : t`Estimating…`}
+                {known ? t`Exporting this video takes about ${time}` : t`Estimating…`}
               </p>
-              {work.exportRates && !work.measured && (
+              {known && rough && (
                 <p className="mt-1 text-[11px]"><Trans>Rough estimate from this PC's hardware. It becomes accurate after your first render.</Trans></p>
               )}
             </div>
@@ -324,7 +398,7 @@ export function ExportDialog({ timeline, walks, projectDir, projectName, onClose
             <div className="mt-3">
               <div className="flex items-center justify-between text-[12px] text-zinc-500">
                 <span className="flex items-center gap-2">
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" /> {recording ? stageText({ kind: "walk", done: recording.n, total: recording.total }) : finishing ? (stage ? stageText(stage) : t`Generating`) : <Trans>Stitching clips, narration and subtitles.</Trans>}
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" /> {recording ? stageText({ kind: "walk", done: recording.n, total: recording.total }) : inOneGo && full !== "over" ? stageText({ kind: (full?.total && PART_OF_STAGE[full.stage]) || "", done: full?.done ?? 0, total: full?.total ?? 0 }) : finishing ? (stage ? stageText(stage) : t`Generating`) : <Trans>Stitching clips, narration and subtitles.</Trans>}
                 </span>
                 <span className="tabular-nums">{percent}%</span>
               </div>

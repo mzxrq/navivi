@@ -1,6 +1,12 @@
 import type { Job } from "../../services/background";
 import type { Step } from "../../services/progress";
 
+/** The pipeline's stages (pipeline.STAGES) and the row of the estimate each one's time is in. */
+const STAGE_ROWS = { gps: "gps", narration: "tts", subtitles: "subtitles", photos: "upscale", attractions: "attraction", route: "route", finish: "intro", export: "export" };
+
+/** The same for a project that is made in one go. */
+export const fullSteps = (rows: Record<string, number>): Step[] => Object.entries(STAGE_ROWS).map(([id, row]) => ({ id, seconds: rows[row] ?? 0 }));
+
 export type ExportTimes = { recordSeconds: Record<string, number>; exportRates: Record<string, number> | null };
 
 /** What an export still has to do: the parts to make, the walks to record (each new plan needs that too), and the file of `length` seconds. */

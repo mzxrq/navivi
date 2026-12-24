@@ -105,6 +105,12 @@ function stageFraction(text: string): number {
   return of > 0 ? Math.min(1, Math.max(0, done / of)) : 0;
 }
 
+/** The "3/5" of the newest line of the current stage; 0 of 0 when it has none. */
+export function stageCount(state: PipelineLogState): { done: number; total: number } {
+  const m = state.stages[state.stages.length - 1]?.detail.match(/(\d+)\s*\/\s*(\d+)/);
+  return { done: Number(m?.[1] ?? 0), total: Number(m?.[2] ?? 0) };
+}
+
 const newId = () =>
   typeof crypto !== "undefined" && "randomUUID" in crypto
     ? crypto.randomUUID()

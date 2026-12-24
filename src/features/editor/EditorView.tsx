@@ -100,7 +100,7 @@ export function EditorView() {
   const [draft, setDraft] = useState<TimelineData | null>(null);
   const [selection, setSelection] = useState<Selection>(null);
   const [pps, setPps] = useState(0);
-  const [exportOpen, setExportOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState<false | "new" | "again">(false); // "again": all of a page-layout project is made again
   const [regenerateOpen, setRegenerateOpen] = useState(false);
   const [musicOpen, setMusicOpen] = useState(false);
   const [mediaOpen, setMediaOpen] = useState(true);
@@ -778,7 +778,7 @@ export function EditorView() {
           <Sparkles className="w-4 h-4" />
           <Tip label={t`Auto edit: order clips, add fades and subtitles`} />
         </button>
-        <button type="button" aria-label={t`Regenerate parts`} onClick={() => setRegenerateOpen(true)} disabled={!work.jobs.length || isRendering} className={toolButton}>
+        <button type="button" aria-label={t`Regenerate parts`} onClick={() => setRegenerateOpen(true)} disabled={(!work.jobs.length && !work.pageLayout) || isRendering} className={toolButton}>
           <RotateCcw className="w-4 h-4" />
           <Tip label={t`Regenerate parts`} />
         </button>
@@ -800,7 +800,7 @@ export function EditorView() {
         <button
           type="button"
           disabled={empty || isBackgroundBusy}
-          onClick={() => setExportOpen(true)}
+          onClick={() => setExportOpen("new")}
           className="ml-2 flex items-center gap-1.5 h-8 px-3.5 rounded-lg bg-navi text-white text-[13px] font-semibold hover:brightness-110 disabled:opacity-40 disabled:pointer-events-none transition"
         >
           <Film className="w-4 h-4" /> <Trans>Export</Trans>
@@ -873,8 +873,8 @@ export function EditorView() {
       {piecesFor && dir && (
         <VoicePiecesDialog dir={dir} title={piecesFor.title} sources={piecesFor.sources} busy={voicingFiles()} onClose={() => setPiecesFor(null)} />
       )}
-      {regenerateOpen && <RegenerateDialog onClose={() => setRegenerateOpen(false)} />}
-      {exportOpen && <ExportDialog timeline={timeline} walks={walks} projectDir={dir} projectName={metadata.project_name} onClose={() => setExportOpen(false)} />}
+      {regenerateOpen && <RegenerateDialog onExport={() => setExportOpen("again")} onClose={() => setRegenerateOpen(false)} />}
+      {exportOpen && <ExportDialog again={exportOpen === "again"} timeline={timeline} walks={walks} projectDir={dir} projectName={metadata.project_name} onClose={() => setExportOpen(false)} />}
     </div>
   );
 }

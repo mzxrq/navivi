@@ -19,7 +19,19 @@ const m = vi.hoisted(() => ({
   events: {} as Record<string, (e: { payload: any }) => void>,
   exported: null as null | Promise<string>,
   toast: vi.fn(),
+  full: null as any,
+  estimate: null as any,
 }));
+vi.mock("../../../src/services/fullRender", () => ({
+  fullRender: (dir: string, options: any) => {
+    m.log.push(`full ${dir}${options.force ? " again" : ""}`);
+    let end!: { resolve: () => void; reject: (e: Error) => void };
+    const done = new Promise<void>((resolve, reject) => (end = { resolve, reject }));
+    m.full = { ...options, ...end };
+    return { done, cancel: () => (m.log.push("cancel full"), end.reject(new Error("Process was cancelled"))) };
+  },
+}));
+vi.mock("../../../src/services/renderEstimate", async (original) => ({ ...(await original<any>()), fetchRenderEstimate: async () => m.estimate }));
 vi.mock("../../../src/hooks/useBackgroundWork", () => ({
   finishWork: (round: any) => (m.log.push("finish"), (m.round = round), m.finish()),
   holdWork: () => (m.log.push("hold"), () => void m.log.push("release")),
@@ -55,7 +67,7 @@ import { emptyTimeline } from "../../../src/features/editor/model";
 const clip = (n: number, name: string) => ({ id: name, label: name, kind: "waypoint", video: `assets/video/route/02_waypoint_0${n}_${name}.mp4`, videoDuration: 5, trimIn: 0, trimOut: 5, audioOffset: 0, volume: 1, muted: false, fadeIntoNext: 0 });
 const walk = (leg: number, recorded: boolean) => ({ leg, color: [1, 2, 3], recorded, plan: null });
 const timeline = { ...emptyTimeline(), segments: [clip(1, "B"), clip(2, "C"), clip(3, "D")] } as any;
-const dialog = (over: any = timeline) => <I18nProvider i18n={i18n}><ExportDialog timeline={over} walks={m.walks} projectDir="C:/p" projectName="P" onClose={vi.fn()} /></I18nProvider>;
+const dialog = (over: any = timeline, again = false) => <I18nProvider i18n={i18n}><ExportDialog timeline={over} again={again} walks={m.walks} projectDir="C:/p" projectName="P" onClose={vi.fn()} /></I18nProvider>;
 const open = () => render(dialog());
 const start = () => fireEvent.click(screen.getByRole("button", { name: "Export" }));
 
@@ -63,6 +75,7 @@ beforeEach(() => {
   i18n.loadAndActivate({ locale: "en", messages: {} });
   Object.assign(m, { log: [], saved: null, length: 10, cancel: () => undefined, finish: async () => undefined, stopWork: () => undefined, walks: [], exported: null });
   m.toast.mockClear();
+  m.full = m.estimate = null;
   m.work = {
     stage: { kind: "clip", done: 1, total: 3 }, left: [], jobs: [], failed: {}, measured: true,
     recordSeconds: { "1": 60, "2": 60, "3": 60 }, exportRates: { "720p": 1, "1080p": 4, "1440p": 8, "4k": 16 },
@@ -247,4 +260,54 @@ it("names the stops that say nothing", () => {
   m.workspace.waypoints = [{ id: "a", name: "A", arrivingNarration: "Hello" }, { id: "b", name: "Beach" }];
   open();
   expect(screen.getByText(/1 stop has no narration and will be silent/).textContent).toContain("Beach");
+});
+
+const stages = (route: number) => ({ gps: 0, tts: 40, subtitles: 0, upscale: 0, attraction: 0, route, intro: 0, export: 60 });
+const inOneGo = () => {
+  m.work = { ...m.work, stage: null, pageLayout: true, exportRates: null };
+  m.estimate = { stages: stages(100), full_stages: stages(500), total_seconds: 200, low_seconds: 200, high_seconds: 200, full_seconds: 600, full_low_seconds: 600, full_high_seconds: 600 };
+  m.workspace.adoptRenderedOverview = async () => void m.log.push("adopt");
+  m.workspace.autoLoadTimeline = async () => (m.log.push("load"), { ...timeline, segments: [clip(1, "B")] });
+};
+
+it("a page-layout project is made in one go, with one percentage, then exported with its new parts", async () => {
+  inOneGo();
+  let exported!: (path: string) => void;
+  m.exported = new Promise((r) => (exported = r));
+  render(dialog(emptyTimeline()));
+  await screen.findByText("Exporting this video takes about 3 min");
+  start();
+  await waitFor(() => expect(m.full).toBeTruthy());
+  await act(async () => m.full.onProgress({ stage: "narration", done: 0, total: 0, warnings: [] }));
+  await act(async () => m.full.onProgress({ stage: "route", done: 3, total: 5, warnings: [{ code: "voice", detail: "Kada" }] }));
+  expect(screen.getByText("Generating walks: 3 of 5")).toBeTruthy();
+  expect(percent()).toBe("40"); // the voice's 40 s and two of five walks, of 200 s
+  await act(async () => m.full.resolve());
+  await waitFor(() => expect(m.log).toContain("export_video"));
+  expect(m.log).toEqual(["save", "hold", "save", "full C:/p", "adopt", "load", "manifest", "export_video"]);
+  expect(m.saved.segments).toHaveLength(1);
+  expect(percent()).toBe("70");
+  await act(async () => exported("C:/p/out.mp4"));
+  await screen.findByText("Video exported");
+  expect(screen.getByText(/Kada/)).toBeTruthy();
+});
+
+it("makes all of a page-layout project again, with that time", async () => {
+  inOneGo();
+  render(dialog(emptyTimeline(), true));
+  await screen.findByText("Exporting this video takes about 10 min");
+  start();
+  await waitFor(() => expect(m.log).toContain("full C:/p again"));
+});
+
+it("stops a page-layout run and can start it again", async () => {
+  inOneGo();
+  render(dialog(emptyTimeline()));
+  start();
+  await waitFor(() => expect(m.log).toContain("full C:/p"));
+  fireEvent.click(screen.getByRole("button", { name: "Stop export" }));
+  const again = await screen.findByRole("button", { name: "Export" });
+  expect(m.log.slice(-3)).toEqual(["cancel full", "adopt", "release"]);
+  expect(m.log).not.toContain("export_video");
+  expect((again as HTMLButtonElement).disabled).toBe(false);
 });
