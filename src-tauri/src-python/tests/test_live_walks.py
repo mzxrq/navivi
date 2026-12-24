@@ -115,3 +115,18 @@ def test_plans_nobody_opens_are_removed(project, tmp_path):
     assert walks(project)[1]["plan"]  # the open project's stay, however old
     assert not old.exists() and recent.exists()
     assert live_cache_dir(project).stat().st_mtime > long_ago + 86400  # opened today
+
+
+def test_a_drafted_walk_plays_before_it_has_a_video(project):
+    (project / "assets/video/route/02_waypoint_01_X.mp4").unlink()
+    (plan(project, 1) / "draft.json").write_text('{"key": "k"}', encoding="utf-8")
+    found = walks(project)[1]
+    assert (found["recorded"], found["color"]) == (False, BLUE)
+    assert found["plan"]["frames"] == 90
+
+
+def test_a_drafted_walk_plays_instead_of_its_old_video(project):
+    folder = plan(project, 1, **{"kw.target_duration_seconds": "new"})
+    assert walks(project)[1]["plan"] is None
+    (folder / "draft.json").write_text('{"key": "k"}', encoding="utf-8")
+    assert walks(project)[1]["plan"] and not walks(project)[1]["recorded"]

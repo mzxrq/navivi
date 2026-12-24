@@ -69,3 +69,28 @@ describe("useHistory", () => {
     expect(result.current.canRedo).toBe(false);
   });
 });
+
+describe("amend", () => {
+  it("changes every step without adding one", () => {
+    const { result } = setup(1);
+    act(() => result.current.set(2));
+    act(() => result.current.set(3));
+    act(() => result.current.undo());
+    act(() => result.current.amend((n) => n + 10));
+    expect(result.current.state).toBe(12);
+    act(() => result.current.redo());
+    expect(result.current.state).toBe(13);
+    act(() => result.current.undo());
+    act(() => result.current.undo());
+    expect(result.current.state).toBe(11);
+    expect(result.current.canUndo).toBe(false);
+  });
+
+  it("leaves the state alone when nothing changes", () => {
+    const { result } = setup(1);
+    act(() => result.current.set(2));
+    const before = result.current;
+    act(() => result.current.amend((n) => n));
+    expect(result.current).toBe(before);
+  });
+});

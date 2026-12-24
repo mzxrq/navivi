@@ -33,6 +33,7 @@ import {
   loadProjectData,
   scanProjectsOnDisk,
   loadTimelineData,
+  timelineFromDraft,
   loadRouteCache,
   tidyProjectFolder,
   saveTimelineManifest,
@@ -53,7 +54,7 @@ import { listRecents, syncProjectOnOpen } from "../services/projectStore";
 import { db } from "../services/db";
 import { apiKeySettings, legacyApiKeys, patchedApiKeys, stripApiKeys } from "../utils/apiKeys";
 import { useAppApiKeys } from "./useAppApiKeys";
-import { emptyTimeline, exportOptionsFrom } from "../features/editor/model";
+import { emptyTimeline, exportOptionsFrom, mergeDraft } from "../features/editor/model";
 import { refreshMedia } from "../features/editor/player";
 import { useHistory } from "./useHistory";
 import { useUI } from "./useUI";
@@ -61,6 +62,7 @@ import { loadAddons } from "./useAddons";
 import { missingAddonIds, requiredAddonIds } from "../utils/requiredAddons";
 import { UnsavedChanges } from "../components/ui/UnsavedChanges";
 import { emitAppEvent } from "../utils/appEvents";
+import { pointerReleased } from "../utils/pointerHeld";
 import { newProjectLook } from "../features/editor/cardLook";
 
 const WorkspaceContext = createContext<WorkspaceState | undefined>(undefined);
@@ -138,6 +140,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     set: _setTimeline,
     undo: _undoTimeline,
     redo: _redoTimeline,
+    amend: amendTimeline,
     canUndo: canUndoTimeline,
     canRedo: canRedoTimeline,
     reset: resetTimelineHistory,
@@ -629,6 +632,18 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
 
   const metadataRef = useRef(metadata);
   metadataRef.current = metadata;
+  /** The parts of a draft put into the open timeline: no undo step, and nothing when another project is open by now. */
+  const mergeBackground = useCallback(async (projectDir: string, parts: unknown[]) => {
+    const draft = await timelineFromDraft(projectDir, parts);
+    await pointerReleased();
+    if (metadataRef.current.directory_path !== projectDir) return;
+    timelineDirRef.current = projectDir;
+    const merged = mergeDraft(timelineRef.current, draft);
+    if (merged === timelineRef.current) return merged;
+    amendTimeline((t) => mergeDraft(t, draft));
+    setIsDirty(true);
+    return merged;
+  }, [amendTimeline, setIsDirty]);
   const adoptRenderedOverview = useCallback(async (projectDir: string) => {
     const rendered = await readRenderedOverviewNarration(projectDir);
     if (!rendered || !shouldAdoptOverview(rendered, metadataRef.current, projectDir)) return;
@@ -648,6 +663,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         timeline,
         setTimeline,
         autoLoadTimeline,
+        mergeBackground,
         adoptRenderedOverview,
         undoTimeline,
         redoTimeline,

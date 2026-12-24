@@ -3,6 +3,7 @@
 import json
 import shutil
 import subprocess
+from pathlib import Path
 
 import pytest
 
@@ -142,6 +143,25 @@ def test_a_photo_becomes_an_upright_clip(tmp_path):
         frame = frame.convert("RGB")
         assert max(frame.getpixel((100, 540))) < 30
         assert frame.getpixel((960, 540))[1] > 90
+
+
+def test_a_clip_has_its_name_only_when_it_is_whole(tmp_path, monkeypatch):
+    from PIL import Image
+
+    from services import imageconvert
+
+    src, out, seen = tmp_path / "a.jpg", tmp_path / "out", []
+    Image.new("RGB", (40, 30)).save(src)
+
+    def encode(command, **_):
+        Path(command[-1]).write_bytes(b"half")
+        seen.extend(p.name for p in out.iterdir())  # what the Media panel could list now
+        return subprocess.CompletedProcess(command, 0, "", "")
+
+    monkeypatch.setattr(imageconvert.subprocess, "run", encode)
+    clip = imageconvert.photo_to_clip(src, out, 2)
+    assert seen and all(name.startswith(".") for name in seen)
+    assert [p.name for p in out.iterdir()] == [Path(clip).name] == ["a.mp4"]
 
 
 def test_a_photo_that_cannot_be_read_is_reported(tmp_path):

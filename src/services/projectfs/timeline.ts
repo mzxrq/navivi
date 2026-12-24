@@ -67,7 +67,16 @@ async function readTimelineData(projectDir: string): Promise<{ timeline: Timelin
   const saved = timelineFromEditorState(raw);
   // editor_stale: a render rewrote the tracks and kept the editor state beside them.
   if (saved && !raw.editor_stale) return { timeline: await resolveCardPaths(saved, abs), fromPipeline: false };
+  return { timeline: await fromTracks(projectDir, raw), fromPipeline: true, saved: saved ? await resolveCardPaths(saved, abs) : undefined };
+}
 
+/** The clips of a draft (services/draft_timeline.py), for `mergeDraft`. */
+export function timelineFromDraft(projectDir: string, parts: unknown[]): Promise<TimelineData> {
+  clearCardTraces();
+  return fromTracks(projectDir, { video_tracks: parts });
+}
+
+async function fromTracks(projectDir: string, raw: any): Promise<TimelineData> {
   const rel = (p: string) => toRelativeProjectPath(p, projectDir);
   for (const track of raw.video_tracks ?? []) {
     if (track.file_path) track.file_path = rel(track.file_path);
@@ -86,7 +95,7 @@ async function readTimelineData(projectDir: string): Promise<{ timeline: Timelin
     }
     return durations.get(key) ?? 0;
   });
-  return { timeline: await resolveCardPaths(timeline, abs), fromPipeline: true, saved: saved ? await resolveCardPaths(saved, abs) : undefined };
+  return resolveCardPaths(timeline, (p) => toAbsoluteProjectPath(p, projectDir));
 }
 
 export async function loadTimelineManifest(projectDir: string): Promise<any | null> {

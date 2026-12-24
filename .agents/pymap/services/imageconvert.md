@@ -14,7 +14,8 @@ upright, with the orientation tag reset so nothing turns it a second time.
 
 `src` held still for `seconds` as an mp4 in `out_dir` (never over an existing file), for the timeline's media
 panel. Upright, fitted into 1920x1080: the export takes the size most clips have, so a photo's own size could
-become the whole video's.
+become the whole video's. Written under a hidden name first: the panel lists the folder
+while it is written, and the webview keeps the half file it read ("This video cannot be read").
 
 ## convert_images
 

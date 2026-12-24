@@ -12,6 +12,9 @@ import { getCardScope } from "./CardScopeSwitch";
 import { editCard as editedCard } from "./cards";
 import type { Overlay } from "./model";
 import { useStopRegen } from "../../hooks/useStopRegen";
+import { useBackground } from "../../hooks/useBackgroundWork";
+import { BackgroundStatus } from "./BackgroundStatus";
+import { unmadeLength } from "../../services/background";
 import { RegenQueueCard } from "./RegenQueueCard";
 import { VoicePiecesDialog, type PiecesSource } from "./VoicePiecesDialog";
 import { type RegenKind, type RouteClip, fileIsStop, isBusyClip, legIsCurrent, legOf, narrationOf, onlyNarration, routeClipOf, stopIndexOf } from "../../services/stopRegen";
@@ -107,7 +110,9 @@ export function EditorView() {
   // The narration file whose sentences are being picked, and what voices the picked ones again.
   const [piecesFor, setPiecesFor] = useState<{ title: string; sources: PiecesSource[] } | null>(null);
   const view = draft ?? timeline;
-  const { walks: allWalks } = useLiveWalks(dir, `${timeline.segments.map((s) => s.gen ?? "").join()} ${regenBusy ? "" : "idle"}`);
+  const work = useBackground();
+  const walkStates = work.jobs.filter((j) => /^(walk|record):/.test(j.id)).map((j) => j.state + j.key).join();
+  const { walks: allWalks } = useLiveWalks(dir, `${timeline.segments.map((s) => s.gen ?? "").join()} ${regenBusy ? "" : "idle"} ${walkStates}`);
   const walks = useMemo(() => currentWalks(allWalks, timeline.segments, waypoints), [allWalks, timeline.segments, waypoints]);
   const makingWalks = [regenBusy, ...regenWaiting].flatMap((job) => job?.leg ?? []);
   const { placed, total } = useMemo(() => layout(view), [view]);
@@ -196,6 +201,9 @@ export function EditorView() {
   };
 
   const useGeneratedAgain = async (seg: Segment) => {
+    // Never made, as the user's own picture took its place first: it is made now.
+    const guess = unmadeLength(work.parts, seg);
+    if (guess) return commit(restoreFootage(latestTimeline.current, seg.id, guess));
     try {
       const abs = await toAbsoluteProjectPath(seg.replacedFrom!, dir);
       const duration = await probeDuration(convertFileSrc(abs), "video", 0);
@@ -781,6 +789,7 @@ export function EditorView() {
           <ZoomIn className="w-4 h-4" />
           <Tip label={t`Zoom in`} align="end" />
         </button>
+        <BackgroundStatus />
         {regenBusy && <RegenQueueCard busy={regenBusy} waiting={regenWaiting} label={regenLabel} />}
         <button
           type="button"

@@ -29,7 +29,7 @@ def test_returns_the_first_and_last_frames(tmp_path):
     assert Path(last).name.startswith("04_attraction_01_石標_last_")
     assert np.array_equal(np.asarray(Image.open(first).convert("RGB")), _frame(clip, 0, tmp_path / "a.png"))
     assert np.array_equal(np.asarray(Image.open(last).convert("RGB")), _frame(clip, 35, tmp_path / "b.png"))
-    assert sorted(p.name for p in (tmp_path / "frames").iterdir()) == sorted([Path(first).name, Path(last).name])
+    assert sorted(p.name for p in (tmp_path / "frames").glob("*.png")) == sorted([Path(first).name, Path(last).name])
 
 
 def test_names_follow_the_picture(tmp_path):
@@ -40,11 +40,22 @@ def test_names_follow_the_picture(tmp_path):
     assert clip_end_frames(clip, str(tmp_path / "frames")) != before
 
 
+def test_an_unchanged_clip_is_not_opened_again(tmp_path, monkeypatch):
+    clip = _clip(tmp_path / "c.mp4")
+    before = clip_end_frames(clip, str(tmp_path / "frames"))
+    opened, run = [], subprocess.run
+    monkeypatch.setattr(subprocess, "run", lambda *a, **k: (opened.append(a), run(*a, **k))[1])
+    assert clip_end_frames(clip, str(tmp_path / "frames")) == before and not opened
+    os.unlink(before[1])  # a picture that was cleared away is cut again
+    assert clip_end_frames(clip, str(tmp_path / "frames")) == before and Path(before[1]).is_file()
+
+
 def test_an_unchanged_picture_keeps_its_file_time(tmp_path):
     clip = _clip(tmp_path / "c.mp4")
     frames = clip_end_frames(clip, str(tmp_path / "frames"))
     for frame in frames:
         os.utime(frame, (1_000_000, 1_000_000))
+    os.utime(clip, (2_000_000, 2_000_000))  # made again, the same
     clip_end_frames(clip, str(tmp_path / "frames"))
     # The legs hash each photo's mtime: a rewrite re-rendered every one of them on every run.
     assert [os.stat(f).st_mtime for f in frames] == [1_000_000, 1_000_000]

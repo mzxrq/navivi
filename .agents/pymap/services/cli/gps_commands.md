@@ -63,3 +63,6 @@ existing callers but no longer used — render_route_video derives both
 from job_config.json itself (settings.fps, per-leg mode speeds).
 `leg_index`: render only that ONE leg (0-indexed, in travel order) —
 see render_route_video's own docstring. Leave None to render every leg.
+
+## _estimated_voices
+A walk can be planned before its voice is made: it is then as long as the voice is expected to be.

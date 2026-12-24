@@ -165,3 +165,9 @@ A clean leg (its `02_waypoint_NN_*.cards.json` exists; NN is the zero-padded leg
 its cards on every clip it was cut into: `cards` (the card file's cards, `states` paths made absolute, `trace` = the card
 file's absolute path) and `clip_start` (the k-th clip's `trace.clip_starts[k]`, so the editor reads trace time as
 `clip_start + t` within the entry). A leg with no card file ("baked") gets neither key.
+
+## planned
+`services/draft_timeline.py` builds the same tracks before the files exist: `lengths` ({path: seconds}), `cues` ({audio path:
+subtitle cues}), `targets` ({walk clip: the stop it goes to}) and `places` ({photo clip: its place name}) stand in for what
+is otherwise read from the files.
+A render passes none, and nothing changes for it.

@@ -231,6 +231,15 @@ class TileDownloader:
         path = Path(output_filename)
         return str(path) if path.suffix.lower() == ".png" else str(path.with_suffix(".png"))
 
+    extents_only = False  # a walk's plan alone draws on the 3D map: where the flat picture would lie is enough
+
+    @staticmethod
+    def _extent_of(w: float, s: float, e: float, n: float) -> Tuple[float, float, float, float]:
+        """The box in Web Mercator metres: (min_x, max_x, min_y, max_y)."""
+        r = 6378137.0
+        to_y = lambda lat: math.log(math.tan(math.pi / 4 + math.radians(lat) / 2)) * r  # noqa: E731
+        return math.radians(w) * r, math.radians(e) * r, to_y(s), to_y(n)
+
     _TILE_SIZE_PX = 256
     _EARTH_CIRCUMFERENCE_M = 2 * math.pi * 6378137.0
     _MAPBOX_TILESIZE512_RESOLUTION_RATIO = 2.537
@@ -284,6 +293,9 @@ class TileDownloader:
         else:
             expansion = (((e - w) * lon_scale) / target_ratio - (n - s)) / 2.0
             s, n = s - expansion, n + expansion
+
+        if self.extents_only:
+            return self._force_png_path(output_filename), self._extent_of(w, s, e, n), output_size
 
         meters_per_deg_lat = 111_320.0
         meters_per_deg_lon = 111_320.0 * lon_scale
@@ -412,6 +424,8 @@ class TileDownloader:
         output_filename: str,
         output_size: Tuple[int, int],
     ) -> Tuple[float, float, float, float]:
+        if self.extents_only:
+            return self._extent_of(w, s, e, n)
         img, extent = self._fetch_stepping_down(w, s, e, n, zoom, "map tiles for chunk")
 
         final_path = self._force_png_path(output_filename)

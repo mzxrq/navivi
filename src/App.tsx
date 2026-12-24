@@ -19,6 +19,7 @@ import { StatusBar } from "./components/ui/StatusBar";
 import { ContextMenu } from "./components/ui/ContextMenu";
 import { useAutoSave } from "./hooks/useAutoSave";
 import { useAutoFurigana } from "./hooks/useAutoFurigana";
+import { useBackgroundWork } from "./hooks/useBackgroundWork";
 import { ExportProjectDialog } from "./components/ui/ExportProjectDialog";
 import { ExportCsvDialog } from "./components/ui/ExportCsvDialog";
 
@@ -32,6 +33,7 @@ export default function App() {
   useAutoSave();
   useEffect(() => void pruneImports(), []);
   useAutoFurigana();
+  useBackgroundWork();
 
   return (
     <div

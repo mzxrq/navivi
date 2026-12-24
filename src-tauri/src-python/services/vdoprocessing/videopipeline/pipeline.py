@@ -331,6 +331,9 @@ def run_full_pipeline(
         run, cleaned_route, waypoints, audio_data, subtitles, attraction_videos, route_video_dir
     )
     final_videos, timeline_path = _finish_timeline(run, narration, voice, clips, sub_timeline)
+    from services.draft_timeline import forget_notes
+
+    forget_notes(project_dir)
     recorder.finish()
     if expected is not None:
         wrong = wrong_guesses(expected, render_timings.made())

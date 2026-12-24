@@ -36,6 +36,16 @@ export function useHistory<T>(initialState: T, maxHistory: number = 50) {
     });
   }, []);
 
+  /** A change that is not an edit: made to every step, so Undo takes back the user's edits and never this. */
+  const amend = useCallback((change: (value: T) => T) => {
+    setHistory((prev) => {
+      const present = change(prev.present);
+      const [past, future] = [prev.past.map(change), prev.future.map(change)];
+      const same = present === prev.present && past.every((v, i) => v === prev.past[i]) && future.every((v, i) => v === prev.future[i]);
+      return same ? prev : { past, present, future };
+    });
+  }, []);
+
   const reset = useCallback((newState: T) => {
     setHistory({ past: [], present: newState, future: [] });
   }, []);
@@ -45,6 +55,7 @@ export function useHistory<T>(initialState: T, maxHistory: number = 50) {
     set,
     undo,
     redo,
+    amend,
     reset,
     canUndo: history.past.length > 0,
     canRedo: history.future.length > 0,

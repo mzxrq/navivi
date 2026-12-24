@@ -1,6 +1,7 @@
 # Notes: .agents/pymap/services/vdoprocessing/video_frames.md
 
 import hashlib
+import json
 import os
 import subprocess
 import tempfile
@@ -12,6 +13,7 @@ import numpy as np
 
 from services import runtime_paths, tuning
 from services.logger.logger import setup_logger
+from services.projectfiles import write_atomic
 
 logger = setup_logger(__name__)
 
@@ -45,6 +47,16 @@ def raw_encoder_command(width: int, height: int, fps: float, out_path: str, crf:
 def clip_end_frames(clip_path: str, out_dir: str) -> Optional[Tuple[str, str]]:
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
+    note, stamp = out / f"{Path(clip_path).stem}.json", None
+    try:
+        stat = os.stat(clip_path)
+        stamp = [str(clip_path), stat.st_size, stat.st_mtime_ns]
+        noted = json.loads(note.read_text(encoding="utf-8"))
+        if noted["clip"] == stamp and all((out / name).is_file() for name in noted["frames"]):
+            first, last = noted["frames"]
+            return str(out / first), str(out / last)
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
     frames = []
     for end, before, after in (("first", [], ["-frames:v", "1"]), ("last", ["-sseof", "-1"], ["-update", "1"])):
         handle, temp = tempfile.mkstemp(suffix=".png", dir=out)
@@ -66,4 +78,5 @@ def clip_end_frames(clip_path: str, out_dir: str) -> Optional[Tuple[str, str]]:
             frames.append(str(target))
         finally:
             Path(temp).unlink(missing_ok=True)
+    write_atomic(note, json.dumps({"clip": stamp, "frames": [Path(f).name for f in frames]}, ensure_ascii=False))
     return frames[0], frames[1]
