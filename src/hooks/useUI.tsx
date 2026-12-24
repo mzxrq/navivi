@@ -3,6 +3,8 @@ import React, { createContext, useContext, useState } from "react";
 export type AppView = "title_screen" | "editor" | "new_project";
 export type EditorMode = "map" | "timeline";
 
+export type ExportOpen = false | "new" | "again";
+
 export type AppTheme = "light" | "dark" | "system";
 
 export interface AppNotification {
@@ -19,6 +21,9 @@ interface UIState {
   setCurrentView: (view: AppView) => void;
   editorMode: EditorMode;
   setEditorMode: (mode: EditorMode) => void;
+  /** The export window over Video; "again": all of a page-layout project is made again. Leaving Video closes it. */
+  exportOpen: ExportOpen;
+  setExportOpen: (open: ExportOpen) => void;
   // render overlay
   isRendering: boolean;
   setIsRendering: (isRendering: boolean) => void;
@@ -62,8 +67,11 @@ const UIContext = createContext<UIState | undefined>(undefined);
 export const UIProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
-  const [currentView, setCurrentView] = useState<AppView>("title_screen");
-  const [editorMode, setEditorMode] = useState<EditorMode>("map");
+  const [currentView, showView] = useState<AppView>("title_screen");
+  const [editorMode, showMode] = useState<EditorMode>("map");
+  const [exportOpen, setExportOpen] = useState<ExportOpen>(false);
+  const setCurrentView = (view: AppView) => (showView(view), setExportOpen(false));
+  const setEditorMode = (mode: EditorMode) => (showMode(mode), setExportOpen(false));
   const [activeToasts, setActiveToasts] = useState<AppNotification[]>([]);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [showAppSettings, setShowAppSettings] = useState(false);
@@ -111,6 +119,8 @@ export const UIProvider: React.FC<{ children: React.ReactNode }> = ({
         setCurrentView,
         editorMode,
         setEditorMode,
+        exportOpen,
+        setExportOpen,
         isRendering,
         setIsRendering,
         renderLogs,

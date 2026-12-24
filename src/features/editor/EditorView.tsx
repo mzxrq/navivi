@@ -87,7 +87,7 @@ const toolButton =
 
 export function EditorView() {
   const { timeline, setTimeline, metadata, autoLoadTimeline, waypoints } = useWorkspace();
-  const { showToast, isBackgroundBusy, isRendering } = useUI();
+  const { showToast, isRendering, exportOpen, setExportOpen } = useUI();
   const { busy: regenBusy, waiting: regenWaiting, regenerate, regenerateClip, regenerateLeg, makeLive, stopInfo } = useStopRegen();
   const regenLabel = ({ index, kind }: { index: number | RouteClip; kind: string }) => {
     const what = { voice: t`Voice`, subtitles: t`Subtitles`, photo: t`Photo clip`, video: t`Video`, walk: t`Walking clip`, live: t`Walking clip`, record: t`Walking clip` }[kind] ?? kind;
@@ -100,7 +100,6 @@ export function EditorView() {
   const [draft, setDraft] = useState<TimelineData | null>(null);
   const [selection, setSelection] = useState<Selection>(null);
   const [pps, setPps] = useState(0);
-  const [exportOpen, setExportOpen] = useState<false | "new" | "again">(false); // "again": all of a page-layout project is made again
   const [regenerateOpen, setRegenerateOpen] = useState(false);
   const [musicOpen, setMusicOpen] = useState(false);
   const [mediaOpen, setMediaOpen] = useState(true);
@@ -799,11 +798,11 @@ export function EditorView() {
         {regenBusy && <RegenQueueCard busy={regenBusy} waiting={regenWaiting} label={regenLabel} />}
         <button
           type="button"
-          disabled={empty || isBackgroundBusy}
+          disabled={(empty && !work.pageLayout) || isRendering}
           onClick={() => setExportOpen("new")}
           className="ml-2 flex items-center gap-1.5 h-8 px-3.5 rounded-lg bg-navi text-white text-[13px] font-semibold hover:brightness-110 disabled:opacity-40 disabled:pointer-events-none transition"
         >
-          <Film className="w-4 h-4" /> <Trans>Export</Trans>
+          <Film className="w-4 h-4" /> <Trans>Export video</Trans>
         </button>
       </div>
 

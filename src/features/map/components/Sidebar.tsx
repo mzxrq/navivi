@@ -14,43 +14,38 @@ import { LocationSearch } from "../../../components/ui/LocationSearch";
 import { OverviewPanel } from "./OverviewPanel";
 import { reorderSub, SubCourseSection, SUB_LIST } from "./SubCourseSection";
 import { inSubCourse, mainStops } from "../../../utils/courses";
-import { requestForcedRender } from "../../../services/renderOptions";
-import { GenerateDialog } from "./GenerateDialog";
-import { AssetGroup, clearAssets } from "../../../services/assetCleanup";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { emitAppEvent } from "../../../utils/appEvents";
-import { routeState } from "../../../utils/routeState";
 
 export function Sidebar() {
   const {
-    showToast,
     isRendering,
-    setIsRendering,
-    isRenderCollapsed,
-    setIsRenderCollapsed,
+    setEditorMode,
+    setExportOpen,
     setShowAppSettings,
   } = useUI();
 
   const {
     waypoints,
     setWaypoints,
-    saveProject,
     activeWaypointId,
     setActiveWaypointId,
-    metadata,
-    routeSegments,
   } = useWorkspace();
 
   const [isListEditMode, setIsListEditMode] = useState(false);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
 
-  const [showGenerateConfirm, setShowGenerateConfirm] = useState(false);
   const [isPreviewing, setIsPreviewing] = useState(false);
   const sidebarRef = useRef<HTMLElement>(null);
 
   const handleCloseEditor = () => {
     setActiveWaypointId(null);
+  };
+
+  const exportVideo = () => {
+    setEditorMode("timeline");
+    setExportOpen("new");
   };
 
   const openProjectSettings = () => {
@@ -82,54 +77,12 @@ export function Sidebar() {
   useEffect(() => {
     const handleEsc = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        if (showGenerateConfirm) {
-          setShowGenerateConfirm(false);
-        } else if (activeWaypointId) {
-          handleCloseEditor();
-        }
+        if (activeWaypointId) handleCloseEditor();
       }
     };
     window.addEventListener("keydown", handleEsc);
     return () => window.removeEventListener("keydown", handleEsc);
-  }, [showGenerateConfirm, activeWaypointId]);
-
-  const handleGenerateClick = async () => {
-    if (isRenderCollapsed) {
-      setIsRenderCollapsed(false);
-      await startRender();
-      return;
-    }
-    if (waypoints.length === 0) {
-      showToast(t`Cannot generate: Please add at least one waypoint.`, "error");
-      return;
-    }
-    setShowGenerateConfirm(true);
-  };
-
-  const executeGenerate = async (clear: AssetGroup[], force = false) => {
-    setShowGenerateConfirm(false);
-    requestForcedRender(force);
-    await startRender(async () => {
-      if (clear.length === 0 || !metadata.directory_path) return;
-      const removed = await clearAssets(metadata.directory_path, clear, waypoints);
-      showToast(removed === 1 ? t`Deleted 1 old file. It will be made again.` : t`Deleted ${removed} old files. They will be made again.`, "info");
-    });
-  };
-
-  const startRender = async (before?: () => Promise<void>) => {
-    const routes = routeState(routeSegments);
-    // Checked before anything is deleted: a render now would draw the unfinished legs as straight lines.
-    if (routes.pending) return showToast(t`Routes are still being calculated. Try again in a moment.`, "info");
-    try {
-      await before?.();
-      await saveProject();
-    } catch (e) {
-      return showToast(t`Could not start the render: ${String(e instanceof Error ? e.message : e)}`, "error");
-    }
-    const failed = routes.failed;
-    if (failed) showToast(t`No route was found for ${failed} leg(s). They are drawn as straight lines.`, "warning");
-    setIsRendering(true);
-  };
+  }, [activeWaypointId]);
 
   const handleDragEnd = (result: DropResult) => {
     if (!result.destination) return;
@@ -322,40 +275,15 @@ export function Sidebar() {
           </button>
           <button
             type="button"
-            onClick={handleGenerateClick}
-            disabled={
-              waypoints.length === 0 ||
-              (isRendering && !isRenderCollapsed) ||
-              isPreviewing
-            }
-            className={`flex-1 min-w-0 h-9 rounded-lg flex items-center justify-center gap-2 text-[13px] font-semibold text-white transition-colors disabled:opacity-40 disabled:pointer-events-none ${
-              isRenderCollapsed
-                ? "bg-amber-500 hover:bg-amber-600"
-                : "bg-navi hover:brightness-110"
-            }`}
+            onClick={exportVideo}
+            disabled={waypoints.length === 0 || isRendering || isPreviewing}
+            className="flex-1 min-w-0 h-9 rounded-lg flex items-center justify-center gap-2 text-[13px] font-semibold text-white bg-navi hover:brightness-110 transition-colors disabled:opacity-40 disabled:pointer-events-none"
           >
-            {isRenderCollapsed ? (
-              <>
-                <Film className="w-4 h-4" /> <Trans>Resume Generation</Trans>
-              </>
-            ) : isRendering ? (
-              <>
-                <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                <Trans>Generating...</Trans>
-              </>
-            ) : (
-              <>
-                <Film className="w-4 h-4" /> <Trans>Create video</Trans>
-              </>
-            )}
+            <Film className="w-4 h-4" /> <Trans>Export video</Trans>
           </button>
           </div>
         )}
       </div>
-
-      {showGenerateConfirm && (
-        <GenerateDialog onClose={() => setShowGenerateConfirm(false)} onConfirm={executeGenerate} />
-      )}
     </aside>
   );
 }
