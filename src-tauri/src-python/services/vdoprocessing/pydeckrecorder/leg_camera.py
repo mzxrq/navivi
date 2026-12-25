@@ -233,8 +233,8 @@ def _clear_of(boxes, cards, gap: float = 10.0) -> bool:
 
 
 def _fit_clear_of_cards(view, lons, lats, start, end, cards, output_size, bands, step_px: float = 25.0, reach_px: float = 600.0):
-    """`view` kept as tight as it can be while both end pins and their name pills stay out of the HUD `cards` (video px boxes)
-    and the route inside the safe frame; None when `view` already does, or nothing near it does. Flat (pitch 0) views only."""
+    """`view` moved and widened as little as it can be so both end pins and their name pills stay out of the HUD `cards` (video px
+    boxes) and the route inside the safe frame; None when `view` already does, or nothing near it does. Flat (pitch 0) views only."""
     w, h = output_size
     top, bottom = bands
     side = float(tuning.LEG_FRAME_SIDE_MARGIN_PX)
@@ -252,16 +252,16 @@ def _fit_clear_of_cards(view, lons, lats, start, end, cards, output_size, bands,
         return None
     lon, lat, zoom = view
     n = int(reach_px // step_px)
-    offsets = sorted(((dx * step_px, dy * step_px) for dx in range(-n, n + 1) for dy in range(-n, n + 1)), key=lambda o: abs(o[0]) + abs(o[1]))
-    for k in range(0, 21):  # down to a level wider, 0.05 at a time
+    # Down to a level wider, 0.05 at a time; each such step weighs as much as one step off the middle.
+    tries = sorted(((k, dx * step_px, dy * step_px) for k in range(21) for dx in range(-n, n + 1) for dy in range(-n, n + 1)),
+                   key=lambda o: abs(o[1]) + abs(o[2]) + o[0] * step_px)
+    for k, dx, dy in tries:
         z = zoom - 0.05 * k
-        v = (lon, lat, z)
-        for dx, dy in offsets:
-            if seen(v, dx, dy):
-                mpp = _WEBMERCATOR_EARTH_CIRCUMFERENCE_M * math.cos(math.radians(lat)) / (_WEBMERCATOR_TILE_PX * 2.0 ** z)
-                moved = (lon - dx * mpp / (111_320.0 * math.cos(math.radians(lat))), lat + dy * mpp / 111_320.0, z)
-                if seen(moved):  # the inverse above is flat-earth: keep it only if it holds on the real projection
-                    return moved
+        if seen((lon, lat, z), dx, dy):
+            mpp = _WEBMERCATOR_EARTH_CIRCUMFERENCE_M * math.cos(math.radians(lat)) / (_WEBMERCATOR_TILE_PX * 2.0 ** z)
+            moved = (lon - dx * mpp / (111_320.0 * math.cos(math.radians(lat))), lat + dy * mpp / 111_320.0, z)
+            if seen(moved):  # the inverse above is flat-earth: keep it only if it holds on the real projection
+                return moved
     return None
 
 

@@ -707,7 +707,9 @@ class AttractionVideoGenerator:
 
         cpu_of = [self._cpu_only(plan.ai_for(i)) or clips.package_missing(pans[i]) for i in range(len(image_list))]
         keys = [
-            self._clip_key(img, pan) + ("c3" if cpu_of[i] and pan != STILL_PRESET and not is_addon(pan) else "")
+            self._clip_key(img, pan) + (
+                "" if not cpu_of[i] or pan == STILL_PRESET or is_addon(pan)
+                else "c4" if pan in ("panup", "pandown") else "c3")  # c4: up and down slide flat too
             for i, (img, pan) in enumerate(zip(image_list, pans))
         ]
         plan.sources = [*video_list, *image_list]

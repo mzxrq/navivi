@@ -140,6 +140,7 @@ COURSE_PERMIT_RIPPLE_STEP_SECONDS = 2.0  # from the permit warning on, a ring fr
 COURSE_GOAL_LEG_SECONDS = 2.5
 # Walking legs: rings from a place with no attraction narration as the walker reaches it (pydeckrecorder/ripple.py).
 LEG_RIPPLE_COUNT = 1
+PLACE_WIPE_SECONDS = 0.7  # a stop's name card ("anim": "wipe") opens left to right, and closes back again
 CARD_ANIM_SECONDS = 0.5  # how long a user-made banner (hud.json "anim": fade / slide) takes to come in
 LEG_RIPPLE_GAP_SECONDS = 0.6
 LEG_RIPPLE_SECONDS = 0.9
@@ -972,7 +973,7 @@ PARALLAX_LAMA_MAX_SIDE = 1824
 PARALLAX_LAYERS = 2
 PARALLAX_PAN = 0.08
 # These moves slide or zoom the whole photo flat (no depth, so nothing bends); the user found 3D warps too much (2026-11-07).
-PARALLAX_FLAT_PRESETS = ("panleft", "panright", "zoomin", "zoomout")
+PARALLAX_FLAT_PRESETS = ("panleft", "panright", "panup", "pandown", "zoomin", "zoomout")
 PARALLAX_PAN_PUSH = 0.04
 PARALLAX_ZOOM = 0.16
 PARALLAX_ARC = 0.015

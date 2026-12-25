@@ -37,6 +37,13 @@ def _settings(project_dir: Path) -> Dict:
         return {}
 
 
+def _theme(project_dir: Path, theme_id: str, hud: Dict) -> Dict:
+    settings = _settings(project_dir)
+    theme = model.load_theme(theme_id, model.is_dark(settings), palette=hud.get("palette"), look=hud.get("cards"))
+    theme["pins"].update(model.project_pins(settings))  # the number circle wears the map pin's own color
+    return theme
+
+
 def _draw(card: cards.Card, scale: float, path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     partial = path.with_name(path.name + ".partial.png")
@@ -51,7 +58,7 @@ def place_picture(project_dir, name: str, glyph: str, frame: Tuple[int, int]) ->
         return None
     try:
         theme_id = model.resolve_theme(hud["theme"], [], 0.0)
-        theme = model.load_theme(theme_id, model.is_dark(_settings(project_dir)), palette=hud.get("palette"), look=hud.get("cards"))
+        theme = _theme(project_dir, theme_id, hud)
         entry = layout.merge(theme["layout"], hud.get("layout"))["place"]
         if not entry.show:
             return {}
@@ -68,7 +75,7 @@ def place_picture(project_dir, name: str, glyph: str, frame: Tuple[int, int]) ->
         frame_width = FRAME_HEIGHT * frame[0] / frame[1]
         x, y = layout.place(entry, (width - 2 * pad, height - 2 * pad), (frame_width, FRAME_HEIGHT), unit)
         return {"path": path.relative_to(project_dir).as_posix(), "x": round(x - pad), "y": round(y - pad),
-                "width": width, "height": height, "text": name}
+                "width": width, "height": height, "text": name, **({"anim": "wipe", "animOut": "wipe"} if entry.anim == "wipe" else {})}
     except Exception as error:  # a themed look must never fail a render
         logger.warning("Place card for '%s' not drawn (%s); the name stays plain text.", name, error)
         return None
@@ -83,7 +90,7 @@ def banner_pictures(project_dir, glyph: str, mode: str, photo: Optional[str], fr
     found = []
     try:
         theme_id = model.resolve_theme(hud["theme"], [], 0.0)
-        theme = model.load_theme(theme_id, model.is_dark(_settings(project_dir)), palette=hud.get("palette"), look=hud.get("cards"))
+        theme = _theme(project_dir, theme_id, hud)
         entries = layout.merge(theme["layout"], hud.get("layout"))
         scene = model.photo_scene(photo) if photo and Path(photo).is_file() else None
         unit = FRAME_HEIGHT / layout.LEG_HEIGHT

@@ -59,6 +59,11 @@ class RingLayout:
         max_scale: Optional[float] = None, others: Sequence[Tuple[float, float]] = (),
         route_line: Optional[np.ndarray] = None, min_widths: Sequence[int] = (),
     ) -> Optional[Tuple[float, List[Tuple[int, float, float]]]]:
+        cards, limits = self.owner.graphics.cards, {}
+        if getattr(cards, "name_inside", False):
+            limits["max_leader"] = tuning.OVERVIEW_NAMED_CARD_MAX_LEADER_PX
+        if getattr(cards, "caption", None):
+            limits.update(gap_px=popup_caption.GAP_PX, max_leader=popup_caption.MAX_LEADER_PX)
         scale = (max_scale or tuning.OVERVIEW_CARD_MAX_SCALE) * h / 1080
         while scale >= tuning.OVERVIEW_CARD_FREE_MIN_SCALE * h / 1080:
             card_w, card_h = self.owner.graphics.cards.beside_card_footprint(scale)
@@ -66,9 +71,7 @@ class RingLayout:
                 card_w = [max(card_w, wide) for wide in min_widths]
             boxes = place_cards(pins, w, h, reserved_boxes, route_obstacles, float(self.owner.graphics.marker_radius),
                                 card_w, card_h, others=others, route_line=route_line,
-                                **({"max_leader": tuning.OVERVIEW_NAMED_CARD_MAX_LEADER_PX}
-                                   if getattr(self.owner.graphics.cards, "name_inside", False) else {}),
-                                **({"gap_px": popup_caption.GAP_PX} if getattr(self.owner.graphics.cards, "caption", None) else {}))
+                                **limits)
             if boxes is not None:
                 logger.info("Free layout: %d card(s) at scale %.2f.", len(pins), scale)
                 return scale, [(i, b[0], b[1]) for i, b in enumerate(boxes)]

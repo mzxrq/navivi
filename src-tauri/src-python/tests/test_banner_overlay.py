@@ -197,3 +197,29 @@ def test_a_video_shows_up_to_its_very_last_frame(tmp_path):
     assert frame(59)[0] > 200 and frame(60)[1] > 200  # from 2 s
     assert frame(149)[1] > 200 and frame(150)[1] > 200  # no gap where the two halves meet
     assert frame(239)[1] > 200 and frame(240)[0] > 200  # to its last frame, gone at 8 s
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="needs ffmpeg")
+def test_a_wipe_opens_left_to_right_and_closes_back(tmp_path):
+    from PIL import Image
+
+    def run(*args):
+        subprocess.run(["ffmpeg", "-y", "-v", "error", *args], check=True)
+
+    Image.new("RGBA", (200, 40), (0, 255, 0, 255)).save(tmp_path / "card.png")
+    item = {"start": 1.0, "end": 4.0, "picture": {"path": str(tmp_path / "card.png"), "x": 20, "y": 20, "width": 200, "height": 40,
+                                                  "anim": "wipe", "animOut": "wipe"}}
+    run("-f", "lavfi", "-i", "color=c=red:s=320x180:r=25:d=5", "-i", item["picture"]["path"],
+        "-filter_complex", _overlay_graph([item], 1.0, "null"), "-map", "[v]", str(tmp_path / "out.mp4"))
+
+    def width(t):
+        run("-ss", str(t), "-i", str(tmp_path / "out.mp4"), "-frames:v", "1", str(tmp_path / "f.png"))
+        row = Image.open(tmp_path / "f.png").convert("RGB").crop((0, 40, 320, 41)).getdata()
+        green = [x for x, (r, g, _) in enumerate(row) if g > r]
+        assert not green or abs(green[0] - 20) <= 2  # always from its left edge
+        return len(green)
+
+    assert width(0.8) == 0 and width(4.2) == 0
+    assert 20 < width(1.12) < width(1.28) < 195  # opening
+    assert abs(width(2.5) - 200) <= 3
+    assert 195 > width(3.72) > width(3.88) > 20  # closing
