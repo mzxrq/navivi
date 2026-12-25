@@ -9,7 +9,7 @@ import { useUI } from "../../hooks/useUI";
 import { useWorkspace } from "../../hooks/useWorkspace";
 import { emitAppEvent } from "../../utils/appEvents";
 import { accentPill, focusRing, mutedText, panelPill, roundButton } from "./frame";
-import { Film, Layers, Map, Pause, Play, Redo2, Route, Settings, Sparkles, Undo2 } from "./icons";
+import { Clapperboard, Film, Map, Pause, Play, Redo2, Route, Settings, Sparkles, Undo2 } from "./icons";
 import { Tip } from "./Tip";
 
 export function savedLabel(savedAt: number | null, isDirty: boolean, now: number): string {
@@ -40,11 +40,11 @@ function GenerateButton({ nothing }: { nothing: boolean }) {
   const { isDirty } = useWorkspace();
   const { isRendering } = useUI();
   if (work.pageLayout) return null;
-  const paused = work.paused && work.left.length > 0;
+  const paused = work.paused && (!!work.stage || work.left.length > 0); // the part being made is finished first
   const ready = work.jobs.length > 0 && !work.toExport.length && !isDirty;
-  const [label, Icon, run] = work.stage ? ([t`Pause`, Pause, work.pause] as const)
-    : paused ? ([t`Resume`, Play, work.resume] as const)
-    : ([ready ? t`Everything is ready` : t`Generate assets`, Layers, generateAll] as const);
+  const [label, Icon, run] = paused ? ([t`Resume`, Play, work.resume] as const)
+    : work.stage ? ([t`Pause`, Pause, work.pause] as const)
+    : ([ready ? t`Everything is ready` : t`Generate assets`, Clapperboard, generateAll] as const);
   return (
     <button type="button" disabled={nothing || isRendering || (ready && !work.stage)} onClick={() => run()} aria-label={label} className={`${panelPill} group/tool relative h-10 whitespace-nowrap px-4 text-sm tabular-nums max-[1180px]:px-3`}>
       <Icon className="size-4" />
