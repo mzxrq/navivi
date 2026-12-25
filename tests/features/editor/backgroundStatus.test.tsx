@@ -152,23 +152,19 @@ it("says something is going on while the parts of a new project are listed", () 
   expect(screen.queryByRole("button")).toBeNull();
 });
 
-it("the wheel moves the timeline sideways over the lanes, and up and down over their icons", () => {
+it("the wheel moves the timeline up and down, with Shift sideways, and with Ctrl it zooms", () => {
   const { container } = pane(seg());
   const box = container.querySelector(".custom-scrollbar") as HTMLElement;
-  Object.defineProperties(box, { scrollWidth: { value: 2000, configurable: true }, clientWidth: { value: 500 } });
-  const wheel = (clientX: number, over = {}) => fireEvent.wheel(box, { clientX, deltaY: 100, ...over }); // false: the browser does not scroll as well
-  expect(wheel(300)).toBe(false);
+  const wheel = (over = {}) => fireEvent.wheel(box, { clientX: 300, deltaY: 100, ...over }); // true: the browser scrolls, up and down
+  expect(wheel()).toBe(true);
+  expect(wheel({ deltaX: 30, deltaY: 2 })).toBe(true); // a touchpad
+  expect(box.scrollLeft).toBe(0);
+  expect(wheel({ shiftKey: true })).toBe(false);
   expect(box.scrollLeft).toBe(100);
-  wheel(300, { deltaY: -40 });
+  wheel({ shiftKey: true, deltaX: -40, deltaY: 0 }); // Windows gives it as sideways already
   expect(box.scrollLeft).toBe(60);
-  expect(wheel(10)).toBe(true);
-  expect(wheel(300, { shiftKey: true })).toBe(true); // the browser's own sideways scrolling, as a touchpad's
-  expect(wheel(300, { deltaX: 30, deltaY: 2 })).toBe(true);
+  expect(wheel({ ctrlKey: true })).toBe(false); // zoom
   expect(box.scrollLeft).toBe(60);
-  expect(wheel(300, { ctrlKey: true })).toBe(false); // zoom
-  expect(box.scrollLeft).toBe(60);
-  Object.defineProperty(box, "scrollWidth", { value: 500 });
-  expect(wheel(300)).toBe(true); // nothing to the side: up and down as before
 });
 
 it("an empty video asks for a clip only when none is on its way", () => {

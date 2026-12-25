@@ -170,10 +170,9 @@ export function TimelinePane(props: PaneProps) {
       props.onZoom(clamp(pps * (e.deltaY < 0 ? 1.15 : 1 / 1.15), 3, 240));
       return;
     }
-    const overIcons = e.clientX - el.getBoundingClientRect().left < LABEL_W;
-    if (overIcons || e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || el.scrollWidth <= el.clientWidth) return;
+    if (!e.shiftKey) return;
     e.preventDefault();
-    el.scrollLeft += e.deltaY;
+    el.scrollLeft += e.deltaX || e.deltaY;
   };
   useEffect(() => {
     const el = scroller.current!;
