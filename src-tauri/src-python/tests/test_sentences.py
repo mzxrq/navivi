@@ -10,7 +10,7 @@ import pytest
 from services import tuning
 from services.tts import sentences
 from services.vdoprocessing.videopipeline.audio_step import _speak
-from services.vdoprocessing.videopipeline.timeline_step import Clip, _track
+from services.vdoprocessing.videopipeline.timeline_step import Clip, _track, voice_sentences
 from tests.voice_packages import IrodoriTTSClient
 
 RATE = 8000
@@ -139,6 +139,15 @@ def test_the_timeline_tells_them(tmp_path):
     track = _track(0, Clip(path="a.mp4", kind="route", duration=5, audio_path=str(path), subtitles=[{"start": 0, "end": 2, "text": A}, {"start": 2.4, "end": 4.4, "text": B}]))
     assert [(s["text"], s["start"]) for s in track["sentences"]] == [(A, 0), (B, 2.35)]
     assert "sentences" not in _track(0, Clip(path="a.mp4", kind="route", duration=5, audio_path=None))
+
+
+def test_a_line_break_in_a_subtitle_does_not_end_a_sentence(tmp_path):
+    path = _voice(tmp_path, "カダを歩きます。" + B, 2, 0.4, 2)
+    srt = tmp_path / "a.srt"
+    srt.write_text(f"1\n00:00:00,000 --> 00:00:02,000\n加太を\n歩きま…\n\n2\n00:00:02,400 --> 00:00:04,400\n{B}\n", encoding="utf-8")
+    assert [s["text"] for s in voice_sentences(str(path), str(srt))] == ["カダを歩きます。", B]
+    srt.write_text(srt.read_text(encoding="utf-8").replace("ま…", "ます。"), encoding="utf-8")
+    assert [s["text"] for s in voice_sentences(str(path), str(srt))] == ["加太を歩きます。", B]
 
 
 def test_the_subtitle_modes_tell_the_editor(tmp_path, monkeypatch):

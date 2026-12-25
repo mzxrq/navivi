@@ -54,7 +54,7 @@ import {
   TimelineData,
   voiceOf,
 } from "./model";
-import { addSong, addSound, duplicateClip, duplicateSound, editClip, linkSound, patchSound, removeSound, setCuesLinked, splitSound, unlinkSound, withoutSongs, withVoiceLines } from "./audio";
+import { addSong, addSound, duplicateClip, duplicateSound, editClip, linkSound, moveSentence, partsOf, patchSound, removeSentence, removeSound, sentenceSpan, sentencesOn, setCuesLinked, splitSound, unlinkSound, withoutSongs, withVoiceLines } from "./audio";
 import { ExportDialog } from "./ExportDialog";
 import { laneName } from "./LaneHead";
 import { RegenerateDialog } from "./RegenerateDialog";
@@ -477,13 +477,18 @@ export function EditorView() {
     setSelection(null);
   };
 
-  const deleteSound = (id: string) => {
-    commit(removeSound(timeline, id));
+  const deleteSound = (id: string, sentence?: number) => {
+    commit(sentence === undefined ? removeSound(timeline, id) : removeSentence(timeline, id, sentence));
     setSelection(null);
   };
 
-  const keyRef = useRef({ selection, removeSegment, removeCues, removeText, deleteOverlay, deleteSound, split, nudge, timeline, total, commit, duplicateAudio });
-  keyRef.current = { selection, commit, duplicateAudio, removeSegment, removeCues, removeText, deleteOverlay, deleteSound, split, nudge, timeline, total };
+  const stepSentence = (id: string, sentence: number, by: number) => {
+    const part = placedSounds(timeline, placed).find((s) => partsOf(timeline, id).some((x) => x.id === s.id) && sentencesOn(s).includes(sentence));
+    if (part) commit(moveSentence(timeline, id, sentence, sentenceSpan(part, sentence).from + by));
+  };
+
+  const keyRef = useRef({ selection, removeSegment, removeCues, removeText, deleteOverlay, deleteSound, stepSentence, split, nudge, timeline, total, commit, duplicateAudio });
+  keyRef.current = { selection, commit, duplicateAudio, removeSegment, removeCues, removeText, deleteOverlay, deleteSound, stepSentence, split, nudge, timeline, total };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -517,13 +522,16 @@ export function EditorView() {
         if (k.selection.type === "segment") k.removeSegment(k.selection.id);
         else if (k.selection.type === "text") k.removeText(k.selection.id);
         else if (k.selection.type === "overlay") k.deleteOverlay(k.selection.id);
-        else if (k.selection.type === "sound") k.deleteSound(k.selection.id);
+        else if (k.selection.type === "sound") k.deleteSound(k.selection.id, k.selection.sentence);
         else k.removeCues(selectedCueIds(k.selection));
       } else if (k.selection?.type === "overlay" && e.key.startsWith("Arrow")) {
         e.preventDefault();
         const by = e.shiftKey ? 10 : 1;
         const [dx, dy] = { ArrowLeft: [-by, 0], ArrowRight: [by, 0], ArrowUp: [0, -by], ArrowDown: [0, by] }[e.key] ?? [0, 0];
         k.nudge(k.selection.id, dx, dy);
+      } else if (k.selection?.type === "sound" && k.selection.sentence !== undefined && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+        e.preventDefault();
+        k.stepSentence(k.selection.id, k.selection.sentence, e.key === "ArrowLeft" ? -0.1 : 0.1);
       } else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
         e.preventDefault();
         const step = e.shiftKey ? 5 : 1;
@@ -536,7 +544,7 @@ export function EditorView() {
         k.split();
       } else if (e.key.toLowerCase() === "m" && (k.selection?.type === "segment" || k.selection?.type === "sound")) {
         const { type, id } = k.selection;
-        const sound = type === "sound" ? k.timeline.sounds?.find((s) => s.id === id) : voiceOf(k.timeline, id);
+        const sound = type === "sound" ? partsOf(k.timeline, id)[0] : voiceOf(k.timeline, id);
         if (sound) k.commit(patchSound(k.timeline, sound.id, { muted: !sound.muted }));
       }
     };
@@ -574,6 +582,11 @@ export function EditorView() {
     const out = new Set<string>();
     if (regenBusy?.kind === "voice") for (const s of view.sounds ?? []) if (isVoice(s) && isBusyClip(voiceFiles(s.path), regenBusy)) out.add(sentencesOf(voiceFiles(s.path))?.file ?? "");
     return out;
+  };
+
+  const voiceRedo = (path: string) => {
+    const s = !dir || isRendering ? null : sentencesOf(voiceFiles(path));
+    return s?.redo ? { run: s.redo, busy: voicingFiles().has(s.file) } : null;
   };
 
   const openSentences = (s: ReturnType<typeof sentencesOf>) => s && setPiecesFor({ title: s.title, sources: [{ file: s.file, redo: s.redo }] });
@@ -651,7 +664,7 @@ export function EditorView() {
     ]);
   };
 
-  const soundMenu = (e: React.MouseEvent, s: PlacedSound) => {
+  const soundMenu = (e: React.MouseEvent, s: PlacedSound, sentence?: number) => {
     const name = s.label;
     const voice = isVoice(s);
     const files = voiceFiles(s.path);
@@ -676,7 +689,7 @@ export function EditorView() {
           : [{ type: "label" as const, label: t`This clip is from before the stops changed: rebuild the timeline first.` }],
       },
       (!!clip || stopIndex !== null) && separator,
-      player.time > s.globalStart && player.time < s.globalStart + s.length && { label: t`Split at the playhead`, icon: Scissors, kbd: "S", onSelect: () => splitAudio(s.id) },
+      !!splitSound(timeline, s.id, player.time) && { label: t`Split at the playhead`, icon: Scissors, kbd: "S", onSelect: () => splitAudio(s.id) },
       {
         label: voice ? (s.muted ? t`Unmute narration` : t`Mute narration`) : s.muted ? t`Unmute ${name}` : t`Mute ${name}`,
         icon: s.muted ? Volume2 : VolumeX,
@@ -689,7 +702,7 @@ export function EditorView() {
         onSelect: () => commit((s.link ? unlinkSound : linkSound)(timeline, s.id)),
       },
       separator,
-      { label: t`Remove`, icon: Trash2, danger: true, kbd: "Del", onSelect: () => deleteSound(s.id) },
+      { label: t`Remove`, icon: Trash2, danger: true, kbd: "Del", onSelect: () => deleteSound(s.id, sentence) },
     ]);
   };
 
@@ -801,6 +814,7 @@ export function EditorView() {
             onSaveSrt={saveSrt}
             onRedrawOverlay={redrawOverlay}
             onCardEdit={editCard}
+            voiceRedo={voiceRedo}
           />
         </aside>
       </div>

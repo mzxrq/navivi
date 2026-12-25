@@ -71,7 +71,7 @@ import {
   TextLine,
   TimelineData,
 } from "./model";
-import { duplicateSound, editClip, linkSound, moveSound, patchSound, playFrom, removeSound, setWholeVideo, setCuesLinked, trimSound, unlinkSound } from "./audio";
+import { duplicateSound, editClip, linkSound, moveSound, patchSound, partsOf, playFrom, removeSentence, removeSound, sentencesOn, setWholeVideo, setCuesLinked, trimSound, unlinkSound } from "./audio";
 import { formatTime, player, usePlayerTime } from "./player";
 import { patchOverlay, removeOverlay, reorderOverlay } from "./overlays";
 import { scaleCards } from "./cards";
@@ -85,6 +85,7 @@ import { CardScopeSwitch } from "./CardScopeSwitch";
 import { BannerItemsEditor } from "../page/BannerItemsEditor";
 import { ARTBOARD, hudWithCardBox, type Item } from "../page/pageModel";
 import { selectedCueIds, type Selection } from "./TimelinePane";
+import { VoiceSentences, type VoiceRedo } from "./VoiceSentences";
 import { PhotoBoardPanel } from "./PhotoBoardPanel";
 
 const percent = (v: number) => `${Math.round(v * 100)}%`;
@@ -101,6 +102,7 @@ interface InspectorProps {
   onSaveSrt: () => void;
   onRedrawOverlay: (id: string, items: Item[]) => void;
   onCardEdit: (id: string, patch: Partial<Overlay>) => void;
+  voiceRedo?: (path: string) => VoiceRedo;
 }
 
 const input =
@@ -135,7 +137,7 @@ const unitLabel = (unit: "sec" | "min") =>
 
 // A time in seconds, written the way people read it: `12.50 sec` under a minute, `1:06.00 min` from a minute on. Typing
 // "75", "1:15", "1m15s" or "1.5m" all work; the unit shown in the box says which one you are looking at.
-export function TimeField({ value, onCommit, min, max, step = 0.1 }: { value: number; onCommit: (v: number) => void; min?: number; max?: number; step?: number }) {
+export function TimeField({ label, value, onCommit, min, max, step = 0.1 }: { label?: string; value: number; onCommit: (v: number) => void; min?: number; max?: number; step?: number }) {
   const shown = formatTimeValue(value);
   const [text, setText] = useState(shown.text);
   useEffect(() => setText(formatTimeValue(value).text), [value]);
@@ -157,6 +159,7 @@ export function TimeField({ value, onCommit, min, max, step = 0.1 }: { value: nu
       <input
         type="text"
         inputMode="decimal"
+        aria-label={label}
         value={text}
         title={t`Type seconds, or a time like 1:15 or 1m15s`}
         onChange={(e) => setText(e.target.value)}
@@ -787,8 +790,9 @@ function OverlaySection({ overlay, placed, p }: { overlay: PlacedOverlay; placed
   );
 }
 
-function SoundSection({ sound, placed, p }: { sound: PlacedSound; placed: PlacedSegment[]; p: InspectorProps }) {
+function SoundSection({ sound, sentence, placed, p }: { sound: PlacedSound; sentence?: number; placed: PlacedSegment[]; p: InspectorProps }) {
   const { timeline, commit } = p;
+  const told = partsOf(timeline, sound.id).some((s) => sentencesOn(s).length);
   const voice = isVoice(sound);
   const own = sound.role === "clip";
   const clip = sound.link && placed.find((x) => x.seg.id === sound.link!.clip);
@@ -798,6 +802,7 @@ function SoundSection({ sound, placed, p }: { sound: PlacedSound; placed: Placed
   const copied = duplicateSound(timeline, sound.id);
   return (
     <Section title={voice ? t`Narration` : own ? t`Original sound` : sound.label}>
+      {told && <VoiceSentences {...{ sound, sentence, timeline, commit }} onSelect={p.onSelect} redo={p.voiceRedo?.(sound.path) ?? null} />}
       {!song && (
         <Row label={t`Linked to clip`}>
           <Switch checked={!!sound.link} onChange={(on) => commit((on ? linkSound : unlinkSound)(timeline, sound.id))} label={t`Linked to clip`} />
@@ -808,7 +813,7 @@ function SoundSection({ sound, placed, p }: { sound: PlacedSound; placed: Placed
           <Switch checked={!!sound.toEnd && !sound.globalStart} onChange={(on) => commit(setWholeVideo(timeline, sound.id, on))} label={t`Whole video`} />
         </Row>
       )}
-      {clip ? (
+      {told ? null : clip ? (
         <Row label={t`Starts after`}>
           <TimeField value={sound.link!.at} min={-clip.start} onCommit={(v) => commit(moveSound(timeline, sound.id, clip.start + v))} />
         </Row>
@@ -817,12 +822,16 @@ function SoundSection({ sound, placed, p }: { sound: PlacedSound; placed: Placed
           <TimeField value={sound.globalStart} min={0} onCommit={(v) => commit(moveSound(timeline, sound.id, v))} />
         </Row>
       )}
-      <Row label={t`Length`}>
-        <TimeField value={sound.length} min={MIN_CUE} max={longest} onCommit={(v) => commit(trimSound(timeline, sound.id, "end", sound.globalStart + v))} />
-      </Row>
-      <Row label={t`Play from`}>
-        <TimeField value={sound.trimIn} min={0} max={Math.max(0, sound.duration - MIN_CUE)} onCommit={(v) => commit(playFrom(timeline, sound.id, v))} />
-      </Row>
+      {!told && (
+        <>
+          <Row label={t`Length`}>
+            <TimeField value={sound.length} min={MIN_CUE} max={longest} onCommit={(v) => commit(trimSound(timeline, sound.id, "end", sound.globalStart + v))} />
+          </Row>
+          <Row label={t`Play from`}>
+            <TimeField value={sound.trimIn} min={0} max={Math.max(0, sound.duration - MIN_CUE)} onCommit={(v) => commit(playFrom(timeline, sound.id, v))} />
+          </Row>
+        </>
+      )}
       <Row label={t`Volume`}>
         <Slider label={own ? t`Original sound volume` : t`Volume`} format={percent} value={sound.volume} min={0} max={voice ? 1.5 : 1} step={0.05} onCommit={(v) => patch({ volume: v })} />
       </Row>
@@ -861,7 +870,7 @@ function SoundSection({ sound, placed, p }: { sound: PlacedSound; placed: Placed
         type="button"
         className="flex items-center gap-2 text-[12px] text-zinc-500 hover:text-red-500 transition-colors"
         onClick={() => {
-          commit(removeSound(timeline, sound.id));
+          commit(sentence === undefined ? removeSound(timeline, sound.id) : removeSentence(timeline, sound.id, sentence));
           p.onSelect(null);
         }}
       >
@@ -984,8 +993,10 @@ export function Inspector(p: InspectorProps) {
 
   const overlay = selection?.type === "overlay" ? placedOverlays(listed(timeline), placed, true).find((o) => o.id === selection.id) : undefined;
   if (overlay) return <OverlaySection key={overlay.id} overlay={overlay} placed={placed} p={p} />;
-  const sound = selection?.type === "sound" ? placedSounds(timeline, placed).find((s) => s.id === selection.id) : undefined;
-  if (sound) return <SoundSection key={sound.id} sound={sound} placed={placed} p={p} />;
+  const picked = selection?.type === "sound" ? partsOf(timeline, selection.id)[0] : undefined;
+  const sentence = selection?.type === "sound" ? selection.sentence : undefined;
+  const sound = picked && placedSounds(timeline, placed).find((s) => s.id === picked.id);
+  if (sound) return <SoundSection sentence={sentence} key={sound.id} sound={sound} placed={placed} p={p} />;
 
   if (text) {
     const paired = !!text.title.text.trim() && !!text.subtitle.text.trim();

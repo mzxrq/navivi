@@ -29,6 +29,19 @@ class PlayerStore {
 
 export const player = new PlayerStore();
 
+let endRange = () => {};
+/** Plays that part of the video and stops, unless something else is played meanwhile; without one, stops what it plays. */
+export function playRange(from?: number, to = 0) {
+  endRange();
+  if (from === undefined) return player.set({ playing: false });
+  player.set({ time: from, playing: true });
+  endRange = player.subscribe(() => {
+    if (player.playing && player.time >= from && player.time < to) return;
+    endRange();
+    if (player.time >= to && player.time < to + 1) player.set({ playing: false });
+  });
+}
+
 export const usePlayerTime = () => useSyncExternalStore(player.subscribe, () => player.time);
 export const usePlaying = () => useSyncExternalStore(player.subscribe, () => player.playing);
 

@@ -535,7 +535,7 @@ def voice_sentences(audio_path: Optional[str], subtitle_path: Optional[str], sub
 
     if not audio_path:
         return []
-    lines = [c["text"] for c in _read_srt(subtitle_path) or subtitles]
+    lines = [line for c in _read_srt(subtitle_path) or subtitles for line in c["text"].splitlines()]
     return sentences.read(audio_path, ("" if is_japanese("".join(lines)) else " ").join(lines))
 
 

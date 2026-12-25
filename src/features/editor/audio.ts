@@ -5,7 +5,9 @@ import {
 
 const ms = (seconds: number) => +seconds.toFixed(3);
 const placedNow = (t: TimelineData) => placedSounds(t, layout(t).placed);
-const placedSound = (t: TimelineData, id: string) => placedNow(t).find((s) => s.id === id);
+/** Also a voice by the `id` its parts were cut from, when that part is gone. */
+const soundOf = (t: TimelineData, id: string) => t.sounds?.find((s) => s.id === id) ?? t.sounds?.find((s) => s.group === id);
+const placedSound = (t: TimelineData, id: string) => placedNow(t).find((s) => s.id === soundOf(t, id)?.id);
 
 /** `seg` exactly `length` long from now on, whatever its voice does. */
 function fixedAt(seg: Segment, length: number): Segment {
@@ -24,7 +26,7 @@ function changeSound(t: TimelineData, id: string, change: (s: Sound, at: PlacedS
   if (!at) return t;
   const { globalStart: _start, follows: _follows, ...sound } = at;
   const kept = at.link && isVoice(at) ? keepLength(t, at.link.clip) : t;
-  return { ...kept, sounds: t.sounds!.flatMap((s) => (s.id === id ? change(sound, at) : [s])) };
+  return { ...kept, sounds: t.sounds!.flatMap((s) => (s.id === at.id ? change(sound, at) : [s])) };
 }
 
 /** `s` at `start` on the timeline, still on its clip if it is linked. */
@@ -33,7 +35,7 @@ const startingAt = (t: TimelineData, s: Sound, start: number): Partial<Sound> =>
 
 /** Every part of the voice `id` is of, as its file says them; of any other sound only itself. */
 export function partsOf(t: TimelineData, id: string): Sound[] {
-  const s = t.sounds?.find((x) => x.id === id);
+  const s = soundOf(t, id);
   return s ? t.sounds!.filter((x) => voiceKey(x) === voiceKey(s)).sort((a, b) => a.trimIn - b.trimIn) : [];
 }
 
@@ -41,12 +43,16 @@ export function partsOf(t: TimelineData, id: string): Sound[] {
 export const sentencesOn = (s: Sound): number[] =>
   (s.sentences ?? []).flatMap((x, i) => (Math.min(x.end, s.trimIn + s.length) - Math.max(x.start, s.trimIn) > 0.05 ? [i] : []));
 
+/** When a part says a sentence. */
+export function sentenceSpan(s: PlacedSound, i: number): { from: number; to: number } {
+  const zero = s.globalStart - s.trimIn;
+  return { from: zero + Math.max(s.trimIn, s.sentences![i].start), to: zero + Math.min(s.trimIn + s.length, s.sentences![i].end) };
+}
+
 /** From its first word to its last: a pause at its ends may lie under another sentence. */
 export function spokenSpan(s: PlacedSound): { from: number; to: number } {
   const on = sentencesOn(s);
-  const zero = s.globalStart - s.trimIn;
-  if (!on.length) return { from: s.globalStart, to: s.globalStart + s.length };
-  return { from: zero + Math.max(s.trimIn, s.sentences![on[0]].start), to: zero + Math.min(s.trimIn + s.length, s.sentences![on[on.length - 1]].end) };
+  return on.length ? { from: sentenceSpan(s, on[0]).from, to: sentenceSpan(s, on[on.length - 1]).to } : { from: s.globalStart, to: s.globalStart + s.length };
 }
 
 /** Changes every part of a sound the same way. */

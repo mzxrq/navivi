@@ -1197,9 +1197,12 @@ export const genOf = (s?: Segment): any[] => JSON.parse(s?.gen ?? "[]");
 /** Where in its voice a part starts: also what `trimIn` leaves out, and how far its sentence was moved. */
 export const intoVoice = (s: Sound) => s.trimIn + (s.shift ?? 0);
 
-/** Whether a voice is still where the render put it, on `clip` or at its own time. */
-export const isUnmoved = (s: Sound, clip?: Segment) =>
-  s.link ? clip?.gen !== undefined && Math.abs(s.link.at - intoVoice(s) - (genOf(clip)[0] ?? 0)) < 0.01 : s.voiceStart !== undefined && Math.abs(s.start! - intoVoice(s) - s.voiceStart) < 0.01;
+/** How many seconds a voice is from where the render put it, on `clip` or at its own time; undefined when that is not known. */
+export function movedBy(s: Sound, clip?: Segment): number | undefined {
+  const made = s.link ? clip?.gen && (genOf(clip)[0] ?? 0) : s.voiceStart;
+  return typeof made === "number" ? (s.link?.at ?? s.start!) - intoVoice(s) - made : undefined;
+}
+export const isUnmoved = (s: Sound, clip?: Segment) => Math.abs(movedBy(s, clip) ?? 1) < 0.01;
 
 /** Which clip and sound of a render each of the user's is. */
 function pairUp(prev: TimelineData, next: TimelineData) {
