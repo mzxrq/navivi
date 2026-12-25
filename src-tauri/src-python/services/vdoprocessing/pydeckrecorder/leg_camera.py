@@ -6,6 +6,7 @@ import math
 from typing import List, Tuple
 
 from services import tuning
+from .pin_icons import NAME_PX
 
 _R = 6378137.0
 _EARTH_CIRCUMFERENCE_M = 2 * math.pi * _R
@@ -216,13 +217,13 @@ def _clear_card_spot(
     return min(placed, key=lambda p: (hidden(*p[1]), covered(*p[1]), p[0]))[1]
 
 
-_PIN_BOX_HALF_W = 150.0  # a place name pill is at most about this wide on each side of its pin
+_PIN_BOX_HALF_W = 180.0  # a place name pill is at most about this wide on each side of its pin
 
 
 def _pin_boxes(start_xy, end_xy):
     """Where the two end pins and their name pills are drawn: the start's pill under its point, the end's above its pin."""
     (sx, sy), (ex, ey) = start_xy, end_xy
-    return (sx - _PIN_BOX_HALF_W, sy - 60, sx + _PIN_BOX_HALF_W, sy + 50), (ex - _PIN_BOX_HALF_W, ey - 110, ex + _PIN_BOX_HALF_W, ey)
+    return (sx - _PIN_BOX_HALF_W, sy - 60, sx + _PIN_BOX_HALF_W, sy + 16 + NAME_PX), (ex - _PIN_BOX_HALF_W, ey - 76 - NAME_PX, ex + _PIN_BOX_HALF_W, ey)
 
 
 def _clear_of(boxes, cards, gap: float = 10.0) -> bool:

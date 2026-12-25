@@ -12,6 +12,7 @@ from typing import Dict, List, NamedTuple, Optional, Sequence, Set, Tuple
 from services import tuning, video_text
 from services.hudtheme import cards, layout, model, render
 from services.mapfetcher.graphicengine.summary_format import _fmt_distance
+from .pin_icons import NAME_PX
 
 CARDS = ("next", "leg_banner", "compass", "leg_rail", "remaining")
 _RAIL_LAYERS = ("walked", "walker")  # pictures of their own, moved over the bar every frame
@@ -21,7 +22,7 @@ _REMAINING_STEPS = 100  # ...and of the figures left
 _COMPASS_STEP_DEG = 5
 _GAP_PX = 12  # artboard px kept between the rail and the remaining card
 _MIN_RAIL_SCALE = 0.4
-_PIN_ABOVE_PX, _NAME_BELOW_PX = 60.0, 40.0  # a map pin stands this far above its point, its name pill below
+_PIN_ABOVE_PX, _NAME_BELOW_PX = 60.0, NAME_PX + 8.0  # a map pin stands this far above its point, its name pill below
 _MAX_BAND = 0.36  # of the frame height: the most the cards at one edge keep the route out of
 _ROOM = {"next": (480, 144), "leg_banner": (276, 80), "compass": (84, 114), "leg_rail": (668, 64),
          "remaining": (276, 76)}  # remaining: 372 wide with a photo

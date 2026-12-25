@@ -69,6 +69,11 @@ The pin icon for one end of a leg: the overview's own glyph and color
 for that waypoint ({"glyph": "S"/"3"/"E", "color": BGR}), so a leg reads
 as "pin 1 -> pin 2" of the overview; `fallback` when not given.
 
+## NAME_PX
+
+Screen height of every name pill, ends and stop-bys alike. The camera room (`_pin_boxes`, `_NAME_BELOW_PX`) and `_pill_opacity` follow `NAME_PX`; bump
+`LEG_RENDER_VERSION` when it changes.
+
 ## _LABEL_FONT_SIZE
 
 Place-name label pill geometry, in SVG units (the icon is rendered at
@@ -111,7 +116,7 @@ holding a pill is skipped and the pill is stacked a row further out instead; the
 
 ## label_offset.rows
 
-Row 0 is the four spots touching the point; each further row stacks one pill-height (or width) further out,
+Row 0 is the four spots touching the point; each further row stacks one pill-height up or down,
 for a name that would otherwise sit on one already placed.
 
 ## label_offset.nudge

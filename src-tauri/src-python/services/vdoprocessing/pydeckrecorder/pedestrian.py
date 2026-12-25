@@ -42,7 +42,7 @@ from .leg_hud import (
     _DEFAULT_MODE_HUD, _MODE_HUD, _localized_hud,
 )
 from .pin_icons import (
-    _DEST_PIN_URL, _START_PIN_URL, _TEARDROP_PIN_H, _TEARDROP_PIN_W, LabelSpace, _label_pill_layer, _landmark_layers,
+    _DEST_PIN_URL, _START_PIN_URL, _TEARDROP_PIN_H, _TEARDROP_PIN_W, LabelSpace, NAME_PX, _label_pill_layer, _landmark_layers,
     _leg_pin_url,
 )
 from .ripple import Ring, ripple_frame
@@ -309,7 +309,7 @@ def _leg_layers(
     start_names = _label_pill_layer(
         [{"lon": start_lon, "lat": start_lat, "text": start_label}],
         "leg-start-label",
-        size_px=34,
+        size_px=NAME_PX,
         pixel_offset_y=8, avoid=route_pts, clear_above=64, clear_side=26, mpp=label_mpp, space=label_space,
     )
     base_layers.extend(start_names)
@@ -332,7 +332,7 @@ def _leg_layers(
     dest_names = _label_pill_layer(
         [{"lon": dest_lon, "lat": dest_lat, "text": dest_label or ""}],
         "leg-dest-label",
-        size_px=34,
+        size_px=NAME_PX,
         pixel_offset_y=8, avoid=route_pts, clear_above=64, clear_side=26, mpp=label_mpp, space=label_space,
     )
     base_layers.extend(dest_names)
@@ -341,7 +341,7 @@ def _leg_layers(
             _label_pill_layer(
                 [{"lon": prior_trail[0][1], "lat": prior_trail[0][0], "text": prior_label}],
                 "prior-trail-label",
-                size_px=34,
+                size_px=NAME_PX,
                 pixel_offset_y=8, avoid=route_pts, clear_above=64, clear_side=26, mpp=label_mpp, space=label_space,
             )
         )

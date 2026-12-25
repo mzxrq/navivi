@@ -7,6 +7,7 @@ from services import tuning
 from .leg_camera import (
     _LEG_TOP_MARGIN_PX, _leg_bottom_margin_px, _project_lonlat_to_px,
 )
+from .pin_icons import NAME_PX
 
 
 def _glide_view(start, end, t: float) -> tuple:
@@ -14,9 +15,6 @@ def _glide_view(start, end, t: float) -> tuple:
     a, b = 2.0 ** -start[2], 2.0 ** -end[2]
     moved = (2.0 ** -zoom - a) / (b - a) if abs(b - a) > 1e-12 else t
     return start[0] + (end[0] - start[0]) * moved, start[1] + (end[1] - start[1]) * moved, zoom
-
-
-_PILL_PX = 34  # how tall a place name pill is drawn
 
 
 def _prior_trail_opacity(frame: int, frames: int) -> float:
@@ -29,9 +27,9 @@ def _pill_opacity(pill, other, view, output_size) -> float:
     for entry in (pill, other):
         x, y = _project_lonlat_to_px(
             entry["lon"], entry["lat"], view[0], view[1], view[2], output_size, pitch=view[3])
-        w = entry["icon"]["width"] * _PILL_PX / entry["icon"]["height"]
+        w = entry["icon"]["width"] * NAME_PX / entry["icon"]["height"]
         x, y = x + entry["offset"][0], y + entry["offset"][1]
-        boxes.append((x - w / 2, y - _PILL_PX / 2, x + w / 2, y + _PILL_PX / 2))
+        boxes.append((x - w / 2, y - NAME_PX / 2, x + w / 2, y + NAME_PX / 2))
     (ax0, ay0, ax1, ay1), (bx0, by0, bx1, by1) = boxes
     return min(1.0, max(0.0, max(bx0 - ax1, ax0 - bx1, by0 - ay1, ay0 - by1) / 4))
 
