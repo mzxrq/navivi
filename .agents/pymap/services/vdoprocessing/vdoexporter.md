@@ -305,19 +305,14 @@ it states one, else the size most of its clips already have.
 export_height (the Export dialog's 720p/1440p/4K): that height at the clips' own aspect ratio.
 x264 with yuv420p needs even sizes, so an odd result is rounded up to the next even number.
 
-## VideoExporter._crossfade_pair
+## VideoExporter._transition_into
 
-Joins two muxed segments with a crossfade of `seconds` (the first
-one dissolves into the second) as ONE re-encoded segment, sized and
-timed like the first. Used between two legs joined at a return stop,
-into the outro, and wherever the editor sets a fade. Returns None if it
-can't be done (the caller then cuts as before).
-
-## VideoExporter._crossfade_pair.d
-
-The dissolve runs on EXTRA frames: the first clip's last frame is held
-for `d` more seconds inside the dissolve only, so there is no visible
-freeze before it. Never longer than half the second clip.
+Draws the last picture of the clip before over the first `seconds` of a
+muxed clip, which is all that is encoded again; its sound is copied. So no
+length changes, and transitions can follow each other. `kind`: None = fade,
+"black", "slide" (the old picture leaves to the left), "wipe" (from the left).
+The preview draws the same in `src/features/editor/transitions.ts`. Never
+longer than half the clip. Returns None if it can't be done: a hard cut.
 
 ## VideoExporter._check_clips_exist
 
@@ -325,10 +320,11 @@ freeze before it. Never longer than half the second clip.
 catching a missing clip early gives a clear error instead of a
 partially-built concat manifest pointing at a file that doesn't exist.
 
-## VideoExporter._join_crossfades
+## VideoExporter._join_transitions
 
-The segments with every track marked fade_into_next_seconds (see timeline_step)
-dissolved into the track after it: the pair becomes one segment.
+The segments, with the transition of every track that has
+fade_into_next_seconds (and `transition`) drawn into the one after it. The
+picture before always comes from the segment without its own transition.
 
 ## VideoExporter.concat_from_timeline
 

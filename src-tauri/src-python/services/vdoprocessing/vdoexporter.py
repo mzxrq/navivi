@@ -501,6 +501,7 @@ def _replace_with_retry(src: str, dst: str) -> None:
 
 
 _TIMESCALE = 15360
+_XFADES = {"slide": "revealleft", "wipe": "wiperight"}
 
 
 class VideoExporter:
@@ -1019,49 +1020,48 @@ class VideoExporter:
         return fps if 1.0 <= fps <= 120.0 else 30.0
 
     @staticmethod
-    def _crossfade_pair(
-        ffmpeg_cmd: str, first: Path, second: Path, seconds: float, tmp_dir: Path, index: int,
+    def _transition_into(
+        ffmpeg_cmd: str, before: Path, clip: Path, seconds: float, kind: Optional[str], tmp_dir: Path, index: int,
         target_fps: Optional[float] = None,
     ) -> Optional[Path]:
+        """`clip` with the last picture of `before` leaving over its start; None is a hard cut."""
         from services.tts.ttsengine import FFmpegManager
 
         try:
-            first_len = FFmpegManager.get_media_duration(str(first))
-            second_len = FFmpegManager.get_media_duration(str(second))
+            d = min(float(seconds), FFmpegManager.get_media_duration(str(clip)) / 2.0)
         except (RuntimeError, OSError) as exc:
-            logger.warning("crossfade: could not probe '%s'/'%s': %s", first, second, exc)
+            logger.warning("transition: could not probe '%s': %s", clip, exc)
             return None
-        cap = cv2.VideoCapture(str(first))
-        width, height = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-        fps = target_fps or cap.get(cv2.CAP_PROP_FPS) or 30.0
-        cap.release()
-        d = min(float(seconds), second_len / 2.0)
-        if width <= 0 or height <= 0 or d < 0.1:
+        size = VideoExporter._video_size(clip)
+        if not size or d < 0.1:
             return None
-
+        (width, height), fps = size, target_fps or VideoExporter._video_fps(clip) or 30.0
         norm = (
             f"fps={fps:.3f},scale={width}:{height}:force_original_aspect_ratio=decrease,"
             f"pad={width}:{height}:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv420p"
         )
+        if kind == "black":
+            join = (
+                f"[a]fade=t=out:st=0:d={d / 2:.3f}[out];[b]fade=t=in:st={d / 2:.3f}:d={d / 2:.3f}[in];"
+                f"[in][out]overlay=enable='lt(t,{d / 2:.3f})':eof_action=pass,format=yuv420p[v]"
+            )
+        else:
+            join = f"[a][b]xfade=transition={_XFADES.get(kind, 'fade')}:duration={d:.3f}:offset=0[v]"
         graph = (
-            f"[0:v]{norm},tpad=stop_mode=clone:stop_duration={d:.3f}[v0];[1:v]{norm}[v1];"
-            f"[v0][v1]xfade=transition=fade:duration={d:.3f}:offset={first_len:.3f}[v];"
-            # Sound is not faded: the second clip's voice starts at full volume as its picture begins to show.
-            f"[0:a]atrim=end={first_len:.3f},asetpts=N/SR/TB,apad=whole_dur={first_len:.3f}[a0];"
-            f"[a0][1:a]concat=n=2:v=0:a=1,apad[a]"
+            f"[0:v]reverse,trim=end_frame=1,setpts=PTS-STARTPTS,{norm},tpad=stop_mode=clone:stop_duration={d:.3f}[a];"
+            f"[1:v]{norm}[b];{join}"
         )
-        out = tmp_dir / f"seg_{index:04d}_fade.mp4"
+        out = tmp_dir / f"seg_{index:04d}_in.mp4"
         cmd = [
-            ffmpeg_cmd, "-y", *tuning.ffmpeg_log_args(), "-i", str(first), "-i", str(second),
-            "-filter_complex", graph, "-map", "[v]", "-map", "[a]",
+            ffmpeg_cmd, "-y", *tuning.ffmpeg_log_args(), "-sseof", "-0.5", "-i", str(before), "-i", str(clip),
+            "-filter_complex", graph, "-map", "[v]", "-map", "1:a",
             "-c:v", "libx264", "-crf", "18", "-preset", "veryfast", "-pix_fmt", "yuv420p",
             *tuning.ffmpeg_thread_args(),
-            "-c:a", "aac", "-ar", "44100", "-ac", "2",
-            "-shortest", "-video_track_timescale", str(_TIMESCALE), str(out),
+            "-c:a", "copy", "-video_track_timescale", str(_TIMESCALE), str(out),
         ]
         result = subprocess.run(cmd, capture_output=True, encoding="utf-8", errors="replace")
         if result.returncode != 0 or not out.exists():
-            logger.warning("crossfade failed, cutting instead: %s", result.stderr[-400:])
+            logger.warning("transition failed, cutting instead: %s", result.stderr[-400:])
             return None
         return out
 
@@ -1114,29 +1114,18 @@ class VideoExporter:
         return muxed_paths
 
     @staticmethod
-    def _join_crossfades(
+    def _join_transitions(
         ffmpeg_cmd: str, tracks: list, muxed_paths: List[Path], tmp_dir: Path, target_fps: float,
         report: Callable[[float], None], mux_end: float, join_end: float,
     ) -> List[Path]:
-        joined_paths: List[Path] = []
-        skip_next = False
+        joined_paths = list(muxed_paths)
         fades = [i for i, t in enumerate(tracks[:-1]) if float(t.get("fade_into_next_seconds") or 0.0) > 0]
-        for i, muxed in enumerate(muxed_paths):
-            if skip_next:
-                skip_next = False
-                continue
-            fade = float(tracks[i].get("fade_into_next_seconds") or 0.0)
-            if fade > 0 and i + 1 < len(muxed_paths):
-                merged = VideoExporter._crossfade_pair(
-                    ffmpeg_cmd, muxed, muxed_paths[i + 1], fade, tmp_dir, i, target_fps=target_fps
-                )
-                done = sum(1 for k in fades if k <= i)
-                report(mux_end + (join_end - mux_end) * done / max(1, len(fades)))
-                if merged is not None:
-                    joined_paths.append(merged)
-                    skip_next = True
-                    continue
-            joined_paths.append(muxed)
+        for done, i in enumerate(fades, start=1):
+            joined_paths[i + 1] = VideoExporter._transition_into(
+                ffmpeg_cmd, muxed_paths[i], muxed_paths[i + 1], float(tracks[i]["fade_into_next_seconds"]),
+                tracks[i].get("transition"), tmp_dir, i + 1, target_fps=target_fps,
+            ) or muxed_paths[i + 1]
+            report(mux_end + (join_end - mux_end) * done / len(fades))
         return joined_paths
 
     @staticmethod
@@ -1211,7 +1200,7 @@ class VideoExporter:
         report(0.0)
         try:
             muxed_paths = VideoExporter._mux_all_tracks(ffmpeg_cmd, tracks, tmp_dir, target_size, target_fps, report, mux_end)
-            muxed_paths = VideoExporter._join_crossfades(
+            muxed_paths = VideoExporter._join_transitions(
                 ffmpeg_cmd, tracks, muxed_paths, tmp_dir, target_fps, report, mux_end, join_end
             )
             VideoExporter._stitch_segments(ffmpeg_cmd, muxed_paths, output_dir, partial)
