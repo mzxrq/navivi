@@ -3,7 +3,6 @@
 import asyncio
 import json
 import wave
-from pathlib import Path
 
 import numpy as np
 import pytest
@@ -146,9 +145,9 @@ def test_the_subtitle_modes_tell_the_editor(tmp_path, monkeypatch):
     from services.cli import subtitle_commands
 
     path = _voice(tmp_path, "カダを歩きます。" + B, 2, 0.4, 2)
-    (tmp_path / "job_config.json").write_text(json.dumps({"waypoints": [{"label": "S"}, {"label": "A", "narration": "加太を歩きます。" + B}]}), encoding="utf-8")
+    (tmp_path / "job_config.json").write_text(json.dumps({"waypoints": [{"label": "A", "narration": "加太を歩きます。" + B}]}), encoding="utf-8")
     config = str(tmp_path / "job_config.json")
-    reply = subtitle_commands.test_subtitle(config, waypoint_index=1)
-    assert [s["text"] for s in reply["sentences"][Path(reply["audio_path"]).name]] == ["加太を歩きます。", B]
-    monkeypatch.setattr(subtitle_commands, "existing_audio_data", lambda _: {"audio_paths": [None, str(path)], "attraction_audio_paths": [None, None], "overview_audio_path": None})
+    reply = subtitle_commands.test_subtitle(config, waypoint_index=0)
+    assert [s["text"] for s in reply["sentences"][path.name]] == ["加太を歩きます。", B]
+    monkeypatch.setattr(subtitle_commands, "existing_audio_data", lambda _: {"audio_paths": [str(path)], "attraction_audio_paths": [None], "overview_audio_path": None})
     assert [s["start"] for s in subtitle_commands.test_subtitles(config)["sentences"][path.name]] == [0, 2.35]

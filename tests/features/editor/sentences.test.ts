@@ -48,7 +48,9 @@ describe("moving one sentence", () => {
     const t = await start(abc, 7.2, 0, 5);
     const before = layout(t).placed.map((p) => p.length);
     expect(before[0]).toBeCloseTo(7.7);
-    expect(layout(moveSentence(t, one(t), 1, 2.8)).placed.map((p) => p.length)).toEqual(before);
+    const moved = moveSentence(t, one(t), 1, 2.8);
+    expect(layout(moved).placed.map((p) => p.length)).toEqual(before);
+    expect(moved.segments[0].ownLength).toBe(true); // nor does the next recording
   });
 
   it("takes a time to 0.01 s, from any part of the voice", async () => {
