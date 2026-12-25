@@ -5,7 +5,7 @@ import { ClipStill } from "./ClipStill";
 import { standIn } from "./BackgroundStatus";
 import { useBackground } from "../../hooks/useBackgroundWork";
 import { type Doing, doingOf } from "../../services/background";
-import { Loader2, Plus, UnlinkIcon, VolumeX } from "../../components/ui/icons";
+import { ChevronsRightLeft, Loader2, Plus, UnlinkIcon, VolumeX } from "../../components/ui/icons";
 import { patchOverlay } from "./overlays";
 import { type RouteClip, clipFiles, isBusyClip } from "../../services/stopRegen";
 import {
@@ -52,8 +52,9 @@ import {
 import { moveSentence, moveSound, overlappingVoices, partsOf, patchSound, resizeClip, sentenceSpan, sentencesOn, trimSound } from "./audio";
 import { cardLabel } from "./cards";
 import { LANE_HEAD_W, LaneHead } from "./LaneHead";
+import { Tip } from "../../components/ui/Tip";
 import { formatTime, mediaUrl, player, usePlayerTime, usePlaying } from "./player";
-import { clipTitle } from "./clipNames";
+import { useClipTitle } from "./useClipTitle";
 import { useWorkspace } from "../../hooks/useWorkspace";
 
 export type Selection = { type: "segment" | "text" | "overlay"; id: string } | { type: "sound"; id: string; sentence?: number } | { type: "cue"; id: string; ids?: string[] } | null;
@@ -76,6 +77,7 @@ interface PaneProps {
   onSoundMenu: (e: React.MouseEvent, sound: PlacedSound, sentence?: number) => void;
   onCueMenu: (e: React.MouseEvent, cue: PlacedCue) => void;
   onTextMenu: (e: React.MouseEvent, text: PlacedText) => void;
+  onJoinMenu: (e: React.MouseEvent, id: string) => void;
   onLaneMenu: (e: React.MouseEvent, time: number, lane: Lane, track?: number) => void;
   onAddText: (time: number, track?: number) => void;
   onAddLayer: (e: React.MouseEvent) => void;
@@ -155,9 +157,7 @@ export function TimelinePane(props: PaneProps) {
   const { waypoints } = useWorkspace();
   const work = useBackground();
   const voiceText = (doing: Doing) => (doing === "making" ? t`Generating` : doing === "failed" ? t`Could not generate this` : t`Waiting`);
-  const stopNames = useMemo(() => waypoints.map((w) => w.name), [waypoints]);
-  const words = { walkTo: (name: string) => t`Walk to ${name}`, overview: t`Course overview`, intro: t`Intro`, outro: t`Ending`, finale: t`Finale` };
-  const titleOf = (seg: Pick<Segment, "label" | "video">) => clipTitle(seg, stopNames, words);
+  const titleOf = useClipTitle();
   const latest = useRef(timeline);
   latest.current = timeline;
 
@@ -648,7 +648,7 @@ export function TimelinePane(props: PaneProps) {
         </div>
 
         <div
-          className="relative shrink-0 flex border-b border-zinc-200/70 dark:border-white/5"
+          className="group/clips relative shrink-0 flex border-b border-zinc-200/70 dark:border-white/5"
           style={{ height: LANE.video, order: row("clips").order }}
           data-rowkey="clips"
           data-row
@@ -702,9 +702,6 @@ export function TimelinePane(props: PaneProps) {
                     <span className="truncate" title={p.seg.label}>{titleOf(p.seg)}</span>
                   </div>
                   <div className="absolute left-2 bottom-1 text-[10px] tabular-nums text-zinc-700 dark:text-zinc-200 pointer-events-none">{p.length.toFixed(1)}s{speedOf(p.seg) !== 1 && ` · ${speedOf(p.seg)}×`}</div>
-                  {p.seg.fadeIntoNext > 0 && (
-                    <div className="absolute right-0 bottom-0 w-4 h-4 bg-navi/70 pointer-events-none" style={{ clipPath: "polygon(100% 0,100% 100%,0 100%)" }} title={t`Fades into the next clip`} />
-                  )}
                   {props.busyJob && isBusyClip(clipFiles(timeline, p.seg), props.busyJob) && (
                     <div className="absolute inset-0 z-10 flex items-center justify-center gap-1.5 bg-black/45 text-[11px] font-medium text-white pointer-events-none" title={t`Making this stop again...`}>
                       <Loader2 className="w-3.5 h-3.5 shrink-0 animate-spin" />
@@ -716,6 +713,28 @@ export function TimelinePane(props: PaneProps) {
                 </div>
               );
             })}
+            {!drag &&
+              placed.slice(0, -1).map((p, i) => {
+                const [a, b] = [titleOf(p.seg), titleOf(placed[i + 1].seg)];
+                const on = p.seg.fadeIntoNext > 0;
+                if (!on && Math.min(p.length, placed[i + 1].length) * pps < 40) return null; // no room beside the edges to trim
+                return (
+                  <button
+                    key={`join-${p.seg.id}`}
+                    type="button"
+                    aria-label={`${t`Transition`}: ${t`Between ${a} and ${b}`}`}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onClick={(e) => props.onJoinMenu(e, p.seg.id)}
+                    className={`group/tool absolute z-20 top-1/2 -translate-x-1/2 -translate-y-1/2 flex h-6 w-5 items-center justify-center rounded-md bg-zinc-900 text-white shadow-sm transition-opacity dark:bg-zinc-100 dark:text-zinc-900 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-navi ${
+                      on ? "" : "opacity-0 group-hover/clips:opacity-100"
+                    }`}
+                    style={{ left: placed[i + 1].start * pps }}
+                  >
+                    <ChevronsRightLeft className="h-3.5 w-3.5" />
+                    <Tip label={t`Transition`} />
+                  </button>
+                );
+              })}
             {mediaDrop &&
               ("replace" in mediaDrop ? (
                 placed

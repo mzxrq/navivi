@@ -4,7 +4,7 @@ import { readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import { t } from "@lingui/core/macro";
 import { useWorkspace } from "../../hooks/useWorkspace";
 import { useUI } from "../../hooks/useUI";
-import { Copy, FileText, Film, ImageIcon, Images, Layers, LinkIcon, Maximize, Mic, Music, Plus, RotateCcw, Scissors, Sparkles, Square, Subtitles, Trash2, Type, UnlinkIcon, Video, Volume2, VolumeX, Undo2, ZoomIn, ZoomOut } from "../../components/ui/icons";
+import { ChevronsRightLeft, Copy, FileText, Film, ImageIcon, Images, Layers, LinkIcon, Maximize, Mic, Music, Plus, RotateCcw, Scissors, Sparkles, Square, Subtitles, Trash2, Type, UnlinkIcon, Video, Volume2, VolumeX, Undo2, ZoomIn, ZoomOut } from "../../components/ui/icons";
 import { addOverlay, drawOverlay, makeOverlay, patchOverlay, removeOverlay, videoOverlay, type OverlayKind } from "./overlays";
 import { type Item } from "../page/pageModel";
 import { getCardScope } from "./CardScopeSwitch";
@@ -18,7 +18,7 @@ import { RegenQueueCard } from "./RegenQueueCard";
 import { VoicePiecesDialog, type PiecesSource } from "./VoicePiecesDialog";
 import { type ClipFiles, type RegenKind, type RouteClip, clipFiles, fileIsStop, isBusyClip, legIsCurrent, legOf, narrationOf, onlyNarration, routeClipOf, stopIndexOf, voiceFiles } from "../../services/stopRegen";
 import { Tip } from "../../components/ui/Tip";
-import { openContextMenu, separator } from "../../components/ui/menuItems";
+import { openContextMenu, separator, type MenuEntry } from "../../components/ui/menuItems";
 import { hasSound, probeDuration, toAbsoluteProjectPath, toRelativeProjectPath } from "../../services/fileSystem";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import {
@@ -58,6 +58,7 @@ import { addSong, addSound, duplicateClip, duplicateSound, editClip, linkSound, 
 import { ExportDialog } from "./ExportDialog";
 import { laneName } from "./LaneHead";
 import { RegenerateDialog } from "./RegenerateDialog";
+import { TransitionMenu } from "./TransitionFields";
 import { useClipDelete } from "./DeleteAudioDialog";
 import { footageFrom, MediaPanel, MUSIC_DIR } from "./MediaPanel";
 import { LibraryTrack, MusicPicker } from "./MusicPicker";
@@ -382,9 +383,6 @@ export function EditorView() {
     setSelection(null);
   };
 
-  const patchSegment = (id: string, patch: Partial<Segment>) =>
-    commit({ ...timeline, segments: timeline.segments.map((s) => (s.id === id ? { ...s, ...patch } : s)) });
-
   const removeCues = (ids: string[]) => {
     commit({ ...timeline, subtitles: timeline.subtitles.filter((c) => !ids.includes(c.id)) });
     setSelection(null);
@@ -660,7 +658,7 @@ export function EditorView() {
         label: t`Reset trim`,
         onSelect: () => commit(editClip(timeline, seg.id, { trimIn: 0, trimOut: seg.videoDuration })),
       },
-      { label: seg.fadeIntoNext > 0 ? t`Cut to next clip` : t`Fade into next clip`, onSelect: () => patchSegment(seg.id, { fadeIntoNext: seg.fadeIntoNext > 0 ? 0 : 0.8 }) },
+      seg.id !== timeline.segments[timeline.segments.length - 1].id && { label: t`Transition`, icon: ChevronsRightLeft, submenu: [transitionFields(seg.id)] },
       separator,
       { label: t`Remove`, icon: Trash2, danger: true, kbd: "Del", onSelect: () => removeSegment(seg.id) },
     ]);
@@ -720,6 +718,8 @@ export function EditorView() {
       { label: ids.length > 1 ? t`Delete ${ids.length} subtitles` : t`Delete subtitle`, icon: Trash2, danger: true, kbd: "Del", onSelect: () => removeCues(ids) },
     ]);
   };
+
+  const transitionFields = (id: string): MenuEntry => ({ type: "panel", render: () => <TransitionMenu id={id} commit={commit} /> });
 
   const textMenu = (e: React.MouseEvent, item: { id: string }) =>
     openContextMenu(e, [{ label: t`Delete title`, icon: Trash2, danger: true, kbd: "Del", onSelect: () => removeText(item.id) }]);
@@ -887,6 +887,7 @@ export function EditorView() {
           setDraft={setDraft}
           commit={commit}
           onSegmentMenu={segmentMenu}
+          onJoinMenu={(e, id) => openContextMenu(e, [transitionFields(id)])}
           onRemoveClips={clips.remove}
           onSoundMenu={soundMenu}
           onCueMenu={cueMenu}
