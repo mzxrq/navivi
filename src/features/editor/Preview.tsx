@@ -3,7 +3,7 @@ import { t } from "@lingui/core/macro";
 import { Maximize, Maximize2, Minimize2, Pause, Play, SkipBack } from "../../components/ui/icons";
 import { openContextMenu } from "../../components/ui/menuItems";
 import { Tip } from "../../components/ui/Tip";
-import { cardOf, DEFAULT_EXTRA_VOLUME, fadeIns, isPending, laneOff, layout, musicVolumeAt, narrationStart, Overlay, placedCues, placedOverlays, type PlacedOverlay, placedTexts, PlacedText, segmentAt, soundLane, speedOf, trimmedLength, TimelineData } from "./model";
+import { cardOf, DEFAULT_EXTRA_VOLUME, fadeIns, isPending, laneOff, layout, musicVolumeAt, narrationStart, Overlay, placedCues, placedOverlays, type PlacedOverlay, placedTexts, PlacedText, segmentAt, soundLane, speedOf, trimmedLength, TimelineData, wipeShown } from "./model";
 import { hexToRgb } from "../../utils/color";
 import { Slider } from "../../components/ui/Slider";
 import { formatTime, mediaUrl, player, usePlayerTime, usePlaying } from "./player";
