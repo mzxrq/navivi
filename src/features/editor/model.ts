@@ -336,7 +336,7 @@ export function freeTrack(t: TimelineData, start: number, length: number, track 
 export function songsFromBed({ parts, volume, duration = 0, ...bed }: MusicBed): Sound[] {
   const whole = { start: 0, end: duration, volume };
   return (parts ?? [whole]).map((x, i, all) => ({
-    ...bed, id: newId(), track: -2, role: "music" as const, start: x.start, trimIn: duration ? +(x.start % duration).toFixed(3) : 0, length: +(x.end - x.start).toFixed(3), duration,
+    ...bed, id: newId(), track: -2, role: "music" as const, start: x.start, trimIn: +(duration ? x.start % duration : x.start).toFixed(3), length: +(x.end - x.start).toFixed(3), duration,
     volume: x.volume || volume, ...(x.volume ? {} : { muted: true }), ...(i === all.length - 1 ? { toEnd: true as const } : {}),
   }));
 }
@@ -1452,15 +1452,15 @@ export function mergeDraft(prev: TimelineData, next: TimelineData): TimelineData
     if (titles) texts = [...texts.filter((x) => x.segmentId !== old.id || !drawn(x)), ...titles];
   }
 
-  // What has a time of its own goes along with the clip under it, except songs, which follow each other.
+  // What has a time of its own goes along with the clip under its start, except songs, which follow each other.
   const before = layout(prev).placed;
   const now = new Map(layout({ ...merged, segments }).placed.map((p) => [p.seg.id, p.start]));
   const sounds = merged.sounds?.map((s) => {
-    const was = prev.sounds?.find((x) => x.id === s.id);
+    const was = prev.sounds?.filter((x) => voiceKey(x) === voiceKey(s)).sort((a, b) => a.trimIn - b.trimIn)[0];
     if (was?.start === undefined || s.link || isSong(s) || (isVoice(was) && isUnmoved(was))) return s;
     const p = segmentAt(before, was.start);
     const by = p && now.has(p.seg.id) ? now.get(p.seg.id)! - p.start : 0;
-    return by ? { ...s, start: +(was.start + by).toFixed(3) } : s;
+    return by ? { ...s, start: +(s.start! + by).toFixed(3) } : s;
   });
   const out: TimelineData = { ...merged, segments, texts, ...(sounds ? { sounds } : {}), customized: prev.customized, removed };
   const same = (k: keyof TimelineData) => {

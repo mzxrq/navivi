@@ -20,6 +20,11 @@ describe("a project with music from before", () => {
     expect(songsFromBed(bed)).toEqual([{ id: expect.any(String), path: "m.mp3", label: "m", track: -2, role: "music", start: 0, trimIn: 0, length: 6, duration: 6, volume: 0.25, duck: true, credit: "by M", toEnd: true }]);
   });
 
+  it("plays on at a cut also when the length of its file is not known", () => {
+    const parts = [{ start: 0, end: 10, volume: 0.5 }, { start: 10, end: 20, volume: 0.1 }];
+    expect(songsFromBed({ ...bed, duration: undefined, parts }).map((s) => s.trimIn)).toEqual([0, 10]);
+  });
+
   it("has a song for each part, playing on where the one before stopped; a silent one is muted", () => {
     const parts = [{ id: "1", start: 0, end: 8, volume: 0.5 }, { id: "2", start: 8, end: 14, volume: 0 }, { id: "3", start: 14, end: 20, volume: 0.1 }];
     const made = songsFromBed({ ...bed, parts });

@@ -175,3 +175,26 @@ test("one sentence is moved and put back, and a second song starts at the playhe
   await expect(again.locator('[data-rowkey="voice"] [data-sentence]')).toHaveText(["The harbor is old.", "Boats still leave."]);
   await expect(again.locator('[data-rowkey="music"] [data-sound]')).toHaveCount(2);
 });
+
+test("the arrow keys leave a sentence alone in full screen, and add no undo step where it cannot go on", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page, spoken);
+  page.setDefaultTimeout(5_000);
+  const blocks = page.locator('[data-rowkey="voice"] [data-sentence]');
+  await blocks.nth(1).click();
+  await blocks.nth(1).click();
+  // One second of room before it.
+  for (let i = 0; i < 14; i++) await page.keyboard.press("ArrowLeft");
+  await expect(page.getByText("1 s earlier", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByText("0.9 s earlier", { exact: true })).toBeVisible();
+
+  await page.keyboard.press("f");
+  await expect(page.getByRole("button", { name: "Exit full screen" })).toBeVisible();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Exit full screen" })).toHaveCount(0);
+  await blocks.nth(1).click();
+  await blocks.nth(1).click();
+  await expect(page.getByText("0.9 s earlier", { exact: true })).toBeVisible();
+});

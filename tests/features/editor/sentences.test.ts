@@ -159,11 +159,33 @@ describe("the whole voice", () => {
     expect(at(removeSentence(removeSentence(gone, one(t), 0), at(gone)[1].id, 2))).toEqual([]);
   });
 
+  it("never goes the other way than asked, where voices are over each other already", async () => {
+    const t = await start(abc);
+    const two = t.sounds!.find((s) => s.path === "two.wav")!.id;
+    const over = moveSound({ ...t, sounds: t.sounds!.map((s) => (s.id === two ? { ...s, sentences: said(["D.", 0, 1], ["E.", 2, 3]) } : s)) }, two, 6);
+    expect(limitedStart(over, two, 5.9)).toBe(6);
+    expect(moveSentence(over, two, 0, 5.9)).toBe(over);
+    expect(moveSentence(over, one(t), 2, 5.1)).toBe(over);
+  });
+
   it("lets a sentence of another voice come no nearer than its words", async () => {
     const t = await start(abc);
     const two = t.sounds!.find((s) => s.path === "two.wav")!.id;
     expect(limitedStart(moveSentence(t, one(t), 2, 9), two, 3)).toBe(11);
   });
+});
+
+it("a voice on no clip stays in one piece when the clip under it gets another length", async () => {
+  const all = await start(abc);
+  const t = userEdit(all, removeSound(all, all.sounds!.find((s) => s.path === "two.wav")!.id));
+  const mine = userEdit(t, moveSentence(moveSound(unlinkSound(t, one(t)), one(t), 9), one(t), 1, 11.8)); // the first clip ends at 12, under it
+  const was = heard(mine);
+  expect(was.map(([, a]) => a)).toEqual([9, 11.8, 14]);
+  for (const video of [14, 8.5]) {
+    const now = heard(mergeDraft(mine, await read(abc, 7.2, 0, video)));
+    const by = +now[0][1] - +was[0][1];
+    expect(now).toEqual(was.map(([x, a, b]) => [x, +(+a + by).toFixed(3), +(+b + by).toFixed(3)]));
+  }
 });
 
 describe.each([["draft", mergeDraft], ["render", mergeRender]] as const)("a new recording in a %s", (_name, merge) => {
@@ -239,6 +261,16 @@ describe.each([["draft", mergeDraft], ["render", mergeRender]] as const)("a new 
   it("goes with the voice when that starts at another time", async () => {
     const next = merge(await mine(), await read(abc, 7.2, 1));
     expect(heard(next)).toEqual([["A.", 1, 3], ["B.", 3.8, 5.8], ["C.", 6, 8]]);
+  });
+
+  it("whose sentences are not known is one voice in its own place", async () => {
+    for (const seconds of [4, 9]) {
+      const next = merge(await mine(), await read(undefined, seconds));
+      expect(at(next)).toMatchObject([{ globalStart: 0, trimIn: 0, length: seconds }]);
+      expect(at(next)[0].shift).toBeUndefined();
+      expect(at(next)[0].sentences).toBeUndefined();
+      if (seconds > 7) expect(words(next)).toEqual(natural);
+    }
   });
 
   it("without sentences is placed as before", async () => {

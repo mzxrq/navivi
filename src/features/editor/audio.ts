@@ -80,7 +80,8 @@ export function limitedStart(t: TimelineData, id: string, start: number): number
   const own = spokenSpan(at);
   const { from, to } = roomFor(t, at);
   const last = at.toEnd ? own.to - MIN_CUE : to - (own.to - own.from);
-  return last < from - 0.001 ? own.from : Math.min(last, Math.max(from, start));
+  const near = Math.min(last, Math.max(from, start));
+  return last < from - 0.001 || (near - own.from) * (start - own.from) < 0 ? own.from : near;
 }
 
 /** Songs do not overlap; other sounds may. A voice moves with all its sentences. */
@@ -462,13 +463,39 @@ function bySentence(t: TimelineData, all: Sound[], now: Sentence[], duration: nu
   });
 }
 
+/** The parts of each voice as one piece in its own place: their cuts say nothing in a recording whose sentences are not known. */
+function uncut(t: TimelineData, parts: Sound[]): TimelineData {
+  const first = new Map<string, Sound>();
+  const into = new Map<string, string>();
+  for (const s of [...parts].sort((a, b) => a.trimIn - b.trimIn)) {
+    const a = first.get(voiceKey(s));
+    if (a) into.set(s.id, a.id);
+    const { shift = 0, ...own } = a ?? s;
+    first.set(voiceKey(s), a ? { ...own, ...placedBy(own, -shift), length: ms(s.trimIn + s.length - a.trimIn) } : s);
+  }
+  const made = new Map([...first.values()].map((s) => [s.id, s]));
+  return {
+    ...t,
+    sounds: t.sounds!.flatMap((s) => (into.has(s.id) ? [] : [made.get(s.id) ?? s])),
+    subtitles: t.subtitles.map((c) => (into.has(c.voice!) ? { ...c, voice: into.get(c.voice!) } : c)),
+  };
+}
+
+const placedBy = (s: Sound, by: number) => (s.link ? { link: { ...s.link, at: ms(s.link.at + by) } } : { start: ms(s.start! + by) });
+
 /** Gives the parts `ids` of a sound its new recording. Place, volume and mute stay. A voice whose sentences are known
  * keeps them where they were; of any other, a trim inside the new file stays and an end that was not trimmed goes on to the new end. */
-export function withNewVoice(t: TimelineData, ids: string[], file: Pick<Sound, "path" | "duration" | "subtitleFile" | "sentences">, lines?: (TimedText & Partial<SubtitleCue>)[]): TimelineData {
-  const parts = t.sounds?.filter((s) => ids.includes(s.id)) ?? [];
+export function withNewVoice(now: TimelineData, ids: string[], file: Pick<Sound, "path" | "duration" | "subtitleFile" | "sentences">, lines?: (TimedText & Partial<SubtitleCue>)[]): TimelineData {
+  let t = now;
+  let parts = t.sounds?.filter((s) => ids.includes(s.id)) ?? [];
   if (!parts.length) return t;
-  const { sentences } = file;
+  const none = file.sentences?.length === 0; // made just now, and they could not be told
+  const sentences = none ? undefined : file.sentences;
   const old = parts.find((s) => s.sentences)?.sentences;
+  if (old && !sentences && (none || (file.duration && Math.abs(file.duration - parts[0].duration) > 0.01))) {
+    t = uncut(t, parts);
+    parts = t.sounds!.filter((s) => ids.includes(s.id));
+  }
   if (old && sentences && JSON.stringify(old) !== JSON.stringify(sentences)) {
     const name = { path: file.path, ...(file.subtitleFile ? { subtitleFile: file.subtitleFile } : {}) };
     const made = bySentence(t, parts, sentences, file.duration || parts[0].duration).map((s) => ({ ...s, ...name }));
@@ -490,7 +517,7 @@ export function withNewVoice(t: TimelineData, ids: string[], file: Pick<Sound, "
       const duration = file.duration || s.duration; // 0: it could not be measured
       const { sentences: was, ...rest } = s;
       const same = s.follows || Math.abs(duration - s.duration) < 0.01;
-      const known = sentences ?? (same ? was : undefined);
+      const known = sentences ?? (same && !none ? was : undefined);
       const named = { ...rest, path, duration, ...(subtitleFile ? { subtitleFile } : {}), ...(known ? { sentences: known } : {}) };
       if (same) return [s.id, { ...named, duration: s.follows ? duration : s.duration }];
       const rate = s.speed || 1;
@@ -503,7 +530,7 @@ export function withNewVoice(t: TimelineData, ids: string[], file: Pick<Sound, "
   // Parts past the end of a shorter recording go, except the only one.
   const past = parts.filter((s) => file.duration && s.trimIn > file.duration - MIN_CUE).map((s) => s.id);
   const gone = past.length < parts.length ? past : past.slice(1);
-  const left = ids.filter((id) => !gone.includes(id));
+  const left = parts.map((s) => s.id).filter((id) => !gone.includes(id));
   const next = {
     ...t,
     sounds: t.sounds!.flatMap((s) => (gone.includes(s.id) ? [] : [cut.get(s.id) ?? s])),

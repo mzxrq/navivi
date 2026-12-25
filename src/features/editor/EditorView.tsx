@@ -127,10 +127,10 @@ export function EditorView() {
     return () => seen.disconnect();
   }, []);
 
-  // Arrows then move the time, not a banner.
+  // Arrows then move the time, not a banner or a sentence.
   const full = useFullScreen();
   useEffect(() => {
-    if (full) setSelection((s) => (s?.type === "overlay" ? null : s));
+    if (full) setSelection((s) => (s?.type === "overlay" || s?.type === "sound" ? null : s));
   }, [full]);
 
   const timelineH = fitTimeline(timelineSize, timelineHeight(view), room);
@@ -154,7 +154,9 @@ export function EditorView() {
   // Importing awaits a file dialog, a copy and a probe; the timeline to build on is the one at the end, not the one at the click.
   const latestTimeline = useRef(timeline);
   latestTimeline.current = timeline;
-  const commit = useCallback((next: TimelineData) => setTimeline(userEdit(latestTimeline.current, next)), [setTimeline]);
+  const commit = useCallback((next: TimelineData) => {
+    if (next !== latestTimeline.current) setTimeline(userEdit(latestTimeline.current, next)); // else an undo step for nothing
+  }, [setTimeline]);
 
   const clips = useClipDelete(latestTimeline, (next) => {
     commit(next);

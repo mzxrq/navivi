@@ -120,6 +120,18 @@ describe("refreshStopMedia", () => {
     expect(out?.sounds?.slice(0, 2).map((s) => [s.trimIn, s.shift])).toEqual([[0, undefined], [2.8, 0.2]]);
   });
 
+  it("keeps a voice whose new recording has no sentences to tell", async () => {
+    const t = timeline();
+    const voice = { ...t.sounds![0], sentences: [{ text: "A.", start: 0, end: 2 }, { text: "B.", start: 2.5, end: 3.5 }] };
+    const mine = moveSentence({ ...t, sounds: [voice, t.sounds![1]] }, voice.id, 1, 3);
+    for (const readText of [io.readText, async () => Promise.reject(new Error("gone"))]) {
+      const out = await refreshStopMedia(mine, 3, "voice", { ...io, readText, sentences: { "02_waypoint_04_Castle.wav": [] } });
+      expect(out?.sounds).toHaveLength(2);
+      expect(out?.sounds?.[0]).toMatchObject({ id: voice.id, link: voice.link, trimIn: 0, length: 7 });
+      expect(out?.sounds?.[0].sentences).toBeUndefined();
+    }
+  });
+
   it("returns null when nothing in the timeline belongs to the stop", async () => {
     expect(await refreshStopMedia(timeline(), 9, "voice", io)).toBeNull();
   });
