@@ -10,9 +10,12 @@ from typing import List, Optional, Tuple
 from services import tuning
 
 from .popupsequence import _wait_for_paint
-from .leg_camera import _clear_card_spot, _ease_in_out_cubic, _project_lonlat_to_px
+from .leg_camera import _clear_card_spot, _ease_in_out_cubic, _open_spot, _project_lonlat_to_px
+from .leg_card_plan import CARD_WIDTH
 
 _card_numbers = itertools.count()  # every card's photo gets its own file name (see _play_stopby_photo_pause)
+
+_SUBTITLES_FROM = 0.83  # of the frame height: burned subtitles sit below this
 
 _FRAME_SHOT = {"type": "jpeg", "quality": tuning.LEG_FRAME_JPEG_QUALITY}
 
@@ -27,6 +30,25 @@ async def screen_props(page, extra: str = "") -> list:
             .map((r) => [r.left, r.top, r.width, r.height])""",
         selector,
     )
+
+
+async def _map_boxes(page, view, output_size, pitch) -> list:
+    """[(left, top, w, h)] of the place names and pins the map shows now."""
+    icons = await page.evaluate(
+        """() => ((window.deckgl && window.deckgl.props.layers) || [])
+            .filter((l) => /label|pin/.test(l.id) && Array.isArray(l.props.data))
+            .flatMap((l) => l.props.data.filter((d) => d.icon).map((d) => {
+                const size = typeof l.props.getSize === 'number' ? l.props.getSize : 60;
+                const w = d.icon.width * size / d.icon.height;
+                const [dx, dy] = d.offset || [0, 0];
+                return [d.lon, d.lat, dx - w / 2, d.icon.anchorY ? -size : dy - size / 2, w, size];
+            }))"""
+    )
+    boxes = []
+    for lon, lat, dx, dy, w, h in icons or []:
+        x, y = _project_lonlat_to_px(lon, lat, *view, output_size, pitch=pitch)
+        boxes.append((x + dx, y + dy, w, h))
+    return boxes
 
 
 async def _back_from_the_clip(
@@ -123,12 +145,15 @@ async def _back_from_the_clip(
 
 async def _passing_card(
     stopby, page, write_frame, cut_to_new_clip, fps, advance_frame, frame_index, frame_total, hold_seconds,
+    slide=None,
 ):
-    """A landmark walked past: the card pops in and out while the walker keeps moving."""
+    """A landmark walked past: the card pops in and out while the walker keeps moving. `slide`: (dx, dy) from the
+    card's place to the pin it slides out of and back into."""
     idx = frame_index
-    pop_frames = max(1, int(0.3 * fps))
-    fade_frames = max(1, int(tuning.LEG_PHOTO_FADE_SECONDS * fps))
-    hold_frames = max(1, int((hold_seconds or 1.2) * fps) - pop_frames - fade_frames)
+    pop_frames = max(1, int((tuning.STOPBY_PHOTO_SLIDE_SECONDS if slide else 0.3) * fps))
+    fade_frames = max(1, int((tuning.STOPBY_PHOTO_SLIDE_SECONDS if slide else tuning.LEG_PHOTO_FADE_SECONDS) * fps))
+    whole = hold_seconds or (tuning.STOPBY_PHOTO_SECONDS if slide else 1.2)
+    hold_frames = max(1, int(whole * fps) - pop_frames - fade_frames)
     for i in range(pop_frames + hold_frames + fade_frames):
         if advance_frame is not None and idx >= frame_total:
             break  # walked up to the next trigger: give way to it rather than freeze the walker
@@ -139,16 +164,22 @@ async def _passing_card(
         else:
             fade_i = i - (pop_frames + hold_frames)
             alpha = 1.0 - ((fade_i + 1) / fade_frames)
+        move = ""
+        if slide:
+            out = _ease_in_out_cubic(alpha) if i >= pop_frames else alpha
+            move = f"translate({slide[0] * (1 - out):.2f}px, {slide[1] * (1 - out):.2f}px) scale({0.12 + 0.88 * out:.4f})"
+            alpha = min(1.0, out * 2.5)
         await page.evaluate(
-            """([a]) => {
+            """([a, move]) => {
                 const img = document.getElementById('stopby-preview');
                 if (img) img.style.opacity = a;
+                if (img && move) Object.assign(img.style, { willChange: 'transform', transform: move });
                 const cap = document.getElementById('stopby-caption');
                 if (cap) cap.style.opacity = a;
                 const line = document.getElementById('stopby-leader-line');
-                if (line) line.setAttribute('opacity', a);
+                if (line && !move) line.setAttribute('opacity', a);
             }""",
-            [alpha],
+            [alpha, move],
         )
         if advance_frame is not None and idx < frame_total:
             png_bytes = await advance_frame(idx)
@@ -169,7 +200,8 @@ async def _passing_card(
     return idx
 
 
-async def _put_card(stopby, page, view_lon, view_lat, zoom, output_size, pitch, pip_only, avoid_lonlat, img_url):
+async def _put_card(stopby, page, view_lon, view_lat, zoom, output_size, pitch, pip_only, avoid_lonlat, img_url,
+                    hud_boxes=()):
     """Places the card off the route and the panels and puts it (hidden) on the page."""
     freeze_sec = float(stopby.get("freeze_seconds") or tuning.POPUP_MIN_DISPLAY_SECONDS)
     freeze_sec = min(max(freeze_sec, tuning.POPUP_MIN_DISPLAY_SECONDS), tuning.POPUP_FREEZE_SECONDS_MAX)
@@ -179,7 +211,8 @@ async def _put_card(stopby, page, view_lon, view_lat, zoom, output_size, pitch, 
         stopby["lon"], stopby["lat"], view_lon, view_lat, zoom, output_size, pitch=pitch
     )
     full_box = (0.0, 0.0, float(out_w), float(out_h))
-    card_w = tuning.STREET_PHOTO_CARD_WIDTH if stopby.get("street_view") else 200.0
+    slides = pip_only and not stopby.get("street_view")
+    card_w = tuning.STREET_PHOTO_CARD_WIDTH if stopby.get("street_view") else CARD_WIDTH if slides else 200.0
     card_h = card_w * (float(out_h) / float(out_w))
     card_gap = 64.0
     card_margin = 16.0
@@ -195,7 +228,13 @@ async def _put_card(stopby, page, view_lon, view_lat, zoom, output_size, pitch, 
     route_px = [
         _project_lonlat_to_px(lo, la, view_lon, view_lat, zoom, output_size, pitch=pitch) for lo, la in avoid_lonlat or ()
     ]
-    if route_px or obstacles:
+    if slides:
+        names = await _map_boxes(page, (view_lon, view_lat, zoom), output_size, pitch)
+        subtitles = (0.0, out_h * _SUBTITLES_FROM, float(out_w), out_h * (1 - _SUBTITLES_FROM))
+        huds = [(x0, y0, x1 - x0, y1 - y0) for x0, y0, x1, y1 in hud_boxes]
+        card_left, card_top = _open_spot(
+            [*route_px, (marker_x, marker_y)], [*(obstacles or []), *names, *huds, subtitles], card_w, card_h, card_margin, out_w, out_h)
+    elif route_px or obstacles:
         card_left, card_top = _clear_card_spot(
             route_px, marker_x, marker_y, card_w, card_h, card_gap, card_margin, out_w, out_h, obstacles,
         )
@@ -268,6 +307,7 @@ async def _play_stopby_photo_pause(
     small_hold_seconds: Optional[float] = None,
     avoid_lonlat: Optional[List[Tuple[float, float]]] = None,
     hold_seconds: Optional[float] = None,
+    hud_boxes=(),
 ):
     photo_path = stopby.get("popup_image")
     if not photo_path or not os.path.exists(photo_path):
@@ -282,12 +322,15 @@ async def _play_stopby_photo_pause(
 
     anchor_x, anchor_y, card_box, freeze_sec, full_box, marker_x, marker_y = await _put_card(
         stopby, page, view_lon, view_lat, zoom, output_size, pitch, pip_only, avoid_lonlat, img_url,
+        hud_boxes,
     )
 
     if pip_only:
         return await _passing_card(
             stopby, page, write_frame, cut_to_new_clip, fps, advance_frame, frame_index, frame_total,
             hold_seconds,
+            slide=None if stopby.get("street_view") else (
+                marker_x - card_box[0] - card_box[2] / 2, marker_y - card_box[1] - card_box[3] / 2),
         )
 
     pop_frames = max(1, int(0.3 * fps))

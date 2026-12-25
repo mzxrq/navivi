@@ -1,5 +1,6 @@
 # The overview's "caption" photo card: a square photo with the name in white on a black strip.
-# On only for a project with settings.overview_card_caption; its "boxes" move ({"dy"}), fix ({"box"}) or drop ({"hide"}) a place's card.
+# On only for a project with settings.overview_card_caption; its "boxes" move ({"dy"}), fix ({"box"}) or drop ({"hide"}) a place's card,
+# or give it another visit's photo ({"photo_of": "name#+10"}). A key is a name, or "name#4" for places that share one.
 
 from typing import Dict, List, Optional, Tuple
 
@@ -28,7 +29,24 @@ def applies(painter, popup: Dict) -> bool:
 def shown(caption: Optional[Dict], popups: List[Dict]) -> List[Dict]:
     """The places the overview shows: all but the ones with "hide", whose numbers stay theirs."""
     boxes = (caption or {}).get("boxes") or {}
-    return [p for p in popups if not (boxes.get(p.get("label") or "") or {}).get("hide")]
+    if not boxes:
+        return popups
+    keys = [_visit(p) for p in popups]
+    photos = {key: p["data"].get("popup_image") for key, p in zip(keys, popups) if p.get("data")}
+    kept = []
+    for key, p in zip(keys, popups):
+        own = boxes.get(key) or boxes.get(p.get("label") or "") or {}
+        if own.get("hide"):
+            continue
+        photo = photos.get(own.get("photo_of"))
+        kept.append({**p, "data": {**p["data"], "popup_image": photo}} if photo else p)
+    return kept
+
+
+def _visit(popup: Dict) -> str:
+    """"name#4" or "name#+9", as on the pin."""
+    data = popup.get("data") or {}
+    return f"{popup.get('label') or ''}#{data.get('stopby_label') if data.get('is_stopby') else popup.get('order')}"
 
 
 def footprint_height(card_w: int) -> int:

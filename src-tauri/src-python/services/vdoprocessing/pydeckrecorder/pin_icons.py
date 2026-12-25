@@ -38,7 +38,7 @@ def _landmark_layers(
         "ScatterplotLayer", id=f"{id_prefix}-dots", data=dots,
         get_position="[lon, lat]", get_fill_color=[255, 255, 255, 255],
         radius_units="'pixels'", get_radius=7,
-        stroked=True, get_line_color=[51, 51, 51, 255], line_width_min_pixels=2,
+        stroked=True, get_line_color=[51, 51, 51, 255], line_width_min_pixels=2, line_width_max_pixels=2,
     ) if white_dot else None
     layers = [dot_layer] if dot_layer else [
         pdk.Layer(
@@ -60,7 +60,7 @@ def _landmark_layers(
                 for lm in landmarks
             ],
             f"{id_prefix}-labels",
-            size_px=26,
+            size_px=NAME_PX,
             pixel_offset_y=10,
             avoid=avoid, clear_above=10, clear_side=12, mpp=mpp, space=space,
         )
@@ -117,13 +117,14 @@ def _leg_pin_url(pin: Optional[Dict], fallback: str) -> str:
         return icon["url"]
     return _teardrop_pin_svg_url(_bgr_to_hex(pin["color"]), str(pin["glyph"]))
 
+NAME_PX = 60  # how tall every name pill is drawn
 _LABEL_FONT_SIZE = 40
 _LABEL_H = 72
 _LABEL_PAD_X = 30
 
 
 def _label_pill_svg_url(
-    text: str, bg: str = "rgba(204,98,86,0.92)", fg: str = "#FFFFFF"
+    text: str, bg: str = "#FFFFFF", fg: str = "#A63737"
 ) -> Tuple[str, int]:
     def _glyph_w(ch: str) -> float:
         return 1.0 if ord(ch) > 0x2E7F else 0.55
@@ -133,8 +134,8 @@ def _label_pill_svg_url(
     svg = (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {_LABEL_H}" '
         f'width="{width}" height="{_LABEL_H}">'
-        f'<rect x="1" y="1" width="{width - 2}" height="{_LABEL_H - 2}" rx="14" ry="14" '
-        f'fill="{bg}" stroke="rgba(222,204,150,0.7)" stroke-width="1.5"/>'
+        f'<rect x="2" y="2" width="{width - 4}" height="{_LABEL_H - 4}" rx="14" ry="14" '
+        f'fill="{bg}" stroke="{fg}" stroke-width="3"/>'
         f'<text x="{width / 2:.0f}" y="{_LABEL_H / 2:.0f}" text-anchor="middle" '
         f'dominant-baseline="central" font-family="Noto Sans JP, sans-serif" '
         f'font-weight="700" font-size="{_LABEL_FONT_SIZE}" fill="{fg}">{escape(text)}</text>'
@@ -194,12 +195,11 @@ def label_offset(
         samples += [(ax + (bx - ax) * i / n, ay + (by - ay) * i / n) for i in range(n + 1)]
     rows = []
     for step in range(LabelSpace.ROWS if space else 1):
-        dy, dx = step * (h + LabelSpace.GAP), step * (w + LabelSpace.GAP)
+        dy = step * (h + LabelSpace.GAP)
         base = [
             (-w / 2, below + dy, w / 2, below + dy + h),
             (-w / 2, -above - dy - h, w / 2, -above - dy),
-            (side + dx, -h / 2, side + dx + w, h / 2),
-            (-side - dx - w, -h / 2, -side - dx, h / 2),
+            *((x, y - h / 2, x + w, y + h / 2) for y in sorted({-dy, dy}) for x in (side, -side - w)),
         ]
         rows += [(step, b) for b in base]
         if step == 0 and space:
@@ -225,7 +225,7 @@ def label_offset(
 
 
 def _label_pill_layer(
-    entries: List[Dict], layer_id: str, size_px: int = 34, pixel_offset_y: int = 0,
+    entries: List[Dict], layer_id: str, size_px: int = NAME_PX, pixel_offset_y: int = 0,
     avoid: Optional[List[Tuple[float, float]]] = None, clear_above: int = 0, clear_side: int = 0,
     mpp: Optional[float] = None, space: Optional[LabelSpace] = None,
 ) -> List[pdk.Layer]:

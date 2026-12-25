@@ -61,6 +61,16 @@ def test_a_place_can_be_left_out():
     assert popup_caption.shown(None, places) == places
 
 
+def test_a_place_visited_three_times_shows_once_with_the_photo_of_its_last_visit():
+    def visit(photo, **where):
+        return {"label": "a", "order": where.pop("order", 4), "data": {"popup_image": photo, **where}}
+
+    places = [visit("1.jpg"), visit("2.jpg", is_stopby=True, stopby_label="+9"), visit("3.jpg", is_stopby=True, stopby_label="+10")]
+    boxes = {"a#4": {"photo_of": "a#+10"}, "a#+9": {"hide": True}, "a#+10": {"hide": True}}
+    assert popup_caption.shown({"boxes": boxes}, places) == [visit("3.jpg")]
+    assert places[0]["data"]["popup_image"] == "1.jpg"
+
+
 def test_places_that_share_a_name_are_told_apart_by_their_number():
     painter = _painter({"boxes": {"a": {"dy": 45}, "a#+8": {"box": [10, 20, 140, 140]}}})
     card = _card("a")

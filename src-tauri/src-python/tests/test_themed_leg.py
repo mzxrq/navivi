@@ -273,7 +273,7 @@ def test_a_banner_low_on_the_frame_clears_the_bottom_whatever_its_anchor():
     low = {"custom1": {**CUSTOM["custom1"], "y": 500}}
     off = {n: {"show": False} for n in CARDS}
 
-    assert _hud({**off, **low}).margins((1920, 1080), 100, 100) == (100, (600 - 500) * 1.8 + 40)
+    assert _hud({**off, **low}).margins((1920, 1080), 100, 100) == (100, (600 - 500) * 1.8 + 68)
 
 
 def test_leg_figures_and_stop_names_are_counter_sources():

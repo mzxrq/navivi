@@ -44,3 +44,9 @@ def test_a_long_walk_still_opens_on_its_first_stretch():
 def test_a_card_over_a_pin_widens_the_view_before_moving_the_route_far():
     start, end = _ends_px(_walk(0.012), None, _Cards((0, 0, 330, 1080)))
     assert start > 330 and abs((start + end) / 2 - 960) < 150
+
+
+def test_a_walk_of_a_few_dozen_metres_is_long_enough_on_screen_to_follow():
+    df = pd.DataFrame({"lat": [34.342 - i * 5e-6 for i in range(41)], "lon": [135.374 + i * 6e-6 for i in range(41)]})
+    start, end = _ends_px(df, 3)
+    assert 300 < end - start < 1500

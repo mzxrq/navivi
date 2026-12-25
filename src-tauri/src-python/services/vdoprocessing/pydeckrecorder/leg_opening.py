@@ -77,13 +77,13 @@ async def _pull_in(
             const newHalo = new deck.ScatterplotLayer({{
                 id: 'walker-halo', data: {walker_json0},
                 getPosition: d => [d.lon, d.lat], getFillColor: {c_glow},
-                getRadius: 6, radiusMinPixels: 26
+                getRadius: 6, radiusMinPixels: 26, radiusMaxPixels: 26
             }});
             const newDot = new deck.ScatterplotLayer({{
                 id: 'walker-dot', data: {walker_json0},
                 getPosition: d => [d.lon, d.lat], getFillColor: [255, 255, 255, 255],
-                getLineColor: {c_trail}, stroked: true, lineWidthMinPixels: 4,
-                getRadius: 2, radiusMinPixels: 12
+                getLineColor: {c_trail}, stroked: true, lineWidthMinPixels: 4, lineWidthMaxPixels: 4,
+                getRadius: 2, radiusMinPixels: 12, radiusMaxPixels: 12
             }});
             window.deckgl.setProps({{
                 viewState: {{

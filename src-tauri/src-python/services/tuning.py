@@ -268,6 +268,8 @@ RESIDENTIAL_TILE_FETCH_WORKERS = 4
 # --- Leg locked-camera framing (pydeckrecorder/leg_camera.py's _fit_view_for_path) -----------------
 LEG_FRAME_PADDING = 0.15  # fallback padding when a leg's own span isn't known; see LEG_FRAME_PADDING_BY_SPAN_KM
 LEG_FRAME_MAX_ZOOM = 17.5  # cap, so a very short leg doesn't zoom to an abstract block-level crop
+LEG_FRAME_TINY_SPAN_KM = 0.06  # a leg this short may zoom in to LEG_FRAME_MAX_ZOOM_TINY, or it is a dot on the map
+LEG_FRAME_MAX_ZOOM_TINY = 20.0
 LEG_FRAME_PADDING_BY_SPAN_KM: Tuple[Tuple[float, float], ...] = (
     (0.3, 0.05),
     (0.8, 0.10),
@@ -455,6 +457,9 @@ STOPBY_NOTICE_RIBBON_COLOR: Tuple[int, int, int] = (24, 24, 24)  # BGR, black ri
 STOPBY_NOTICE_FADE_SECONDS = 0.6
 STOPBY_REOPEN_HOLD_SECONDS = 0.5
 STOPBY_CARD_HOLD_SECONDS = 1.0
+# A stop-by that only shows its photo: the photo slides out of its pin, holds and slides back (whole time, each slide).
+STOPBY_PHOTO_SECONDS = 3.0
+STOPBY_PHOTO_SLIDE_SECONDS = 0.6
 # How long the notice stays when the first stop-by isn't a batch (a batch keeps it for its own length).
 STOPBY_NOTICE_SECONDS = 5.0
 # Shortest time the notice is fully shown, fades excluded (a 0.5s batch was unreadable).
