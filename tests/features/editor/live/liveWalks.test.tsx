@@ -116,6 +116,19 @@ describe("LiveWalks", () => {
     expect(posts.filter((p) => p.leg === "1").map((p) => p.message)).toContainEqual({ show: 239 });
   });
 
+  it("moves the walk before away, on its own element", async () => {
+    const { container } = render(show([clip("02_waypoint_01_X.mp4", { fadeIntoNext: 1, transition: "slide" }), three[1], three[2]], all));
+    go(10.2);
+    await flush();
+    for (const f of frames(container)) {
+      await load(f);
+      say(f, { ready: true });
+    }
+    go(10.5);
+    const [before, now] = frames(container).map((f) => f.parentElement!.style);
+    expect([before.transform, before.opacity, now.transform]).toEqual(["translateX(-50%)", "1", ""]);
+  });
+
   it("sends the player, the plan and then each new frame once", async () => {
     const { container } = render(show(three, all));
     await flush();

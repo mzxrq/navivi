@@ -4,6 +4,7 @@ import { Trans } from "@lingui/react/macro";
 import { Loader2 } from "../../../components/ui/icons";
 import type { PlacedSegment } from "../model";
 import { usePlayerTime } from "../player";
+import { leavingStyle } from "../transitions";
 import { liveFolderUrl, liveFrame, livePageUrl, pieceOf, walkOf, type LivePlan, type LiveWalk, type Rgb } from "./livePage";
 import script from "./page.js?raw";
 
@@ -18,7 +19,7 @@ interface PageProps {
   color: Rgb;
   frame: number;
   ready: boolean;
-  opacity: number;
+  look: React.CSSProperties;
   zIndex: number;
   scale: number;
   onReady: () => void;
@@ -26,7 +27,7 @@ interface PageProps {
   onGone: () => void;
 }
 
-function LivePage({ leg, plan, mapKey, color, frame, ready, opacity, zIndex, scale, onReady, onFailed, onGone }: PageProps) {
+function LivePage({ leg, plan, mapKey, color, frame, ready, look, zIndex, scale, onReady, onFailed, onGone }: PageProps) {
   const ref = useRef<HTMLIFrameElement>(null);
   const now = useRef({ color, frame, onReady, onFailed, onGone });
   now.current = { color, frame, onReady, onFailed, onGone };
@@ -73,7 +74,7 @@ function LivePage({ leg, plan, mapKey, color, frame, ready, opacity, zIndex, sca
   }, [ready, color.join()]);
 
   return (
-    <div className="absolute inset-0 overflow-hidden pointer-events-none" style={{ opacity, zIndex }} aria-hidden>
+    <div className="absolute inset-0 overflow-hidden pointer-events-none" style={{ ...look, zIndex }} aria-hidden>
       <iframe
         ref={ref}
         data-leg={leg}
@@ -182,7 +183,7 @@ export function LiveWalks({ placed, fades, walks, mapKey, colorOf, live, onChang
         const isLeaving = !isHere && leaving?.leg === w.leg;
         const seg = isLeaving ? placed[index - 1].seg : at.seg;
         const piece = isLeaving ? leaving! : isHere ? here! : null;
-        const shown = !isUp(w.leg) || !piece ? 0 : isLeaving ? 1 - local / fade : 1;
+        const look = !isUp(w.leg) || !piece ? { opacity: 0 } : isLeaving ? leavingStyle(seg.transition, local / fade) : { opacity: 1 };
         const first = placed.find((p) => pieceOf(walks, p.seg)?.leg === w.leg);
         return (
           <LivePage
@@ -193,7 +194,7 @@ export function LiveWalks({ placed, fades, walks, mapKey, colorOf, live, onChang
             color={colorOf(w.leg)}
             frame={piece ? liveFrame(piece, seg, isLeaving ? Infinity : local) : first ? liveFrame(pieceOf(walks, first.seg)!, first.seg, 0) : 0}
             ready={ready.has(w.leg)}
-            opacity={shown}
+            look={look}
             zIndex={isLeaving ? 2 : 1}
             scale={width}
             onReady={() => mark(setReady, w.leg, true)}

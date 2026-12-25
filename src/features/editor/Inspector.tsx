@@ -87,6 +87,7 @@ import { ARTBOARD, hudWithCardBox, type Item } from "../page/pageModel";
 import { selectedCueIds, type Selection } from "./TimelinePane";
 import { VoiceSentences, type VoiceRedo } from "./VoiceSentences";
 import { PhotoBoardPanel } from "./PhotoBoardPanel";
+import { TransitionFields } from "./TransitionFields";
 
 const percent = (v: number) => `${Math.round(v * 100)}%`;
 
@@ -108,6 +109,7 @@ interface InspectorProps {
 const input =
   "h-8 w-full px-2 rounded-lg bg-white dark:bg-zinc-950/40 border border-zinc-200 dark:border-white/10 text-[12px] text-zinc-900 dark:text-zinc-100 outline-none focus:border-navi focus:ring-2 focus:ring-navi/20 transition tabular-nums";
 
+export const SPEED_FIELD = "clip-speed";
 const iconButton =
   "flex items-center justify-center gap-1.5 h-8 px-2.5 rounded-lg text-[12px] font-medium text-zinc-700 dark:text-zinc-200 hover:bg-raised transition-colors";
 
@@ -937,15 +939,17 @@ export function Inspector(p: InspectorProps) {
             <Row label={t`Speed`}>
               <input
                 key={`${seg.id}-${speedOf(seg)}`}
+                id={SPEED_FIELD}
                 type="number"
                 min={0.25}
                 max={4}
                 step={0.05}
                 defaultValue={speedOf(seg)}
                 onBlur={(e) => {
-                  const v = Number(e.target.value);
-                  if (v > 0) cut({ speed: clampSpeed(v) });
+                  const v = clampSpeed(Number(e.target.value));
+                  if (Number(e.target.value) > 0 && v !== speedOf(seg)) cut({ speed: v });
                 }}
+                onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
                 className={`${input} tabular-nums`}
               />
             </Row>
@@ -956,6 +960,7 @@ export function Inspector(p: InspectorProps) {
                 </button>
               ))}
             </div>
+            <p className="text-[11px] text-zinc-500 dark:text-zinc-400">{t`This does not affect audio narration.`}</p>
             {voice && (
               <button
                 type="button"
@@ -973,12 +978,13 @@ export function Inspector(p: InspectorProps) {
           return at && <PhotoBoardPanel start={at.start} length={at.length} onTitle={title && (() => p.onSelect({ type: "text", id: title.id }))} />;
         })()}
         <WalkColorSection seg={seg} />
-        <Section title={t`Transition`}>
-          <Row label={t`Fade into next`}>
-            <Slider label={t`Fade into next`} format={(v) => `${v.toFixed(1)} ${unitLabel("sec")}`} value={seg.fadeIntoNext} min={0} max={2} step={0.1} onCommit={(v) => patchSegment({ fadeIntoNext: +v.toFixed(1) })} />
-          </Row>
-          <p className="text-[11px] text-zinc-400">{seg.fadeIntoNext > 0 ? t`${seg.fadeIntoNext.toFixed(1)} s dissolve` : t`Hard cut`}</p>
-        </Section>
+        {seg.id !== timeline.segments[timeline.segments.length - 1].id && (
+          <Section title={t`Transition`}>
+            <div className="-mx-2.5">
+              <TransitionFields timeline={timeline} id={seg.id} commit={commit} />
+            </div>
+          </Section>
+        )}
         <div className="flex items-center gap-1 px-3 py-3">
           <button type="button" className={iconButton} onClick={() => p.onDuplicate(seg.id)}>
             <Copy className="w-3.5 h-3.5" /> <Trans>Duplicate</Trans>
