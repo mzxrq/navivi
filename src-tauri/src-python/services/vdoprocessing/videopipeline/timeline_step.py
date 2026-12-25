@@ -528,19 +528,20 @@ def _leg_cards(steps: list, clips: list) -> None:
                        "trace": _resolve(str(file))} for card in data.get("cards", [])]
 
 
-def _sentences(clip: Clip) -> dict:
+def voice_sentences(audio_path: Optional[str], subtitle_path: Optional[str], subtitles: list = ()) -> list:
+    """Where a voice's sentences are (services/tts/sentences.py), in the words of its subtitles."""
     from services.localization.localization import is_japanese
     from services.tts import sentences
 
-    if not clip.audio_path:
-        return {}
-    lines = [c["text"] for c in _read_srt(clip.subtitle_path) or clip.subtitles]
-    found = sentences.read(clip.audio_path, ("" if is_japanese("".join(lines)) else " ").join(lines))
-    return {"sentences": found} if found else {}
+    if not audio_path:
+        return []
+    lines = [c["text"] for c in _read_srt(subtitle_path) or subtitles]
+    return sentences.read(audio_path, ("" if is_japanese("".join(lines)) else " ").join(lines))
 
 
 def _track(order: int, clip: Clip) -> dict:
     """One clip as its timeline.json entry; a dissolve is recorded only where there is one."""
+    sentences = voice_sentences(clip.audio_path, clip.subtitle_path, clip.subtitles)
     track = {
         "order": order,
         "extra_audio_path": clip.extra_audio_path,
@@ -552,7 +553,7 @@ def _track(order: int, clip: Clip) -> dict:
         "audio_offset": clip.audio_offset,
         "subtitle_path": _resolve(clip.subtitle_path),
         "subtitles": clip.subtitles,
-        **_sentences(clip),
+        **({"sentences": sentences} if sentences else {}),
         **({"texts": clip.texts} if clip.texts else {}),
         **({"audio_start": clip.audio_start} if clip.audio_start is not None else {}),
         **({"cards": clip.cards, "clip_start": clip.clip_start} if clip.cards else {}),

@@ -182,6 +182,14 @@ export function overlayFrame(o: Pick<Overlay, "y" | "height" | "opacity" | "anim
 }
 
 /** An audio object: a narration, a video's own sound, a song or a file the user added. */
+/** One sentence of a voice, at its seconds of the file. `pieces`: which of its recorded pieces it is in (voice_pieces.py). */
+export interface Sentence {
+  text: string;
+  start: number;
+  end: number;
+  pieces?: number[];
+}
+
 export interface Sound {
   id: string;
   path: string;
@@ -202,6 +210,9 @@ export interface Sound {
   follows?: true; // a clip's own sound: trimIn, length and speed are its picture's
   subtitleFile?: string;
   voiceStart?: number; // where the render started an unlinked voice's file, until the user links it
+  sentences?: Sentence[]; // all of its file's, on every part of a voice
+  group?: string; // of a part cut out of a voice to move it: that voice's `id`
+  shift?: number; // seconds from its own place in the voice
 }
 
 /** A sound where it plays, a following one with its clip's cut. */
@@ -399,6 +410,8 @@ export const trimmedLength = (s: Pick<Segment, "trimIn" | "trimOut" | "speed">) 
 const AUDIO_END_HOLD = 0.5;
 
 export const isVoice = (s: Pick<Sound, "role">) => s.role === "voice";
+/** The same for every part of one voice. */
+export const voiceKey = (s: Pick<Sound, "id" | "group">) => s.group ?? s.id;
 export const isSong = (s: Pick<Sound, "role">) => s.role === "music";
 /** Whether the render made it, not the user. */
 export const isMade = (s: Pick<Sound, "role">) => !!s.role && !isSong(s);
@@ -679,7 +692,13 @@ export function placedCues(timeline: TimelineData, placed: PlacedSegment[]): Pla
       const p = c.segmentId && bySegment.get(c.segmentId);
       return p ? [{ ...c, globalStart: p.start + c.start, globalEnd: p.start + Math.min(c.end, p.length) }] : [];
     })
-    .sort((a, b) => a.globalStart - b.globalStart);
+    .sort((a, b) => a.globalStart - b.globalStart)
+    .map((c, i, all) => {
+      // A sentence moved into the pause before the next one takes its subtitle's end along.
+      const next = c.voice && all.slice(i + 1).find((x) => x.voice && (x.track ?? 0) === (c.track ?? 0));
+      const apart = next && next.voice !== c.voice && voiceKey(voices.get(next.voice!)!) === voiceKey(voices.get(c.voice!)!);
+      return apart && next.globalStart < c.globalEnd ? { ...c, globalEnd: next.globalStart } : c;
+    });
 }
 
 export function segmentAt(placed: PlacedSegment[], t: number): PlacedSegment | null {
@@ -1175,9 +1194,12 @@ export function userEdit(before: TimelineData, after: TimelineData): TimelineDat
 /** What the render made for a clip: [the voice's start, its subtitles, its texts, the voice's length]. */
 export const genOf = (s?: Segment): any[] => JSON.parse(s?.gen ?? "[]");
 
+/** Where in its voice a part starts: also what `trimIn` leaves out, and how far its sentence was moved. */
+export const intoVoice = (s: Sound) => s.trimIn + (s.shift ?? 0);
+
 /** Whether a voice is still where the render put it, on `clip` or at its own time. */
 export const isUnmoved = (s: Sound, clip?: Segment) =>
-  s.link ? clip?.gen !== undefined && Math.abs(s.link.at - s.trimIn - (genOf(clip)[0] ?? 0)) < 0.01 : s.voiceStart !== undefined && Math.abs(s.start! - s.trimIn - s.voiceStart) < 0.01;
+  s.link ? clip?.gen !== undefined && Math.abs(s.link.at - intoVoice(s) - (genOf(clip)[0] ?? 0)) < 0.01 : s.voiceStart !== undefined && Math.abs(s.start! - intoVoice(s) - s.voiceStart) < 0.01;
 
 /** Which clip and sound of a render each of the user's is. */
 function pairUp(prev: TimelineData, next: TimelineData) {
@@ -1288,9 +1310,9 @@ export function mergeRender(prev: TimelineData, next: TimelineData): TimelineDat
     const home = clipOf(made);
     if (!isVoice(s) || !isUnmoved(s, wasClip.get(s.link?.clip ?? "")) || (s.link && theirs.get(s.link.clip) !== home)) return [s];
     const { link, start: _start, voiceStart: _render, ...voice } = s;
-    if (!made.link) return link && prev.customized ? [s] : [{ ...voice, start: made.start! + s.trimIn, voiceStart: made.voiceStart }];
+    if (!made.link) return link && prev.customized ? [s] : [{ ...voice, start: made.start! + intoVoice(s), voiceStart: made.voiceStart }];
     const to = link?.clip ?? mine.get(home!);
-    return to && kept.has(to) ? [{ ...s, start: undefined, voiceStart: undefined, link: { clip: to, at: +(made.link.at + s.trimIn).toFixed(3) } }] : [s];
+    return to && kept.has(to) ? [{ ...s, start: undefined, voiceStart: undefined, link: { clip: to, at: +(made.link.at + intoVoice(s)).toFixed(3) } }] : [s];
   });
 
   // What the render has and the timeline has not, unless the user deleted it or its clip.
@@ -1411,7 +1433,8 @@ export function mergeDraft(prev: TimelineData, next: TimelineData): TimelineData
     if (voice && parts.length) {
       // Subtitles on a voice are timed in its file; those the user put on the clip stay there.
       const cues = mine.get(made.id) === old.id && retimedCues(prev.subtitles.filter((c) => !c.track && parts.includes(c.voice!)), shifted(wasCues ?? [], -(wasOffset ?? 0)), now);
-      const left = merged.sounds!.filter((s) => parts.includes(s.id)).map((s) => s.id);
+      const keys = new Set(prev.sounds!.filter((s) => parts.includes(s.id)).map(voiceKey));
+      const left = merged.sounds!.filter((s) => keys.has(voiceKey(s))).map((s) => s.id);
       if (cues) merged = withNewVoice(merged, left, voice, cues);
       merged = { ...merged, subtitles: [...merged.subtitles, ...onClip.filter((c) => !merged.subtitles.some((x) => x.id === c.id))] };
     } else if (voice && merged.sounds?.some((s) => s.id === voice.id)) {
@@ -1500,6 +1523,7 @@ export async function timelineFromPipeline(
         volume: typeof t.volume === "number" ? t.volume : 1,
         ...(t.muted ? { muted: true } : {}),
         ...(t.subtitle_path ? { subtitleFile: t.subtitle_path } : {}),
+        ...(Array.isArray(t.sentences) && t.sentences.length ? { sentences: t.sentences } : {}),
       });
     }
     if (t.extra_audio_path)

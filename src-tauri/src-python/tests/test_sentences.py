@@ -3,6 +3,7 @@
 import asyncio
 import json
 import wave
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -39,7 +40,7 @@ def _told(path, words=""):
 
 def test_sentences_are_found_from_the_pauses(tmp_path):
     path = _voice(tmp_path, A + B + C, 2, 0.4, 2, 0.4, 2, 0.5)
-    assert _told(path) == [(A, 0, 2), (B, 2.4, 4.4), (C, 4.8, 6.8)]
+    assert _told(path) == [(A, 0, 2.05), (B, 2.35, 4.45), (C, 4.75, 6.85)]
 
 
 def test_exact_times_win_over_the_pauses(tmp_path):
@@ -51,7 +52,7 @@ def test_exact_times_win_over_the_pauses(tmp_path):
 def test_two_sentences_recorded_together_are_divided_at_a_pause(tmp_path):
     path = _voice(tmp_path, A + B + C, 2, 0.4, 2, 0.4, 2)
     sentences.write(path, [(A + B, 0, 4.4), (C, 4.8, 6.8)])
-    assert _told(path) == [(A, 0, 2), (B, 2.4, 4.4), (C, 4.8, 6.8)]
+    assert _told(path) == [(A, 0, 2.05), (B, 2.35, 4.4), (C, 4.8, 6.8)]
 
 
 def test_a_long_sentence_recorded_in_two_pieces_is_one(tmp_path):
@@ -64,11 +65,11 @@ def test_a_note_of_another_recording_is_not_used(tmp_path):
     path = _voice(tmp_path, A + B, 2, 0.4, 2)
     sentences.write(path, [(A, 0, 1), (B, 1.2, 3)])
     _voice(tmp_path, A + B, 3, 0.4, 3)
-    assert _told(path) == [(A, 0, 3), (B, 3.4, 6.4)]
+    assert _told(path) == [(A, 0, 3.05), (B, 3.35, 6.4)]
 
 
 def test_the_same_sentence_twice(tmp_path):
-    assert _told(_voice(tmp_path, A + A, 2, 0.4, 2)) == [(A, 0, 2), (A, 2.4, 4.4)]
+    assert _told(_voice(tmp_path, A + A, 2, 0.4, 2)) == [(A, 0, 2.05), (A, 2.35, 4.4)]
 
 
 @pytest.mark.parametrize("text, stretches", [
@@ -90,7 +91,7 @@ def test_a_voice_that_is_not_there_or_not_readable_has_none(tmp_path):
 
 def test_abbreviations_and_numbers_do_not_end_a_sentence(tmp_path):
     told = _told(_voice(tmp_path, "Mt. Fuji is 3.5 km away. Now we go on walking.", 2, 0.4, 2))
-    assert told == [("Mt. Fuji is 3.5 km away.", 0, 2), ("Now we go on walking.", 2.4, 4.4)]
+    assert told == [("Mt. Fuji is 3.5 km away.", 0, 2.05), ("Now we go on walking.", 2.35, 4.4)]
 
 
 def test_the_words_are_the_subtitles_unless_there_are_more_or_fewer(tmp_path):
@@ -137,5 +138,17 @@ def test_a_new_voice_keeps_its_exact_starts(tmp_path, monkeypatch):
 def test_the_timeline_tells_them(tmp_path):
     path = _voice(tmp_path, A + B, 2, 0.4, 2)
     track = _track(0, Clip(path="a.mp4", kind="route", duration=5, audio_path=str(path), subtitles=[{"start": 0, "end": 2, "text": A}, {"start": 2.4, "end": 4.4, "text": B}]))
-    assert [(s["text"], s["start"]) for s in track["sentences"]] == [(A, 0), (B, 2.4)]
+    assert [(s["text"], s["start"]) for s in track["sentences"]] == [(A, 0), (B, 2.35)]
     assert "sentences" not in _track(0, Clip(path="a.mp4", kind="route", duration=5, audio_path=None))
+
+
+def test_the_subtitle_modes_tell_the_editor(tmp_path, monkeypatch):
+    from services.cli import subtitle_commands
+
+    path = _voice(tmp_path, "カダを歩きます。" + B, 2, 0.4, 2)
+    (tmp_path / "job_config.json").write_text(json.dumps({"waypoints": [{"label": "S"}, {"label": "A", "narration": "加太を歩きます。" + B}]}), encoding="utf-8")
+    config = str(tmp_path / "job_config.json")
+    reply = subtitle_commands.test_subtitle(config, waypoint_index=1)
+    assert [s["text"] for s in reply["sentences"][Path(reply["audio_path"]).name]] == ["加太を歩きます。", B]
+    monkeypatch.setattr(subtitle_commands, "existing_audio_data", lambda _: {"audio_paths": [None, str(path)], "attraction_audio_paths": [None, None], "overview_audio_path": None})
+    assert [s["start"] for s in subtitle_commands.test_subtitles(config)["sentences"][path.name]] == [0, 2.35]

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const invoke = vi.hoisted(() => vi.fn());
 vi.mock("@tauri-apps/api/core", () => ({ invoke }));
 
+import { moveSentence } from "../../src/features/editor/audio";
 import { emptyTimeline, type Segment, type Sound, type TimelineData } from "../../src/features/editor/model";
 import { clipFiles, voiceFiles, fileIsStop, isBusyClip, lastJson, legOf, narrationOf, onlyNarration, refreshLeg, refreshRouteClip, refreshStopMedia, regenModes, regenTargetOf, routeClipModes, legIsCurrent, runRegen, walkLegOf, withLegFiles, stopIndexOf, withOutroBurnedIn, withoutThemedOutroTitle } from "../../src/services/stopRegen";
 
@@ -108,6 +109,15 @@ describe("refreshStopMedia", () => {
     const photo = out?.segments.find((s) => s.id === "photo");
     expect(photo).toMatchObject({ videoDuration: 9, trimOut: 9 });
     expect(out?.subtitles).toHaveLength(2);
+  });
+
+  it("leaves a moved sentence where it is when its voice is made again", async () => {
+    const said = (b: number) => [{ text: "A.", start: 0, end: 2 }, { text: "B.", start: b, end: b + 1 }];
+    const t = timeline();
+    const voice = { ...t.sounds![0], sentences: said(2.5) };
+    const mine = moveSentence({ ...t, sounds: [voice, t.sounds![1]] }, voice.id, 1, 3);
+    const out = await refreshStopMedia(mine, 3, "voice", { ...io, sentences: { "02_waypoint_04_Castle.wav": said(2.8) } });
+    expect(out?.sounds?.slice(0, 2).map((s) => [s.trimIn, s.shift])).toEqual([[0, undefined], [2.8, 0.2]]);
   });
 
   it("returns null when nothing in the timeline belongs to the stop", async () => {

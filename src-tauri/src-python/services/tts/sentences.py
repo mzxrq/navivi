@@ -7,6 +7,7 @@ import wave
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+from services import tuning
 from services.localization.sentence_split import SENTENCE_END
 from services.logger.logger import setup_logger
 from services.projectfiles import write_json_atomic
@@ -113,10 +114,13 @@ def read(audio_path, words: str = "") -> List[Dict[str, Any]]:
     starts = _starts(pieces or [("".join(spoken), 0.0, duration)], spoken, pauses)
     if starts is None:
         return []
-    silent_from = {round(p["end"], 3): p["start"] for p in pauses}
-    ended = {round(b[1], 3): a[2] for a, b in zip(pieces, pieces[1:])}
-    last = pieces[-1][2] if pieces else silent_from.get(round(duration, 3), duration)
-    ends = [ended.get(round(s, 3), silent_from.get(round(s, 3), s)) for s in starts[1:]] + [last]
+    # Where one stops and the next starts: as recorded, else a pause less the silence every recorded piece keeps at its edges.
+    keep = tuning.TTS_EDGE_SILENCE_KEEP_SECONDS
+    gaps = {round(b[1], 3): (a[2], b[1]) for a, b in zip(pieces, pieces[1:])}
+    found = {round(p["end"], 3): (p["start"] + keep, p["end"] - keep) for p in pauses}
+    last = pieces[-1][2] if pieces else found.get(round(duration, 3), (duration,))[0]
+    between = [gaps.get(round(s, 3)) or found.get(round(s, 3), (s, s)) for s in starts[1:]]
+    starts, ends = [starts[0], *(b for _, b in between)], [*(a for a, _ in between), last]
     shown = _split(words)
     texts = shown if len(shown) == len(spoken) else spoken
     kept = _kept_pieces(audio_path, spoken)

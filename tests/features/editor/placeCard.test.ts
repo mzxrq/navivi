@@ -17,7 +17,7 @@ describe("themed place card", () => {
 
   const timeline = (texts: TextClip[]): TimelineData => ({
     segments: [{ id: "a", kind: "attraction", name: "a", video: "a.mp4", duration: 6, trimStart: 0, trimEnd: 0 } as any],
-    subtitles: [], texts, music: null,
+    subtitles: [], texts,
   });
 
   it("goes with the item into timeline.json for the export", () => {
