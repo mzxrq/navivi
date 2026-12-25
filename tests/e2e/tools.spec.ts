@@ -57,7 +57,7 @@ test("the razor cuts where it is clicked, and the menu sets the speed", async ({
   await page.getByRole("textbox").first().click();
   await page.keyboard.press("b");
   await expect(razor).toHaveAttribute("aria-pressed", "false");
-  await page.getByRole("tab", { name: "Video" }).focus();
+  await page.getByRole("tab", { name: "Video", exact: true }).focus();
   await page.keyboard.press("b");
   await expect(razor).toHaveAttribute("aria-pressed", "true");
   await cutAt(1, 100);
@@ -128,4 +128,22 @@ test("the sounds of a clip are set in its menu, which stays open, and in the pan
   await page.locator(`[data-sound="o"]`).click();
   await page.getByRole("switch", { name: "Noise reduction" }).click();
   await expect(page.getByRole("switch", { name: "Noise reduction" })).toHaveAttribute("aria-checked", "true");
+});
+
+test("the Add panel marks what is in the video, and its arrow keys leave the playhead alone", async ({ page }) => {
+  await open(page, three, ["assets/image/Cliff.jpg", "assets/video/user/Harbor.mp4", "assets/video/user/Sea.mp4"]);
+  const add = page.getByRole("tablist", { name: "Add" });
+  await add.getByRole("tab", { name: "Photos" }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(add.getByRole("tab", { name: "Videos" })).toBeFocused();
+  await expect(page.getByText(/^0:00\.0 \//)).toBeVisible();
+  const used = page.getByRole("region", { name: "In the video" });
+  await expect(used.getByText("Harbor")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Not used yet" }).getByText("Sea")).toBeVisible();
+  await clips(page).first().click();
+  await page.keyboard.press("Delete");
+  await expect(used).toBeHidden();
+  await page.getByRole("tab", { name: "Text" }).click();
+  await page.getByRole("button", { name: "Title", exact: true }).click();
+  await expect(page.locator(`[data-rowkey="text:0"]`).getByText("Title", { exact: true }).first()).toBeVisible();
 });

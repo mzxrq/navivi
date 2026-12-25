@@ -65,7 +65,8 @@ import { SoundMenu } from "./SoundLevels";
 import { MagicCutDialog } from "./MagicCutDialog";
 import { hasPauses } from "./magicCut";
 import { useClipDelete } from "./DeleteAudioDialog";
-import { footageFrom, MediaPanel, MUSIC_DIR } from "./MediaPanel";
+import { footageFrom, MediaPanel } from "./MediaPanel";
+import { MUSIC_DIR, usedFiles } from "./usedFiles";
 import { copied, duplicated, pasted, withoutCopied, type Copied } from "./clipboard";
 import { LibraryTrack, MusicPicker } from "./MusicPicker";
 import { Inspector, SPEED_FIELD } from "./Inspector";
@@ -888,6 +889,7 @@ export function EditorView() {
     );
 
   const empty = timeline.segments.length === 0;
+  const used = useMemo(() => usedFiles(timeline, waypoints), [timeline.segments, timeline.sounds, timeline.overlays, waypoints]);
 
   return (
     <div className="flex flex-col h-full w-full px-4 pb-1">
@@ -898,13 +900,18 @@ export function EditorView() {
         {mediaOpen && dir && (
           <MediaPanel
             dir={dir}
-            refreshKey={timeline.segments}
+            refreshKey={used}
+            used={used}
+            empty={empty}
             canReplace={selection?.type === "segment"}
             busy={placing}
             onAdd={(rel) => void placeMedia(rel, { insert: timeline.segments.length })}
             onReplace={(rel) => selection?.type === "segment" && void placeMedia(rel, { replace: selection.id })}
             onMusic={(rel) => void useProjectAudio(rel)}
             onSound={(rel) => void addProjectSound(rel, player.time)}
+            onTitle={() => addTextAt(player.time)}
+            onSubtitles={subtitleMenu}
+            onBanner={() => void newOverlay("banner", player.time)}
           />
         )}
         <div className="flex-1 min-w-0 flex flex-col">
