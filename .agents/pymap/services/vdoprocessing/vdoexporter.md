@@ -366,6 +366,16 @@ that made every later sound early or late by up to 0.12 s (measured on a real pr
 60 at a time (`_MIX_AT_ONCE`): Windows takes about 32,000 characters in one command.
 A file that can't be read is left out with a warning, and the others are still mixed.
 
+## VideoExporter._songs
+
+`music` in timeline.json: a list of {path, start, trimIn, length?, volume, duck?}. Without `length` a song plays
+until the video ends. Older files have one object with `parts` of their own volume: each part becomes a song.
+
+## VideoExporter._mix_songs
+
+All songs in one command, each repeated to its length and put at its time, then dipped together under the
+sound that is there. shortcut: not in batches like `_mix_unlinked_audio`; hundreds of songs could pass Windows' command length.
+
 ## VideoExporter.burn_subtitles
 
 NLE Engine: Burns an .srt or .ass subtitle file permanently into a video track (Cross-Platform Safe).
