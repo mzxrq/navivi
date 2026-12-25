@@ -38,7 +38,7 @@ def _landmark_layers(
         "ScatterplotLayer", id=f"{id_prefix}-dots", data=dots,
         get_position="[lon, lat]", get_fill_color=[255, 255, 255, 255],
         radius_units="'pixels'", get_radius=7,
-        stroked=True, get_line_color=[51, 51, 51, 255], line_width_min_pixels=2,
+        stroked=True, get_line_color=[51, 51, 51, 255], line_width_min_pixels=2, line_width_max_pixels=2,
     ) if white_dot else None
     layers = [dot_layer] if dot_layer else [
         pdk.Layer(

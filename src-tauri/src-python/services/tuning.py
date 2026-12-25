@@ -254,6 +254,8 @@ RESIDENTIAL_TILE_FETCH_WORKERS = 4
 # --- Leg locked-camera framing (pydeckrecorder/leg_camera.py's _fit_view_for_path) -----------------
 LEG_FRAME_PADDING = 0.15  # fallback padding when a leg's own span isn't known; see LEG_FRAME_PADDING_BY_SPAN_KM
 LEG_FRAME_MAX_ZOOM = 17.5  # cap, so a very short leg doesn't zoom to an abstract block-level crop
+LEG_FRAME_TINY_SPAN_KM = 0.06  # a leg this short may zoom in to LEG_FRAME_MAX_ZOOM_TINY, or it is a dot on the map
+LEG_FRAME_MAX_ZOOM_TINY = 20.0
 LEG_FRAME_PADDING_BY_SPAN_KM: Tuple[Tuple[float, float], ...] = (
     (0.3, 0.05),
     (0.8, 0.10),

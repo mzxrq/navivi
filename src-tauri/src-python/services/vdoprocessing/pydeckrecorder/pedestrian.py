@@ -369,6 +369,9 @@ def _leg_framing(
 
     top_px, bottom_px = _leg_bands(themed, output_size, bottom_reserve_px)
 
+    tiny = haversine_km(df_raw["lon"].min(), df_raw["lat"].min(), df_raw["lon"].max(), df_raw["lat"].max()) <= tuning.LEG_FRAME_TINY_SPAN_KM
+    max_zoom = tuning.LEG_FRAME_MAX_ZOOM_TINY if tiny else tuning.LEG_FRAME_MAX_ZOOM
+
     def fit(end):
         lons, lats = _framed_points(df_raw, 0, end, landmarks)
         span_km = haversine_km(min(lons), min(lats), max(lons), max(lats))
@@ -377,7 +380,7 @@ def _leg_framing(
         lon, lat, zoom = _fit_view_for_path(
             lons, lats, output_size, padding_frac=padding, pitch=follow_pitch, bottom_margin_px=bottom_px, top_margin_px=top_px)
         # Capped so a very short leg doesn't zoom to an abstract block-level crop.
-        return lons, lats, padding, (lon, lat, min(zoom, tuning.LEG_FRAME_MAX_ZOOM))
+        return lons, lats, padding, (lon, lat, min(zoom, max_zoom))
 
     fit_lons, fit_lats, leg_padding, (locked_lon, locked_lat, locked_zoom) = fit(fit_end)
     if fit_end < len(df_raw):

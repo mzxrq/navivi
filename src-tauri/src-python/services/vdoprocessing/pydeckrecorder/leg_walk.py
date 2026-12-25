@@ -150,13 +150,13 @@ class Walker:
             const newHalo = new deck.ScatterplotLayer({{
                 id: 'walker-halo', data: {walker_json},
                 getPosition: d => [d.lon, d.lat], getFillColor: {c_glow},
-                getRadius: 6, radiusMinPixels: 26
+                getRadius: 6, radiusMinPixels: 26, radiusMaxPixels: 26
             }});
             const newDot = new deck.ScatterplotLayer({{
                 id: 'walker-dot', data: {walker_json},
                 getPosition: d => [d.lon, d.lat], getFillColor: [255, 255, 255, 255],
-                getLineColor: {c_trail}, stroked: true, lineWidthMinPixels: 4,
-                getRadius: 2, radiusMinPixels: 12
+                getLineColor: {c_trail}, stroked: true, lineWidthMinPixels: 4, lineWidthMaxPixels: 4,
+                getRadius: 2, radiusMinPixels: 12, radiusMaxPixels: 12
             }});
             // Camera is locked for the whole leg (see the intro's
             // zoom-in above) -- no viewState here, so deck.gl just
