@@ -1304,6 +1304,8 @@ TTS_SENTENCE_GAP_MIN_SECONDS = 0.2
 TTS_SENTENCE_GAP_MAX_SECONDS = 0.35
 TTS_EDGE_SILENCE_DB = -45.0
 TTS_EDGE_SILENCE_KEEP_SECONDS = 0.05
+# Quieter than this is a pause of a recording (Magic cut).
+SILENCE_DB = -35
 TTS_WORD_GAP_SECONDS = (0.1, 0.3, 0.04)
 TTS_VOICE = "jvs004"  # Irodori's only bundled voice preset as of writing
 # Playback speed sent to Irodori (1.0 = natural); validated against MIN/MAX before the request.

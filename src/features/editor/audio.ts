@@ -305,10 +305,12 @@ export function addSong(now: TimelineData, file: Footage & { credit?: string }, 
   return { timeline: { ...t, sounds: [...rest, sound] }, sound };
 }
 
+export const isOverviewVoice = (s: Sound) => isVoice(s) && /00_overview_narration/.test(s.path);
+
 export function linkedSounds(t: TimelineData, clipIds: string[]): Sound[] {
   const overview = t.segments.some((s) => s.kind === "overview" && !s.cont && clipIds.includes(s.id));
   // The render starts the overview's voice on the intro, so without a link; it is still the overview's.
-  const rendered = (s: Sound) => isVoice(s) && /00_overview_narration/.test(s.path) && (s.voiceStart === undefined || isUnmoved(s));
+  const rendered = (s: Sound) => isOverviewVoice(s) && (s.voiceStart === undefined || isUnmoved(s));
   return (t.sounds ?? []).filter((s) => (s.link ? clipIds.includes(s.link.clip) : overview && rendered(s)));
 }
 

@@ -271,6 +271,8 @@ const UTILITY_MODES: &[&str] = &[
     "draft_timeline",
     // Noise reduction: one short ffmpeg run per recording, writes only the cleaned copies.
     "clean_audio",
+    // Magic cut: where a recording is quiet; writes nothing.
+    "silences",
 ];
 
 #[tauri::command]

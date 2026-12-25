@@ -53,10 +53,11 @@ export function refreshMedia(): void {
   mediaVersion = Date.now();
 }
 
+export const inProject = (projectDir: string, path: string) => (isAbsolute(path) ? path : `${projectDir}/${path}`);
+
 export function mediaUrl(projectDir: string, path: string | undefined): string {
   if (!path) return "";
-  const abs = isAbsolute(path) ? path : `${projectDir}/${path}`;
-  return `${convertFileSrc(abs.replace(/\\/g, "/"))}?v=${mediaVersion}`;
+  return `${convertFileSrc(inProject(projectDir, path).replace(/\\/g, "/"))}?v=${mediaVersion}`;
 }
 
 export function formatTime(seconds: number, withTenths = true): string {
