@@ -13,7 +13,7 @@ vi.mock("../../src/services/backend", () => ({
   call: (name: string, args: { payload: string }) => (name === "run_python_background" ? m.make(args.payload) : m.cancel()),
 }));
 
-import { background, finishWork, regenerateParts, holdWork, refreshWork, relisted, stopWork, useBackgroundWork, workProgress } from "../../src/hooks/useBackgroundWork";
+import { background, finishWork, generateAll, regenerateParts, holdWork, refreshWork, relisted, stopWork, useBackgroundWork, workProgress } from "../../src/hooks/useBackgroundWork";
 import { enqueue } from "../../src/hooks/useStopRegen";
 import { emptyTimeline } from "../../src/features/editor/model";
 import { newRun } from "../../src/services/progress";
@@ -172,6 +172,64 @@ it("the time left is that of the longer lane", async () => {
   await open();
   await tick(10_000);
   expect(workProgress()).toEqual({ percent: 25, left: 50 });
+});
+
+it("over the map it starts by itself once a save is half a minute old, not before the first one", async () => {
+  need("clip:0", "clip:1");
+  world["clip:1"].state = "stale"; // out of date since before: waits for the button or an export
+  m.ui = { ...m.ui, editorMode: "map" };
+  m.ws.savedAt = 1;
+  const { again } = await open();
+  await tick(60_000);
+  expect(made()).toEqual([]);
+  const save = async (savedAt: number, isDirty = false) => { m.ws = { ...m.ws, savedAt, isDirty }; await again(); };
+  await save(2);
+  await tick(20_000);
+  await save(3); // still typing
+  await tick(20_000);
+  expect(made()).toEqual([]);
+  await tick(11_000);
+  expect(made()).toEqual(["make clip:0"]);
+  expect(m.ws.mergeBackground).not.toHaveBeenCalled(); // the timeline is Video's
+  await done("clip:0");
+  expect(made()).toHaveLength(1);
+});
+
+it("over the map nothing starts in the middle of an edit, nor while paused", async () => {
+  need("clip:0");
+  m.ui = { ...m.ui, editorMode: "map" };
+  m.ws.savedAt = 1;
+  const { again } = await open();
+  m.ws = { ...m.ws, savedAt: 2 };
+  await again();
+  m.ws = { ...m.ws, isDirty: true };
+  await again();
+  await tick(40_000);
+  expect(made()).toEqual([]);
+  act(() => background().pause());
+  m.ws = { ...m.ws, savedAt: 3, isDirty: false };
+  await again();
+  await tick(40_000);
+  expect(made()).toEqual([]);
+});
+
+it("the button makes everything at once from the map: what is missing, out of date or failed", async () => {
+  need("clip:0", "clip:1", "clip:2");
+  world["clip:1"].state = "stale";
+  world["clip:2"].state = "ready";
+  m.ui = { ...m.ui, editorMode: "map" };
+  m.ws.isDirty = true;
+  await open();
+  act(() => background().pause());
+  act(() => generateAll());
+  await tick();
+  expect(m.log).toEqual(["save", "make clip:0"]);
+  expect(background().paused).toBe(false);
+  await done("clip:0", "No memory");
+  await done("clip:1");
+  act(() => generateAll());
+  await tick();
+  expect(made()).toEqual(["make clip:0", "make clip:1", "make clip:0"]);
 });
 
 it("does not start before Video was opened, but goes on over the map after that", async () => {

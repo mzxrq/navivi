@@ -10,6 +10,7 @@ import { newRun, type Progress, type Run } from "../services/progress";
 import type { TimelineData } from "../features/editor/model";
 
 const SETTLE_MS = 3000;
+const MAP_SETTLE_MS = 30_000; // over the map the whole route is still being put together
 
 type Remembered = { paused?: boolean; old?: Record<string, string>; again?: string[] };
 const storeKey = (dir: string) => `navivi-background:${dir}`;
@@ -28,7 +29,8 @@ const fresh = (dir: string) => ({
   current: {} as Partial<Record<Lane, string>>, // what each lane is making
   at: 0, // when Python looked up the list we have
   two: false,
-  opened: false, // Video was opened: from then on the work goes on, over the map too
+  opened: false, // Video was opened: from then on what is made goes into its timeline
+  started: false, // by the first save, the button or Video: from then on the work goes on, over the map too
   paused: !!remembered(dir).paused,
   old: remembered(dir).old,
   again: remembered(dir).again ?? [], // asked for by the user although there is one
@@ -51,6 +53,7 @@ let startMore: (() => void) | null = null; // while the queue has given the work
 let holds = 0;
 let finishing: { resolve: () => void; reject: (error: Error) => void; run?: Run } | null = null;
 let settle: ReturnType<typeof setTimeout> | undefined;
+let quiet: ReturnType<typeof setTimeout> | undefined; // over the map: until the last save is a while ago
 let looking: Promise<void> | null = null;
 let looks = 0;
 let taking: Promise<unknown> = Promise.resolve();
@@ -73,7 +76,7 @@ function upNext(lane: Lane, todo = left()): Job | undefined {
 
 /** Between two parts it is the next one's, so the text does not blink. */
 function stageNow(): Stage | null {
-  const going = state.opened && (!state.paused || !!finishing);
+  const going = state.started && !quiet && (!state.paused || !!finishing);
   const id = LANES.map((lane) => state.current[lane] ?? (going ? upNext(lane)?.id : undefined)).find(Boolean) ?? (going ? left()[0]?.id : undefined);
   return id ? stageOf(state.jobs, left(), id) : null;
 }
@@ -95,7 +98,7 @@ const view = () => ({
   /** What an export would make now: what is left, what failed and what an old project left waiting. */
   toExport: wanted({}, {}),
   unlisted: state.unlisted,
-  listing: state.opened && !!looking && !state.jobs.length && !state.pageLayout,
+  listing: state.started && !quiet && !!looking && !state.jobs.length && !state.pageLayout,
   stage: stageNow(),
   pause,
   resume,
@@ -153,12 +156,22 @@ export function regenerateJobs(asked: string[]) {
   resume();
 }
 
+/** The button: everything that is missing, out of date or failed, now. */
+export function generateAll() {
+  state.old = {};
+  state.failed = {};
+  state.errors = {};
+  startNow();
+  void refreshWork();
+  resume();
+}
+
 const waiting = () => !state.dir || !!looking || settle !== undefined;
 
 /** What a lane can start now: a part, "idle" to stop the voice server, or nothing. */
 function nextStep(lane: Lane): string | null {
   if (waiting() || busy[lane] || (!state.two && LANES.some((l) => busy[l]))) return null;
-  const go = state.opened && !holds && (!state.paused || !!finishing);
+  const go = state.started && !quiet && !holds && (!state.paused || !!finishing);
   const next = go ? upNext(lane) : undefined;
   return lane === "voice" && voiceServerLeft && next?.kind !== "voice" ? "idle" : next?.id ?? null;
 }
@@ -333,11 +346,34 @@ function stopSettling() {
   settle = undefined;
 }
 
+function stopQuiet() {
+  clearTimeout(quiet);
+  quiet = undefined;
+}
+
+function startNow() {
+  state.started = true;
+  stopSettling();
+  stopQuiet();
+}
+
+/** Over the map: once nothing was saved for a while. What is not saved then waits for its own save. */
+function startSoon() {
+  state.started = true;
+  stopQuiet();
+  const over = () => {
+    if (ws.isDirty) return void (quiet = setTimeout(over, MAP_SETTLE_MS));
+    quiet = undefined;
+    pump();
+  };
+  quiet = setTimeout(over, MAP_SETTLE_MS);
+}
+
 /** For an export: makes what is still missing, also while paused, those that failed once more. Rejects when one cannot be made. `run` is told of each part. */
 export async function finishWork(run?: Run): Promise<void> {
   if (!state.dir) return;
   state.opened = true;
-  stopSettling();
+  startNow();
   const done = new Promise<void>((resolve, reject) => (finishing = { resolve, reject, run }));
   for (const j of state.jobs) if (Object.values(state.current).includes(j.id)) run?.start(j);
   state.failed = {};
@@ -389,6 +425,7 @@ export function useBackgroundWork() {
     if (other) {
       cancelPart();
       stopSettling();
+      stopQuiet();
       stopWork();
       state = fresh(dir);
       changed();
@@ -396,6 +433,7 @@ export function useBackgroundWork() {
     if (!dir) return;
     if (inVideo && !state.opened) {
       state.opened = true;
+      startNow();
       void refreshWork();
     } else if (other || !state.old) void refreshWork(); // before anything is edited: what is out of date now stays as it is
   }, [dir, inVideo]);
@@ -417,7 +455,10 @@ export function useBackgroundWork() {
   useEffect(() => {
     const was = lastSave.current;
     lastSave.current = { dir, savedAt };
-    if (dir && was.dir === dir && was.savedAt !== savedAt && !state.opened && !isDirty) void refreshWork();
+    if (dir && was.dir === dir && was.savedAt !== savedAt && !state.opened && !isDirty) {
+      startSoon();
+      void refreshWork();
+    }
   }, [dir, savedAt]);
 
   // "Regenerate" made something: what depends on it may be out of date now.
