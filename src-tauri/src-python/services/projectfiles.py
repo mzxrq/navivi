@@ -4,8 +4,9 @@ import hashlib
 import json
 import os
 import time
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Union
+from typing import Any, Iterator, Union
 
 META_DIR = ".navivi"
 
@@ -78,6 +79,9 @@ def live_cache_dir(project_dir: "PathLike") -> Path:
     return _shared_cache_base() / "live" / f"{os.path.basename(project)}-{key}"
 
 
+_LOCK_LEFT_SECONDS = 10  # a lock this old was left by a process that was ended
+
+
 def write_atomic(path: "PathLike", data: Union[str, bytes]) -> None:
     path = Path(path)
     tmp = path.with_name(f".{path.name}.{os.getpid()}.part")
@@ -96,6 +100,36 @@ def write_atomic(path: "PathLike", data: Union[str, bytes]) -> None:
                 time.sleep(0.1 * (attempt + 1))
     finally:
         tmp.unlink(missing_ok=True)
+
+
+@contextmanager
+def locked(path: "PathLike", timeout: float = 5.0) -> Iterator[None]:
+    """Reading and changing `path` without another process doing so meanwhile; past `timeout` it goes on without."""
+    lock, held, until = Path(path).with_name(f".{Path(path).name}.lock"), False, time.monotonic() + timeout
+    while not held:
+        try:
+            os.close(os.open(lock, os.O_CREAT | os.O_EXCL))
+            held = True
+        except (FileExistsError, PermissionError):  # Windows: denied while the other one is deleting it
+            try:
+                if time.time() - lock.stat().st_mtime > _LOCK_LEFT_SECONDS:
+                    lock.unlink()
+                    continue
+            except OSError:
+                pass
+            if time.monotonic() > until:
+                break
+            time.sleep(0.02)
+        except OSError:
+            break
+    try:
+        yield
+    finally:
+        if held:
+            try:
+                lock.unlink()
+            except OSError:
+                pass
 
 
 def write_json_atomic(path: "PathLike", obj: Any, **dump_kwargs: Any) -> None:

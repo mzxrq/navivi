@@ -202,7 +202,9 @@ def test_the_last_walk_is_recorded_only_for_an_ending_that_opens_on_it(project):
 
 def test_a_page_layout_project_has_no_draft(project, monkeypatch):
     monkeypatch.setattr(draft_timeline, "has_page_layout", lambda config: True)
-    assert made(project) == {"success": True, "parts": [], "jobs": [], "page_layout": True}
+    reply = made(project)
+    assert reply.pop("at") > 0
+    assert reply == {"success": True, "parts": [], "jobs": [], "page_layout": True}
 
 
 def test_make_sends_each_job_to_its_step(project, monkeypatch):

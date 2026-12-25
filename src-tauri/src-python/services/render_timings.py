@@ -138,10 +138,13 @@ def piece(kind: str, variant: str = "", name: str = "") -> Iterator[Piece]:
 def _record(current: Piece, seconds: float) -> None:
     if current.kind != "stage":
         _made.add((current.kind, current.name))
-    data, key = load(), f"{current.kind}|{current.variant}"
-    rows = [*_samples(data, current.kind, current.variant), {"units": round(current.units, 3), "seconds": round(seconds, 2)}]
-    data["pieces"][key] = rows[-KEEP:]
-    save(data)
+    from services.projectfiles import locked
+
+    with locked(timings_path()):
+        data, key = load(), f"{current.kind}|{current.variant}"
+        rows = [*_samples(data, current.kind, current.variant), {"units": round(current.units, 3), "seconds": round(seconds, 2)}]
+        data["pieces"][key] = rows[-KEEP:]
+        save(data)
 
 
 class StageRecorder:

@@ -3,6 +3,7 @@
 
 import hashlib
 import json
+import time
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -176,13 +177,14 @@ def draft(config_path: str) -> Dict[str, Any]:
     from services.vdoprocessing.videopipeline import audio_step
 
     switches = audio_step._ROUTE_ONLY_LEGS, stopby_visits._VISIT_ALL
+    at = time.time()  # of two lists, the one that looked later knows more
     try:
         course = read_course(config_path)
         if has_page_layout(course.config):
-            return {"success": True, "parts": [], "jobs": [], "page_layout": True}
+            return {"success": True, "at": at, "parts": [], "jobs": [], "page_layout": True}
         drafted = _Draft(course)
         parts, jobs = drafted.build()
-        return {"success": True, "parts": parts, "jobs": jobs, **drafted.times()}
+        return {"success": True, "at": at, "parts": parts, "jobs": jobs, **drafted.times()}
     finally:
         audio_step.set_route_only_legs(switches[0])
         stopby_visits.set_visit_all_stopbys(switches[1])
