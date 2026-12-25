@@ -9,6 +9,7 @@ vi.mock("../../../src/hooks/useBackgroundWork", () => ({ useBackground: () => ({
 vi.mock("../../../src/hooks/useWorkspace", () => ({ useWorkspace: () => ({ waypoints: [], settings: {}, metadata: {}, updateSettings: vi.fn(), setIsDirty: vi.fn() }) }));
 vi.mock("../../../src/hooks/useUI", () => ({ useUI: () => ({ isRendering: false, showToast: vi.fn() }) }));
 
+import { showGroup } from "../../../src/features/editor/Groups";
 import { editClip } from "../../../src/features/editor/audio";
 import { Inspector, SPEED_FIELD } from "../../../src/features/editor/Inspector";
 import { player } from "../../../src/features/editor/player";
@@ -106,6 +107,7 @@ describe("the razor on the timeline", () => {
     expect(onSelect).toHaveBeenCalledWith({ type: "segment", id: "a" });
   });
   it("the speed field is an edit only when the speed changes, also with Enter", () => {
+    showGroup("clip", "speed");
     const props: any = Object.fromEntries(["onSelect", "onDuplicate", "onRemoveSegment", "onRemoveCues", "onSaveSrt", "onRedrawOverlay", "onCardEdit", "voiceRedo"].map((k) => [k, nothing]));
     render(<I18nProvider i18n={i18n}><Inspector {...props} timeline={made()} selection={{ type: "segment", id: "a" }} total={20} commit={commit} /></I18nProvider>);
     const field = document.getElementById(SPEED_FIELD) as HTMLInputElement;

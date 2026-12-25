@@ -9,6 +9,7 @@ vi.mock("../../../src/hooks/useBackgroundWork", () => ({ useBackground: () => ({
 vi.mock("../../../src/hooks/useWorkspace", () => ({ useWorkspace: () => ({ waypoints: [{ id: "s", name: "Start" }, { id: "f", name: "Falls" }], settings: {}, metadata: {}, updateSettings: vi.fn(), setIsDirty: vi.fn() }) }));
 vi.mock("../../../src/hooks/useUI", () => ({ useUI: () => ({ isRendering: false, showToast: vi.fn() }) }));
 
+import { showGroup } from "../../../src/features/editor/Groups";
 import { Inspector } from "../../../src/features/editor/Inspector";
 import { TimelinePane } from "../../../src/features/editor/TimelinePane";
 import { clipLength, emptyTimeline, layout, placedSounds, type Segment, type Sound, type TimelineData } from "../../../src/features/editor/model";
@@ -115,6 +116,7 @@ describe("the panel of a clip", () => {
   });
 
   it("another speed makes it as long as its picture; Fit to narration as long as its voice", () => {
+    showGroup("clip", "speed");
     const t = made([voice("v", { length: 14, duration: 14 })]);
     panel({ type: "segment", id: "a" }, t);
     expect(clipLength(t, t.segments[0])).toBe(15.5);

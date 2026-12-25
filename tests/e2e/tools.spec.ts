@@ -147,3 +147,16 @@ test("the Add panel marks what is in the video, and its arrow keys leave the pla
   await page.getByRole("button", { name: "Title", exact: true }).click();
   await expect(page.locator(`[data-rowkey="text:0"]`).getByText("Title", { exact: true }).first()).toBeVisible();
 });
+
+test("a group of settings that opens stays in view in a small window", async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 600 });
+  await open(page, { editor: { ...three.editor, texts: [{ id: "t", segmentId: "a", start: 0, end: 5, title: { text: "Seaside" }, subtitle: { text: "" } }] } });
+  await page.locator(`[data-rowkey="text:0"]`).getByText("Seaside").first().click();
+  await expect(page.getByRole("textbox", { name: "Title", exact: true })).toBeInViewport({ ratio: 0.9 }); // selecting it scrolls nothing
+  for (const name of ["Animation", "Look", "Timing", "Animation"]) {
+    const head = page.getByRole("button", { name: new RegExp(`^${name}`), expanded: false });
+    await head.click();
+    await expect(page.getByRole("button", { name, exact: true, expanded: true })).toBeInViewport({ ratio: 0.9 });
+  }
+  await expect(page.getByText("Appears after")).toBeInViewport({ ratio: 0.9 });
+});

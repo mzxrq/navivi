@@ -3,11 +3,21 @@ import { useWorkspace } from "../../hooks/useWorkspace";
 import { Slider } from "../../components/ui/Slider";
 import { Check } from "../../components/ui/icons";
 import { focusRing, mutedText } from "../../components/ui/frame";
-import type { TimelineData } from "./model";
+import type { Segment, TimelineData } from "./model";
 import { setAllTransitions, setTransition, type Transition } from "./transitions";
 import { useClipTitle } from "./useClipTitle";
 
 const row = `flex h-9 w-full items-center gap-2.5 rounded-[10px] px-2.5 text-left text-[13px] text-zinc-700 transition-colors hover:bg-raised dark:text-zinc-200 ${focusRing}`;
+
+const transitionKinds = (): [Transition | "fade" | "none", string][] => [
+  ["none", t`None`],
+  ["fade", t`Fade`],
+  ["black", t`Fade through black`],
+  ["slide", t`Slide`],
+  ["wipe", t`Wipe`],
+];
+const kindOf = (seg: Segment) => (seg.fadeIntoNext > 0 ? (seg.transition ?? "fade") : "none");
+export const transitionName = (seg: Segment) => transitionKinds().find(([kind]) => kind === kindOf(seg))![1];
 
 /** How clip `id` gives way to the next one; nothing for the last clip. */
 export function TransitionFields({ timeline, id, commit }: { timeline: TimelineData; id: string; commit: (t: TimelineData) => void }) {
@@ -16,14 +26,7 @@ export function TransitionFields({ timeline, id, commit }: { timeline: TimelineD
   const [seg, next] = at < 0 ? [] : timeline.segments.slice(at, at + 2);
   if (!seg || !next) return null;
   const seconds = seg.fadeIntoNext;
-  const now = seconds > 0 ? (seg.transition ?? "fade") : "none";
-  const kinds: [Transition | "fade" | "none", string][] = [
-    ["none", t`None`],
-    ["fade", t`Fade`],
-    ["black", t`Fade through black`],
-    ["slide", t`Slide`],
-    ["wipe", t`Wipe`],
-  ];
+  const now = kindOf(seg);
   const pick = (kind: Transition | "fade" | "none") => {
     if (kind === now) return;
     commit(setTransition(timeline, id, { kind: kind === "fade" || kind === "none" ? undefined : kind, seconds: kind === "none" ? 0 : seconds || 0.5 }));
@@ -32,7 +35,7 @@ export function TransitionFields({ timeline, id, commit }: { timeline: TimelineD
   return (
     <>
       <div role="group" aria-label={t`Transition`}>
-        {kinds.map(([kind, name]) => (
+        {transitionKinds().map(([kind, name]) => (
           <button key={kind} type="button" aria-pressed={kind === now} onClick={() => pick(kind)} className={`${row} ${kind === now ? "font-medium" : ""}`}>
             <span className="flex w-4 shrink-0 justify-center">{kind === now && <Check className="h-3.5 w-3.5 text-navi" />}</span>
             {name}

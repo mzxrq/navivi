@@ -62,6 +62,7 @@ import { laneName } from "./LaneHead";
 import { RegenerateDialog } from "./RegenerateDialog";
 import { TransitionMenu } from "./TransitionFields";
 import { SoundMenu } from "./SoundLevels";
+import { showGroup } from "./Groups";
 import { MagicCutDialog } from "./MagicCutDialog";
 import { hasPauses } from "./magicCut";
 import { useClipDelete } from "./DeleteAudioDialog";
@@ -663,6 +664,7 @@ export function EditorView() {
       label: t`Set speed…`,
       onSelect: () => {
         setSelection({ type: "segment", id: seg.id });
+        showGroup("clip", "speed");
         // The panel shows this clip's fields in the next frame.
         requestAnimationFrame(() => {
           const field = document.getElementById(SPEED_FIELD) as HTMLInputElement | null;
