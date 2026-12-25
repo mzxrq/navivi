@@ -228,6 +228,7 @@ export interface Sound {
   sentences?: Sentence[]; // all of its file's, on every part of a voice
   group?: string; // of a part cut out of a voice to move it: that voice's `id`
   shift?: number; // seconds from its own place in the voice
+  only?: true; // one sentence copied out of a voice: it does not get the script's new ones
 }
 
 /** A sound where it plays, a following one with its clip's cut. */
@@ -1233,6 +1234,9 @@ export function movedBy(s: Sound, clip?: Segment): number | undefined {
 }
 export const isUnmoved = (s: Sound, clip?: Segment) => Math.abs(movedBy(s, clip) ?? 1) < 0.01;
 
+/** The same for sounds that play the same recording: a copy may be from before the last one. */
+const recordingOf = (s: Sound) => JSON.stringify([s.duration, s.sentences ?? null]);
+
 /** Which clip and sound of a render each of the user's is. */
 function pairUp(prev: TimelineData, next: TimelineData) {
   const key = keyer(next.segments);
@@ -1279,7 +1283,8 @@ export function mergeRender(prev: TimelineData, next: TimelineData): TimelineDat
 
   const segments: Segment[] = [];
   const texts: TextClip[] = [];
-  const changed = new Set<string>(); // the render's clips with another narration or other texts than before
+  // The user's clips with another narration or other texts than before. A copy pasted from before may be behind the original.
+  const changed = new Set<string>();
   const take = (from: TimelineData, fromId: string, toId: string) => {
     for (const x of from.texts) if (x.segmentId === fromId) texts.push({ ...x, segmentId: toId });
   };
@@ -1310,7 +1315,7 @@ export function mergeRender(prev: TimelineData, next: TimelineData): TimelineDat
     }
     if (same) take(prev, old.id, old.id);
     else {
-      changed.add(made.id);
+      changed.add(old.id);
       // A split or duplicated clip is several clips of one file: only the first gets the new texts.
       if (mine.get(made.id) === old.id) take(looks, made.id, old.id);
       else {
@@ -1365,10 +1370,10 @@ export function mergeRender(prev: TimelineData, next: TimelineData): TimelineDat
   // Only the first subtitle track is the narration's. A narration the user deleted leaves what they made of its subtitles.
   const heard = new Set(sounds.map((s) => s.id));
   const deaf = new Set((next.sounds ?? []).filter((m) => isVoice(m) && !parts.get(m.id)!.length).map(clipOf));
-  const renewed = (clip?: string) => !!clip && changed.has(clip) && !deaf.has(clip);
+  const renewed = (clip?: string) => !!clip && changed.has(mine.get(clip)!) && !deaf.has(clip);
   const added = new Set(next.segments.filter((s) => kept.has(s.id)).map((s) => s.id));
   const subtitles = [
-    ...prev.subtitles.filter((c) => (c.voice ? heard.has(c.voice) : kept.has(c.segmentId!) && (c.track || !renewed(theirs.get(c.segmentId!))))),
+    ...prev.subtitles.filter((c) => (c.voice ? heard.has(c.voice) : kept.has(c.segmentId!) && (c.track || !changed.has(c.segmentId!) || !renewed(theirs.get(c.segmentId!))))),
     ...looks.subtitles.flatMap((c) => {
       if (c.voice || !(added.has(c.segmentId!) || renewed(c.segmentId))) return [];
       return [{ ...c, segmentId: mine.get(c.segmentId!) ?? c.segmentId }];
@@ -1388,19 +1393,25 @@ export function mergeRender(prev: TimelineData, next: TimelineData): TimelineDat
     customized: true, removed: [...removed], ...(overlays.length ? { overlays } : {}),
   };
   for (const m of next.sounds ?? []) {
-    const ids = parts.get(m.id)!;
-    const was = prev.sounds?.find((s) => ids.includes(s.id));
+    const takes = new Map<string, Sound[]>();
+    for (const s of sounds) if (parts.get(m.id)!.includes(s.id)) takes.set(recordingOf(s), [...(takes.get(recordingOf(s)) ?? []), s]);
     const home = clipOf(m)!;
-    // A voice whose clip was deleted is another one when its length is.
-    const other = added.has(home) || renewed(home) || (!mine.has(home) && !!was && Math.abs(was.duration - m.duration) > 0.01);
-    merged = withNewVoice(merged, ids, m, isVoice(m) && other ? looks.subtitles.filter((c) => c.voice === m.id) : undefined);
+    for (const [take, all] of takes) {
+      const ids = all.map((s) => s.id);
+      const was = prev.sounds?.find((s) => ids.includes(s.id));
+      const clip = all.map((s) => s.link?.clip).find((id) => id && theirs.get(id) === home);
+      const behind = clip ? changed.has(clip) && !deaf.has(home) : takes.size > 1 ? take !== recordingOf(m) : renewed(home);
+      // A voice whose clip was deleted is another one when its length is.
+      const other = added.has(home) || behind || (!mine.has(home) && !!was && Math.abs(was.duration - m.duration) > 0.01);
+      merged = withNewVoice(merged, ids, m, isVoice(m) && other ? looks.subtitles.filter((c) => c.voice === m.id) : undefined);
+    }
   }
 
   // The render times a clip's subtitles and texts over the whole clip; a split one shows them on the piece they fall in.
   const split = new Map(
     layout(merged).placed.flatMap((p) => {
       const made = theirs.get(p.seg.id);
-      const first = made && changed.has(made) && mine.get(made) === p.seg.id;
+      const first = made && changed.has(p.seg.id) && mine.get(made) === p.seg.id;
       return first && segments.some((s) => s.cont && sourceOf(s) === sourceOf(p.seg)) ? [[p.seg.id, p.start] as const] : [];
     }),
   );
@@ -1477,7 +1488,9 @@ export function mergeDraft(prev: TimelineData, next: TimelineData): TimelineData
     const [nowOffset, nowCues] = genOf(made);
     const shifted = <T extends Timed>(cues: T[], by: number) => cues.map((c) => ({ ...c, start: c.start + by, end: c.end + by }));
     const voice = next.sounds?.find((s) => isVoice(s) && clipOf(s) === made.id);
-    const parts = (prev.sounds ?? []).filter((s) => voice && madeSound(s) === voice).map((s) => s.id);
+    const all = (prev.sounds ?? []).filter((s) => voice && madeSound(s) === voice);
+    const take = all.find((s) => s.link?.clip === old.id) ?? all[0];
+    const parts = all.filter((s) => recordingOf(s) === recordingOf(take)).map((s) => s.id);
     const now = next.subtitles.filter((c) => (voice ? c.voice === voice.id : c.segmentId === made.id));
     const onClip = prev.subtitles.filter((c) => c.segmentId === old.id && !c.track);
     if (voice && parts.length) {

@@ -142,6 +142,63 @@ describe("after a background update", () => {
     expect(new Set(allIds(t)).size).toBe(allIds(t).length);
   });
 
+  for (const [name, merge] of [["render", mergeRender], ["draft", mergeDraft]] as const)
+    for (const [where, time] of [["after", 30], ["before", 0]] as const)
+      it(`${name}: an old copy pasted ${where} the original leaves the original's edits alone`, () => {
+        const c = copied(full(), clip("1"))!;
+        const now = merge(userEdit(full(), full()), remade());
+        const fixed = { ...now, subtitles: now.subtitles.map((x) => (x.text === "Now one." ? { ...x, text: "MY FIX" } : x)) };
+        const original = fixed.segments[0].id;
+        const t = merge(userEdit(fixed, pasted(fixed, c, time)!.timeline), remade());
+        const words = (id: string) => t.subtitles.filter((x) => x.voice === t.sounds!.find((v) => v.link?.clip === id && v.role === "voice")!.id).map((x) => x.text);
+        expect(words(original)).toEqual(["MY FIX", "Now two."]);
+        expect(words(t.segments.find((x) => x.label === "1" && x.id !== original)!.id)).toEqual(["Now one.", "Now two."]);
+        expect(merge(t, remade()).subtitles).toEqual(t.subtitles);
+      });
+
+  it("an old copy of a voice alone gets the new words, the original keeps its edits", () => {
+    const c = copied(full(), { type: "sound", id: "v1" })!;
+    const now = mergeRender(userEdit(full(), full()), remade());
+    const fixed = { ...now, subtitles: now.subtitles.map((x) => (x.text === "Now one." ? { ...x, text: "MY FIX" } : x)) };
+    const made = pasted(fixed, c, 21)!;
+    const t = mergeRender(userEdit(fixed, made.timeline), remade());
+    const words = (id: string) => t.subtitles.filter((x) => x.voice === id).map((x) => x.text);
+    expect([words("v1"), words((made.selection as { id: string }).id)]).toEqual([["MY FIX", "Now two."], ["Now one.", "Now two."]]);
+  });
+
+  describe("one pasted sentence", () => {
+    const again = (...words: string[]) => {
+      const t = remade();
+      const sentences = words.map((text, i) => ({ text, start: i * 3, end: i * 3 + 2 }));
+      t.sounds![0] = { ...t.sounds![0], sentences, length: words.length * 3, duration: words.length * 3 };
+      t.subtitles = sentences.map((w, i) => ({ id: `new${i}`, voice: "nv1", ...w }));
+      return t;
+    };
+    const after = (index: number, next: TimelineData) => {
+      const made = paste(full(), { type: "sound", id: "v1", sentence: index }, 21);
+      const id = (made.selection as { id: string }).id;
+      const t = mergeRender(userEdit(full(), made.timeline), next);
+      const said = (v?: Sound) => (v ? v.sentences!.filter((x) => (x.start + x.end) / 2 > v.trimIn && (x.start + x.end) / 2 < v.trimIn + v.length).map((x) => x.text) : null);
+      const cues = (key: string) => placedCues(t, layout(t).placed).filter((x) => x.voice === key).map((x) => x.text);
+      return [t.sounds!.find((v) => v.id === "v1"), t.sounds!.find((v) => v.id === id)].map((v) => [said(v), v ? cues(v.id) : null]);
+    };
+    it("does not get the script's new sentences", () => {
+      expect(after(0, again("One.", "New.", "Two."))).toEqual([[["One.", "New.", "Two."], ["One.", "New.", "Two."]], [["One."], ["One."]]]);
+      expect(after(1, again("One.", "Two.", "New."))).toEqual([[["One.", "Two.", "New."], ["One.", "Two.", "New."]], [["Two."], ["Two."]]]);
+    });
+    it("is the sentence in its place in a new script, and gone with it", () => {
+      expect(after(1, again("Now one.", "Now two."))).toEqual([[["Now one.", "Now two."], ["Now one.", "Now two."]], [["Now two."], ["Now two."]]]);
+      expect(after(1, again("One."))).toEqual([[["One."], ["One."]], [null, null]]);
+    });
+    it("alone, its voice deleted, goes without an error", () => {
+      const made = paste(full(), { type: "sound", id: "v1", sentence: 1 }, 21).timeline;
+      const cut = userEdit(full(), withoutCopied(made, { type: "sound", id: "v1" }));
+      const t = mergeRender(cut, again("One."));
+      expect(t.sounds!.filter((v) => v.path.includes("01_x"))).toEqual([]);
+      expect(t.subtitles.map((x) => x.text)).toEqual(["Free"]);
+    });
+  });
+
   it("the second half of a cut walk keeps its cards", () => {
     const t = mergeRender(userEdit(full(), splitAt(full(), 5)!), fresh());
     expect(t.segments.slice(0, 2).map((s) => on(t.overlays, s.id).filter((o) => o.card).length)).toEqual([1, 1]);

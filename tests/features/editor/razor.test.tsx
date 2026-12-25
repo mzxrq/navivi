@@ -9,6 +9,7 @@ vi.mock("../../../src/hooks/useBackgroundWork", () => ({ useBackground: () => ({
 vi.mock("../../../src/hooks/useWorkspace", () => ({ useWorkspace: () => ({ waypoints: [], settings: {}, metadata: {}, updateSettings: vi.fn(), setIsDirty: vi.fn() }) }));
 vi.mock("../../../src/hooks/useUI", () => ({ useUI: () => ({ isRendering: false, showToast: vi.fn() }) }));
 
+import { editClip } from "../../../src/features/editor/audio";
 import { Inspector, SPEED_FIELD } from "../../../src/features/editor/Inspector";
 import { player } from "../../../src/features/editor/player";
 import { TimelinePane } from "../../../src/features/editor/TimelinePane";
@@ -38,6 +39,12 @@ describe("splitOverlay", () => {
     expect([12.1, 15.9, 5].map((x) => splitOverlay(made(), "o", x))).toEqual([null, null, null]);
     expect(splitOverlay({ ...made(), overlays: [banner({ kind: "card", card: { clipStart: 0 } })] } as any, "o", 14)).toBeNull();
   });
+});
+
+it("the speed a clip already has changes nothing: a clip held longer than its picture stays so", () => {
+  const t = { ...emptyTimeline(), segments: [{ id: "a", kind: "route", label: "", video: "a.mp4", videoDuration: 4, trimIn: 0, trimOut: 4, narrationOffset: 0, narrationTrimIn: 0, narrationTrimOut: 0, narrationDuration: 0, narrationVolume: 1, fadeIntoNext: 0, ownLength: true, heldLength: 7.5 }] } as unknown as TimelineData;
+  expect(editClip(t, "a", { speed: 1 })).toBe(t);
+  expect(editClip(t, "a", { speed: 2 }).segments[0]).toMatchObject({ speed: 2 });
 });
 
 describe("the razor on the timeline", () => {
