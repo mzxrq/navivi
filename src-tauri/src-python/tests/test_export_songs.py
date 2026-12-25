@@ -57,6 +57,15 @@ def test_two_songs_each_at_their_own_time(tmp_path, clip):
     assert _heard(out, 880) == [3, 3.5, 4, 4.5]
 
 
+def test_a_mono_song_dips_as_much_as_a_stereo_one(tmp_path, clip):
+    voice, mono, stereo = _tone(tmp_path / "v.wav", 880, 3), _tone(tmp_path / "m.wav", 440, 10), tmp_path / "s.wav"
+    _ffmpeg("-i", mono, "-ac", 2, stereo)
+    said = [{"path": str(voice), "start": 1, "trimIn": 0, "length": 3, "volume": 1, "role": "voice"}]
+    a, b = (_levels(_export(tmp_path, clip, [_song(s, 0, 6, duck=True)], said, f"{s.stem}.mp4"), 440) for s in (mono, stereo))
+    assert a[4] < a[0] - 3
+    assert np.abs(a - b)[:11].max() < 0.3
+
+
 def test_a_short_song_repeats(tmp_path, clip):
     _ffmpeg("-i", _tone(tmp_path / "a.wav", 440, 0.5), "-i", _tone(tmp_path / "b.wav", 880, 0.5), "-filter_complex", "[0:a][1:a]concat=n=2:v=0:a=1", tmp_path / "ab.wav")
     out = _export(tmp_path, clip, [_song(tmp_path / "ab.wav", 1, 4, trimIn=0.5)])

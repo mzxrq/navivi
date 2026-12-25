@@ -1313,7 +1313,8 @@ class VideoExporter:
             delay = int(round(max(0.0, float(song.get("start") or 0.0)) * 1000))
             chains.append(
                 f"[{i}:a]atrim=start={float(song.get('trimIn') or 0):.3f}{length},asetpts=PTS-STARTPTS,"
-                f"adelay={delay}:all=1,volume={float(song.get('volume', 0.25)):.3f}[m{i}]"
+                # mono would be pressed 3 dB deeper under a voice
+                f"aformat=channel_layouts=stereo,adelay={delay}:all=1,volume={float(song.get('volume', 0.25)):.3f}[m{i}]"
             )
             (dipping if song.get("duck") else plain).append(f"[m{i}]")
         voice = "[0:a]aresample=async=1:first_pts=0"
