@@ -89,7 +89,7 @@ msgid "{0} characters"
 msgstr "{0} characters"
 
 #. placeholder {0}: formatTime(elapsed, false)
-#: src/features/editor/ExportDialog.tsx:427
+#: src/features/editor/ExportDialog.tsx:443
 msgid "{0} elapsed"
 msgstr "{0} elapsed"
 
@@ -140,7 +140,7 @@ msgid "{0} selected"
 msgstr "{0} selected"
 
 #. placeholder {0}: silent.length
-#: src/features/editor/ExportDialog.tsx:335
+#: src/features/editor/ExportDialog.tsx:341
 msgid "{0} stops have no narration and will be silent"
 msgstr "{0} stops have no narration and will be silent"
 
@@ -200,11 +200,11 @@ msgstr "{h} h {rest} min"
 msgid "{imageCount} photos"
 msgstr "{imageCount} photos"
 
-#: src/features/editor/ExportDialog.tsx:262
+#: src/features/editor/ExportDialog.tsx:268
 msgid "{lines} lines, burned in"
 msgstr "{lines} lines, burned in"
 
-#: src/features/editor/ExportDialog.tsx:262
+#: src/features/editor/ExportDialog.tsx:268
 msgid "{lines} lines, not burned in"
 msgstr "{lines} lines, not burned in"
 
@@ -217,7 +217,7 @@ msgstr "{m} min"
 msgid "{n, plural, one {# clip has audio linked to it.} other {# clips have audio linked to them.}}"
 msgstr "{n, plural, one {# clip has audio linked to it.} other {# clips have audio linked to them.}}"
 
-#: src/features/editor/ExportDialog.tsx:261
+#: src/features/editor/ExportDialog.tsx:267
 msgid "{narrated} clips"
 msgstr "{narrated} clips"
 
@@ -277,7 +277,7 @@ msgstr "1 photo could not be converted and was skipped."
 msgid "1 stop"
 msgstr "1 stop"
 
-#: src/features/editor/ExportDialog.tsx:335
+#: src/features/editor/ExportDialog.tsx:341
 msgid "1 stop has no narration and will be silent"
 msgstr "1 stop has no narration and will be silent"
 
@@ -368,7 +368,7 @@ msgid "About"
 msgstr "About"
 
 #. placeholder {0}: formatTime(left, false)
-#: src/features/editor/ExportDialog.tsx:428
+#: src/features/editor/ExportDialog.tsx:444
 msgid "About {0} left"
 msgstr "About {0} left"
 
@@ -439,7 +439,7 @@ msgstr "Add a Mapbox key in Settings to see a map here."
 msgid "Add a video first, then import subtitles"
 msgstr "Add a video first, then import subtitles"
 
-#: src/features/editor/Preview.tsx:527
+#: src/features/editor/Preview.tsx:528
 msgid "Add a video to start"
 msgstr "Add a video to start"
 
@@ -726,8 +726,8 @@ msgstr "all projects"
 msgid "All projects"
 msgstr "All projects"
 
-#: src/features/editor/ExportDialog.tsx:383
-#: src/features/editor/ExportDialog.tsx:387
+#: src/features/editor/ExportDialog.tsx:399
+#: src/features/editor/ExportDialog.tsx:403
 msgid "Also save subtitles as .srt"
 msgstr "Also save subtitles as .srt"
 
@@ -952,8 +952,8 @@ msgstr "B-roll (whole frame)"
 msgid "Back to projects"
 msgstr "Back to projects"
 
-#: src/features/editor/Preview.tsx:543
-#: src/features/editor/Preview.tsx:545
+#: src/features/editor/Preview.tsx:544
+#: src/features/editor/Preview.tsx:546
 msgid "Back to start"
 msgstr "Back to start"
 
@@ -1134,8 +1134,8 @@ msgstr "Built-in"
 msgid "Built-in leg cards"
 msgstr "Built-in leg cards"
 
-#: src/features/editor/ExportDialog.tsx:380
-#: src/features/editor/ExportDialog.tsx:381
+#: src/features/editor/ExportDialog.tsx:396
+#: src/features/editor/ExportDialog.tsx:397
 msgid "Burn subtitles into the video"
 msgstr "Burn subtitles into the video"
 
@@ -1178,7 +1178,7 @@ msgstr "Cancel"
 #: src/components/view/ProjectSettingsModal.tsx:134
 #: src/features/editor/CardsBanner.tsx:43
 #: src/features/editor/DeleteAudioDialog.tsx:28
-#: src/features/editor/ExportDialog.tsx:285
+#: src/features/editor/ExportDialog.tsx:291
 #: src/features/editor/RegenerateDialog.tsx:45
 #: src/features/editor/VoicePiecesDialog.tsx:120
 #: src/features/map/components/OverviewNarration.tsx:307
@@ -1481,7 +1481,7 @@ msgstr "Clip effects"
 msgid "clips"
 msgstr "clips"
 
-#: src/features/editor/ExportDialog.tsx:260
+#: src/features/editor/ExportDialog.tsx:266
 msgid "Clips"
 msgstr "Clips"
 
@@ -1571,7 +1571,7 @@ msgstr "Columns"
 msgid "Comes in"
 msgstr "Comes in"
 
-#: src/features/editor/cards.ts:135
+#: src/features/editor/cards.ts:139
 #: src/features/page/PageLayoutEditor.tsx:156
 #: src/features/page/PageLayoutEditor.tsx:347
 #: src/features/page/PageLayoutEditor.tsx:381
@@ -1642,7 +1642,7 @@ msgstr "Copies size, box and distance from the edges; each keeps its own corner.
 msgid "Copy"
 msgstr "Copy"
 
-#: src/features/editor/ExportDialog.tsx:437
+#: src/features/editor/ExportDialog.tsx:453
 msgid "Copy chapters"
 msgstr "Copy chapters"
 
@@ -1832,7 +1832,7 @@ msgstr "Could not restore this version"
 msgid "Could not save the lock: {0}"
 msgstr "Could not save the lock: {0}"
 
-#: src/features/editor/ExportDialog.tsx:217
+#: src/features/editor/ExportDialog.tsx:223
 #: src/hooks/useWorkspace.tsx:467
 msgid "Could not save the timeline"
 msgstr "Could not save the timeline"
@@ -2173,7 +2173,7 @@ msgstr "Distance from right"
 msgid "Distance from top"
 msgstr "Distance from top"
 
-#: src/features/editor/cards.ts:135
+#: src/features/editor/cards.ts:139
 #: src/features/page/BannerItemsEditor.tsx:32
 #: src/features/page/PageLayoutEditor.tsx:377
 msgid "Distance left"
@@ -2227,7 +2227,7 @@ msgstr "Don't Save"
 #: src/components/ui/ExportCsvDialog.tsx:94
 #: src/components/ui/ExportProjectDialog.tsx:81
 #: src/components/ui/setup/SetupGate.tsx:74
-#: src/features/editor/ExportDialog.tsx:279
+#: src/features/editor/ExportDialog.tsx:285
 #: src/features/map/components/DrawBar.tsx:383
 #: src/features/map/components/MapArea.tsx:627
 #: src/features/map/components/Sidebar.tsx:236
@@ -2531,12 +2531,12 @@ msgstr "Unknown error has occurred"
 msgid "errorboundary_reason"
 msgstr "The application encountered an unexpected rendering error. Your saved files are safe"
 
-#: src/features/editor/ExportDialog.tsx:428
+#: src/features/editor/ExportDialog.tsx:444
 msgid "Estimating time left…"
 msgstr "Estimating time left…"
 
 #: src/components/ui/StatusBar.tsx:131
-#: src/features/editor/ExportDialog.tsx:319
+#: src/features/editor/ExportDialog.tsx:325
 msgid "Estimating…"
 msgstr "Estimating…"
 
@@ -2568,8 +2568,8 @@ msgstr "Everything you need is set up."
 msgid "Exit"
 msgstr "Exit"
 
-#: src/features/editor/Preview.tsx:485
-#: src/features/editor/Preview.tsx:577
+#: src/features/editor/Preview.tsx:486
+#: src/features/editor/Preview.tsx:578
 msgid "Exit full screen"
 msgstr "Exit full screen"
 
@@ -2578,7 +2578,7 @@ msgstr "Exit full screen"
 msgid "Expand"
 msgstr "Expand"
 
-#: src/features/editor/ExportDialog.tsx:288
+#: src/features/editor/ExportDialog.tsx:294
 msgid "Export"
 msgstr "Export"
 
@@ -2607,7 +2607,7 @@ msgstr "Export layout file…"
 #: src/components/ui/TopBar.tsx:110
 #: src/components/view/ProjectManager.tsx:248
 #: src/components/view/projects/SelectedPanel.tsx:33
-#: src/features/editor/ExportDialog.tsx:269
+#: src/features/editor/ExportDialog.tsx:275
 msgid "Export video"
 msgstr "Export video"
 
@@ -2616,7 +2616,7 @@ msgid "Export…"
 msgstr "Export…"
 
 #: src/components/ui/StatusBar.tsx:131
-#: src/features/editor/ExportDialog.tsx:319
+#: src/features/editor/ExportDialog.tsx:325
 msgid "Exporting this video takes about {time}"
 msgstr "Exporting this video takes about {time}"
 
@@ -2853,7 +2853,7 @@ msgstr "Footprint trails"
 msgid "Found where this photo came from: {0}. Check its license on that page and edit the credit."
 msgstr "Found where this photo came from: {0}. Check its license on that page and edit the credit."
 
-#: src/features/editor/ExportDialog.tsx:371
+#: src/features/editor/ExportDialog.tsx:387
 msgid "Frame rate"
 msgstr "Frame rate"
 
@@ -2892,8 +2892,8 @@ msgstr "From themes"
 msgid "Full photo"
 msgstr "Full photo"
 
-#: src/features/editor/Preview.tsx:486
-#: src/features/editor/Preview.tsx:577
+#: src/features/editor/Preview.tsx:487
+#: src/features/editor/Preview.tsx:578
 msgid "Full screen"
 msgstr "Full screen"
 
@@ -2919,9 +2919,9 @@ msgstr "Generate intro video"
 #: src/features/editor/BackgroundStatus.tsx:64
 #: src/features/editor/BackgroundStatus.tsx:101
 #: src/features/editor/BackgroundStatus.tsx:101
-#: src/features/editor/ExportDialog.tsx:413
+#: src/features/editor/ExportDialog.tsx:429
 #: src/features/editor/live/LiveWalks.tsx:212
-#: src/features/editor/Preview.tsx:527
+#: src/features/editor/Preview.tsx:528
 #: src/features/editor/TimelinePane.tsx:155
 msgid "Generating"
 msgstr "Generating"
@@ -3067,7 +3067,7 @@ msgstr "Height"
 msgid "Hex color"
 msgstr "Hex color"
 
-#: src/features/editor/ExportDialog.tsx:328
+#: src/features/editor/ExportDialog.tsx:334
 msgid "Hidden and muted lanes are left out of the video."
 msgstr "Hidden and muted lanes are left out of the video."
 
@@ -3499,9 +3499,9 @@ msgstr "Large"
 msgid "Larger map tiles for a crisper picture. They take longer to download."
 msgstr "Larger map tiles for a crisper picture. They take longer to download."
 
-#: src/features/editor/Preview.tsx:487
-#: src/features/editor/Preview.tsx:559
-#: src/features/editor/Preview.tsx:561
+#: src/features/editor/Preview.tsx:488
+#: src/features/editor/Preview.tsx:560
+#: src/features/editor/Preview.tsx:562
 msgid "Larger video"
 msgstr "Larger video"
 
@@ -3598,7 +3598,7 @@ msgstr "Leg length"
 msgid "Leg time"
 msgstr "Leg time"
 
-#: src/features/editor/cards.ts:135
+#: src/features/editor/cards.ts:139
 msgid "Leg title"
 msgstr "Leg title"
 
@@ -3616,7 +3616,7 @@ msgid "Legs"
 msgstr "Legs"
 
 #: src/features/assistant/AssistantChat.tsx:20
-#: src/features/editor/ExportDialog.tsx:259
+#: src/features/editor/ExportDialog.tsx:265
 #: src/features/editor/Inspector.tsx:811
 msgid "Length"
 msgstr "Length"
@@ -4097,14 +4097,14 @@ msgstr "Moves the photos up or down below the title: 0% just under it, 100% at t
 msgid "Moving attraction videos"
 msgstr "Moving attraction videos"
 
-#: src/features/editor/ExportDialog.tsx:263
+#: src/features/editor/ExportDialog.tsx:269
 #: src/features/editor/Inspector.tsx:976
 #: src/features/editor/Inspector.tsx:1099
 #: src/features/editor/LaneHead.tsx:19
 msgid "Music"
 msgstr "Music"
 
-#: src/features/editor/ExportDialog.tsx:394
+#: src/features/editor/ExportDialog.tsx:410
 msgid "Music credit, to include where you publish the video:"
 msgstr "Music credit, to include where you publish the video:"
 
@@ -4154,7 +4154,7 @@ msgstr "Name, position, route mode, scripts and media counts for each stop"
 #: src/features/assistant/AssistantChat.tsx:21
 #: src/features/editor/EditorView.tsx:617
 #: src/features/editor/EditorView.tsx:677
-#: src/features/editor/ExportDialog.tsx:261
+#: src/features/editor/ExportDialog.tsx:267
 #: src/features/editor/Inspector.tsx:798
 #: src/features/map/components/WaypointEditor.tsx:106
 msgid "Narration"
@@ -4261,7 +4261,7 @@ msgstr "Next one"
 msgid "Next page"
 msgstr "Next page"
 
-#: src/features/editor/cards.ts:135
+#: src/features/editor/cards.ts:139
 #: src/features/page/PageLayoutEditor.tsx:377
 msgid "Next stop"
 msgstr "Next stop"
@@ -4379,7 +4379,7 @@ msgstr "No route leads to this stop, so there is no way to describe."
 msgid "No route leads to this stop; only its description's opening line was added."
 msgstr "No route leads to this stop; only its description's opening line was added."
 
-#: src/features/editor/ExportDialog.tsx:198
+#: src/features/editor/ExportDialog.tsx:204
 msgid "No route was found for {failed} leg(s). They are drawn as straight lines."
 msgstr "No route was found for {failed} leg(s). They are drawn as straight lines."
 
@@ -4420,9 +4420,9 @@ msgid "No words match \"{query}\"."
 msgstr "No words match \"{query}\"."
 
 #: src/components/ui/settings/OnlineAiSettings.tsx:82
-#: src/features/editor/ExportDialog.tsx:261
-#: src/features/editor/ExportDialog.tsx:262
-#: src/features/editor/ExportDialog.tsx:263
+#: src/features/editor/ExportDialog.tsx:267
+#: src/features/editor/ExportDialog.tsx:268
+#: src/features/editor/ExportDialog.tsx:269
 #: src/features/editor/Inspector.tsx:355
 #: src/features/editor/PhotoBoardPanel.tsx:70
 #: src/features/map/components/stopEditor/PhotosTab.tsx:59
@@ -4438,9 +4438,9 @@ msgstr "None of these photos has a location. Photos saved from websites or chat 
 msgid "Normal"
 msgstr "Normal"
 
-#: src/features/editor/Preview.tsx:487
-#: src/features/editor/Preview.tsx:559
-#: src/features/editor/Preview.tsx:561
+#: src/features/editor/Preview.tsx:488
+#: src/features/editor/Preview.tsx:560
+#: src/features/editor/Preview.tsx:562
 msgid "Normal size"
 msgstr "Normal size"
 
@@ -4512,7 +4512,7 @@ msgstr "One CSV file per table, saved into the folder you pick. They open in Exc
 msgid "One file you can send to someone, or keep as a backup. It holds the route, scripts, photos, your own videos, music and the narration audio. Map tiles and old versions are left out."
 msgstr "One file you can send to someone, or keep as a backup. It holds the route, scripts, photos, your own videos, music and the narration audio. Map tiles and old versions are left out."
 
-#: src/features/editor/ExportDialog.tsx:436
+#: src/features/editor/ExportDialog.tsx:452
 msgid "One line per stop, to paste into a YouTube description"
 msgstr "One line per stop, to paste into a YouTube description"
 
@@ -4556,7 +4556,7 @@ msgstr "Open API keys"
 msgid "Open dictionary…"
 msgstr "Open dictionary…"
 
-#: src/features/editor/ExportDialog.tsx:300
+#: src/features/editor/ExportDialog.tsx:306
 msgid "Open folder"
 msgstr "Open folder"
 
@@ -4747,6 +4747,10 @@ msgstr "Pan Up"
 msgid "Parsing Route Data..."
 msgstr "Parsing Route Data..."
 
+#: src/features/editor/ExportDialog.tsx:356
+msgid "Parts you changed on the map are made again. Their subtitles and titles can be replaced."
+msgstr "Parts you changed on the map are made again. Their subtitles and titles can be replaced."
+
 #: src/components/ui/ContextMenu.tsx:380
 msgid "Paste"
 msgstr "Paste"
@@ -4758,8 +4762,8 @@ msgstr "Paste your key. It is kept in this PC's credential store, never in the p
 #: src/features/editor/BackgroundStatus.tsx:77
 #: src/features/editor/MediaPanel.tsx:110
 #: src/features/editor/MusicPicker.tsx:150
-#: src/features/editor/Preview.tsx:549
-#: src/features/editor/Preview.tsx:554
+#: src/features/editor/Preview.tsx:550
+#: src/features/editor/Preview.tsx:555
 msgid "Pause"
 msgstr "Pause"
 
@@ -4827,7 +4831,7 @@ msgstr "Photo credit"
 msgid "Photo credits"
 msgstr "Photo credits"
 
-#: src/features/editor/ExportDialog.tsx:400
+#: src/features/editor/ExportDialog.tsx:416
 msgid "Photo credits (Wikimedia Commons), to include where you publish the video:"
 msgstr "Photo credits (Wikimedia Commons), to include where you publish the video:"
 
@@ -4955,8 +4959,8 @@ msgstr "Place name"
 
 #: src/features/editor/MediaPanel.tsx:110
 #: src/features/editor/MusicPicker.tsx:150
-#: src/features/editor/Preview.tsx:549
-#: src/features/editor/Preview.tsx:554
+#: src/features/editor/Preview.tsx:550
+#: src/features/editor/Preview.tsx:555
 msgid "Play"
 msgstr "Play"
 
@@ -5508,7 +5512,7 @@ msgid "Road and path data that drawn routes snap to in Japan."
 msgstr "Road and path data that drawn routes snap to in Japan."
 
 #: src/components/ui/StatusBar.tsx:199
-#: src/features/editor/ExportDialog.tsx:322
+#: src/features/editor/ExportDialog.tsx:328
 msgid "Rough estimate from this PC's hardware. It becomes accurate after your first render."
 msgstr "Rough estimate from this PC's hardware. It becomes accurate after your first render."
 
@@ -5566,7 +5570,7 @@ msgstr "Route marker"
 msgid "Route overview"
 msgstr "Route overview"
 
-#: src/features/editor/cards.ts:135
+#: src/features/editor/cards.ts:139
 msgid "Route progress"
 msgstr "Route progress"
 
@@ -5583,7 +5587,7 @@ msgstr "Route to next stop"
 msgid "Route videos"
 msgstr "Route videos"
 
-#: src/features/editor/ExportDialog.tsx:196
+#: src/features/editor/ExportDialog.tsx:202
 msgid "Routes are still being calculated. Try again in a moment."
 msgstr "Routes are still being calculated. Try again in a moment."
 
@@ -5649,7 +5653,7 @@ msgstr "Save (Ctrl+Enter)"
 msgid "Save a version to create a restore point"
 msgstr "Save a version to create a restore point"
 
-#: src/features/editor/ExportDialog.tsx:345
+#: src/features/editor/ExportDialog.tsx:361
 msgid "Save as"
 msgstr "Save as"
 
@@ -5854,7 +5858,7 @@ msgstr "Select all"
 msgid "Select an item to change its look"
 msgstr "Select an item to change its look"
 
-#: src/features/editor/ExportDialog.tsx:347
+#: src/features/editor/ExportDialog.tsx:363
 msgid "Select Path"
 msgstr "Select Path"
 
@@ -6042,7 +6046,7 @@ msgstr "Show the list of points"
 msgid "Show the stop-bys"
 msgstr "Show the stop-bys"
 
-#: src/features/editor/ExportDialog.tsx:276
+#: src/features/editor/ExportDialog.tsx:282
 msgid "Show video"
 msgstr "Show video"
 
@@ -6093,7 +6097,7 @@ msgstr "Sign in with OpenRouter"
 
 #: src/components/ui/settings/LogoSettings.tsx:56
 #: src/components/ui/settings/LogoSettings.tsx:58
-#: src/features/editor/ExportDialog.tsx:352
+#: src/features/editor/ExportDialog.tsx:368
 #: src/features/page/ItemStyleControls.tsx:22
 #: src/features/page/ItemStyleControls.tsx:23
 msgid "Size"
@@ -6336,7 +6340,7 @@ msgstr "Starts after"
 msgid "Starts at"
 msgstr "Starts at"
 
-#: src/features/editor/ExportDialog.tsx:413
+#: src/features/editor/ExportDialog.tsx:429
 msgid "Stitching clips, narration and subtitles."
 msgstr "Stitching clips, narration and subtitles."
 
@@ -6369,7 +6373,7 @@ msgstr "Stop By"
 msgid "Stop clips"
 msgstr "Stop clips"
 
-#: src/features/editor/ExportDialog.tsx:285
+#: src/features/editor/ExportDialog.tsx:291
 msgid "Stop export"
 msgstr "Stop export"
 
@@ -6506,7 +6510,7 @@ msgstr "Subtitle layer"
 #: src/features/editor/EditorView.tsx:633
 #: src/features/editor/EditorView.tsx:836
 #: src/features/editor/EditorView.tsx:838
-#: src/features/editor/ExportDialog.tsx:262
+#: src/features/editor/ExportDialog.tsx:268
 #: src/features/editor/Inspector.tsx:1086
 #: src/features/editor/LaneHead.tsx:20
 #: src/features/map/components/stopEditor/StopHeader.tsx:53
@@ -6621,7 +6625,7 @@ msgstr "The base address of a server that speaks the OpenAI API, for example htt
 msgid "The clip is ready."
 msgstr "The clip is ready."
 
-#: src/features/editor/ExportDialog.tsx:368
+#: src/features/editor/ExportDialog.tsx:384
 msgid "The clips are drawn at 1080p, so a larger size enlarges them: the file is bigger, not sharper."
 msgstr "The clips are drawn at 1080p, so a larger size enlarges them: the file is bigger, not sharper."
 
@@ -6783,6 +6787,10 @@ msgstr "The subtitles are ready."
 msgid "The video area. Boxes show where things go."
 msgstr "The video area. Boxes show where things go."
 
+#: src/features/editor/ExportDialog.tsx:356
+msgid "The video is exported exactly as the timeline shows it."
+msgstr "The video is exported exactly as the timeline shows it."
+
 #: src/features/map/components/OverviewPanel.tsx:290
 msgid "The video starts directly on the route. Turn the intro on to add a title card."
 msgstr "The video starts directly on the route. Turn the intro on to add a title card."
@@ -6915,7 +6923,7 @@ msgstr "this project"
 msgid "This project"
 msgstr "This project"
 
-#: src/features/editor/Preview.tsx:527
+#: src/features/editor/Preview.tsx:528
 #: src/features/editor/RegenerateDialog.tsx:55
 msgid "This project is made in one go when you export it."
 msgstr "This project is made in one go when you export it."
@@ -7023,7 +7031,7 @@ msgid "Time on the totals"
 msgstr "Time on the totals"
 
 #: src/features/editor/EditorView.tsx:818
-#: src/features/editor/Preview.tsx:305
+#: src/features/editor/Preview.tsx:306
 msgid "Timeline"
 msgstr "Timeline"
 
@@ -7142,7 +7150,7 @@ msgid "Trim"
 msgstr "Trim"
 
 #: src/components/ui/setup/SetupGate.tsx:133
-#: src/features/editor/ExportDialog.tsx:288
+#: src/features/editor/ExportDialog.tsx:294
 #: src/features/editor/PhotoBoardPanel.tsx:75
 msgid "Try again"
 msgstr "Try again"
@@ -7275,7 +7283,7 @@ msgstr "Unset, it is the marker color, darker."
 msgid "Unset, the project name."
 msgstr "Unset, the project name."
 
-#: src/features/editor/ExportDialog.tsx:337
+#: src/features/editor/ExportDialog.tsx:343
 msgid "Untitled"
 msgstr "Untitled"
 
@@ -7294,6 +7302,11 @@ msgstr "Untitled Project"
 #: src/components/ui/TitleBar.tsx:403
 msgid "Update"
 msgstr "Update"
+
+#: src/features/editor/ExportDialog.tsx:352
+#: src/features/editor/ExportDialog.tsx:353
+msgid "Update from the map first"
+msgstr "Update from the map first"
 
 #: src/components/ui/UpdateDialog.tsx:46
 msgid "Update now"
@@ -7397,7 +7410,7 @@ msgstr "Via point {0} of {count}"
 msgid "Video"
 msgstr "Video"
 
-#: src/features/editor/ExportDialog.tsx:269
+#: src/features/editor/ExportDialog.tsx:275
 msgid "Video exported"
 msgstr "Video exported"
 

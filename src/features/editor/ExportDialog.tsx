@@ -98,6 +98,8 @@ export function ExportDialog({ timeline, walks, projectDir, projectName, onClose
   const lines = placedCues(timeline, placed).length;
 
   const inOneGo = work.pageLayout;
+  const [update, setUpdate] = useState(false);
+  const asIs = !again && !update && timeline.segments.length > 0; // remaking merges into the timeline, which can replace what the user wrote
   const [asked, setAsked] = useState<RenderEstimate | null>(null);
   const [full, setFull] = useState<FullProgress | "over" | null>(null);
   const cancelFull = useRef<(() => void) | null>(null);
@@ -122,8 +124,8 @@ export function ExportDialog({ timeline, walks, projectDir, projectName, onClose
   const unlisted = !working && !inOneGo && work.unlisted;
   const legs = (working && toRecord) || [...walks.filter((w) => !w.recorded).map((w) => w.leg), ...(working ? planned.current : [])];
   const stages = fullSteps(estimate?.stages ?? {});
-  const stageNow = full === "over" ? stages.length - 1 : Math.max(0, stages.findIndex((s) => s.id === full?.stage));
-  const steps = inOneGo ? stages.slice(working ? stageNow : 0) : exportSteps(parts, legs.map((leg) => ({ leg, recorded: false })), work, resolution, total);
+  const stageNow = full === "over" || asIs ? stages.length - 1 : Math.max(0, stages.findIndex((s) => s.id === full?.stage));
+  const steps = inOneGo ? stages.slice(working || asIs ? stageNow : 0) : exportSteps(parts, legs.map((leg) => ({ leg, recorded: false })), work, resolution, total);
   const secondsOfStage = useRef<Record<string, number>>({});
   secondsOfStage.current = Object.fromEntries(stages.map((s) => [s.id, s.seconds]));
   const known = inOneGo ? !!estimate : !!work.exportRates;
@@ -138,6 +140,10 @@ export function ExportDialog({ timeline, walks, projectDir, projectName, onClose
     release.current = holdWork();
     await saveNow.current();
     goOn();
+    if (asIs) {
+      setFull("over");
+      return newest.current;
+    }
     let stage = "";
     const { done, cancel } = fullRender(projectDir, {
       force: again,
@@ -341,6 +347,16 @@ export function ExportDialog({ timeline, walks, projectDir, projectName, onClose
           )}
           {!working && (
           <div className="mt-3 space-y-2.5">
+            {inOneGo && !again && timeline.segments.length > 0 && (
+              <div>
+                <OptionRow label={t`Update from the map first`}>
+                  <Switch checked={update} onChange={setUpdate} label={t`Update from the map first`} />
+                </OptionRow>
+                <p className="mt-1 text-[11px] leading-snug text-zinc-400">
+                  {update ? t`Parts you changed on the map are made again. Their subtitles and titles can be replaced.` : t`The video is exported exactly as the timeline shows it.`}
+                </p>
+              </div>
+            )}
             <div>
               <OptionRow label={t`Save as`}>
                 <button type="button" onClick={chooseTarget} className="h-8 px-3.5 rounded-lg text-[13px] font-medium text-navi hover:bg-raised transition-colors">
