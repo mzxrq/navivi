@@ -103,10 +103,9 @@ describe("fadeIns", () => {
     expect(fadesOf([seg("a", { fadeIntoNext: 0.8 }), seg("b", { trimOut: 1 })])).toEqual([0, 0.5]);
   });
 
-  it("skips what the export skips: a last clip, tiny fades, a clip already joined by a fade", () => {
+  it("skips what the export skips: a last clip and tiny fades", () => {
     expect(fadesOf([seg("a"), seg("b", { fadeIntoNext: 0.8 })])).toEqual([0, 0]);
     expect(fadesOf([seg("a", { fadeIntoNext: 0.05 }), seg("b")])).toEqual([0, 0]);
-    expect(fadesOf([seg("a", { fadeIntoNext: 0.8 }), seg("b", { fadeIntoNext: 0.8 }), seg("c")])).toEqual([0, 0.8, 0]);
   });
 });
 

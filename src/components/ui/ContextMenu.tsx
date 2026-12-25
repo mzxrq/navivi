@@ -18,6 +18,8 @@ export interface ContextMenuState {
 }
 
 const PANEL_ATTR = "data-context-menu";
+const FIELDS_ATTR = "data-menu-fields";
+const inFields = (e: { target: EventTarget }) => !!(e.target as Element).closest?.(`[${FIELDS_ATTR}]`);
 
 export function ContextMenu() {
   const [menu, setMenu] = useState<ContextMenuState | null>(null);
@@ -178,11 +180,17 @@ function MenuPanel({
     buttons[next].focus();
   };
 
+  const moveInFields = (back: boolean) => {
+    const all = Array.from(panelRef.current?.querySelectorAll<HTMLElement>(`[${FIELDS_ATTR}] :is(button, input):not([disabled])`) ?? []);
+    if (all.length) all[(all.indexOf(document.activeElement as HTMLElement) + (back ? -1 : 1) + all.length) % all.length].focus();
+  };
+
   const onKeyDown = (e: React.KeyboardEvent) => {
     const stop = () => {
       e.preventDefault();
       e.stopPropagation();
     };
+    if (inFields(e) && e.key !== "Escape" && e.key !== "Tab") return e.stopPropagation(); // the field's own key
     switch (e.key) {
       case "ArrowDown":
         stop();
@@ -222,6 +230,7 @@ function MenuPanel({
         break;
       case "Tab":
         stop();
+        moveInFields(e.shiftKey);
         break;
     }
   };
@@ -246,7 +255,7 @@ function MenuPanel({
         role="menu"
         tabIndex={-1}
         onKeyDown={onKeyDown}
-        onMouseDown={(e) => e.preventDefault()}
+        onMouseDown={(e) => !inFields(e) && e.preventDefault()}
         onContextMenu={(e) => e.preventDefault()}
         style={pos ? { left: pos.left, top: pos.top } : { left: -9999, top: -9999 }}
         className={`fixed z-100000 min-w-52 max-w-80 max-h-[calc(100vh-1rem)] overflow-y-auto p-1.5 pop-box outline-none select-none ${
@@ -265,6 +274,13 @@ function MenuPanel({
                 title={entry.label}
               >
                 {entry.label}
+              </div>
+            );
+          }
+          if (entry.type === "panel") {
+            return (
+              <div key={index} {...{ [FIELDS_ATTR]: "" }} className="w-60">
+                {entry.render()}
               </div>
             );
           }

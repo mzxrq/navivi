@@ -1,0 +1,91 @@
+import { expect, test, type Page } from "@playwright/test";
+import { clip, open } from "./editorPage";
+
+const three = { editor: { version: 2, customized: true, texts: [], subtitles: [], sounds: [], segments: [clip("a", "Harbor"), clip("b", "Beach"), clip("c", "Temple")] } };
+const clips = (page: Page) => page.locator(`[data-rowkey="clips"] .cursor-grab`);
+
+test("a transition is picked on the button between two clips", async ({ page }) => {
+  await open(page, three);
+  const join = page.getByRole("button", { name: "Transition: Between Harbor and Beach" });
+  await join.click();
+  const menu = page.getByRole("menu");
+  await menu.getByRole("button", { name: "Wipe" }).click();
+  await expect(menu.getByRole("button", { name: "Wipe" })).toHaveAttribute("aria-pressed", "true");
+  await expect(menu.getByText("0.5 s")).toBeVisible();
+  await menu.getByRole("slider", { name: "Length" }).press("ArrowRight");
+  await expect(menu.getByText("0.6 s")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  await clips(page).first().click({ button: "right", position: { x: 100, y: 45 } });
+  await page.getByRole("menuitem", { name: "Transition" }).click();
+  await expect(page.getByRole("menu").last().getByRole("button", { name: "Wipe" })).toHaveAttribute("aria-pressed", "true");
+});
+
+const names = (page: Page) => clips(page).evaluateAll((all) => all.map((x) => x.textContent!.match(/Harbor|Beach|Temple/)?.[0]));
+
+test("a clip and a title are cut, copied and pasted with the keys and the menu", async ({ page }) => {
+  await open(page, { editor: { ...three.editor, texts: [{ id: "t", segmentId: "a", start: 1, end: 3, title: { text: "Hello" }, subtitle: { text: "" } }] } });
+  const pick = (i: number, button: "left" | "right" = "left") => clips(page).nth(i).click({ button, position: { x: 100, y: 45 } });
+  await pick(0, "right");
+  await expect(page.getByRole("menuitem", { name: "Paste" })).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toBeHidden();
+  await page.keyboard.press("Control+c");
+  await page.keyboard.press("Control+v");
+  await expect.poll(() => names(page)).toEqual(["Harbor", "Harbor", "Beach", "Temple"]);
+  await expect(page.getByText("Hello", { exact: true })).toHaveCount(2);
+  await page.keyboard.press("Control+x");
+  await expect.poll(() => names(page)).toEqual(["Harbor", "Beach", "Temple"]);
+  await pick(2, "right");
+  await page.getByRole("menuitem", { name: "Paste" }).click();
+  await expect.poll(() => names(page)).toEqual(["Harbor", "Harbor", "Beach", "Temple"]);
+  // In a text field the keys are the field's.
+  await page.getByRole("textbox").first().click();
+  await page.keyboard.press("Control+v");
+  await expect(clips(page)).toHaveCount(4);
+  await page.locator(`[data-rowkey="text:0"]`).getByText("Hello").first().click();
+  await page.keyboard.press("Control+d");
+  await expect(page.locator(`[data-rowkey="text:0"]`).getByText("Hello")).toHaveCount(3);
+});
+
+test("the razor cuts where it is clicked, and the menu sets the speed", async ({ page }) => {
+  await open(page, three);
+  const razor = page.getByRole("button", { name: "Razor" });
+  const cutAt = (i: number, x: number) => clips(page).nth(i).click({ position: { x, y: 45 } });
+  await cutAt(0, 100); // only selects it
+  await expect(clips(page)).toHaveCount(3);
+  await page.getByRole("textbox").first().click();
+  await page.keyboard.press("b");
+  await expect(razor).toHaveAttribute("aria-pressed", "false");
+  await page.getByRole("tab", { name: "Video" }).focus();
+  await page.keyboard.press("b");
+  await expect(razor).toHaveAttribute("aria-pressed", "true");
+  await cutAt(1, 100);
+  await expect(clips(page)).toHaveCount(4);
+  await cutAt(1, 40);
+  await expect(clips(page)).toHaveCount(5);
+  await page.keyboard.press("Control+z");
+  await expect(clips(page)).toHaveCount(4);
+  await page.keyboard.press("Escape");
+  await expect(razor).toHaveAttribute("aria-pressed", "false");
+  await cutAt(0, 100);
+  await expect(clips(page)).toHaveCount(4);
+
+  await clips(page).nth(3).click({ button: "right", position: { x: 100, y: 45 } });
+  await page.getByRole("menuitem", { name: "Speed" }).click();
+  const speeds = page.getByRole("menu").last();
+  await expect(speeds.getByText("This does not affect audio narration.")).toBeVisible();
+  await expect(speeds.getByRole("menuitemcheckbox", { name: "Normal" })).toBeChecked();
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/speed.png` });
+  await speeds.getByRole("menuitemcheckbox", { name: "2×" }).click();
+  await expect(clips(page).nth(3)).toContainText("5.0s · 2×");
+  await clips(page).nth(3).click({ button: "right", position: { x: 60, y: 45 } });
+  await page.getByRole("menuitem", { name: "Speed" }).click();
+  await page.getByRole("menuitem", { name: "Set speed…" }).click();
+  await expect(page.locator("#clip-speed")).toBeFocused();
+  await page.keyboard.type("0.8");
+  await page.keyboard.press("Tab");
+  await expect(clips(page).nth(3)).toContainText("0.8×");
+  for (let i = 0; i < 3; i++) await page.keyboard.press("Control+z");
+  await expect(clips(page)).toHaveCount(3);
+});

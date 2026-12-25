@@ -14,6 +14,7 @@ import { fullScreen, useFullScreen } from "./fullScreen";
 import { CardScopeSwitch } from "./CardScopeSwitch";
 import type { Selection } from "./TimelinePane";
 import { LiveWalks } from "./live/LiveWalks";
+import { blackness, leavingStyle } from "./transitions";
 import { PartCover } from "./BackgroundStatus";
 import { pieceOf, type LiveWalk } from "./live/livePage";
 import { videoStops } from "../../utils/courses";
@@ -317,6 +318,7 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
   const live = useRef(new Set<number>());
   const videoRef = useRef<HTMLVideoElement>(null);
   const fadeRef = useRef<HTMLVideoElement>(null);
+  const blackRef = useRef<HTMLDivElement>(null);
   const sounds = useRef(soundPlayer());
   const playing = usePlaying();
 
@@ -344,17 +346,19 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
     const p = segmentAt(placed, time);
     if (!p) {
       if (fadeVideo) fadeVideo.style.opacity = "0";
+      if (blackRef.current) blackRef.current.style.opacity = "0";
       video.pause();
       return;
     }
     const seg = p.seg;
     const local = Math.max(0, time - p.start);
-    // Dissolving in from the clip before, as the export does: its last frame fades out over this
+    // The transition from the clip before, as the export draws it: its last frame leaves over this
     // clip's opening.
     const index = placed.indexOf(p);
     const fade = fades[index] ?? 0;
     const fading = fade > 0 && local < fade;
-    const fadeIn = fading ? local / fade : 1;
+    const kind = fading ? placed[index - 1].seg.transition : undefined;
+    if (blackRef.current) blackRef.current.style.opacity = String(fading ? blackness(kind, local / fade) : 0);
     // The walk's live page is over its video, which then rests (LiveWalks).
     const liveLeg = (s: typeof seg | undefined) => {
       const leg = s && pieceOf(walks, s)?.leg;
@@ -363,7 +367,7 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
     const liveHere = liveLeg(seg);
     if (fadeVideo) {
       // The outgoing clip's last frame is loaded while that clip still plays, so it is on screen
-      // the instant the dissolve starts instead of after a load gap.
+      // the instant the transition starts instead of after a load gap.
       const from = fading ? placed[index - 1]?.seg : (fades[index + 1] ?? 0) > 0 ? seg : undefined;
       const unmade = !!from && isPending(from); // no file to ask for
       if (from && !unmade) {
@@ -374,8 +378,9 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
         if (Math.abs(fadeVideo.currentTime - last) > 0.05) fadeVideo.currentTime = last;
       }
       const leaving = fading ? liveLeg(from) : null;
-      fadeVideo.style.opacity = fading && from && (leaving === null || leaving === liveHere) ? String(1 - fadeIn) : "0";
-      if (unmade) fadeVideo.style.opacity = "0";
+      const shown = fading && from && !unmade && (leaving === null || leaving === liveHere);
+      const { opacity, transform = "", clipPath = "" } = shown ? leavingStyle(kind, local / fade) : { opacity: 0 };
+      Object.assign(fadeVideo.style, { opacity: String(opacity), transform, clipPath });
     }
 
     const resting = liveHere !== null || isPending(seg);
@@ -499,6 +504,7 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
               onNeed={onNeedWalk}
               onChange={() => sync(player.time, player.playing)}
             />
+            <div ref={blackRef} className="absolute inset-0 bg-black pointer-events-none z-2" style={{ opacity: 0 }} />
           </ShiftedLayer>
           {laneOff(timeline, "clips") && <div className="absolute inset-0 bg-black" />}
           {!placed.length && (

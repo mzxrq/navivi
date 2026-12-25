@@ -1,5 +1,5 @@
 import {
-  anchorCue, clipLength, freeTrack, isSong, isUnmoved, isVoice, layout, MIN_CUE, MIN_SEGMENT, newId, placeCue, placedCues, placedSounds, segmentAt, showTrack, soundLane, sourceOf, speedOf, trimmedLength, voiceKey,
+  anchorCue, clipLength, freeTrack, isSong, isUnmoved, isVoice, layout, MIN_CUE, MIN_SEGMENT, newId, placeCue, placedCues, placedSounds, says, segmentAt, showTrack, soundLane, sourceOf, speedOf, trimmedLength, voiceKey,
   type Footage, type PlacedCue, type PlacedSound, type Segment, type Sentence, type Sound, type SubtitleCue, type TimedText, type TimelineData,
 } from "./model";
 
@@ -101,7 +101,7 @@ export const partSaying = (t: TimelineData, id: string, index: number) => partsO
 export const sentenceShift = (t: TimelineData, id: string, index: number) => partSaying(t, id, index)?.shift ?? 0;
 
 /** `t` with a sentence as a part of its own. */
-function cutOut(t: TimelineData, id: string, index: number): { timeline: TimelineData; part: string } | null {
+export function cutOut(t: TimelineData, id: string, index: number): { timeline: TimelineData; part: string } | null {
   const s = partSaying(t, id, index);
   if (!s) return null;
   const on = sentencesOn(s);
@@ -243,7 +243,7 @@ export function setCuesLinked(t: TimelineData, ids: string[], linked: boolean): 
 /** Its subtitles stay in the video. */
 export const removeSound = (t: TimelineData, id: string): TimelineData => partsOf(t, id).reduce((x, s) => removePart(x, s.id), t);
 
-function removePart(t: TimelineData, id: string): TimelineData {
+export function removePart(t: TimelineData, id: string): TimelineData {
   const next = changeSound(setCuesLinked(t, t.subtitles.filter((c) => c.voice === id).map((c) => c.id), false), id, () => []);
   return { ...next, subtitles: next.subtitles.filter((c) => c.voice !== id) };
 }
@@ -281,13 +281,13 @@ export const withoutSongs = (t: TimelineData): TimelineData => ({ ...t, sounds: 
 export const setWholeVideo = (t: TimelineData, id: string, whole: boolean): TimelineData =>
   changeSound(t, id, (s) => [{ ...s, ...(whole ? { start: 0, toEnd: true } : { toEnd: undefined, length: Math.min(s.length, s.duration || s.length) }) }]);
 
-/** The first song covers the whole video. Another starts at `time`, ends the one playing there or takes its place where
+/** The first song covers the whole video, unless it is not to (`whole`). Another starts at `time`, ends the one playing there or takes its place where
  * that starts, and plays until the next one or to the end. */
-export function addSong(now: TimelineData, file: Footage & { credit?: string }, time: number): { timeline: TimelineData; sound: Sound } {
+export function addSong(now: TimelineData, file: Footage & { credit?: string }, time: number, whole = true): { timeline: TimelineData; sound: Sound } {
   const t = now.hidden?.includes("music") ? showTrack(withoutSongs(now), "music") : now;
   const { total } = layout(t);
   const songs = placedNow(t).filter(isSong);
-  const at = !songs.length || time < MIN_CUE || time > total - MIN_CUE ? 0 : time;
+  const at = (whole && !songs.length) || time < MIN_CUE || time > total - MIN_CUE ? 0 : time;
   const replaced = songs.find((s) => Math.abs(s.globalStart - at) < MIN_CUE);
   const start = replaced?.globalStart ?? at;
   const playing = replaced ?? songs.find((s) => s.globalStart < start && s.globalStart + s.length > start);
@@ -352,6 +352,8 @@ export function resizeClip(t: TimelineData, id: string, edge: "in" | "out", dt: 
 /** A clip exactly as long as its picture, with this trim and speed. The whole picture at its own speed is as the render
  * made it: also as long as its voice, unless the user moved that. */
 export function editClip(t: TimelineData, id: string, patch: Partial<Pick<Segment, "trimIn" | "trimOut" | "speed">>): TimelineData {
+  const now = t.segments.find((s) => s.id === id);
+  if (now && patch.speed === speedOf(now)) return t;
   return withClip(t, id, ({ heldLength: _held, ownLength: _own, ...s }) => {
     const seg = { ...s, ...patch };
     const whole = seg.trimIn < 0.01 && seg.trimOut > seg.videoDuration - 0.01 && speedOf(seg) === 1;
@@ -365,7 +367,7 @@ export function duplicateClip(t: TimelineData, id: string): { timeline: Timeline
   const i = t.segments.findIndex((s) => s.id === id);
   if (i < 0) return null;
   const { cont: _cont, ownLength: _own, ...seg } = t.segments[i];
-  const copy = { ...seg, id: newId(), fadeIntoNext: 0 };
+  const copy = { ...seg, id: newId(), fadeIntoNext: 0, transition: undefined };
   const segments = [...t.segments];
   segments.splice(i + 1, 0, copy);
   const sounds = t.sounds?.flatMap((s) => (s.follows && s.link?.clip === id ? [s, { ...s, id: newId(), link: { ...s.link, clip: copy.id } }] : [s]));
@@ -373,17 +375,25 @@ export function duplicateClip(t: TimelineData, id: string): { timeline: Timeline
 }
 
 /** The part that says a subtitle; of a voice and its copy, the first. `parts`: as the file says them. */
-const partFor = (parts: Sound[], c: Pick<TimedText, "start" | "end">) =>
-  parts.reduce((a, b) => (b.trimIn > a.trimIn && b.trimIn <= (c.start + c.end) / 2 ? b : a)).id;
+const partFor = (all: Sound[], c: Pick<TimedText, "start" | "end">) => {
+  const parts = all.some((s) => !s.only) ? all.filter((s) => !s.only) : all;
+  return parts.reduce((a, b) => (b.trimIn > a.trimIn && b.trimIn <= (c.start + c.end) / 2 ? b : a)).id;
+};
 
-/** Subtitles in a voice's own time, put on the one of its parts that says them, in place of the narration's own. */
+/** Subtitles in a voice's own time, put on the one of its parts that says them, in place of the narration's own. A copy
+ * of the voice that has subtitles gets them too. */
 export function withVoiceLines(t: TimelineData, ids: string[], lines: (TimedText & Partial<SubtitleCue>)[]): TimelineData {
   const parts = t.sounds!.filter((s) => ids.includes(s.id)).sort((a, b) => a.trimIn - b.trimIn);
+  const had = new Set(t.subtitles.filter((c) => !c.track).map((c) => c.voice));
+  const copies = (c: TimedText, first: string) => parts.filter((s) => s.id !== first && had.has(s.id) && says(s, (c.start + c.end) / 2));
   return {
     ...t,
     subtitles: [
       ...t.subtitles.filter((c) => c.track || !c.voice || !ids.includes(c.voice)),
-      ...lines.map(({ segmentId: _clip, ...c }) => ({ ...c, id: c.id ?? newId(), voice: partFor(parts, c) })),
+      ...lines.flatMap(({ segmentId: _clip, ...c }) => {
+        const first = partFor(parts, c);
+        return [{ ...c, id: c.id ?? newId(), voice: first }, ...copies(c, first).map((s) => ({ ...c, id: newId(), voice: s.id }))];
+      }),
     ],
   };
 }
@@ -415,16 +425,19 @@ function bySentence(t: TimelineData, all: Sound[], now: Sentence[], duration: nu
     to: i < 0 || s.trimIn + s.length > old[i].end - 0.01 ? Infinity : s.trimIn + s.length - old[i].start,
   });
   const by = now.map((x, j) => (was[j] < 0 ? [] : parts.filter((s) => sentencesOn(s).includes(was[j]) && cut(s, was[j]).from < x.end - x.start - MIN_CUE)));
-  const known = [...by];
+  const known = by.map((x) => x.filter((s) => !s.only));
+  const start = parts.find((s) => !s.only)?.trimIn;
+  // Of the voice and of its copies; one copied sentence is the one in its place when the whole script is new.
+  const firsts = (j: number) => parts.filter((s) => (s.only ? was.every((i) => i < 0) && sentencesOn(s)[0] === j : s.trimIn === start));
   now.forEach((_, j) => {
     if (was[j] >= 0) return;
     const before = known.reduce((last, x, k) => (k < j && x.length ? k : last), -1);
     const k = before >= 0 ? before : known.findIndex((x) => x.length);
-    if (k < 0) return void (by[j] = [parts[0]]);
+    if (k < 0) return void (by[j] = firsts(j));
     const whole = known[k].filter((s) => (before >= 0 ? cut(s, was[k]).to === Infinity : cut(s, was[k]).from < 0.01));
     by[j] = whole.length ? whole : known[k].slice(-1);
   });
-  if (!by.some((x) => x.length)) by.fill([parts[0]]);
+  if (!by.some((x) => x.length)) by.forEach((_, j) => (by[j] = firsts(j)));
 
   return [...new Set(parts.map(voiceKey))].flatMap((key) => {
     const runs: { s: Sound; a: number; b: number }[] = []; // sentences a..b in one piece
@@ -503,13 +516,14 @@ export function withNewVoice(now: TimelineData, ids: string[], file: Pick<Sound,
     let next: TimelineData = {
       ...t,
       sounds: t.sounds!.flatMap((s) => (s !== parts[0] ? (ids.includes(s.id) ? [] : [s]) : made)),
-      subtitles: t.subtitles.map((c) => {
+      subtitles: t.subtitles.flatMap((c) => {
         const same = made.filter((s) => voiceKey(s) === keys.get(c.voice!));
-        return keys.has(c.voice!) ? { ...c, voice: partFor(same.length ? same : made, c) } : c;
+        if (!same.length && parts.some((s) => s.id === c.voice && s.only)) return []; // its sentence is gone from the script
+        return [keys.has(c.voice!) && made.length ? { ...c, voice: partFor(same.length ? same : made, c) } : c];
       }),
     };
     for (const s of made) next = joined(next, s.id);
-    return lines ? withVoiceLines(next, made.map((s) => s.id).filter((id) => next.sounds!.some((s) => s.id === id)), lines) : next;
+    return lines && made.length ? withVoiceLines(next, made.map((s) => s.id).filter((id) => next.sounds!.some((s) => s.id === id)), lines) : next;
   }
   const { path, subtitleFile } = file;
   const cut = new Map(
