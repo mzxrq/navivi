@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 import time
 from pathlib import Path
-from typing import Callable, List, Optional, Tuple
+from typing import Any, Callable, List, Optional, Tuple
 import uuid
 
 import cv2
@@ -1294,50 +1294,74 @@ class VideoExporter:
                 warn_user("voice" if any(warning(x) == "voice" for x in batch) else "sound")
 
     @staticmethod
+    def _songs(music: Any) -> List[dict]:
+        """The songs of a timeline; one from before 2026-12-25 has a single one, cut into parts of their own volume."""
+        if isinstance(music, list):
+            return music
+        if not music or not music.get("path"):
+            return []
+        song = {"path": music["path"], "duck": music.get("duck")}
+        parts = music.get("parts")
+        if parts is None:
+            return [{**song, "volume": music.get("volume", 0.25)}]
+        return [
+            {**song, "start": x["start"], "trimIn": x["start"], "volume": x["volume"],
+             **({"length": float(x["end"]) - float(x["start"])} if x is not parts[-1] else {})}  # the last plays on to the end
+            for x in parts
+        ]
+
+    @staticmethod
+    def _mix_songs(ffmpeg_cmd: str, songs: List[dict], output_path: str, tmp_dir: Path) -> None:
+        songs = [x for x in songs if float(x.get("volume", 0.25)) > 0.001]
+        playable = {p: bool(VideoExporter._first_codec(Path(p), "a")) for p in dict.fromkeys(x["path"] for x in songs)}
+        for path in (p for p, found in playable.items() if not found):
+            warn_user("music", Path(path).name)
+        songs = [x for x in songs if playable[x["path"]]]
+        if not songs:
+            return
+        cmd = [ffmpeg_cmd, "-y", *tuning.ffmpeg_log_args(), "-i", str(output_path)]
+        chains, plain, dipping = [], [], []
+        for i, song in enumerate(songs, start=1):
+            cmd += ["-stream_loop", "-1", "-i", str(Path(song["path"]).resolve())]
+            length = f":duration={float(song['length']):.3f}" if "length" in song else ""
+            delay = int(round(max(0.0, float(song.get("start") or 0.0)) * 1000))
+            chains.append(
+                f"[{i}:a]atrim=start={float(song.get('trimIn') or 0):.3f}{length},asetpts=PTS-STARTPTS,"
+                # mono would be pressed 3 dB deeper under a voice
+                f"aformat=channel_layouts=stereo,adelay={delay}:all=1,volume={float(song.get('volume', 0.25)):.3f}[m{i}]"
+            )
+            (dipping if song.get("duck") else plain).append(f"[m{i}]")
+        voice = "[0:a]aresample=async=1:first_pts=0"
+        if dipping:  # the video's own sound, narration included, presses these down
+            chains += [
+                f"{voice},asplit=2[v][key]", f"{''.join(dipping)}amix=inputs={len(dipping)}:duration=longest:normalize=0[low]",
+                f"[low][key]sidechaincompress={tuning.MUSIC_DUCK_COMPRESSOR}[d]",
+            ]
+        else:
+            chains.append(f"{voice}[v]")
+        mix = ["[v]", *(["[d]"] if dipping else []), *plain]
+        chains.append(f"{''.join(mix)}amix=inputs={len(mix)}:duration=first:normalize=0[a]")
+        mixed = tmp_dir / "with_music.mp4"
+        cmd += [
+            "-filter_complex", ";".join(chains), "-map", "0:v", "-map", "[a]",
+            "-c:v", "copy", "-c:a", "aac", "-ar", "44100", "-ac", "2", "-shortest", str(mixed),
+        ]
+        result = subprocess.run(cmd, capture_output=True, encoding="utf-8", errors="replace")
+        if result.returncode == 0 and mixed.exists():
+            _replace_with_retry(str(mixed), str(output_path))
+        else:
+            logger.warning("music skipped: %s", result.stderr[-400:])
+            warn_user("music")
+
+    @staticmethod
     def _finish_timeline_output(
         ffmpeg_cmd: str, timeline_data: dict, output_path: str, tmp_dir: Path,
         on_progress: Optional[Callable[[float], None]] = None,
     ) -> None:
-        """Unlinked narration, music bed and burned subtitles, applied to the joined video in place."""
+        """Voices, sounds, songs and burned subtitles, applied to the joined video in place."""
         VideoExporter._mix_unlinked_audio(ffmpeg_cmd, timeline_data, output_path, tmp_dir)
         VideoExporter._mix_unlinked_audio(ffmpeg_cmd, timeline_data, output_path, tmp_dir, "sounds", "sound")
-        music = timeline_data.get("music") or {}
-        music_path = music.get("path")
-        if music_path and Path(music_path).exists():
-            mixed = tmp_dir / "with_music.mp4"
-            volume = max(0.0, float(music.get("volume", 0.25)))
-            parts = music.get("parts")
-            if parts is not None:  # volume per stretch of the video; outside every part the bed is silent
-                last = len(parts) - 1  # the last part plays on to the end, however long the video turned out
-                terms = [
-                    (f"gte(t,{float(x['start']):.3f})" if i == last else f"between(t,{float(x['start']):.3f},{float(x['end']):.3f})")
-                    + f"*{max(0.0, float(x['volume'])):.3f}" for i, x in enumerate(parts)
-                ]
-                volume = "'" + ("+".join(terms) or "0") + "':eval=frame"
-            else:
-                volume = f"{volume:.3f}"
-            voice, bed, ducking = "[0:a]", "[m]", ""
-            if music.get("duck"):  # the video's own sound, narration included, presses the music down
-                voice, bed = "[v]", "[d]"
-                ducking = f";[0:a]asplit=2[v][key];[m][key]sidechaincompress={tuning.MUSIC_DUCK_COMPRESSOR}[d]"
-            result = subprocess.run(
-                [
-                    ffmpeg_cmd, "-y", *tuning.ffmpeg_log_args(), "-i", str(output_path),
-                    "-stream_loop", "-1", "-i", str(music_path),
-                    "-filter_complex",
-                    f"[1:a]volume={volume}[m]{ducking};{voice}{bed}amix=inputs=2:duration=first:normalize=0[a]",
-                    "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-ar", "44100", "-ac", "2",
-                    "-shortest", str(mixed),
-                ],
-                capture_output=True, encoding="utf-8", errors="replace",
-            )
-            if result.returncode == 0 and mixed.exists():
-                _replace_with_retry(str(mixed), str(output_path))
-            else:
-                logger.warning("music bed skipped: %s", result.stderr[-400:])
-                warn_user("music")
-        elif music_path:
-            warn_user("music", Path(music_path).name)
+        VideoExporter._mix_songs(ffmpeg_cmd, VideoExporter._songs(timeline_data.get("music")), output_path, tmp_dir)
 
         cues = VideoExporter._burn_cues(timeline_data)
         # Text-track items (e.g. the intro title) burn even when subtitles are off.

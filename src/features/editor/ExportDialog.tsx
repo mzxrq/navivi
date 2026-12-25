@@ -14,7 +14,7 @@ import { collectCredits } from "../../utils/photoCredits";
 import { useUI } from "../../hooks/useUI";
 import { chapterList } from "./chapters";
 import { EXPORT_DIR_KEY, nextExportPath, withMp4 } from "./exportPath";
-import { exportOptionsFrom, isHeard, isVoice, laneOff, layout, placedCues, placedSounds, TimelineData } from "./model";
+import { exportOptionsFrom, isHeard, isSong, isVoice, layout, placedCues, placedSounds, TimelineData } from "./model";
 import { formatTime } from "./player";
 import { call } from "../../services/backend";
 import { playChime } from "../../utils/chime";
@@ -94,6 +94,8 @@ export function ExportDialog({ timeline, walks, projectDir, projectName, onClose
   const options = exportOptionsFrom(settings);
   const burn = settings.export_burn_subtitles ?? true;
   const fpsChoices = [...new Set([24, 30, 60, options.fps ?? 30])].sort((a, b) => a - b);
+  const songs = placedSounds(timeline, placed).filter((s) => isSong(s) && isHeard(timeline, s));
+  const musicCredits = [...new Set(songs.flatMap((s) => s.credit ?? []))].join(" · ");
   const narrated = placedSounds(timeline, placed).filter((s) => isVoice(s) && isHeard(timeline, s)).length;
   const lines = placedCues(timeline, placed).length;
 
@@ -260,7 +262,7 @@ export function ExportDialog({ timeline, walks, projectDir, projectName, onClose
     [t`Clips`, String(timeline.segments.length)],
     [t`Narration`, narrated ? t`${narrated} clips` : t`None`],
     [t`Subtitles`, lines ? burn ? t`${lines} lines, burned in` : t`${lines} lines, not burned in` : t`None`],
-    [t`Music`, timeline.music && !laneOff(timeline, "music") ? timeline.music.label : t`None`],
+    [t`Music`, [...new Set(songs.map((s) => s.label))].join(", ") || t`None`],
   ];
 
   return (
@@ -389,9 +391,9 @@ export function ExportDialog({ timeline, walks, projectDir, projectName, onClose
             </OptionRow>
           </div>
           )}
-          {timeline.music?.credit && (
+          {musicCredits && (
             <p className="mt-3 text-[11px] leading-snug text-zinc-400 select-text">
-              <Trans>Music credit, to include where you publish the video:</Trans> {timeline.music.credit}
+              <Trans>Music credit, to include where you publish the video:</Trans> {musicCredits}
             </p>
           )}
           {photoCredits.length > 0 && (

@@ -1,7 +1,7 @@
 import { join } from "@tauri-apps/api/path";
 import { exists, readTextFile } from "@tauri-apps/plugin-fs";
 import { db } from "./db";
-import { emptyTimeline } from "../features/editor/model";
+import { emptyTimeline, withSongs } from "../features/editor/model";
 import { fromOldTimeline, isOldTimeline } from "../features/editor/oldTimeline";
 import { stripApiKeys } from "../utils/apiKeys";
 import {
@@ -82,7 +82,7 @@ function readTimeline(value: unknown): TimelineData {
     if (!timeline || !Array.isArray(timeline.segments)) return emptyTimeline();
     const read = {
         ...emptyTimeline(),
-        ...timeline,
+        ...withSongs(timeline),
         segments: timeline.segments,
         subtitles: Array.isArray(timeline.subtitles) ? timeline.subtitles : [],
     };

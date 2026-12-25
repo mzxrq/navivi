@@ -474,7 +474,7 @@ async def _speak(
     client: Any, tts_script: str, audio_filename: str, project_dir=None, retake: bool = False,
     redo_pieces: Optional[List[int]] = None,
 ) -> str:
-    from services.tts import pitch_accent, voice_pieces
+    from services.tts import pitch_accent, sentences, voice_pieces
 
     folder = pieces_dir(project_dir, audio_filename) if project_dir is not None else None
     saved = tuple(getattr(client, k, d) for k, d in (
@@ -493,6 +493,8 @@ async def _speak(
         with render_timings.piece("voice", voice_variant(client), Path(audio_filename).stem) as timed:
             path = await client.generate_speech(tts_script, output_filename=audio_filename)
             timed.units = len(tts_script) if spoken is None else client.spoken_chars - spoken
+        if pieces := getattr(client, "spoken_pieces", None):
+            sentences.write(path, pieces)
         return path
     finally:
         client.bypass_cache, client.pieces_dir, client.pieces_voice, client.redo_texts = saved

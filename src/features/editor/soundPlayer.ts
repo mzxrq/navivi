@@ -22,6 +22,7 @@ export function soundPlayer(make: () => HTMLAudioElement = () => new Audio()) {
         if (!el) {
           el = make();
           el.preload = "auto";
+          el.loop = s.role === "music";
           els.set(s.id, el);
         }
         if (el.dataset.src !== src) {
@@ -33,8 +34,11 @@ export function soundPlayer(make: () => HTMLAudioElement = () => new Audio()) {
         const rate = s.speed || 1;
         if (el.playbackRate !== rate) el.playbackRate = rate;
         const on = playing && time >= s.globalStart;
-        const want = s.trimIn + Math.max(0, time - s.globalStart) * rate;
-        if (Math.abs(el.currentTime - want) > (on ? 0.35 : 0.03)) el.currentTime = want;
+        const heard = s.trimIn + Math.max(0, time - s.globalStart) * rate;
+        const round = s.role === "music" ? s.duration || el.duration || Infinity : Infinity;
+        const want = round < Infinity ? heard % round : heard;
+        const off = Math.abs(el.currentTime - want);
+        if (Math.min(off, round - off) > (on ? 0.35 : 0.03)) el.currentTime = want;
         if (on) el.play().catch(() => undefined);
         else el.pause();
       }

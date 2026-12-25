@@ -18,8 +18,7 @@ const full = (over = {}) => ({
   subtitles: [{ id: "s", segmentId: "a", start: 0, end: 2, text: "hello" }],
   texts: [text("title"), text("photo", { kind: "credit" })],
   overlays: [overlay("banner"), overlay("card", 1)],
-  sounds: [voice("a"), voice("b"), original("a"), original("b"), sound("bell", 0), sound("spare voice", -2)],
-  music: { path: "bgm.mp3", label: "bgm", volume: 0.3 },
+  sounds: [voice("a"), voice("b"), original("a"), original("b"), sound("bell", 0), sound("spare voice", -2), { ...sound("bgm", -2), role: "music" }],
   ...over,
 }) as unknown as TimelineData;
 const out = (t: TimelineData) => toManifest("p", t) as any;

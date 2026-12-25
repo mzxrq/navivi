@@ -12,7 +12,9 @@ import {
   anchorCue,
   genOf,
   isPending,
+  isSong,
   isVoice,
+  soundLane,
   layout,
   MIN_CUE,
   newId,
@@ -28,6 +30,7 @@ import {
   placedSounds,
   type PlacedSound,
   speakingAt,
+  voiceKey,
   voiceOf,
   segmentAt,
   TextClip,
@@ -44,17 +47,16 @@ import {
   listed,
   moveRow,
   orderedRows,
-  musicParts,
   speedOf,
 } from "./model";
-import { moveSound, overlappingVoices, patchSound, resizeClip, trimSound } from "./audio";
+import { moveSentence, moveSound, overlappingVoices, partsOf, patchSound, resizeClip, sentenceSpan, sentencesOn, trimSound } from "./audio";
 import { cardLabel } from "./cards";
 import { LANE_HEAD_W, LaneHead } from "./LaneHead";
 import { formatTime, mediaUrl, player, usePlayerTime, usePlaying } from "./player";
 import { clipTitle } from "./clipNames";
 import { useWorkspace } from "../../hooks/useWorkspace";
 
-export type Selection = { type: "segment" | "text" | "overlay" | "sound" | "music"; id: string } | { type: "cue"; id: string; ids?: string[] } | null;
+export type Selection = { type: "segment" | "text" | "overlay"; id: string } | { type: "sound"; id: string; sentence?: number } | { type: "cue"; id: string; ids?: string[] } | null;
 
 export const selectedCueIds = (s: Selection): string[] => (s?.type === "cue" ? (s.ids ?? [s.id]) : []);
 export const cueSelection = (ids: string[]): Selection => (ids.length ? { type: "cue", id: ids[0], ids } : null);
@@ -71,7 +73,7 @@ interface PaneProps {
   commit: (t: TimelineData) => void;
   onSegmentMenu: (e: React.MouseEvent, seg: Segment) => void;
   onRemoveClips: (ids: string[]) => void;
-  onSoundMenu: (e: React.MouseEvent, sound: PlacedSound) => void;
+  onSoundMenu: (e: React.MouseEvent, sound: PlacedSound, sentence?: number) => void;
   onCueMenu: (e: React.MouseEvent, cue: PlacedCue) => void;
   onTextMenu: (e: React.MouseEvent, text: PlacedText) => void;
   onLaneMenu: (e: React.MouseEvent, time: number, lane: Lane, track?: number) => void;
@@ -82,7 +84,7 @@ interface PaneProps {
   /** The same, dropped on the overlay track: B-roll from that time. */
   onBrollDrop: (rel: string, time: number, track: number) => void;
   /** An audio file from the media panel dropped on the music track. */
-  onMusicDrop: (rel: string) => void;
+  onMusicDrop: (rel: string, time: number) => void;
   /** The same, dropped at a time: on an audio layer, or (no track) on the first layer free there. */
   onSoundDrop: (rel: string, time: number, track?: number) => void;
   /** The stop being made again ("Make again for this stop"): its clips show a spinner. */
@@ -446,24 +448,32 @@ export function TimelinePane(props: PaneProps) {
     );
   };
 
-  const onSoundDown = (e: React.PointerEvent, item: PlacedSound, mode: "move" | "start" | "end") => {
+  const sound = selection?.type === "sound" ? selection : null;
+  const soundPicked = sound && partsOf(timeline, sound.id)[0];
+  const isPicked = (s: PlacedSound) => !!soundPicked && voiceKey(soundPicked) === voiceKey(s);
+
+  // The first click picks a whole voice, the next one a sentence of it; dragging moves what is picked.
+  const onSoundDown = (e: React.PointerEvent, item: PlacedSound, mode: "move" | "start" | "end", sentence?: number) => {
     const base = timeline;
-    const was = selection?.type === "sound" && selection.id === item.id;
-    onSelect({ type: "sound", id: item.id });
-    const from = item.globalStart;
-    const to = from + item.length;
+    const id = voiceKey(item);
+    const whole = isPicked(item) && sound!.sentence === undefined;
+    const one = isPicked(item) && !whole && mode === "move" ? sentence : undefined;
+    const was = whole || (one !== undefined && one === sound!.sentence);
+    if (!was || (whole && sentence === undefined)) onSelect(one === undefined ? { type: "sound", id } : { type: "sound", id, sentence: one });
+    const { from, to } = sentence === undefined ? { from: item.globalStart, to: item.globalStart + item.length } : sentenceSpan(item, sentence);
     startDrag(
       e,
       (raw, ev) => {
         const dt = snapped(ev, raw, mode === "move" ? [from, to] : [mode === "start" ? from : to]);
         if (mode !== "move") return setDraft(trimSound(base, item.id, mode, (mode === "start" ? from : to) + dt));
+        if (one !== undefined) return setDraft(moveSentence(base, item.id, one, from + dt));
         const onto = trackUnder(ev, "audio");
-        const next = moveSound(base, item.id, clamp(from + dt, 0, Math.max(0, total - MIN_CUE)));
-        setDraft(onto && !(onto.track < 0 && item.track < 0) ? patchSound(next, item.id, onto) : next);
+        const next = moveSound(base, item.id, clamp(item.globalStart + dt, 0, Math.max(0, total - MIN_CUE)));
+        setDraft(onto && !isSong(item) && !(onto.track < 0 && item.track < 0) ? patchSound(next, item.id, onto) : next);
       },
       (moved) => {
         if (moved) commit(latest.current);
-        else if (was && mode === "move") onSelect(null);
+        else if (was && mode === "move") onSelect(whole && sentence !== undefined ? { type: "sound", id, sentence } : null);
         setDraft(null);
       },
     );
@@ -545,34 +555,45 @@ export function TimelinePane(props: PaneProps) {
   const SOUND_TONE = {
     voice: { box: "bg-emerald-500/25 text-emerald-800 dark:text-emerald-300", on: "ring-2 ring-emerald-500", off: "ring-1 ring-emerald-500/40", grip: "hover:bg-emerald-500/60" },
     loose: { box: "bg-amber-500/25 text-amber-800 dark:text-amber-300", on: "ring-2 ring-amber-500", off: "ring-1 ring-amber-500/50", grip: "hover:bg-amber-500/60" },
+    song: { box: "bg-violet-500/20 text-violet-800 dark:text-violet-300", on: "ring-2 ring-violet-500", off: "ring-1 ring-violet-500/40", grip: "hover:bg-violet-500/60" },
     sound: { box: "bg-sky-500/20 text-sky-900 dark:text-sky-200", on: "ring-2 ring-sky-500", off: "ring-1 ring-sky-500/40", grip: "hover:bg-sky-500/60" },
   };
-  // Below 0: the voice lane.
-  const soundBlocks = (track: number) =>
+  const soundBlocks = (lane: string) =>
     sounds
-      .filter((s) => (track < 0 ? s.track < 0 : s.track === track))
-      .map((s) => {
-        const selected = selection?.type === "sound" && selection.id === s.id;
-        const c = SOUND_TONE[!isVoice(s) ? "sound" : s.link ? "voice" : "loose"];
+      .filter((s) => soundLane(s) === lane)
+      .flatMap((s): { s: PlacedSound; sentence?: number; first: boolean; last: boolean; from: number; to: number }[] => {
+        const said = isVoice(s) ? sentencesOn(s) : [];
+        if (!said.length) return [{ s, first: true, last: true, from: s.globalStart, to: s.globalStart + s.length }];
+        const ends = partsOf(timeline, s.id);
+        return said.map((sentence, i) => ({
+          s, sentence, first: !i && ends[0].id === s.id, last: i === said.length - 1 && ends[ends.length - 1].id === s.id, ...sentenceSpan(s, sentence),
+        }));
+      })
+      .map(({ s, sentence, first, last, from, to }) => {
+        const selected = isPicked(s) && (sound!.sentence === undefined || sound!.sentence === sentence);
+        const one = selected && sentence !== undefined && sound!.sentence === sentence;
+        const c = SOUND_TONE[isSong(s) ? "song" : !isVoice(s) ? "sound" : s.link ? "voice" : "loose"];
         const over = overlapping.has(s.id);
         return (
           <div
-            key={s.id}
+            key={`${s.id}:${sentence ?? ""}`}
             data-sound={s.id}
-            onPointerDown={(e) => onSoundDown(e, s, "move")}
+            data-sentence={sentence}
+            onPointerDown={(e) => onSoundDown(e, s, "move", sentence)}
             onContextMenu={(e) => {
-              onSelect({ type: "sound", id: s.id });
-              props.onSoundMenu(e, s);
+              const one = isPicked(s) && sound!.sentence !== undefined ? sentence : undefined;
+              if (!selected) onSelect({ type: "sound", id: voiceKey(s), ...(one === undefined ? {} : { sentence: one }) });
+              props.onSoundMenu(e, s, one);
             }}
             title={over ? t`This voice runs into the next one` : isVoice(s) ? (s.link ? t`Drag to shift the narration` : t`Unlinked: drag it anywhere`) : undefined}
-            className={`absolute top-1 bottom-1 rounded-md px-1.5 text-[10px] flex items-center gap-1 overflow-hidden cursor-grab ${s.muted ? "bg-zinc-300/60 dark:bg-zinc-700/60 text-zinc-500" : c.box} ${over ? (selected ? "ring-[3px] ring-red-500" : "ring-2 ring-red-500") : selected ? c.on : c.off} ${selected ? "z-10" : "z-[5]"}`}
-            style={{ left: s.globalStart * pps, width: Math.max(6, s.length * pps - 1) }}
+            className={`absolute top-1 bottom-1 rounded-md px-1.5 text-[10px] flex items-center gap-1 overflow-hidden cursor-grab ${one ? "bg-navi text-on-accent" : s.muted ? "bg-zinc-300/60 dark:bg-zinc-700/60 text-zinc-500" : c.box} ${over ? (selected ? "ring-[3px] ring-red-500" : "ring-2 ring-red-500") : one ? "ring-2 ring-navi" : selected ? c.on : c.off} ${selected ? "z-10" : "z-[5]"}`}
+            style={{ left: from * pps, width: Math.max(6, (to - from) * pps - 1) }}
           >
-            {isVoice(s) && !s.link && <UnlinkIcon className="w-2.5 h-2.5 shrink-0" />}
-            {s.muted && <VolumeX className="w-3 h-3 shrink-0" />}
-            <span className="truncate">{soundTitle(s)}</span>
-            <div onPointerDown={(e) => onSoundDown(e, s, "start")} className={`absolute left-0 top-0 bottom-0 w-1.5 cursor-ew-resize ${c.grip}`} />
-            <div onPointerDown={(e) => onSoundDown(e, s, "end")} className={`absolute right-0 top-0 bottom-0 w-1.5 cursor-ew-resize ${c.grip}`} />
+            {first && isVoice(s) && !s.link && <UnlinkIcon className="w-2.5 h-2.5 shrink-0" />}
+            {first && s.muted && <VolumeX className="w-3 h-3 shrink-0" />}
+            <span className="truncate">{sentence === undefined ? soundTitle(s) : s.sentences![sentence].text}</span>
+            {first && <div onPointerDown={(e) => onSoundDown(e, s, "start", sentence)} className={`absolute left-0 top-0 bottom-0 w-1.5 cursor-ew-resize ${c.grip}`} />}
+            {last && <div onPointerDown={(e) => onSoundDown(e, s, "end", sentence)} className={`absolute right-0 top-0 bottom-0 w-1.5 cursor-ew-resize ${c.grip}`} />}
           </div>
         );
       });
@@ -727,7 +748,7 @@ export function TimelinePane(props: PaneProps) {
                   {voiceText(doingOf(work, p.seg).voice)}
                 </div>
               ))}
-            {soundBlocks(NARRATION_TRACK)}
+            {soundBlocks("voice")}
           </div>
         </div>
         )}
@@ -872,24 +893,12 @@ export function TimelinePane(props: PaneProps) {
             const rel = e.dataTransfer.getData(AUDIO_DRAG);
             if (!rel) return;
             e.preventDefault();
-            props.onMusicDrop(rel);
+            props.onMusicDrop(rel, clamp(timeAt(e.clientX), 0, total));
           }}
         >
           {head("music")}
           <div className={content("music")} data-lane="music">
-            {timeline.music && musicParts(timeline.music, total).map((m, i) => {
-              const selected = selection?.type === "music" && selection.id === m.id;
-              return (
-                <div
-                  key={m.id}
-                  onPointerDown={() => onSelect({ type: "music", id: m.id })}
-                  className={`absolute top-1 bottom-1 rounded-md bg-violet-500/20 text-[10px] leading-[18px] px-1.5 truncate text-violet-800 dark:text-violet-300 cursor-pointer ${selected ? "ring-2 ring-violet-500 z-10" : "ring-1 ring-violet-500/40"}`}
-                  style={{ left: m.start * pps, width: Math.max(6, (m.end - m.start) * pps - 1) }}
-                >
-                  {i === 0 && timeline.music!.label}
-                </div>
-              );
-            })}
+            {soundBlocks("music")}
           </div>
         </div>
         )}
@@ -898,7 +907,7 @@ export function TimelinePane(props: PaneProps) {
           <div key={`audio:${layer}`} className="relative shrink-0 flex border-b border-zinc-200/70 dark:border-white/5" style={{ height: SOUND_LANE, order: row(`audio:${layer}`).order }} data-rowkey={`audio:${layer}`} data-row data-layer={`audio:${layer}`} {...soundDrop(layer)}>
             {head(`audio:${layer}`)}
             <div className={content(`audio:${layer}`)} data-lane="sound">
-              {soundBlocks(layer)}
+              {soundBlocks(`audio:${layer}`)}
               {!sounds.some((s) => s.track === layer) && (
                 <div className="absolute inset-0 flex items-center px-3 text-[11px] text-zinc-400 pointer-events-none">{t`Drag audio here from the media panel`}</div>
               )}

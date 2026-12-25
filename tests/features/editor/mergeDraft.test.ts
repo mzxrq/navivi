@@ -96,14 +96,13 @@ describe("the user's edits on a drafted clip", () => {
       ...t,
       texts: [...t.texts, { id: "x", segmentId: id, start: 1, end: 3, title: { text: "Bye" }, subtitle: { text: "" } }],
       overlays: [{ id: "o", segmentId: id, path: "sticker.png", start: 1, end: 2, x: 0, y: 0, width: 9, height: 9 }],
-      sounds: [{ id: "s", path: "bell.mp3", start: 15.5, trimIn: 0, length: 1, volume: 1, track: 1, label: "bell", duration: 1 }],
-      music: { path: "bed.mp3", volume: 0.2 },
+      sounds: [{ id: "s", path: "bell.mp3", start: 15.5, trimIn: 0, length: 1, volume: 1, track: 1, label: "bell", duration: 1 }, { id: "m", path: "bed.mp3", start: 15.5, trimIn: 0, length: 1, volume: 0.2, track: -2, role: "music", label: "bed", duration: 1 }],
     } as TimelineData);
     const out = mergeDraft(mine, await arrived());
     expect(out.texts.find((x) => x.title.text === "Bye")).toMatchObject({ segmentId: id, start: 1, end: 3 });
     expect(out.overlays).toMatchObject([{ id: "o", segmentId: id, start: 1 }]);
     expect(out.sounds!.find((s) => s.id === "s")!.start).toBe(17.5); // one second into the outro, as before
-    expect(out.music).toEqual({ path: "bed.mp3", volume: 0.2 });
+    expect(out.sounds!.find((s) => s.id === "m")).toMatchObject({ path: "bed.mp3", volume: 0.2, start: 15.5 });
   });
 
   it("keeps a replaced picture, which takes the voice's real length", async () => {

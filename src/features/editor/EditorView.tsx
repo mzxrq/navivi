@@ -29,13 +29,12 @@ import {
   autoTimeBlocks,
   userEdit,
   splitAt,
-  splitMusic,
-  removeMusicPart,
   cuesFromTimed,
   cuesToSrt,
   type DropTarget,
   type Footage,
   insertFootage,
+  isSong,
   isVoice,
   replaceFootage,
   listed,
@@ -55,7 +54,7 @@ import {
   TimelineData,
   voiceOf,
 } from "./model";
-import { addSound, duplicateClip, duplicateSound, editClip, linkSound, patchSound, removeSound, setCuesLinked, splitSound, unlinkSound, withVoiceLines } from "./audio";
+import { addSong, addSound, duplicateClip, duplicateSound, editClip, linkSound, moveSentence, partsOf, patchSound, removeSentence, removeSound, sentenceSpan, sentencesOn, setCuesLinked, splitSound, unlinkSound, withoutSongs, withVoiceLines } from "./audio";
 import { ExportDialog } from "./ExportDialog";
 import { laneName } from "./LaneHead";
 import { RegenerateDialog } from "./RegenerateDialog";
@@ -128,10 +127,10 @@ export function EditorView() {
     return () => seen.disconnect();
   }, []);
 
-  // Arrows then move the time, not a banner.
+  // Arrows then move the time, not a banner or a sentence.
   const full = useFullScreen();
   useEffect(() => {
-    if (full) setSelection((s) => (s?.type === "overlay" ? null : s));
+    if (full) setSelection((s) => (s?.type === "overlay" || s?.type === "sound" ? null : s));
   }, [full]);
 
   const timelineH = fitTimeline(timelineSize, timelineHeight(view), room);
@@ -155,7 +154,9 @@ export function EditorView() {
   // Importing awaits a file dialog, a copy and a probe; the timeline to build on is the one at the end, not the one at the click.
   const latestTimeline = useRef(timeline);
   latestTimeline.current = timeline;
-  const commit = useCallback((next: TimelineData) => setTimeline(userEdit(latestTimeline.current, next)), [setTimeline]);
+  const commit = useCallback((next: TimelineData) => {
+    if (next !== latestTimeline.current) setTimeline(userEdit(latestTimeline.current, next)); // else an undo step for nothing
+  }, [setTimeline]);
 
   const clips = useClipDelete(latestTimeline, (next) => {
     commit(next);
@@ -234,21 +235,23 @@ export function EditorView() {
     }
   };
 
-  const placeMusic = async (source: string, label: string, credit?: string) => {
-    const copied = await call("copy_asset_file", { sourcePath: source, targetDir: `${dir}/assets/audio/music` });
-    const rel = toRel(copied);
-    const duration = await probeDuration(convertFileSrc((await toAbsoluteProjectPath(rel, dir)).split(String.fromCharCode(92)).join("/")), "audio", 0);
-    const current = latestTimeline.current;
-    commit(showTrack({ ...current, music: { path: rel, label, duration, volume: current.music?.volume ?? 0.25, duck: current.music?.duck ?? true, credit } }, "music"));
+  const putSong = (file: Footage & { credit?: string }, time = player.time) => {
+    const added = addSong(latestTimeline.current, file, time);
+    commit(added.timeline);
+    setSelection({ type: "sound", id: added.sound.id });
   };
 
-  const useProjectAudio = async (rel: string) => {
+  const placeMusic = async (source: string, name: string, credit?: string, time?: number) => {
+    const rel = toRel(await call("copy_asset_file", { sourcePath: source, targetDir: `${dir}/${MUSIC_DIR}` }));
+    const duration = await probeDuration(convertFileSrc((await toAbsoluteProjectPath(rel, dir)).split(String.fromCharCode(92)).join("/")), "audio", 0);
+    putSong({ rel, name, duration, credit }, time);
+  };
+
+  const useProjectAudio = async (rel: string, time?: number) => {
     try {
-      const label = stem(rel);
-      if (!rel.startsWith(`${MUSIC_DIR}/`)) return await placeMusic(`${dir}/${rel}`, label);
-      const duration = await probeDuration(convertFileSrc(`${dir}/${rel}`), "audio", 0);
-      const current = latestTimeline.current;
-      commit(showTrack({ ...current, music: { path: rel, label, duration, volume: current.music?.volume ?? 0.25, duck: current.music?.duck ?? true } }, "music"));
+      const name = stem(rel);
+      if (!rel.startsWith(`${MUSIC_DIR}/`)) return await placeMusic(`${dir}/${rel}`, name, undefined, time);
+      putSong({ rel, name, duration: await probeDuration(convertFileSrc(`${dir}/${rel}`), "audio", 0) }, time);
     } catch (e: any) {
       showToast(t`Could not add the music: ${e?.message ?? e}`, "error");
     }
@@ -281,10 +284,7 @@ export function EditorView() {
     setMusicOpen(false);
     try {
       const [file] = await importMedia("audio", "audio/music");
-      if (file) {
-        const current = latestTimeline.current;
-        commit(showTrack({ ...current, music: { path: file.rel, label: file.name, duration: file.duration, volume: current.music?.volume ?? 0.25, duck: current.music?.duck ?? true } }, "music"));
-      }
+      if (file) putSong(file);
     } catch (e: any) {
       showToast(t`Could not add the music: ${e?.message ?? e}`, "error");
     }
@@ -374,12 +374,6 @@ export function EditorView() {
   };
 
   const split = () => {
-    if (selection?.type === "music") {
-      const cut = splitMusic(timeline, player.time, total);
-      if (!cut) return showToast(t`Move the playhead inside the music, away from its edges`, "error");
-      commit(cut);
-      return;
-    }
     if (selection?.type === "sound") return splitAudio(selection.id);
     const next = splitAt(timeline, player.time);
     if (!next) return showToast(t`Move the playhead inside a clip's moving picture, at least half a second from its edges`, "error");
@@ -485,13 +479,18 @@ export function EditorView() {
     setSelection(null);
   };
 
-  const deleteSound = (id: string) => {
-    commit(removeSound(timeline, id));
+  const deleteSound = (id: string, sentence?: number) => {
+    commit(sentence === undefined ? removeSound(timeline, id) : removeSentence(timeline, id, sentence));
     setSelection(null);
   };
 
-  const keyRef = useRef({ selection, removeSegment, removeCues, removeText, deleteOverlay, deleteSound, split, nudge, timeline, total, commit, duplicateAudio });
-  keyRef.current = { selection, commit, duplicateAudio, removeSegment, removeCues, removeText, deleteOverlay, deleteSound, split, nudge, timeline, total };
+  const stepSentence = (id: string, sentence: number, by: number) => {
+    const part = placedSounds(timeline, placed).find((s) => partsOf(timeline, id).some((x) => x.id === s.id) && sentencesOn(s).includes(sentence));
+    if (part) commit(moveSentence(timeline, id, sentence, sentenceSpan(part, sentence).from + by));
+  };
+
+  const keyRef = useRef({ selection, removeSegment, removeCues, removeText, deleteOverlay, deleteSound, stepSentence, split, nudge, timeline, total, commit, duplicateAudio });
+  keyRef.current = { selection, commit, duplicateAudio, removeSegment, removeCues, removeText, deleteOverlay, deleteSound, stepSentence, split, nudge, timeline, total };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -525,14 +524,16 @@ export function EditorView() {
         if (k.selection.type === "segment") k.removeSegment(k.selection.id);
         else if (k.selection.type === "text") k.removeText(k.selection.id);
         else if (k.selection.type === "overlay") k.deleteOverlay(k.selection.id);
-        else if (k.selection.type === "sound") k.deleteSound(k.selection.id);
-        else if (k.selection.type === "music") { k.commit(removeMusicPart(k.timeline, k.selection.id, k.total)); setSelection(null); }
+        else if (k.selection.type === "sound") k.deleteSound(k.selection.id, k.selection.sentence);
         else k.removeCues(selectedCueIds(k.selection));
       } else if (k.selection?.type === "overlay" && e.key.startsWith("Arrow")) {
         e.preventDefault();
         const by = e.shiftKey ? 10 : 1;
         const [dx, dy] = { ArrowLeft: [-by, 0], ArrowRight: [by, 0], ArrowUp: [0, -by], ArrowDown: [0, by] }[e.key] ?? [0, 0];
         k.nudge(k.selection.id, dx, dy);
+      } else if (k.selection?.type === "sound" && k.selection.sentence !== undefined && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+        e.preventDefault();
+        k.stepSentence(k.selection.id, k.selection.sentence, e.key === "ArrowLeft" ? -0.1 : 0.1);
       } else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
         e.preventDefault();
         const step = e.shiftKey ? 5 : 1;
@@ -545,7 +546,7 @@ export function EditorView() {
         k.split();
       } else if (e.key.toLowerCase() === "m" && (k.selection?.type === "segment" || k.selection?.type === "sound")) {
         const { type, id } = k.selection;
-        const sound = type === "sound" ? k.timeline.sounds?.find((s) => s.id === id) : voiceOf(k.timeline, id);
+        const sound = type === "sound" ? partsOf(k.timeline, id)[0] : voiceOf(k.timeline, id);
         if (sound) k.commit(patchSound(k.timeline, sound.id, { muted: !sound.muted }));
       }
     };
@@ -583,6 +584,11 @@ export function EditorView() {
     const out = new Set<string>();
     if (regenBusy?.kind === "voice") for (const s of view.sounds ?? []) if (isVoice(s) && isBusyClip(voiceFiles(s.path), regenBusy)) out.add(sentencesOf(voiceFiles(s.path))?.file ?? "");
     return out;
+  };
+
+  const voiceRedo = (path: string) => {
+    const s = !dir || isRendering ? null : sentencesOf(voiceFiles(path));
+    return s?.redo ? { run: s.redo, busy: voicingFiles().has(s.file) } : null;
   };
 
   const openSentences = (s: ReturnType<typeof sentencesOf>) => s && setPiecesFor({ title: s.title, sources: [{ file: s.file, redo: s.redo }] });
@@ -660,7 +666,7 @@ export function EditorView() {
     ]);
   };
 
-  const soundMenu = (e: React.MouseEvent, s: PlacedSound) => {
+  const soundMenu = (e: React.MouseEvent, s: PlacedSound, sentence?: number) => {
     const name = s.label;
     const voice = isVoice(s);
     const files = voiceFiles(s.path);
@@ -685,7 +691,7 @@ export function EditorView() {
           : [{ type: "label" as const, label: t`This clip is from before the stops changed: rebuild the timeline first.` }],
       },
       (!!clip || stopIndex !== null) && separator,
-      player.time > s.globalStart && player.time < s.globalStart + s.length && { label: t`Split at the playhead`, icon: Scissors, kbd: "S", onSelect: () => splitAudio(s.id) },
+      !!splitSound(timeline, s.id, player.time) && { label: t`Split at the playhead`, icon: Scissors, kbd: "S", onSelect: () => splitAudio(s.id) },
       {
         label: voice ? (s.muted ? t`Unmute narration` : t`Mute narration`) : s.muted ? t`Unmute ${name}` : t`Mute ${name}`,
         icon: s.muted ? Volume2 : VolumeX,
@@ -698,7 +704,7 @@ export function EditorView() {
         onSelect: () => commit((s.link ? unlinkSound : linkSound)(timeline, s.id)),
       },
       separator,
-      { label: t`Remove`, icon: Trash2, danger: true, kbd: "Del", onSelect: () => deleteSound(s.id) },
+      { label: t`Remove`, icon: Trash2, danger: true, kbd: "Del", onSelect: () => deleteSound(s.id, sentence) },
     ]);
   };
 
@@ -740,7 +746,7 @@ export function EditorView() {
       if (timeline.segments.length) openContextMenu(e, overlayItems(time, track));
     }
     else if (lane === "text") openContextMenu(e, [{ label: t`Add title here`, icon: Plus, onSelect: () => addTextAt(time, track) }]);
-    else if (lane === "music") openContextMenu(e, [{ label: t`Add music`, icon: Music, onSelect: addMusic }, timeline.music && { label: t`Remove music`, icon: Trash2, danger: true, onSelect: () => commit({ ...timeline, music: null }) }]);
+    else if (lane === "music") openContextMenu(e, [{ label: t`Add music`, icon: Music, onSelect: addMusic }, timeline.sounds?.some(isSong) && { label: t`Remove music`, icon: Trash2, danger: true, onSelect: () => commit(withoutSongs(timeline)) }]);
     else
       openContextMenu(e, [
         {
@@ -810,6 +816,7 @@ export function EditorView() {
             onSaveSrt={saveSrt}
             onRedrawOverlay={redrawOverlay}
             onCardEdit={editCard}
+            voiceRedo={voiceRedo}
           />
         </aside>
       </div>
@@ -889,7 +896,7 @@ export function EditorView() {
           onMediaDrop={(rel, target) => void placeMedia(rel, target)}
           onBrollDrop={(rel, time, track) => void newOverlay("broll", time, rel, track)}
           onAddLayer={addLayerMenu}
-          onMusicDrop={(rel) => void useProjectAudio(rel)}
+          onMusicDrop={(rel, time) => void useProjectAudio(rel, time)}
           onSoundDrop={(rel, time, track) => void addProjectSound(rel, time, track)}
           busyJob={regenBusy}
         />
