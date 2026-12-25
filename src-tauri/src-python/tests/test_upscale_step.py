@@ -276,3 +276,20 @@ def test_a_sideways_stored_portrait_is_measured_upright(tmp_path):
     exif[0x0112] = 6
     photo.save(tmp_path / "p.jpg", exif=exif)
     assert upscale_step.needs_upscale(str(tmp_path / "p.jpg"))
+
+
+def test_a_copied_project_knows_its_enlarged_photos(tmp_path):
+    """Its list names the folder it was copied from: the first photo clip wrote it anew, and every walk was made again."""
+    from services.config.upscaled_images import apply_upscaled_images, upscale_dir
+
+    old, new = tmp_path / "old", tmp_path / "copy"
+    copy = upscale_dir(new) / "a.1234.png"
+    copy.parent.mkdir(parents=True)
+    copy.write_bytes(b"x")
+    map_path(new).write_text(json.dumps({
+        str(old / "assets" / "image" / "a.jpg"): str(upscale_dir(old) / "a.1234.png"),
+        str(tmp_path / "elsewhere" / "b.jpg"): str(upscale_dir(old) / "a.1234.png"),
+    }), encoding="utf-8")
+    data = {"waypoints": [{"images": ["assets/image/a.jpg", str(tmp_path / "elsewhere" / "b.jpg")]}]}
+    apply_upscaled_images(data, new)
+    assert data["waypoints"][0]["images"] == [str(copy), str(copy)]
