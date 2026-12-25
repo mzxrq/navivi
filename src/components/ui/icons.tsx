@@ -73,6 +73,7 @@ export {
   Check, // EngineSelect
   Pause,
   Scissors,
+  Slice,
   ChevronsRightLeft,
   Magnet,
   MousePointer2,

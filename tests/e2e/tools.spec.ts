@@ -47,3 +47,45 @@ test("a clip and a title are cut, copied and pasted with the keys and the menu",
   await page.keyboard.press("Control+d");
   await expect(page.locator(`[data-rowkey="text:0"]`).getByText("Hello")).toHaveCount(3);
 });
+
+test("the razor cuts where it is clicked, and the menu sets the speed", async ({ page }) => {
+  await open(page, three);
+  const razor = page.getByRole("button", { name: "Razor" });
+  const cutAt = (i: number, x: number) => clips(page).nth(i).click({ position: { x, y: 45 } });
+  await cutAt(0, 100); // only selects it
+  await expect(clips(page)).toHaveCount(3);
+  await page.getByRole("textbox").first().click();
+  await page.keyboard.press("b");
+  await expect(razor).toHaveAttribute("aria-pressed", "false");
+  await page.getByRole("tab", { name: "Video" }).focus();
+  await page.keyboard.press("b");
+  await expect(razor).toHaveAttribute("aria-pressed", "true");
+  await cutAt(1, 100);
+  await expect(clips(page)).toHaveCount(4);
+  await cutAt(1, 40);
+  await expect(clips(page)).toHaveCount(5);
+  await page.keyboard.press("Control+z");
+  await expect(clips(page)).toHaveCount(4);
+  await page.keyboard.press("Escape");
+  await expect(razor).toHaveAttribute("aria-pressed", "false");
+  await cutAt(0, 100);
+  await expect(clips(page)).toHaveCount(4);
+
+  await clips(page).nth(3).click({ button: "right", position: { x: 100, y: 45 } });
+  await page.getByRole("menuitem", { name: "Speed" }).click();
+  const speeds = page.getByRole("menu").last();
+  await expect(speeds.getByText("This does not affect audio narration.")).toBeVisible();
+  await expect(speeds.getByRole("menuitemcheckbox", { name: "Normal" })).toBeChecked();
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/speed.png` });
+  await speeds.getByRole("menuitemcheckbox", { name: "2×" }).click();
+  await expect(clips(page).nth(3)).toContainText("5.0s · 2×");
+  await clips(page).nth(3).click({ button: "right", position: { x: 60, y: 45 } });
+  await page.getByRole("menuitem", { name: "Speed" }).click();
+  await page.getByRole("menuitem", { name: "Set speed…" }).click();
+  await expect(page.locator("#clip-speed")).toBeFocused();
+  await page.keyboard.type("0.8");
+  await page.keyboard.press("Tab");
+  await expect(clips(page).nth(3)).toContainText("0.8×");
+  for (let i = 0; i < 3; i++) await page.keyboard.press("Control+z");
+  await expect(clips(page)).toHaveCount(3);
+});

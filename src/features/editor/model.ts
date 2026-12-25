@@ -538,6 +538,21 @@ export function layout(timeline: TimelineData): { placed: PlacedSegment[]; total
   return { placed, total };
 }
 
+/** Both parts of an overlay cut `at` seconds into its clip: it comes in once and goes out once. */
+function cutOverlay(o: Overlay, at: number): [Overlay, Overlay] {
+  const further = o.kind === "video" ? { trimIn: (o.trimIn ?? 0) + at - o.start } : {};
+  return [{ ...o, end: at, animOut: undefined }, { ...o, ...further, id: newId(), start: at, animIn: undefined }];
+}
+
+/** Null near its edges, and for a walk's card, which follows the walk. */
+export function splitOverlay(t: TimelineData, id: string, time: number): TimelineData | null {
+  const { placed } = layout(t);
+  const o = placedOverlays(listed(t), placed, true).find((x) => x.id === id);
+  if (!o || o.card || time - o.globalStart < MIN_CUE || o.globalEnd - time < MIN_CUE) return null;
+  const at = +(time - placed.find((p) => p.seg.id === o.segmentId)!.start).toFixed(3);
+  return { ...t, overlays: t.overlays!.flatMap((x) => (x.id === id ? cutOverlay(x, at) : [x])) };
+}
+
 type Anchored = { segmentId?: string; start: number; end: number };
 
 /** Cut in two at a timeline time; null where there is no picture to cut (too near an edge, or a held frame). */
@@ -566,8 +581,8 @@ export function splitAt(timeline: TimelineData, time: number): TimelineData | nu
   const overlays = timeline.overlays?.flatMap((o) => {
     if (o.segmentId !== seg.id || o.end <= at) return [o];
     if (o.start >= at) return [{ ...o, segmentId: rest, start: o.start - at, end: o.end - at }];
-    const further = o.kind === "video" ? { trimIn: (o.trimIn ?? 0) + at - o.start } : {};
-    return [{ ...o, end: at, animOut: undefined }, { ...o, ...further, id: newId(), segmentId: rest, start: 0, end: o.end - at, animIn: undefined }];
+    const [first, second] = cutOverlay(o, at);
+    return [first, { ...second, segmentId: rest, start: 0, end: o.end - at }];
   });
   return { ...next, subtitles: timeline.subtitles.map(place), texts: timeline.texts.map(place), ...(overlays ? { overlays } : {}) };
 }

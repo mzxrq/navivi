@@ -109,6 +109,7 @@ interface InspectorProps {
 const input =
   "h-8 w-full px-2 rounded-lg bg-white dark:bg-zinc-950/40 border border-zinc-200 dark:border-white/10 text-[12px] text-zinc-900 dark:text-zinc-100 outline-none focus:border-navi focus:ring-2 focus:ring-navi/20 transition tabular-nums";
 
+export const SPEED_FIELD = "clip-speed";
 const iconButton =
   "flex items-center justify-center gap-1.5 h-8 px-2.5 rounded-lg text-[12px] font-medium text-zinc-700 dark:text-zinc-200 hover:bg-raised transition-colors";
 
@@ -938,15 +939,17 @@ export function Inspector(p: InspectorProps) {
             <Row label={t`Speed`}>
               <input
                 key={`${seg.id}-${speedOf(seg)}`}
+                id={SPEED_FIELD}
                 type="number"
                 min={0.25}
                 max={4}
                 step={0.05}
                 defaultValue={speedOf(seg)}
                 onBlur={(e) => {
-                  const v = Number(e.target.value);
-                  if (v > 0) cut({ speed: clampSpeed(v) });
+                  const v = clampSpeed(Number(e.target.value));
+                  if (Number(e.target.value) > 0 && v !== speedOf(seg)) cut({ speed: v });
                 }}
+                onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
                 className={`${input} tabular-nums`}
               />
             </Row>
@@ -957,6 +960,7 @@ export function Inspector(p: InspectorProps) {
                 </button>
               ))}
             </div>
+            <p className="text-[11px] text-zinc-500 dark:text-zinc-400">{t`This does not affect audio narration.`}</p>
             {voice && (
               <button
                 type="button"

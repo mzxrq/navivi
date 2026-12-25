@@ -40,6 +40,9 @@ import {
   dropTarget,
   type DropTarget,
   snapShift,
+  snapTime,
+  splitAt,
+  splitOverlay,
   edgeScrollStep,
   layerCount,
   type LayerKind,
@@ -49,7 +52,7 @@ import {
   orderedRows,
   speedOf,
 } from "./model";
-import { moveSentence, moveSound, overlappingVoices, partsOf, patchSound, resizeClip, sentenceSpan, sentencesOn, trimSound } from "./audio";
+import { moveSentence, moveSound, overlappingVoices, partsOf, patchSound, resizeClip, sentenceSpan, sentencesOn, splitSound, trimSound } from "./audio";
 import { cardLabel } from "./cards";
 import { LANE_HEAD_W, LaneHead } from "./LaneHead";
 import { Tip } from "../../components/ui/Tip";
@@ -68,6 +71,8 @@ interface PaneProps {
   projectDir: string;
   selection: Selection;
   pps: number;
+  /** A click cuts the clip, sound or banner under it. */
+  razor?: boolean;
   onZoom: (pps: number) => void;
   onSelect: (s: Selection) => void;
   setDraft: (t: TimelineData | null) => void;
@@ -255,6 +260,18 @@ export function TimelinePane(props: PaneProps) {
     const was = selection?.type === type && selection.id === id;
     onSelect({ type, id });
     return was;
+  };
+
+  const cutHere = (e: React.PointerEvent) => {
+    const on = props.razor && e.button === 0 ? (e.target as HTMLElement).closest<HTMLElement>("[data-clip], [data-sound], [data-overlay]") : null;
+    if (!on) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const at = timeAt(e.clientX);
+    const time = e.altKey ? at : snapTime(at, [player.time], SNAP_PX / pps);
+    const { clip, sound: heard, overlay } = on.dataset;
+    const next = clip ? splitAt(timeline, time) : heard ? splitSound(timeline, heard, time) : splitOverlay(timeline, overlay!, time);
+    if (next) commit(next);
   };
 
   const seekFromRuler = (e: React.PointerEvent) => {
@@ -627,7 +644,8 @@ export function TimelinePane(props: PaneProps) {
   return (
     <div
       ref={scroller}
-      className="relative flex-1 min-h-0 overflow-auto custom-scrollbar select-none"
+      className={`relative flex-1 min-h-0 overflow-auto custom-scrollbar select-none ${props.razor ? "[&_:is([data-clip],[data-sound],[data-overlay])]:cursor-crosshair! [&_:is([data-clip],[data-sound],[data-overlay])_*]:cursor-crosshair!" : ""}`}
+      onPointerDownCapture={cutHere}
       // A press on empty space (no clip, cue or title under it) clears the selection.
       onPointerDown={(e) => {
         const el = e.target as HTMLElement;
@@ -681,6 +699,7 @@ export function TimelinePane(props: PaneProps) {
               return (
                 <div
                   key={p.seg.id}
+                  data-clip={p.seg.id}
                   onPointerDown={(e) => onSegmentDown(e, i)}
                   onContextMenu={(e) => {
                     onSelect({ type: "segment", id: p.seg.id });
@@ -802,6 +821,7 @@ export function TimelinePane(props: PaneProps) {
               return (
                 <div
                   key={o.id}
+                  data-overlay={o.card ? undefined : o.id}
                   onPointerDown={(e) => onOverlayDown(e, o, "move")}
                   onContextMenu={(e) => {
                     if (o.card) return; // a walk's card has only its lane's menu

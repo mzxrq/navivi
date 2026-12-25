@@ -4,7 +4,7 @@ import { readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import { t } from "@lingui/core/macro";
 import { useWorkspace } from "../../hooks/useWorkspace";
 import { useUI } from "../../hooks/useUI";
-import { ChevronsRightLeft, ClipboardPaste, Copy, CopyPlus, FileText, Film, ImageIcon, Images, Layers, LinkIcon, Maximize, Mic, Music, Plus, RotateCcw, Scissors, Sparkles, Square, Subtitles, Trash2, Type, UnlinkIcon, Video, Volume2, VolumeX, Undo2, ZoomIn, ZoomOut } from "../../components/ui/icons";
+import { ChevronsRightLeft, ClipboardPaste, Copy, CopyPlus, FileText, Film, Gauge, ImageIcon, Images, Layers, LinkIcon, Maximize, Mic, Music, Plus, RotateCcw, Scissors, Slice, Sparkles, Square, Subtitles, Trash2, Type, UnlinkIcon, Video, Volume2, VolumeX, Undo2, ZoomIn, ZoomOut } from "../../components/ui/icons";
 import { addOverlay, drawOverlay, makeOverlay, patchOverlay, removeOverlay, videoOverlay, type OverlayKind } from "./overlays";
 import { type Item } from "../page/pageModel";
 import { getCardScope } from "./CardScopeSwitch";
@@ -49,6 +49,7 @@ import {
   type PlacedSound,
   Segment,
   sourceOf,
+  speedOf,
   SubtitleCue,
   TextClip,
   TimelineData,
@@ -63,7 +64,7 @@ import { useClipDelete } from "./DeleteAudioDialog";
 import { footageFrom, MediaPanel, MUSIC_DIR } from "./MediaPanel";
 import { copied, duplicated, pasted, withoutCopied, type Copied } from "./clipboard";
 import { LibraryTrack, MusicPicker } from "./MusicPicker";
-import { Inspector } from "./Inspector";
+import { Inspector, SPEED_FIELD } from "./Inspector";
 import { CardsBanner } from "./CardsBanner";
 import { useCardRedraw } from "./useCardRedraw";
 import { player } from "./player";
@@ -106,6 +107,7 @@ export function EditorView() {
   const [musicOpen, setMusicOpen] = useState(false);
   const [mediaOpen, setMediaOpen] = useState(true);
   const [placing, setPlacing] = useState(false);
+  const [razor, setRazor] = useState(false);
   const [timelineSize, setTimelineSize] = useState(loadTimelineSize); // px; null = automatic
   const [room, setRoom] = useState(Infinity); // the height the video and the lanes share
   const sharedRef = useRef<HTMLDivElement>(null);
@@ -586,8 +588,11 @@ export function EditorView() {
         player.set({ time: Math.min(k.total, Math.max(0, player.time + (e.key === "ArrowLeft" ? -step : step))) });
       } else if (e.key.toLowerCase() === "f" && !e.repeat && !e.ctrlKey && !e.metaKey) {
         void (fullScreen.on ? fullScreen.exit() : fullScreen.enter());
-      } else if (e.key === "Escape" && fullScreen.on) {
-        void fullScreen.exit();
+      } else if (e.key === "Escape") {
+        if (fullScreen.on) void fullScreen.exit();
+        else setRazor(false);
+      } else if (e.key.toLowerCase() === "b" && !e.repeat && k.timeline.segments.length) {
+        setRazor((on) => !on);
       } else if (e.key.toLowerCase() === "s" && !e.repeat && k.timeline.segments.length) {
         k.split();
       } else if (e.key.toLowerCase() === "m" && (k.selection?.type === "segment" || k.selection?.type === "sound")) {
@@ -639,6 +644,28 @@ export function EditorView() {
 
   const openSentences = (s: ReturnType<typeof sentencesOf>) => s && setPiecesFor({ title: s.title, sources: [{ file: s.file, redo: s.redo }] });
 
+  const speeds = (seg: Segment): MenuEntry[] => [
+    ...[0.5, 0.75, 1, 1.25, 1.5, 2].map((v) => ({
+      label: v === 1 ? t`Normal` : `${v}×`,
+      checked: speedOf(seg) === v,
+      onSelect: () => commit(editClip(latestTimeline.current, seg.id, { speed: v })),
+    })),
+    separator,
+    {
+      label: t`Set speed…`,
+      onSelect: () => {
+        setSelection({ type: "segment", id: seg.id });
+        // The panel shows this clip's fields in the next frame.
+        requestAnimationFrame(() => {
+          const field = document.getElementById(SPEED_FIELD) as HTMLInputElement | null;
+          field?.focus();
+          field?.select();
+        });
+      },
+    },
+    { type: "label", label: t`This does not affect audio narration.` },
+  ];
+
   const segmentMenu = (e: React.MouseEvent, clicked: Segment) => {
     const seg = clipFiles(timeline, clicked);
     const stopIndex = stopIndexOf(seg);
@@ -658,6 +685,12 @@ export function EditorView() {
     const staleNote = { type: "label" as const, label: t`This clip is from before the stops changed: rebuild the timeline first.` };
     openContextMenu(e, [
       ...clipboardItems({ type: "segment", id: seg.id }),
+      placed.some((p) => p.seg.id === seg.id && player.time > p.start && player.time < p.start + p.length) && { label: t`Split at the playhead`, icon: Scissors, kbd: "S", onSelect: split },
+      { label: t`Razor`, icon: Slice, kbd: "B", checked: razor, onSelect: () => setRazor(!razor) },
+      separator,
+      seg.kind !== "intro" && seg.kind !== "outro" && { label: t`Speed`, icon: Gauge, submenu: speeds(seg) },
+      seg.id !== timeline.segments[timeline.segments.length - 1].id && { label: t`Transition`, icon: ChevronsRightLeft, submenu: [transitionFields(seg.id)] },
+      separator,
       !!seg.replacedFrom && { label: t`Use the generated clip again`, icon: Undo2, onSelect: () => void useGeneratedAgain(seg) },
       leg !== null && { label: t`Make the walking clip again`, icon: Film, disabled: isRendering || !dir || stale, onSelect: remakeLeg },
       // The outro has no narration of its own: only its video.
@@ -701,12 +734,12 @@ export function EditorView() {
         ],
       },
       !!stop && separator,
-      placed.some((p) => p.seg.id === seg.id && player.time > p.start && player.time < p.start + p.length) && { label: t`Split at the playhead`, icon: Scissors, kbd: "S", onSelect: split },
+      separator,
       (seg.trimIn > 0 || seg.trimOut < seg.videoDuration) && {
         label: t`Reset trim`,
         onSelect: () => commit(editClip(timeline, seg.id, { trimIn: 0, trimOut: seg.videoDuration })),
       },
-      seg.id !== timeline.segments[timeline.segments.length - 1].id && { label: t`Transition`, icon: ChevronsRightLeft, submenu: [transitionFields(seg.id)] },
+      { label: t`Full screen`, icon: Maximize, kbd: "F", onSelect: () => void fullScreen.enter() },
       separator,
       { label: t`Remove`, icon: Trash2, danger: true, kbd: "Del", onSelect: () => removeSegment(seg.id) },
     ]);
@@ -909,6 +942,10 @@ export function EditorView() {
             <Scissors className="w-4 h-4" />
             <Tip label={t`Split at the playhead (S)`} />
           </button>
+          <button type="button" aria-label={t`Razor`} aria-pressed={razor} onClick={() => setRazor((on) => !on)} disabled={empty} className={`${toolButton} ${razor ? "bg-raised" : ""}`}>
+            <Slice className="w-4 h-4" />
+            <Tip label={t`Razor (B)`} />
+          </button>
           <button type="button" aria-label={t`Auto edit`} onClick={autoEdit} disabled={empty} className={toolButton}>
             <Sparkles className="w-4 h-4" />
             <Tip label={t`Auto edit: order clips, add fades and subtitles`} />
@@ -938,6 +975,7 @@ export function EditorView() {
           projectDir={dir}
           selection={selection}
           pps={pps || 20}
+          razor={razor && !empty}
           onZoom={setPps}
           onSelect={setSelection}
           setDraft={setDraft}
