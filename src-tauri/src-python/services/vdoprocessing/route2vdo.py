@@ -204,7 +204,7 @@ def _leg_fingerprint_parts(
     reopen = [lm.get("label") for lm in leg_kwargs.get("landmarks") or []
               if (lm.get("connect_to_route") and lm.get("popup_image")) or lm.get("walk_seconds") is not None]
     if reopen:
-        parts["stopby_reopen"] = h([reopen, 7])
+        parts["stopby_reopen"] = h([reopen, 8])
     if "leg_elevations" in leg_kwargs:
         # Heatmap legs also draw the elevation profile card: re-render only them when it changes.
         parts["kw.leg_elevations"] = h([leg_kwargs["leg_elevations"], LEG_ELEVATION_CARD_VERSION])
