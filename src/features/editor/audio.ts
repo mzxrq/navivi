@@ -365,7 +365,7 @@ export function duplicateClip(t: TimelineData, id: string): { timeline: Timeline
   const i = t.segments.findIndex((s) => s.id === id);
   if (i < 0) return null;
   const { cont: _cont, ownLength: _own, ...seg } = t.segments[i];
-  const copy = { ...seg, id: newId(), fadeIntoNext: 0 };
+  const copy = { ...seg, id: newId(), fadeIntoNext: 0, transition: undefined };
   const segments = [...t.segments];
   segments.splice(i + 1, 0, copy);
   const sounds = t.sounds?.flatMap((s) => (s.follows && s.link?.clip === id ? [s, { ...s, id: newId(), link: { ...s.link, clip: copy.id } }] : [s]));

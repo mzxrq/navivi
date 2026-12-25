@@ -2,6 +2,7 @@ import type { ProjectSettings, TextStyle } from "../../types";
 import { type CardRef, CARD_FRAME, cardOverlay, carryCards } from "./cards";
 import { removeClips, removeSound, withNewVoice } from "./audio";
 import { fromOldTimeline } from "./oldTimeline";
+import type { Transition } from "./transitions";
 
 export type SegmentKind = "intro" | "overview" | "route" | "attraction" | "outro" | "custom";
 
@@ -21,7 +22,9 @@ export interface Segment {
   heldLength?: number;
   // The user set its length: a linked voice no longer makes it longer.
   ownLength?: true;
+  // The length of the transition into the next clip, 0 = none, and its kind: absent = a fade.
   fadeIntoNext: number;
+  transition?: Transition;
   // What the render produced for this clip (narration, subtitles, texts): a different value after a re-render means new ones.
   gen?: string;
   // The name of the voice file the render made for it, wherever that voice is now.
@@ -551,7 +554,7 @@ export function splitAt(timeline: TimelineData, time: number): TimelineData | nu
   const rest = newId();
   const held = length > trimmedLength(seg) + 0.001 ? { heldLength: length - at } : {};
   const segments = [...timeline.segments];
-  segments.splice(i, 1, { ...whole, ownLength: true, trimOut: cut, fadeIntoNext: 0 }, { ...whole, ownLength: true, ...held, id: rest, trimIn: cut, cont: true });
+  segments.splice(i, 1, { ...whole, ownLength: true, trimOut: cut, fadeIntoNext: 0, transition: undefined }, { ...whole, ownLength: true, ...held, id: rest, trimIn: cut, cont: true });
   // Audio stays on the first part, unless it starts after the cut; each part has its own part of the clip's own sound.
   const sounds = timeline.sounds?.flatMap((s) => {
     if (s.link?.clip !== seg.id) return [s];
@@ -609,13 +612,11 @@ export function snapShift(dt: number, edges: number[], targets: number[], tolera
   return best;
 }
 
-/** Seconds segment i dissolves in from i-1, as the export's _crossfade_pair applies it:
- * capped at half of segment i, skipped under 0.1s, and a segment joined to the one before
- * by a fade never fades into the next. */
+/** Seconds the transition from segment i-1 takes of segment i, as the export's _transition_into applies it:
+ * capped at half of segment i, skipped under 0.1s. */
 export function fadeIns(placed: PlacedSegment[]): number[] {
   const fades = placed.map(() => 0);
   for (let i = 1; i < placed.length; i++) {
-    if (fades[i - 1] > 0) continue;
     const d = Math.min(placed[i - 1].seg.fadeIntoNext, placed[i].length / 2);
     if (d >= 0.1) fades[i] = d;
   }
@@ -764,7 +765,7 @@ export function autoArrange(timeline: TimelineData): TimelineData {
   const sorted = timeline.segments
     .map((s, i) => ({ s, i, k: autoOrderKey(s) }))
     .sort((a, b) => a.k[0] - b.k[0] || a.k[1] - b.k[1] || a.i - b.i)
-    .map(({ s }) => ({ ...s, fadeIntoNext: 0 })); // a leg ends on its stop clip's first frame: no dissolve
+    .map(({ s }) => ({ ...s, fadeIntoNext: 0, transition: undefined })); // a leg ends on its stop clip's first frame: no dissolve
   return { ...timeline, segments: sorted };
 }
 
@@ -997,6 +998,7 @@ export function toManifest(projectName: string, timeline: TimelineData, captionS
       // The outro's content starts below its title box: a taller (shorter) box pushes it down (up) at export.
       ...contentShift(timeline, s),
       fade_into_next_seconds: s.fadeIntoNext,
+      ...(s.transition ? { transition: s.transition } : {}),
     })),
     subtitles: cues,
     ...(timeline.overlays?.length
