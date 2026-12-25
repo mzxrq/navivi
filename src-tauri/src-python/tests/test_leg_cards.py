@@ -140,7 +140,7 @@ def test_the_sink_feeds_the_trace_through_a_cut(tmp_path, monkeypatch):
     assert trace["clip_starts"] == [0.0, 0.3]  # where each clip begins, so a clip's own time is seconds - its start
 
 
-def _reuse(tmp_path, monkeypatch, *, cards, force=False):
+def _reuse(tmp_path, monkeypatch, *, cards):
     """_reusable_leg_files for a themed leg rendered before cards were files (its stored hud part is the old one)."""
     from types import SimpleNamespace
 
@@ -161,18 +161,12 @@ def _reuse(tmp_path, monkeypatch, *, cards, force=False):
                              cards_path=tmp_path / "02_waypoint_01_a.cards.json")
     plan = _LegPlan(kwargs={}, num=1, prefix="02_waypoint_01_", output_path=str(clip), connected_ids=[], dest_id=None,
                     themed=themed, legacy_hud="old")
-    animator = SimpleNamespace(out_dir=tmp_path, config={"checkpoint_enabled": True, "force_clean_legs": force})
+    animator = SimpleNamespace(out_dir=tmp_path, config={"checkpoint_enabled": True})
     return RouteAnimator._reusable_leg_files(animator, plan, [], "a", {}, "fp")
 
 
 def test_a_finished_leg_with_baked_cards_is_kept(tmp_path, monkeypatch):
     assert _reuse(tmp_path, monkeypatch, cards=False).files
-
-
-def test_make_cards_editable_renders_a_baked_leg_again(tmp_path, monkeypatch):
-    reuse = _reuse(tmp_path, monkeypatch, cards=False, force=True)
-
-    assert reuse.files == [] and reuse.parts["hud"] == "new"
 
 
 def test_a_leg_with_a_card_file_follows_its_hud_fingerprint(tmp_path, monkeypatch):

@@ -249,6 +249,11 @@ stream-copies, and a clip of another size (the 1280x704 intro/outro
 cards among 1920x1080 clips) would break the joined video. A clip of
 another size is scaled to fit and letterboxed.
 
+## VideoExporter._segment_video_filters.blank
+
+The Video lane is hidden in the editor: the clip stays (its length and sound are the video's) and its picture is painted black.
+Overlays, titles and subtitles are burned in later, so they still show.
+
 ## VideoExporter._segment_video_filters.(line 931: `if target_fps:`)
 
 ...and the same frame rate: segments at 24/25/30 fps joined by stream

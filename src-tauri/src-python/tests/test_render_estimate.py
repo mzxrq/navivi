@@ -76,3 +76,60 @@ def test_time_around_the_pieces_follows_whether_the_stage_makes_any(ask):
     assert re_.estimate("x")["stages"]["route"] == 2
     render_pieces.pieces = lambda _path: [leg(10)]
     assert re_.estimate("x")["stages"]["route"] == 30
+
+
+# One part of the timeline, for the editor
+
+
+@pytest.fixture
+def rates(monkeypatch):
+    monkeypatch.setattr(re_, "hardware_profile", lambda: {"gpu": None, "cpu_cores": 12})
+
+    def save(**found):
+        render_timings.save({"pieces": {k: [{"units": 10, "seconds": 10 * r}] for k, r in found.items()}, "pc": {}})
+        return re_.Speed()
+
+    return save
+
+
+def test_a_part_takes_its_pieces_and_the_time_around_them(rates):
+    speed = rates(**{f"leg|{HD}": 3, "stage|job:record": 7})
+    assert speed.part("record", [leg(20)], waiting=True) == 67
+    assert speed.measured
+
+
+def test_a_part_this_pc_never_made_uses_the_reference_scaled_to_it(rates, monkeypatch):
+    from services import speed_test
+
+    monkeypatch.setattr(speed_test, "scale", lambda kind: 2.0 if kind == "leg" else 1.0)
+    speed = rates()
+    around = re_.REFERENCE_RATES["stage|job:record"]
+    assert speed.part("record", [leg(20)], waiting=True) == pytest.approx(20 * re_.REFERENCE_RATES["leg"] * 2 + around, abs=0.1)
+    assert not speed.measured
+
+
+def test_a_ready_part_that_was_never_timed_leaves_the_guess_measured(rates):
+    speed = rates(**{f"export|{HD}": 1})
+    speed.part("record", [leg(20)], waiting=False)
+    assert speed.measured
+
+
+def test_every_kind_of_job_has_a_time(rates):
+    from services.draft_timeline import _ORDER
+
+    speed = rates()
+    assert all(speed.part(kind, [], waiting=False) > 0 for kind in (*_ORDER, "script"))
+
+
+def test_an_export_size_never_made_is_scaled_by_its_pixels(rates):
+    speed = rates(**{f"export|{HD}": 0.8})
+    assert speed.export_rates() == {"720p": 0.356, "1080p": 0.8, "1440p": 1.422, "4k": 3.2}
+    speed = rates(**{f"export|{HD}": 0.8, "export|3840x2160": 2})
+    assert speed.export_rates()["4k"] == 2 and speed.export_rates()["1440p"] == 1.422
+    assert speed.measured
+
+
+def test_without_any_export_the_time_is_a_guess(rates):
+    speed = rates()
+    assert speed.export_rates()["1080p"] == re_.REFERENCE_RATES["export"]
+    assert not speed.measured

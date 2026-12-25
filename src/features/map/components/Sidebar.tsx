@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Route, Film, Trash2, SlidersHorizontal } from "../../../components/ui/icons";
+import { Route, Trash2 } from "../../../components/ui/icons";
 import {
   DragDropContext,
   Droppable,
@@ -14,56 +14,26 @@ import { LocationSearch } from "../../../components/ui/LocationSearch";
 import { OverviewPanel } from "./OverviewPanel";
 import { reorderSub, SubCourseSection, SUB_LIST } from "./SubCourseSection";
 import { inSubCourse, mainStops } from "../../../utils/courses";
-import { requestForcedRender } from "../../../services/renderOptions";
-import { GenerateDialog } from "./GenerateDialog";
-import { AssetGroup, clearAssets } from "../../../services/assetCleanup";
-import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
-import { emitAppEvent } from "../../../utils/appEvents";
-import { routeState } from "../../../utils/routeState";
 
 export function Sidebar() {
-  const {
-    showToast,
-    isRendering,
-    setIsRendering,
-    isRenderCollapsed,
-    setIsRenderCollapsed,
-    setShowAppSettings,
-  } = useUI();
+  const { isRendering } = useUI();
 
   const {
     waypoints,
     setWaypoints,
-    saveProject,
     activeWaypointId,
     setActiveWaypointId,
-    metadata,
-    routeSegments,
   } = useWorkspace();
 
   const [isListEditMode, setIsListEditMode] = useState(false);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
 
-  const [showGenerateConfirm, setShowGenerateConfirm] = useState(false);
-  const [isPreviewing, setIsPreviewing] = useState(false);
   const sidebarRef = useRef<HTMLElement>(null);
 
   const handleCloseEditor = () => {
     setActiveWaypointId(null);
   };
-
-  const openProjectSettings = () => {
-    setShowAppSettings(true);
-    setTimeout(() => emitAppEvent("open-app-settings-tab", "project"), 50);
-  };
-
-  useEffect(() => {
-    const handlePreviewFinish = () => setIsPreviewing(false);
-    window.addEventListener("preview-finished", handlePreviewFinish);
-    return () =>
-      window.removeEventListener("preview-finished", handlePreviewFinish);
-  }, []);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -82,54 +52,12 @@ export function Sidebar() {
   useEffect(() => {
     const handleEsc = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        if (showGenerateConfirm) {
-          setShowGenerateConfirm(false);
-        } else if (activeWaypointId) {
-          handleCloseEditor();
-        }
+        if (activeWaypointId) handleCloseEditor();
       }
     };
     window.addEventListener("keydown", handleEsc);
     return () => window.removeEventListener("keydown", handleEsc);
-  }, [showGenerateConfirm, activeWaypointId]);
-
-  const handleGenerateClick = async () => {
-    if (isRenderCollapsed) {
-      setIsRenderCollapsed(false);
-      await startRender();
-      return;
-    }
-    if (waypoints.length === 0) {
-      showToast(t`Cannot generate: Please add at least one waypoint.`, "error");
-      return;
-    }
-    setShowGenerateConfirm(true);
-  };
-
-  const executeGenerate = async (clear: AssetGroup[], force = false) => {
-    setShowGenerateConfirm(false);
-    requestForcedRender(force);
-    await startRender(async () => {
-      if (clear.length === 0 || !metadata.directory_path) return;
-      const removed = await clearAssets(metadata.directory_path, clear, waypoints);
-      showToast(removed === 1 ? t`Deleted 1 old file. It will be made again.` : t`Deleted ${removed} old files. They will be made again.`, "info");
-    });
-  };
-
-  const startRender = async (before?: () => Promise<void>) => {
-    const routes = routeState(routeSegments);
-    // Checked before anything is deleted: a render now would draw the unfinished legs as straight lines.
-    if (routes.pending) return showToast(t`Routes are still being calculated. Try again in a moment.`, "info");
-    try {
-      await before?.();
-      await saveProject();
-    } catch (e) {
-      return showToast(t`Could not start the render: ${String(e instanceof Error ? e.message : e)}`, "error");
-    }
-    const failed = routes.failed;
-    if (failed) showToast(t`No route was found for ${failed} leg(s). They are drawn as straight lines.`, "warning");
-    setIsRendering(true);
-  };
+  }, [activeWaypointId]);
 
   const handleDragEnd = (result: DropResult) => {
     if (!result.destination) return;
@@ -155,12 +83,12 @@ export function Sidebar() {
   const main = mainStops(waypoints);
   const stopCount = main.filter((w) => !w.isStopBy).length;
   const stopByCount = main.length - stopCount;
-  const canEditList = waypoints.length > 0 && !isRendering && !isPreviewing;
+  const canEditList = waypoints.length > 0 && !isRendering;
 
   return (
     <aside
       ref={sidebarRef}
-      className="pt-10 w-90 shrink-0 bg-zinc-50 dark:bg-[#09090b] border-r border-zinc-200 dark:border-white/5 flex flex-col h-full select-none z-100 relative transition-colors"
+      className="w-90 shrink-0 overflow-hidden rounded-[20px] bg-panel flex flex-col h-full select-none z-100 relative transition-colors"
     >
       {isRendering && <div className="absolute inset-0 z-60 cursor-not-allowed" />}
 
@@ -173,7 +101,7 @@ export function Sidebar() {
           <OverviewPanel />
         </div>
 
-        <div className="sticky top-0 z-30 -mx-3 px-4 py-2 bg-zinc-50/90 dark:bg-[#09090b]/90 backdrop-blur-md flex items-center gap-2">
+        <div className="sticky top-0 z-30 -mx-3 px-4 py-2 bg-panel/90 backdrop-blur-md flex items-center gap-2">
           <h2 className="text-[12px] font-semibold text-zinc-900 dark:text-zinc-100">
             <Trans>Route</Trans>
           </h2>
@@ -264,9 +192,9 @@ export function Sidebar() {
         )}
       </div>
 
-      <div className="shrink-0 px-3 py-3 border-t border-zinc-200 dark:border-white/5 bg-zinc-50 dark:bg-[#09090b]">
-        {isListEditMode ? (
-          showClearConfirm ? (
+      {isListEditMode && (
+        <div className="shrink-0 px-3 py-3 border-t border-zinc-200 dark:border-white/5">
+          {showClearConfirm ? (
             <div className="flex items-center gap-2 animate-in fade-in duration-150">
               <span className="flex-1 text-[12px] text-zinc-600 dark:text-zinc-400 truncate">
                 <Trans>Remove all {waypoints.length} stops?</Trans>
@@ -308,53 +236,8 @@ export function Sidebar() {
                 <Trans>Done</Trans>
               </button>
             </div>
-          )
-        ) : (
-          <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={openProjectSettings}
-            title={t`Project settings`}
-            aria-label={t`Project settings`}
-            className="h-9 w-9 shrink-0 rounded-lg flex items-center justify-center text-zinc-500 dark:text-zinc-400 border border-zinc-200 dark:border-white/10 hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-white/5 dark:hover:text-zinc-100 transition-colors"
-          >
-            <SlidersHorizontal className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={handleGenerateClick}
-            disabled={
-              waypoints.length === 0 ||
-              (isRendering && !isRenderCollapsed) ||
-              isPreviewing
-            }
-            className={`flex-1 min-w-0 h-9 rounded-lg flex items-center justify-center gap-2 text-[13px] font-semibold text-white transition-colors disabled:opacity-40 disabled:pointer-events-none ${
-              isRenderCollapsed
-                ? "bg-amber-500 hover:bg-amber-600"
-                : "bg-navi hover:brightness-110"
-            }`}
-          >
-            {isRenderCollapsed ? (
-              <>
-                <Film className="w-4 h-4" /> <Trans>Resume Generation</Trans>
-              </>
-            ) : isRendering ? (
-              <>
-                <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                <Trans>Generating...</Trans>
-              </>
-            ) : (
-              <>
-                <Film className="w-4 h-4" /> <Trans>Create video</Trans>
-              </>
-            )}
-          </button>
-          </div>
-        )}
-      </div>
-
-      {showGenerateConfirm && (
-        <GenerateDialog onClose={() => setShowGenerateConfirm(false)} onConfirm={executeGenerate} />
+          )}
+        </div>
       )}
     </aside>
   );

@@ -224,6 +224,12 @@ def leg_changed_parts(leg_parts: Dict[str, str], old_parts: Dict[str, str]) -> L
             + [k for k in ("kw.pace_cues", "kw.at_cues", "kw.piece_start_cues") if k in changed])  # added/removed {slow}/{fast}/{stop}/{at N}/a later piece's {start} too
 
 
+def leg_suffix(dest_label: str, position: int) -> str:
+    """What a leg's files are called after `02_waypoint_NN_`."""
+    kept = "".join(c for c in str(dest_label) if c.isalnum() or c in (" ", "_", "-")).strip().replace(" ", "_")
+    return kept or f"leg{position}"
+
+
 def cut_landmark_ids(mid_markers: List[Dict[str, Any]]) -> List[Optional[str]]:
     return [
         m.get("waypoint_id")
@@ -312,6 +318,7 @@ class _LegPlan(NamedTuple):
     dest_id: Optional[str]
     themed: Any = None  # a ThemedLegHud for a themed project
     legacy_hud: Optional[str] = None  # the hud fingerprint of a leg rendered with its cards baked in
+    no_fade: bool = False  # it runs on into the next leg without a dissolve
 
 
 class _LegReuse(NamedTuple):
@@ -539,7 +546,7 @@ class RouteAnimator:
                 )
                 continue
             plan = self._plan_leg(ctx, i, res_data, res_sequence, leg_latlon, dest_label, leg_mode, prev_end_view)
-            prev_end_view = plan.kwargs.get("end_view_path")
+            prev_end_view = self._end_view(plan)
             if self.config.get("only_leg_file") is not None and plan.num != self.config["only_leg_file"]:
                 continue  # "Make again" for one leg: the others were only needed for what this one takes from them
             output_paths.extend(self._run_leg(ctx, i, plan, res_data, leg_latlon, dest_label))
@@ -744,7 +751,8 @@ class RouteAnimator:
     def _add_leg_joins(
         self, leg_kwargs: Dict[str, Any], ctx: "_ResContext", i: int, res_data: Dict[str, Any],
         res_sequence: List[Dict], photos: "_LegPhotos", prev_end_view: Optional[str], leg_glob_prefix: str,
-    ) -> None:
+    ) -> bool:
+        """Adds what this leg takes from its neighbours; whether it runs on into the next one without a dissolve."""
         from services.vdoprocessing.videopipeline.audio_step import no_narration_stop
 
         # A return stop's photo never opens a leg fullscreen.
@@ -763,9 +771,10 @@ class RouteAnimator:
         if return_pair or slides_on:
             leg_kwargs["end_view_path"] = str(self.out_dir / f"{leg_glob_prefix}endview.json")
         no_fade = self.out_dir / f"{leg_glob_prefix}nofade"
+        runs_on = bool(slide and (photos.dest_quiet or slides_on))
         if self.config.get("live_only"):
             pass  # a plan alone leaves the videos' folder as it is
-        elif slide and (photos.dest_quiet or slides_on):
+        elif runs_on:
             no_fade.touch()
         else:
             no_fade.unlink(missing_ok=True)
@@ -791,6 +800,7 @@ class RouteAnimator:
             prev_chain = _split_stopby_chain(prev)[0]
             if board.include_previous_name and prev_chain:
                 leg_kwargs["prior_label"] = prev_chain[0]
+        return runs_on
 
     def _plan_leg(
         self, ctx: "_ResContext", i: int, res_data: Dict[str, Any], res_sequence: List[Dict],
@@ -799,12 +809,7 @@ class RouteAnimator:
         landmarks = self._leg_landmarks(ctx, i, res_data, leg_mode, leg_latlon)
         connected_landmark_ids = cut_landmark_ids(res_data.get("mid_markers", []))
         photos = self._leg_photos(ctx, res_data)
-        safe_suffix = (
-            "".join(c for c in str(dest_label) if c.isalnum() or c in (" ", "_", "-"))
-            .strip()
-            .replace(" ", "_")
-            or f"leg{i + 1}"
-        )
+        safe_suffix = leg_suffix(dest_label, i + 1)
         leg_file_num = res_data.get("start_pos")
         leg_file_num = (leg_file_num + 1) if leg_file_num is not None else (i + 1)
         leg_glob_prefix = f"02_waypoint_{leg_file_num:02d}_"
@@ -814,7 +819,7 @@ class RouteAnimator:
         self._add_optional_leg_kwargs(leg_kwargs, res_data)
         if leg_frame(self.config):  # only when set: a full-frame leg keeps its fingerprint
             leg_kwargs["output_size"] = leg_frame(self.config)
-        self._add_leg_joins(leg_kwargs, ctx, i, res_data, res_sequence, photos, prev_end_view, leg_glob_prefix)
+        runs_on = self._add_leg_joins(leg_kwargs, ctx, i, res_data, res_sequence, photos, prev_end_view, leg_glob_prefix)
         hud_args = (ctx, i, leg_mode, res_sequence, leg_kwargs.get("dest_popup_image"),
                     self.out_dir / f"{leg_glob_prefix}banners.json",
                     self.out_dir / f"{leg_glob_prefix}{safe_suffix}.cards.json")
@@ -824,8 +829,17 @@ class RouteAnimator:
             kwargs=leg_kwargs, num=leg_file_num, prefix=leg_glob_prefix,
             output_path=str(self.out_dir / f"{leg_glob_prefix}{safe_suffix}.mp4"),
             connected_ids=connected_landmark_ids, dest_id=res_data.get("end_waypoint_id"),
-            themed=themed, legacy_hud=legacy.fingerprint if legacy else None,
+            themed=themed, legacy_hud=legacy.fingerprint if legacy else None, no_fade=runs_on,
         )
+
+    def _end_view(self, plan: "_LegPlan") -> Optional[str]:
+        """Where the next leg reads this one's last camera: beside its live plan while that is ahead of its video."""
+        recorded = plan.kwargs.get("end_view_path")
+        if not recorded or not self.config.get("res_route_path"):
+            return recorded
+        folder = live_cache_dir(Path(self.config["res_route_path"]).parent) / f"{plan.num:02d}"
+        ahead = folder / Path(recorded).name
+        return str(ahead) if ahead.is_file() and (folder / "draft.json").is_file() else recorded
 
     def _themed_leg_hud(
         self, ctx: "_ResContext", i: int, leg_mode: str, res_sequence: List[Dict], photo: Optional[str] = None,
@@ -854,7 +868,7 @@ class RouteAnimator:
             kind=model.wp_kind(ctx.wp_by_id.get(res_sequence[i].get("end_waypoint_id")) or {}),
         )
 
-    def _write_piece_plan(self, plan: "_LegPlan", piece_paths) -> None:
+    def _write_piece_plan(self, plan: "_LegPlan", piece_paths, folder: Optional[Path] = None) -> None:
         pieces = {
             "leg": plan.num,  # the timeline reads the leg from here; a plan without it is from an older render (file names)
             "pieces": [
@@ -867,7 +881,7 @@ class RouteAnimator:
                 for idx, p in enumerate(piece_paths)
             ]
         }
-        plan_path = self.out_dir / f"02_waypoint_{plan.num:02d}_pieces.json"
+        plan_path = (folder or self.out_dir) / f"02_waypoint_{plan.num:02d}_pieces.json"
         try:
             write_json_atomic(plan_path, pieces, indent=None)
         except OSError:
@@ -885,7 +899,6 @@ class RouteAnimator:
             logger.info("Residential leg %d is missing a piece — rendering it again.", leg_file_num)
             existing_leg_files = []
         baked = bool(existing_leg_files and plan.themed and not plan.themed.cards_path.is_file())
-        forced = baked and bool(self.config.get("force_clean_legs"))
         if existing_leg_files and plan.themed and plan.themed.sidecar and not baked and not plan.themed.sidecar.is_file():
             logger.info("Residential leg %d has no banners file beside it — rendering it again.", leg_file_num)
             existing_leg_files = []  # the page layout's banners and compass are made with the leg
@@ -893,7 +906,7 @@ class RouteAnimator:
             leg_latlon, dest_label, leg_kwargs, route_inputs=res_data.get("route_inputs"),
         )
         if plan.themed:  # only themed legs record it, so no classic leg renders again
-            leg_parts["hud"] = plan.legacy_hud if baked and not forced else plan.themed.fingerprint
+            leg_parts["hud"] = plan.legacy_hud if baked else plan.themed.fingerprint
         stored_inputs = _stored_leg_inputs(fingerprint_path)
         old_parts = stored_inputs.get("parts") or {}
         changed = sorted(k for k in set(leg_parts) | set(old_parts) if leg_parts.get(k) != old_parts.get(k))
@@ -903,8 +916,6 @@ class RouteAnimator:
             path_changed = ["no per-input record from the earlier render"]
         else:
             path_changed = []
-        if forced:
-            path_changed = [*path_changed, "cards"]
         stale_leg_files: List[Path] = []
         if existing_leg_files and path_changed:
             if baked and plan.themed:
@@ -940,7 +951,7 @@ class RouteAnimator:
         return LivePlan(folder / f"{plan.num:02d}", parts, pictures)
 
     def _plan_live(self, plan: "_LegPlan", leg_latlon: List, dest_label: str, res_data: Dict[str, Any], hud_card_png) -> None:
-        """`leg NN --live`: the walk's instructions alone; everything a recording leaves beside its clip is thrown away."""
+        """`leg NN --live`: the walk's instructions alone; what a recording leaves beside its clip goes beside the plan."""
         from services.vdoprocessing.pydeckrecorder.pedestrian import render_residential_leg_pydeck
 
         parts = _leg_fingerprint_parts(leg_latlon, dest_label, plan.kwargs, route_inputs=res_data.get("route_inputs"))
@@ -952,13 +963,22 @@ class RouteAnimator:
         with tempfile.TemporaryDirectory(prefix="navivi_live_") as folder:
             kwargs = dict(plan.kwargs)
             if kwargs.get("end_view_path"):
-                kwargs["end_view_path"] = str(Path(folder) / "endview.json")
+                kwargs["end_view_path"] = str(Path(folder) / f"{plan.prefix}endview.json")
             if plan.themed and plan.themed.sidecar:
                 plan.themed.sidecar = Path(folder) / plan.themed.sidecar.name
                 plan.themed.cards_path = Path(folder) / plan.themed.cards_path.name
-            render_residential_leg_pydeck(
-                leg_latlon, dest_label, str(Path(folder) / Path(plan.output_path).name), themed=plan.themed,
-                hud_card_png=hud_card_png, mapbox_key=self._mapbox_token(), live=live, **kwargs)
+            with render_timings.piece("live", name=str(plan.num)) as timed:
+                clips = render_residential_leg_pydeck(
+                    leg_latlon, dest_label, str(Path(folder) / Path(plan.output_path).name), themed=plan.themed,
+                    hud_card_png=hud_card_png, mapbox_key=self._mapbox_token(), live=live, **kwargs)
+                shape = _stored_leg_inputs(live.folder / "inputs.json").get("shape") or {}
+                timed.units = shape.get("frames", 0) / float(shape.get("fps") or 24)
+            if plan.themed and plan.themed.sidecar:
+                plan.themed.write_trace()
+            shutil.copytree(folder, live.folder, dirs_exist_ok=True, ignore=shutil.ignore_patterns("*.mp4"))
+            self._write_piece_plan(plan, clips, live.folder)
+            if plan.no_fade:
+                (live.folder / f"{plan.prefix}nofade").touch()
 
     def _run_leg(
         self, ctx: "_ResContext", i: int, plan: "_LegPlan", res_data: Dict[str, Any], leg_latlon: List,
@@ -1057,7 +1077,7 @@ class RouteAnimator:
         render_mode: str = "both",
         **kwargs,
     ) -> List[str]:
-        if not os.path.exists(img_path):
+        if render_mode != "residential" and not os.path.exists(img_path):
             logger.error(f"Background path does not exist: {img_path}")
             raise FileNotFoundError(f"Background path does not exist: {img_path}")
 

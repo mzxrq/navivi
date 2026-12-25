@@ -101,8 +101,8 @@ def _newer(path: Path, than: Path) -> bool:
 class _Voice:
     """One narration file: what it says, whether it is made again, and how long it is or will be."""
 
-    def __init__(self, text: str, path: Path, make: bool, chars_per_second: float):
-        self.chars, self.path, self.make = len(text), path, make
+    def __init__(self, text: str, path: Path, make: bool, chars_per_second: float, script: str = "", locked: bool = False):
+        self.chars, self.path, self.make, self.script, self.locked = len(text), path, make, script, locked
         self.seconds = (0.0 if make else _media_seconds(path)) or self.chars / chars_per_second
 
 
@@ -143,6 +143,7 @@ class _Course:
         self.leg_voices: Dict[int, _Voice] = {}
         self.clip_voices: Dict[int, _Voice] = {}
         self._read_voices()
+        self._parts: Optional[dict] = None
         self.rendered: dict = {}  # the last render's hash of every input
         self.changed = self._changed_parts()
 
@@ -162,10 +163,10 @@ class _Course:
             if not script:
                 return None
             text, path = a.apply_pronunciation_dictionary(script, words), self.audio_dir / filename
+            locked = bool(stop and stop.get("lockNarrationAudio"))
             kept = output_is_valid(path) and (
-                bool(stop and stop.get("lockNarrationAudio"))
-                or (_says(path, text, script, stop, filename) and a._voice_matches(path, self.client)))
-            return _Voice(text, path, not kept, self.cps)
+                locked or (_says(path, text, script, stop, filename) and a._voice_matches(path, self.client)))
+            return _Voice(text, path, not kept, self.cps, script, locked)
 
         opening, rest = a.overview_pieces(self.config, self.dir)
         self.overview_voice = voice(rest, a.OVERVIEW_NARRATION_FILENAME)
@@ -246,9 +247,18 @@ class _Course:
 
     # Route
 
+    @property
+    def parts(self) -> dict:
+        """The hash of every input as it is now."""
+        from services.vdoprocessing.videopipeline.render_checkpoint import _checkpoint_parts
+
+        if self._parts is None:
+            self._parts = _checkpoint_parts(str(self.config_path), {}, None, None, self.raw)
+        return self._parts
+
     def _changed_parts(self) -> Optional[Set[str]]:
         """The parts of the render manifest that differ now; None when there is no manifest to compare with."""
-        from services.vdoprocessing.videopipeline.render_checkpoint import _RENDER_MANIFEST_NAME, _checkpoint_parts
+        from services.vdoprocessing.videopipeline.render_checkpoint import _RENDER_MANIFEST_NAME
 
         try:
             old = json.loads((self.route_dir / _RENDER_MANIFEST_NAME).read_text(encoding="utf-8")).get("input_parts")
@@ -257,7 +267,7 @@ class _Course:
         if not old:
             return None
         self.rendered = old
-        new = _checkpoint_parts(str(self.config_path), {}, None, None, self.raw)
+        new = self.parts
         return {k for k in set(old) | set(new) if old.get(k) != new.get(k)}
 
     def _voice_length_changed(self, i: int) -> bool:
@@ -292,13 +302,16 @@ class _Course:
         return piece
 
     def legs(self) -> List[Piece]:
+        return [self.leg(a, b) for a, b in self.leg_ends()]
+
+    def leg_ends(self) -> List[tuple]:
         from services.mapfetcher.mapfetcher import _boundary_positions
 
         merge = bool(self.settings.get("merge_stopby_waypoints", tuning.DEFAULT_MERGE_STOPBY_WAYPOINTS))
         ends = _boundary_positions(self.stops, merge)
-        return [self._leg(a, b) for a, b in zip(ends, ends[1:])]
+        return list(zip(ends, ends[1:]))
 
-    def _leg(self, start: int, end: int) -> Piece:
+    def leg(self, start: int, end: int, color: bool = True) -> Piece:
         from services.projectfiles import read_json_object
         from services.vdoprocessing.route2vdo import input_hash, leg_clips, pieces_complete
         from services.vdoprocessing.route_inputs import route_inputs_hash
@@ -316,7 +329,7 @@ class _Course:
         make = (
             not files or not pieces_complete(files) or voiced or length_changed or same_name_photo
             or ("route_inputs" in parts and parts["route_inputs"] != route_inputs_hash(self.stops[start:end + 1]))
-            or ("kw.walker_color" in parts and parts["kw.walker_color"] != input_hash(walk_color(self.settings, self.stops[start])))
+            or (color and "kw.walker_color" in parts and parts["kw.walker_color"] != input_hash(walk_color(self.settings, self.stops[start])))
             or bool(changed & set(_LEG_PARTS))
             or any(self._stop_changed(i, _LEG_STOP_FIELDS) for i in stops)
             or any(f"narration_cues.{self.stops[i].get('id') or f'wp{i}'}" in changed for i in range(start + 1, end + 1))

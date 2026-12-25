@@ -239,7 +239,7 @@ timing forever.
 
 Every themed leg renders clean now (`sidecar` always set): the clip is the map alone and `<clip>.cards.json` holds the cards. A leg on disk
 with no card file has its cards baked in: it is kept, compared by `_LegPlan.legacy_hud` (the fingerprint it was made with, so nothing
-re-renders for this change) and gets no card items. `force_clean_legs` in the config ("make cards editable") renders such legs again;
+re-renders for this change) and gets no card items. "Make cards editable" asks for the walk again (`make walk:N` / `record:N --force`, which keeps no clip);
 any render of a baked leg records the clean fingerprint.
 
 ## RouteAnimator._run_leg.leg_paths
@@ -282,3 +282,7 @@ SpatialRenderer.
 
 [HACK] [IO] Walks up from the output dir looking for job_config.json since this CLI has no direct reference
 to the job — swallows any read failure and just falls back to the raw route labels.
+
+## _add_leg_joins, _end_view
+A walk planned without a recording (`leg NN --live`) leaves its cards, timing, pieces, last camera and `nofade` mark beside
+its plan in `Cache/live`. While `draft.json` lies there, the next walk opens on that camera, not on the old video's.

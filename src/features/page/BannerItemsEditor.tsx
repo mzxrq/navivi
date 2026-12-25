@@ -15,7 +15,7 @@ import { outline } from "./shapes";
 
 const CANVAS_W = 540;
 const addButton =
-  "h-8 px-2.5 flex items-center gap-1.5 rounded-lg text-[12px] text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/5 transition-colors";
+  "h-8 px-2.5 flex items-center gap-1.5 rounded-lg text-[12px] text-zinc-700 dark:text-zinc-200 hover:bg-raised transition-colors";
 
 const typeName = (type: Item["type"]) => {
   switch (type as ItemType) {

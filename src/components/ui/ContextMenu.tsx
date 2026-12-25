@@ -141,7 +141,7 @@ function MenuPanel({
     if ("rect" in anchor) {
       left = anchor.rect.right + 2;
       if (left + width > vw - margin) left = anchor.rect.left - width - 2;
-      top = anchor.rect.top - 5;
+      top = anchor.rect.top - 6;
     } else {
       left = anchor.x;
       top = anchor.y;
@@ -249,13 +249,13 @@ function MenuPanel({
         onMouseDown={(e) => e.preventDefault()}
         onContextMenu={(e) => e.preventDefault()}
         style={pos ? { left: pos.left, top: pos.top } : { left: -9999, top: -9999 }}
-        className={`fixed z-100000 min-w-52 max-w-80 max-h-[calc(100vh-1rem)] overflow-y-auto p-1 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-white/10 shadow-lg outline-none select-none ${
+        className={`fixed z-100000 min-w-52 max-w-80 max-h-[calc(100vh-1rem)] overflow-y-auto p-1.5 pop-box outline-none select-none ${
           pos ? "transition-none animate-in fade-in zoom-in-95 duration-100" : "invisible"
         }`}
       >
         {entries.map((entry, index) => {
           if (entry.type === "separator") {
-            return <div key={index} role="separator" className="h-px my-1 mx-1.5 bg-zinc-100 dark:bg-white/5" />;
+            return <div key={index} role="separator" className="h-px my-1 mx-1.5 bg-raised" />;
           }
           if (entry.type === "label") {
             return (
@@ -294,10 +294,10 @@ function MenuPanel({
                   hoverTimer.current = setTimeout(() => setOpenSub(null), 150);
                 }
               }}
-              className={`group w-full flex items-center gap-2.5 h-8 px-2.5 rounded-lg text-[13px] text-left outline-none transition-colors disabled:opacity-40 disabled:pointer-events-none ${
+              className={`group w-full flex items-center gap-2.5 h-9 px-2.5 rounded-[10px] text-[13px] text-left outline-none transition-colors disabled:opacity-40 disabled:pointer-events-none ${
                 entry.danger
                   ? "text-red-600 dark:text-red-400 focus:bg-red-500/10"
-                  : `text-zinc-700 dark:text-zinc-200 focus:bg-zinc-100 dark:focus:bg-white/5 ${isSubOpen ? "bg-zinc-100 dark:bg-white/5" : ""}`
+                  : `text-zinc-700 dark:text-zinc-200 focus:bg-raised ${isSubOpen ? "bg-raised" : ""}`
               }`}
             >
               <span className="w-4 h-4 shrink-0 flex items-center justify-center">

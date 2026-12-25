@@ -807,7 +807,7 @@ class VideoExporter:
     @staticmethod
     def _segment_video_filters(
         index: int, video_path: Path, target_size: Optional[Tuple[int, int]], target_fps: Optional[float],
-        content_shift: float, hold_extra: float, fade_start: Optional[float], fade_out: float,
+        content_shift: float, hold_extra: float, fade_start: Optional[float], fade_out: float, blank: bool = False,
     ) -> List[str]:
         """The video filters that give one segment the shared picture size and frame rate, hold and fade."""
         filters: List[str] = []
@@ -828,6 +828,8 @@ class VideoExporter:
         shift = VideoExporter._content_shift_filter(content_shift, target_size or VideoExporter._video_size(video_path))
         if shift:
             filters.append(shift)
+        if blank:
+            filters.append("drawbox=color=black:t=fill")
         if target_fps:
             clip_fps = VideoExporter._video_fps(video_path)
             if clip_fps and abs(clip_fps - target_fps) > 0.01:
@@ -917,7 +919,7 @@ class VideoExporter:
         extra_audio: Optional[str] = None, extra_volume: float = 0.5,
         duration: Optional[float] = None,
         end_hold: float = 0.0, fade_out: float = 0.0, content_shift: float = 0.0,
-        speed: float = 1.0,
+        speed: float = 1.0, blank: bool = False,
     ) -> Path:
         has_audio = bool(audio_path and Path(audio_path).exists())
         if audio_path and not has_audio:
@@ -931,7 +933,7 @@ class VideoExporter:
             index, video_path, duration, trim_in, trim_out, hold_extra, fade_out, speed
         )
         filters = VideoExporter._segment_video_filters(
-            index, video_path, target_size, target_fps, content_shift, hold_extra, fade_start, fade_out
+            index, video_path, target_size, target_fps, content_shift, hold_extra, fade_start, fade_out, blank
         )
         if speed != 1.0:
             filters.insert(0, f"setpts=PTS/{speed:.4f}")
@@ -1097,7 +1099,7 @@ class VideoExporter:
                 target_fps=target_fps,
                 trim_in=float(track.get("trim_in") or 0.0),
                 trim_out=float(track["trim_out"]) if track.get("trim_out") else None,
-                speed=float(track.get("speed") or 1.0),
+                speed=float(track.get("speed") or 1.0), blank=bool(track.get("blank")),
                 volume=float(track.get("volume", 1.0)), muted=bool(track.get("muted")),
                 extra_audio=track.get("extra_audio_path"),
                 extra_volume=float(track.get("extra_audio_volume") if track.get("extra_audio_volume") is not None else 0.5),

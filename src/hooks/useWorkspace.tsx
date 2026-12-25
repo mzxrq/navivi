@@ -33,6 +33,7 @@ import {
   loadProjectData,
   scanProjectsOnDisk,
   loadTimelineData,
+  timelineFromDraft,
   loadRouteCache,
   tidyProjectFolder,
   saveTimelineManifest,
@@ -53,7 +54,7 @@ import { listRecents, syncProjectOnOpen } from "../services/projectStore";
 import { db } from "../services/db";
 import { apiKeySettings, legacyApiKeys, patchedApiKeys, stripApiKeys } from "../utils/apiKeys";
 import { useAppApiKeys } from "./useAppApiKeys";
-import { emptyTimeline, exportOptionsFrom } from "../features/editor/model";
+import { emptyTimeline, exportOptionsFrom, mergeDraft } from "../features/editor/model";
 import { refreshMedia } from "../features/editor/player";
 import { useHistory } from "./useHistory";
 import { useUI } from "./useUI";
@@ -61,6 +62,7 @@ import { loadAddons } from "./useAddons";
 import { missingAddonIds, requiredAddonIds } from "../utils/requiredAddons";
 import { UnsavedChanges } from "../components/ui/UnsavedChanges";
 import { emitAppEvent } from "../utils/appEvents";
+import { pointerReleased } from "../utils/pointerHeld";
 import { newProjectLook } from "../features/editor/cardLook";
 
 const WorkspaceContext = createContext<WorkspaceState | undefined>(undefined);
@@ -86,9 +88,10 @@ const DefaultMetadata: ProjectMetadata = {
 const getDefaultTimeline = (): TimelineData => emptyTimeline();
 
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
-  const { editorMode, isRendering, isBackgroundRender, showToast } = useUI();
+  const { editorMode, isRendering, showToast } = useUI();
   const [isDirty, setIsDirtyState] = useState(false);
   const [isProjectLoading, setIsProjectLoading] = useState(false);
+  const [savedAt, setSavedAt] = useState<number | null>(null);
   const dirtyRevisionRef = useRef(0);
   const resetCountRef = useRef(0); // bumped by a reset or a load, so a late my-look read cannot touch a newer workspace
   // Every edit bumps this, so autosave can tell "still the same unsaved edit" from "edited again".
@@ -138,6 +141,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     set: _setTimeline,
     undo: _undoTimeline,
     redo: _redoTimeline,
+    amend: amendTimeline,
     canUndo: canUndoTimeline,
     canRedo: canRedoTimeline,
     reset: resetTimelineHistory,
@@ -394,7 +398,10 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     setIsDirty(true);
   }, []);
 
+  // The folder a project was last saved to. A save that was already waiting still has the state from before it had one.
+  const savedTo = useRef<{ session: number; result: Parameters<typeof withSaved>[1] } | null>(null);
   const runSave = async (
+    session: number,
     overrideName?: string,
     asDuplicate?: boolean,
     safeFolderName?: string,
@@ -408,6 +415,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     }
 
     const saveRevision = dirtyRevisionRef.current;
+    const isOpen = () => session === resetCountRef.current; // not another project by now
+    const known = !metadata.directory_path && savedTo.current?.session === session ? withSaved(metadata, savedTo.current.result) : metadata;
     let freshThumbnail = projectThumbnail;
     if (thumbnailGetterRef.current) {
       try {
@@ -419,7 +428,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       const result = await saveProjectData(
         waypoints,
         routeSegments,
-        metadata,
+        known,
         settings,
         routingCache,
         overrideName,
@@ -433,15 +442,17 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       emitAppEvent("project-saved", { dir: result.projectDir, saveAs: !!asDuplicate });
 
       // Functional: text typed while the save ran (title, narration) must not be put back to what it was when the save began.
-      setMetadata((current) => withSaved(current, result));
+      savedTo.current = { session, result };
+      if (isOpen()) setMetadata((current) => withSaved(current, result));
       // Thrown only now: a retry has to know the folder this save used, or it makes another copy.
       if (!timelineSaved) throw new Error(t`Could not save the timeline`);
-      if (dirtyRevisionRef.current === saveRevision) {
+      if (isOpen()) setSavedAt(Date.now());
+      if (isOpen() && dirtyRevisionRef.current === saveRevision) {
         isDirtyRef.current = false;
         setIsDirtyState(false);
       }
 
-      const savedMetadata = withSaved(metadata, result);
+      const savedMetadata = withSaved(known, result);
       if (recordVersion)
         await saveProjectVersion({
           projectId: result.projId,
@@ -456,10 +467,13 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
           routingCache,
           activeWaypointId,
         });
-      setVersions(await listProjectVersions(result.projectDir, result.projId));
+      const versions = await listProjectVersions(result.projectDir, result.projId);
 
       console.log(`Saved successfully to: ${result.projectDir}`);
-      setProjectThumbnail(result.thumbnailPath || null);
+      if (isOpen()) {
+        setVersions(versions);
+        setProjectThumbnail(result.thumbnailPath || null);
+      }
       try {
         await db.projects.touchOpened(result.projId);
       } catch (error) {
@@ -477,8 +491,9 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   // Saves run one after another. A manual save (Ctrl+S, the one before a render) used to be able to overlap an autosave, and both copy
   // files and write the database; the later call has the newer state, so it simply waits its turn.
   const saveQueue = useRef<Promise<unknown>>(Promise.resolve());
-  const saveProject = (...args: Parameters<typeof runSave>): ReturnType<typeof runSave> => {
-    const run = saveQueue.current.then(() => runSave(...args));
+  const saveProject: WorkspaceState["saveProject"] = (...args) => {
+    const session = resetCountRef.current;
+    const run = saveQueue.current.then(() => runSave(session, ...args));
     saveQueue.current = run.catch(() => undefined);
     return run;
   };
@@ -497,11 +512,11 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     forcePath?: string,
     isFolder = false,
   ): Promise<boolean> => {
-    resetCountRef.current++;
     setIsProjectLoading(true);
     try {
       const result = await loadProjectData(forcePath, isFolder);
       if (!result) return false;
+      resetCountRef.current++;
 
       const { selectedPath } = result;
       let data = result.data;
@@ -544,6 +559,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       );
 
       setIsDirty(false);
+      setSavedAt(typeof data.updated_at === "number" ? data.updated_at : null);
       setProjectThumbnail(data.thumbnail_path || null);
       addToRecents(
         data.project_name || appConfig.defaultProjectName,
@@ -581,11 +597,12 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     setProjectThumbnail(null);
     setVersions([]);
     setIsDirty(false);
+    setSavedAt(null);
   };
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-        if (isRendering && !(isBackgroundRender && editorMode === "timeline")) return;
+      if (isRendering) return;
       const activeEl = document.activeElement;
       const isTyping =
         activeEl?.tagName === "INPUT" ||
@@ -603,7 +620,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [editorMode, undoMap, redoMap, undoTimeline, redoTimeline, isRendering, isBackgroundRender]);
+  }, [editorMode, undoMap, redoMap, undoTimeline, redoTimeline, isRendering]);
 
   const autoLoadTimeline = async (projectDir: string) => {
     const previous = timelineDirRef.current === projectDir ? timelineRef.current : undefined;
@@ -629,6 +646,18 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
 
   const metadataRef = useRef(metadata);
   metadataRef.current = metadata;
+  /** The parts of a draft put into the open timeline: no undo step, and nothing when another project is open by now. */
+  const mergeBackground = useCallback(async (projectDir: string, parts: unknown[]) => {
+    const draft = await timelineFromDraft(projectDir, parts);
+    await pointerReleased();
+    if (metadataRef.current.directory_path !== projectDir) return;
+    timelineDirRef.current = projectDir;
+    const merged = mergeDraft(timelineRef.current, draft);
+    if (merged === timelineRef.current) return merged;
+    amendTimeline((t) => mergeDraft(t, draft));
+    setIsDirty(true);
+    return merged;
+  }, [amendTimeline, setIsDirty]);
   const adoptRenderedOverview = useCallback(async (projectDir: string) => {
     const rendered = await readRenderedOverviewNarration(projectDir);
     if (!rendered || !shouldAdoptOverview(rendered, metadataRef.current, projectDir)) return;
@@ -648,6 +677,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         timeline,
         setTimeline,
         autoLoadTimeline,
+        mergeBackground,
         adoptRenderedOverview,
         undoTimeline,
         redoTimeline,
@@ -671,6 +701,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         saveProject,
         loadProject,
         isDirty,
+        savedAt,
         dirtyRevision,
         setIsDirty,
         recentProjects,

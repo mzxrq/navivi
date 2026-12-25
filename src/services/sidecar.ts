@@ -1,5 +1,6 @@
 import { announceSetupRequired, isSetupRequired } from "./setup";
 import { call } from "./backend";
+import type { DraftPart, Job } from "./background";
 
 // The Python sidecar (src-tauri/src-python/main.py), reached through the Rust command `run_python_blueprint`.
 //
@@ -49,12 +50,30 @@ export function runStage(configPath: string, mode: string): Promise<string> {
   });
 }
 
+export type DraftReply = {
+  parts: DraftPart[]; jobs: Job[]; page_layout?: boolean;
+  /** Seconds: of each walk's recording, by number; per second of video, by export size. `measured`: all of it timed on this PC. */
+  record_seconds?: Record<string, number>; export_rates?: Record<string, number>; measured?: boolean;
+};
+
+/** One part of the draft timeline, in the background's own process slot; answers with the whole list as it is then, rejects with the error's text. */
+export async function makePart(projectDir: string, step: string): Promise<DraftReply> {
+  const reply = parseReply<DraftReply>(
+    await call("run_python_background", { action: `${projectDir}/job_config.json`, payload: `make ${step}` }).catch((e) => {
+      if (isSetupRequired(e)) announceSetupRequired();
+      throw messageOf(e);
+    }),
+  );
+  if (!reply.success) throw reply.error;
+  return reply;
+}
+
 // Read-only modes: Rust runs them beside the tracked process (`run_python_utility`, same list as UTILITY_MODES in commands/python.rs), so asking
 // for the voice list on mount neither cancels another screen's request nor stops a running stage.
 const READ_ONLY_MODES = new Set([
   "extract_words", "extract_place_words", "get_furigana",
   "tts_voices_list", "tts_engines", "tts_cache_info", "system_info", "list_fonts", "overview_length", "overview_cues", "tts_voice_preview", "scene_list", "scene_list_check", "card_styles", "components_list", "addons_list", "layout_preview",
-  "addon_install", "addon_remove", "addon_enable", "addon_catalog", "addon_install_catalog", "addon_action", "estimate", "speed_test", "convert_images", "redraw_cards", "photo_board_spec", "live_walks",
+  "addon_install", "addon_remove", "addon_enable", "addon_catalog", "addon_install_catalog", "addon_action", "estimate", "speed_test", "convert_images", "redraw_cards", "photo_board_spec", "live_walks", "draft_timeline",
 ]);
 
 // A utility mode with its input (a string is passed as is, anything else as JSON); never throws.

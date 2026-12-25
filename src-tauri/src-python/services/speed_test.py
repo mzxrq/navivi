@@ -19,7 +19,7 @@ logger = setup_logger("SpeedTest")
 # Seconds on the PC that REFERENCE_RATES (render_estimate.py) come from.
 REFERENCE: Dict[str, float] = {"draw": 4.8, "encode": 1.9, "cpu": 1.28}
 _KINDS = {"draw": ("overview", "leg", "ending"), "encode": ("clip", "intro", "outro", "export"),
-          "cpu": ("voice", "voice_start", "photo")}
+          "cpu": ("voice", "voice_start", "photo", "live")}
 _SIZE = (1920, 1080)
 _SHOTS = 40
 

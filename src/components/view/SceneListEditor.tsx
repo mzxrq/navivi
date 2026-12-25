@@ -27,7 +27,7 @@ const withScene = (list: string[], use: string) => {
 };
 
 const iconButton =
-  "size-7 flex items-center justify-center rounded-lg text-zinc-500 hover:text-zinc-800 hover:bg-zinc-100 dark:hover:text-zinc-200 dark:hover:bg-white/5 disabled:opacity-30 disabled:pointer-events-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-navi";
+  "size-7 flex items-center justify-center rounded-lg text-zinc-500 hover:text-zinc-800 hover:bg-raised dark:hover:text-zinc-200 dark:hover:bg-white/5 disabled:opacity-30 disabled:pointer-events-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-navi";
 
 /** The video's parts in order (job_config `scenes`). The rules are Python's (`scene_list_check`); a list it refuses is shown with its reason and never saved. */
 export function SceneListEditor() {
@@ -86,7 +86,7 @@ export function SceneListEditor() {
           type="button"
           onClick={reset}
           disabled={!own && !draft}
-          className="shrink-0 h-8 px-3 rounded-lg text-[12px] font-medium text-zinc-500 hover:text-zinc-800 hover:bg-zinc-100 dark:hover:text-zinc-200 dark:hover:bg-white/5 disabled:opacity-40 disabled:pointer-events-none transition-colors"
+          className="shrink-0 h-8 px-3 rounded-lg text-[12px] font-medium text-zinc-500 hover:text-zinc-800 hover:bg-raised dark:hover:text-zinc-200 dark:hover:bg-white/5 disabled:opacity-40 disabled:pointer-events-none transition-colors"
         >
           <Trans>Reset to default</Trans>
         </button>

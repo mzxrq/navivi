@@ -232,6 +232,19 @@ export function VideoLookSettings({ options, onChange, show = ALL_GROUPS }: Prop
               <Row title={t`Whole route before the outro`} description={t`The last stop's photo shrinks onto its pin and the camera pulls back to show the whole route, then the outro starts.`}>
                 <Switch checked={on("enable_finale")} onChange={set("enable_finale")} label={t`Whole route before the outro`} />
               </Row>
+              {on("enable_finale") && (
+                <Row title={t`Ending starts from`} description={t`Only when the last stop has no narration. With narration it always starts from the photo.`}>
+                  <Segmented<"map" | "photo">
+                    compact
+                    value={options.finale_shrink_without_voice ? "photo" : "map"}
+                    onChange={(v) => set("finale_shrink_without_voice")(v === "photo" || undefined)}
+                    options={[
+                      { id: "map", label: t`Last walk's map` },
+                      { id: "photo", label: t`Last stop's photo` },
+                    ]}
+                  />
+                </Row>
+              )}
               <Row title={t`Outro style`}>
                 <Segmented<"scroll" | "grid" | "scrapbook">
                   compact

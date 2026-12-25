@@ -64,7 +64,7 @@ export function WaypointEditor({
   return (
     <div className="absolute bottom-4 left-0 right-0 z-50 px-4 flex justify-center pointer-events-none">
       <div
-        className={`relative flex flex-col bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-white/10 shadow-[0_-8px_40px_-12px_rgba(0,0,0,0.35)] pointer-events-auto overflow-hidden select-none text-zinc-900 dark:text-zinc-100 animate-in fade-in slide-in-from-bottom-2 duration-200 ${
+        className={`relative flex flex-col pop-window pointer-events-auto overflow-hidden select-none text-zinc-900 dark:text-zinc-100 animate-in fade-in slide-in-from-bottom-2 duration-200 ${
           isCollapsed ? "w-full max-w-sm" : "w-full max-w-4xl h-[min(27rem,52vh)]"
         }`}
       >
@@ -92,7 +92,7 @@ export function WaypointEditor({
               value={wp.permitNote ?? ""}
               onChange={(e) => updateWaypoint(wp.id, { permitNote: e.target.value || undefined })}
               placeholder={t`Only if a permit is needed: what to get, and where`}
-              className="flex-1 min-w-0 h-7 px-2 rounded-md bg-zinc-100 dark:bg-white/5 text-[13px] text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-navi/30"
+              className="flex-1 min-w-0 h-7 px-2 rounded-md bg-raised text-[13px] text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-navi/30"
             />
           </label>
         )}
@@ -137,7 +137,7 @@ export function WaypointEditor({
                       );
                     }}
                     aria-label={t`TTS Pronunciation Dictionary`}
-                    className="group/tool relative ml-auto flex items-center justify-center w-6 h-6 rounded-md text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 dark:hover:text-zinc-100 dark:hover:bg-white/5 transition-colors"
+                    className="group/tool relative ml-auto flex items-center justify-center w-6 h-6 rounded-md text-zinc-500 hover:text-zinc-900 hover:bg-raised dark:hover:text-zinc-100 dark:hover:bg-white/5 transition-colors"
                   >
                     <BookOpen className="w-3.5 h-3.5" />
                     <Tip align="end" label={t`TTS Pronunciation Dictionary`} />

@@ -102,7 +102,7 @@ export function OverviewPanel() {
             className={`w-7 h-7 rounded-md flex items-center justify-center shrink-0 transition-colors ${
               isEnabled
                 ? "bg-navi/10 text-navi"
-                : "bg-zinc-100 dark:bg-white/5 text-zinc-400"
+                : "bg-raised text-zinc-400"
             }`}
           >
             <Clapperboard className="w-3.5 h-3.5" />
@@ -150,7 +150,7 @@ export function OverviewPanel() {
                 <span className="block text-[11px] font-medium text-zinc-500 mb-1">
                   <Trans>Style</Trans>
                 </span>
-                <div className="grid grid-cols-3 gap-1 p-0.5 rounded-lg bg-zinc-100 dark:bg-white/5">
+                <div className="grid grid-cols-3 gap-1 p-0.5 rounded-lg bg-raised">
                   {styles.map(([value, label]) => (
                     <button
                       key={value}

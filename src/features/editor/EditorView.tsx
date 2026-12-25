@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { open as dialogOpen, save as dialogSave } from "@tauri-apps/plugin-dialog";
 import { readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import { t } from "@lingui/core/macro";
-import { Trans } from "@lingui/react/macro";
 import { useWorkspace } from "../../hooks/useWorkspace";
 import { useUI } from "../../hooks/useUI";
 import { Copy, FileText, Film, ImageIcon, Images, Layers, LinkIcon, Maximize, Mic, Music, Plus, RotateCcw, Scissors, Sparkles, Square, Subtitles, Trash2, Type, UnlinkIcon, Video, VolumeX, Undo2, ZoomIn, ZoomOut } from "../../components/ui/icons";
@@ -12,6 +11,9 @@ import { getCardScope } from "./CardScopeSwitch";
 import { editCard as editedCard } from "./cards";
 import type { Overlay } from "./model";
 import { useStopRegen } from "../../hooks/useStopRegen";
+import { useBackground } from "../../hooks/useBackgroundWork";
+import { BackgroundStatus } from "./BackgroundStatus";
+import { unmadeLength } from "../../services/background";
 import { RegenQueueCard } from "./RegenQueueCard";
 import { VoicePiecesDialog, type PiecesSource } from "./VoicePiecesDialog";
 import { type RegenKind, type RouteClip, fileIsStop, isBusyClip, legIsCurrent, legOf, narrationOf, onlyNarration, routeClipOf, stopIndexOf } from "../../services/stopRegen";
@@ -42,6 +44,7 @@ import {
   insertFootage,
   isUnlinked,
   replaceFootage,
+  listed,
   restoreFootage,
   setCuesLinked,
   layout,
@@ -58,6 +61,8 @@ import {
   unlinkAudio,
 } from "./model";
 import { ExportDialog } from "./ExportDialog";
+import { laneName } from "./LaneHead";
+import { RegenerateDialog } from "./RegenerateDialog";
 import { footageFrom, MediaPanel, MUSIC_DIR } from "./MediaPanel";
 import { LibraryTrack, MusicPicker } from "./MusicPicker";
 import { Inspector } from "./Inspector";
@@ -69,7 +74,7 @@ import { useLiveWalks } from "./live/useLiveWalks";
 import { currentWalks } from "./live/livePage";
 import { fullScreen, keyAllowedInFullScreen, useFullScreen } from "./fullScreen";
 import { VideoSizeBar } from "./VideoSizeBar";
-import { fitTimeline, LARGE_TIMELINE, loadTimelineSize, saveTimelineSize } from "./videoSize";
+import { fitTimeline, LARGE_TIMELINE, loadTimelineSize, saveTimelineSize, SIZE_BAR_H, TIMELINE_TOOLS_H } from "./videoSize";
 import { cueSelection, Lane, Selection, selectedCueIds, timelineHeight, TimelinePane } from "./TimelinePane";
 import { call } from "../../services/backend";
 
@@ -79,11 +84,11 @@ const baseName = (p: string) => p.split(/[\\/]/).pop() ?? p;
 const stem = (p: string) => baseName(p).replace(/\.[^.]+$/, "");
 
 const toolButton =
-  "group/tool relative flex items-center justify-center w-8 h-8 rounded-lg text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/5 disabled:opacity-40 disabled:pointer-events-none transition-colors";
+  "group/tool relative flex shrink-0 items-center justify-center size-9 rounded-full text-zinc-700 dark:text-zinc-300 hover:bg-raised disabled:opacity-40 disabled:pointer-events-none transition-colors";
 
 export function EditorView() {
   const { timeline, setTimeline, metadata, autoLoadTimeline, waypoints } = useWorkspace();
-  const { showToast, isBackgroundBusy, isRendering } = useUI();
+  const { showToast, isRendering, exportOpen, setExportOpen } = useUI();
   const { busy: regenBusy, waiting: regenWaiting, regenerate, regenerateClip, regenerateLeg, makeLive, stopInfo } = useStopRegen();
   const regenLabel = ({ index, kind }: { index: number | RouteClip; kind: string }) => {
     const what = { voice: t`Voice`, subtitles: t`Subtitles`, photo: t`Photo clip`, video: t`Video`, walk: t`Walking clip`, live: t`Walking clip`, record: t`Walking clip` }[kind] ?? kind;
@@ -96,18 +101,20 @@ export function EditorView() {
   const [draft, setDraft] = useState<TimelineData | null>(null);
   const [selection, setSelection] = useState<Selection>(null);
   const [pps, setPps] = useState(0);
-  const [exportOpen, setExportOpen] = useState(false);
+  const [regenerateOpen, setRegenerateOpen] = useState(false);
   const [musicOpen, setMusicOpen] = useState(false);
   const [mediaOpen, setMediaOpen] = useState(true);
   const [placing, setPlacing] = useState(false);
   const [timelineSize, setTimelineSize] = useState(loadTimelineSize); // px; null = automatic
-  const [room, setRoom] = useState(Infinity); // the height the video and the timeline share
+  const [room, setRoom] = useState(Infinity); // the height the video and the lanes share
   const sharedRef = useRef<HTMLDivElement>(null);
   const mediaClosedForVideo = useRef(false);
   // The narration file whose sentences are being picked, and what voices the picked ones again.
   const [piecesFor, setPiecesFor] = useState<{ title: string; sources: PiecesSource[] } | null>(null);
   const view = draft ?? timeline;
-  const { walks: allWalks } = useLiveWalks(dir, `${timeline.segments.map((s) => s.gen ?? "").join()} ${regenBusy ? "" : "idle"}`);
+  const work = useBackground();
+  const walkStates = work.jobs.filter((j) => /^(walk|record):/.test(j.id)).map((j) => j.state + j.key).join();
+  const { walks: allWalks } = useLiveWalks(dir, `${timeline.segments.map((s) => s.gen ?? "").join()} ${regenBusy ? "" : "idle"} ${walkStates}`);
   const walks = useMemo(() => currentWalks(allWalks, timeline.segments, waypoints), [allWalks, timeline.segments, waypoints]);
   const makingWalks = [regenBusy, ...regenWaiting].flatMap((job) => job?.leg ?? []);
   const { placed, total } = useMemo(() => layout(view), [view]);
@@ -119,7 +126,7 @@ export function EditorView() {
   }, [dir]);
 
   useEffect(() => {
-    const seen = new ResizeObserver(([entry]) => setRoom(entry.contentRect.height));
+    const seen = new ResizeObserver(([entry]) => setRoom(entry.contentRect.height - SIZE_BAR_H - TIMELINE_TOOLS_H));
     if (sharedRef.current) seen.observe(sharedRef.current);
     return () => seen.disconnect();
   }, []);
@@ -145,7 +152,7 @@ export function EditorView() {
   };
 
   useEffect(() => {
-    if (!pps && total > 0) setPps(Math.min(80, Math.max(4, (window.innerWidth - 220) / total)));
+    if (!pps && total > 0) setPps(Math.min(80, Math.max(4, (window.innerWidth - 260) / total)));
   }, [pps, total]);
 
   // Importing awaits a file dialog, a copy and a probe; the timeline to build on is the one at the end, not the one at the click.
@@ -196,6 +203,9 @@ export function EditorView() {
   };
 
   const useGeneratedAgain = async (seg: Segment) => {
+    // Never made, as the user's own picture took its place first: it is made now.
+    const guess = unmadeLength(work.parts, seg);
+    if (guess) return commit(restoreFootage(latestTimeline.current, seg.id, guess));
     try {
       const abs = await toAbsoluteProjectPath(seg.replacedFrom!, dir);
       const duration = await probeDuration(convertFileSrc(abs), "video", 0);
@@ -332,7 +342,7 @@ export function EditorView() {
   };
 
   const saveSrt = async () => {
-    const cues = placedCues(view, placed).map((c) => ({ start: c.globalStart, end: c.globalEnd, text: c.text }));
+    const cues = placedCues(listed(view), placed).map((c) => ({ start: c.globalStart, end: c.globalEnd, text: c.text }));
     const target = await dialogSave({ defaultPath: `${metadata.project_name || "subtitles"}.srt`, filters: [{ name: "SRT", extensions: ["srt"] }] });
     if (target) await writeTextFile(target, "\uFEFF" + cuesToSrt(cues)); // BOM: Windows players otherwise garble Japanese
   };
@@ -458,7 +468,7 @@ export function EditorView() {
       { label: t`Subtitle layer`, icon: Subtitles, onSelect: () => commit(addLayer(timeline, "subtitle")) },
       !!timeline.hidden?.length && separator,
       ...(timeline.hidden ?? []).map((key) => {
-        const name = ({ voice: "A1", music: "A2", credit: "T2", "video:0": "V2", "text:0": "T1", "subtitle:0": "S1" } as Record<string, string>)[key] ?? key;
+        const name = laneName(timeline, key);
         return { label: t`Restore ${name}`, icon: Undo2, onSelect: () => commit(showTrack(timeline, key)) };
       }),
     ]);
@@ -733,69 +743,11 @@ export function EditorView() {
   const empty = timeline.segments.length === 0;
 
   return (
-    <div className="flex flex-col h-full w-full pt-10 bg-white dark:bg-[#0c0c0e]">
-      <div className="flex items-center gap-0.5 h-11 px-3 shrink-0 border-b border-zinc-200 dark:border-white/5">
-        <button type="button" aria-label={t`Media`} aria-pressed={mediaOpen} onClick={() => setMediaOpen((v) => !v)} className={`${toolButton} ${mediaOpen ? "bg-zinc-100 dark:bg-white/10" : ""}`}>
-          <Images className="w-4 h-4" />
-          <Tip label={t`Media`} align="start" />
-        </button>
-        <button type="button" aria-label={t`Add video`} onClick={addVideos} className={toolButton}>
-          <Video className="w-4 h-4" />
-          <Tip label={t`Add video`} />
-        </button>
-        <button type="button" aria-label={t`Add music`} onClick={addMusic} className={toolButton}>
-          <Music className="w-4 h-4" />
-          <Tip label={t`Add music`} />
-        </button>
-        <button type="button" aria-label={t`Add title`} onClick={() => addTextAt(player.time)} disabled={empty} className={toolButton}>
-          <Type className="w-4 h-4" />
-          <Tip label={t`Add title`} />
-        </button>
-        <button type="button" aria-label={t`Subtitles`} onClick={subtitleMenu} disabled={empty} className={toolButton}>
-          <Subtitles className="w-4 h-4" />
-          <Tip label={t`Subtitles`} />
-        </button>
-        <button type="button" aria-label={t`Add a banner, text, an image or a video`} onClick={overlayMenu} disabled={empty} className={toolButton}>
-          <Layers className="w-4 h-4" />
-          <Tip label={t`Add a banner, text, an image or a video`} />
-        </button>
-        <span className="w-px h-5 mx-1.5 bg-zinc-200 dark:bg-white/10" />
-        <button type="button" aria-label={t`Split at the playhead`} onClick={split} disabled={empty} className={toolButton}>
-          <Scissors className="w-4 h-4" />
-          <Tip label={t`Split at the playhead (S)`} />
-        </button>
-        <button type="button" aria-label={t`Auto edit`} onClick={autoEdit} disabled={empty} className={toolButton}>
-          <Sparkles className="w-4 h-4" />
-          <Tip label={t`Auto edit: order clips, add fades and subtitles`} />
-        </button>
-        <div className="flex-1" />
-        <button type="button" aria-label={t`Zoom out`} onClick={() => setPps((v) => Math.max(3, v / 1.3))} className={toolButton}>
-          <ZoomOut className="w-4 h-4" />
-          <Tip label={t`Zoom out`} />
-        </button>
-        <button type="button" aria-label={t`Fit to window`} onClick={() => total > 0 && setPps(Math.min(80, Math.max(3, (window.innerWidth - 220) / total)))} className={toolButton}>
-          <Maximize className="w-4 h-4" />
-          <Tip label={t`Fit to window`} />
-        </button>
-        <button type="button" aria-label={t`Zoom in`} onClick={() => setPps((v) => Math.min(240, v * 1.3))} className={toolButton}>
-          <ZoomIn className="w-4 h-4" />
-          <Tip label={t`Zoom in`} align="end" />
-        </button>
-        {regenBusy && <RegenQueueCard busy={regenBusy} waiting={regenWaiting} label={regenLabel} />}
-        <button
-          type="button"
-          disabled={empty || isBackgroundBusy}
-          onClick={() => setExportOpen(true)}
-          className="ml-2 flex items-center gap-1.5 h-8 px-3.5 rounded-lg bg-navi text-white text-[13px] font-semibold hover:brightness-110 disabled:opacity-40 disabled:pointer-events-none transition"
-        >
-          <Film className="w-4 h-4" /> <Trans>Export</Trans>
-        </button>
-      </div>
-
+    <div className="flex flex-col h-full w-full px-4 pb-1">
       <CardsBanner />
 
       <div ref={sharedRef} className="flex-1 min-h-0 flex flex-col">
-      <div className="flex flex-1 min-h-0">
+      <div className="flex flex-1 min-h-0 gap-3">
         {mediaOpen && dir && (
           <MediaPanel
             dir={dir}
@@ -808,10 +760,10 @@ export function EditorView() {
             onSound={(rel) => void addProjectSound(rel, player.time)}
           />
         )}
-        <div className="flex-1 min-w-0 flex flex-col bg-zinc-50 dark:bg-[#09090b]">
+        <div className="flex-1 min-w-0 flex flex-col">
           <Preview timeline={view} projectDir={dir} selection={selection} onSelect={setSelection} commit={commit} onCardEdit={editCard} large={large} onToggleLarge={toggleLarge} walks={walks} makingWalks={makingWalks} onNeedWalk={makeLive} />
         </div>
-        <aside className="w-72 shrink-0 flex flex-col min-h-0 border-l border-zinc-200 dark:border-white/5">
+        <aside className="w-72 shrink-0 flex flex-col min-h-0 overflow-hidden rounded-[20px] bg-panel">
           <Inspector
             timeline={timeline}
             selection={selection}
@@ -829,7 +781,61 @@ export function EditorView() {
       </div>
 
       <VideoSizeBar height={timelineH} onResize={resizeTimeline} />
-      <div className="shrink-0 flex flex-col" style={{ height: timelineH }}>
+      <section aria-label={t`Timeline`} className="shrink-0 flex flex-col overflow-hidden rounded-[20px] bg-panel" style={{ height: timelineH + TIMELINE_TOOLS_H }}>
+        <div className="flex shrink-0 items-center gap-0.5 px-2.5" style={{ height: TIMELINE_TOOLS_H }}>
+          <button type="button" aria-label={t`Media`} aria-pressed={mediaOpen} onClick={() => setMediaOpen((v) => !v)} className={`${toolButton} ${mediaOpen ? "bg-raised" : ""}`}>
+            <Images className="w-4 h-4" />
+            <Tip label={t`Media`} align="start" />
+          </button>
+          <button type="button" aria-label={t`Add video`} onClick={addVideos} className={toolButton}>
+            <Video className="w-4 h-4" />
+            <Tip label={t`Add video`} />
+          </button>
+          <button type="button" aria-label={t`Add music`} onClick={addMusic} className={toolButton}>
+            <Music className="w-4 h-4" />
+            <Tip label={t`Add music`} />
+          </button>
+          <button type="button" aria-label={t`Add title`} onClick={() => addTextAt(player.time)} disabled={empty} className={toolButton}>
+            <Type className="w-4 h-4" />
+            <Tip label={t`Add title`} />
+          </button>
+          <button type="button" aria-label={t`Subtitles`} onClick={subtitleMenu} disabled={empty} className={toolButton}>
+            <Subtitles className="w-4 h-4" />
+            <Tip label={t`Subtitles`} />
+          </button>
+          <button type="button" aria-label={t`Add a banner, text, an image or a video`} onClick={overlayMenu} disabled={empty} className={toolButton}>
+            <Layers className="w-4 h-4" />
+            <Tip label={t`Add a banner, text, an image or a video`} />
+          </button>
+          <span className="w-px h-5 mx-1.5 bg-zinc-200 dark:bg-white/10" />
+          <button type="button" aria-label={t`Split at the playhead`} onClick={split} disabled={empty} className={toolButton}>
+            <Scissors className="w-4 h-4" />
+            <Tip label={t`Split at the playhead (S)`} />
+          </button>
+          <button type="button" aria-label={t`Auto edit`} onClick={autoEdit} disabled={empty} className={toolButton}>
+            <Sparkles className="w-4 h-4" />
+            <Tip label={t`Auto edit: order clips, add fades and subtitles`} />
+          </button>
+          <button type="button" aria-label={t`Regenerate parts`} onClick={() => setRegenerateOpen(true)} disabled={(!work.jobs.length && !work.pageLayout) || isRendering} className={toolButton}>
+            <RotateCcw className="w-4 h-4" />
+            <Tip label={t`Regenerate parts`} />
+          </button>
+          <div className="flex-1" />
+          <BackgroundStatus />
+          {regenBusy && <RegenQueueCard busy={regenBusy} waiting={regenWaiting} label={regenLabel} />}
+          <button type="button" aria-label={t`Zoom out`} onClick={() => setPps((v) => Math.max(3, v / 1.3))} className={toolButton}>
+            <ZoomOut className="w-4 h-4" />
+            <Tip label={t`Zoom out`} />
+          </button>
+          <button type="button" aria-label={t`Fit to window`} onClick={() => total > 0 && setPps(Math.min(80, Math.max(3, (window.innerWidth - 260) / total)))} className={toolButton}>
+            <Maximize className="w-4 h-4" />
+            <Tip label={t`Fit to window`} />
+          </button>
+          <button type="button" aria-label={t`Zoom in`} onClick={() => setPps((v) => Math.min(240, v * 1.3))} className={toolButton}>
+            <ZoomIn className="w-4 h-4" />
+            <Tip label={t`Zoom in`} align="end" />
+          </button>
+        </div>
         <TimelinePane
           timeline={view}
           projectDir={dir}
@@ -851,14 +857,15 @@ export function EditorView() {
           onSoundDrop={(rel, time, track) => void addProjectSound(rel, time, track)}
           busyJob={regenBusy}
         />
-      </div>
+      </section>
       </div>
 
       {musicOpen && <MusicPicker onPick={useLibraryTrack} onChooseFile={addMusicFile} onClose={() => setMusicOpen(false)} />}
       {piecesFor && dir && (
         <VoicePiecesDialog dir={dir} title={piecesFor.title} sources={piecesFor.sources} busy={voicingFiles()} onClose={() => setPiecesFor(null)} />
       )}
-      {exportOpen && <ExportDialog timeline={timeline} projectDir={dir} projectName={metadata.project_name} onClose={() => setExportOpen(false)} />}
+      {regenerateOpen && <RegenerateDialog onExport={() => setExportOpen("again")} onClose={() => setRegenerateOpen(false)} />}
+      {exportOpen && <ExportDialog again={exportOpen === "again"} timeline={timeline} walks={walks} projectDir={dir} projectName={metadata.project_name} onClose={() => setExportOpen(false)} />}
     </div>
   );
 }

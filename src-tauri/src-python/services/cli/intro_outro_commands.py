@@ -17,6 +17,9 @@ def test_intro_video(job_config_path: str, output_video_dir: Optional[str] = Non
     if not config_path.exists():
         raise FileNotFoundError(f"job_config.json not found: {config_path}")
 
+    from services.draft_timeline import note_made, part_key
+
+    key = part_key(config_path, "intro")
     _tracker.show("Rendering intro clip...")
     # As long as the pipeline makes it: the opening voice already on disk (never generated here) and its {scene} cuts.
     settings = json.loads(config_path.read_text(encoding="utf-8")).get("settings") or {}
@@ -25,6 +28,8 @@ def test_intro_video(job_config_path: str, output_video_dir: Optional[str] = Non
         lambda seconds, cues: render_intro_clip(str(config_path), duration_sec=seconds, cue_times=cues),
     )
     intro_path = voice["intro_path"]
+    if intro_path:
+        note_made(config_path, "intro", key)
     _tracker.clear()
 
     return {
@@ -33,15 +38,20 @@ def test_intro_video(job_config_path: str, output_video_dir: Optional[str] = Non
     }
 
 
-def test_outro_video(job_config_path: str, output_video_dir: Optional[str] = None) -> Dict[str, Any]:
+def test_outro_video(job_config_path: str, output_video_dir: Optional[str] = None, force: bool = False) -> Dict[str, Any]:
     from services.vdoprocessing.videopipeline import render_outro_clip
 
     config_path = Path(job_config_path)
     if not config_path.exists():
         raise FileNotFoundError(f"job_config.json not found: {config_path}")
 
+    from services.draft_timeline import note_made, part_key
+
+    key = part_key(config_path, "outro")
     _tracker.show("Rendering outro clip...")
-    outro_path = render_outro_clip(str(config_path))
+    outro_path = render_outro_clip(str(config_path), force=force)
+    if outro_path:
+        note_made(config_path, "outro", key)
     _tracker.clear()
 
     return {

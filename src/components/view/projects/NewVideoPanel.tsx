@@ -1,7 +1,7 @@
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { AssistantChat } from "../../../features/assistant/AssistantChat";
-import { focusRing, panel } from "./styles";
+import { focusRing, panel } from "../../ui/frame";
 import { PanelHeader } from "./PanelHeader";
 
 type Props = {

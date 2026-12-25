@@ -57,7 +57,7 @@ const secondaryButton =
 const primaryButton =
   "inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-lg bg-navi text-white text-[12px] font-semibold hover:brightness-110 disabled:opacity-40 disabled:pointer-events-none transition";
 const iconButton =
-  "flex items-center justify-center w-7 h-7 rounded-lg text-zinc-500 hover:bg-zinc-100 dark:hover:bg-white/5 disabled:opacity-40 disabled:pointer-events-none transition-colors";
+  "flex items-center justify-center w-7 h-7 rounded-lg text-zinc-500 hover:bg-raised disabled:opacity-40 disabled:pointer-events-none transition-colors";
 
 export function VoiceTab() {
   const { settings, updateSettings, setIsDirty } = useWorkspace();
@@ -664,7 +664,7 @@ export function VoiceTab() {
           <p className="text-[12px] leading-relaxed text-zinc-500 dark:text-zinc-400">
             <Trans>
               A fast draft takes about half the time per line and sounds a little rougher. Use it while you are checking a project and switch to
-              Best for the final render. Narration you already have is kept; use Redo voice in the review step to remake it with this setting.
+              Best for the final render. Narration you already have is kept; use Regenerate parts to remake it with this setting.
             </Trans>
           </p>
         </div>

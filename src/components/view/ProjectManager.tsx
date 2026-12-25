@@ -1,8 +1,6 @@
 import { useState, MouseEvent, lazy, Suspense } from "react";
 import { useProjectStats } from "../../hooks/useProjectStats";
 import { useAppVersion } from "../../hooks/useAppVersion";
-import { readTextFile, readDir } from "@tauri-apps/plugin-fs";
-import { join, dirname } from "@tauri-apps/api/path";
 import { useUI } from "../../hooks/useUI";
 import { useWorkspace } from "../../hooks/useWorkspace";
 import { Copy, Edit3, Film, Folder, FolderOpen, Globe, Plus, Settings, Trash2, UploadCloud } from "../ui/icons";
@@ -12,7 +10,6 @@ import { ProjectSettingsModal } from "./ProjectSettingsModal";
 import { useAiReady } from "../../hooks/useAiReady";
 import { useEnglishVoiceReady } from "../../hooks/useEnglishVoiceReady";
 import { duplicateProject, listRecents, removeRecent, renameRecent } from "../../services/projectStore";
-import { runStage } from "../../services/sidecar";
 import { MenuEntry, openContextMenu, separator } from "../ui/menuItems";
 import { Dialog, dialogButton, dialogInput } from "../ui/Dialog";
 const LanguageVersionDialog = lazy(() => import("./LanguageVersionDialog").then((m) => ({ default: m.LanguageVersionDialog })));
@@ -26,7 +23,7 @@ import { ProjectsPanel, type ViewMode } from "./projects/ProjectsPanel";
 import { ProjectsRail } from "./projects/ProjectsRail";
 import { SelectedPanel } from "./projects/SelectedPanel";
 import { TemplateTile } from "./projects/TemplateTile";
-import { accentPill, focusRing, panel, panelPill } from "./projects/styles";
+import { accentPill, focusRing, panel, panelPill } from "../ui/frame";
 
 type ModalActionType = "rename" | "duplicate" | "remove" | "settings" | "version" | null;
 
@@ -35,7 +32,7 @@ const VIEW_MODE_KEY = "navivi_project_view";
 export function ProjectManager() {
   const aiReady = useAiReady();
   const englishVoiceReady = useEnglishVoiceReady();
-  const { setCurrentView, showToast, setShowAppSettings } = useUI();
+  const { setCurrentView, setEditorMode, setExportOpen, showToast, setShowAppSettings } = useUI();
   const version = useAppVersion();
   const {
     loadProject,
@@ -68,49 +65,6 @@ export function ProjectManager() {
   }>({ type: null, project: null });
   const [modalInput, setModalInput] = useState("");
 
-  const handleQuickRender = async (project: any) => {
-    try {
-      let configPath = project.path;
-      try {
-        await readDir(project.path);
-        // It's a folder!
-        configPath = await join(project.path, "job_config.json");
-      } catch {
-        // It's a file
-        if (project.path.endsWith(".nvv")) {
-          try {
-            const fileContent = await readTextFile(project.path);
-            JSON.parse(fileContent);
-          } catch {
-            // It might be a legacy .nvv inside a folder
-            const dir = await dirname(project.path);
-            const candidate = await join(dir, "job_config.json");
-            try {
-              const fileContent = await readTextFile(candidate);
-              JSON.parse(fileContent);
-              configPath = candidate;
-            } catch {
-              showToast(
-                t`This project is archived. Please open it first to render`,
-                "info",
-              );
-              return;
-            }
-          }
-        }
-      }
-
-      showToast(t`Quick Render started for ` + project.name, "info");
-      await runStage(configPath, "concat");
-      showToast(t`Quick Render complete for ` + project.name, "success");
-    } catch (err: any) {
-      showToast(
-        t`Could not render project directly: ` + (err?.message || err),
-        "error",
-      );
-    }
-  };
-
   const handleOpenProject = async (path?: string, isFolder = false) => {
     try {
       const success = await loadProject(path, isFolder);
@@ -118,9 +72,16 @@ export function ProjectManager() {
         setCurrentView("editor");
         showToast(t`Project loaded successfully`, "success");
       }
+      return success;
     } catch (err: any) {
       showToast(t`Failed to load project: ` + (err?.message || err), "error");
     }
+  };
+
+  const exportVideo = async (path: string) => {
+    if (!(await handleOpenProject(path))) return;
+    setEditorMode("timeline");
+    setExportOpen("new");
   };
 
   const handleOpenDemo = async () => {
@@ -284,9 +245,9 @@ export function ProjectManager() {
     },
     separator,
     {
-      label: t`Quick Render`,
+      label: t`Export video`,
       icon: Film,
-      onSelect: () => handleQuickRender(project),
+      onSelect: () => void exportVideo(project.path),
     },
     {
       label: t`Reveal in File Explorer`,
@@ -319,7 +280,7 @@ export function ProjectManager() {
   return (
     <>
       {isProjectLoading && (
-        <div className="fixed inset-x-0 top-10 bottom-0 z-9999 bg-white/60 dark:bg-zinc-950/60 backdrop-blur-sm flex flex-col items-center justify-center gap-3 animate-in fade-in duration-200">
+        <div className="fixed inset-x-0 top-9 bottom-0 z-9999 bg-white/60 dark:bg-zinc-950/60 backdrop-blur-sm flex flex-col items-center justify-center gap-3 animate-in fade-in duration-200">
           <div className="w-8 h-8 border-[3px] border-navi/25 border-t-navi rounded-full animate-spin" />
           <p className="text-[13px] font-medium text-zinc-600 dark:text-zinc-300">
             <Trans>Reading Project File...</Trans>
@@ -327,7 +288,7 @@ export function ProjectManager() {
         </div>
       )}
 
-      <div className="flex-1 min-h-0 flex flex-col w-full h-full pt-10 bg-frame relative z-10 select-none text-zinc-900 dark:text-zinc-100">
+      <div className="flex-1 min-h-0 flex flex-col w-full h-full pt-9 bg-frame relative z-10 select-none text-zinc-900 dark:text-zinc-100">
         <div className="grid min-h-0 flex-1 grid-cols-[64px_272px_minmax(0,1fr)_272px] grid-rows-[48px_minmax(0,1fr)_40px] gap-3 p-4 min-[1300px]:grid-cols-[64px_312px_minmax(0,1fr)_304px]">
           <ProjectsRail onAbout={() => openSettings("about")} onSettings={() => openSettings("general")} />
 
@@ -398,7 +359,7 @@ export function ProjectManager() {
             stats={selected && stats[selected.path]}
             onOpen={() => selected && handleOpenProject(selected.path)}
             onNew={handleNewProject}
-            onQuickRender={() => selected && handleQuickRender(selected)}
+            onExport={() => selected && void exportVideo(selected.path)}
             onVersion={canMakeVersion && selected ? () => startVersion(selected) : undefined}
             onShare={() => selected && shareProject(selected)}
             onReveal={() => selected && revealProject(selected)}

@@ -84,7 +84,7 @@ export function CuePopover({ tag, at, streetViewNames, photoNames, onRetag, onDe
       onKeyDown={keys}
       onClick={(e) => e.stopPropagation()}
       style={{ position: "fixed", zIndex: 100000, left: Math.max(8, Math.min(at.left, window.innerWidth - 240)), ...(below ? { top: at.bottom + 4 } : { bottom: window.innerHeight - at.top + 4 }) }}
-      className="flex items-center gap-1.5 p-1.5 rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-lg"
+      className="flex items-center gap-1.5 p-1.5 pop-box"
     >
       {current?.field === "stop" && input(t`Stop number`, draft, setDraft, "number", 1)}
       {current?.field === "at" && input(t`Turn (3) or percent (50%)`, draft, setDraft, "text")}

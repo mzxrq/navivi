@@ -23,7 +23,7 @@ import { readHud } from "./projectfs/hudJson";
 // Callers import these from here.
 export { SUB_TRACK, trackGpx };
 export { normalizePathSeparators, toAbsoluteProjectPath, toRelativeProjectPath, writeFileSafely } from "./projectfs/paths";
-export { loadTimelineData, loadTimelineManifest, probeDuration, saveTimelineManifest } from "./projectfs/timeline";
+export { loadTimelineData, loadTimelineManifest, probeDuration, saveTimelineManifest, timelineFromDraft } from "./projectfs/timeline";
 export { loadRouteCache, saveRouteCache } from "./projectfs/routeCache";
 
 // A slug id already used by a different project folder in the DB.
@@ -158,6 +158,16 @@ export const saveProjectData = async (
     const profile = ele && from && to && routeSegments[i] ? pathProfile(routeSegments[i].positions, ele) : null;
     if (profile) legAscent.set(from.id, { m: Math.round(profile.ascentM), key: routeCacheKey(from, to) });
   });
+  // A failed lookup keeps the climb saved before: other walking times would have every part that shows them made again.
+  let savedStops: any[] = [];
+  try {
+    const before = JSON.parse(await readTextFile(jsonPath));
+    savedStops = [...(before.waypoints ?? []), ...(before.sub_course?.waypoints ?? [])];
+  } catch { /* a new project */ }
+  for (const [from, to] of legs) {
+    const saved = legAscent.has(from.id) ? undefined : savedStops.find((wp) => wp.id === from.id);
+    if (saved?.legAscentKey === routeCacheKey(from, to)) legAscent.set(from.id, { m: saved.legAscentM, key: saved.legAscentKey });
+  }
 
   // The main course's track (street views are photo cards, not stops); a sub course gets its own file (Python reads
   // it for the sub course only).
@@ -496,7 +506,6 @@ export const loadProjectData = async (forcePath?: string, isFolder = false) => {
   const data = JSON.parse(fileContent);
   data.directory_path = projectDir;
   data.archive_path = null;
-  if (data.settings) delete data.settings.force_clean_legs; // a run option of one render (CardsBanner), never a setting
   if (!data.settings?.hud) {
     const oldHud = await readHud(projectDir); // an older project: its hud.json moves into the settings
     if (oldHud) data.settings = { ...data.settings, hud: oldHud };

@@ -25,7 +25,7 @@ export function ShapeControls({ shape, onChange }: { shape: Shape | undefined; o
       <div className="flex gap-1">
         {PRESETS.map((p) => (
           <button key={p} type="button" aria-label={presetName(p)} aria-pressed={current === p} onClick={() => onChange(presetShape(p))}
-            className={`group/tool relative size-8 flex items-center justify-center rounded-lg transition-colors ${current === p ? "bg-navi/10 text-navi" : "text-zinc-500 hover:bg-zinc-100 dark:hover:bg-white/5"}`}>
+            className={`group/tool relative size-8 flex items-center justify-center rounded-lg transition-colors ${current === p ? "bg-navi/10 text-navi" : "text-zinc-500 hover:bg-raised"}`}>
             <svg width="18" height="14" viewBox="-1 -1 18 14" aria-hidden>
               <polygon points={outline(presetShape(p), 16, 12).map((point) => point.join(",")).join(" ")} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
             </svg>

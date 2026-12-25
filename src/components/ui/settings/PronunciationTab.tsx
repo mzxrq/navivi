@@ -49,7 +49,7 @@ export function PronunciationTab({ inEditor, dictScope, setDictScope, globalDict
       {inEditor && (
         <div
           role="tablist"
-          className="inline-flex p-0.5 rounded-lg bg-zinc-100 dark:bg-white/5"
+          className="inline-flex p-0.5 rounded-lg bg-raised"
         >
           {(
             [
@@ -267,7 +267,7 @@ function PronunciationEditor({
                     aria-label={listening?.idx === idx ? t`Stop` : t`Listen (a new take each time)`}
                     title={listening?.idx === idx ? t`Stop` : t`Listen (a new take each time)`}
                     className={`flex items-center justify-center w-7 h-7 rounded-lg transition-colors disabled:opacity-40 ${
-                      listening?.idx === idx ? "bg-navi/10 text-navi" : "text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/5"
+                      listening?.idx === idx ? "bg-navi/10 text-navi" : "text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-raised"
                     }`}
                   >
                     {listening?.idx === idx ? (

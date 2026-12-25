@@ -3,7 +3,7 @@ import { t } from "@lingui/core/macro";
 import { Maximize, Maximize2, Minimize2, Pause, Play, SkipBack } from "../../components/ui/icons";
 import { openContextMenu } from "../../components/ui/menuItems";
 import { Tip } from "../../components/ui/Tip";
-import { cardOf, DEFAULT_EXTRA_VOLUME, fadeIns, layout, musicVolumeAt, narrationStart, Overlay, placedCues, placedOverlays, type PlacedOverlay, placedTexts, PlacedText, segmentAt, speedOf, trimmedLength, TimelineData, wipeShown } from "./model";
+import { cardOf, DEFAULT_EXTRA_VOLUME, fadeIns, isPending, laneOff, layout, musicVolumeAt, narrationStart, Overlay, placedCues, placedOverlays, type PlacedOverlay, placedTexts, PlacedText, segmentAt, soundLane, speedOf, trimmedLength, TimelineData } from "./model";
 import { hexToRgb } from "../../utils/color";
 import { Slider } from "../../components/ui/Slider";
 import { formatTime, mediaUrl, player, usePlayerTime, usePlaying } from "./player";
@@ -13,11 +13,13 @@ import { fullScreen, useFullScreen } from "./fullScreen";
 import { CardScopeSwitch } from "./CardScopeSwitch";
 import type { Selection } from "./TimelinePane";
 import { LiveWalks } from "./live/LiveWalks";
+import { PartCover } from "./BackgroundStatus";
 import { pieceOf, type LiveWalk } from "./live/livePage";
 import { videoStops } from "../../utils/courses";
 import { walkColor } from "../../utils/walkColor";
 import { useLineColorDraft } from "../../utils/lineColorDraft";
 import { useWorkspace } from "../../hooks/useWorkspace";
+import { useBackground } from "../../hooks/useBackgroundWork";
 import {
   DEFAULT_TEXT_KICKER_STYLE,
   DEFAULT_TEXT_SUBTITLE_STYLE,
@@ -304,6 +306,7 @@ function SeekBar({ total }: { total: number }) {
 }
 
 export function Preview({ timeline, projectDir, selection, onSelect, commit, onCardEdit, large, onToggleLarge, walks, makingWalks, onNeedWalk }: PreviewProps) {
+  const { pageLayout, listing, stage } = useBackground();
   const { waypoints, settings } = useWorkspace();
   const dragged = useLineColorDraft();
   const colorOf = (leg: number) => {
@@ -345,7 +348,7 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
         el.src = src;
         el.dataset.src = src;
       }
-      setLevel(el, seg.muted || stateRef.current.timeline.hidden?.includes("voice") ? 0 : Math.max(0, seg.volume));
+      setLevel(el, seg.muted || laneOff(stateRef.current.timeline, "voice") ? 0 : Math.max(0, seg.volume));
       if (Math.abs(el.currentTime - want) > (isPlaying ? 0.35 : 0.03)) el.currentTime = want;
       if (isPlaying) el.play().catch(() => undefined);
       else el.pause();
@@ -358,7 +361,7 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
     const active = new Set<string>();
     for (const s of timeline.sounds ?? []) {
       const local = time - s.start;
-      if (local < 0 || local >= s.length || (s.track < 0 && timeline.hidden?.includes("voice"))) continue;
+      if (local < 0 || local >= s.length || laneOff(timeline, soundLane(s))) continue;
       active.add(s.id);
       let el = soundEls.current.get(s.id);
       if (!el) {
@@ -432,7 +435,8 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
       // The outgoing clip's last frame is loaded while that clip still plays, so it is on screen
       // the instant the dissolve starts instead of after a load gap.
       const from = fading ? placed[index - 1]?.seg : (fades[index + 1] ?? 0) > 0 ? seg : undefined;
-      if (from) {
+      const unmade = !!from && isPending(from); // no file to ask for
+      if (from && !unmade) {
         const src = mediaUrl(projectDir, from.video);
         // Compared with the element itself, not a remembered string, so a remounted <video> reloads.
         if (fadeVideo.getAttribute("src") !== src) fadeVideo.src = src;
@@ -441,15 +445,17 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
       }
       const leaving = fading ? liveLeg(from) : null;
       fadeVideo.style.opacity = fading && from && (leaving === null || leaving === liveHere) ? String(1 - fadeIn) : "0";
+      if (unmade) fadeVideo.style.opacity = "0";
     }
 
+    const resting = liveHere !== null || isPending(seg);
     const videoSrc = mediaUrl(projectDir, seg.video);
-    if (video.getAttribute("src") !== videoSrc) video.src = videoSrc;
+    if (!isPending(seg) && video.getAttribute("src") !== videoSrc) video.src = videoSrc;
     const holding = local >= trimmedLength(seg);
     const wantVideo = seg.trimIn + Math.min(local, trimmedLength(seg)) * speedOf(seg);
     if (video.playbackRate !== speedOf(seg)) video.playbackRate = speedOf(seg);
-    if (liveHere === null && Math.abs(video.currentTime - wantVideo) > (isPlaying ? 0.35 : 0.03)) video.currentTime = wantVideo;
-    if (isPlaying && !holding && liveHere === null) video.play().catch(() => undefined);
+    if (!resting && Math.abs(video.currentTime - wantVideo) > (isPlaying ? 0.35 : 0.03)) video.currentTime = wantVideo;
+    if (isPlaying && !holding && !resting) video.play().catch(() => undefined);
     else video.pause();
 
     const audioSrc = mediaUrl(projectDir, seg.audio);
@@ -459,7 +465,7 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
       voice.src = audioSrc;
       loaded.current.voice = audioSrc;
     }
-    setLevel(voice, seg.muted || timeline.hidden?.includes("voice") ? 0 : Math.max(0, seg.volume)); // as the export: the picture dissolves, the sound does not fade
+    setLevel(voice, seg.muted || laneOff(timeline, "voice") ? 0 : Math.max(0, seg.volume)); // as the export: the picture dissolves, the sound does not fade
     if (voiceActive) {
       if (Math.abs(voice.currentTime - wantVoice) > (isPlaying ? 0.35 : 0.03)) voice.currentTime = wantVoice;
       if (isPlaying) voice.play().catch(() => undefined);
@@ -470,7 +476,7 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
 
     // The footage's own sound (set up by the pipeline when "keep its sound" was on) follows the
     // trimmed picture and stops while its last frame is held.
-    const extraSrc = mediaUrl(projectDir, seg.extraAudio);
+    const extraSrc = laneOff(timeline, "clips:sound") ? "" : mediaUrl(projectDir, seg.extraAudio);
     if (extraSrc && !holding) {
       if (loaded.current.extra !== extraSrc) {
         extra.src = extraSrc;
@@ -484,7 +490,7 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
       extra.pause();
     }
 
-    const bed = timeline.hidden?.includes("music") ? null : timeline.music;
+    const bed = laneOff(timeline, "music") ? null : timeline.music;
     const musicSrc = mediaUrl(projectDir, bed?.path);
     if (bed && musicSrc) {
       if (loaded.current.music !== musicSrc) {
@@ -538,7 +544,7 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
       unsubscribe();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [placed, timeline.music, timeline.sounds, timeline.hidden]);
+  }, [placed, timeline.music, timeline.sounds, timeline.hidden, timeline.off]);
 
   useEffect(() => {
     if (player.time > total) player.set({ time: total });
@@ -592,7 +598,7 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
     ]);
 
   const transport =
-    "group/tool relative flex items-center justify-center w-8 h-8 rounded-lg text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/5 transition-colors";
+    "group/tool relative flex items-center justify-center w-8 h-8 rounded-lg text-zinc-600 dark:text-zinc-300 hover:bg-raised transition-colors";
 
   return (
     // Only classes change for full screen: a moved <video> would load again. z: the title bar's own, so page order puts this over it and under the menus.
@@ -610,6 +616,7 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
           <ShiftedLayer texts={texts}>
             <video ref={videoRef} muted playsInline preload="auto" className="absolute inset-0 w-full h-full object-contain" />
             <video ref={fadeRef} muted playsInline preload="auto" className="absolute inset-0 w-full h-full object-contain pointer-events-none z-2" style={{ opacity: 0 }} />
+            <PartCover placed={placed} walks={walks} projectDir={projectDir} />
             <LiveWalks
               key={projectDir}
               placed={placed}
@@ -623,12 +630,13 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
               onChange={() => sync(player.time, player.playing)}
             />
           </ShiftedLayer>
+          {laneOff(timeline, "clips") && <div className="absolute inset-0 bg-black" />}
           <audio ref={voiceRef} preload="auto" crossOrigin="anonymous" />
           <audio ref={musicRef} preload="auto" />
           <audio ref={extraRef} preload="auto" />
           {!placed.length && (
             <div className="absolute inset-0 flex items-center justify-center text-[13px] text-zinc-500">
-              {t`Add a video to start`}
+              {pageLayout ? t`This project is made in one go when you export it.` : listing || stage ? t`Generating` : t`Add a video to start`}
             </div>
           )}
           <OverlayLayer timeline={timeline} projectDir={projectDir} selection={full ? null : selection} onSelect={full ? nothing : onSelect} commit={commit} onCardEdit={onCardEdit} />
@@ -675,7 +683,7 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
             ref={fullButton}
             type="button"
             onClick={() => void (full ? fullScreen.exit() : fullScreen.enter())}
-            className="flex items-center gap-1.5 h-8 px-3 shrink-0 rounded-lg text-[13px] font-medium whitespace-nowrap text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/10 transition-colors"
+            className="flex items-center gap-1.5 h-8 px-3 shrink-0 rounded-lg text-[13px] font-medium whitespace-nowrap text-zinc-700 dark:text-zinc-200 hover:bg-raised transition-colors"
           >
             {full ? <Minimize2 className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
             {full ? t`Exit full screen` : t`Full screen`}

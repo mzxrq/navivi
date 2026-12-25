@@ -15,13 +15,13 @@ await s("menu", { x: 0, y: 0, width: 420, height: 440 });
 await page.keyboard.press("Escape");
 await page.getByRole("button", { name: /Undo|元に戻す/ }).hover(); await page.waitForTimeout(700);
 await s("undo-tip", { x: 0, y: 0, width: 300, height: 90 });
-await page.getByRole("button", { name: /History|履歴/ }).click(); await page.waitForTimeout(300);
+await page.getByRole("button", { name: /Versions|バージョン/ }).click(); await page.waitForTimeout(300);
 await s("history", { x: 780, y: 380, width: 500, height: 420 });
-await page.getByRole("button", { name: /System Logs|システム/ }).click(); await page.waitForTimeout(300);
+await page.getByRole("button", { name: /Messages|通知/ }).click(); await page.waitForTimeout(300);
 await s("notifs", { x: 780, y: 380, width: 500, height: 420 });
 await page.keyboard.press("Escape");
 await s("status", { x: 0, y: 760, width: 1280, height: 40 });
-await page.getByRole("button", { name: /App Settings|アプリ設定|設定/ }).first().click(); await page.waitForTimeout(400);
+await page.getByRole("button", { name: /Settings|設定/ }).first().click(); await page.waitForTimeout(400);
 await s("settings-general");
 for (const [i, n] of ["appearance", "api", "video", "pron"].entries()) {
   await page.getByRole("tab").nth(i + 1 + 2).click().catch(() => {});

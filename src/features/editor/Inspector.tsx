@@ -45,6 +45,7 @@ import {
   DEFAULT_TEXT_BOX,
   isUnlinked,
   layout,
+  listed,
   linkAudio,
   MIN_CUE,
   MIN_SEGMENT,
@@ -108,7 +109,7 @@ const input =
   "h-8 w-full px-2 rounded-lg bg-white dark:bg-zinc-950/40 border border-zinc-200 dark:border-white/10 text-[12px] text-zinc-900 dark:text-zinc-100 outline-none focus:border-navi focus:ring-2 focus:ring-navi/20 transition tabular-nums";
 
 const iconButton =
-  "flex items-center justify-center gap-1.5 h-8 px-2.5 rounded-lg text-[12px] font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/5 transition-colors";
+  "flex items-center justify-center gap-1.5 h-8 px-2.5 rounded-lg text-[12px] font-medium text-zinc-700 dark:text-zinc-200 hover:bg-raised transition-colors";
 
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -215,7 +216,7 @@ function CueList({ cues, onPick }: { cues: PlacedCue[]; onPick: (id: string) => 
               }}
               aria-current={on || undefined}
               className={`w-full flex gap-2 px-2 py-1.5 rounded-md text-left transition-colors ${
-                on ? "bg-navi/10" : "hover:bg-zinc-100 dark:hover:bg-white/5"
+                on ? "bg-navi/10" : "hover:bg-raised"
               }`}
             >
               <span className={`shrink-0 w-11 text-[11px] tabular-nums pt-px ${on ? "text-navi" : "text-zinc-400"}`}>
@@ -841,12 +842,12 @@ function WalkColorSection({ seg }: { seg: Segment }) {
 export function Inspector(p: InspectorProps) {
   const { timeline, selection, commit } = p;
   const { placed } = useMemo(() => layout(timeline), [timeline]);
-  const cues = useMemo(() => placedCues(timeline, placed), [timeline, placed]);
+  const cues = useMemo(() => placedCues(listed(timeline), placed), [timeline, placed]);
 
   const seg = selection?.type === "segment" ? timeline.segments.find((s) => s.id === selection.id) : undefined;
   const pickedCues = selectedCueIds(selection);
   const cue = selection?.type === "cue" && pickedCues.length === 1 ? cues.find((c) => c.id === selection.id) : undefined;
-  const text = selection?.type === "text" ? placedTexts(timeline, placed).find((x) => x.id === selection.id) : undefined;
+  const text = selection?.type === "text" ? placedTexts(listed(timeline), placed).find((x) => x.id === selection.id) : undefined;
   const patchText = (patch: Partial<TextClip>) =>
     text && commit({ ...timeline, texts: timeline.texts.map((x) => (x.id === text.id ? { ...x, ...patch } : x)) });
 
@@ -995,7 +996,7 @@ export function Inspector(p: InspectorProps) {
     );
   }
 
-  const overlay = selection?.type === "overlay" ? placedOverlays(timeline, placed, true).find((o) => o.id === selection.id) : undefined;
+  const overlay = selection?.type === "overlay" ? placedOverlays(listed(timeline), placed, true).find((o) => o.id === selection.id) : undefined;
   if (overlay) return <OverlaySection key={overlay.id} overlay={overlay} placed={placed} p={p} />;
   const sound = selection?.type === "sound" ? timeline.sounds?.find((s) => s.id === selection.id) : undefined;
   if (sound) return <SoundSection key={sound.id} sound={sound} p={p} />;

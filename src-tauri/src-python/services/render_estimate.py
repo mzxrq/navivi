@@ -2,6 +2,7 @@
 
 import os
 import subprocess
+from functools import lru_cache
 from typing import Dict, List
 
 from services.logger.logger import setup_logger
@@ -22,8 +23,12 @@ REFERENCE_RATES: Dict[str, float] = {
     "photo|gpu": 2.4, "photo|cpu": 3.3, "clip": 6.0, "clip|still": 0.5, "clip|shots": 18.0, "clip|ltx": 18.0, "clip|refit": 0.2, "clip|footage": 0.3,
     "intro": 2.3, "overview": 1.6, "leg": 4.7, "ending": 14.4, "outro": 2.5, "export": 0.7,
     "stage|gps": 2.0, "stage|narration": 6.7, "stage|subtitles": 1.0, "stage|photos": 4.1, "stage|attractions": 8.4,
-    "stage|route": 25.0, "stage|finish": 2.1,
+    "stage|route": 25.0, "stage|finish": 2.1, "live": 0.3,
+    "stage|job:voice": 6.0, "stage|job:script": 30.0, "stage|job:photos": 6.0, "stage|job:walk": 8.0, "stage|job:record": 10.0,
+    "stage|job:clip": 8.0, "stage|job:intro": 6.0, "stage|job:overview": 10.0, "stage|job:ending": 6.0, "stage|job:outro": 6.0,
+    "stage|job:sub_course": 30.0,
 }
+_EXPORT_HEIGHTS = {"720p": 720, "1080p": 1080, "1440p": 1440, "4k": 2160}
 _IDLE_SECONDS = 1.0
 _LOW, _HIGH = 0.7, 1.5  # around a rate this PC has not measured
 _CHARS_PER_REQUEST = 30
@@ -118,6 +123,60 @@ def _reference_pc_seconds(piece: Piece, gpu: bool) -> float:
     width, x, height = piece.variant.partition("x")
     size = int(width) * int(height) / (1920 * 1080) if x and width.isdigit() and height.isdigit() else 1.0
     return rate * piece.units * size
+
+
+def _pixels(size: str) -> int:
+    width, _, height = size.partition("x")
+    return int(width) * int(height) if width.isdigit() and height.isdigit() else 0
+
+
+class Speed:
+    """How long the parts of a timeline take on this PC, made one by one."""
+
+    def __init__(self) -> None:
+        from services import render_timings
+
+        self._data = render_timings.load()
+        self.measured = True  # whether everything asked about as `waiting` was timed on this PC
+
+    def _rate(self, kind: str, variant: str) -> tuple:
+        from services import render_timings
+
+        return render_timings.rate(kind, variant, self._data)
+
+    def part(self, kind: str, pieces: List[Piece], waiting: bool) -> float:
+        """Seconds of `make <kind>`: its pieces, and starting Python, reading the project and joining around them."""
+        around, timed = self._rate("stage", f"job:{kind}")
+        total, known = around if timed else REFERENCE_RATES[f"stage|job:{kind}"], bool(timed or pieces)
+        for piece in pieces:
+            rate, samples = self._rate(piece.kind, piece.variant)
+            total += rate * piece.units if samples else _reference_seconds(piece, piece.kind == "voice" and _has_gpu())
+            known = known and bool(samples)
+        self.measured = self.measured and (known or not waiting)
+        return round(total, 1)
+
+    def export_rates(self) -> Dict[str, float]:
+        """Seconds per second of video for each size; one never exported goes by the nearest that was."""
+        found = {}
+        for key in self._data["pieces"]:
+            size = key.partition("|")[2]
+            rate, samples = self._rate("export", size) if key.startswith("export|") else (0.0, 0)
+            if samples and _pixels(size):
+                found[_pixels(size)] = rate
+        if not found:
+            self.measured = False
+            found[1920 * 1080] = _reference_seconds(Piece("export", "", "", 1, True), False)
+        rates = {}
+        for name, height in _EXPORT_HEIGHTS.items():
+            pixels = height * height * 16 // 9
+            nearest = min(found, key=lambda p: abs(p - pixels))
+            rates[name] = round(found[nearest] * pixels / nearest, 3)
+        return rates
+
+
+@lru_cache(maxsize=1)
+def _has_gpu() -> bool:
+    return bool(hardware_profile()["gpu"])
 
 
 class _Total:

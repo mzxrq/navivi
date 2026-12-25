@@ -144,6 +144,17 @@ def _store_overview_narration(config_path: Path, script: str, source_ids: str) -
     write_json_atomic(config_path, project)
 
 
+def needed_overview_script(project: dict) -> Optional[str]:
+    """What a script would be written for, when there is none or an automatic one for other stops; else None."""
+    if not project.get("waypoints"):
+        return None
+    current_ids = _overview_source_ids(project)
+    was_auto = project.get("overview_narration_is_auto") is True
+    if (project.get("overview_narration") or "").strip() and (not was_auto or project.get("overview_narration_source_ids") == current_ids):
+        return None  # hand-written, or auto-generated and still fresh
+    return current_ids
+
+
 def ensure_overview_narration(project_config_path: str) -> bool:
     config_path = Path(project_config_path)
     try:
@@ -151,14 +162,9 @@ def ensure_overview_narration(project_config_path: str) -> bool:
     except (OSError, json.JSONDecodeError):
         return False
 
-    waypoints = project.get("waypoints", [])
-    if not waypoints:
+    current_ids = needed_overview_script(project)
+    if not current_ids:
         return False
-    current_ids = _overview_source_ids(project)
-    existing = (project.get("overview_narration") or "").strip()
-    was_auto = project.get("overview_narration_is_auto") is True
-    if existing and (not was_auto or project.get("overview_narration_source_ids") == current_ids):
-        return False  # hand-written, or auto-generated and still fresh
 
     saved_path = meta_path(config_path.parent, OVERVIEW_NARRATION)
     saved_source = meta_file(config_path.parent, OVERVIEW_NARRATION)

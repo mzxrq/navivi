@@ -289,7 +289,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
         (built.failedPlaces.length ? t` I could not find: ${built.failedPlaces.join(", ")}.` : "") +
         (built.uncertainPlaces.length ? t` I am not sure where these are, so check them on the map: ${built.uncertainPlaces.join(", ")}.` : "") +
         (built.photosAdded ? t` I added ${built.photosAdded} photos from Wikimedia Commons; check that they show the right place. Their credits are listed when you export the video.` : "");
-      setMessages((m) => [...m, asNote(t`Created "${built.name}" with ${built.waypoints.length} stops and their scripts.${missed} Review them, then press Create video.`)]);
+      setMessages((m) => [...m, asNote(t`Created "${built.name}" with ${built.waypoints.length} stops and their scripts.${missed} Review them, then press Export video.`)]);
       setPanelOpen(inEditor);
     } catch (e: any) {
       if (!live()) return;

@@ -212,6 +212,7 @@ export interface ProjectSettings {
   outro_style?: "scroll" | "grid" | "scrapbook";
   outro_route_info?: boolean;
   finale_narration?: string; // spoken over the whole-route finale (98_finale_narration.wav)
+  finale_shrink_without_voice?: boolean; // the finale opens on the last stop's photo without narration too; unset = on the last walk's map
   enable_finale?: boolean; // before the outro: the last stop's photo shrinks onto its pin and the camera pulls back to the whole route
   quiet_stop_transition?: "slide" | "zoom"; // between walking legs: slide on from the leg before, or zoom out and in
   outro_content_position?: number; // scrapbook: where the photos sit below the title, 0 = top .. 1 = bottom
@@ -241,7 +242,6 @@ export interface ProjectSettings {
   ai_online_models?: Partial<Record<OnlineProvider, string>>;
   ai_online_base_url?: string; // only the "Other (OpenAI-compatible)" provider asks for one
   ai_online_send_photos?: boolean; // true unless switched off
-  quick_export?: boolean;
   /** Language of the text drawn into the video (HUD, cards, intro/outro labels). "auto" (or unset) follows the language the project was saved in. */
   video_text_language?: VideoTextLanguage;
   hardware_spec_override?: "auto" | "high" | "low";
@@ -345,6 +345,8 @@ export interface WorkspaceState {
   timeline: TimelineData;
   setTimeline: (action: SetStateAction<TimelineData>) => void;
   autoLoadTimeline: (projectDir: string) => Promise<TimelineData>;
+  /** A draft's parts put into the timeline while they are being made: no undo step. */
+  mergeBackground: (projectDir: string, parts: unknown[]) => Promise<TimelineData | undefined>;
   adoptRenderedOverview: (projectDir: string) => Promise<void>;
   undoTimeline: () => void;
   redoTimeline: () => void;
@@ -375,6 +377,7 @@ export interface WorkspaceState {
   recentProjects: RecentProjects[];
   setRecentProjects: Dispatch<SetStateAction<RecentProjects[]>>;
   isDirty: boolean;
+  savedAt: number | null; // when this project was written last; null for one never saved
   dirtyRevision: number;
   setIsDirty: (val: boolean) => void;
   resetWorkspace: () => void;

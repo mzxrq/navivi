@@ -138,7 +138,7 @@ export function AddonsTab() {
                       type="button"
                       aria-label={t`Remove`}
                       onClick={() => setRemoving(a)}
-                      className="group/tool relative inline-flex items-center justify-center w-8 h-8 rounded-lg text-zinc-500 hover:text-red-500 hover:bg-zinc-100 dark:hover:bg-white/5 transition-colors"
+                      className="group/tool relative inline-flex items-center justify-center w-8 h-8 rounded-lg text-zinc-500 hover:text-red-500 hover:bg-raised transition-colors"
                     >
                       <Trash2 className="w-4 h-4" />
                       <Tip label={t`Remove`} align="end" />

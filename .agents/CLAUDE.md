@@ -37,6 +37,8 @@ python -m pytest tests/test_subtitle.py -q
 python main.py <job_config.json> <mode> [waypoint_index] [--force] [--no-llm]
 python main.py full_pipeline <job_config.json> [output_dir] [--force]
 python main.py <job_config.json> "leg NN --live"    # only the walk's live plan for the editor; --force records its video
+python main.py draft_timeline '{"job_config": "<path>"}'   # the whole video as a list, before its parts are made (read-only)
+python main.py <job_config.json> make <job> [--keep-server]   # one part of that list, e.g. voice:stop:1, walk:2, clip:0, overview
 python main.py render_timeline <timeline.json> [output_video]
 ```
 
@@ -58,8 +60,8 @@ Edge (`playwright.config.ts`, no browser download), reusing a dev server on :142
 - `services/fileSystem.ts` — project save/load (and the one import point); `services/projectfs/` holds `gpx.ts`, `paths.ts` (including `writeFileSafely`), `timeline.ts` and `routeCache.ts`.
 - `services/versionHistory.ts` — persistent snapshots in `<project>/.history/` (max 30).
 - `services/ollamaApi.ts` — script/prompt generation via Ollama (`127.0.0.1:11434`) through `@tauri-apps/plugin-http`.
-- `features/map|editor` — feature folders; `components/ui` — shared chrome (TitleBar, StatusBar, AppSettings…), with `settings/`, `render/` (render overlay) and `setup/` (first run, components, installs) subfolders.
-- Render screen: `hooks/useRenderSession.ts` holds the run (events, review, redo, export); `RenderOverlay.tsx` only picks a view from `components/ui/render/`.
+- `features/map|editor` — feature folders; `components/ui` — shared chrome (TitleBar, StatusBar, AppSettings…), with `settings/`, `render/` (warnings of an export) and `setup/` (first run, components, installs) subfolders.
+- Making and exporting the video: `hooks/useBackgroundWork.ts` makes the parts by itself, `features/editor/ExportDialog.tsx` is the one export window (`useUI().exportOpen`). See CODEMAP "Export video".
 - `types/index.ts` — `Waypoint`, `ProjectSettings`, `ProjectMetadata`, `TimelineData` (segments + subtitle cues, defined in `features/editor/model.ts`).
 - `config/constants.ts` — `appConfig`, `fileSystem` names, `mapDefaults`, default settings, map styles.
 - Icons: import from `components/ui/icons.tsx` (lucide re-exports), not lucide directly.
@@ -79,6 +81,8 @@ Rust commands (`commands/`: `python.rs`, `render.rs`, `files.rs`, `archive.rs`, 
 - `run_python_blueprint({ action, payload })` → runs `python src-python/main.py <action> <payload>` and returns stdout.
   **Naming is misleading:** `action` is the job_config path (argv[1]) and `payload` is the mode (argv[2]).
   One tracked process at a time; a new call kills the previous one. `cancel_python_blueprint` kills it.
+- `run_python_background({ action, payload })` / `cancel_python_background` → the same in a process slot of its own, for the
+  editor's background work only (`payload` must start with `make `).
 - `start_render({ configPath, force? })` → `main.py full_pipeline <config> [--force]`, streams
   `render-log` / `render-error` events per line, then `render-finish` = `Success | Failed | Cancelled`. `cancel_render` stops it.
 - `export_video({ projectDir })` → `main.py render_timeline <projectDir>/timeline.json`, emits `render-complete`.
@@ -137,13 +141,10 @@ tidied the first time they are opened (Rust `tidy_project_folder`), and Python r
 - `services/logger/progress.py` — shared `tracker` for the single live "[mm:ss] [n/N] …" status line; use it rather than print().
   `tracker.stage()` = a new top-level stage, `tracker.show()`/`show_item()` = status inside it. `run_full_pipeline`
   must call `stage()` exactly `PIPELINE_STAGES` (7) times on every path — a skipped stage still announces itself
-  (`tests/test_pipeline_stages.py`). The frontend's progress ring and stage list depend on it.
-- Render log in the app: Rust streams stdout → `render-log`, stderr → `render-error`; both go through
-  `src/utils/pipelineLog.ts`, which recreates the terminal's in-place behaviour (counter-only tracker updates fold
-  into one row, ffmpeg `-stats` attaches to the current row, main.py's final JSON becomes one error row).
-  `PipelineLogPanel.tsx` renders it (Simple / Details). The stage list is sent by Python first (`NAVIVI_STAGES`, `pipeline.STAGES`);
-  if you add a stage or change an id, update `useStageLabels` there and the status-pill mapping in RenderOverlay. `.agents/scratch/pipeline-log/run.mts`
-  (`node run.mts`) replays a real log through the parser.
+  (`tests/test_pipeline_stages.py`). The export window of a page-layout project depends on it.
+- A whole run in the app (page-layout projects only): Rust streams stdout → `render-log`, stderr → `render-error`; `services/fullRender.ts` reads both through
+  `src/utils/pipelineLog.ts` (stage, count, warnings, last error). Python sends the stage list first (`NAVIVI_STAGES`, `pipeline.STAGES`);
+  if you add a stage or change an id, update `STAGE_ROWS` in `features/editor/exportPlan.ts`.
 - Comment style: lean code. One-line comments and one-line docstrings only, for a real trap (`# [NOTE] [TTS] …` tags are fine).
   Longer "why" notes go in `.agents/pymap/<path>.md` (mirrors the .py path, one `## name` section per function, class or
   constant); a file with notes there starts with `# Notes: .agents/pymap/…`. Read that file when a change needs the why.

@@ -1,6 +1,6 @@
 import { i18n } from "@lingui/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { estimateFor, estimateLabel, type RenderEstimate } from "../../src/services/renderEstimate";
+import { estimateFor, formatDuration, isMeasured, type RenderEstimate } from "../../src/services/renderEstimate";
 
 vi.mock("../../src/services/sidecar", () => ({ callSidecar: vi.fn() }));
 
@@ -14,34 +14,25 @@ const estimate = (low: number, high: number, extra: Partial<RenderEstimate> = {}
 
 beforeEach(() => i18n.loadAndActivate({ locale: "en", messages: {} }));
 
-describe("estimateLabel", () => {
-  it.each([
-    [840, 840, "About 14 min to make"],
-    [600, 700, "About 11 min to make"],
-    [600, 1200, "About 10 to 20 min to make"],
-    [700, 1500, "About 10 to 25 min to make"],
-    [200, 430, "About 3 to 7 min to make"],
-    [3000, 4800, "About 50 min to 1 h 20 min to make"],
-    [30, 60, "About 1 min to make"],
-  ])("%i to %i s reads %s", (low, high, text) => {
-    expect(estimateLabel(estimate(low, high))).toBe(text);
-  });
+it.each([[30, "1 min"], [650, "11 min"], [3600, "1 h"], [4800, "1 h 20 min"]])("%i s reads %s", (seconds, text) => {
+  expect(formatDuration(seconds)).toBe(text);
+});
 
-  it("says when nothing is left to make", () => {
-    expect(estimateLabel(estimate(200, 200, { nothing_new: true }))).toBe("Nothing new to make");
-  });
+it("is rough while the range is wide", () => {
+  expect(isMeasured(estimate(600, 700))).toBe(true);
+  expect(isMeasured(estimate(600, 1200))).toBe(false);
 });
 
 describe("estimateFor", () => {
   it("counts everything when all is made again, also in an unchanged project", () => {
-    expect(estimateLabel(estimateFor(estimate(240, 240, { nothing_new: true }), "all"))).toBe("About 17 min to make");
+    expect(estimateFor(estimate(240, 240, { nothing_new: true }), "all")).toMatchObject({ total_seconds: 1000, nothing_new: false });
   });
 
   it("counts a deleted group in full and the others as they are", () => {
     const e = estimateFor(estimate(240, 240, { nothing_new: true }), ["route"]);
     expect(e.stages).toEqual({ route: 500, tts: 0, intro: 120, export: 60 });
     expect(e.total_seconds).toBe(680);
-    expect(estimateLabel(e)).toBe("About 11 min to make");
+    expect(e.nothing_new).toBe(false);
   });
 
   it("keeps the range of a PC that never rendered", () => {

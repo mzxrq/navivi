@@ -233,3 +233,7 @@ the new top row (y0) is the new max_y, and the new bottom row
 this did before) inverts the y-extent for every mode/tolerance
 of vertical crop, corrupting every lat/lon -> pixel projection
 against this image.
+
+## TileDownloader.extents_only
+A walk planned without a recording draws on the 3D map, so it skips the flat pictures (the slowest step on a new project)
+and only works out where they would lie.

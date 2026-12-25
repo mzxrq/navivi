@@ -90,7 +90,7 @@ export function MusicPicker({ onPick, onChooseFile, onClose }: MusicPickerProps)
 
   const chip = (active: boolean) =>
     `h-6 px-2.5 rounded-full text-[11px] font-medium transition-colors ${
-      active ? "bg-navi text-white" : "bg-zinc-100 dark:bg-white/5 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-white/10"
+      active ? "bg-navi text-white" : "bg-raised text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-white/10"
     }`;
 
   return (
@@ -149,7 +149,7 @@ export function MusicPicker({ onPick, onChooseFile, onClose }: MusicPickerProps)
                       type="button"
                       aria-label={playing === track.abs ? t`Pause` : t`Play`}
                       onClick={() => toggle(track)}
-                      className="w-7 h-7 shrink-0 flex items-center justify-center rounded-lg text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/5 transition-colors"
+                      className="w-7 h-7 shrink-0 flex items-center justify-center rounded-lg text-zinc-600 dark:text-zinc-300 hover:bg-raised transition-colors"
                     >
                       {playing === track.abs ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
                     </button>

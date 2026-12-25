@@ -117,9 +117,12 @@ def _duration(path: Optional[str]) -> float:
         return 0.0
 
 
-def _clip_length(video: Optional[str], audio: Optional[str], audio_offset: float) -> float:
-    narration = audio_offset + _duration(audio) + tuning.AUDIO_END_HOLD_SECONDS if audio else 0.0
-    return max(_MIN_SEGMENT, _duration(video), narration)
+def _clip_length(video: Optional[str], audio: Optional[str], audio_offset: float, planned: Optional[dict] = None) -> float:
+    def seconds(path: Optional[str]) -> float:
+        return planned[path] if planned and path in planned else _duration(path)
+
+    narration = audio_offset + seconds(audio) + tuning.AUDIO_END_HOLD_SECONDS if audio else 0.0
+    return max(_MIN_SEGMENT, seconds(video), narration)
 
 
 def _group_route_clips(route_pairs: list) -> tuple:
@@ -168,7 +171,8 @@ def _dissolves_into_next(source: str) -> bool:
     return bool(leg) and (Path(source).parent / f"{leg.group(0)}endview.json").exists() and not (Path(source).parent / f"{leg.group(0)}nofade").exists()
 
 
-def _legs_sequence(leg_order: list, legs_by_number: dict, attractions_by_idx: dict, waypoint_ids) -> list:
+def _legs_sequence(leg_order: list, legs_by_number: dict, attractions_by_idx: dict, waypoint_ids, planned: Optional[dict] = None) -> list:
+    """`planned`: {clip: the stop it goes to} of walks with no video, which have no plan of their pieces to read."""
     ordered: list[_Step] = []
     placed: set[int] = set()
     arrived: set[int] = set()
@@ -183,7 +187,7 @@ def _legs_sequence(leg_order: list, legs_by_number: dict, attractions_by_idx: di
     for leg_num in leg_order:
         start_pos = leg_num - 1
         pieces = legs_by_number[leg_num]
-        targets = [_piece_target(source, waypoint_ids) for source, _ in pieces]
+        targets = [planned[source] if planned and source in planned else _piece_target(source, waypoint_ids) for source, _ in pieces]
         # start_pos -1: the separate start point's leg, which has no attraction (key -1 holds unmatched clips).
         if start_pos >= 0 and (start_pos not in arrived or all(t is None for t in targets)):
             add_attraction(start_pos)
@@ -248,10 +252,9 @@ class _ClipAudio:
         return audio_path, subtitle_path
 
 
-def _voice_over_intro_cues(overview_subtitle_path: Optional[str], overview_voice_start: float, intro_pair) -> dict:
-    intro_len = _clip_length(intro_pair[1], None, 0.0)
+def _voice_over_intro_cues(cues: list, overview_voice_start: float, intro_len: float) -> dict:
     voice_cues: dict = {"intro": [], "overview": []}
-    for cue in _read_srt(overview_subtitle_path):
+    for cue in cues:
         start, end = cue["start"] + overview_voice_start, cue["end"] + overview_voice_start
         if start < intro_len:
             voice_cues["intro"].append({**cue, "start": start, "end": min(end, intro_len)})
@@ -280,8 +283,9 @@ class _TrackBuilder:
         self, project_dir: str, subtitles_dir, audio: _ClipAudio, run_waypoints: list, intro_pair, has_overview: bool,
         overview_audio_path: Optional[str], overview_subtitle_path: Optional[str], intro_audio_path: Optional[str],
         intro_subtitle_path: Optional[str], overview_audio_offset: float, overview_voice_start: Optional[float],
-        intro_text, outro_text, place_label_look, photo_credit_look,
+        intro_text, outro_text, place_label_look, photo_credit_look, planned: Optional[dict] = None,
     ):
+        self.planned = planned or {}  # of files not made yet: {"lengths": {path: seconds}, "cues": {audio path: cues}, "places": {path: name}}
         self.project_dir = project_dir
         self.subtitles_dir = subtitles_dir
         self.audio = audio
@@ -301,9 +305,13 @@ class _TrackBuilder:
             overview_voice_start is not None and intro_pair and has_overview and overview_audio_path
         )
         self.voice_cues = (
-            _voice_over_intro_cues(overview_subtitle_path, overview_voice_start, intro_pair)
+            _voice_over_intro_cues(self._cues(overview_subtitle_path, overview_audio_path), overview_voice_start,
+                                   _clip_length(intro_pair[1], None, 0.0, self.planned.get("lengths")))
             if self.voice_over_intro else {}
         )
+
+    def _cues(self, subtitle_path: Optional[str], audio_path: Optional[str]) -> list:
+        return _read_srt(subtitle_path) or self.planned.get("cues", {}).get(audio_path) or []
 
     def _finale_audio(self, source_or_name: str) -> tuple[Optional[str], Optional[str]]:
         """The finale's narration (settings.finale_narration), when the clip was made with it (a timing sidecar)."""
@@ -313,7 +321,8 @@ class _TrackBuilder:
         from .helpers import project_audio_dir
 
         voice = Path(project_audio_dir(self.project_dir)) / FINALE_NARRATION_FILENAME
-        voiced = voice.exists() and Path(timing_sidecar_path(str(source_or_name))).exists()
+        voiced = (voice.exists() and Path(timing_sidecar_path(str(source_or_name))).exists()) or (
+            str(source_or_name) in self.planned.get("lengths", {}) and (voice.exists() or str(voice) in self.planned["lengths"]))
         srt = Path(self.subtitles_dir) / f"{voice.stem}.srt"
         return (str(voice) if voiced else None, str(srt) if voiced and srt.exists() else None)
 
@@ -351,7 +360,7 @@ class _TrackBuilder:
         from services.vdoprocessing.place_label import place_text_item, unburned_place_label
 
         items = []
-        place = unburned_place_label(source_or_name)
+        place = unburned_place_label(source_or_name) or self.planned.get("places", {}).get(str(source_or_name))
         if place:
             from services.hudtheme import clip_card
             from services.vdoprocessing.vdoexporter import VideoExporter
@@ -423,11 +432,11 @@ class _TrackBuilder:
             if self.intro_audio_path and not self.intro_pair:  # no intro clip: the opening plays at the overview's start
                 extra_audio, extra_volume = _resolve(self.intro_audio_path), 1.0
         free_voice = self.voice_over_intro and kind == "overview"
-        length = _clip_length(burned, None if free_voice else audio_path, audio_offset)
+        length = _clip_length(burned, None if free_voice else audio_path, audio_offset, self.planned.get("lengths"))
         if self.voice_over_intro and (is_intro or free_voice):
             source_cues = self.voice_cues["intro" if is_intro else "overview"]
         else:
-            source_cues = _read_srt(subtitle_path)
+            source_cues = self._cues(subtitle_path, audio_path)
         clip_cues = _cues_within_clip(source_cues, audio_offset, length)
         clip_texts = self._text_items(kind, source_or_name, source_name, length, audio_path, is_intro, has_previous, index)
 
@@ -463,7 +472,7 @@ def _scene_builder(project_dir: str, narration: dict) -> tuple:
         narration.get("intro_audio_path"), narration.get("intro_subtitle_path"),
         narration.get("overview_audio_offset") or 0.0, narration.get("overview_voice_start"),
         narration.get("intro_text"), narration.get("outro_text"),
-        narration.get("place_label_look"), narration.get("photo_credit_look"),
+        narration.get("place_label_look"), narration.get("photo_credit_look"), narration.get("planned"),
     )
     return builder, waypoints
 
@@ -479,10 +488,12 @@ def scene_clips(scene: str, project_dir: str, path: Optional[str], narration: di
 
 
 def legs_clips(project_dir: str, leg_paths: list, narration: dict) -> list:
+    """`leg_paths`: the walks' clips; a pair is (where its notes are, the clip) for a walk with no video yet."""
     builder, waypoints = _scene_builder(project_dir, narration)
-    _, _, legs_by_number, leg_order = _group_route_clips([(p, p) for p in leg_paths])
+    _, _, legs_by_number, leg_order = _group_route_clips([p if isinstance(p, tuple) else (p, p) for p in leg_paths])
     attractions = _attractions_by_waypoint([(p, p) for p in narration.get("attraction_videos") or []], _unvisited_stopbys(waypoints))
-    ordered = _legs_sequence(leg_order, legs_by_number, attractions, _waypoint_ids(project_dir, waypoints))
+    ordered = _legs_sequence(leg_order, legs_by_number, attractions, _waypoint_ids(project_dir, waypoints),
+                             builder.planned.get("targets"))
     clips = [builder.clip(step.kind, step.source, step.burned, bool(i), step.index) for i, step in enumerate(ordered)]
     _leg_dissolves(clips, ordered, float(narration.get("dissolve_seconds") or 0.0))
     _leg_cards(ordered, clips)

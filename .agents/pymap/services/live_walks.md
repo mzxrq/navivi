@@ -12,6 +12,9 @@ Python alone decides what is out of date, with the parts the recorder noted in `
 - A walk is left out when the project has a themed look and no `.cards.json` lies beside the clip, or the other way round: its info boxes
   are drawn into the picture (or lie on the timeline), so recording it alone would lose or double them. "Make cards editable" does the whole job.
 
+- A walk with a `draft.json` beside its plan (services/draft_timeline.py) is always listed, not `recorded`, and plays its plan: the plan
+  is ahead of the video, or there is no video.
+
 ## _sweep
 
 The plans are a cache. The open project's folder is touched, others unused for 30 days are removed.

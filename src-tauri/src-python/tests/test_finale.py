@@ -1,3 +1,4 @@
+import json
 import math
 from pathlib import Path
 from unittest.mock import MagicMock
@@ -171,6 +172,22 @@ def test_everything_the_finale_draws_remakes_it(tmp_path: Path, monkeypatch, edi
         project["waypoints"][0]["routeMode"] = project["waypoints"][1]["routeMode"] = mode
     cfg.write_text(json.dumps({**project, **edit}), encoding="utf-8")
     assert not finale_is_current(str(cfg))
+
+
+def test_a_setting_the_ending_does_not_show_keeps_it(tmp_path: Path, monkeypatch):
+    from services.vdoprocessing.videopipeline.finale_step import read_finale
+
+    cfg, _track, _captures = _finale_project(tmp_path, monkeypatch)
+
+    def key(**settings):
+        project = json.loads(cfg.read_text(encoding="utf-8"))
+        project["settings"].update(settings)
+        cfg.write_text(json.dumps(project), encoding="utf-8")
+        return read_finale(cfg).key
+
+    before = key()
+    assert key(auto_save_interval=9, pronunciation_dictionary={"a": "b"}, tts={"engine": "x"}, ai_model="y", intro_style="z") == before
+    assert key(theme="dark") != before
 
 
 def test_finale_is_current_agrees_with_the_render(tmp_path: Path, monkeypatch):

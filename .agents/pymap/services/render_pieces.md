@@ -36,3 +36,7 @@ sharpened, and only a render writes an old clip's inputs record.
 A voice can be made without its leg (spoken again in the editor, or a render cancelled after the narration). The leg follows the
 voice's length, which the last render's manifest holds as a hash of three decimals. The overview's length also has the intro's lead
 in it, so there a voice file newer than the clip is the sign.
+
+## _Voice.script, _Course.parts, leg_ends
+Also read by services/draft_timeline.py: the text a voice says, the hash of every input as it is now, and which stops
+each walk runs between.

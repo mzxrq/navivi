@@ -10,11 +10,10 @@ import { RegenKind, filesMadeSince, madeNote, RouteClip, StopNarration, legModes
 import { inSubCourse, mainStops } from "../utils/courses";
 import { videoLookDefaults } from "../config/constants";
 import { call } from "../services/backend";
-import type { TimelineData } from "../features/editor/model";
 
 // `leg`: a walking clip job's NN (02_waypoint_NN_*); `index` is then the stop it is listed under.
-// "live": only its live plan. "record": its video again, for an export.
-type Job = { index: number | RouteClip; kind: RegenKind | "video" | "walk" | "live" | "record"; leg?: number; run: () => Promise<void> };
+// "live": only its live plan. "record": its video again, for an export. "background": the next part of useBackgroundWork, never shown here.
+type Job = { index: number | RouteClip; kind: RegenKind | "video" | "walk" | "live" | "record" | "background"; leg?: number; run: () => Promise<void> };
 
 // One queue for the whole app: the sidecar runs one stage at a time (a new call kills the running one), so
 // every "make again" from the stop editor or the timeline waits its turn here.
@@ -23,10 +22,11 @@ const pending: Job[] = [];
 const listeners = new Set<() => void>();
 export type JobInfo = Pick<Job, "index" | "kind" | "leg">;
 let snapshot = { busy: null as JobInfo | null, waiting: [] as JobInfo[] };
+const asked = (j: Job | null) => !!j && j.kind !== "background";
 const notify = () => {
   snapshot = {
-    busy: current && { index: current.index, kind: current.kind, leg: current.leg },
-    waiting: pending.map(({ index, kind, leg }) => ({ index, kind, leg })),
+    busy: current && asked(current) ? { index: current.index, kind: current.kind, leg: current.leg } : null,
+    waiting: pending.filter(asked).map(({ index, kind, leg }) => ({ index, kind, leg })),
   };
   listeners.forEach((l) => l());
 };
@@ -42,10 +42,11 @@ async function drain() {
 
 /** Adds a job unless the same one is already running or waiting; returns whether it has to wait. */
 export function enqueue(job: Job): boolean | null {
-  const same = (j: Job | null) => !!j && j.index === job.index && j.kind === job.kind && j.leg === job.leg;
+  const same = (j: Job | null) => asked(job) && !!j && j.index === job.index && j.kind === job.kind && j.leg === job.leg;
   if (same(current) || pending.some(same)) return null;
   const waits = !!current || pending.length > 0;
-  pending.push(job);
+  const behind = asked(job) ? pending.findIndex((j) => !asked(j)) : -1;
+  pending.splice(behind < 0 ? pending.length : behind, 0, job);
   notify();
   if (!current) void drain();
   return waits;
@@ -223,8 +224,8 @@ export function useStopRegen() {
     });
   };
 
-  /** Records these walks again, one after the other, before an export; returns the timeline with their new clips. The project is saved already. `onStep` may throw to stop. */
-  const recordWalks = async (legs: number[], onStep: (done: number, total: number) => void): Promise<TimelineData> => {
+  /** Records these walks again, one after the other, before an export. The project is saved already. `onStep` may throw to stop. */
+  const recordWalks = async (legs: number[], onStep: (done: number, total: number) => void): Promise<void> => {
     const dir = metadata.directory_path;
     for (const [i, leg] of legs.entries()) {
       onStep(i, legs.length);
@@ -248,7 +249,6 @@ export function useStopRegen() {
         enqueue(job);
       }).finally(() => (stopRecord = null));
     }
-    return liveTimeline.current;
   };
 
   return { busy, waiting, regenerate, regenerateClip, regenerateLeg, makeLive, recordWalks, stopInfo };
