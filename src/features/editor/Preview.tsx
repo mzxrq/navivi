@@ -3,7 +3,7 @@ import { t } from "@lingui/core/macro";
 import { Maximize, Maximize2, Minimize2, Pause, Play, SkipBack } from "../../components/ui/icons";
 import { openContextMenu } from "../../components/ui/menuItems";
 import { Tip } from "../../components/ui/Tip";
-import { cardOf, fadeIns, isHeard, isPending, laneOff, layout, Overlay, placedCues, placedOverlays, type PlacedOverlay, placedSounds, placedTexts, PlacedText, segmentAt, speedOf, trimmedLength, TimelineData } from "./model";
+import { cardOf, fadeIns, isHeard, isPending, laneOff, layout, Overlay, placedCues, placedOverlays, type PlacedOverlay, placedSounds, placedTexts, PlacedText, segmentAt, speedOf, trimmedLength, TimelineData, wipeShown } from "./model";
 import { hexToRgb } from "../../utils/color";
 import { Slider } from "../../components/ui/Slider";
 import { soundPlayer } from "./soundPlayer";
@@ -179,13 +179,14 @@ function TextOverlay({ texts, covers, projectDir }: { texts: PlacedText[]; cover
         const card = cardOf(x);
         const cardUrl = card && mediaUrl(projectDir, card.path);
         if (card && cardUrl && !missing.has(cardUrl)) {
+          const shown = wipeShown(card, time - x.globalStart, x.globalEnd - x.globalStart);
           return (
             <img
               key={x.id}
               src={cardUrl}
               alt={x.title.text}
               className="absolute max-w-none"
-              style={{ left: cq(card.x), top: cq(card.y), width: cq(card.width), height: cq(card.height) }}
+              style={{ left: cq(card.x), top: cq(card.y), width: cq(card.width), height: cq(card.height), clipPath: shown < 1 ? `inset(0 ${(1 - shown) * 100}% 0 0)` : undefined }}
               onError={() => setMissing((s) => new Set(s).add(cardUrl))}
             />
           );

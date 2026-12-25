@@ -88,6 +88,14 @@ class TestParallax:
         near = self._shift(frames[0], frames[-1], 1220, 1820)
         assert far < -5 and abs(near - far) < 1.5
 
+    @pytest.mark.parametrize("preset", ["panup", "pandown"])
+    def test_a_vertical_pan_keeps_every_shape(self, clip, monkeypatch, preset):
+        monkeypatch.setattr(parallax_generator.tuning, "PARALLAX_PAN_PUSH", 0.0)
+        frames = clip(preset)
+        g = lambda f, x0, x1: np.float32(cv2.cvtColor(f[300:780, x0:x1], cv2.COLOR_BGR2GRAY))
+        far, near = (cv2.phaseCorrelate(g(frames[0], *x), g(frames[-1], *x))[0][1] for x in ((100, 700), (1220, 1820)))
+        assert abs(far) > 5 and abs(near - far) < 1.5
+
     def test_zoom_in_grows_the_picture(self, tmp_path, monkeypatch):
         monkeypatch.setattr(parallax_generator, "_lama", False)
         photo = np.full((900, 1600, 3), 128, np.uint8)

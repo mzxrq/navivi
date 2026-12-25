@@ -367,22 +367,23 @@ def _leg_framing(
             fit_end = closest_idx + 2
             break
 
-    fit_lons, fit_lats = _framed_points(df_raw, 0, fit_end, landmarks)
-    fit_span_km = haversine_km(min(fit_lons), min(fit_lats), max(fit_lons), max(fit_lats))
-    leg_padding = tuning.LEG_FRAME_PADDING_MAX_SPAN
-    for max_span, padding in tuning.LEG_FRAME_PADDING_BY_SPAN_KM:
-        if fit_span_km <= max_span:
-            leg_padding = padding
-            break
     top_px, bottom_px = _leg_bands(themed, output_size, bottom_reserve_px)
-    locked_lon, locked_lat, locked_zoom = _fit_view_for_path(
-        fit_lons, fit_lats, output_size,
-        padding_frac=leg_padding, pitch=follow_pitch,
-        bottom_margin_px=bottom_px,
-        top_margin_px=top_px,
-    )
-    # Capped so a very short leg doesn't zoom to an abstract block-level crop.
-    locked_zoom = min(locked_zoom, tuning.LEG_FRAME_MAX_ZOOM)
+
+    def fit(end):
+        lons, lats = _framed_points(df_raw, 0, end, landmarks)
+        span_km = haversine_km(min(lons), min(lats), max(lons), max(lats))
+        padding = next(
+            (p for most, p in tuning.LEG_FRAME_PADDING_BY_SPAN_KM if span_km <= most), tuning.LEG_FRAME_PADDING_MAX_SPAN)
+        lon, lat, zoom = _fit_view_for_path(
+            lons, lats, output_size, padding_frac=padding, pitch=follow_pitch, bottom_margin_px=bottom_px, top_margin_px=top_px)
+        # Capped so a very short leg doesn't zoom to an abstract block-level crop.
+        return lons, lats, padding, (lon, lat, min(zoom, tuning.LEG_FRAME_MAX_ZOOM))
+
+    fit_lons, fit_lats, leg_padding, (locked_lon, locked_lat, locked_zoom) = fit(fit_end)
+    if fit_end < len(df_raw):
+        whole = fit(len(df_raw))
+        if whole[3][2] >= locked_zoom - tuning.LEG_TIGHTEN_ZOOM_LEVELS:  # the whole walk shows nearly as big: center that
+            fit_lons, fit_lats, leg_padding, (locked_lon, locked_lat, locked_zoom) = whole
     if prior_trail and opening_view:
         # The walk goes on from the leg before: keep its zoom where that still suits this leg, so the camera only slides.
         locked_zoom = _joined_zoom(locked_zoom, float(opening_view["zoom"]))

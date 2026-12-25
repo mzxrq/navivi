@@ -144,6 +144,12 @@ Use only a minimal +2 buffer. The previous +10 included points
 much further down the route, which skewed the bounding box center
 and pushed the visible portion off-center.
 
+## _leg_framing.whole
+
+When the whole leg fits within LEG_TIGHTEN_ZOOM_LEVELS of the first stop-by stretch's zoom, the whole leg is framed.
+Framing only the stretch left the route's far end off to one side, and `_fit_clear_of_cards` then slid it just inside
+the edge, so the route sat right of the middle (犬鳴山総門, 2026-12-24).
+
 ## _leg_framing.(line 475: `locked_lon, locked_lat, locked_zoom = _view_keepin`)
 
 A frame of the walk up to a stop-by, or one keeping the last leg's zoom, can press the destination's pin

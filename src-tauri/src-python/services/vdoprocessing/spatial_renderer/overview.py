@@ -17,6 +17,7 @@ from services.vdoprocessing.vdoexporter import VideoExporter
 from . import spotlight
 from .base import logger
 from services.hudtheme.layout import CUSTOM_PREFIX
+from services.mapfetcher.graphicengine import popup_caption
 from .course_themed import themed_panels
 from services.vdoprocessing.overview_style import style_for
 from .card_spots import densify
@@ -184,6 +185,7 @@ class WalkOverview:
         if extent is not None:
             _reproject_popups(active_popups, extent, w, h)
         _number_popups(active_popups, points)
+        active_popups = popup_caption.shown(self.renderer.config.get("overview_card_caption"), active_popups)
         self._ov_attach_groups(active_popups, fps)
         self.renderer.pins.declutter(active_popups, route=points)
         self._ov_style_badges(active_popups, len(points))

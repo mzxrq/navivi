@@ -11,6 +11,7 @@ item carries so the editor shows it and the export lays it over the clip.
 
 {"path", "x", "y", "width", "height", "text"} of the card for a clip `frame` px big; {} when the layout
 hides it; None when the name stays plain text (a classic project, or the card could not be drawn).
+With `"place": {"anim": "wipe"}` in the layout it also carries `anim` and `animOut`: "wipe" (opens left to right, closes back).
 
 ## banner_pictures
 

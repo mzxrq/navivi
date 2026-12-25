@@ -150,7 +150,7 @@ def _field(name: str, key: str, value):
         return value
     if key == "style" and isinstance(value, str):
         return value
-    if key == "anim" and value in ANIMS:
+    if key == "anim" and (value in ANIMS or value == "wipe" and name == "place"):
         return value
     if key == "on" and value in BANNER_ON:
         return value

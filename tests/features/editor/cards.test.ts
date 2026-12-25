@@ -105,6 +105,19 @@ describe("loading", () => {
     expect(first("leg_rail")).toMatchObject({ width: 900, height: 90 });
   });
 
+  it("a card nobody moved goes where the new layout puts it, a moved one stays", async () => {
+    const prev = await timelineFromPipeline(raw(), probe);
+    prev.overlays = prev.overlays!.map((o) => (o.card!.name === "next" ? { ...o, x: 700 } : o));
+    const relaid = raw();
+    for (const track of relaid.video_tracks) if (track.cards) track.cards = cards.map((c) => ({ ...c, x: 1, y: 2 }));
+    const next = await timelineFromPipeline(relaid, probe);
+    for (const after of [afterRender(prev, next), afterRender({ ...prev, customized: true }, next)]) {
+      const spot = (n: string) => after.overlays!.filter((o) => o.card!.name === n).map((o) => [o.x, o.y]);
+      expect(spot("compass")).toEqual([[1, 2], [1, 2]]);
+      expect(spot("next")).toEqual([[700, 20], [700, 20]]);
+    }
+  });
+
   it("merge puts the cards on the user's own clip ids", async () => {
     const prev = { ...(await timelineFromPipeline(raw(), probe)), customized: true };
     const next = await timelineFromPipeline(raw(), probe);

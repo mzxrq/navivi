@@ -20,6 +20,8 @@ export interface CardRef {
   speed?: number;
   // The picture size as rendered: a box that differs from it was resized by the team.
   drawn: [number, number];
+  // Where the render put it: a card still there follows the next render's layout. Missing in older timelines.
+  at?: [number, number];
 }
 
 export interface Trace {
@@ -84,13 +86,13 @@ export function cardOverlay(c: any, segmentId: string, clipStart: number, length
     width: Number(c.width) || 0,
     height: Number(c.height) || 0,
     ...(c.anim === "fade" || c.anim === "slide" ? { animIn: c.anim } : {}),
-    card: { name: String(c.name), by: c.by ?? "none", states, trace: String(c.trace ?? ""), clipStart, drawn: [Number(c.width) || 0, Number(c.height) || 0] },
+    card: { name: String(c.name), by: c.by ?? "none", states, trace: String(c.trace ?? ""), clipStart, drawn: [Number(c.width) || 0, Number(c.height) || 0], at: [Number(c.x) || 0, Number(c.y) || 0] },
   };
 }
 
 const cardKey = (o: Overlay) => `${o.card?.trace}|${o.card?.name}`;
 
-/** The fresh render's cards with the team's place and hiding from the old card of the same leg and name, and its size if the team resized it. */
+/** The fresh render's cards with the team's place (if they moved it) and hiding from the old card of the same leg and name, and its size if the team resized it. */
 export function carryCards(prev: Overlay[] | undefined, fresh: Overlay[]): Overlay[] {
   const old = new Map((prev ?? []).filter((o) => o.card).map((o) => [cardKey(o), o]));
   return fresh.map((o) => {
@@ -98,7 +100,9 @@ export function carryCards(prev: Overlay[] | undefined, fresh: Overlay[]): Overl
     if (!m) return o;
     const [dw, dh] = m.card!.drawn ?? [m.width, m.height];
     const resized = m.width !== dw || m.height !== dh;
-    return { ...o, x: m.x, y: m.y, ...(resized ? { width: m.width, height: m.height } : {}), ...(m.hidden ? { hidden: true } : {}) };
+    const at = m.card!.at;
+    const moved = !at || m.x !== at[0] || m.y !== at[1];
+    return { ...o, ...(moved ? { x: m.x, y: m.y } : {}), ...(resized ? { width: m.width, height: m.height } : {}), ...(m.hidden ? { hidden: true } : {}) };
   });
 }
 
@@ -158,7 +162,10 @@ export function scaleCards<T extends { overlays?: Overlay[] }>(timeline: T, from
       if (!o.card) return o;
       const [width, height] = [r(o.width), r(o.height)];
       const inside = (n: number, size: number, max: number) => Math.max(0, Math.min(n, max - size));
-      return { ...o, width, height, x: inside(o.x, width, CARD_FRAME[0]), y: inside(o.y, height, CARD_FRAME[1]), card: { ...o.card, drawn: [r(o.card.drawn[0]), r(o.card.drawn[1])] } };
+      const [x, y] = [inside(o.x, width, CARD_FRAME[0]), inside(o.y, height, CARD_FRAME[1])];
+      const { at } = o.card;
+      const unmoved = at && o.x === at[0] && o.y === at[1];
+      return { ...o, width, height, x, y, card: { ...o.card, drawn: [r(o.card.drawn[0]), r(o.card.drawn[1])], ...(unmoved ? { at: [x, y] as [number, number] } : {}) } };
     }),
   };
 }

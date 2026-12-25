@@ -26,6 +26,7 @@ my-theme/
 - `font` (optional): a `.ttf` / `.otf` inside the folder, used by every card of the theme (map name pills keep the app's font).
 - `number_font` (optional): a `.ttf` / `.otf` inside the folder for the figures (`.num`: counters, stop numbers, card values); the rest of the text keeps `font`.
 - `pins` (optional): `{ "start": "#rrggbb", "end": …, "stopby": … }`, the colors of those pins on the map and of their circles on the cards. A pin color the project sets itself wins.
+- `layout.place.anim`: `"wipe"` uncovers the stop name card left to right and covers it again at the end (only this card has it).
 - `room` (optional): `{ "next": [width, height], … }`, the size of the theme's own leg cards (`next`, `remaining`, `leg_banner`, `compass`) on the 600-high frame, so the map's name pills keep clear of them.
 - `layout.navilayout.json` (optional file): a Page layout template, copied into a project the first time the theme is picked there with no banners of its own. With `"replace_legs": true` inside its `hud`, picking the theme always swaps the project's walking-leg banners for the leg cards in that `hud.layout`; banners of the stops, overview and ending stay.
 

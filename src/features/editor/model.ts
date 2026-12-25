@@ -92,6 +92,18 @@ export interface TextPicture {
   width: number;
   height: number;
   text: string;
+  anim?: string; // "wipe": uncovered left to right (a stop's name card)
+  animOut?: string;
+}
+
+// Python's tuning.PLACE_WIPE_SECONDS.
+const PLACE_WIPE_SECONDS = 0.7;
+
+/** How much of a card's width shows, from its left, `t` seconds after it appears when it is up for `length`: vdoexporter.wipe_filter. */
+export function wipeShown(card: Pick<TextPicture, "anim" | "animOut">, t: number, length: number): number {
+  const took = Math.min(PLACE_WIPE_SECONDS, length / 2);
+  const open = (since: number) => 1 - (1 - Math.min(1, Math.max(0, since / took))) ** 3;
+  return (card.anim === "wipe" ? open(t) : 1) * (card.animOut === "wipe" ? open(length - t) : 1);
 }
 
 export const cardOf = (x: { picture?: TextPicture; title: TextLine }): TextPicture | undefined =>
