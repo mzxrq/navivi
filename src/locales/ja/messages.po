@@ -1425,7 +1425,7 @@ msgstr "カードの前にきれいな地図を表示"
 msgid "Clear"
 msgstr "クリア"
 
-#: src/features/editor/Inspector.tsx:1112
+#: src/features/editor/Inspector.tsx:1113
 msgid "Clear all"
 msgstr "すべて削除"
 
@@ -2017,8 +2017,8 @@ msgstr "標準のピン"
 #: src/components/ui/settings/VoiceSettings.tsx:488
 #: src/components/ui/settings/VoiceSettings.tsx:500
 #: src/features/editor/Inspector.tsx:777
-#: src/features/editor/Inspector.tsx:1056
-#: src/features/editor/Inspector.tsx:1096
+#: src/features/editor/Inspector.tsx:1057
+#: src/features/editor/Inspector.tsx:1097
 #: src/features/map/components/DrawBar.tsx:412
 #: src/features/map/components/stopEditor/StopSidebar.tsx:198
 #: src/features/page/BannerItemsEditor.tsx:211
@@ -2384,7 +2384,7 @@ msgstr "写真またはGPSファイルをドロップしてルートを作成"
 #: src/components/view/ProjectManager.tsx:217
 #: src/features/editor/EditorView.tsx:409
 #: src/features/editor/Inspector.tsx:868
-#: src/features/editor/Inspector.tsx:989
+#: src/features/editor/Inspector.tsx:990
 #: src/features/map/hooks/useStopMenus.ts:279
 msgid "Duplicate"
 msgstr "複製"
@@ -2807,7 +2807,7 @@ msgstr "警告ありで完了しました"
 msgid "Fit inside"
 msgstr "枠に収める"
 
-#: src/features/editor/Inspector.tsx:969
+#: src/features/editor/Inspector.tsx:970
 msgid "Fit to narration"
 msgstr "ナレーションに合わせる"
 
@@ -3746,7 +3746,7 @@ msgstr "位置情報を取得中..."
 msgid "Location"
 msgstr "場所"
 
-#: src/features/editor/Inspector.tsx:1026
+#: src/features/editor/Inspector.tsx:1027
 msgid "Location line"
 msgstr "場所の行"
 
@@ -4102,7 +4102,7 @@ msgstr ""
 msgid "Move up"
 msgstr "上へ"
 
-#: src/features/editor/Inspector.tsx:1083
+#: src/features/editor/Inspector.tsx:1084
 msgid "Move with the voice"
 msgstr "ナレーションと一緒に動かす"
 
@@ -4328,7 +4328,7 @@ msgstr "ローカルモデルが見つかりません。このPCでスクリプ�
 msgid "No models installed"
 msgstr "インストールされているモデルがありません"
 
-#: src/features/editor/Inspector.tsx:1127
+#: src/features/editor/Inspector.tsx:1128
 msgid "No music. Use Music in the toolbar."
 msgstr "音楽なし。ツールバーの音楽から追加できます。"
 
@@ -5306,7 +5306,7 @@ msgstr "アプリを再読み込み"
 #: src/features/editor/EditorView.tsx:787
 #: src/features/editor/EditorView.tsx:811
 #: src/features/editor/Inspector.tsx:880
-#: src/features/editor/Inspector.tsx:992
+#: src/features/editor/Inspector.tsx:993
 msgid "Remove"
 msgstr "削除"
 
@@ -5659,7 +5659,7 @@ msgstr "彩度と明度"
 msgid "Save"
 msgstr "保存"
 
-#: src/features/editor/Inspector.tsx:1109
+#: src/features/editor/Inspector.tsx:1110
 msgid "Save .srt"
 msgstr ".srtを保存"
 
@@ -6233,7 +6233,7 @@ msgstr "地点番号が実際の地点と合っていないため、地図の動
 msgid "something-went-wrong"
 msgstr "問題が発生しました"
 
-#: src/features/editor/Inspector.tsx:1118
+#: src/features/editor/Inspector.tsx:1119
 msgid "Songs"
 msgstr "曲"
 
@@ -6519,8 +6519,8 @@ msgid "Sub course name"
 msgstr "サブコースの名前"
 
 #: src/components/ui/NewProject.tsx:438
-#: src/features/editor/Inspector.tsx:1041
-#: src/features/editor/Inspector.tsx:1070
+#: src/features/editor/Inspector.tsx:1042
+#: src/features/editor/Inspector.tsx:1071
 #: src/features/map/components/OverviewPanel.tsx:252
 msgid "Subtitle"
 msgstr "字幕"
@@ -6541,7 +6541,7 @@ msgstr "字幕レイヤー"
 #: src/features/editor/EditorView.tsx:932
 #: src/features/editor/EditorView.tsx:934
 #: src/features/editor/ExportDialog.tsx:264
-#: src/features/editor/Inspector.tsx:1105
+#: src/features/editor/Inspector.tsx:1106
 #: src/features/editor/LaneHead.tsx:20
 #: src/features/map/components/stopEditor/StopHeader.tsx:53
 msgid "Subtitles"
@@ -6909,7 +6909,7 @@ msgid "This copy cannot update itself. Run a newer setup program instead."
 msgstr "このコピーは自動で更新できません。新しいセットアッププログラムを実行してください。"
 
 #: src/features/editor/EditorView.tsx:666
-#: src/features/editor/Inspector.tsx:962
+#: src/features/editor/Inspector.tsx:963
 msgid "This does not affect audio narration."
 msgstr "ナレーションの音声には影響しません。"
 
@@ -7072,8 +7072,8 @@ msgstr "タイムライン"
 
 #: src/components/ui/cueTags.ts:66
 #: src/features/editor/Inspector.tsx:718
-#: src/features/editor/Inspector.tsx:1014
-#: src/features/editor/Inspector.tsx:1073
+#: src/features/editor/Inspector.tsx:1015
+#: src/features/editor/Inspector.tsx:1074
 msgid "Timing"
 msgstr "タイミング"
 
@@ -7100,7 +7100,7 @@ msgstr "かぶせる向き"
 #: src/components/ui/NewProject.tsx:429
 #: src/components/ui/NewProject.tsx:430
 #: src/features/editor/EditorView.tsx:446
-#: src/features/editor/Inspector.tsx:1034
+#: src/features/editor/Inspector.tsx:1035
 #: src/features/editor/PhotoBoardPanel.tsx:92
 #: src/features/map/components/OverviewPanel.tsx:236
 #: src/features/map/components/OverviewPanel.tsx:242
@@ -7155,7 +7155,7 @@ msgid "Tracks in your Music folder"
 msgstr "Musicフォルダ内の曲"
 
 #: src/features/editor/EditorView.tsx:692
-#: src/features/editor/Inspector.tsx:981
+#: src/features/editor/Inspector.tsx:982
 #: src/features/editor/TimelinePane.tsx:745
 #: src/features/editor/TimelinePane.tsx:754
 #: src/features/editor/TransitionFields.tsx:34
@@ -7490,7 +7490,7 @@ msgstr "訪問済みのピン"
 #: src/features/editor/EditorView.tsx:96
 #: src/features/editor/EditorView.tsx:716
 #: src/features/editor/EditorView.tsx:770
-#: src/features/editor/Inspector.tsx:1082
+#: src/features/editor/Inspector.tsx:1083
 #: src/features/map/components/stopEditor/StopHeader.tsx:52
 msgid "Voice"
 msgstr "ボイス"

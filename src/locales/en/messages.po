@@ -1425,7 +1425,7 @@ msgstr "Clean map before the card"
 msgid "Clear"
 msgstr "Clear"
 
-#: src/features/editor/Inspector.tsx:1112
+#: src/features/editor/Inspector.tsx:1113
 msgid "Clear all"
 msgstr "Clear all"
 
@@ -2017,8 +2017,8 @@ msgstr "Default pin"
 #: src/components/ui/settings/VoiceSettings.tsx:488
 #: src/components/ui/settings/VoiceSettings.tsx:500
 #: src/features/editor/Inspector.tsx:777
-#: src/features/editor/Inspector.tsx:1056
-#: src/features/editor/Inspector.tsx:1096
+#: src/features/editor/Inspector.tsx:1057
+#: src/features/editor/Inspector.tsx:1097
 #: src/features/map/components/DrawBar.tsx:412
 #: src/features/map/components/stopEditor/StopSidebar.tsx:198
 #: src/features/page/BannerItemsEditor.tsx:211
@@ -2384,7 +2384,7 @@ msgstr "Drop photos or GPS files to plot route"
 #: src/components/view/ProjectManager.tsx:217
 #: src/features/editor/EditorView.tsx:409
 #: src/features/editor/Inspector.tsx:868
-#: src/features/editor/Inspector.tsx:989
+#: src/features/editor/Inspector.tsx:990
 #: src/features/map/hooks/useStopMenus.ts:279
 msgid "Duplicate"
 msgstr "Duplicate"
@@ -2807,7 +2807,7 @@ msgstr "Finished with warnings"
 msgid "Fit inside"
 msgstr "Fit inside"
 
-#: src/features/editor/Inspector.tsx:969
+#: src/features/editor/Inspector.tsx:970
 msgid "Fit to narration"
 msgstr "Fit to narration"
 
@@ -3746,7 +3746,7 @@ msgstr "Locating..."
 msgid "Location"
 msgstr "Location"
 
-#: src/features/editor/Inspector.tsx:1026
+#: src/features/editor/Inspector.tsx:1027
 msgid "Location line"
 msgstr "Location line"
 
@@ -4102,7 +4102,7 @@ msgstr "Move the playhead inside the sound, away from its edges"
 msgid "Move up"
 msgstr "Move up"
 
-#: src/features/editor/Inspector.tsx:1083
+#: src/features/editor/Inspector.tsx:1084
 msgid "Move with the voice"
 msgstr "Move with the voice"
 
@@ -4328,7 +4328,7 @@ msgstr "No local models found. To write scripts on this PC, install Ollama and k
 msgid "No models installed"
 msgstr "No models installed"
 
-#: src/features/editor/Inspector.tsx:1127
+#: src/features/editor/Inspector.tsx:1128
 msgid "No music. Use Music in the toolbar."
 msgstr "No music. Use Music in the toolbar."
 
@@ -5306,7 +5306,7 @@ msgstr "Reload Application"
 #: src/features/editor/EditorView.tsx:787
 #: src/features/editor/EditorView.tsx:811
 #: src/features/editor/Inspector.tsx:880
-#: src/features/editor/Inspector.tsx:992
+#: src/features/editor/Inspector.tsx:993
 msgid "Remove"
 msgstr "Remove"
 
@@ -5659,7 +5659,7 @@ msgstr "Saturation and brightness"
 msgid "Save"
 msgstr "Save"
 
-#: src/features/editor/Inspector.tsx:1109
+#: src/features/editor/Inspector.tsx:1110
 msgid "Save .srt"
 msgstr "Save .srt"
 
@@ -6233,7 +6233,7 @@ msgstr "Some stop numbers don't match the stops, so the map lands on the wrong p
 msgid "something-went-wrong"
 msgstr "Something went wrong"
 
-#: src/features/editor/Inspector.tsx:1118
+#: src/features/editor/Inspector.tsx:1119
 msgid "Songs"
 msgstr "Songs"
 
@@ -6519,8 +6519,8 @@ msgid "Sub course name"
 msgstr "Sub course name"
 
 #: src/components/ui/NewProject.tsx:438
-#: src/features/editor/Inspector.tsx:1041
-#: src/features/editor/Inspector.tsx:1070
+#: src/features/editor/Inspector.tsx:1042
+#: src/features/editor/Inspector.tsx:1071
 #: src/features/map/components/OverviewPanel.tsx:252
 msgid "Subtitle"
 msgstr "Subtitle"
@@ -6541,7 +6541,7 @@ msgstr "Subtitle layer"
 #: src/features/editor/EditorView.tsx:932
 #: src/features/editor/EditorView.tsx:934
 #: src/features/editor/ExportDialog.tsx:264
-#: src/features/editor/Inspector.tsx:1105
+#: src/features/editor/Inspector.tsx:1106
 #: src/features/editor/LaneHead.tsx:20
 #: src/features/map/components/stopEditor/StopHeader.tsx:53
 msgid "Subtitles"
@@ -6909,7 +6909,7 @@ msgid "This copy cannot update itself. Run a newer setup program instead."
 msgstr "This copy cannot update itself. Run a newer setup program instead."
 
 #: src/features/editor/EditorView.tsx:666
-#: src/features/editor/Inspector.tsx:962
+#: src/features/editor/Inspector.tsx:963
 msgid "This does not affect audio narration."
 msgstr "This does not affect audio narration."
 
@@ -7072,8 +7072,8 @@ msgstr "Timeline"
 
 #: src/components/ui/cueTags.ts:66
 #: src/features/editor/Inspector.tsx:718
-#: src/features/editor/Inspector.tsx:1014
-#: src/features/editor/Inspector.tsx:1073
+#: src/features/editor/Inspector.tsx:1015
+#: src/features/editor/Inspector.tsx:1074
 msgid "Timing"
 msgstr "Timing"
 
@@ -7100,7 +7100,7 @@ msgstr "Tint from"
 #: src/components/ui/NewProject.tsx:429
 #: src/components/ui/NewProject.tsx:430
 #: src/features/editor/EditorView.tsx:446
-#: src/features/editor/Inspector.tsx:1034
+#: src/features/editor/Inspector.tsx:1035
 #: src/features/editor/PhotoBoardPanel.tsx:92
 #: src/features/map/components/OverviewPanel.tsx:236
 #: src/features/map/components/OverviewPanel.tsx:242
@@ -7155,7 +7155,7 @@ msgid "Tracks in your Music folder"
 msgstr "Tracks in your Music folder"
 
 #: src/features/editor/EditorView.tsx:692
-#: src/features/editor/Inspector.tsx:981
+#: src/features/editor/Inspector.tsx:982
 #: src/features/editor/TimelinePane.tsx:745
 #: src/features/editor/TimelinePane.tsx:754
 #: src/features/editor/TransitionFields.tsx:34
@@ -7490,7 +7490,7 @@ msgstr "Visited pin"
 #: src/features/editor/EditorView.tsx:96
 #: src/features/editor/EditorView.tsx:716
 #: src/features/editor/EditorView.tsx:770
-#: src/features/editor/Inspector.tsx:1082
+#: src/features/editor/Inspector.tsx:1083
 #: src/features/map/components/stopEditor/StopHeader.tsx:52
 msgid "Voice"
 msgstr "Voice"
