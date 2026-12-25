@@ -29,13 +29,12 @@ import {
   autoTimeBlocks,
   userEdit,
   splitAt,
-  splitMusic,
-  removeMusicPart,
   cuesFromTimed,
   cuesToSrt,
   type DropTarget,
   type Footage,
   insertFootage,
+  isSong,
   isVoice,
   replaceFootage,
   listed,
@@ -55,7 +54,7 @@ import {
   TimelineData,
   voiceOf,
 } from "./model";
-import { addSound, duplicateClip, duplicateSound, editClip, linkSound, patchSound, removeSound, setCuesLinked, splitSound, unlinkSound, withVoiceLines } from "./audio";
+import { addSong, addSound, duplicateClip, duplicateSound, editClip, linkSound, patchSound, removeSound, setCuesLinked, splitSound, unlinkSound, withoutSongs, withVoiceLines } from "./audio";
 import { ExportDialog } from "./ExportDialog";
 import { laneName } from "./LaneHead";
 import { RegenerateDialog } from "./RegenerateDialog";
@@ -234,21 +233,23 @@ export function EditorView() {
     }
   };
 
-  const placeMusic = async (source: string, label: string, credit?: string) => {
-    const copied = await call("copy_asset_file", { sourcePath: source, targetDir: `${dir}/assets/audio/music` });
-    const rel = toRel(copied);
-    const duration = await probeDuration(convertFileSrc((await toAbsoluteProjectPath(rel, dir)).split(String.fromCharCode(92)).join("/")), "audio", 0);
-    const current = latestTimeline.current;
-    commit(showTrack({ ...current, music: { path: rel, label, duration, volume: current.music?.volume ?? 0.25, duck: current.music?.duck ?? true, credit } }, "music"));
+  const putSong = (file: Footage & { credit?: string }, time = player.time) => {
+    const added = addSong(latestTimeline.current, file, time);
+    commit(added.timeline);
+    setSelection({ type: "sound", id: added.sound.id });
   };
 
-  const useProjectAudio = async (rel: string) => {
+  const placeMusic = async (source: string, name: string, credit?: string, time?: number) => {
+    const rel = toRel(await call("copy_asset_file", { sourcePath: source, targetDir: `${dir}/${MUSIC_DIR}` }));
+    const duration = await probeDuration(convertFileSrc((await toAbsoluteProjectPath(rel, dir)).split(String.fromCharCode(92)).join("/")), "audio", 0);
+    putSong({ rel, name, duration, credit }, time);
+  };
+
+  const useProjectAudio = async (rel: string, time?: number) => {
     try {
-      const label = stem(rel);
-      if (!rel.startsWith(`${MUSIC_DIR}/`)) return await placeMusic(`${dir}/${rel}`, label);
-      const duration = await probeDuration(convertFileSrc(`${dir}/${rel}`), "audio", 0);
-      const current = latestTimeline.current;
-      commit(showTrack({ ...current, music: { path: rel, label, duration, volume: current.music?.volume ?? 0.25, duck: current.music?.duck ?? true } }, "music"));
+      const name = stem(rel);
+      if (!rel.startsWith(`${MUSIC_DIR}/`)) return await placeMusic(`${dir}/${rel}`, name, undefined, time);
+      putSong({ rel, name, duration: await probeDuration(convertFileSrc(`${dir}/${rel}`), "audio", 0) }, time);
     } catch (e: any) {
       showToast(t`Could not add the music: ${e?.message ?? e}`, "error");
     }
@@ -281,10 +282,7 @@ export function EditorView() {
     setMusicOpen(false);
     try {
       const [file] = await importMedia("audio", "audio/music");
-      if (file) {
-        const current = latestTimeline.current;
-        commit(showTrack({ ...current, music: { path: file.rel, label: file.name, duration: file.duration, volume: current.music?.volume ?? 0.25, duck: current.music?.duck ?? true } }, "music"));
-      }
+      if (file) putSong(file);
     } catch (e: any) {
       showToast(t`Could not add the music: ${e?.message ?? e}`, "error");
     }
@@ -374,12 +372,6 @@ export function EditorView() {
   };
 
   const split = () => {
-    if (selection?.type === "music") {
-      const cut = splitMusic(timeline, player.time, total);
-      if (!cut) return showToast(t`Move the playhead inside the music, away from its edges`, "error");
-      commit(cut);
-      return;
-    }
     if (selection?.type === "sound") return splitAudio(selection.id);
     const next = splitAt(timeline, player.time);
     if (!next) return showToast(t`Move the playhead inside a clip's moving picture, at least half a second from its edges`, "error");
@@ -526,7 +518,6 @@ export function EditorView() {
         else if (k.selection.type === "text") k.removeText(k.selection.id);
         else if (k.selection.type === "overlay") k.deleteOverlay(k.selection.id);
         else if (k.selection.type === "sound") k.deleteSound(k.selection.id);
-        else if (k.selection.type === "music") { k.commit(removeMusicPart(k.timeline, k.selection.id, k.total)); setSelection(null); }
         else k.removeCues(selectedCueIds(k.selection));
       } else if (k.selection?.type === "overlay" && e.key.startsWith("Arrow")) {
         e.preventDefault();
@@ -740,7 +731,7 @@ export function EditorView() {
       if (timeline.segments.length) openContextMenu(e, overlayItems(time, track));
     }
     else if (lane === "text") openContextMenu(e, [{ label: t`Add title here`, icon: Plus, onSelect: () => addTextAt(time, track) }]);
-    else if (lane === "music") openContextMenu(e, [{ label: t`Add music`, icon: Music, onSelect: addMusic }, timeline.music && { label: t`Remove music`, icon: Trash2, danger: true, onSelect: () => commit({ ...timeline, music: null }) }]);
+    else if (lane === "music") openContextMenu(e, [{ label: t`Add music`, icon: Music, onSelect: addMusic }, timeline.sounds?.some(isSong) && { label: t`Remove music`, icon: Trash2, danger: true, onSelect: () => commit(withoutSongs(timeline)) }]);
     else
       openContextMenu(e, [
         {
@@ -889,7 +880,7 @@ export function EditorView() {
           onMediaDrop={(rel, target) => void placeMedia(rel, target)}
           onBrollDrop={(rel, time, track) => void newOverlay("broll", time, rel, track)}
           onAddLayer={addLayerMenu}
-          onMusicDrop={(rel) => void useProjectAudio(rel)}
+          onMusicDrop={(rel, time) => void useProjectAudio(rel, time)}
           onSoundDrop={(rel, time, track) => void addProjectSound(rel, time, track)}
           busyJob={regenBusy}
         />

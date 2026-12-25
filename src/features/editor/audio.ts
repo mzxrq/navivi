@@ -1,5 +1,5 @@
 import {
-  anchorCue, clipLength, freeTrack, isSong, isUnmoved, isVoice, layout, MIN_CUE, MIN_SEGMENT, newId, placeCue, placedCues, placedSounds, segmentAt, soundLane, sourceOf, speedOf, trimmedLength,
+  anchorCue, clipLength, freeTrack, isSong, isUnmoved, isVoice, layout, MIN_CUE, MIN_SEGMENT, newId, placeCue, placedCues, placedSounds, segmentAt, showTrack, soundLane, sourceOf, speedOf, trimmedLength,
   type Footage, type PlacedCue, type PlacedSound, type Segment, type Sound, type SubtitleCue, type TimedText, type TimelineData,
 } from "./model";
 
@@ -155,9 +155,16 @@ export function addSound(t: TimelineData, file: Footage, start: number, track?: 
   return { timeline: { ...t, sounds: [...(t.sounds ?? []), sound] }, sound };
 }
 
+export const withoutSongs = (t: TimelineData): TimelineData => ({ ...t, sounds: t.sounds?.filter((s) => !isSong(s)) });
+
+/** Whether a song covers the whole video; not any more, it is as long as its file. */
+export const setWholeVideo = (t: TimelineData, id: string, whole: boolean): TimelineData =>
+  changeSound(t, id, (s) => [{ ...s, ...(whole ? { start: 0, toEnd: true } : { toEnd: undefined, length: Math.min(s.length, s.duration || s.length) }) }]);
+
 /** The first song covers the whole video. Another starts at `time`, ends the one playing there or takes its place where
  * that starts, and plays until the next one or to the end. */
-export function addSong(t: TimelineData, file: Footage & { credit?: string }, time: number): { timeline: TimelineData; sound: Sound } {
+export function addSong(now: TimelineData, file: Footage & { credit?: string }, time: number): { timeline: TimelineData; sound: Sound } {
+  const t = now.hidden?.includes("music") ? showTrack(withoutSongs(now), "music") : now;
   const { total } = layout(t);
   const songs = placedNow(t).filter(isSong);
   const at = !songs.length || time < MIN_CUE || time > total - MIN_CUE ? 0 : time;

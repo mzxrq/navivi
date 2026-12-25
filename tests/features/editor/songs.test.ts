@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { addSong, duplicateSound, moveSound, playFrom, removeSound, splitSound, trimSound } from "../../../src/features/editor/audio";
 import {
-  emptyTimeline, freeTrack, layout, mergeDraft, mergeRender, placedSounds, songsFromBed, timelineFromEditorState, toggleLane, toManifest, trackItemCount, userEdit,
+  emptyTimeline, freeTrack, layout, mergeDraft, mergeRender, placedSounds, removeTrack, songsFromBed, timelineFromEditorState, toggleLane, toManifest, trackItemCount, userEdit,
   type Segment, type Sound, type TimelineData,
 } from "../../../src/features/editor/model";
 
@@ -65,6 +65,11 @@ describe("adding a song", () => {
     const t = video([song("a", 0, 5), song("b", 20, 10)]);
     expect(songs(add(t, "c", 8))).toEqual([["a", 0, 5], ["c", 8, 20], ["b", 20, 30]]);
     expect(songs(add(t, "c", 30))).toEqual([["c", 0, 20], ["b", 20, 30]]);
+  });
+
+  it("brings a deleted Music lane back without the songs it had", () => {
+    const t = add(removeTrack(video([song("a", 0, 10)]), "music"), "b", 15);
+    expect([songs(t), t.hidden]).toEqual([[["b", 0, 30]], []]);
   });
 
   it("does not inherit being silent", () => {

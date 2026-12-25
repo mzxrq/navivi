@@ -16,6 +16,7 @@ import {
   EyeOff,
   Music,
   Trash2,
+  VolumeX,
 } from "../../components/ui/icons";
 import { Segmented } from "../../components/ui/Segmented";
 import { Select } from "../../components/ui/Select";
@@ -41,6 +42,8 @@ import {
 import {
   anchorCue,
   DEFAULT_TEXT_BOX,
+  isMade,
+  isSong,
   isVoice,
   layout,
   listed,
@@ -51,9 +54,6 @@ import {
   placedTexts,
   type Overlay,
   overlayStartAt,
-  musicParts,
-  patchMusicPart,
-  removeMusicPart,
   placeCue,
   placedSounds,
   type PlacedSound,
@@ -71,7 +71,7 @@ import {
   TextLine,
   TimelineData,
 } from "./model";
-import { duplicateSound, editClip, linkSound, moveSound, patchSound, playFrom, removeSound, setCuesLinked, trimSound, unlinkSound } from "./audio";
+import { duplicateSound, editClip, linkSound, moveSound, patchSound, playFrom, removeSound, setWholeVideo, setCuesLinked, trimSound, unlinkSound } from "./audio";
 import { formatTime, player, usePlayerTime } from "./player";
 import { patchOverlay, removeOverlay, reorderOverlay } from "./overlays";
 import { scaleCards } from "./cards";
@@ -792,13 +792,22 @@ function SoundSection({ sound, placed, p }: { sound: PlacedSound; placed: Placed
   const voice = isVoice(sound);
   const own = sound.role === "clip";
   const clip = sound.link && placed.find((x) => x.seg.id === sound.link!.clip);
-  const patch = (change: { volume?: number; muted?: boolean }) => commit(patchSound(timeline, sound.id, change));
-  const longest = Math.max(MIN_CUE, (sound.duration - sound.trimIn) / (sound.speed || 1));
+  const patch = (change: Parameters<typeof patchSound>[2]) => commit(patchSound(timeline, sound.id, change));
+  const song = isSong(sound);
+  const longest = song ? undefined : Math.max(MIN_CUE, (sound.duration - sound.trimIn) / (sound.speed || 1));
+  const copied = duplicateSound(timeline, sound.id);
   return (
     <Section title={voice ? t`Narration` : own ? t`Original sound` : sound.label}>
-      <Row label={t`Linked to clip`}>
-        <Switch checked={!!sound.link} onChange={(on) => commit((on ? linkSound : unlinkSound)(timeline, sound.id))} label={t`Linked to clip`} />
-      </Row>
+      {!song && (
+        <Row label={t`Linked to clip`}>
+          <Switch checked={!!sound.link} onChange={(on) => commit((on ? linkSound : unlinkSound)(timeline, sound.id))} label={t`Linked to clip`} />
+        </Row>
+      )}
+      {song && timeline.sounds!.filter(isSong).length === 1 && (
+        <Row label={t`Whole video`}>
+          <Switch checked={!!sound.toEnd && !sound.globalStart} onChange={(on) => commit(setWholeVideo(timeline, sound.id, on))} label={t`Whole video`} />
+        </Row>
+      )}
       {clip ? (
         <Row label={t`Starts after`}>
           <TimeField value={sound.link!.at} min={-clip.start} onCommit={(v) => commit(moveSound(timeline, sound.id, clip.start + v))} />
@@ -817,7 +826,12 @@ function SoundSection({ sound, placed, p }: { sound: PlacedSound; placed: Placed
       <Row label={t`Volume`}>
         <Slider label={own ? t`Original sound volume` : t`Volume`} format={percent} value={sound.volume} min={0} max={voice ? 1.5 : 1} step={0.05} onCommit={(v) => patch({ volume: v })} />
       </Row>
-      {sound.role && (
+      {song && (
+        <Row label={t`Lower under voice`}>
+          <Switch checked={!!sound.duck} onChange={(duck) => patch({ duck })} label={t`Lower under voice`} />
+        </Row>
+      )}
+      {isMade(sound) && (
         <button type="button" className={iconButton} onClick={() => commit({ ...timeline, sounds: timeline.sounds!.map((s) => (s.role === sound.role ? { ...s, volume: sound.volume } : s)) })}>
           {voice ? <Trans>Apply this volume to all clips</Trans> : <Trans>Apply this volume to all videos</Trans>}
         </button>
@@ -830,19 +844,19 @@ function SoundSection({ sound, placed, p }: { sound: PlacedSound; placed: Placed
           <Trans>The sound of your own video, mixed under the narration.</Trans>
         </p>
       )}
-      <button
-        type="button"
-        className="flex items-center gap-2 text-[12px] text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors"
-        onClick={() => {
-          const made = duplicateSound(timeline, sound.id);
-          if (!made) return;
-          commit(made.timeline);
-          p.onSelect({ type: "sound", id: made.sound.id });
-        }}
-      >
-        <Copy className="w-3.5 h-3.5" />
-        {t`Duplicate`}
-      </button>
+      {copied && (
+        <button
+          type="button"
+          className="flex items-center gap-2 text-[12px] text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors"
+          onClick={() => {
+            commit(copied.timeline);
+            p.onSelect({ type: "sound", id: copied.sound.id });
+          }}
+        >
+          <Copy className="w-3.5 h-3.5" />
+          {t`Duplicate`}
+        </button>
+      )}
       <button
         type="button"
         className="flex items-center gap-2 text-[12px] text-zinc-500 hover:text-red-500 transition-colors"
@@ -869,6 +883,8 @@ export function Inspector(p: InspectorProps) {
   const { timeline, selection, commit } = p;
   const { placed } = useMemo(() => layout(timeline), [timeline]);
   const cues = useMemo(() => placedCues(listed(timeline), placed), [timeline, placed]);
+
+  const songs = placedSounds(timeline, placed).filter(isSong).sort((a, b) => a.globalStart - b.globalStart);
 
   const seg = selection?.type === "segment" ? timeline.segments.find((s) => s.id === selection.id) : undefined;
   const pickedCues = selectedCueIds(selection);
@@ -970,19 +986,6 @@ export function Inspector(p: InspectorProps) {
   if (overlay) return <OverlaySection key={overlay.id} overlay={overlay} placed={placed} p={p} />;
   const sound = selection?.type === "sound" ? placedSounds(timeline, placed).find((s) => s.id === selection.id) : undefined;
   if (sound) return <SoundSection key={sound.id} sound={sound} placed={placed} p={p} />;
-  const bed = selection?.type === "music" ? timeline.music && musicParts(timeline.music, p.total).find((m) => m.id === selection.id) : undefined;
-  if (bed) {
-    return (
-      <Section title={t`Music`}>
-        <Row label={t`Volume`}>
-          <Slider label={t`Music volume`} format={percent} value={bed.volume} min={0} max={1} step={0.05} onCommit={(v) => p.commit(patchMusicPart(timeline, bed.id, v, p.total))} />
-        </Row>
-        <button type="button" onClick={() => { p.commit(removeMusicPart(timeline, bed.id, p.total)); p.onSelect(null); }} className="text-[12px] text-red-500 hover:underline">
-          <Trans>Mute this part</Trans>
-        </button>
-      </Section>
-    );
-  }
 
   if (text) {
     const paired = !!text.title.text.trim() && !!text.subtitle.text.trim();
@@ -1096,26 +1099,16 @@ export function Inspector(p: InspectorProps) {
         )}
         <CueList cues={cues} onPick={(id) => p.onSelect({ type: "cue", id })} />
       </Section>
-      <Section title={t`Music`}>
-        {timeline.music ? (
-          <>
-            <div className="flex items-center gap-2 text-[12px] text-zinc-700 dark:text-zinc-300">
-              <Music className="w-3.5 h-3.5 shrink-0 text-violet-500" />
-              <span className="truncate flex-1">{timeline.music.label}</span>
-              <button type="button" aria-label={t`Remove music`} onClick={() => commit({ ...timeline, music: null })} className="p-1.5 -m-1.5 text-zinc-400 hover:text-red-500 transition-colors">
-                <Trash2 className="w-3.5 h-3.5" />
-              </button>
-            </div>
-            <Row label={t`Volume`}>
-              <Slider label={t`Music volume`} format={percent} value={timeline.music.volume} min={0} max={1} step={0.05} onCommit={(v) => commit({ ...timeline, music: { ...timeline.music!, volume: v, ...(timeline.music!.parts ? { parts: timeline.music!.parts.map((x) => ({ ...x, volume: v })) } : {}) } })} />
-            </Row>
-            <Row label={t`Lower under voice`}>
-              <Switch checked={!!timeline.music.duck} onChange={(duck) => commit({ ...timeline, music: { ...timeline.music!, duck } })} label={t`Lower under voice`} />
-            </Row>
-          </>
-        ) : (
-          <p className="text-[12px] text-zinc-400">{t`No music. Use Music in the toolbar.`}</p>
-        )}
+      <Section title={t`Songs`}>
+        {songs.map((s) => (
+          <button key={s.id} type="button" onClick={() => p.onSelect({ type: "sound", id: s.id })} className="flex items-center gap-2 min-h-8 px-2 -mx-2 rounded-md text-left text-[12px] text-zinc-700 dark:text-zinc-300 hover:bg-tile transition-colors">
+            <Music className="w-3.5 h-3.5 shrink-0 text-violet-500" />
+            <span className="truncate flex-1">{s.label}</span>
+            {s.muted && <VolumeX className="w-3.5 h-3.5 shrink-0 text-zinc-400" />}
+            <span className="tabular-nums text-zinc-400">{formatTime(s.globalStart, false)}</span>
+          </button>
+        ))}
+        {!songs.length && <p className="text-[12px] text-zinc-400">{t`No music. Use Music in the toolbar.`}</p>}
       </Section>
     </div>
   );

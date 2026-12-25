@@ -12,7 +12,9 @@ import {
   anchorCue,
   genOf,
   isPending,
+  isSong,
   isVoice,
+  soundLane,
   layout,
   MIN_CUE,
   newId,
@@ -44,7 +46,6 @@ import {
   listed,
   moveRow,
   orderedRows,
-  musicParts,
   speedOf,
 } from "./model";
 import { moveSound, overlappingVoices, patchSound, resizeClip, trimSound } from "./audio";
@@ -54,7 +55,7 @@ import { formatTime, mediaUrl, player, usePlayerTime, usePlaying } from "./playe
 import { clipTitle } from "./clipNames";
 import { useWorkspace } from "../../hooks/useWorkspace";
 
-export type Selection = { type: "segment" | "text" | "overlay" | "sound" | "music"; id: string } | { type: "cue"; id: string; ids?: string[] } | null;
+export type Selection = { type: "segment" | "text" | "overlay" | "sound"; id: string } | { type: "cue"; id: string; ids?: string[] } | null;
 
 export const selectedCueIds = (s: Selection): string[] => (s?.type === "cue" ? (s.ids ?? [s.id]) : []);
 export const cueSelection = (ids: string[]): Selection => (ids.length ? { type: "cue", id: ids[0], ids } : null);
@@ -82,7 +83,7 @@ interface PaneProps {
   /** The same, dropped on the overlay track: B-roll from that time. */
   onBrollDrop: (rel: string, time: number, track: number) => void;
   /** An audio file from the media panel dropped on the music track. */
-  onMusicDrop: (rel: string) => void;
+  onMusicDrop: (rel: string, time: number) => void;
   /** The same, dropped at a time: on an audio layer, or (no track) on the first layer free there. */
   onSoundDrop: (rel: string, time: number, track?: number) => void;
   /** The stop being made again ("Make again for this stop"): its clips show a spinner. */
@@ -459,7 +460,7 @@ export function TimelinePane(props: PaneProps) {
         if (mode !== "move") return setDraft(trimSound(base, item.id, mode, (mode === "start" ? from : to) + dt));
         const onto = trackUnder(ev, "audio");
         const next = moveSound(base, item.id, clamp(from + dt, 0, Math.max(0, total - MIN_CUE)));
-        setDraft(onto && !(onto.track < 0 && item.track < 0) ? patchSound(next, item.id, onto) : next);
+        setDraft(onto && !isSong(item) && !(onto.track < 0 && item.track < 0) ? patchSound(next, item.id, onto) : next);
       },
       (moved) => {
         if (moved) commit(latest.current);
@@ -545,15 +546,15 @@ export function TimelinePane(props: PaneProps) {
   const SOUND_TONE = {
     voice: { box: "bg-emerald-500/25 text-emerald-800 dark:text-emerald-300", on: "ring-2 ring-emerald-500", off: "ring-1 ring-emerald-500/40", grip: "hover:bg-emerald-500/60" },
     loose: { box: "bg-amber-500/25 text-amber-800 dark:text-amber-300", on: "ring-2 ring-amber-500", off: "ring-1 ring-amber-500/50", grip: "hover:bg-amber-500/60" },
+    song: { box: "bg-violet-500/20 text-violet-800 dark:text-violet-300", on: "ring-2 ring-violet-500", off: "ring-1 ring-violet-500/40", grip: "hover:bg-violet-500/60" },
     sound: { box: "bg-sky-500/20 text-sky-900 dark:text-sky-200", on: "ring-2 ring-sky-500", off: "ring-1 ring-sky-500/40", grip: "hover:bg-sky-500/60" },
   };
-  // Below 0: the voice lane.
-  const soundBlocks = (track: number) =>
+  const soundBlocks = (lane: string) =>
     sounds
-      .filter((s) => (track < 0 ? s.track < 0 : s.track === track))
+      .filter((s) => soundLane(s) === lane)
       .map((s) => {
         const selected = selection?.type === "sound" && selection.id === s.id;
-        const c = SOUND_TONE[!isVoice(s) ? "sound" : s.link ? "voice" : "loose"];
+        const c = SOUND_TONE[isSong(s) ? "song" : !isVoice(s) ? "sound" : s.link ? "voice" : "loose"];
         const over = overlapping.has(s.id);
         return (
           <div
@@ -727,7 +728,7 @@ export function TimelinePane(props: PaneProps) {
                   {voiceText(doingOf(work, p.seg).voice)}
                 </div>
               ))}
-            {soundBlocks(NARRATION_TRACK)}
+            {soundBlocks("voice")}
           </div>
         </div>
         )}
@@ -872,24 +873,12 @@ export function TimelinePane(props: PaneProps) {
             const rel = e.dataTransfer.getData(AUDIO_DRAG);
             if (!rel) return;
             e.preventDefault();
-            props.onMusicDrop(rel);
+            props.onMusicDrop(rel, clamp(timeAt(e.clientX), 0, total));
           }}
         >
           {head("music")}
           <div className={content("music")} data-lane="music">
-            {timeline.music && musicParts(timeline.music, total).map((m, i) => {
-              const selected = selection?.type === "music" && selection.id === m.id;
-              return (
-                <div
-                  key={m.id}
-                  onPointerDown={() => onSelect({ type: "music", id: m.id })}
-                  className={`absolute top-1 bottom-1 rounded-md bg-violet-500/20 text-[10px] leading-[18px] px-1.5 truncate text-violet-800 dark:text-violet-300 cursor-pointer ${selected ? "ring-2 ring-violet-500 z-10" : "ring-1 ring-violet-500/40"}`}
-                  style={{ left: m.start * pps, width: Math.max(6, (m.end - m.start) * pps - 1) }}
-                >
-                  {i === 0 && timeline.music!.label}
-                </div>
-              );
-            })}
+            {soundBlocks("music")}
           </div>
         </div>
         )}
@@ -898,7 +887,7 @@ export function TimelinePane(props: PaneProps) {
           <div key={`audio:${layer}`} className="relative shrink-0 flex border-b border-zinc-200/70 dark:border-white/5" style={{ height: SOUND_LANE, order: row(`audio:${layer}`).order }} data-rowkey={`audio:${layer}`} data-row data-layer={`audio:${layer}`} {...soundDrop(layer)}>
             {head(`audio:${layer}`)}
             <div className={content(`audio:${layer}`)} data-lane="sound">
-              {soundBlocks(layer)}
+              {soundBlocks(`audio:${layer}`)}
               {!sounds.some((s) => s.track === layer) && (
                 <div className="absolute inset-0 flex items-center px-3 text-[11px] text-zinc-400 pointer-events-none">{t`Drag audio here from the media panel`}</div>
               )}
