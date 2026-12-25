@@ -685,7 +685,7 @@ export function placedOverlays(timeline: TimelineData, placed: PlacedSegment[], 
 
 // The seconds of its file a voice says; open where it is not cut, so a subtitle may start before the first word.
 const said = (s: Sound) => [s.trimIn > 0.01 ? s.trimIn : -Infinity, s.trimIn + s.length < s.duration - 0.01 ? s.trimIn + s.length : Infinity];
-const says = (s: Sound, time: number) => time >= said(s)[0] && time < said(s)[1];
+export const says = (s: Sound, time: number) => time >= said(s)[0] && time < said(s)[1];
 
 export function placedCues(timeline: TimelineData, placed: PlacedSegment[]): PlacedCue[] {
   const bySegment = new Map(placed.map((p) => [p.seg.id, p]));
@@ -1298,7 +1298,12 @@ export function mergeRender(prev: TimelineData, next: TimelineData): TimelineDat
       changed.add(made.id);
       // A split or duplicated clip is several clips of one file: only the first gets the new texts.
       if (mine.get(made.id) === old.id) take(looks, made.id, old.id);
-      else texts.push(...prev.texts.filter((x) => x.segmentId === old.id && !x.kind));
+      else {
+        const its = prev.texts.filter((x) => x.segmentId === old.id);
+        // A whole copy that has the render's titles gets the new ones too.
+        const drawn = !old.cont && its.some((x) => x.kind) ? looks.texts.filter((x) => x.segmentId === made.id && x.kind) : [];
+        texts.push(...drawn.map((x) => ({ ...x, id: newId(), segmentId: old.id })), ...its.filter((x) => !x.kind));
+      }
     }
     if (old.replacedFrom) for (const x of texts) if (x.segmentId === old.id) x.burned_in = false;
   }
@@ -1355,7 +1360,13 @@ export function mergeRender(prev: TimelineData, next: TimelineData): TimelineDat
     }),
   ];
 
-  const cards = (looks.overlays ?? []).filter((o) => o.card).map((o) => ({ ...o, segmentId: mine.get(o.segmentId) ?? o.segmentId }));
+  // Every part and copy of a walk has the walk's cards, where the user put them on it.
+  const cards = segments.flatMap((s) => {
+    const home = theirs.get(s.id) ?? s.id;
+    const made = next.overlays?.filter((o) => o.card && o.segmentId === home) ?? [];
+    const own = prev.overlays?.filter((o) => o.segmentId === s.id) ?? [];
+    return carryCards([...(prev.overlays ?? []), ...own], made).map((o) => ({ ...o, segmentId: s.id, ...(mine.get(home) === s.id || home === s.id ? {} : { id: newId() }) }));
+  });
   const overlays = [...(prev.overlays ?? []).filter((o) => !o.card), ...cards].filter((o) => kept.has(o.segmentId));
   let merged: TimelineData = {
     segments, subtitles, texts, ...soundFields({ ...prev, sounds: sounds.length || prev.sounds ? sounds : undefined }),
@@ -1388,6 +1399,13 @@ export function mergeRender(prev: TimelineData, next: TimelineData): TimelineDat
 
 type Timed = { start: number; end: number };
 const near = (a: Timed, b: Timed) => Math.abs(a.start - b.start) < 0.05 && Math.abs(a.end - b.end) < 0.05;
+
+/** The subtitles of a voice's parts, those of a copy of it left out. */
+function saidOnce(t: TimelineData, parts: string[]): SubtitleCue[] {
+  const cues = t.subtitles.filter((c) => !c.track && parts.includes(c.voice!));
+  const voices = t.sounds!.filter((s) => cues.some((c) => c.voice === s.id));
+  return cues.filter((c) => (voices.find((s) => says(s, (c.start + c.end) / 2))?.id ?? c.voice) === c.voice);
+}
 
 /** A clip's own subtitles at the times of its real voice; null when the new ones are to be taken as they are. */
 function retimedCues(mine: SubtitleCue[], was: TimedText[], now: SubtitleCue[]): SubtitleCue[] | null {
@@ -1449,7 +1467,7 @@ export function mergeDraft(prev: TimelineData, next: TimelineData): TimelineData
     const onClip = prev.subtitles.filter((c) => c.segmentId === old.id && !c.track);
     if (voice && parts.length) {
       // Subtitles on a voice are timed in its file; those the user put on the clip stay there.
-      const cues = mine.get(made.id) === old.id && retimedCues(prev.subtitles.filter((c) => !c.track && parts.includes(c.voice!)), shifted(wasCues ?? [], -(wasOffset ?? 0)), now);
+      const cues = mine.get(made.id) === old.id && retimedCues(saidOnce(prev, parts), shifted(wasCues ?? [], -(wasOffset ?? 0)), now);
       const keys = new Set(prev.sounds!.filter((s) => parts.includes(s.id)).map(voiceKey));
       const left = merged.sounds!.filter((s) => keys.has(voiceKey(s))).map((s) => s.id);
       if (cues) merged = withNewVoice(merged, left, voice, cues);

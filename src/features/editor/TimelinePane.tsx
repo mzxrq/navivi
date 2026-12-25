@@ -77,6 +77,7 @@ interface PaneProps {
   onSoundMenu: (e: React.MouseEvent, sound: PlacedSound, sentence?: number) => void;
   onCueMenu: (e: React.MouseEvent, cue: PlacedCue) => void;
   onTextMenu: (e: React.MouseEvent, text: PlacedText) => void;
+  onOverlayMenu: (e: React.MouseEvent, overlay: PlacedOverlay) => void;
   onJoinMenu: (e: React.MouseEvent, id: string) => void;
   onLaneMenu: (e: React.MouseEvent, time: number, lane: Lane, track?: number) => void;
   onAddText: (time: number, track?: number) => void;
@@ -802,6 +803,11 @@ export function TimelinePane(props: PaneProps) {
                 <div
                   key={o.id}
                   onPointerDown={(e) => onOverlayDown(e, o, "move")}
+                  onContextMenu={(e) => {
+                    if (o.card) return; // a walk's card has only its lane's menu
+                    onSelect({ type: "overlay", id: o.id });
+                    props.onOverlayMenu(e, o);
+                  }}
                   className={`absolute rounded-md px-1.5 text-[11px] flex items-center overflow-hidden cursor-grab bg-teal-500/15 text-zinc-800 dark:text-zinc-100 ${o.hidden ? "opacity-40" : ""} ${selected ? "ring-2 ring-teal-500 z-10" : "ring-1 ring-teal-500/30"}`}
                   style={{ left: o.globalStart * pps, width: Math.max(6, (o.globalEnd - o.globalStart) * pps - 1), top: 3 + row * rowH, height: rowH - 1 }}
                 >

@@ -4,7 +4,7 @@ import { readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import { t } from "@lingui/core/macro";
 import { useWorkspace } from "../../hooks/useWorkspace";
 import { useUI } from "../../hooks/useUI";
-import { ChevronsRightLeft, Copy, FileText, Film, ImageIcon, Images, Layers, LinkIcon, Maximize, Mic, Music, Plus, RotateCcw, Scissors, Sparkles, Square, Subtitles, Trash2, Type, UnlinkIcon, Video, Volume2, VolumeX, Undo2, ZoomIn, ZoomOut } from "../../components/ui/icons";
+import { ChevronsRightLeft, ClipboardPaste, Copy, CopyPlus, FileText, Film, ImageIcon, Images, Layers, LinkIcon, Maximize, Mic, Music, Plus, RotateCcw, Scissors, Sparkles, Square, Subtitles, Trash2, Type, UnlinkIcon, Video, Volume2, VolumeX, Undo2, ZoomIn, ZoomOut } from "../../components/ui/icons";
 import { addOverlay, drawOverlay, makeOverlay, patchOverlay, removeOverlay, videoOverlay, type OverlayKind } from "./overlays";
 import { type Item } from "../page/pageModel";
 import { getCardScope } from "./CardScopeSwitch";
@@ -61,6 +61,7 @@ import { RegenerateDialog } from "./RegenerateDialog";
 import { TransitionMenu } from "./TransitionFields";
 import { useClipDelete } from "./DeleteAudioDialog";
 import { footageFrom, MediaPanel, MUSIC_DIR } from "./MediaPanel";
+import { copied, duplicated, pasted, withoutCopied, type Copied } from "./clipboard";
 import { LibraryTrack, MusicPicker } from "./MusicPicker";
 import { Inspector } from "./Inspector";
 import { CardsBanner } from "./CardsBanner";
@@ -74,6 +75,9 @@ import { VideoSizeBar } from "./VideoSizeBar";
 import { fitTimeline, LARGE_TIMELINE, loadTimelineSize, saveTimelineSize, SIZE_BAR_H, TIMELINE_TOOLS_H } from "./videoSize";
 import { cueSelection, Lane, Selection, selectedCueIds, timelineHeight, TimelinePane } from "./TimelinePane";
 import { call } from "../../services/backend";
+
+// What Copy or Cut took, to paste in the same project.
+let clipboard: { dir?: string; item: Copied } | null = null;
 
 const VIDEO_EXT = ["mp4", "mov", "mkv", "webm", "m4v"];
 const AUDIO_EXT = ["mp3", "wav", "m4a", "aac", "ogg", "flac"];
@@ -366,6 +370,44 @@ export function EditorView() {
     setSelection({ type: "sound", id: made.sound.id });
   };
 
+  const copySelected = (s: Selection) => {
+    const c = copied(latestTimeline.current, s);
+    if (c) clipboard = { dir, item: c };
+    return !!c;
+  };
+
+  const cutSelected = (s: Selection) => {
+    if (!copySelected(s)) return false;
+    commit(withoutCopied(latestTimeline.current, s));
+    setSelection(null);
+    return true;
+  };
+
+  const show = (made: ReturnType<typeof pasted>) => {
+    if (!made) return false;
+    commit(made.timeline);
+    setSelection(made.selection);
+    return true;
+  };
+
+  const pasteNow = () => (clipboard?.dir === dir ? pasted(latestTimeline.current, clipboard.item, player.time) : null);
+
+  const duplicateSelected = (s: Selection) => {
+    if (s?.type === "segment") duplicate(s.id);
+    else if (s?.type === "sound") duplicateAudio(s.id);
+    else show(duplicated(latestTimeline.current, s));
+  };
+
+  const pasteItem = (): MenuEntry => ({ label: t`Paste`, icon: ClipboardPaste, kbd: "Ctrl V", disabled: !pasteNow(), onSelect: () => show(pasteNow()) });
+
+  const clipboardItems = (s: Selection): MenuEntry[] => [
+    { label: t`Cut`, icon: Scissors, kbd: "Ctrl X", onSelect: () => cutSelected(s) },
+    { label: t`Copy`, icon: Copy, kbd: "Ctrl C", onSelect: () => copySelected(s) },
+    pasteItem(),
+    { label: t`Duplicate`, icon: CopyPlus, kbd: "Ctrl D", onSelect: () => duplicateSelected(s) },
+    separator,
+  ];
+
   const removeSegment = (id: string) => clips.remove([id]);
 
   const splitAudio = (id: string) => {
@@ -487,8 +529,8 @@ export function EditorView() {
     if (part) commit(moveSentence(timeline, id, sentence, sentenceSpan(part, sentence).from + by));
   };
 
-  const keyRef = useRef({ selection, removeSegment, removeCues, removeText, deleteOverlay, deleteSound, stepSentence, split, nudge, timeline, total, commit, duplicateAudio });
-  keyRef.current = { selection, commit, duplicateAudio, removeSegment, removeCues, removeText, deleteOverlay, deleteSound, stepSentence, split, nudge, timeline, total };
+  const keyRef = useRef({ selection, removeSegment, removeCues, removeText, deleteOverlay, deleteSound, stepSentence, split, nudge, timeline, total, commit, copySelected, cutSelected, duplicateSelected, show, pasteNow });
+  keyRef.current = { selection, commit, copySelected, cutSelected, duplicateSelected, show, pasteNow, removeSegment, removeCues, removeText, deleteOverlay, deleteSound, stepSentence, split, nudge, timeline, total };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -499,9 +541,15 @@ export function EditorView() {
       if (document.querySelector('[role="dialog"], [role="menu"]')) return;
       if (fullScreen.on && !keyAllowedInFullScreen(e.key)) return;
       const k = keyRef.current;
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "d" && k.selection?.type === "sound") {
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && "xcvd".includes(e.key.toLowerCase())) {
+        const key = e.key.toLowerCase();
+        if (key !== "v" && !k.selection) return;
         e.preventDefault();
-        k.duplicateAudio(k.selection.id);
+        if (e.repeat) return;
+        if (key === "x") k.cutSelected(k.selection);
+        else if (key === "c") k.copySelected(k.selection);
+        else if (key === "v") k.show(k.pasteNow());
+        else k.duplicateSelected(k.selection);
         return;
       }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a" && k.selection?.type === "cue") {
@@ -609,6 +657,7 @@ export function EditorView() {
       (leg !== null && !legIsCurrent(seg, waypoints));
     const staleNote = { type: "label" as const, label: t`This clip is from before the stops changed: rebuild the timeline first.` };
     openContextMenu(e, [
+      ...clipboardItems({ type: "segment", id: seg.id }),
       !!seg.replacedFrom && { label: t`Use the generated clip again`, icon: Undo2, onSelect: () => void useGeneratedAgain(seg) },
       leg !== null && { label: t`Make the walking clip again`, icon: Film, disabled: isRendering || !dir || stale, onSelect: remakeLeg },
       // The outro has no narration of its own: only its video.
@@ -653,7 +702,6 @@ export function EditorView() {
       },
       !!stop && separator,
       placed.some((p) => p.seg.id === seg.id && player.time > p.start && player.time < p.start + p.length) && { label: t`Split at the playhead`, icon: Scissors, kbd: "S", onSelect: split },
-      { label: t`Duplicate`, icon: Copy, onSelect: () => duplicate(seg.id) },
       (seg.trimIn > 0 || seg.trimOut < seg.videoDuration) && {
         label: t`Reset trim`,
         onSelect: () => commit(editClip(timeline, seg.id, { trimIn: 0, trimOut: seg.videoDuration })),
@@ -674,6 +722,7 @@ export function EditorView() {
     const sentences = voice ? sentencesOf(files) : null;
     const choose = { label: t`Choose sentences to voice again...`, icon: FileText, disabled: !dir || !sentences?.redo, onSelect: () => openSentences(sentences) };
     openContextMenu(e, [
+      ...clipboardItems({ type: "sound", id: s.id, sentence }),
       (clip === "intro" || clip === "overview") && {
         label: clip === "intro" ? t`Make the intro again` : t`Make the overview again`,
         icon: RotateCcw,
@@ -713,6 +762,7 @@ export function EditorView() {
     const linked = setCuesLinked(timeline, ids, unlinked);
     const can = !unlinked || linked.subtitles.some((c) => c.voice && ids.includes(c.id)); // is there a voice to link to
     openContextMenu(e, [
+      ...clipboardItems(cueSelection(ids)),
       can && { label: unlinked ? t`Link to voice` : t`Unlink from voice`, icon: unlinked ? LinkIcon : UnlinkIcon, onSelect: () => commit(linked) },
       can && separator,
       { label: ids.length > 1 ? t`Delete ${ids.length} subtitles` : t`Delete subtitle`, icon: Trash2, danger: true, kbd: "Del", onSelect: () => removeCues(ids) },
@@ -722,10 +772,13 @@ export function EditorView() {
   const transitionFields = (id: string): MenuEntry => ({ type: "panel", render: () => <TransitionMenu id={id} commit={commit} /> });
 
   const textMenu = (e: React.MouseEvent, item: { id: string }) =>
-    openContextMenu(e, [{ label: t`Delete title`, icon: Trash2, danger: true, kbd: "Del", onSelect: () => removeText(item.id) }]);
+    openContextMenu(e, [...clipboardItems({ type: "text", id: item.id }), { label: t`Delete title`, icon: Trash2, danger: true, kbd: "Del", onSelect: () => removeText(item.id) }]);
+
+  const bannerMenu = (e: React.MouseEvent, o: Overlay) =>
+    openContextMenu(e, [...clipboardItems({ type: "overlay", id: o.id }), { label: t`Remove`, icon: Trash2, danger: true, kbd: "Del", onSelect: () => deleteOverlay(o.id) }]);
 
   const laneMenu = (e: React.MouseEvent, time: number, lane: Lane, track = 0) => {
-    if (lane === "video") openContextMenu(e, [{ label: t`Add video`, icon: Video, onSelect: addVideos }]);
+    if (lane === "video") openContextMenu(e, [{ label: t`Add video`, icon: Video, onSelect: addVideos }, pasteItem()]);
     else if (lane === "voice") {
       // Every narration's sentences in one list, in timeline order (a file played by two clips once).
       const sources = new Map<string, PiecesSource>();
@@ -740,13 +793,14 @@ export function EditorView() {
           disabled: isRendering || !dir || !sources.size,
           onSelect: () => setPiecesFor({ title: t`All narration sentences`, sources: [...sources.values()] }),
         },
+        pasteItem(),
       ]);
     }
     else if (lane === "overlay") {
-      if (timeline.segments.length) openContextMenu(e, overlayItems(time, track));
+      if (timeline.segments.length) openContextMenu(e, [...overlayItems(time, track), separator, pasteItem()]);
     }
-    else if (lane === "text") openContextMenu(e, [{ label: t`Add title here`, icon: Plus, onSelect: () => addTextAt(time, track) }]);
-    else if (lane === "music") openContextMenu(e, [{ label: t`Add music`, icon: Music, onSelect: addMusic }, timeline.sounds?.some(isSong) && { label: t`Remove music`, icon: Trash2, danger: true, onSelect: () => commit(withoutSongs(timeline)) }]);
+    else if (lane === "text") openContextMenu(e, [{ label: t`Add title here`, icon: Plus, onSelect: () => addTextAt(time, track) }, pasteItem()]);
+    else if (lane === "music") openContextMenu(e, [{ label: t`Add music`, icon: Music, onSelect: addMusic }, pasteItem(), timeline.sounds?.some(isSong) && { label: t`Remove music`, icon: Trash2, danger: true, onSelect: () => commit(withoutSongs(timeline)) }]);
     else
       openContextMenu(e, [
         {
@@ -762,6 +816,8 @@ export function EditorView() {
         },
         { label: t`From narration`, icon: Sparkles, onSelect: fromNarration },
         { label: t`From a file…`, icon: FileText, onSelect: importSubtitleFile },
+        separator,
+        pasteItem(),
       ]);
   };
 
@@ -892,6 +948,7 @@ export function EditorView() {
           onSoundMenu={soundMenu}
           onCueMenu={cueMenu}
           onTextMenu={textMenu}
+          onOverlayMenu={bannerMenu}
           onLaneMenu={laneMenu}
           onAddText={addTextAt}
           onMediaDrop={(rel, target) => void placeMedia(rel, target)}

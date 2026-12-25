@@ -20,3 +20,30 @@ test("a transition is picked on the button between two clips", async ({ page }) 
   await page.getByRole("menuitem", { name: "Transition" }).click();
   await expect(page.getByRole("menu").last().getByRole("button", { name: "Wipe" })).toHaveAttribute("aria-pressed", "true");
 });
+
+const names = (page: Page) => clips(page).evaluateAll((all) => all.map((x) => x.textContent!.match(/Harbor|Beach|Temple/)?.[0]));
+
+test("a clip and a title are cut, copied and pasted with the keys and the menu", async ({ page }) => {
+  await open(page, { editor: { ...three.editor, texts: [{ id: "t", segmentId: "a", start: 1, end: 3, title: { text: "Hello" }, subtitle: { text: "" } }] } });
+  const pick = (i: number, button: "left" | "right" = "left") => clips(page).nth(i).click({ button, position: { x: 100, y: 45 } });
+  await pick(0, "right");
+  await expect(page.getByRole("menuitem", { name: "Paste" })).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toBeHidden();
+  await page.keyboard.press("Control+c");
+  await page.keyboard.press("Control+v");
+  await expect.poll(() => names(page)).toEqual(["Harbor", "Harbor", "Beach", "Temple"]);
+  await expect(page.getByText("Hello", { exact: true })).toHaveCount(2);
+  await page.keyboard.press("Control+x");
+  await expect.poll(() => names(page)).toEqual(["Harbor", "Beach", "Temple"]);
+  await pick(2, "right");
+  await page.getByRole("menuitem", { name: "Paste" }).click();
+  await expect.poll(() => names(page)).toEqual(["Harbor", "Harbor", "Beach", "Temple"]);
+  // In a text field the keys are the field's.
+  await page.getByRole("textbox").first().click();
+  await page.keyboard.press("Control+v");
+  await expect(clips(page)).toHaveCount(4);
+  await page.locator(`[data-rowkey="text:0"]`).getByText("Hello").first().click();
+  await page.keyboard.press("Control+d");
+  await expect(page.locator(`[data-rowkey="text:0"]`).getByText("Hello")).toHaveCount(3);
+});
