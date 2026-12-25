@@ -505,7 +505,9 @@ def legs_clips(project_dir: str, leg_paths: list, narration: dict) -> list:
 def _leg_cards(steps: list, clips: list) -> None:
     """Gives every clip of a clean leg (one with a `.cards.json`) the leg's cards and where in the leg's trace it begins."""
     seen: dict = {}
+    showing = None  # the leg whose boxes the clip before showed: a leg's boxes fade in when they come up
     for step, clip in zip(steps, clips):
+        before, showing = showing, step.index if step.kind == "route" else None
         if step.kind != "route" or not _RESIDENTIAL_LEG_RE.search(Path(step.source).name):
             continue
         folder, number = Path(step.source).parent, step.index
@@ -524,6 +526,7 @@ def _leg_cards(steps: list, clips: list) -> None:
         clip.clip_start = starts[min(len(placed), len(starts) - 1)]
         placed.append(clip)
         clip.cards = [{**{k: v for k, v in card.items() if k != "states"},
+                       **({"anim": "fade"} if before != number and card.get("anim", "none") == "none" else {}),
                        "states": {key: _resolve(str(folder / name)) for key, name in card.get("states", {}).items()},
                        "trace": _resolve(str(file))} for card in data.get("cards", [])]
 

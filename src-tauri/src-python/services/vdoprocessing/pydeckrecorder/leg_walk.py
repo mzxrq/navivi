@@ -188,7 +188,8 @@ class Walker:
         clip = self.clip
         return await _play_stopby_photo_pause(
             clip.page, clip.write_frame, self.cut, clip.fps, clip.html_dir, clip.port,
-            lm, *self.state.camera, clip.output_size, index, pitch=self.pitch, **kwargs)
+            lm, *self.state.camera, clip.output_size, index, pitch=self.pitch,
+            hud_boxes=self.themed.cards_room(clip.output_size) if self.themed else (), **kwargs)
 
     async def _stop_at(self, stopby_lm: Dict, index: int) -> None:
         """A connected stop-by: its photo, the cards that pop up after it, then the hop to the next stretch."""
@@ -197,6 +198,7 @@ class Walker:
         cuts_before = frame_state["cuts"]
         await self._pause(
             stopby_lm, index,
+            avoid_lonlat=self.route_lonlat if stopby_lm.get("quiet") else None,
             **_quiet_card(stopby_lm),
             small_hold_seconds=voice.card_hold(
                 wait_s if wait_s > 0 else None, stopby_lm.get("narration_audio_seconds"),

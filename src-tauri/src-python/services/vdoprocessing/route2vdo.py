@@ -42,7 +42,9 @@ LEG_ELEVATION_CARD_VERSION = 2
 # Bumped when the top-left stop chain's layout changes (only legs that show one re-render).
 LEG_CHAIN_FIT_VERSION = 1
 LEG_FAR_STOPBY_VERSION = 3
-_LEG_CHECKPOINT_PARTS = ("route_inputs", "render_version", "photos", "video_text", "kw.leg_elevations", "return_stop", "closed", "quiet_stopby", "ripple", "stopby_reopen", "pops_after", "join", "hud")
+# Bumped when a photo-only stop-by's card changes (only the legs passing one re-render; v2: slides out of its pin).
+STOPBY_PHOTO_VERSION = 2
+_LEG_CHECKPOINT_PARTS = ("route_inputs", "render_version", "photos", "video_text", "kw.leg_elevations", "return_stop", "closed", "quiet_stopby", "passed_photo", "ripple", "stopby_reopen", "pops_after", "join", "hud")
 _LEG_RECORDED_PARTS = ("kw.route_chain", "kw.target_duration_seconds", "kw.start_cue_seconds", "kw.arrival_wait_seconds", "kw.walker_color")
 
 def _split_stopby_chain(res_data: Dict[str, Any]) -> Tuple[List[str], List[List[Any]]]:
@@ -198,7 +200,11 @@ def _leg_fingerprint_parts(
         parts["closed"] = h([closed, 4])  # a place turned Closed re-renders the legs that pass it (v4: not in the banner)
     quiet = [lm.get("label") for lm in leg_kwargs.get("landmarks") or [] if lm.get("quiet")]
     if quiet:
-        parts["quiet_stopby"] = h(quiet)  # a stop-by whose narration was emptied re-renders only the legs passing it
+        parts["quiet_stopby"] = h([quiet, STOPBY_PHOTO_VERSION])  # a stop-by whose narration was emptied re-renders only the legs passing it
+    passed = [lm.get("label") for lm in leg_kwargs.get("landmarks") or []
+              if lm.get("popup_image") and not (lm.get("connect_to_route") or lm.get("street_view") or lm.get("quiet"))]
+    if passed:
+        parts["passed_photo"] = h([passed, STOPBY_PHOTO_VERSION])
     if quiet or leg_kwargs.get("ripple_dest"):
         parts["ripple"] = h([quiet, bool(leg_kwargs.get("ripple_dest")), 2])  # their places send out a ring (v2: once)
     reopen = [lm.get("label") for lm in leg_kwargs.get("landmarks") or []

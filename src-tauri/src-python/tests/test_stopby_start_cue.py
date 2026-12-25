@@ -36,3 +36,15 @@ def test_a_slow_over_the_whole_walk_uses_the_early_wait_walking(tmp_path):
     assert leg_walk_plan(store, {"id": "a"}, 1, 20.0, natural_seconds=10.0) == (18.0, 2.0, 0.0)
     store.set_cue_times("a", {"start": 2.0, "slow1": 8.0, "slowend1": 12.0})  # only part slow: arrives 3 s early as before
     assert leg_walk_plan(store, {"id": "a"}, 1, 20.0, natural_seconds=10.0) == (15.0, 2.0, 3.0)
+
+
+def test_the_walker_leaves_a_photo_only_stopby_at_once_and_reaches_one_early_enough_for_its_photo(tmp_path):
+    from services import tuning
+
+    store = CueStore(tmp_path)
+    store.set_cue_times("b", {"start": 2.0})
+    photo = {"popup_image": "a.jpg", "attractionNarration": ""}
+    waypoints = [{"id": "s"}, {"id": "a", **photo}, {"id": "b"}]
+    plans, _, _ = _plan_pieces(store, waypoints, 0, [1, 2], [0, 10.0, 10.0], [5.0] * 2, True, 3.0, at_start=set())
+    assert plans[1][0] + tuning.STOPBY_PHOTO_SECONDS == 10.0  # the photo is over when the voice is
+    assert plans[2][1] is None and plans[2][0] == 7.0  # no {start} wait: the 2 s are walked (arrives 3 s early as before)

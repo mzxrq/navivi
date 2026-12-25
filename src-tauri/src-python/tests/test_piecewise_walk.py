@@ -75,7 +75,7 @@ def test_a_stopby_with_nothing_to_tell_pops_up_as_a_card_not_fullscreen():
     from services.vdoprocessing.route2vdo import _leg_fingerprint_parts, leg_changed_parts
 
     assert _quiet_card({"popup_image": "a.jpg"}) == {}  # has narration: the usual fullscreen beat
-    assert _quiet_card({"quiet": True}) == {"pip_only": True, "hold_seconds": tuning.POPUP_MIN_DISPLAY_SECONDS}
+    assert _quiet_card({"quiet": True}) == {"pip_only": True, "hold_seconds": tuning.STOPBY_PHOTO_SECONDS}
     assert _quiet_card({"quiet": True, "freeze_seconds": 4.0})["hold_seconds"] == 4.0
 
     # Emptying that stop-by's narration re-renders the legs passing it, and only those.
