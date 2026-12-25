@@ -47,6 +47,25 @@ describe("the panel of a voice", () => {
     expect(row("Starts after").value).toBe("1.00");
   });
 
+  it("fades in and out, up to five seconds", () => {
+    panel({ type: "sound", id: "v" });
+    const set = (name: string, value: string) => {
+      const slider = screen.getByRole("slider", { name });
+      expect(slider).toMatchObject({ min: "0", max: "5", step: "0.1" });
+      fireEvent.change(slider, { target: { value } });
+      fireEvent.keyUp(slider);
+    };
+    set("Fade in", "1.5");
+    expect(last().sounds![0].fadeIn).toBe(1.5);
+    set("Fade out", "2");
+    expect(last().sounds![0].fadeOut).toBe(2);
+    cleanup();
+    panel({ type: "sound", id: "v" }, made([voice("v", { fadeIn: 1.5 })]));
+    expect(screen.getByText("1.5 s")).toBeTruthy();
+    set("Fade in", "0");
+    expect(last().sounds![0]).not.toHaveProperty("fadeIn", 0);
+  });
+
   it("starts at a typed time, linked or not", () => {
     panel({ type: "sound", id: "v" });
     type("Starts after", "2.5");

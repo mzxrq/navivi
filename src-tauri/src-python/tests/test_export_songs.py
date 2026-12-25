@@ -57,6 +57,28 @@ def test_two_songs_each_at_their_own_time(tmp_path, clip):
     assert _heard(out, 880) == [3, 3.5, 4, 4.5]
 
 
+def test_songs_and_sounds_fade_as_the_preview_plays_them(tmp_path, clip):
+    song, voice = _tone(tmp_path / "a.wav", 440, 10), _tone(tmp_path / "b.wav", 880, 4)
+    music = [_song(song, 0, 6, fadeIn=[0, 2], fadeOut=[4, 2])]
+    said = [{"path": str(voice), "start": 1, "trimIn": 0, "length": 4, "volume": 0.5, "fadeIn": [1, 2], "fadeOut": [4, 1]}]
+    out = _export(tmp_path, clip, music, said)
+    full = _export(tmp_path, clip, [_song(song, 0, 6)], [{k: v for k, v in said[0].items() if not k.startswith("fade")}], "full.mp4")
+    quieter = {hz: _levels(out, hz) - _levels(full, hz) for hz in (440, 880)}
+    level = {440: lambda t: min(t / 2, (6 - t) / 2, 1), 880: lambda t: min((t - 1) / 2, 5 - t, 1)}
+    for hz, first, last in ((440, 0, 12), (880, 2, 10)):
+        for i in range(first, last):
+            wanted = 20 * np.log10(level[hz](i / 2 + 0.25))
+            assert quieter[hz][i] == pytest.approx(wanted, abs=1), (hz, i)
+
+
+def test_a_later_part_of_a_voice_goes_on_with_its_fade(tmp_path, clip):
+    voice = _tone(tmp_path / "b.wav", 880, 4)
+    part = {"path": str(voice), "volume": 0.5, "length": 1}
+    parts = [{**part, "start": s, "trimIn": s, **fade} for s in (0, 2) for fade in ({}, {"fadeIn": [0, 4]})]
+    full, faded = (_levels(_export(tmp_path, clip, None, parts[i::2], f"{i}.mp4"), 880) for i in (0, 1))
+    assert faded[4] - full[4] == pytest.approx(20 * np.log10(2.25 / 4), abs=1)
+
+
 def test_a_mono_song_dips_as_much_as_a_stereo_one(tmp_path, clip):
     voice, mono, stereo = _tone(tmp_path / "v.wav", 880, 3), _tone(tmp_path / "m.wav", 440, 10), tmp_path / "s.wav"
     _ffmpeg("-i", mono, "-ac", 2, stereo)

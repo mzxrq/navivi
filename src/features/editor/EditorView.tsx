@@ -40,6 +40,7 @@ import {
   listed,
   restoreFootage,
   layout,
+  voiceKey,
   newId,
   parsePlainBlocks,
   parseTimedSrt,
@@ -55,11 +56,12 @@ import {
   TimelineData,
   voiceOf,
 } from "./model";
-import { addSong, addSound, duplicateClip, duplicateSound, editClip, linkSound, moveSentence, partsOf, patchSound, removeSentence, removeSound, sentenceSpan, sentencesOn, setCuesLinked, splitSound, unlinkSound, withoutSongs, withVoiceLines } from "./audio";
+import { addSong, addSound, duplicateClip, duplicateSound, editClip, linkedSounds, linkSound, moveSentence, partsOf, patchSound, removeSentence, removeSound, sentenceSpan, sentencesOn, setCuesLinked, splitSound, unlinkSound, withoutSongs, withVoiceLines } from "./audio";
 import { ExportDialog } from "./ExportDialog";
 import { laneName } from "./LaneHead";
 import { RegenerateDialog } from "./RegenerateDialog";
 import { TransitionMenu } from "./TransitionFields";
+import { SoundMenu } from "./SoundLevels";
 import { useClipDelete } from "./DeleteAudioDialog";
 import { footageFrom, MediaPanel, MUSIC_DIR } from "./MediaPanel";
 import { copied, duplicated, pasted, withoutCopied, type Copied } from "./clipboard";
@@ -690,6 +692,7 @@ export function EditorView() {
       separator,
       seg.kind !== "intro" && seg.kind !== "outro" && { label: t`Speed`, icon: Gauge, submenu: speeds(seg) },
       seg.id !== timeline.segments[timeline.segments.length - 1].id && { label: t`Transition`, icon: ChevronsRightLeft, submenu: [transitionFields(seg.id)] },
+      audioItem(linkedSounds(timeline, [seg.id])),
       separator,
       !!seg.replacedFrom && { label: t`Use the generated clip again`, icon: Undo2, onSelect: () => void useGeneratedAgain(seg) },
       leg !== null && { label: t`Make the walking clip again`, icon: Film, disabled: isRendering || !dir || stale, onSelect: remakeLeg },
@@ -772,6 +775,7 @@ export function EditorView() {
       },
       (!!clip || stopIndex !== null) && separator,
       !!splitSound(timeline, s.id, player.time) && { label: t`Split at the playhead`, icon: Scissors, kbd: "S", onSelect: () => splitAudio(s.id) },
+      audioItem([s]),
       {
         label: voice ? (s.muted ? t`Unmute narration` : t`Mute narration`) : s.muted ? t`Unmute ${name}` : t`Mute ${name}`,
         icon: s.muted ? Volume2 : VolumeX,
@@ -800,6 +804,11 @@ export function EditorView() {
       can && separator,
       { label: ids.length > 1 ? t`Delete ${ids.length} subtitles` : t`Delete subtitle`, icon: Trash2, danger: true, kbd: "Del", onSelect: () => removeCues(ids) },
     ]);
+  };
+
+  const audioItem = (sounds: { id: string; group?: string }[]): MenuEntry | false => {
+    const ids = [...new Set(sounds.map(voiceKey))].map((key) => sounds.find((s) => voiceKey(s) === key)!.id);
+    return !!ids.length && { label: t`Audio`, icon: Volume2, submenu: [{ type: "panel", render: () => <SoundMenu ids={ids} commit={commit} /> }] };
   };
 
   const transitionFields = (id: string): MenuEntry => ({ type: "panel", render: () => <TransitionMenu id={id} commit={commit} /> });

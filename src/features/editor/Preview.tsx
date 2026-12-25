@@ -3,7 +3,7 @@ import { t } from "@lingui/core/macro";
 import { Maximize, Maximize2, Minimize2, Pause, Play, SkipBack } from "../../components/ui/icons";
 import { openContextMenu } from "../../components/ui/menuItems";
 import { Tip } from "../../components/ui/Tip";
-import { cardOf, fadeIns, isHeard, isPending, laneOff, layout, Overlay, placedCues, placedOverlays, type PlacedOverlay, placedSounds, placedTexts, PlacedText, segmentAt, speedOf, trimmedLength, TimelineData, wipeShown } from "./model";
+import { cardOf, fadeIns, heardSounds, isPending, laneOff, layout, Overlay, placedCues, placedOverlays, type PlacedOverlay, placedTexts, PlacedText, segmentAt, speedOf, trimmedLength, TimelineData, wipeShown } from "./model";
 import { hexToRgb } from "../../utils/color";
 import { Slider } from "../../components/ui/Slider";
 import { soundPlayer } from "./soundPlayer";
@@ -324,7 +324,7 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
 
   const { placed, total } = useMemo(() => layout(timeline), [timeline]);
   const cues = useMemo(() => placedCues(timeline, placed), [timeline, placed]);
-  const heard = useMemo(() => placedSounds(timeline, placed).filter((s) => isHeard(timeline, s)), [timeline, placed]);
+  const heard = useMemo(() => heardSounds(timeline, placed), [timeline, placed]);
   const cardBoxes = useMemo(() => placedOverlays(timeline, placed).filter((o) => o.card), [timeline, placed]);
   const texts = useMemo(() => placedTexts(timeline, placed), [timeline, placed]);
   const fades = useMemo(() => fadeIns(placed), [placed]);

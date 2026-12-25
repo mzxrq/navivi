@@ -88,6 +88,7 @@ import { selectedCueIds, type Selection } from "./TimelinePane";
 import { VoiceSentences, type VoiceRedo } from "./VoiceSentences";
 import { PhotoBoardPanel } from "./PhotoBoardPanel";
 import { TransitionFields } from "./TransitionFields";
+import { SoundLevels } from "./SoundLevels";
 
 const percent = (v: number) => `${Math.round(v * 100)}%`;
 
@@ -834,9 +835,7 @@ function SoundSection({ sound, sentence, placed, p }: { sound: PlacedSound; sent
           </Row>
         </>
       )}
-      <Row label={t`Volume`}>
-        <Slider label={own ? t`Original sound volume` : t`Volume`} format={percent} value={sound.volume} min={0} max={voice ? 1.5 : 1} step={0.05} onCommit={(v) => patch({ volume: v })} />
-      </Row>
+      <SoundLevels timeline={timeline} id={sound.id} commit={commit} className="text-[12px] text-zinc-600 dark:text-zinc-300" />
       {song && (
         <Row label={t`Lower under voice`}>
           <Switch checked={!!sound.duck} onChange={(duck) => patch({ duck })} label={t`Lower under voice`} />

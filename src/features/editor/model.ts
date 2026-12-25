@@ -217,6 +217,8 @@ export interface Sound {
   duration: number; // the file's own length
   volume: number;
   muted?: boolean;
+  fadeIn?: number; // seconds; on every part of a voice, heard at its very start and end (`fadesOf`)
+  fadeOut?: number;
   speed?: number;
   role?: "voice" | "clip" | "music"; // absent: added by the user
   toEnd?: true; // a song that plays to the end of the video, however long that gets
@@ -574,7 +576,7 @@ export function splitAt(timeline: TimelineData, time: number): TimelineData | nu
   // Audio stays on the first part, unless it starts after the cut; each part has its own part of the clip's own sound.
   const sounds = timeline.sounds?.flatMap((s) => {
     if (s.link?.clip !== seg.id) return [s];
-    if (s.follows) return [s, { ...s, id: newId(), link: { clip: rest, at: 0 } }];
+    if (s.follows) return [{ ...s, fadeOut: undefined }, { ...s, id: newId(), link: { clip: rest, at: 0 }, fadeIn: undefined }];
     return [s.link.at < at ? s : { ...s, link: { clip: rest, at: s.link.at - at } }];
   });
   const next = { ...timeline, segments, ...(sounds ? { sounds } : {}) };
@@ -652,6 +654,38 @@ export function placedSounds(timeline: TimelineData, placed: PlacedSegment[]): P
     const cut = s.follows ? { trimIn: p.seg.trimIn, length: trimmedLength(p.seg), speed: p.seg.speed } : {};
     return [{ ...s, ...cut, globalStart: Math.max(0, p.start + s.link.at) }];
   });
+}
+
+type Fade = [start: number, seconds: number]; // on the timeline
+
+/** When a sound gets louder and quieter: a voice in parts from its first one to its last. `all`: every sound where it plays, in a video of `total` seconds. */
+function fadesOf(s: PlacedSound, all: PlacedSound[], total: number): { in?: Fade; out?: Fade } {
+  const [fadeIn, fadeOut] = [s.fadeIn ?? 0, s.fadeOut ?? 0];
+  if (!fadeIn && !fadeOut) return {};
+  const parts = all.filter((x) => voiceKey(x) === voiceKey(s));
+  const from = Math.min(...parts.map((x) => x.globalStart));
+  const to = Math.min(total, Math.max(...parts.map((x) => x.globalStart + x.length)));
+  const fit = Math.min(1, (to - from) / (fadeIn + fadeOut)); // longer than the sound: they meet inside it
+  if (fit <= 0) return {};
+  const at = (start: number, seconds: number): Fade => [+start.toFixed(3), +(seconds * fit).toFixed(3)];
+  return { ...(fadeIn ? { in: at(from, fadeIn) } : {}), ...(fadeOut ? { out: at(to - fadeOut * fit, fadeOut) } : {}) };
+}
+
+export interface HeardSound extends PlacedSound {
+  fades?: { in?: Fade; out?: Fade };
+}
+
+/** How loud its fades leave a sound at `time`, 0 to 1. */
+export function fadeAt({ fades }: HeardSound, time: number): number {
+  const part = (f?: Fade) => (f ? Math.min(1, Math.max(0, (time - f[0]) / f[1])) : undefined);
+  return Math.min(part(fades?.in) ?? 1, 1 - (part(fades?.out) ?? 0));
+}
+
+/** What the preview and the export play. */
+export function heardSounds(t: TimelineData, placed: PlacedSegment[]): HeardSound[] {
+  const all = placedSounds(t, placed);
+  const last = placed[placed.length - 1];
+  return all.filter((s) => isHeard(t, s)).map((s) => ({ ...s, fades: fadesOf(s, all, last ? last.start + last.length : Infinity) }));
 }
 
 /** Whether the preview and the export play it. */
@@ -982,7 +1016,8 @@ export function toManifest(projectName: string, timeline: TimelineData, captionS
     text: c.text,
     ...(c.style ? { style: c.style } : {}),
   }));
-  const heard = placedSounds(timeline, placed).filter((s) => s.globalStart < total && isHeard(timeline, s));
+  const heard = heardSounds(timeline, placed).filter((s) => s.globalStart < total);
+  const fades = ({ fades: f }: HeardSound) => ({ ...(f?.in ? { fadeIn: f.in } : {}), ...(f?.out ? { fadeOut: f.out } : {}) });
   const sounds = heard.filter((s) => !isSong(s));
   const songs = heard.filter(isSong);
   return {
@@ -996,6 +1031,7 @@ export function toManifest(projectName: string, timeline: TimelineData, captionS
             volume: s.volume,
             ...((s.speed || 1) !== 1 ? { speed: s.speed } : {}),
             ...(s.role ? { role: s.role } : {}),
+            ...fades(s),
           })),
         }
       : {}),
@@ -1061,7 +1097,7 @@ export function toManifest(projectName: string, timeline: TimelineData, captionS
     // Omitted: the export falls back to the project's saved settings.
     ...(captionStyle ? { caption_style: captionStyle } : {}),
     music: songs.length
-      ? songs.map((s) => ({ path: s.path, start: +s.globalStart.toFixed(3), trimIn: s.trimIn, ...(s.toEnd ? {} : { length: s.length }), volume: s.volume, ...(s.duck ? { duck: true } : {}) }))
+      ? songs.map((s) => ({ path: s.path, start: +s.globalStart.toFixed(3), trimIn: s.trimIn, ...(s.toEnd ? {} : { length: s.length }), volume: s.volume, ...(s.duck ? { duck: true } : {}), ...fades(s) }))
       : null,
     // Written even when false: a saved timeline without the flag is from before it existed (timelineFromEditorState).
     editor: { version: EDITOR_VERSION, ...timeline, customized: !!timeline.customized },
@@ -1134,7 +1170,7 @@ export function carryOverLooks(prev: TimelineData, next: TimelineData): Timeline
   const sounds = [
     ...(next.sounds ?? []).map((s) => {
       const old = oldSound.get(s.id);
-      return old ? { ...s, volume: old.volume, muted: old.muted } : s;
+      return old ? { ...s, volume: old.volume, muted: old.muted, fadeIn: old.fadeIn, fadeOut: old.fadeOut } : s;
     }),
     ...(prev.sounds ?? []).flatMap((s) => {
       if (isMade(s)) return [];

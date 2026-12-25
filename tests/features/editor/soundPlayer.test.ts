@@ -1,6 +1,6 @@
 import { expect, it, vi } from "vitest";
 import { soundPlayer } from "../../../src/features/editor/soundPlayer";
-import type { PlacedSound } from "../../../src/features/editor/model";
+import type { HeardSound, PlacedSound } from "../../../src/features/editor/model";
 
 const sound = (id: string, globalStart: number, over: Partial<PlacedSound> = {}): PlacedSound => ({ id, path: `${id}.wav`, label: id, track: -1, trimIn: 0, length: 5, duration: 9, volume: 1, globalStart, ...over });
 
@@ -22,6 +22,15 @@ it("plays each at its own place in its file, two at once", () => {
   sync([sound("a", 2, { trimIn: 1 }), sound("b", 4, { speed: 2, volume: 1.4 })], 5);
   expect(of("a")[0]).toMatchObject({ currentTime: 4, paused: false, volume: 1 });
   expect(of("b")[0]).toMatchObject({ currentTime: 2, playbackRate: 2, paused: false, volume: 1 });
+});
+
+it("plays a fade as it goes, also of a sound louder than 100%", () => {
+  const { of, sync } = make();
+  const list = [{ ...sound("a", 2, { volume: 0.5 }), fades: { in: [2, 2], out: [6, 1] } }, { ...sound("b", 2, { volume: 1.5 }), fades: { in: [2, 2] } }] as HeardSound[];
+  sync(list, 3);
+  expect([of("a")[0].volume, of("b")[0].volume]).toEqual([0.25, 0.75]);
+  sync(list, 6.5);
+  expect([of("a")[0].volume, of("b")[0].volume]).toEqual([0.25, 1]);
 });
 
 it("does not play outside its time, but is loaded shortly before, at its first second", () => {
