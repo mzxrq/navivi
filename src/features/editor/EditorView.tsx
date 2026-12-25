@@ -69,6 +69,7 @@ import { LibraryTrack, MusicPicker } from "./MusicPicker";
 import { Inspector, SPEED_FIELD } from "./Inspector";
 import { CardsBanner } from "./CardsBanner";
 import { useCardRedraw } from "./useCardRedraw";
+import { useCleanAudio } from "./cleanAudio";
 import { player } from "./player";
 import { Preview } from "./Preview";
 import { useLiveWalks } from "./live/useLiveWalks";
@@ -101,6 +102,7 @@ export function EditorView() {
   };
   const dir = metadata.directory_path;
   useCardRedraw();
+  useCleanAudio(dir, timeline);
 
   const [draft, setDraft] = useState<TimelineData | null>(null);
   const [selection, setSelection] = useState<Selection>(null);

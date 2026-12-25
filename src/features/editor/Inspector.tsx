@@ -127,7 +127,7 @@ export function Row({ label, children }: { label: string; children: ReactNode })
   return (
     <div className="flex items-center justify-between gap-3">
       <span className="text-[12px] text-zinc-600 dark:text-zinc-300 shrink-0">{label}</span>
-      <div className="w-28">{children}</div>
+      <div className="w-28 [&>[role=switch]]:block [&>[role=switch]]:ml-auto">{children}</div>
     </div>
   );
 }

@@ -269,6 +269,8 @@ const UTILITY_MODES: &[&str] = &[
     "live_walks",
     // The whole video as a list before its media exist: reads the project, notes only what each part was made from.
     "draft_timeline",
+    // Noise reduction: one short ffmpeg run per recording, writes only the cleaned copies.
+    "clean_audio",
 ];
 
 #[tauri::command]

@@ -14,6 +14,7 @@ it("reads how many things of its stage are done from its newest line, not from t
 it("collects each warning once", () => {
   const line = 'NAVIVI_WARNING {"code": "voice", "detail": "Kada"}\n';
   expect(log(`${line}${line}NAVIVI_WARNING broken\n`).warnings).toEqual([{ code: "voice", detail: "Kada" }]);
+  expect(log('NAVIVI_WARNING {"code": "noise", "detail": "note.wav"}').warnings).toHaveLength(1);
 });
 
 it("tells the last error: the run's own answer, else what a traceback or an [ERROR] line says", () => {

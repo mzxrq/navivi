@@ -219,6 +219,7 @@ export interface Sound {
   muted?: boolean;
   fadeIn?: number; // seconds; on every part of a voice, heard at its very start and end (`fadesOf`)
   fadeOut?: number;
+  clean?: true; // with noise reduction: its cleaned copy plays (`cleanAudio.ts`)
   speed?: number;
   role?: "voice" | "clip" | "music"; // absent: added by the user
   toEnd?: true; // a song that plays to the end of the video, however long that gets
@@ -1032,6 +1033,7 @@ export function toManifest(projectName: string, timeline: TimelineData, captionS
             ...((s.speed || 1) !== 1 ? { speed: s.speed } : {}),
             ...(s.role ? { role: s.role } : {}),
             ...fades(s),
+            ...(s.clean ? { clean: true } : {}),
           })),
         }
       : {}),
@@ -1170,7 +1172,7 @@ export function carryOverLooks(prev: TimelineData, next: TimelineData): Timeline
   const sounds = [
     ...(next.sounds ?? []).map((s) => {
       const old = oldSound.get(s.id);
-      return old ? { ...s, volume: old.volume, muted: old.muted, fadeIn: old.fadeIn, fadeOut: old.fadeOut } : s;
+      return old ? { ...s, volume: old.volume, muted: old.muted, fadeIn: old.fadeIn, fadeOut: old.fadeOut, clean: old.clean } : s;
     }),
     ...(prev.sounds ?? []).flatMap((s) => {
       if (isMade(s)) return [];

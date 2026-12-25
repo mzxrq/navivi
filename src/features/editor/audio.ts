@@ -59,7 +59,7 @@ export function spokenSpan(s: PlacedSound): { from: number; to: number } {
 const changeParts = (t: TimelineData, id: string, change: (s: Sound, at: PlacedSound) => Sound[]): TimelineData =>
   partsOf(t, id).reduce((x, s) => changeSound(x, s.id, change), t);
 
-export function patchSound(t: TimelineData, id: string, patch: Partial<Pick<Sound, "volume" | "muted" | "track" | "duck" | "fadeIn" | "fadeOut">>): TimelineData {
+export function patchSound(t: TimelineData, id: string, patch: Partial<Pick<Sound, "volume" | "muted" | "track" | "duck" | "fadeIn" | "fadeOut" | "clean">>): TimelineData {
   const ids = partsOf(t, id).map((s) => s.id);
   return { ...t, sounds: t.sounds?.map((s) => (ids.includes(s.id) ? { ...s, ...patch } : s)) };
 }

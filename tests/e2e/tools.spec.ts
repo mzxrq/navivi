@@ -108,4 +108,8 @@ test("the sounds of a clip are set in its menu, which stays open, and in the pan
   await expect(page.getByRole("menu")).toHaveCount(0);
   await page.locator(`[data-sound="v"]`).click();
   await expect(page.getByText("0.1 s")).toBeVisible();
+  await expect(page.getByRole("switch", { name: "Noise reduction" })).toHaveCount(0);
+  await page.locator(`[data-sound="o"]`).click();
+  await page.getByRole("switch", { name: "Noise reduction" }).click();
+  await expect(page.getByRole("switch", { name: "Noise reduction" })).toHaveAttribute("aria-checked", "true");
 });

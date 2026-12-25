@@ -8,15 +8,16 @@ import sys
 import time
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import NamedTuple, Optional
+from typing import List, NamedTuple, Optional
 
 from services import render_timings, tuning
 from services.render_pieces import pieces, wrong_guesses
 from services.config.job_config import JobConfigManager
 from services.config.upscaled_images import upscale_enabled
 from services.ollama_memory import unload_ollama_models
-from services.logger.progress import tracker
+from services.logger.progress import tracker, warn_user
 from services.localization.overview_script import overview_style
+from services.vdoprocessing import clean_audio
 from services.vdoprocessing.stopby_visits import set_visit_all_stopbys
 from services.vdoprocessing.storyboard import of as storyboard_of
 from services.vdoprocessing.vdoexporter import VideoExporter, sweep_stale_temp_files
@@ -425,6 +426,23 @@ def _project_logo(project_dir: Path) -> Optional[dict]:
     return logo if isinstance(logo, dict) else None
 
 
+def _use_cleaned(sounds: List[dict], project_dir: Path) -> None:
+    """Sounds with noise reduction play their cleaned copy; one that can't be made leaves the recording, with a warning."""
+    paths = {}
+    for item in sounds:
+        path = item.get("path")
+        if not item.get("clean") or not path or not Path(path).is_file():
+            continue  # a missing file has its own warning
+        if path not in paths:
+            try:
+                paths[path] = str(clean_audio.cleaned(project_dir, path))
+            except Exception as error:
+                logger.warning("Noise reduction of %s failed: %s", path, error)
+                warn_user("noise", Path(path).name)
+                paths[path] = path
+        item["path"] = paths[path]
+
+
 def render_from_timeline(
     timeline_json_path: str, output_video_path: Optional[str] = None
 ) -> str:
@@ -465,6 +483,7 @@ def render_from_timeline(
     for item in [*(timeline_data.get("unlinked_audio") or []), *(timeline_data.get("sounds") or []), *songs]:
         if item.get("path") and not Path(item["path"]).is_absolute():
             item["path"] = str(project_dir / item["path"])
+    _use_cleaned(timeline_data.get("sounds") or [], project_dir)
     move_timed_narration(timeline_data)
 
     if not output_video_path:
