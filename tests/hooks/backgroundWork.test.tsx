@@ -232,6 +232,51 @@ it("the button makes everything at once from the map: what is missing, out of da
   expect(made()).toEqual(["make clip:0", "make clip:1", "make clip:0"]);
 });
 
+it("over the map the button does not wait for the save it makes, and work that began goes on over later saves", async () => {
+  need("clip:0", "clip:1");
+  m.ui = { ...m.ui, editorMode: "map" };
+  m.ws = { ...m.ws, savedAt: 1, isDirty: true };
+  const { again } = await open();
+  m.ws.saveProject.mockImplementation(async () => { m.ws = { ...m.ws, savedAt: 2, isDirty: false }; });
+  const listed = m.draft.mock.calls.length;
+  act(() => generateAll());
+  await again();
+  expect(made()).toEqual(["make clip:0"]);
+  expect(m.draft).toHaveBeenCalledTimes(listed + 1); // its own save is no news
+  m.ws = { ...m.ws, savedAt: 3 };
+  await again();
+  await done("clip:0");
+  await tick();
+  expect(made()).toEqual(["make clip:0", "make clip:1"]);
+  await done("clip:1");
+  need("clip:2");
+  m.ws = { ...m.ws, savedAt: 4 };
+  await again();
+  await tick(20_000);
+  expect(made()).toHaveLength(2); // a new round waits again
+  await tick(11_000);
+  expect(made()).toHaveLength(3);
+});
+
+it("over the map Try again and Resume do not wait", async () => {
+  need("clip:0");
+  m.ui = { ...m.ui, editorMode: "map" };
+  m.ws.savedAt = 1;
+  const { again } = await open();
+  act(() => background().pause());
+  m.ws = { ...m.ws, savedAt: 2 };
+  await again();
+  act(() => background().resume());
+  await tick();
+  expect(made()).toEqual(["make clip:0"]);
+  await done("clip:0", "No memory");
+  m.ws = { ...m.ws, savedAt: 3 };
+  await again();
+  act(() => background().retry());
+  await tick();
+  expect(made()).toHaveLength(2);
+});
+
 it("does not start before Video was opened, but goes on over the map after that", async () => {
   need("clip:0", "clip:1");
   m.ui = { ...m.ui, editorMode: "map" };

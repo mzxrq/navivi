@@ -31,6 +31,7 @@ const fresh = (dir: string) => ({
   two: false,
   opened: false, // Video was opened: from then on what is made goes into its timeline
   started: false, // by the first save, the button or Video: from then on the work goes on, over the map too
+  rolling: false, // over the map: this round of work has begun, a save does not hold it up
   paused: !!remembered(dir).paused,
   old: remembered(dir).old,
   again: remembered(dir).again ?? [], // asked for by the user although there is one
@@ -56,6 +57,7 @@ let settle: ReturnType<typeof setTimeout> | undefined;
 let quiet: ReturnType<typeof setTimeout> | undefined; // over the map: until the last save is a while ago
 let looking: Promise<void> | null = null;
 let looks = 0;
+let ownSave = false; // the last save was made to list the parts: it is no news
 let taking: Promise<unknown> = Promise.resolve();
 let voiceServerLeft = false;
 let run: Run | null = null;
@@ -112,7 +114,10 @@ export const background = () => snapshot;
 export const workProgress = (): Progress | null => (snapshot.stage ? (run ??= newRun()).at(stepsOf(snapshot.left, snapshot.two)) : null);
 
 function changed() {
-  if (!Object.keys(state.current).length && !left().length) run = null; // the next edit starts a new round
+  if (!Object.keys(state.current).length && !left().length) {
+    run = null; // the next edit starts a new round
+    if (!waiting()) state.rolling = false;
+  }
   snapshot = view();
   listeners.forEach((l) => l());
 }
@@ -132,6 +137,7 @@ function pause() {
 }
 
 function resume() {
+  startNow();
   state.paused = false;
   remember();
   pump();
@@ -142,6 +148,7 @@ function retry(id?: string) {
   const without = (all: Record<string, string>) => Object.fromEntries(Object.entries(all).filter(([k]) => id !== undefined && k !== id));
   state.failed = without(state.failed);
   state.errors = without(state.errors);
+  startNow();
   pump();
 }
 
@@ -161,7 +168,7 @@ export function generateAll() {
   state.old = {};
   state.failed = {};
   state.errors = {};
-  startNow();
+  stopSettling();
   void refreshWork();
   resume();
 }
@@ -316,13 +323,17 @@ export function refreshWork(): Promise<void> {
       const dir = state.dir;
       if (!dir) return;
       try {
-        if (ws.isDirty) await ws.saveProject(undefined, undefined, undefined, false);
+        if (ws.isDirty) {
+          ownSave = !state.opened;
+          await ws.saveProject(undefined, undefined, undefined, false);
+        }
         const reply = await callSidecarUtility<DraftReply>("draft_timeline", { job_config: `${dir}/job_config.json` });
         if (seen !== looks || state.dir !== dir) continue;
         if (reply.success) await take(dir, reply);
         else throw new Error(reply.error);
       } catch (e) {
         console.warn("The timeline's parts could not be listed:", e);
+        ownSave = false;
         if (state.dir === dir) state.unlisted = e instanceof Error ? e.message : String(e);
       }
     } while (seen !== looks);
@@ -352,8 +363,7 @@ function stopQuiet() {
 }
 
 function startNow() {
-  state.started = true;
-  stopSettling();
+  state.started = state.rolling = true;
   stopQuiet();
 }
 
@@ -363,7 +373,7 @@ function startSoon() {
   stopQuiet();
   const over = () => {
     if (ws.isDirty) return void (quiet = setTimeout(over, MAP_SETTLE_MS));
-    quiet = undefined;
+    startNow();
     pump();
   };
   quiet = setTimeout(over, MAP_SETTLE_MS);
@@ -374,6 +384,7 @@ export async function finishWork(run?: Run): Promise<void> {
   if (!state.dir) return;
   state.opened = true;
   startNow();
+  stopSettling();
   const done = new Promise<void>((resolve, reject) => (finishing = { resolve, reject, run }));
   for (const j of state.jobs) if (Object.values(state.current).includes(j.id)) run?.start(j);
   state.failed = {};
@@ -428,12 +439,14 @@ export function useBackgroundWork() {
       stopQuiet();
       stopWork();
       state = fresh(dir);
+      ownSave = false;
       changed();
     }
     if (!dir) return;
     if (inVideo && !state.opened) {
       state.opened = true;
       startNow();
+      stopSettling();
       void refreshWork();
     } else if (other || !state.old) void refreshWork(); // before anything is edited: what is out of date now stays as it is
   }, [dir, inVideo]);
@@ -456,7 +469,8 @@ export function useBackgroundWork() {
     const was = lastSave.current;
     lastSave.current = { dir, savedAt };
     if (dir && was.dir === dir && was.savedAt !== savedAt && !state.opened && !isDirty) {
-      startSoon();
+      if (ownSave) return void (ownSave = false);
+      if (!state.rolling) startSoon();
       void refreshWork();
     }
   }, [dir, savedAt]);
