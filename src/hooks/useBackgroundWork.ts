@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useWorkspace } from "./useWorkspace";
 import { useUI } from "./useUI";
-import { enqueue, useStopRegen } from "./useStopRegen";
+import { enqueue, someoneWaits, useStopRegen } from "./useStopRegen";
 import { refreshMedia } from "../features/editor/player";
 import { callSidecarUtility, makePart, type DraftReply } from "../services/sidecar";
 import { call } from "../services/backend";
-import { type DraftPart, type Job, type PartGroup, type Stage, partsOf, skippedJobs, stageOf, workLeft } from "../services/background";
+import { type DraftPart, type Job, type Lane, LANES, type PartGroup, type Stage, laneOf, nextInLane, partsOf, skippedJobs, stageOf, stepsOf, workLeft } from "../services/background";
 import { newRun, type Progress, type Run } from "../services/progress";
 import type { TimelineData } from "../features/editor/model";
 
@@ -25,7 +25,9 @@ const fresh = (dir: string) => ({
   dir,
   jobs: [] as Job[],
   parts: [] as DraftPart[],
-  current: null as string | null,
+  current: {} as Partial<Record<Lane, string>>, // what each lane is making
+  at: 0, // when Python looked up the list we have
+  two: false,
   opened: false, // Video was opened: from then on the work goes on, over the map too
   paused: !!remembered(dir).paused,
   old: remembered(dir).old,
@@ -44,11 +46,14 @@ let ui: ReturnType<typeof useUI>;
 let timeline: TimelineData | undefined;
 
 let queued = false;
+const busy: Record<Lane, boolean> = { voice: false, picture: false }; // also with a part of the project that was open before
+let startMore: (() => void) | null = null; // while the queue has given the work its turn
 let holds = 0;
 let finishing: { resolve: () => void; reject: (error: Error) => void; run?: Run } | null = null;
 let settle: ReturnType<typeof setTimeout> | undefined;
 let looking: Promise<void> | null = null;
 let looks = 0;
+let taking: Promise<unknown> = Promise.resolve();
 let voiceServerLeft = false;
 let run: Run | null = null;
 
@@ -60,16 +65,24 @@ const wanted = (old: Record<string, string>, failed: Record<string, string>) =>
 // An export wants everything up to date, also what an old project left waiting.
 const left = () => wanted(finishing ? {} : state.old ?? {}, state.failed);
 
+/** The next part of a lane; on a small PC there is one row for both. */
+function upNext(lane: Lane, todo = left()): Job | undefined {
+  if (state.two) return nextInLane(lane, state.jobs, todo);
+  return todo[0] && laneOf(todo[0].kind) === lane ? todo[0] : undefined;
+}
+
 /** Between two parts it is the next one's, so the text does not blink. */
 function stageNow(): Stage | null {
-  const id = state.current ?? (state.opened && (!state.paused || finishing) ? left()[0]?.id : undefined);
+  const going = state.opened && (!state.paused || !!finishing);
+  const id = LANES.map((lane) => state.current[lane] ?? (going ? upNext(lane)?.id : undefined)).find(Boolean) ?? (going ? left()[0]?.id : undefined);
   return id ? stageOf(state.jobs, left(), id) : null;
 }
 
 const view = () => ({
   jobs: state.jobs,
   parts: state.parts,
-  current: state.current,
+  current: LANES.flatMap((lane) => state.current[lane] ?? []),
+  two: state.two,
   paused: state.paused,
   failed: state.failed,
   errors: state.errors,
@@ -93,10 +106,10 @@ let snapshot = view();
 export const background = () => snapshot;
 
 /** How far the work is, by the seconds its parts take; null when nothing is made. */
-export const workProgress = (): Progress | null => (snapshot.stage ? (run ??= newRun()).at(snapshot.left) : null);
+export const workProgress = (): Progress | null => (snapshot.stage ? (run ??= newRun()).at(stepsOf(snapshot.left, snapshot.two)) : null);
 
 function changed() {
-  if (!state.current && !left().length) run = null; // the next edit starts a new round
+  if (!Object.keys(state.current).length && !left().length) run = null; // the next edit starts a new round
   snapshot = view();
   listeners.forEach((l) => l());
 }
@@ -142,29 +155,45 @@ export function regenerateJobs(asked: string[]) {
 
 const waiting = () => !state.dir || !!looking || settle !== undefined;
 
-/** What to run now: a part, "idle" to stop the voice server, or nothing. */
-function nextStep(): string | null {
-  if (waiting()) return null;
+/** What a lane can start now: a part, "idle" to stop the voice server, or nothing. */
+function nextStep(lane: Lane): string | null {
+  if (waiting() || busy[lane] || (!state.two && LANES.some((l) => busy[l]))) return null;
   const go = state.opened && !holds && (!state.paused || !!finishing);
-  const next = go ? left()[0] : undefined;
-  return voiceServerLeft && next?.kind !== "voice" ? "idle" : next?.id ?? null;
+  const next = go ? upNext(lane) : undefined;
+  return lane === "voice" && voiceServerLeft && next?.kind !== "voice" ? "idle" : next?.id ?? null;
 }
 
+/** One turn in the queue: parts are made until none can start or the user asked for something, which goes before the next ones. */
+const turn = () => new Promise<void>((resolve) => {
+  startMore = () => {
+    for (const lane of LANES) {
+      const step = someoneWaits() ? null : nextStep(lane);
+      if (!step) continue;
+      busy[lane] = true;
+      void runStep(step, lane).finally(() => {
+        busy[lane] = false;
+        startMore?.();
+        changed();
+      });
+    }
+    if (LANES.some((lane) => busy[lane])) return;
+    startMore = null;
+    resolve();
+  };
+  startMore();
+});
+
 function pump() {
-  if (!queued && nextStep()) {
+  if (startMore) startMore();
+  else if (!queued && LANES.some(nextStep)) {
     queued = true;
     enqueue({
       index: -1,
       kind: "background",
-      run: async () => {
-        const step = nextStep(); // what the user asked for came first, and may have changed it
-        try {
-          if (step) await runStep(step);
-        } finally {
-          queued = false;
-          pump();
-        }
-      },
+      run: () => turn().finally(() => {
+        queued = false;
+        pump();
+      }),
     });
   }
   changed();
@@ -181,7 +210,7 @@ function endFinish() {
   else resolve();
 }
 
-async function runStep(id: string) {
+async function runStep(id: string, lane: Lane) {
   const dir = state.dir;
   if (id === "idle") {
     voiceServerLeft = false;
@@ -189,9 +218,9 @@ async function runStep(id: string) {
     return;
   }
   const before = state.jobs.find((j) => j.id === id)!;
-  const keep = before.kind === "voice" && left()[1]?.kind === "voice";
+  const keep = before.kind === "voice" && upNext(lane, left().filter((j) => j.id !== id))?.kind === "voice";
   const seen = looks;
-  state.current = id;
+  state.current[lane] = id;
   if (before.kind === "voice") voiceServerLeft = keep;
   const round = (run ??= newRun());
   round.start(before);
@@ -221,9 +250,9 @@ async function runStep(id: string) {
     if (/process was cancelled/i.test(message)) voiceServerLeft = false; // it went with the process
     else fail(before, message);
   } finally {
-    round.end(made);
-    finishing?.run?.end(made);
-    if (state.dir === dir) state.current = null;
+    round.end(made, id);
+    finishing?.run?.end(made, id);
+    if (state.dir === dir) delete state.current[lane];
   }
 }
 
@@ -233,7 +262,17 @@ function fail(job: Job, message: string) {
   state.errors = { ...state.errors, [job.id]: message };
 }
 
-async function take(dir: string, reply: DraftReply) {
+/** One list after the other: two parts can be ready at the same moment. */
+function take(dir: string, reply: DraftReply): Promise<void> {
+  const mine = taking.then(() => adopt(dir, reply));
+  taking = mine.catch(() => undefined);
+  return mine;
+}
+
+async function adopt(dir: string, reply: DraftReply) {
+  if (state.dir !== dir || (reply.at ?? Infinity) < state.at) return; // looked up before the one we have
+  state.at = reply.at ?? 0;
+  state.two = !!reply.two_at_once;
   state.unlisted = "";
   state.jobs = reply.jobs;
   state.parts = reply.parts;
@@ -300,8 +339,7 @@ export async function finishWork(run?: Run): Promise<void> {
   state.opened = true;
   stopSettling();
   const done = new Promise<void>((resolve, reject) => (finishing = { resolve, reject, run }));
-  const now = state.jobs.find((j) => j.id === state.current);
-  if (now) run?.start(now);
+  for (const j of state.jobs) if (Object.values(state.current).includes(j.id)) run?.start(j);
   state.failed = {};
   state.errors = {};
   void refreshWork();
@@ -327,10 +365,10 @@ export function holdWork(): () => void {
 }
 
 const cancelPart = () => {
-  if (state.current) void call("cancel_python_background").catch(console.error);
+  if (Object.keys(state.current).length) void call("cancel_python_background").catch(console.error);
 };
 
-/** The voices, walks and clips the timeline lacks, made one after the other while the user goes on. Runs once, in App. */
+/** The voices, walks and clips the timeline lacks, made while the user goes on. Runs once, in App. */
 export function useBackgroundWork() {
   ws = useWorkspace();
   ui = useUI();

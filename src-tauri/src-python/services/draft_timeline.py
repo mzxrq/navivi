@@ -184,7 +184,7 @@ def draft(config_path: str) -> Dict[str, Any]:
             return {"success": True, "at": at, "parts": [], "jobs": [], "page_layout": True}
         drafted = _Draft(course)
         parts, jobs = drafted.build()
-        return {"success": True, "at": at, "parts": parts, "jobs": jobs, **drafted.times()}
+        return {"success": True, "at": at, "two_at_once": tuning.two_at_once(), "parts": parts, "jobs": jobs, **drafted.times()}
     finally:
         audio_step.set_route_only_legs(switches[0])
         stopby_visits.set_visit_all_stopbys(switches[1])

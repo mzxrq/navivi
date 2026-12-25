@@ -53,6 +53,19 @@ def test_a_lock_that_is_held_only_delays(tmp_path):
     assert (tmp_path / ".x.json.lock").exists()  # the other one's
 
 
+def test_two_parts_at_once_need_memory_for_both(monkeypatch):
+    from types import SimpleNamespace
+
+    import psutil
+
+    from services import tuning
+
+    for gb, cores, two in ((8, 8, False), (11.9, 8, False), (15.4, 12, True), (32, 2, False)):
+        monkeypatch.setattr(psutil, "virtual_memory", lambda gb=gb: SimpleNamespace(total=gb * 2**30))
+        monkeypatch.setattr(os, "cpu_count", lambda cores=cores: cores)
+        assert tuning.two_at_once() is two
+
+
 def test_the_list_of_parts_says_when_it_was_looked_up(tmp_path):
     from services.draft_timeline import draft
 
@@ -60,4 +73,5 @@ def test_the_list_of_parts_says_when_it_was_looked_up(tmp_path):
     config.write_text(json.dumps({"directory_path": str(tmp_path), "waypoints": [], "settings": {}}), encoding="utf-8")
     before = time.time()
     first, second = draft(str(config)), draft(str(config))
+    assert isinstance(first["two_at_once"], bool)
     assert before <= first["at"] <= second["at"] <= time.time()

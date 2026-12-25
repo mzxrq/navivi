@@ -52,6 +52,8 @@ export function runStage(configPath: string, mode: string): Promise<string> {
 
 export type DraftReply = {
   parts: DraftPart[]; jobs: Job[]; page_layout?: boolean;
+  /** When Python began to look (of two lists the later one is right), and whether this PC has room to make two parts at once. */
+  at?: number; two_at_once?: boolean;
   /** Seconds: of each walk's recording, by number; per second of video, by export size. `measured`: all of it timed on this PC. */
   record_seconds?: Record<string, number>; export_rates?: Record<string, number>; measured?: boolean;
 };
