@@ -13,7 +13,7 @@ import { emptyTimeline, type Segment, type Sound, type TimelineData } from "../.
 import type { Selection } from "../../../src/features/editor/TimelinePane";
 
 const clip = (id: string, over: Partial<Segment> = {}): Segment => ({ id, label: id, kind: "custom", video: `${id}.mp4`, videoDuration: 10, trimIn: 0, trimOut: 10, fadeIntoNext: 0, ...over });
-const own = (id: string, path = `${id}.mp4`): Sound => ({ id: `s-${id}`, path, label: id, track: 0, role: "clip", follows: true, link: { clip: id, at: 0 }, trimIn: 0, length: 10, duration: 10, volume: 1 });
+const own = (id: string, path = `${id}.mp4`): Sound => ({ id: `s-${id}`, path, label: id, track: 0, link: { clip: id, at: 0 }, trimIn: 0, length: 10, duration: 10, volume: 1 });
 const film = (segments: Segment[], sounds: Sound[]): TimelineData => ({ ...emptyTimeline(), segments, sounds });
 const show = async (timeline: TimelineData, scope: Selection = null) => act(async () => void render(<I18nProvider i18n={i18n}><MagicCutDialog {...{ timeline, scope, commit }} projectDir="P" onClose={close} /></I18nProvider>));
 const button = () => screen.getByRole("button", { name: "Magic cut" }) as HTMLButtonElement;
@@ -41,7 +41,7 @@ it("says how much it will cut, follows the sliders, and cuts in one change", asy
   expect(commit).not.toHaveBeenCalled();
   fireEvent.click(button());
   expect(commit).toHaveBeenCalledTimes(1);
-  expect(commit.mock.calls[0][0].segments).toHaveLength(4);
+  expect(commit.mock.calls[0][0].sounds).toHaveLength(4);
   expect(close).toHaveBeenCalled();
 });
 
@@ -68,6 +68,6 @@ it("waits for the files, and says that the overview is left out only when it is"
   expect(button().disabled).toBe(true);
   expect(screen.queryByText(note)).toBeNull();
   cleanup();
-  await show(film([clip("a", { kind: "overview" })], [{ ...own("a"), role: "voice", follows: undefined }]));
+  await show(film([clip("a", { kind: "overview" })], [{ ...own("a"), role: "voice" }]));
   expect(screen.getByText(note)).toBeTruthy();
 });

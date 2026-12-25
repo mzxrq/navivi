@@ -63,6 +63,7 @@ import { RegenerateDialog } from "./RegenerateDialog";
 import { TransitionMenu } from "./TransitionFields";
 import { SoundMenu } from "./SoundLevels";
 import { MagicCutDialog } from "./MagicCutDialog";
+import { hasPauses } from "./magicCut";
 import { useClipDelete } from "./DeleteAudioDialog";
 import { footageFrom, MediaPanel, MUSIC_DIR } from "./MediaPanel";
 import { copied, duplicated, pasted, withoutCopied, type Copied } from "./clipboard";
@@ -697,7 +698,7 @@ export function EditorView() {
       seg.kind !== "intro" && seg.kind !== "outro" && { label: t`Speed`, icon: Gauge, submenu: speeds(seg) },
       seg.id !== timeline.segments[timeline.segments.length - 1].id && { label: t`Transition`, icon: ChevronsRightLeft, submenu: [transitionFields(seg.id)] },
       audioItem(linkedSounds(timeline, [seg.id])),
-      !!linkedSounds(timeline, [seg.id]).length && magicItem({ type: "segment", id: seg.id }),
+      linkedSounds(timeline, [seg.id]).some(hasPauses) && magicItem({ type: "segment", id: seg.id }),
       separator,
       !!seg.replacedFrom && { label: t`Use the generated clip again`, icon: Undo2, onSelect: () => void useGeneratedAgain(seg) },
       leg !== null && { label: t`Make the walking clip again`, icon: Film, disabled: isRendering || !dir || stale, onSelect: remakeLeg },
@@ -781,7 +782,7 @@ export function EditorView() {
       (!!clip || stopIndex !== null) && separator,
       !!splitSound(timeline, s.id, player.time) && { label: t`Split at the playhead`, icon: Scissors, kbd: "S", onSelect: () => splitAudio(s.id) },
       audioItem([s]),
-      !isSong(s) && magicItem({ type: "sound", id: s.id }),
+      hasPauses(s) && magicItem({ type: "sound", id: s.id }),
       {
         label: voice ? (s.muted ? t`Unmute narration` : t`Mute narration`) : s.muted ? t`Unmute ${name}` : t`Mute ${name}`,
         icon: s.muted ? Volume2 : VolumeX,
@@ -963,7 +964,7 @@ export function EditorView() {
             <Slice className="w-4 h-4" />
             <Tip label={t`Razor (B)`} />
           </button>
-          <button type="button" aria-label={t`Magic cut`} onClick={() => setPausesOf({ scope: selection?.type === "segment" || (selection?.type === "sound" && !timeline.sounds?.some((s) => s.id === selection.id && isSong(s))) ? selection : null })} disabled={empty} className={toolButton}>
+          <button type="button" aria-label={t`Magic cut`} onClick={() => setPausesOf({ scope: selection?.type === "segment" || (selection?.type === "sound" && timeline.sounds?.some((s) => s.id === selection.id && hasPauses(s))) ? selection : null })} disabled={empty} className={toolButton}>
             <WandSparkles className="w-4 h-4" />
             <Tip label={t`Magic cut`} />
           </button>

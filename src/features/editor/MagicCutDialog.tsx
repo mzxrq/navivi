@@ -6,7 +6,7 @@ import { Slider } from "../../components/ui/Slider";
 import { useUI } from "../../hooks/useUI";
 import { callSidecarUtility } from "../../services/sidecar";
 import { cleanKey, useCleaned } from "./cleanAudio";
-import { filesToHear, leavesOverview, longPauses, magicCut, type Silence } from "./magicCut";
+import { filesToHear, leavesOverview, longPauses, magicCut, savedBy, type Silence } from "./magicCut";
 import type { TimelineData } from "./model";
 import { inProject } from "./player";
 import type { Selection } from "./TimelinePane";
@@ -37,7 +37,7 @@ export function MagicCutDialog({ timeline, scope, projectDir, commit, onClose }:
     return () => void (open = false);
   }, []);
 
-  const result = useMemo(() => silences && magicCut(timeline, longPauses(timeline, scope, longer, silences), keep), [timeline, scope, longer, silences, keep]);
+  const result = useMemo(() => silences && savedBy(longPauses(timeline, scope, longer, silences), keep), [timeline, scope, longer, silences, keep]);
   const chosen = scope?.type === "segment" ? timeline.segments.find((s) => s.id === scope.id) : scope?.type === "sound" ? timeline.sounds?.find((s) => s.id === scope.id) : undefined;
   const s = result?.saved.toFixed(1);
   const row = (name: string, value: number, set: (v: number) => void, min: number, max: number) => (
@@ -58,7 +58,7 @@ export function MagicCutDialog({ timeline, scope, projectDir, commit, onClose }:
           <button type="button" autoFocus onClick={onClose} className={dialogButton.secondary}>
             <Trans>Cancel</Trans>
           </button>
-          <button type="button" disabled={!result?.cuts} onClick={() => (commit(result!.timeline), onClose())} className={dialogButton.primary}>
+          <button type="button" disabled={!result?.cuts} onClick={() => (commit(magicCut(timeline, longPauses(timeline, scope, longer, silences!), keep)), onClose())} className={dialogButton.primary}>
             <Trans>Magic cut</Trans>
           </button>
         </>

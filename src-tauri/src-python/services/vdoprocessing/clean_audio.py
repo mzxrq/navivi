@@ -3,6 +3,7 @@
 
 import hashlib
 import subprocess
+import uuid
 from pathlib import Path
 from typing import Union
 
@@ -23,7 +24,7 @@ def cleaned(project_dir: Union[str, Path], source: Union[str, Path]) -> Path:
     if target.is_file():
         return target
     target.parent.mkdir(parents=True, exist_ok=True)
-    part = target.with_suffix(".part.flac")
+    part = target.with_suffix(f".{uuid.uuid4().hex}.part.flac")  # the editor and an export may both be at it
     try:
         result = subprocess.run(
             [VideoExporter.resolve_ffmpeg() or "ffmpeg", "-y", *tuning.ffmpeg_pipe_log_args(), "-i", str(source), "-map", "0:a:0", "-af", f"aresample=async=1:first_pts=0,{FILTER}", str(part)],
@@ -31,7 +32,8 @@ def cleaned(project_dir: Union[str, Path], source: Union[str, Path]) -> Path:
         )
         if result.returncode:
             raise RuntimeError(result.stderr.strip().splitlines()[-1] if result.stderr.strip() else "FFmpeg failed")
-        part.replace(target)
+        if not target.is_file():
+            part.replace(target)
     finally:
         part.unlink(missing_ok=True)
     return target

@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 
 from services.cli.audio_commands import run_audio_action
+from services.vdoprocessing import clean_audio
 from services.vdoprocessing.clean_audio import cleaned
 from services.vdoprocessing.videopipeline.pipeline import render_from_timeline
 from tests.test_export_songs import _ffmpeg, _levels, clip  # noqa: F401
@@ -104,3 +105,19 @@ def test_the_export_plays_the_recording_with_a_warning_when_it_cannot_be_cleaned
     assert max(_levels(out, 300)) > -40
     warnings = [x for x in capfd.readouterr().err.splitlines() if x.startswith("NAVIVI_WARNING")]
     assert len(warnings) == 1 and '"noise"' in warnings[0] and "note.wav" in warnings[0]
+
+
+def test_two_at_once_do_not_disturb_each_other(tmp_path, monkeypatch):
+    source = _voice(tmp_path / "note.wav")
+    run, inner = clean_audio.subprocess.run, []
+
+    def meanwhile(cmd, **kwargs):
+        done = run(cmd, **kwargs)
+        if not inner:
+            inner.append(None)
+            inner[0] = cleaned(tmp_path, source)
+        return done
+
+    monkeypatch.setattr(clean_audio.subprocess, "run", meanwhile)
+    assert cleaned(tmp_path, source) == inner[0]
+    assert list(inner[0].parent.iterdir()) == [inner[0]]
