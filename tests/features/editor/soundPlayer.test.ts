@@ -63,3 +63,22 @@ it("rests while the video is paused, and lets go of one that is gone", () => {
   sounds.clear();
   expect(a.src).toBe("");
 });
+
+it("repeats a song from its start, and does not jump when it has just gone round", () => {
+  const { of, sync } = make();
+  const list = [sound("a", 0, { role: "music", trimIn: 1, length: 30, duration: 9 })];
+  sync(list, 10);
+  expect(of("a")[0]).toMatchObject({ loop: true, currentTime: 2 });
+  of("a")[0].currentTime = 0.1;
+  sync(list, 16.95);
+  expect(of("a")[0].currentTime).toBe(0.1);
+});
+
+it("asks the file how long a song is when the project does not know", () => {
+  const { of, sync } = make();
+  const list = [sound("a", 0, { role: "music", length: 30, duration: 0 })];
+  sync(list, 1);
+  of("a")[0].duration = 4;
+  sync(list, 10);
+  expect(of("a")[0].currentTime).toBe(2);
+});

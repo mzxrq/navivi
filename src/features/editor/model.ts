@@ -181,12 +181,12 @@ export function overlayFrame(o: Pick<Overlay, "y" | "height" | "opacity" | "anim
   return { opacity, y };
 }
 
-/** An audio object: a narration, a video's own sound or a file the user added. */
+/** An audio object: a narration, a video's own sound, a song or a file the user added. */
 export interface Sound {
   id: string;
   path: string;
   label: string;
-  track: number; // below 0: the voice lane
+  track: number; // below 0: the voice lane, or the songs' own
   start?: number; // on the timeline; absent while it is linked
   link?: { clip: string; at: number }; // `at`: seconds from the clip's start, may be negative
   trimIn: number;
@@ -195,7 +195,10 @@ export interface Sound {
   volume: number;
   muted?: boolean;
   speed?: number;
-  role?: "voice" | "clip"; // absent: added by the user
+  role?: "voice" | "clip" | "music"; // absent: added by the user
+  toEnd?: true; // a song that plays to the end of the video, however long that gets
+  duck?: boolean; // a song that dips under the narration on export
+  credit?: string;
   follows?: true; // a clip's own sound: trimIn, length and speed are its picture's
   subtitleFile?: string;
   voiceStart?: number; // where the render started an unlinked voice's file, until the user links it
@@ -236,7 +239,7 @@ function turnedOn({ off, ...t }: TimelineData, key: string): TimelineData {
 
 export const toggleLane = (t: TimelineData, key: string): TimelineData => (t.off?.includes(key) ? turnedOn(t, key) : { ...t, off: [...(t.off ?? []), key] });
 
-export const soundLane = (s: { track: number }) => (s.track < 0 ? "voice" : `audio:${s.track}`);
+export const soundLane = (s: Pick<Sound, "track" | "role">) => (isSong(s) ? "music" : s.track < 0 ? "voice" : `audio:${s.track}`);
 
 export const showTrack = (t: TimelineData, key: string): TimelineData =>
   isDeleted(t, key) ? { ...t, hidden: t.hidden!.filter((k) => k !== key) } : t;
@@ -244,8 +247,7 @@ export const showTrack = (t: TimelineData, key: string): TimelineData =>
 /** How many things deleting the track takes off the video. */
 export function trackItemCount(t: TimelineData, key: string): number {
   if (key === "clips") return t.segments.length;
-  if (key === "music") return t.music ? 1 : 0;
-  if (key === "voice") return (t.sounds ?? []).filter((s) => s.track < 0).length;
+  if (key === "music" || key === "voice") return (t.sounds ?? []).filter((s) => soundLane(s) === key).length;
   if (key === "credit") return t.texts.filter((x) => x.kind === "credit").length;
   const [kind, n] = key.split(":");
   return layerItemCount(t, kind as LayerKind, +n);
@@ -314,34 +316,24 @@ export function removeLayer(t: TimelineData, kind: LayerKind, track: number, wit
 
 /** The first audio layer, from `track` on (-1: the voice lane), with nothing playing then. */
 export function freeTrack(t: TimelineData, start: number, length: number, track = 0): number {
-  const taken = new Set(placedSounds(t, layout(t).placed).filter((s) => s.globalStart < start + length - 0.001 && s.globalStart + s.length > start + 0.001).map((s) => Math.max(-1, s.track)));
+  const taken = new Set(placedSounds(t, layout(t).placed).filter((s) => !isSong(s) && s.globalStart < start + length - 0.001 && s.globalStart + s.length > start + 0.001).map((s) => Math.max(-1, s.track)));
   while (taken.has(track)) track++;
   return track;
 }
 
-// The last part has no end of its own: it plays to the end of the video, however long the clips make it later.
-export const musicParts = (m: MusicBed, total: number): MusicPart[] =>
-  m.parts?.map((x, i, all) => (i === all.length - 1 ? { ...x, end: Math.max(x.end, total) } : x)) ?? [{ id: "all", start: 0, end: total, volume: m.volume }];
-
-const withParts = (t: TimelineData, parts: MusicPart[]): TimelineData => ({ ...t, music: t.music && { ...t.music, parts } });
-
-/** Cuts the music bed in two at `time`; null if there is no music or the cut is not inside a part with MIN_CUE either side. */
-export function splitMusic(t: TimelineData, time: number, total: number): TimelineData | null {
-  if (!t.music) return null;
-  const parts = musicParts(t.music, total);
-  const p = parts.find((x) => time - x.start >= MIN_CUE && x.end - time >= MIN_CUE);
-  if (!p) return null;
-  return withParts(t, parts.flatMap((x) => (x === p ? [{ ...p, end: time }, { ...p, id: newId(), start: time }] : [x])));
+/** The songs of a project from before 2026-12-25, which had one, cut into parts with a volume each. */
+export function songsFromBed({ parts, volume, duration = 0, ...bed }: MusicBed): Sound[] {
+  const whole = { start: 0, end: duration, volume };
+  return (parts ?? [whole]).map((x, i, all) => ({
+    ...bed, id: newId(), track: -2, role: "music" as const, start: x.start, trimIn: duration ? +(x.start % duration).toFixed(3) : 0, length: +(x.end - x.start).toFixed(3), duration,
+    volume: x.volume || volume, ...(x.volume ? {} : { muted: true }), ...(i === all.length - 1 ? { toEnd: true as const } : {}),
+  }));
 }
 
-export const patchMusicPart = (t: TimelineData, id: string, volume: number, total: number): TimelineData =>
-  t.music ? withParts(t, musicParts(t.music, total).map((x) => (x.id === id ? { ...x, volume } : x))) : t;
-
-/** Muting a part (not deleting it, so the last one keeps running to the end of the video). */
-export const removeMusicPart = (t: TimelineData, id: string, total: number): TimelineData => patchMusicPart(t, id, 0, total);
-
-/** The volume the bed plays at `time`. */
-export const musicVolumeAt = (m: MusicBed, time: number) => m.parts ? (m.parts.find((x, i, all) => time >= x.start && (time < x.end || i === all.length - 1))?.volume ?? 0) : m.volume;
+/** `t` with its old music as songs. */
+export function withSongs<T extends { sounds?: Sound[]; music?: MusicBed | null }>({ music, ...t }: T): Omit<T, "music"> {
+  return music?.path ? { ...t, sounds: [...(t.sounds ?? []), ...songsFromBed(music)] } : t;
+}
 
 const soundFields = (t: Pick<TimelineData, "sounds" | "layers" | "rows" | "hidden" | "off">) => ({
   ...(t.sounds?.length ? { sounds: t.sounds } : {}),
@@ -351,21 +343,14 @@ const soundFields = (t: Pick<TimelineData, "sounds" | "layers" | "rows" | "hidde
   ...(t.rows ? { rows: t.rows } : {}),
 });
 
-/** A stretch of the music bed with its own volume. The bed keeps playing from the timeline's start, so cutting a piece out mutes it. */
-export interface MusicPart {
-  id: string;
-  start: number;
-  end: number;
-  volume: number;
-}
-
+/** The music of a project from before 2026-12-25. */
 export interface MusicBed {
-  parts?: MusicPart[]; // none: the whole video at `volume`
+  parts?: { id?: string; start: number; end: number; volume: number }[]; // none: the whole video at `volume`
   path: string;
   label: string;
   duration?: number;
   volume: number;
-  duck?: boolean; // dips under the narration on export
+  duck?: boolean;
   credit?: string;
 }
 
@@ -373,7 +358,6 @@ export interface TimelineData {
   segments: Segment[];
   subtitles: SubtitleCue[];
   texts: TextClip[];
-  music: MusicBed | null;
   // In layer order: a later one is drawn over an earlier one.
   overlays?: Overlay[];
   sounds?: Sound[];
@@ -400,7 +384,6 @@ export const emptyTimeline = (): TimelineData => ({
   segments: [],
   subtitles: [],
   texts: [],
-  music: null,
 });
 
 export const newId = () => crypto.randomUUID();
@@ -416,6 +399,9 @@ export const trimmedLength = (s: Pick<Segment, "trimIn" | "trimOut" | "speed">) 
 const AUDIO_END_HOLD = 0.5;
 
 export const isVoice = (s: Pick<Sound, "role">) => s.role === "voice";
+export const isSong = (s: Pick<Sound, "role">) => s.role === "music";
+/** Whether the render made it, not the user. */
+export const isMade = (s: Pick<Sound, "role">) => !!s.role && !isSong(s);
 
 /** The narration linked to a clip. */
 export const voiceOf = (t: TimelineData, clipId: string): Sound | undefined => t.sounds?.find((s) => isVoice(s) && s.link?.clip === clipId);
@@ -614,8 +600,11 @@ export function fadeIns(placed: PlacedSegment[]): number[] {
 /** Where every sound plays. One whose clip is gone is left out; muted ones and those on a lane that is off are not (`isHeard`). */
 export function placedSounds(timeline: TimelineData, placed: PlacedSegment[]): PlacedSound[] {
   const bySegment = new Map(placed.map((p) => [p.seg.id, p]));
+  const last = placed[placed.length - 1];
   return (timeline.sounds ?? []).flatMap((s) => {
-    if (!s.link) return [{ ...s, globalStart: s.start ?? 0 }];
+    const start = s.start ?? 0;
+    if (s.toEnd && last) return [{ ...s, globalStart: start, length: Math.max(MIN_CUE, last.start + last.length - start) }];
+    if (!s.link) return [{ ...s, globalStart: start }];
     const p = bySegment.get(s.link.clip);
     if (!p) return [];
     const cut = s.follows ? { trimIn: p.seg.trimIn, length: trimmedLength(p.seg), speed: p.seg.speed } : {};
@@ -945,7 +934,9 @@ export function toManifest(projectName: string, timeline: TimelineData, captionS
     text: c.text,
     ...(c.style ? { style: c.style } : {}),
   }));
-  const sounds = placedSounds(timeline, placed).filter((s) => s.globalStart < total && isHeard(timeline, s));
+  const heard = placedSounds(timeline, placed).filter((s) => s.globalStart < total && isHeard(timeline, s));
+  const sounds = heard.filter((s) => !isSong(s));
+  const songs = heard.filter(isSong);
   return {
     project_name: projectName,
     ...(sounds.length
@@ -1020,7 +1011,9 @@ export function toManifest(projectName: string, timeline: TimelineData, captionS
     ...(options.logo !== undefined ? { logo: options.logo } : {}),
     // Omitted: the export falls back to the project's saved settings.
     ...(captionStyle ? { caption_style: captionStyle } : {}),
-    music: timeline.music && !laneOff(timeline, "music") ? { path: timeline.music.path, volume: timeline.music.volume, ...(timeline.music.parts ? { parts: timeline.music.parts.map(({ start, end, volume }) => ({ start, end, volume })) } : {}), ...(timeline.music.duck ? { duck: true } : {}) } : null,
+    music: songs.length
+      ? songs.map((s) => ({ path: s.path, start: +s.globalStart.toFixed(3), trimIn: s.trimIn, ...(s.toEnd ? {} : { length: s.length }), volume: s.volume, ...(s.duck ? { duck: true } : {}) }))
+      : null,
     // Written even when false: a saved timeline without the flag is from before it existed (timelineFromEditorState).
     editor: { version: EDITOR_VERSION, ...timeline, customized: !!timeline.customized },
   };
@@ -1039,9 +1032,8 @@ export function savedEditor(raw: any): { saved: TimelineData; old: boolean } | n
     segments: e.segments,
     subtitles: Array.isArray(e.subtitles) ? e.subtitles : [],
     texts: Array.isArray(e.texts) ? e.texts : [],
-    music: e.music ?? null,
     ...(Array.isArray(e.overlays) && e.overlays.length ? { overlays: e.overlays } : {}),
-    ...soundFields({ sounds: Array.isArray(e.sounds) ? e.sounds : undefined, layers: e.layers && typeof e.layers === "object" ? e.layers : undefined, rows: Array.isArray(e.rows) ? e.rows : undefined, hidden: Array.isArray(e.hidden) ? e.hidden : undefined, off: Array.isArray(e.off) ? e.off : undefined }),
+    ...soundFields({ sounds: withSongs({ sounds: Array.isArray(e.sounds) ? e.sounds : undefined, music: e.music }).sounds, layers: e.layers && typeof e.layers === "object" ? e.layers : undefined, rows: Array.isArray(e.rows) ? e.rows : undefined, hidden: Array.isArray(e.hidden) ? e.hidden : undefined, off: Array.isArray(e.off) ? e.off : undefined }),
     // A timeline saved before the flag existed is the user's if they had trimmed something.
     ...((e.customized ?? e.segments.some((s: Segment) => s.trimIn > 0.01 || s.trimOut < s.videoDuration - 0.01 || speedOf(s) !== 1)) ? { customized: true } : {}),
     ...(Array.isArray(e.removed) && e.removed.length ? { removed: e.removed } : {}),
@@ -1069,7 +1061,7 @@ const carryLine = (fresh: TextLine, old?: TextLine): TextLine =>
     : fresh;
 
 /** After the pipeline rebuilt timeline.json, keeps what the user set in the editor: subtitle and
- * text looks, hand-added text items, clip volume/mute and the music bed. Clips match by file, then name. */
+ * text looks, hand-added text items, clip volume/mute and the user's own sounds. Clips match by file, then name. */
 export function carryOverLooks(prev: TimelineData, next: TimelineData): TimelineData {
   if (!prev.segments.length || !next.segments.length) return next;
   const oldFor = new Map<string, Segment>();
@@ -1096,7 +1088,7 @@ export function carryOverLooks(prev: TimelineData, next: TimelineData): Timeline
       return old ? { ...s, volume: old.volume, muted: old.muted } : s;
     }),
     ...(prev.sounds ?? []).flatMap((s) => {
-      if (s.role) return [];
+      if (isMade(s)) return [];
       const clip = s.link && newFor.get(s.link.clip);
       return !s.link ? [s] : clip ? [{ ...s, link: { ...s.link, clip } }] : [];
     }),
@@ -1143,7 +1135,7 @@ export function carryOverLooks(prev: TimelineData, next: TimelineData): Timeline
   const hand = prev.overlays?.flatMap((o) => (!o.card && newFor.has(o.segmentId) ? [{ ...o, segmentId: newFor.get(o.segmentId)! }] : []));
   const overlays = [...(hand ?? []), ...carryCards(prev.overlays, next.overlays?.filter((o) => o.card) ?? [])];
 
-  return { ...next, segments, subtitles, texts, music: next.music ?? prev.music, ...soundFields({ ...prev, sounds }), ...(overlays?.length ? { overlays } : {}) };
+  return { ...next, segments, subtitles, texts, ...soundFields({ ...prev, sounds }), ...(overlays?.length ? { overlays } : {}) };
 }
 
 // ── Edits across a re-render ─────────────────────────────────────────────────
@@ -1168,7 +1160,7 @@ export function userEdit(before: TimelineData, after: TimelineData): TimelineDat
   const rendered = before.segments.filter((s) => !s.own);
   const key = keyer(rendered);
   const soundKey = soundKeyer(before);
-  const made = (t: TimelineData) => (t.sounds ?? []).filter((s) => s.role);
+  const made = (t: TimelineData) => (t.sounds ?? []).filter(isMade);
   const kept = new Set([...after.segments.filter((s) => !s.own).map((s) => key(sourceOf(s))), ...made(after).map((s) => `sound:${soundKey(s.path)}`)]);
   // A clip's own sound goes with the picture it belongs to, and comes back with it.
   const swapped = new Set(after.segments.filter((s) => s.replacedFrom).map((s) => s.id));
@@ -1327,7 +1319,7 @@ export function mergeRender(prev: TimelineData, next: TimelineData): TimelineDat
   const cards = (looks.overlays ?? []).filter((o) => o.card).map((o) => ({ ...o, segmentId: mine.get(o.segmentId) ?? o.segmentId }));
   const overlays = [...(prev.overlays ?? []).filter((o) => !o.card), ...cards].filter((o) => kept.has(o.segmentId));
   let merged: TimelineData = {
-    segments, subtitles, texts, music: prev.music, ...soundFields({ ...prev, sounds: sounds.length || prev.sounds ? sounds : undefined }),
+    segments, subtitles, texts, ...soundFields({ ...prev, sounds: sounds.length || prev.sounds ? sounds : undefined }),
     customized: true, removed: [...removed], ...(overlays.length ? { overlays } : {}),
   };
   for (const m of next.sounds ?? []) {
@@ -1434,12 +1426,12 @@ export function mergeDraft(prev: TimelineData, next: TimelineData): TimelineData
     if (titles) texts = [...texts.filter((x) => x.segmentId !== old.id || !drawn(x)), ...titles];
   }
 
-  // What has a time of its own goes along with the clip under it.
+  // What has a time of its own goes along with the clip under it, except songs, which follow each other.
   const before = layout(prev).placed;
   const now = new Map(layout({ ...merged, segments }).placed.map((p) => [p.seg.id, p.start]));
   const sounds = merged.sounds?.map((s) => {
     const was = prev.sounds?.find((x) => x.id === s.id);
-    if (was?.start === undefined || s.link || (isVoice(was) && isUnmoved(was))) return s;
+    if (was?.start === undefined || s.link || isSong(s) || (isVoice(was) && isUnmoved(was))) return s;
     const p = segmentAt(before, was.start);
     const by = p && now.has(p.seg.id) ? now.get(p.seg.id)! - p.start : 0;
     return by ? { ...s, start: +(was.start + by).toFixed(3) } : s;

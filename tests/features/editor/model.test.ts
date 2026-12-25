@@ -41,11 +41,6 @@ import {
   overlayFrame,
   overlayStartAt,
   placedOverlays,
-  splitMusic,
-  musicParts,
-  musicVolumeAt,
-  removeMusicPart,
-  patchMusicPart,
   layerCount,
   addLayer,
   removeLayer,
@@ -230,10 +225,9 @@ describe("placing subtitles", () => {
 describe("timeline.json", () => {
   const edited: TimelineData = {
     segments: [seg("a", { trimIn: 1, trimOut: 6 })],
-    sounds: [voice("a", 1, 4)],
+    sounds: [voice("a", 1, 4), { id: "m", path: "assets/audio/music/bed.mp3", label: "m", track: -2, role: "music", start: 0, trimIn: 0, length: 10, duration: 60, volume: 0.3, toEnd: true }],
     subtitles: [{ id: "c1", segmentId: "a", start: 1, end: 3, text: "hello" }],
     texts: [],
-    music: { path: "assets/audio/music/bed.mp3", label: "bed", volume: 0.3 },
   };
 
   it("keeps the whole editor state, so the next open gives the same timeline back", () => {
@@ -246,7 +240,7 @@ describe("timeline.json", () => {
     expect(manifest.sounds).toEqual([{ path: "a.wav", start: 1, trimIn: 0, length: 4, volume: 1, role: "voice" }]);
     expect(manifest.subtitles).toEqual([{ start: 1, end: 3, text: "hello" }]);
     expect(manifest.burn_subtitles).toBe(true);
-    expect(manifest.music).toEqual({ path: "assets/audio/music/bed.mp3", volume: 0.3 });
+    expect(manifest.music).toEqual([{ path: "assets/audio/music/bed.mp3", start: 0, trimIn: 0, volume: 0.3 }]);
   });
 
   it("writes the export exactly as before when no option is set", () => {
@@ -334,7 +328,7 @@ describe("carryOverLooks", () => {
   it("keeps the editor's looks when the pipeline rebuilds the timeline", () => {
     const prev: TimelineData = {
       segments: [seg("old-a", { label: "intro", video: "assets/video/intro.mp4" }), seg("old-b", { label: "leg" })],
-      sounds: [voice("old-a", 0, 5, { volume: 0.4, muted: true }), { id: "mine", path: "bell.mp3", label: "bell", track: 0, link: { clip: "old-b", at: 1 }, trimIn: 0, length: 2, duration: 2, volume: 1 }],
+      sounds: [voice("old-a", 0, 5, { volume: 0.4, muted: true }), { id: "mine", path: "bell.mp3", label: "bell", track: 0, link: { clip: "old-b", at: 1 }, trimIn: 0, length: 2, duration: 2, volume: 1 }, { id: "m", path: "m.mp3", label: "m", track: -2, role: "music", start: 0, trimIn: 0, length: 10, duration: 60, volume: 0.3, toEnd: true }],
       subtitles: [
         { id: "c1", segmentId: "old-b", start: 0, end: 1, text: "hello", style: { font_size: 90 } },
         { id: "c2", segmentId: "old-b", start: 1, end: 2, text: "bye", style: { font_size: 90 } },
@@ -343,24 +337,22 @@ describe("carryOverLooks", () => {
         { id: "t1", segmentId: "old-a", start: 0, end: 3, kind: "intro", position: "top", title: line("Trip", 120), subtitle: { ...line(""), margin_top: 40 } },
         { id: "t2", segmentId: "old-b", start: 1, end: 2, title: line("Mine"), subtitle: line("") },
       ],
-      music: { path: "m.mp3", label: "m", volume: 0.3 },
     };
     const next: TimelineData = {
       segments: [seg("a", { label: "intro", video: "assets/video/intro.mp4" }), seg("b", { label: "leg", video: "other.mp4" })],
       sounds: [voice("a", 0, 6)],
       subtitles: [{ id: "n1", segmentId: "b", start: 0, end: 1, text: "new line" }],
       texts: [{ id: "n2", segmentId: "a", start: 0, end: 3, kind: "intro", title: line("New trip"), subtitle: line("") }],
-      music: null,
     };
     const out = carryOverLooks(prev, next);
     expect(out.sounds).toEqual([
       voice("a", 0, 6, { volume: 0.4, muted: true }),
       expect.objectContaining({ id: "mine", link: { clip: "b", at: 1 } }),
+      expect.objectContaining({ id: "m", path: "m.mp3" }),
     ]);
     expect(out.subtitles[0].style).toEqual({ font_size: 90 });
     expect(out.texts[0]).toMatchObject({ position: "top", title: { text: "New trip", style: { font_size: 120 } }, subtitle: { margin_top: 40 } });
     expect(out.texts[1]).toMatchObject({ segmentId: "b", title: { text: "Mine" } });
-    expect(out.music?.path).toBe("m.mp3");
   });
 });
 
@@ -453,10 +445,6 @@ describe("edits survive a re-render", () => {
     expect(mergeRender(prev, next).subtitles.map((c) => c.text)).toEqual(["my wording"]);
     prev.segments[2].gen = "older";
     expect(mergeRender(prev, next).subtitles.map((c) => c.text)).toEqual(["generated"]);
-  });
-
-  it("does not bring back music the user removed", () => {
-    expect(mergeRender(mine(), { ...rendered(), music: { path: "m.mp3", label: "m", volume: 1 } }).music).toBeNull();
   });
 
   it("follows the render's order until the user has customized the timeline", () => {
@@ -1057,10 +1045,9 @@ describe("deleting a built-in track", () => {
   const full = {
     ...emptyTimeline(),
     segments: [clip],
-    sounds: [voice("a", 0, 5)],
+    sounds: [voice("a", 0, 5), { id: "m", path: "m.mp3", label: "m", track: -2, role: "music" as const, start: 0, trimIn: 0, length: 10, duration: 60, volume: 0.3, toEnd: true as const }],
     subtitles: [{ id: "s", segmentId: "a", start: 1, end: 3, text: "s" }, { id: "s2", segmentId: "a", start: 1, end: 3, text: "s2", track: 1 }],
     texts: [text("title"), text("by", "credit")],
-    music: { path: "m.mp3", label: "m", volume: 0.3 },
     overlays: [{ id: "o", segmentId: "a", start: 0, end: 4, kind: "image" as const, path: "o.png", x: 0, y: 0, width: 10, height: 10 }],
   };
   const out = (key: string) => toManifest("p", removeTrack(full, key)) as any;
@@ -1083,7 +1070,7 @@ describe("deleting a built-in track", () => {
     expect(out("voice").total_duration_seconds).toBe((toManifest("p", full) as any).total_duration_seconds);
   });
   it("V1 removes the clips", () => {
-    expect(removeTrack(full, "clips")).toMatchObject({ segments: [], sounds: [], subtitles: [] });
+    expect(removeTrack(full, "clips")).toMatchObject({ segments: [], sounds: [{ id: "m" }], subtitles: [] });
   });
   it("can be restored, with everything it had", () => {
     expect(showTrack(removeTrack(full, "music"), "music")).toEqual({ ...full, hidden: [] });
@@ -1103,8 +1090,6 @@ describe("importing footage", () => {
 });
 
 describe("splitting audio", () => {
-  const bed = { ...emptyTimeline(), music: { path: "m.mp3", label: "m", volume: 0.5 } };
-
   it("cuts a sound in two that play on as one", () => {
     const { timeline: t, sound } = addSound(emptyTimeline(), { rel: "a.wav", name: "a", duration: 10 }, 2);
     const cut = splitSound(t, sound.id, 5)!;
@@ -1121,24 +1106,4 @@ describe("splitting audio", () => {
     expect(duplicateSound(t, "nope")).toBeNull();
   });
 
-  it("cuts the music bed, sets a volume per part and mutes a part", () => {
-    expect(splitMusic(emptyTimeline(), 5, 20)).toBeNull();
-    expect(splitMusic(bed, 0.1, 20)).toBeNull();
-    const cut = splitMusic(bed, 8, 20)!;
-    const [a, b] = cut.music!.parts!;
-    expect([a.start, a.end, b.start, b.end, a.volume, b.volume]).toEqual([0, 8, 8, 20, 0.5, 0.5]);
-    const quiet = patchMusicPart(cut, b.id, 0.1, 20);
-    expect([musicVolumeAt(quiet.music!, 3), musicVolumeAt(quiet.music!, 9)]).toEqual([0.5, 0.1]);
-    const muted = removeMusicPart(quiet, a.id, 20);
-    expect(musicVolumeAt(muted.music!, 3)).toBe(0);
-    expect(musicParts(muted.music!, 20)).toHaveLength(2);
-    expect(musicVolumeAt(muted.music!, 15)).toBe(0.1);
-    expect(musicVolumeAt(muted.music!, 500)).toBe(0.1); // the last part runs on if the video grows
-    expect(musicParts(muted.music!, 30)[1].end).toBe(30);
-    expect(splitMusic(cut, 12, 20)!.music!.parts).toHaveLength(3);
-  });
-
-  it("plays the whole video at the bed volume until it is cut", () => {
-    expect(musicVolumeAt(bed.music, 99)).toBe(0.5);
-  });
 });

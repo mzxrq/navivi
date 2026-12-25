@@ -1,5 +1,5 @@
 import {
-  anchorCue, clipLength, freeTrack, isUnmoved, isVoice, layout, MIN_CUE, MIN_SEGMENT, newId, placeCue, placedCues, placedSounds, segmentAt, sourceOf, speedOf, trimmedLength,
+  anchorCue, clipLength, freeTrack, isSong, isUnmoved, isVoice, layout, MIN_CUE, MIN_SEGMENT, newId, placeCue, placedCues, placedSounds, segmentAt, soundLane, sourceOf, speedOf, trimmedLength,
   type Footage, type PlacedCue, type PlacedSound, type Segment, type Sound, type SubtitleCue, type TimedText, type TimelineData,
 } from "./model";
 
@@ -31,18 +31,49 @@ function changeSound(t: TimelineData, id: string, change: (s: Sound, at: PlacedS
 const startingAt = (t: TimelineData, s: Sound, start: number): Partial<Sound> =>
   s.link ? { link: { ...s.link, at: ms(start - layout(t).placed.find((p) => p.seg.id === s.link!.clip)!.start) } } : { start: ms(start) };
 
-export const patchSound = (t: TimelineData, id: string, patch: Partial<Pick<Sound, "volume" | "muted" | "track">>): TimelineData => ({
+export const patchSound = (t: TimelineData, id: string, patch: Partial<Pick<Sound, "volume" | "muted" | "track" | "duck">>): TimelineData => ({
   ...t,
   sounds: t.sounds?.map((s) => (s.id === id ? { ...s, ...patch } : s)),
 });
 
-export const moveSound = (t: TimelineData, id: string, start: number): TimelineData =>
-  Math.abs((placedSound(t, id)?.globalStart ?? start) - start) < 0.001 ? t : changeSound(t, id, (s) => [{ ...s, ...startingAt(t, s, Math.max(0, start)) }]);
+/** The time between the sounds before and after it on its lane. */
+function roomFor(t: TimelineData, at: PlacedSound): { from: number; to: number } {
+  const others = placedNow(t).filter((s) => s.id !== at.id && soundLane(s) === soundLane(at));
+  return {
+    from: Math.max(0, ...others.filter((s) => s.globalStart < at.globalStart).map((s) => s.globalStart + s.length)),
+    to: Math.min(Infinity, ...others.filter((s) => s.globalStart > at.globalStart).map((s) => s.globalStart)),
+  };
+}
+
+/** `start`, or as near to it as the sounds next to it leave room for. */
+export function limitedStart(t: TimelineData, id: string, start: number): number {
+  const at = placedSound(t, id)!;
+  const { from, to } = roomFor(t, at);
+  const last = at.toEnd ? at.globalStart + at.length - MIN_CUE : to - at.length;
+  return last < from ? at.globalStart : Math.min(last, Math.max(from, start));
+}
+
+/** Songs do not overlap; other sounds may. */
+export function moveSound(t: TimelineData, id: string, start: number): TimelineData {
+  const at = placedSound(t, id);
+  if (!at) return t;
+  const to = isSong(at) ? limitedStart(t, id, start) : Math.max(0, start);
+  return Math.abs(at.globalStart - to) < 0.001 ? t : changeSound(t, id, (s) => [{ ...s, ...startingAt(t, s, to) }]);
+}
+
+/** That second of a song's file, which starts again when it ends. */
+const inSong = (s: Sound, seconds: number) => ms(s.duration ? ((seconds % s.duration) + s.duration) % s.duration : Math.max(0, seconds));
 
 export function trimSound(t: TimelineData, id: string, edge: "start" | "end", time: number): TimelineData {
   return changeSound(t, id, (s, at) => {
     const rate = s.speed || 1;
     const end = at.globalStart + s.length;
+    if (isSong(s)) {
+      const { from, to } = roomFor(t, at);
+      if (edge === "end") return [{ ...s, toEnd: undefined, length: ms(Math.max(MIN_CUE, Math.min(to, time) - at.globalStart)) }];
+      const start = Math.min(end - MIN_CUE, Math.max(time, from));
+      return [{ ...s, start: ms(start), trimIn: inSong(s, s.trimIn + start - at.globalStart), length: ms(end - start) }];
+    }
     if (edge === "end") return [{ ...s, length: ms(Math.min((s.duration - s.trimIn) / rate, Math.max(MIN_CUE, time - at.globalStart))) }];
     const start = Math.min(end - MIN_CUE, Math.max(time, at.globalStart - s.trimIn / rate, 0));
     return [{ ...s, ...startingAt(t, s, start), trimIn: ms(s.trimIn + (start - at.globalStart) * rate), length: ms(end - start) }];
@@ -51,7 +82,7 @@ export function trimSound(t: TimelineData, id: string, edge: "start" | "end", ti
 
 /** Its first `trimIn` seconds are left out, and it starts where it did. */
 export const playFrom = (t: TimelineData, id: string, trimIn: number): TimelineData =>
-  changeSound(t, id, (s) => [{ ...s, trimIn, length: ms(Math.min(s.length, (s.duration - trimIn) / (s.speed || 1))) }]);
+  changeSound(t, id, (s) => [{ ...s, trimIn, length: isSong(s) ? s.length : ms(Math.min(s.length, (s.duration - trimIn) / (s.speed || 1))) }]);
 
 /** Cuts a sound in two at timeline `time`; null if the cut is not inside it or leaves a piece under MIN_CUE. */
 export function splitSound(t: TimelineData, id: string, time: number): TimelineData | null {
@@ -59,9 +90,9 @@ export function splitSound(t: TimelineData, id: string, time: number): TimelineD
   const at = s ? time - s.globalStart : 0;
   if (!s || at < MIN_CUE || at > s.length - MIN_CUE) return null;
   const tail = newId();
-  const cut = ms(s.trimIn + at * (s.speed || 1));
+  const cut = isSong(s) ? inSong(s, s.trimIn + at) : ms(s.trimIn + at * (s.speed || 1));
   const next = changeSound(t, id, (x) => [
-    { ...x, length: ms(at) },
+    { ...x, toEnd: undefined, length: ms(at) },
     { ...x, ...startingAt(t, x, time), id: tail, trimIn: cut, length: ms(s.length - at) },
   ]);
   return { ...next, subtitles: t.subtitles.map((c) => (c.voice === id && (c.start + c.end) / 2 >= cut ? { ...c, voice: tail } : c)) };
@@ -104,14 +135,17 @@ export function removeSound(t: TimelineData, id: string): TimelineData {
   return { ...next, subtitles: next.subtitles.filter((c) => c.voice !== id) };
 }
 
-/** A copy of a sound right after the original, on its lane or else on the first audio layer with nothing playing then. */
+/** A copy of a sound right after the original, on its lane or else on the first audio layer with nothing playing then.
+ * Of a song, as much as there is room for before the next one or the end; null if there is none. */
 export function duplicateSound(t: TimelineData, id: string): { timeline: TimelineData; sound: Sound } | null {
   const s = placedSound(t, id);
   if (!s) return null;
   const start = s.globalStart + s.length;
   const copy = newId();
-  const track = freeTrack(t, start, s.length, s.track);
-  const timeline = changeSound(t, id, (x) => [t.sounds!.find((o) => o.id === id)!, { ...x, ...startingAt(t, x, start), id: copy, track }]);
+  const room = isSong(s) ? Math.min(roomFor(t, s).to, layout(t).total) - start : Infinity;
+  if (room < MIN_CUE) return null;
+  const track = isSong(s) ? s.track : freeTrack(t, start, s.length, s.track);
+  const timeline = changeSound(t, id, (x) => [t.sounds!.find((o) => o.id === id)!, { ...x, ...startingAt(t, x, start), id: copy, track, length: ms(Math.min(room, x.length)) }]);
   return { timeline, sound: timeline.sounds!.find((x) => x.id === copy)! };
 }
 
@@ -119,6 +153,25 @@ export function duplicateSound(t: TimelineData, id: string): { timeline: Timelin
 export function addSound(t: TimelineData, file: Footage, start: number, track?: number): { timeline: TimelineData; sound: Sound } {
   const sound: Sound = { id: newId(), path: file.rel, label: file.name, track: track ?? freeTrack(t, start, file.duration), start, trimIn: 0, length: file.duration, duration: file.duration, volume: 1 };
   return { timeline: { ...t, sounds: [...(t.sounds ?? []), sound] }, sound };
+}
+
+/** The first song covers the whole video. Another starts at `time`, ends the one playing there or takes its place where
+ * that starts, and plays until the next one or to the end. */
+export function addSong(t: TimelineData, file: Footage & { credit?: string }, time: number): { timeline: TimelineData; sound: Sound } {
+  const { total } = layout(t);
+  const songs = placedNow(t).filter(isSong);
+  const at = !songs.length || time < MIN_CUE || time > total - MIN_CUE ? 0 : time;
+  const replaced = songs.find((s) => Math.abs(s.globalStart - at) < MIN_CUE);
+  const start = replaced?.globalStart ?? at;
+  const playing = replaced ?? songs.find((s) => s.globalStart < start && s.globalStart + s.length > start);
+  const next = Math.min(Infinity, ...songs.filter((s) => s !== replaced && s.globalStart > start).map((s) => s.globalStart));
+  const sound: Sound = {
+    id: newId(), path: file.rel, label: file.name, track: -2, role: "music", start: ms(start), trimIn: 0, duration: file.duration,
+    length: ms(Math.max(MIN_CUE, Math.min(next, total) - start)), ...(next === Infinity ? { toEnd: true } : {}),
+    volume: playing?.volume ?? 0.25, duck: playing?.duck ?? true, ...(file.credit ? { credit: file.credit } : {}),
+  };
+  const rest = (t.sounds ?? []).flatMap((s) => (s.id !== playing?.id ? [s] : replaced ? [] : [{ ...s, toEnd: undefined, length: ms(start - s.start!) }]));
+  return { timeline: { ...t, sounds: [...rest, sound] }, sound };
 }
 
 export function linkedSounds(t: TimelineData, clipIds: string[]): Sound[] {

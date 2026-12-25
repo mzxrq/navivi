@@ -3,7 +3,7 @@ import { t } from "@lingui/core/macro";
 import { Maximize, Maximize2, Minimize2, Pause, Play, SkipBack } from "../../components/ui/icons";
 import { openContextMenu } from "../../components/ui/menuItems";
 import { Tip } from "../../components/ui/Tip";
-import { cardOf, fadeIns, isHeard, isPending, laneOff, layout, musicVolumeAt, Overlay, placedCues, placedOverlays, type PlacedOverlay, placedSounds, placedTexts, PlacedText, segmentAt, speedOf, trimmedLength, TimelineData } from "./model";
+import { cardOf, fadeIns, isHeard, isPending, laneOff, layout, Overlay, placedCues, placedOverlays, type PlacedOverlay, placedSounds, placedTexts, PlacedText, segmentAt, speedOf, trimmedLength, TimelineData } from "./model";
 import { hexToRgb } from "../../utils/color";
 import { Slider } from "../../components/ui/Slider";
 import { soundPlayer } from "./soundPlayer";
@@ -316,8 +316,6 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
   const live = useRef(new Set<number>());
   const videoRef = useRef<HTMLVideoElement>(null);
   const fadeRef = useRef<HTMLVideoElement>(null);
-  const musicRef = useRef<HTMLAudioElement>(null);
-  const loadedMusic = useRef("");
   const sounds = useRef(soundPlayer());
   const playing = usePlaying();
 
@@ -336,18 +334,16 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
   stateRef.current = { placed, total, timeline, projectDir, fades, walks, heard };
 
   const sync = (time: number, isPlaying: boolean) => {
-    const { placed, timeline, projectDir, fades, walks, heard } = stateRef.current;
+    const { placed, projectDir, fades, walks, heard } = stateRef.current;
     const video = videoRef.current;
     const fadeVideo = fadeRef.current;
-    const music = musicRef.current;
-    if (!video || !music) return;
+    if (!video) return;
 
     sounds.current.sync(heard, time, isPlaying, (path) => mediaUrl(projectDir, path));
     const p = segmentAt(placed, time);
     if (!p) {
       if (fadeVideo) fadeVideo.style.opacity = "0";
       video.pause();
-      music.pause();
       return;
     }
     const seg = p.seg;
@@ -390,23 +386,6 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
     if (!resting && Math.abs(video.currentTime - wantVideo) > (isPlaying ? 0.35 : 0.03)) video.currentTime = wantVideo;
     if (isPlaying && !holding && !resting) video.play().catch(() => undefined);
     else video.pause();
-
-    const bed = laneOff(timeline, "music") ? null : timeline.music;
-    const musicSrc = mediaUrl(projectDir, bed?.path);
-    if (bed && musicSrc) {
-      if (loadedMusic.current !== musicSrc) {
-        music.src = musicSrc;
-        loadedMusic.current = musicSrc;
-      }
-      music.volume = Math.min(1, Math.max(0, musicVolumeAt(bed, time)));
-      const dur = bed.duration || music.duration;
-      const wantMusic = dur && Number.isFinite(dur) ? time % dur : time;
-      if (Math.abs(music.currentTime - wantMusic) > (isPlaying ? 0.6 : 0.05)) music.currentTime = wantMusic;
-      if (isPlaying) music.play().catch(() => undefined);
-      else music.pause();
-    } else {
-      music.pause();
-    }
   };
 
   useEffect(() => {
@@ -445,7 +424,7 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
       unsubscribe();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [placed, heard, timeline.music, timeline.hidden, timeline.off]);
+  }, [placed, heard]);
 
   useEffect(() => {
     if (player.time > total) player.set({ time: total });
@@ -521,7 +500,6 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
             />
           </ShiftedLayer>
           {laneOff(timeline, "clips") && <div className="absolute inset-0 bg-black" />}
-          <audio ref={musicRef} preload="auto" />
           {!placed.length && (
             <div className="absolute inset-0 flex items-center justify-center text-[13px] text-zinc-500">
               {pageLayout ? t`This project is made in one go when you export it.` : listing || stage ? t`Generating` : t`Add a video to start`}
