@@ -495,7 +495,7 @@ msgstr "Add at the playhead"
 msgid "Add English voices"
 msgstr "Add English voices"
 
-#: src/features/editor/TimelinePane.tsx:927
+#: src/features/editor/TimelinePane.tsx:926
 msgid "Add layer"
 msgstr "Add layer"
 
@@ -1021,7 +1021,7 @@ msgstr "Banner items"
 msgid "Banner theme"
 msgstr "Banner theme"
 
-#: src/features/editor/TimelinePane.tsx:777
+#: src/features/editor/TimelinePane.tsx:776
 msgid "Banners, images and video over the picture"
 msgstr "Banners, images and video over the picture"
 
@@ -2271,11 +2271,11 @@ msgstr "Done drawing"
 msgid "Done. Tell me more, or press Create project."
 msgstr "Done. Tell me more, or press Create project."
 
-#: src/features/editor/TimelinePane.tsx:875
+#: src/features/editor/TimelinePane.tsx:874
 msgid "Double-click to add a subtitle"
 msgstr "Double-click to add a subtitle"
 
-#: src/features/editor/TimelinePane.tsx:817
+#: src/features/editor/TimelinePane.tsx:816
 msgid "Double-click to add a title"
 msgstr "Double-click to add a title"
 
@@ -2300,7 +2300,7 @@ msgstr "Downloading"
 msgid "Drafting narration..."
 msgstr "Drafting narration..."
 
-#: src/features/editor/TimelinePane.tsx:912
+#: src/features/editor/TimelinePane.tsx:911
 msgid "Drag audio here from the media panel"
 msgstr "Drag audio here from the media panel"
 
@@ -2333,7 +2333,7 @@ msgstr "Drag to shape the curve coming into this point"
 msgid "Drag to shape the curve leaving this point"
 msgstr "Drag to shape the curve leaving this point"
 
-#: src/features/editor/TimelinePane.tsx:588
+#: src/features/editor/TimelinePane.tsx:587
 msgid "Drag to shift the narration"
 msgstr "Drag to shift the narration"
 
@@ -2667,7 +2667,7 @@ msgstr "Fade into next"
 msgid "Fade into next clip"
 msgstr "Fade into next clip"
 
-#: src/features/editor/TimelinePane.tsx:706
+#: src/features/editor/TimelinePane.tsx:705
 msgid "Fades into the next clip"
 msgstr "Fades into the next clip"
 
@@ -2725,6 +2725,7 @@ msgid "Failed to rename project"
 msgstr "Failed to rename project"
 
 #: src/components/ui/TitleBar.tsx:196
+#: src/hooks/useBackgroundWork.ts:175
 msgid "Failed to save project."
 msgstr "Failed to save project."
 
@@ -3071,7 +3072,7 @@ msgstr "Hard cut"
 msgid "Hardware mode"
 msgstr "Hardware mode"
 
-#: src/features/editor/TimelinePane.tsx:867
+#: src/features/editor/TimelinePane.tsx:866
 msgid "Has its own style"
 msgstr "Has its own style"
 
@@ -3933,8 +3934,8 @@ msgstr "Making the walking clip again. This can take a few minutes."
 msgid "Making this clip again. This can take a few minutes."
 msgstr "Making this clip again. This can take a few minutes."
 
-#: src/features/editor/TimelinePane.tsx:709
-#: src/features/editor/TimelinePane.tsx:711
+#: src/features/editor/TimelinePane.tsx:708
+#: src/features/editor/TimelinePane.tsx:710
 #: src/features/map/components/stopEditor/StopHeader.tsx:182
 msgid "Making this stop again..."
 msgstr "Making this stop again..."
@@ -4267,7 +4268,7 @@ msgid "New stops go to the sub course"
 msgstr "New stops go to the sub course"
 
 #: src/features/editor/EditorView.tsx:758
-#: src/features/editor/TimelinePane.tsx:503
+#: src/features/editor/TimelinePane.tsx:502
 msgid "New subtitle"
 msgstr "New subtitle"
 
@@ -4321,7 +4322,7 @@ msgstr "No add-ons match your search."
 msgid "no bold"
 msgstr "no bold"
 
-#: src/features/editor/TimelinePane.tsx:732
+#: src/features/editor/TimelinePane.tsx:731
 msgid "No clips yet"
 msgstr "No clips yet"
 
@@ -4778,7 +4779,7 @@ msgstr "Paste"
 msgid "Paste your key. It is kept in this PC's credential store, never in the project or in shared files."
 msgstr "Paste your key. It is kept in this PC's credential store, never in the project or in shared files."
 
-#: src/components/ui/TopBar.tsx:45
+#: src/components/ui/TopBar.tsx:46
 #: src/features/editor/BackgroundStatus.tsx:77
 #: src/features/editor/MediaPanel.tsx:110
 #: src/features/editor/MusicPicker.tsx:150
@@ -4857,7 +4858,7 @@ msgstr "Photo credits"
 msgid "Photo credits (Wikimedia Commons), to include where you publish the video:"
 msgstr "Photo credits (Wikimedia Commons), to include where you publish the video:"
 
-#: src/features/editor/TimelinePane.tsx:829
+#: src/features/editor/TimelinePane.tsx:828
 msgid "Photo credits typed in the stop editor appear here"
 msgstr "Photo credits typed in the stop editor appear here"
 
@@ -5407,7 +5408,7 @@ msgstr "Replace"
 msgid "Replace existing voice"
 msgstr "Replace existing voice"
 
-#: src/features/editor/TimelinePane.tsx:725
+#: src/features/editor/TimelinePane.tsx:724
 msgid "Replace picture"
 msgstr "Replace picture"
 
@@ -5494,7 +5495,7 @@ msgstr "Restore {name}"
 msgid "Restore version"
 msgstr "Restore version"
 
-#: src/components/ui/TopBar.tsx:46
+#: src/components/ui/TopBar.tsx:45
 #: src/features/editor/BackgroundStatus.tsx:77
 msgid "Resume"
 msgstr "Resume"
@@ -5519,11 +5520,11 @@ msgstr "Right"
 msgid "Right-click the leg to clear via points"
 msgstr "Right-click the leg to clear via points"
 
-#: src/features/editor/TimelinePane.tsx:795
+#: src/features/editor/TimelinePane.tsx:794
 msgid "Right-click to add a banner, text, an image or a video"
 msgstr "Right-click to add a banner, text, an image or a video"
 
-#: src/features/editor/TimelinePane.tsx:738
+#: src/features/editor/TimelinePane.tsx:737
 msgid "Right-click: every narration's sentences"
 msgstr "Right-click: every narration's sentences"
 
@@ -6714,7 +6715,7 @@ msgstr "The last stop's photo shrinks onto its pin and the camera pulls back to 
 msgid "The legs with cards in the video are drawn again. This takes about {0}."
 msgstr "The legs with cards in the video are drawn again. This takes about {0}."
 
-#: src/features/editor/TimelinePane.tsx:688
+#: src/features/editor/TimelinePane.tsx:687
 msgid "The length is an estimate until the voice is ready."
 msgstr "The length is an estimate until the voice is ready."
 
@@ -7027,7 +7028,7 @@ msgstr "This voice is an add-on. Install it and switch it on in Settings > Add-o
 msgid "This voice is an add-on. It speaks the narration with its own settings above; the voice library below does not apply to it."
 msgstr "This voice is an add-on. It speaks the narration with its own settings above; the voice library below does not apply to it."
 
-#: src/features/editor/TimelinePane.tsx:588
+#: src/features/editor/TimelinePane.tsx:587
 msgid "This voice runs into the next one"
 msgstr "This voice runs into the next one"
 
@@ -7279,7 +7280,7 @@ msgstr "Unlink from voice"
 msgid "Unlink narration"
 msgstr "Unlink narration"
 
-#: src/features/editor/TimelinePane.tsx:588
+#: src/features/editor/TimelinePane.tsx:587
 msgid "Unlinked: drag it anywhere"
 msgstr "Unlinked: drag it anywhere"
 

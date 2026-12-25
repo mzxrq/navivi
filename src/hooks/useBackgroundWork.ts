@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { t } from "@lingui/core/macro";
 import { useWorkspace } from "./useWorkspace";
 import { useUI } from "./useUI";
 import { enqueue, someoneWaits, useStopRegen } from "./useStopRegen";
@@ -58,6 +59,7 @@ let quiet: ReturnType<typeof setTimeout> | undefined; // over the map: until the
 let looking: Promise<void> | null = null;
 let looks = 0;
 let ownSave = false; // the last save was made to list the parts: it is no news
+let firstSave = false; // the button is saving a new project: its work starts at once
 let taking: Promise<unknown> = Promise.resolve();
 let voiceServerLeft = false;
 let run: Run | null = null;
@@ -165,6 +167,14 @@ export function regenerateJobs(asked: string[]) {
 
 /** The button: everything that is missing, out of date or failed, now. */
 export function generateAll() {
+  if (!state.dir) {
+    if (firstSave) return;
+    firstSave = true;
+    return void ws.saveProject(undefined, undefined, undefined, false).catch(() => {
+      firstSave = false;
+      ui.showToast(t`Failed to save project.`, "error");
+    });
+  }
   state.old = {};
   state.failed = {};
   state.errors = {};
@@ -421,7 +431,8 @@ export function useBackgroundWork() {
   ui = useUI();
   const { busy } = useStopRegen();
   const { waypoints, settings, metadata, routeSegments, isProjectLoading, savedAt, isDirty } = ws;
-  const dir = isProjectLoading || ui.currentView !== "editor" ? "" : metadata.directory_path ?? "";
+  const open = !isProjectLoading && ui.currentView === "editor";
+  const dir = open ? metadata.directory_path ?? "" : "";
   const inVideo = ui.editorMode === "timeline";
   // By content: every save hands the metadata out anew.
   const content = useMemo(() => JSON.stringify([waypoints, settings, metadata, routeSegments]), [waypoints, settings, metadata, routeSegments]);
@@ -431,6 +442,7 @@ export function useBackgroundWork() {
     pump();
   }, [ws.timeline]);
 
+  const wasOpen = useRef(false);
   useEffect(() => {
     const other = state.dir !== dir;
     if (other) {
@@ -440,6 +452,9 @@ export function useBackgroundWork() {
       stopWork();
       state = fresh(dir);
       ownSave = false;
+      // The project on screen got a folder: its first save, or Save As.
+      if (dir && wasOpen.current) firstSave ? startNow() : startSoon();
+      firstSave = false;
       changed();
     }
     if (!dir) return;
@@ -450,6 +465,7 @@ export function useBackgroundWork() {
       void refreshWork();
     } else if (other || !state.old) void refreshWork(); // before anything is edited: what is out of date now stays as it is
   }, [dir, inVideo]);
+  useEffect(() => void (wasOpen.current = open));
 
   const last = useRef({ dir, content });
   useEffect(() => {
@@ -468,8 +484,9 @@ export function useBackgroundWork() {
   useEffect(() => {
     const was = lastSave.current;
     lastSave.current = { dir, savedAt };
-    if (dir && was.dir === dir && was.savedAt !== savedAt && !state.opened && !isDirty) {
+    if (dir && was.dir === dir && was.savedAt !== savedAt && !state.opened) {
       if (ownSave) return void (ownSave = false);
+      if (isDirty) return;
       if (!state.rolling) startSoon();
       void refreshWork();
     }

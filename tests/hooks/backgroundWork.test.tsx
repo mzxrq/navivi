@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { i18n } from "@lingui/core";
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -17,6 +18,8 @@ import { background, finishWork, generateAll, regenerateParts, holdWork, refresh
 import { enqueue } from "../../src/hooks/useStopRegen";
 import { emptyTimeline } from "../../src/features/editor/model";
 import { newRun } from "../../src/services/progress";
+
+i18n.loadAndActivate({ locale: "en", messages: {} });
 
 type State = "missing" | "stale" | "ready";
 let world: Record<string, { state: State; key: string; seconds?: number }>;
@@ -39,7 +42,7 @@ beforeEach(() => {
     saveProject: vi.fn(async () => { m.log.push("save"); m.ws.isDirty = false; }), mergeBackground: vi.fn(async () => m.ws.timeline),
     adoptRenderedOverview: vi.fn(async () => undefined),
   };
-  m.ui = { currentView: "editor", editorMode: "timeline", isRendering: false };
+  m.ui = { currentView: "editor", editorMode: "timeline", isRendering: false, showToast: vi.fn() };
   m.draft.mockReset().mockImplementation(async () => reply());
   m.cancel.mockClear();
   m.make.mockReset().mockImplementation((payload: string) => new Promise((resolve, reject) => {
@@ -256,6 +259,66 @@ it("over the map the button does not wait for the save it makes, and work that b
   expect(made()).toHaveLength(2); // a new round waits again
   await tick(11_000);
   expect(made()).toHaveLength(3);
+});
+
+const unsaved = () => {
+  need("clip:0");
+  m.ui = { ...m.ui, editorMode: "map" };
+  m.ws = { ...m.ws, metadata: {}, savedAt: null, isDirty: true };
+};
+const firstSave = () => (m.ws = { ...m.ws, metadata: { directory_path: "C:/new" + n++ }, savedAt: 1, isDirty: false });
+
+it("a new project's first save starts the work by itself after a while", async () => {
+  unsaved();
+  const { again } = await open();
+  await tick(60_000);
+  expect(m.log).toEqual([]);
+  firstSave();
+  await again();
+  await tick(20_000);
+  expect(made()).toEqual([]);
+  await tick(11_000);
+  expect(made()).toEqual(["make clip:0"]);
+});
+
+it("the button saves a new project first and then starts at once; a save that fails is told", async () => {
+  unsaved();
+  const { again } = await open();
+  m.ws.saveProject.mockImplementation(async () => { throw new Error("disk full"); });
+  act(() => generateAll());
+  await tick();
+  expect(m.ui.showToast).toHaveBeenCalledWith(expect.any(String), "error");
+  m.ws.saveProject.mockReset().mockImplementation(async () => void firstSave());
+  act(() => { generateAll(); generateAll(); });
+  await again();
+  expect(m.ws.saveProject).toHaveBeenCalledTimes(1);
+  expect(made()).toEqual(["make clip:0"]);
+});
+
+it("opening another project from an unsaved one starts nothing", async () => {
+  unsaved();
+  const { again } = await open();
+  m.ws = { ...m.ws, isProjectLoading: true };
+  await again();
+  firstSave();
+  m.ws.isProjectLoading = false;
+  await again();
+  await tick(60_000);
+  expect(background().toExport).toHaveLength(1);
+  expect(made()).toEqual([]);
+});
+
+it("over the map a save after typing during the list's own save is not taken for that one", async () => {
+  need("clip:0");
+  m.ui = { ...m.ui, editorMode: "map" };
+  m.ws = { ...m.ws, savedAt: 1, isDirty: true };
+  m.ws.saveProject.mockImplementation(async () => { m.ws = { ...m.ws, savedAt: 2, isDirty: true }; });
+  const { again } = await open();
+  await again();
+  const listed = m.draft.mock.calls.length;
+  m.ws = { ...m.ws, savedAt: 3, isDirty: false };
+  await again();
+  expect(m.draft).toHaveBeenCalledTimes(listed + 1);
 });
 
 it("over the map Try again and Resume do not wait", async () => {

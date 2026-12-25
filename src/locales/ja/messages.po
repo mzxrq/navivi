@@ -495,7 +495,7 @@ msgstr "再生位置に追加"
 msgid "Add English voices"
 msgstr "英語ボイスを追加"
 
-#: src/features/editor/TimelinePane.tsx:927
+#: src/features/editor/TimelinePane.tsx:926
 msgid "Add layer"
 msgstr "レイヤーを追加"
 
@@ -1021,7 +1021,7 @@ msgstr "バナーの中身"
 msgid "Banner theme"
 msgstr "バナーのテーマ"
 
-#: src/features/editor/TimelinePane.tsx:777
+#: src/features/editor/TimelinePane.tsx:776
 msgid "Banners, images and video over the picture"
 msgstr "映像に重ねるバナー・画像・動画"
 
@@ -2271,11 +2271,11 @@ msgstr "描画を終了"
 msgid "Done. Tell me more, or press Create project."
 msgstr "準備できました。補足があれば教えてください。よければ「プロジェクトを作成」を押してください。"
 
-#: src/features/editor/TimelinePane.tsx:875
+#: src/features/editor/TimelinePane.tsx:874
 msgid "Double-click to add a subtitle"
 msgstr "ダブルクリックで字幕を追加"
 
-#: src/features/editor/TimelinePane.tsx:817
+#: src/features/editor/TimelinePane.tsx:816
 msgid "Double-click to add a title"
 msgstr "ダブルクリックでタイトルを追加"
 
@@ -2300,7 +2300,7 @@ msgstr "ダウンロード中"
 msgid "Drafting narration..."
 msgstr "ナレーションの草稿を作成中..."
 
-#: src/features/editor/TimelinePane.tsx:912
+#: src/features/editor/TimelinePane.tsx:911
 msgid "Drag audio here from the media panel"
 msgstr "メディアパネルから音声をここにドラッグ"
 
@@ -2333,7 +2333,7 @@ msgstr "ドラッグして、このポイントに入る曲線の形を整えま
 msgid "Drag to shape the curve leaving this point"
 msgstr "ドラッグして、このポイントから出る曲線の形を整えます"
 
-#: src/features/editor/TimelinePane.tsx:588
+#: src/features/editor/TimelinePane.tsx:587
 msgid "Drag to shift the narration"
 msgstr "ドラッグでナレーションをずらす"
 
@@ -2667,7 +2667,7 @@ msgstr "次へフェード"
 msgid "Fade into next clip"
 msgstr "次のクリップへフェード"
 
-#: src/features/editor/TimelinePane.tsx:706
+#: src/features/editor/TimelinePane.tsx:705
 msgid "Fades into the next clip"
 msgstr "次のクリップへフェードします"
 
@@ -2725,6 +2725,7 @@ msgid "Failed to rename project"
 msgstr "プロジェクト名の変更に失敗しました"
 
 #: src/components/ui/TitleBar.tsx:196
+#: src/hooks/useBackgroundWork.ts:175
 msgid "Failed to save project."
 msgstr "プロジェクトの保存に失敗しました"
 
@@ -3071,7 +3072,7 @@ msgstr "カット"
 msgid "Hardware mode"
 msgstr "ハードウェアモード"
 
-#: src/features/editor/TimelinePane.tsx:867
+#: src/features/editor/TimelinePane.tsx:866
 msgid "Has its own style"
 msgstr "個別のスタイルあり"
 
@@ -3933,8 +3934,8 @@ msgstr "歩くクリップを作り直しています。数分かかることが
 msgid "Making this clip again. This can take a few minutes."
 msgstr "このクリップを作り直しています。数分かかることがあります。"
 
-#: src/features/editor/TimelinePane.tsx:709
-#: src/features/editor/TimelinePane.tsx:711
+#: src/features/editor/TimelinePane.tsx:708
+#: src/features/editor/TimelinePane.tsx:710
 #: src/features/map/components/stopEditor/StopHeader.tsx:182
 msgid "Making this stop again..."
 msgstr "この地点を作り直しています..."
@@ -4267,7 +4268,7 @@ msgid "New stops go to the sub course"
 msgstr "新しい地点はサブコースに入ります"
 
 #: src/features/editor/EditorView.tsx:758
-#: src/features/editor/TimelinePane.tsx:503
+#: src/features/editor/TimelinePane.tsx:502
 msgid "New subtitle"
 msgstr "新しい字幕"
 
@@ -4321,7 +4322,7 @@ msgstr "検索に一致するアドオンはありません。"
 msgid "no bold"
 msgstr "太字なし"
 
-#: src/features/editor/TimelinePane.tsx:732
+#: src/features/editor/TimelinePane.tsx:731
 msgid "No clips yet"
 msgstr "クリップがありません"
 
@@ -4778,7 +4779,7 @@ msgstr "貼り付け"
 msgid "Paste your key. It is kept in this PC's credential store, never in the project or in shared files."
 msgstr "キーを貼り付けてください。キーはこのPCの資格情報ストアに保存され、プロジェクトや共有ファイルには含まれません。"
 
-#: src/components/ui/TopBar.tsx:45
+#: src/components/ui/TopBar.tsx:46
 #: src/features/editor/BackgroundStatus.tsx:77
 #: src/features/editor/MediaPanel.tsx:110
 #: src/features/editor/MusicPicker.tsx:150
@@ -4857,7 +4858,7 @@ msgstr "写真のクレジット"
 msgid "Photo credits (Wikimedia Commons), to include where you publish the video:"
 msgstr "写真のクレジット（Wikimedia Commons）。動画を公開する場所に記載してください:"
 
-#: src/features/editor/TimelinePane.tsx:829
+#: src/features/editor/TimelinePane.tsx:828
 msgid "Photo credits typed in the stop editor appear here"
 msgstr "地点エディターで入力した写真のクレジットはここに表示されます"
 
@@ -5407,7 +5408,7 @@ msgstr "置き換える"
 msgid "Replace existing voice"
 msgstr "既存のボイスを置き換える"
 
-#: src/features/editor/TimelinePane.tsx:725
+#: src/features/editor/TimelinePane.tsx:724
 msgid "Replace picture"
 msgstr "映像を差し替え"
 
@@ -5494,7 +5495,7 @@ msgstr "{name} を元に戻す"
 msgid "Restore version"
 msgstr "バージョンを復元"
 
-#: src/components/ui/TopBar.tsx:46
+#: src/components/ui/TopBar.tsx:45
 #: src/features/editor/BackgroundStatus.tsx:77
 msgid "Resume"
 msgstr "再開"
@@ -5519,11 +5520,11 @@ msgstr "右"
 msgid "Right-click the leg to clear via points"
 msgstr "区間を右クリックすると中継点を削除できます"
 
-#: src/features/editor/TimelinePane.tsx:795
+#: src/features/editor/TimelinePane.tsx:794
 msgid "Right-click to add a banner, text, an image or a video"
 msgstr "右クリックでバナー、テキスト、画像、動画を追加"
 
-#: src/features/editor/TimelinePane.tsx:738
+#: src/features/editor/TimelinePane.tsx:737
 msgid "Right-click: every narration's sentences"
 msgstr "右クリック: すべてのナレーションの文"
 
@@ -6714,7 +6715,7 @@ msgstr "最後の地点の写真がピンへ縮み、カメラが引いてルー
 msgid "The legs with cards in the video are drawn again. This takes about {0}."
 msgstr "カードが動画に焼き込まれた区間を描き直します。所要時間の目安: {0}。"
 
-#: src/features/editor/TimelinePane.tsx:688
+#: src/features/editor/TimelinePane.tsx:687
 msgid "The length is an estimate until the voice is ready."
 msgstr "音声ができるまでは、おおよその長さです。"
 
@@ -7027,7 +7028,7 @@ msgstr "この音声はアドオンです。「設定」>「アドオン」で�
 msgid "This voice is an add-on. It speaks the narration with its own settings above; the voice library below does not apply to it."
 msgstr "この音声はアドオンです。上の独自の設定でナレーションを読み上げます。下の音声ライブラリは適用されません。"
 
-#: src/features/editor/TimelinePane.tsx:588
+#: src/features/editor/TimelinePane.tsx:587
 msgid "This voice runs into the next one"
 msgstr "次の音声と重なっています"
 
@@ -7279,7 +7280,7 @@ msgstr "ナレーションからリンク解除"
 msgid "Unlink narration"
 msgstr "ナレーションのリンクを解除"
 
-#: src/features/editor/TimelinePane.tsx:588
+#: src/features/editor/TimelinePane.tsx:587
 msgid "Unlinked: drag it anywhere"
 msgstr "リンク解除中：自由にドラッグできます"
 
