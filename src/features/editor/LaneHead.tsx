@@ -50,10 +50,11 @@ interface LaneHeadProps {
   onDragStart: (e: PointerEvent) => void;
   onContextMenu?: (e: MouseEvent) => void;
   onDelete?: () => void;
+  onRemoveClips: (ids: string[]) => void;
 }
 
 /** The start of a lane: its icon (drag it to move the lane), hide or mute, and delete while the pointer is over it. */
-export function LaneHead({ timeline, lane, hint, commit, onDragStart, onContextMenu, onDelete }: LaneHeadProps) {
+export function LaneHead({ timeline, lane, hint, commit, onDragStart, onContextMenu, onDelete, onRemoveClips }: LaneHeadProps) {
   const name = laneName(timeline, lane);
   const kind = lane.split(":")[0];
   const Icon = kind === "video" && holdsCards(timeline, Number(lane.split(":")[1])) ? RectangleEllipsis : ICONS[kind];
@@ -65,7 +66,8 @@ export function LaneHead({ timeline, lane, hint, commit, onDragStart, onContextM
   const count = trackItemCount(timeline, lane);
   const remove = () => {
     onDelete?.();
-    commit(removeTrack(timeline, lane));
+    if (lane === "clips") onRemoveClips(timeline.segments.map((s) => s.id));
+    else commit(removeTrack(timeline, lane));
   };
   return (
     <div

@@ -7,15 +7,14 @@ import { useBackground } from "../../hooks/useBackgroundWork";
 import { type Doing, doingOf } from "../../services/background";
 import { Loader2, Plus, UnlinkIcon, VolumeX } from "../../components/ui/icons";
 import { patchOverlay } from "./overlays";
-import { type RouteClip, isBusyClip } from "../../services/stopRegen";
+import { type RouteClip, clipFiles, isBusyClip } from "../../services/stopRegen";
 import {
   anchorCue,
+  genOf,
   isPending,
-  isUnlinked,
+  isVoice,
   layout,
   MIN_CUE,
-  MIN_SEGMENT,
-  narrationStart,
   newId,
   placedCues,
   PlacedCue,
@@ -23,8 +22,13 @@ import {
   PlacedText,
   type Overlay,
   overlayStartAt,
+  placeCue,
   placedOverlays,
   type PlacedOverlay,
+  placedSounds,
+  type PlacedSound,
+  speakingAt,
+  voiceOf,
   segmentAt,
   TextClip,
   Segment,
@@ -34,22 +38,16 @@ import {
   type DropTarget,
   snapShift,
   edgeScrollStep,
-  snapTime,
   layerCount,
   type LayerKind,
   laneOff,
   listed,
   moveRow,
   orderedRows,
-  patchSound,
   musicParts,
-  type Sound,
-  soundStartAt,
   speedOf,
-  trimmedLength,
-  withVoiceInSync,
-  moveVoice,
 } from "./model";
+import { moveSound, overlappingVoices, patchSound, resizeClip, trimSound } from "./audio";
 import { cardLabel } from "./cards";
 import { LANE_HEAD_W, LaneHead } from "./LaneHead";
 import { formatTime, mediaUrl, player, usePlayerTime, usePlaying } from "./player";
@@ -72,6 +70,8 @@ interface PaneProps {
   setDraft: (t: TimelineData | null) => void;
   commit: (t: TimelineData) => void;
   onSegmentMenu: (e: React.MouseEvent, seg: Segment) => void;
+  onRemoveClips: (ids: string[]) => void;
+  onSoundMenu: (e: React.MouseEvent, sound: PlacedSound) => void;
   onCueMenu: (e: React.MouseEvent, cue: PlacedCue) => void;
   onTextMenu: (e: React.MouseEvent, text: PlacedText) => void;
   onLaneMenu: (e: React.MouseEvent, time: number, lane: Lane, track?: number) => void;
@@ -155,7 +155,7 @@ export function TimelinePane(props: PaneProps) {
   const voiceText = (doing: Doing) => (doing === "making" ? t`Generating` : doing === "failed" ? t`Could not generate this` : t`Waiting`);
   const stopNames = useMemo(() => waypoints.map((w) => w.name), [waypoints]);
   const words = { walkTo: (name: string) => t`Walk to ${name}`, overview: t`Course overview`, intro: t`Intro`, outro: t`Ending`, finale: t`Finale` };
-  const titleOf = (seg: Segment) => clipTitle(seg, stopNames, words);
+  const titleOf = (seg: Pick<Segment, "label" | "video">) => clipTitle(seg, stopNames, words);
   const latest = useRef(timeline);
   latest.current = timeline;
 
@@ -182,6 +182,14 @@ export function TimelinePane(props: PaneProps) {
 
   const { placed, total } = useMemo(() => layout(timeline), [timeline]);
   const cues = useMemo(() => placedCues(listed(timeline), placed), [timeline, placed]);
+  const sounds = useMemo(() => placedSounds(timeline, placed), [timeline, placed]);
+  const voices = useMemo(() => sounds.filter(isVoice), [sounds]);
+  const overlapping = useMemo(() => overlappingVoices(sounds), [sounds]);
+  const soundTitle = (s: PlacedSound) => {
+    const named = titleOf({ label: s.label, video: s.path });
+    const clip = named === s.label && s.role && s.link && timeline.segments.find((x) => x.id === s.link!.clip);
+    return clip ? titleOf(clip) : named;
+  };
   const guessedVoices = useMemo(() => new Set(timeline.segments.filter((s) => s.voice).map((s) => s.id)), [timeline.segments]);
   const allTexts = useMemo(() => placedTexts(listed(timeline), placed), [timeline, placed]);
   // Photo credits get their own lane under the titles.
@@ -246,11 +254,6 @@ export function TimelinePane(props: PaneProps) {
     return was;
   };
 
-  const patchSegment = (base: TimelineData, id: string, patch: Partial<Segment>): TimelineData => ({
-    ...base,
-    segments: base.segments.map((s) => (s.id === id ? { ...s, ...patch } : s)),
-  });
-
   const seekFromRuler = (e: React.PointerEvent) => {
     if (e.button !== 0) return;
     player.set({ playing: false, time: clamp(timeAt(e.clientX), 0, total) });
@@ -291,42 +294,15 @@ export function TimelinePane(props: PaneProps) {
 
   const onTrim = (e: React.PointerEvent, seg: Segment, edge: "in" | "out") => {
     const base = timeline;
-    const start = placed.find((p) => p.seg.id === seg.id)!.start;
-    const patched = (dt: number) =>
-      edge === "in"
-        ? { trimIn: clamp(seg.trimIn + dt * speedOf(seg), 0, seg.trimOut - MIN_SEGMENT * speedOf(seg)) }
-        : { trimOut: clamp(seg.trimOut + dt * speedOf(seg), seg.trimIn + MIN_SEGMENT * speedOf(seg), seg.videoDuration) };
     onSelect({ type: "segment", id: seg.id });
     startDrag(
       e,
       (dt, ev) => {
-        let patch = patched(dt);
-        // Either edge moves the clip's end (the track has no gaps), unless the narration is what sets it.
-        const next = patchSegment(base, seg.id, patch);
+        // Either edge moves the clip's end: the track has no gaps.
+        const next = resizeClip(base, seg.id, edge, dt);
         const p = layout(next).placed.find((x) => x.seg.id === seg.id)!;
-        const length = trimmedLength(p.seg);
-        if (!ev.altKey && Math.abs(p.length - length) < 0.01) {
-          const off = snapTime(start + length, [player.time], SNAP_PX / pps) - (start + length);
-          if (off) patch = patched(dt + (edge === "in" ? -off : off));
-        }
-        setDraft(withVoiceInSync(base, patchSegment(base, seg.id, patch)));
-      },
-      (moved) => {
-        if (moved) commit(latest.current);
-        setDraft(null);
-      },
-    );
-  };
-
-  const onVoiceDown = (e: React.PointerEvent, seg: Segment) => {
-    const base = timeline;
-    const from = narrationStart(placed.find((p) => p.seg.id === seg.id)!);
-    onSelect({ type: "segment", id: seg.id });
-    startDrag(
-      e,
-      (raw, ev) => {
-        const dt = snapped(ev, raw, [from, from + (seg.audioDuration ?? 0)]);
-        setDraft(withVoiceInSync(base, moveVoice(base, seg.id, dt)));
+        const off = ev.altKey ? 0 : snapShift(0, [p.start + p.length], [player.time], SNAP_PX / pps);
+        setDraft(off ? resizeClip(base, seg.id, edge, dt + (edge === "in" ? -off : off)) : next);
       },
       (moved) => {
         if (moved) commit(latest.current);
@@ -348,12 +324,13 @@ export function TimelinePane(props: PaneProps) {
     if (group.length === 1) onSelect(cueSelection([cue.id]));
     const from = Math.min(...group.map((c) => c.globalStart));
     const to = Math.max(...group.map((c) => c.globalEnd));
+    const kept = new Map(base.subtitles.map((c) => [c.id, c]));
     const apply = (shift: number, onto: { track: number } | null) => {
-      const moved = new Map(group.map((c) => [c.id, { ...anchorCue(base, c, c.globalStart + shift, c.globalEnd + shift, false), ...(group.length === 1 ? onto : null) }]));
+      const moved = new Map(group.map((c) => [c.id, { ...placeCue(base, kept.get(c.id)!, c.globalStart + shift, c.globalEnd + shift), ...(group.length === 1 ? onto : null) }]));
       setDraft({ ...base, subtitles: base.subtitles.map((c) => moved.get(c.id) ?? c) });
     };
     const resize = (g0: number, g1: number) => {
-      const next = anchorCue(base, cue, g0, g1, true);
+      const next = placeCue(base, kept.get(cue.id)!, g0, g1, true);
       setDraft({ ...base, subtitles: base.subtitles.map((c) => (c.id === cue.id ? next : c)) });
     };
     startDrag(
@@ -469,21 +446,20 @@ export function TimelinePane(props: PaneProps) {
     );
   };
 
-  const onSoundDown = (e: React.PointerEvent, item: Sound, mode: "move" | "start" | "end") => {
+  const onSoundDown = (e: React.PointerEvent, item: PlacedSound, mode: "move" | "start" | "end") => {
     const base = timeline;
     const was = selection?.type === "sound" && selection.id === item.id;
     onSelect({ type: "sound", id: item.id });
-    const to = item.start + item.length;
+    const from = item.globalStart;
+    const to = from + item.length;
     startDrag(
       e,
       (raw, ev) => {
-        const dt = snapped(ev, raw, mode === "move" ? [item.start, to] : [mode === "start" ? item.start : to]);
-        let patch: Partial<Sound>;
-        if (mode === "move") {
-          patch = { start: clamp(item.start + dt, 0, Math.max(0, total - MIN_CUE)), ...trackUnder(ev, "audio") };
-        } else if (mode === "start") patch = soundStartAt(item, item.start + dt);
-        else patch = { length: clamp(item.length + dt, MIN_CUE, Math.max(MIN_CUE, item.duration - item.trimIn)) };
-        setDraft(patchSound(base, item.id, patch));
+        const dt = snapped(ev, raw, mode === "move" ? [from, to] : [mode === "start" ? from : to]);
+        if (mode !== "move") return setDraft(trimSound(base, item.id, mode, (mode === "start" ? from : to) + dt));
+        const onto = trackUnder(ev, "audio");
+        const next = moveSound(base, item.id, clamp(from + dt, 0, Math.max(0, total - MIN_CUE)));
+        setDraft(onto && !(onto.track < 0 && item.track < 0) ? patchSound(next, item.id, onto) : next);
       },
       (moved) => {
         if (moved) commit(latest.current);
@@ -511,10 +487,10 @@ export function TimelinePane(props: PaneProps) {
   const addCueAt = (time: number, track: number) => {
     const at = layout(timeline).placed.find((p) => time < p.start + p.length) ?? placed[placed.length - 1];
     if (!at) return;
-    const cue = anchorCue(
+    const cue = placeCue(
       timeline,
       // An added track starts at the top, clear of the narration's subtitles.
-      { id: newId(), segmentId: at.seg.id, start: 0, end: 0, text: t`New subtitle`, ...(track ? { track, style: { position: "top" as const } } : {}) },
+      { id: newId(), start: 0, end: 0, text: t`New subtitle`, ...(track ? { track, style: { position: "top" as const } } : {}) },
       time,
       time + 2,
     );
@@ -563,24 +539,40 @@ export function TimelinePane(props: PaneProps) {
   const on = (key: string) => !timeline.hidden?.includes(key);
   // The start of a lane (its drag handle), and its content: faded while the lane is off.
   const head = (key: string, hint?: string, onContextMenu?: (e: React.MouseEvent) => void) => (
-    <LaneHead timeline={timeline} lane={key} hint={hint} commit={commit} onDragStart={onLabelDown} onContextMenu={onContextMenu} onDelete={() => onSelect(null)} />
+    <LaneHead timeline={timeline} lane={key} hint={hint} commit={commit} onDragStart={onLabelDown} onContextMenu={onContextMenu} onDelete={() => onSelect(null)} onRemoveClips={props.onRemoveClips} />
   );
   const content = (key: string) => `relative flex-1 ${laneOff(timeline, key) ? "opacity-35" : ""}`;
+  const SOUND_TONE = {
+    voice: { box: "bg-emerald-500/25 text-emerald-800 dark:text-emerald-300", on: "ring-2 ring-emerald-500", off: "ring-1 ring-emerald-500/40", grip: "hover:bg-emerald-500/60" },
+    loose: { box: "bg-amber-500/25 text-amber-800 dark:text-amber-300", on: "ring-2 ring-amber-500", off: "ring-1 ring-amber-500/50", grip: "hover:bg-amber-500/60" },
+    sound: { box: "bg-sky-500/20 text-sky-900 dark:text-sky-200", on: "ring-2 ring-sky-500", off: "ring-1 ring-sky-500/40", grip: "hover:bg-sky-500/60" },
+  };
+  // Below 0: the voice lane.
   const soundBlocks = (track: number) =>
-    (timeline.sounds ?? [])
-      .filter((s) => s.track === track)
+    sounds
+      .filter((s) => (track < 0 ? s.track < 0 : s.track === track))
       .map((s) => {
         const selected = selection?.type === "sound" && selection.id === s.id;
+        const c = SOUND_TONE[!isVoice(s) ? "sound" : s.link ? "voice" : "loose"];
+        const over = overlapping.has(s.id);
         return (
           <div
             key={s.id}
+            data-sound={s.id}
             onPointerDown={(e) => onSoundDown(e, s, "move")}
-            className={`absolute top-1 bottom-1 rounded-md px-1.5 text-[10px] flex items-center overflow-hidden cursor-grab bg-sky-500/20 text-sky-900 dark:text-sky-200 ${selected ? "ring-2 ring-sky-500 z-10" : "ring-1 ring-sky-500/40 z-[5]"}`}
-            style={{ left: s.start * pps, width: Math.max(6, s.length * pps - 1) }}
+            onContextMenu={(e) => {
+              onSelect({ type: "sound", id: s.id });
+              props.onSoundMenu(e, s);
+            }}
+            title={over ? t`This voice runs into the next one` : isVoice(s) ? (s.link ? t`Drag to shift the narration` : t`Unlinked: drag it anywhere`) : undefined}
+            className={`absolute top-1 bottom-1 rounded-md px-1.5 text-[10px] flex items-center gap-1 overflow-hidden cursor-grab ${s.muted ? "bg-zinc-300/60 dark:bg-zinc-700/60 text-zinc-500" : c.box} ${over ? (selected ? "ring-[3px] ring-red-500" : "ring-2 ring-red-500") : selected ? c.on : c.off} ${selected ? "z-10" : "z-[5]"}`}
+            style={{ left: s.globalStart * pps, width: Math.max(6, s.length * pps - 1) }}
           >
-            <span className="truncate">{s.label}</span>
-            <div onPointerDown={(e) => onSoundDown(e, s, "start")} className="absolute left-0 top-0 bottom-0 w-1.5 cursor-ew-resize hover:bg-sky-500/60" />
-            <div onPointerDown={(e) => onSoundDown(e, s, "end")} className="absolute right-0 top-0 bottom-0 w-1.5 cursor-ew-resize hover:bg-sky-500/60" />
+            {isVoice(s) && !s.link && <UnlinkIcon className="w-2.5 h-2.5 shrink-0" />}
+            {s.muted && <VolumeX className="w-3 h-3 shrink-0" />}
+            <span className="truncate">{soundTitle(s)}</span>
+            <div onPointerDown={(e) => onSoundDown(e, s, "start")} className={`absolute left-0 top-0 bottom-0 w-1.5 cursor-ew-resize ${c.grip}`} />
+            <div onPointerDown={(e) => onSoundDown(e, s, "end")} className={`absolute right-0 top-0 bottom-0 w-1.5 cursor-ew-resize ${c.grip}`} />
           </div>
         );
       });
@@ -687,13 +679,12 @@ export function TimelinePane(props: PaneProps) {
                   <div className={`absolute left-0 top-0 bottom-0 w-1 ${kindColor[p.seg.kind]}`} />
                   <div className="absolute inset-x-2 top-1 flex items-center gap-1 text-[11px] font-medium text-zinc-900 dark:text-white drop-shadow-sm pointer-events-none">
                     <span className="truncate" title={p.seg.label}>{titleOf(p.seg)}</span>
-                    {p.seg.muted && <VolumeX className="w-3 h-3 shrink-0" />}
                   </div>
                   <div className="absolute left-2 bottom-1 text-[10px] tabular-nums text-zinc-700 dark:text-zinc-200 pointer-events-none">{p.length.toFixed(1)}s{speedOf(p.seg) !== 1 && ` · ${speedOf(p.seg)}×`}</div>
                   {p.seg.fadeIntoNext > 0 && (
                     <div className="absolute right-0 bottom-0 w-4 h-4 bg-navi/70 pointer-events-none" style={{ clipPath: "polygon(100% 0,100% 100%,0 100%)" }} title={t`Fades into the next clip`} />
                   )}
-                  {props.busyJob && isBusyClip(p.seg, props.busyJob) && (
+                  {props.busyJob && isBusyClip(clipFiles(timeline, p.seg), props.busyJob) && (
                     <div className="absolute inset-0 z-10 flex items-center justify-center gap-1.5 bg-black/45 text-[11px] font-medium text-white pointer-events-none" title={t`Making this stop again...`}>
                       <Loader2 className="w-3.5 h-3.5 shrink-0 animate-spin" />
                       {p.length * pps > 110 && <span className="truncate">{t`Making this stop again...`}</span>}
@@ -726,32 +717,12 @@ export function TimelinePane(props: PaneProps) {
           {head("voice", t`Right-click: every narration's sentences`, (e) => props.onLaneMenu(e, 0, "voice"))}
           <div className={content("voice")} data-lane="voice">
             {placed
-              .filter((p) => p.seg.audio)
-              .map((p) => (
-                <div
-                  key={p.seg.id}
-                  onPointerDown={(e) => onVoiceDown(e, p.seg)}
-                  title={isUnlinked(p.seg) ? t`Unlinked: drag it anywhere` : t`Drag to shift the narration`}
-                  className={`absolute top-1 bottom-1 rounded-md cursor-ew-resize text-[10px] leading-[18px] px-1.5 truncate ${
-                    p.seg.muted
-                      ? "bg-zinc-300/60 dark:bg-zinc-700/60 text-zinc-500"
-                      : isUnlinked(p.seg)
-                        ? "bg-amber-500/25 text-amber-800 dark:text-amber-300 ring-1 ring-amber-500/50 z-10"
-                        : "bg-emerald-500/25 text-emerald-800 dark:text-emerald-300 ring-1 ring-emerald-500/40"
-                  }`}
-                  style={{ left: narrationStart(p) * pps, width: Math.max(6, (p.seg.audioDuration ?? 0) * pps - 2) }}
-                >
-                  {isUnlinked(p.seg) && <UnlinkIcon className="inline w-2.5 h-2.5 mr-1 -mt-px" />}
-                  {titleOf(p.seg)}
-                </div>
-              ))}
-            {placed
-              .filter((p) => !p.seg.audio && p.seg.voice)
+              .filter((p) => p.seg.voice && !voiceOf(timeline, p.seg.id))
               .map((p) => (
                 <div
                   key={p.seg.id}
                   className="absolute top-1 bottom-1 rounded-md border border-dashed border-zinc-400 dark:border-zinc-500 text-[10px] leading-[16px] px-1.5 truncate text-zinc-500 dark:text-zinc-400"
-                  style={{ left: narrationStart(p) * pps, width: Math.max(6, (p.length - p.seg.audioOffset) * pps - 2) }}
+                  style={{ left: (p.start + (genOf(p.seg)[0] ?? 0)) * pps, width: Math.max(6, (p.length - (genOf(p.seg)[0] ?? 0)) * pps - 2) }}
                 >
                   {voiceText(doingOf(work, p.seg).voice)}
                 </div>
@@ -868,12 +839,12 @@ export function TimelinePane(props: PaneProps) {
                     props.onCueMenu(e, c);
                   }}
                   className={`absolute top-1 bottom-1 rounded-md px-1.5 text-[11px] leading-[22px] truncate cursor-grab bg-navi/15 text-zinc-800 dark:text-zinc-100 ${
-                    selected ? "ring-2 ring-navi" : guessedVoices.has(c.segmentId) ? "border border-dashed border-navi/50" : "ring-1 ring-navi/30"
+                    selected ? "ring-2 ring-navi" : guessedVoices.has(c.segmentId!) ? "border border-dashed border-navi/50" : "ring-1 ring-navi/30"
                   }`}
                   style={{ left: c.globalStart * pps, width: Math.max(6, (c.globalEnd - c.globalStart) * pps - 1) }}
                 >
                   {c.style && <span title={t`Has its own style`} className="inline-block w-1.5 h-1.5 mr-1 mb-px rounded-full bg-amber-500 align-middle" />}
-                  {c.unlinked && <UnlinkIcon className="inline w-2.5 h-2.5 mr-1 -mt-px" />}
+                  {!c.voice && speakingAt(voices, (c.globalStart + c.globalEnd) / 2) && <UnlinkIcon className="inline w-2.5 h-2.5 mr-1 -mt-px" />}
                   {c.text}
                   <div onPointerDown={(e) => onCueDown(e, c, "start")} className="absolute left-0 top-0 bottom-0 w-1.5 cursor-ew-resize hover:bg-navi/60" />
                   <div onPointerDown={(e) => onCueDown(e, c, "end")} className="absolute right-0 top-0 bottom-0 w-1.5 cursor-ew-resize hover:bg-navi/60" />
@@ -928,7 +899,7 @@ export function TimelinePane(props: PaneProps) {
             {head(`audio:${layer}`)}
             <div className={content(`audio:${layer}`)} data-lane="sound">
               {soundBlocks(layer)}
-              {!(timeline.sounds ?? []).some((s) => s.track === layer) && (
+              {!sounds.some((s) => s.track === layer) && (
                 <div className="absolute inset-0 flex items-center px-3 text-[11px] text-zinc-400 pointer-events-none">{t`Drag audio here from the media panel`}</div>
               )}
             </div>

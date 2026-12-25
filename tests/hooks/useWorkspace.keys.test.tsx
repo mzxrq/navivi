@@ -20,7 +20,7 @@ vi.mock("../../src/services/db", () => ({
   },
 }));
 vi.mock("../../src/services/fileSystem", () => ({
-  saveProjectData: vi.fn(), loadProjectData: vi.fn(), scanProjectsOnDisk: vi.fn(() => Promise.resolve([])), loadTimelineData: vi.fn(),
+  saveProjectData: vi.fn(), loadProjectData: vi.fn(), scanProjectsOnDisk: vi.fn(() => Promise.resolve([])), loadTimelineData: vi.fn(async () => ({ timeline: { segments: [], subtitles: [], texts: [], music: null } })),
   loadRouteCache: vi.fn(), tidyProjectFolder: vi.fn(), saveTimelineManifest: vi.fn(),
 }));
 vi.mock("../../src/services/versionHistory", () => ({ deleteProjectVersion: vi.fn(), listProjectVersions: vi.fn(() => Promise.resolve([])), loadProjectVersion: vi.fn(), saveProjectVersion: vi.fn() }));

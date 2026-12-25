@@ -127,7 +127,7 @@ describe("loading", () => {
 
   it("resolves card paths through toAbsoluteProjectPath", async () => {
     read = vi.fn(async () => JSON.stringify({ ...raw(), editor_stale: false }));
-    const t = await loadTimelineData("C:/new/p");
+    const t = (await loadTimelineData("C:/new/p")).timeline;
     const c = t.overlays![0].card!;
     expect(c.trace).toBe("C:/new/p/assets/video/route/02_waypoint_01_a.cards.json");
     expect(Object.values(c.states).every((p) => p.startsWith("C:/new/"))).toBe(true);

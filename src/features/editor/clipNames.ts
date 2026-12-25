@@ -7,7 +7,9 @@ export const safeLabel = (label: string) => label.replace(/[^\p{L}\p{N} _-]/gu, 
 
 const GENERATED = /^\d\d_(waypoint|attraction|overview|intro|outro|finale)/;
 
-export function clipStop(seg: Segment): { type: "walk" | "stop"; name: string; sub: boolean } | null {
+type NamedFile = Pick<Segment, "label" | "video" | "replacedFrom">;
+
+export function clipStop(seg: NamedFile): { type: "walk" | "stop"; name: string; sub: boolean } | null {
   const file = sourceOf(seg).split(/[\\/]/).pop()!.replace(/\.[^.]+$/, "");
   const match = /(02_waypoint|04_attraction)_\d+_(.+?)(?:_cont\d+|_padded|_burned|_subtitled)*$/.exec(file);
   if (!match) return null;
@@ -16,7 +18,7 @@ export function clipStop(seg: Segment): { type: "walk" | "stop"; name: string; s
 
 export const stopNameOf = (safe: string, stopNames: string[]) => stopNames.find((n) => safeLabel(n) === safe) ?? safe.replace(/_/g, " ");
 
-export function clipTitle(seg: Segment, stopNames: string[], words: ClipWords): string {
+export function clipTitle(seg: NamedFile, stopNames: string[], words: ClipWords): string {
   const generated = GENERATED.exec(seg.label);
   if (!generated) return seg.label;
   const stop = clipStop(seg);

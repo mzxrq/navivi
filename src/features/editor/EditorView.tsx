@@ -4,7 +4,7 @@ import { readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import { t } from "@lingui/core/macro";
 import { useWorkspace } from "../../hooks/useWorkspace";
 import { useUI } from "../../hooks/useUI";
-import { Copy, FileText, Film, ImageIcon, Images, Layers, LinkIcon, Maximize, Mic, Music, Plus, RotateCcw, Scissors, Sparkles, Square, Subtitles, Trash2, Type, UnlinkIcon, Video, VolumeX, Undo2, ZoomIn, ZoomOut } from "../../components/ui/icons";
+import { Copy, FileText, Film, ImageIcon, Images, Layers, LinkIcon, Maximize, Mic, Music, Plus, RotateCcw, Scissors, Sparkles, Square, Subtitles, Trash2, Type, UnlinkIcon, Video, Volume2, VolumeX, Undo2, ZoomIn, ZoomOut } from "../../components/ui/icons";
 import { addOverlay, drawOverlay, makeOverlay, patchOverlay, removeOverlay, videoOverlay, type OverlayKind } from "./overlays";
 import { type Item } from "../page/pageModel";
 import { getCardScope } from "./CardScopeSwitch";
@@ -16,53 +16,50 @@ import { BackgroundStatus } from "./BackgroundStatus";
 import { unmadeLength } from "../../services/background";
 import { RegenQueueCard } from "./RegenQueueCard";
 import { VoicePiecesDialog, type PiecesSource } from "./VoicePiecesDialog";
-import { type RegenKind, type RouteClip, fileIsStop, isBusyClip, legIsCurrent, legOf, narrationOf, onlyNarration, routeClipOf, stopIndexOf } from "../../services/stopRegen";
+import { type ClipFiles, type RegenKind, type RouteClip, clipFiles, fileIsStop, isBusyClip, legIsCurrent, legOf, narrationOf, onlyNarration, routeClipOf, stopIndexOf, voiceFiles } from "../../services/stopRegen";
 import { Tip } from "../../components/ui/Tip";
 import { openContextMenu, separator } from "../../components/ui/menuItems";
-import { probeDuration, toAbsoluteProjectPath, toRelativeProjectPath } from "../../services/fileSystem";
+import { hasSound, probeDuration, toAbsoluteProjectPath, toRelativeProjectPath } from "../../services/fileSystem";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import {
   addLayer,
-  addSound,
   showTrack,
   anchorCue,
-  removeSound,
   autoArrange,
   autoTimeBlocks,
   userEdit,
-  withVoiceCues,
-  withVoiceInSync,
   splitAt,
-  splitSound,
-  duplicateSound,
   splitMusic,
   removeMusicPart,
-  removeClip,
   cuesFromTimed,
   cuesToSrt,
   type DropTarget,
+  type Footage,
   insertFootage,
-  isUnlinked,
+  isVoice,
   replaceFootage,
   listed,
   restoreFootage,
-  setCuesLinked,
   layout,
-  linkAudio,
   newId,
   parsePlainBlocks,
   parseTimedSrt,
+  placeCue,
   placedCues,
+  placedSounds,
+  type PlacedSound,
   Segment,
   sourceOf,
   SubtitleCue,
   TextClip,
   TimelineData,
-  unlinkAudio,
+  voiceOf,
 } from "./model";
+import { addSound, duplicateClip, duplicateSound, editClip, linkSound, patchSound, removeSound, setCuesLinked, splitSound, unlinkSound, withVoiceLines } from "./audio";
 import { ExportDialog } from "./ExportDialog";
 import { laneName } from "./LaneHead";
 import { RegenerateDialog } from "./RegenerateDialog";
+import { useClipDelete } from "./DeleteAudioDialog";
 import { footageFrom, MediaPanel, MUSIC_DIR } from "./MediaPanel";
 import { LibraryTrack, MusicPicker } from "./MusicPicker";
 import { Inspector } from "./Inspector";
@@ -158,7 +155,12 @@ export function EditorView() {
   // Importing awaits a file dialog, a copy and a probe; the timeline to build on is the one at the end, not the one at the click.
   const latestTimeline = useRef(timeline);
   latestTimeline.current = timeline;
-  const commit = useCallback((next: TimelineData) => setTimeline(userEdit(latestTimeline.current, withVoiceInSync(latestTimeline.current, next))), [setTimeline]);
+  const commit = useCallback((next: TimelineData) => setTimeline(userEdit(latestTimeline.current, next)), [setTimeline]);
+
+  const clips = useClipDelete(latestTimeline, (next) => {
+    commit(next);
+    setSelection(null);
+  });
 
   const toRel = (abs: string) => toRelativeProjectPath(abs, dir);
 
@@ -169,12 +171,13 @@ export function EditorView() {
     });
     if (!picked) return [];
     const files = Array.isArray(picked) ? picked : [picked];
-    const out: { rel: string; duration: number; name: string }[] = [];
+    const out: Footage[] = [];
     for (const file of files) {
       const copied = await call("copy_asset_file", { sourcePath: file, targetDir: `${dir}/assets/${subdir}` });
       const rel = toRel(copied);
       const abs = await toAbsoluteProjectPath(rel, dir);
-      out.push({ rel, duration: await probeDuration(convertFileSrc(abs), kind, kind === "video" ? 5 : 0), name: stem(file) });
+      const url = convertFileSrc(abs);
+      out.push({ rel, duration: await probeDuration(url, kind, kind === "video" ? 5 : 0), name: stem(file), ...(kind === "video" ? { sound: await hasSound(url) } : {}) });
     }
     return out;
   };
@@ -297,10 +300,11 @@ export function EditorView() {
 
   const subtitlesFromNarration = async (base: TimelineData = timeline) => {
     let out: TimelineData = { ...base, subtitles: [] };
-    for (const seg of base.segments) {
-      if (!seg.subtitleFile || !seg.audio || seg.muted) continue;
+    const voices = (base.sounds ?? []).filter((s) => isVoice(s) && !s.muted);
+    for (const file of new Set(voices.map((s) => s.subtitleFile))) {
+      if (!file) continue;
       try {
-        out = withVoiceCues(out, seg.id, parseTimedSrt(await readTextFile(await toAbsoluteProjectPath(seg.subtitleFile, dir))));
+        out = withVoiceLines(out, voices.filter((s) => s.subtitleFile === file).map((s) => s.id), parseTimedSrt(await readTextFile(await toAbsoluteProjectPath(file, dir))));
       } catch {
         // a narration without a subtitle file is simply skipped
       }
@@ -348,13 +352,10 @@ export function EditorView() {
   };
 
   const duplicate = (id: string) => {
-    const i = timeline.segments.findIndex((s) => s.id === id);
-    if (i < 0) return;
-    const copy = { ...timeline.segments[i], id: newId(), audio: undefined, audioDuration: undefined, audioOffset: 0, subtitleFile: undefined, fadeIntoNext: 0, cont: undefined };
-    const segments = [...timeline.segments];
-    segments.splice(i + 1, 0, copy);
-    commit({ ...timeline, segments });
-    setSelection({ type: "segment", id: copy.id });
+    const made = duplicateClip(timeline, id);
+    if (!made) return;
+    commit(made.timeline);
+    setSelection({ type: "segment", id: made.id });
   };
 
   const duplicateAudio = (id: string) => {
@@ -364,9 +365,12 @@ export function EditorView() {
     setSelection({ type: "sound", id: made.sound.id });
   };
 
-  const removeSegment = (id: string) => {
-    commit(removeClip(timeline, id));
-    setSelection(null);
+  const removeSegment = (id: string) => clips.remove([id]);
+
+  const splitAudio = (id: string) => {
+    const cut = splitSound(timeline, id, player.time);
+    if (!cut) return showToast(t`Move the playhead inside the sound, away from its edges`, "error");
+    commit(cut);
   };
 
   const split = () => {
@@ -376,12 +380,7 @@ export function EditorView() {
       commit(cut);
       return;
     }
-    if (selection?.type === "sound") {
-      const cut = splitSound(timeline, selection.id, player.time);
-      if (!cut) return showToast(t`Move the playhead inside the sound, away from its edges`, "error");
-      commit(cut);
-      return;
-    }
+    if (selection?.type === "sound") return splitAudio(selection.id);
     const next = splitAt(timeline, player.time);
     if (!next) return showToast(t`Move the playhead inside a clip's moving picture, at least half a second from its edges`, "error");
     player.set({ playing: false });
@@ -491,8 +490,8 @@ export function EditorView() {
     setSelection(null);
   };
 
-  const keyRef = useRef({ selection, removeSegment, removeCues, removeText, deleteOverlay, deleteSound, patchSegment, split, nudge, timeline, total, commit, duplicateAudio });
-  keyRef.current = { selection, commit, duplicateAudio, removeSegment, removeCues, removeText, deleteOverlay, deleteSound, patchSegment, split, nudge, timeline, total };
+  const keyRef = useRef({ selection, removeSegment, removeCues, removeText, deleteOverlay, deleteSound, split, nudge, timeline, total, commit, duplicateAudio });
+  keyRef.current = { selection, commit, duplicateAudio, removeSegment, removeCues, removeText, deleteOverlay, deleteSound, split, nudge, timeline, total };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -544,19 +543,20 @@ export function EditorView() {
         void fullScreen.exit();
       } else if (e.key.toLowerCase() === "s" && !e.repeat && k.timeline.segments.length) {
         k.split();
-      } else if (e.key.toLowerCase() === "m" && k.selection?.type === "segment") {
-        const seg = k.timeline.segments.find((s) => s.id === k.selection!.id);
-        if (seg?.audio) k.patchSegment(seg.id, { muted: !seg.muted });
+      } else if (e.key.toLowerCase() === "m" && (k.selection?.type === "segment" || k.selection?.type === "sound")) {
+        const { type, id } = k.selection;
+        const sound = type === "sound" ? k.timeline.sounds?.find((s) => s.id === id) : voiceOf(k.timeline, id);
+        if (sound) k.commit(patchSound(k.timeline, sound.id, { muted: !sound.muted }));
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  // The narration file whose sentences a clip plays, for VoicePiecesDialog; null for a clip with no narration.
+  // The narration file whose sentences a clip or a voice plays, for VoicePiecesDialog; null for a clip with no narration.
   // `redo` only when the file is still this stop's: after a stop is added or removed, an old timeline's file numbers
   // point at the neighbouring stop (its name in the file name tells).
-  const sentencesOf = (seg: Segment): { file: string; title: string; redo?: (pieces: number[]) => void } | null => {
+  const sentencesOf = (seg: ClipFiles): { file: string; title: string; redo?: (pieces: number[]) => void } | null => {
     const clip = routeClipOf(seg);
     if (clip === "intro" || clip === "overview")
       return {
@@ -581,13 +581,14 @@ export function EditorView() {
   // Narration files the running "Make again" job is voicing now.
   const voicingFiles = () => {
     const out = new Set<string>();
-    if (regenBusy?.kind === "voice") for (const p of placed) if (p.seg.audio && isBusyClip(p.seg, regenBusy)) out.add(sentencesOf(p.seg)?.file ?? "");
+    if (regenBusy?.kind === "voice") for (const s of view.sounds ?? []) if (isVoice(s) && isBusyClip(voiceFiles(s.path), regenBusy)) out.add(sentencesOf(voiceFiles(s.path))?.file ?? "");
     return out;
   };
 
   const openSentences = (s: ReturnType<typeof sentencesOf>) => s && setPiecesFor({ title: s.title, sources: [{ file: s.file, redo: s.redo }] });
 
-  const segmentMenu = (e: React.MouseEvent, seg: Segment) => {
+  const segmentMenu = (e: React.MouseEvent, clicked: Segment) => {
+    const seg = clipFiles(timeline, clicked);
     const stopIndex = stopIndexOf(seg);
     const narration = narrationOf(seg);
     const info = stopIndex === null ? null : stopInfo(stopIndex);
@@ -649,20 +650,9 @@ export function EditorView() {
       !!stop && separator,
       placed.some((p) => p.seg.id === seg.id && player.time > p.start && player.time < p.start + p.length) && { label: t`Split at the playhead`, icon: Scissors, kbd: "S", onSelect: split },
       { label: t`Duplicate`, icon: Copy, onSelect: () => duplicate(seg.id) },
-      !!seg.audio && {
-        label: seg.muted ? t`Unmute narration` : t`Mute narration`,
-        icon: VolumeX,
-        kbd: "M",
-        onSelect: () => patchSegment(seg.id, { muted: !seg.muted }),
-      },
-      !!seg.audio && {
-        label: isUnlinked(seg) ? t`Link narration to clip` : t`Unlink narration`,
-        icon: isUnlinked(seg) ? LinkIcon : UnlinkIcon,
-        onSelect: () => commit(isUnlinked(seg) ? linkAudio(timeline, seg.id) : unlinkAudio(timeline, seg.id)),
-      },
       (seg.trimIn > 0 || seg.trimOut < seg.videoDuration) && {
         label: t`Reset trim`,
-        onSelect: () => patchSegment(seg.id, { trimIn: 0, trimOut: seg.videoDuration }),
+        onSelect: () => commit(editClip(timeline, seg.id, { trimIn: 0, trimOut: seg.videoDuration })),
       },
       { label: seg.fadeIntoNext > 0 ? t`Cut to next clip` : t`Fade into next clip`, onSelect: () => patchSegment(seg.id, { fadeIntoNext: seg.fadeIntoNext > 0 ? 0 : 0.8 }) },
       separator,
@@ -670,13 +660,57 @@ export function EditorView() {
     ]);
   };
 
+  const soundMenu = (e: React.MouseEvent, s: PlacedSound) => {
+    const name = s.label;
+    const voice = isVoice(s);
+    const files = voiceFiles(s.path);
+    const clip = voice ? routeClipOf(files) : null;
+    const stopIndex = voice ? stopIndexOf(files) : null;
+    const known = stopIndex !== null && fileIsStop(stem(s.path), waypoints[stopIndex]);
+    const sentences = voice ? sentencesOf(files) : null;
+    const choose = { label: t`Choose sentences to voice again...`, icon: FileText, disabled: !dir || !sentences?.redo, onSelect: () => openSentences(sentences) };
+    openContextMenu(e, [
+      (clip === "intro" || clip === "overview") && {
+        label: clip === "intro" ? t`Make the intro again` : t`Make the overview again`,
+        icon: RotateCcw,
+        disabled: isRendering,
+        submenu: [{ label: t`Narration`, icon: Mic, onSelect: () => void regenerateClip(clip, "voice") }, choose],
+      },
+      stopIndex !== null && {
+        label: t`Make again for this stop`,
+        icon: RotateCcw,
+        disabled: isRendering,
+        submenu: known
+          ? [{ label: t`Voice`, icon: Mic, onSelect: () => void regenerate(stopIndex, "voice", narrationOf(files)) }, choose]
+          : [{ type: "label" as const, label: t`This clip is from before the stops changed: rebuild the timeline first.` }],
+      },
+      (!!clip || stopIndex !== null) && separator,
+      player.time > s.globalStart && player.time < s.globalStart + s.length && { label: t`Split at the playhead`, icon: Scissors, kbd: "S", onSelect: () => splitAudio(s.id) },
+      {
+        label: voice ? (s.muted ? t`Unmute narration` : t`Mute narration`) : s.muted ? t`Unmute ${name}` : t`Mute ${name}`,
+        icon: s.muted ? Volume2 : VolumeX,
+        kbd: "M",
+        onSelect: () => commit(patchSound(timeline, s.id, { muted: !s.muted })),
+      },
+      voice && {
+        label: s.link ? t`Unlink narration` : t`Link narration to clip`,
+        icon: s.link ? UnlinkIcon : LinkIcon,
+        onSelect: () => commit((s.link ? unlinkSound : linkSound)(timeline, s.id)),
+      },
+      separator,
+      { label: t`Remove`, icon: Trash2, danger: true, kbd: "Del", onSelect: () => deleteSound(s.id) },
+    ]);
+  };
+
   const cueMenu = (e: React.MouseEvent, cue: { id: string }) => {
     const picked = selectedCueIds(selection);
     const ids = picked.includes(cue.id) ? picked : [cue.id];
-    const unlinked = timeline.subtitles.filter((c) => ids.includes(c.id)).every((c) => c.unlinked);
+    const unlinked = timeline.subtitles.filter((c) => ids.includes(c.id)).every((c) => !c.voice);
+    const linked = setCuesLinked(timeline, ids, unlinked);
+    const can = !unlinked || linked.subtitles.some((c) => c.voice && ids.includes(c.id)); // is there a voice to link to
     openContextMenu(e, [
-      { label: unlinked ? t`Link to voice` : t`Unlink from voice`, icon: unlinked ? LinkIcon : UnlinkIcon, onSelect: () => commit(setCuesLinked(timeline, ids, unlinked)) },
-      separator,
+      can && { label: unlinked ? t`Link to voice` : t`Unlink from voice`, icon: unlinked ? LinkIcon : UnlinkIcon, onSelect: () => commit(linked) },
+      can && separator,
       { label: ids.length > 1 ? t`Delete ${ids.length} subtitles` : t`Delete subtitle`, icon: Trash2, danger: true, kbd: "Del", onSelect: () => removeCues(ids) },
     ]);
   };
@@ -689,9 +723,9 @@ export function EditorView() {
     else if (lane === "voice") {
       // Every narration's sentences in one list, in timeline order (a file played by two clips once).
       const sources = new Map<string, PiecesSource>();
-      for (const p of placed) {
-        const s = p.seg.audio ? sentencesOf(p.seg) : null;
-        if (s && !sources.has(s.file)) sources.set(s.file, { file: s.file, label: p.seg.label, redo: s.redo });
+      for (const v of placedSounds(view, placed).filter(isVoice).sort((a, b) => a.globalStart - b.globalStart)) {
+        const s = sentencesOf(voiceFiles(v.path));
+        if (s && !sources.has(s.file)) sources.set(s.file, { file: s.file, label: view.segments.find((x) => x.id === v.link?.clip)?.label ?? v.label, redo: s.redo });
       }
       openContextMenu(e, [
         {
@@ -715,7 +749,7 @@ export function EditorView() {
           onSelect: () => {
             const at = placed.find((p) => time < p.start + p.length) ?? placed[placed.length - 1];
             if (!at) return;
-            const cue: SubtitleCue = { id: newId(), segmentId: at.seg.id, start: Math.max(0, time - at.start), end: Math.min(at.length, time - at.start + 2), text: t`New subtitle`, ...(track ? { track, style: { position: "top" as const } } : {}) };
+            const cue = placeCue(timeline, { id: newId(), start: 0, end: 0, text: t`New subtitle`, ...(track ? { track, style: { position: "top" as const } } : {}) }, time, time + 2);
             commit({ ...timeline, subtitles: [...timeline.subtitles, cue] });
             setSelection({ type: "cue", id: cue.id });
           },
@@ -846,6 +880,8 @@ export function EditorView() {
           setDraft={setDraft}
           commit={commit}
           onSegmentMenu={segmentMenu}
+          onRemoveClips={clips.remove}
+          onSoundMenu={soundMenu}
           onCueMenu={cueMenu}
           onTextMenu={textMenu}
           onLaneMenu={laneMenu}
@@ -864,6 +900,7 @@ export function EditorView() {
       {piecesFor && dir && (
         <VoicePiecesDialog dir={dir} title={piecesFor.title} sources={piecesFor.sources} busy={voicingFiles()} onClose={() => setPiecesFor(null)} />
       )}
+      {clips.question}
       {regenerateOpen && <RegenerateDialog onExport={() => setExportOpen("again")} onClose={() => setRegenerateOpen(false)} />}
       {exportOpen && <ExportDialog again={exportOpen === "again"} timeline={timeline} walks={walks} projectDir={dir} projectName={metadata.project_name} onClose={() => setExportOpen(false)} />}
     </div>

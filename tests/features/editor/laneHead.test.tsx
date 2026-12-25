@@ -8,9 +8,9 @@ import { emptyTimeline, type TimelineData } from "../../../src/features/editor/m
 
 const commit = vi.fn();
 const music = { path: "bgm.mp3", label: "bgm", volume: 1 };
-const seg = { id: "a", label: "a", kind: "route", video: "a.mp4", videoDuration: 5, trimIn: 0, trimOut: 5, audioOffset: 0, volume: 1, muted: false, fadeIntoNext: 0 };
+const seg = { id: "a", label: "a", kind: "route", video: "a.mp4", videoDuration: 5, trimIn: 0, trimOut: 5, fadeIntoNext: 0 };
 const line = (over = {}) => ({ ...emptyTimeline(), segments: [seg], music, ...over }) as unknown as TimelineData;
-const show = (key: string, t = line()) => render(<I18nProvider i18n={i18n}><LaneHead timeline={t} lane={key} commit={commit} onDragStart={vi.fn()} /></I18nProvider>);
+const show = (key: string, t = line()) => render(<I18nProvider i18n={i18n}><LaneHead timeline={t} lane={key} commit={commit} onRemoveClips={vi.fn()} onDragStart={vi.fn()} /></I18nProvider>);
 const names = () => screen.getAllByRole("button").map((b) => b.getAttribute("aria-label"));
 
 beforeEach(() => {

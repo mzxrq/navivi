@@ -1248,43 +1248,50 @@ class VideoExporter:
         except OSError as exc:  # the video is finished; a missing .srt must not fail the export
             logger.warning("could not write the .srt: %s", exc)
 
+    _MIX_AT_ONCE = 60  # Windows takes about 32,000 characters in one command
+
     @staticmethod
     def _mix_unlinked_audio(
         ffmpeg_cmd: str, timeline_data: dict, output_path: str, tmp_dir: Path,
         key: str = "unlinked_audio", code: str = "voice",
     ) -> None:
+        def warning(item: dict) -> str:
+            return "voice" if item.get("role", code) == "voice" else "sound"
+
         heard = [
             x for x in timeline_data.get(key) or []
             if x.get("path") and float(x.get("volume", 1.0)) > 0.001
         ]
-        items = [x for x in heard if Path(x["path"]).exists()]
-        for x in heard:
-            if x not in items:
-                warn_user(code, Path(x["path"]).name)
-        if not items:
-            return
-        cmd = [ffmpeg_cmd, "-y", *tuning.ffmpeg_log_args(), "-i", str(output_path)]
-        chains = []
-        for i, item in enumerate(items, start=1):
-            cmd += ["-i", str(Path(item["path"]).resolve())]
-            delay = int(round(max(0.0, float(item.get("start") or 0.0)) * 1000))
-            cut = ""
-            if "length" in item:
-                cut = f"atrim=start={float(item.get('trimIn') or 0):.3f}:duration={float(item['length']):.3f},asetpts=PTS-STARTPTS,"
-            chains.append(f"[{i}:a]{cut}adelay={delay}|{delay},volume={max(0.0, float(item.get('volume', 1.0))):.3f}[n{i}]")
-        labels = "".join(f"[n{i}]" for i in range(1, len(items) + 1))
-        graph = ";".join(chains) + f";[0:a]{labels}amix=inputs={len(items) + 1}:duration=first:normalize=0[a]"
-        mixed = tmp_dir / "with_unlinked_audio.mp4"
-        cmd += [
-            "-filter_complex", graph, "-map", "0:v", "-map", "[a]",
-            "-c:v", "copy", "-c:a", "aac", "-ar", "44100", "-ac", "2", str(mixed),
-        ]
-        result = subprocess.run(cmd, capture_output=True, encoding="utf-8", errors="replace")
-        if result.returncode == 0 and mixed.exists():
-            _replace_with_retry(str(mixed), str(output_path))
-        else:
-            logger.warning("%s skipped: %s", key, result.stderr[-400:])
-            warn_user(code)
+        playable = {p: bool(VideoExporter._first_codec(Path(p), "a")) for p in {x["path"] for x in heard}}
+        for x in {x["path"]: x for x in heard if not playable[x["path"]]}.values():
+            if x.get("role") != "clip" or not Path(x["path"]).is_file():  # a video may have no sound
+                warn_user(warning(x), Path(x["path"]).name)
+        items = [x for x in heard if playable[x["path"]]]
+        for first in range(0, len(items), VideoExporter._MIX_AT_ONCE):
+            batch = items[first:first + VideoExporter._MIX_AT_ONCE]
+            cmd = [ffmpeg_cmd, "-y", *tuning.ffmpeg_log_args(), "-i", str(output_path)]
+            chains = ["[0:a]aresample=async=1:first_pts=0[n0]"]
+            for i, item in enumerate(batch, start=1):
+                cmd += ["-i", str(Path(item["path"]).resolve())]
+                delay = int(round(max(0.0, float(item.get("start") or 0.0)) * 1000))
+                speed = float(item.get("speed") or 1.0)
+                cut = ""
+                if "length" in item:
+                    cut = f"atrim=start={float(item.get('trimIn') or 0):.3f}:duration={float(item['length']) * speed:.3f},asetpts=PTS-STARTPTS,"
+                chains.append(f"[{i}:a]{cut}{VideoExporter._tempo_filters(speed)}adelay={delay}:all=1,volume={max(0.0, float(item.get('volume', 1.0))):.3f}[n{i}]")
+            labels = "".join(f"[n{i}]" for i in range(len(batch) + 1))
+            graph = ";".join(chains) + f";{labels}amix=inputs={len(batch) + 1}:duration=first:normalize=0[a]"
+            mixed = tmp_dir / "with_unlinked_audio.mp4"
+            cmd += [
+                "-filter_complex", graph, "-map", "0:v", "-map", "[a]",
+                "-c:v", "copy", "-c:a", "aac", "-ar", "44100", "-ac", "2", str(mixed),
+            ]
+            result = subprocess.run(cmd, capture_output=True, encoding="utf-8", errors="replace")
+            if result.returncode == 0 and mixed.exists():
+                _replace_with_retry(str(mixed), str(output_path))
+            else:
+                logger.warning("%s skipped: %s", key, result.stderr[-400:])
+                warn_user("voice" if any(warning(x) == "voice" for x in batch) else "sound")
 
     @staticmethod
     def _finish_timeline_output(
@@ -1293,7 +1300,6 @@ class VideoExporter:
     ) -> None:
         """Unlinked narration, music bed and burned subtitles, applied to the joined video in place."""
         VideoExporter._mix_unlinked_audio(ffmpeg_cmd, timeline_data, output_path, tmp_dir)
-        # A pass of their own: a sound file ffmpeg can't read must not take the narration with it.
         VideoExporter._mix_unlinked_audio(ffmpeg_cmd, timeline_data, output_path, tmp_dir, "sounds", "sound")
         music = timeline_data.get("music") or {}
         music_path = music.get("path")

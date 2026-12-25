@@ -40,13 +40,10 @@ import {
 } from "../../utils/textStyle";
 import {
   anchorCue,
-  setCuesLinked,
-  DEFAULT_EXTRA_VOLUME,
   DEFAULT_TEXT_BOX,
-  isUnlinked,
+  isVoice,
   layout,
   listed,
-  linkAudio,
   MIN_CUE,
   MIN_SEGMENT,
   PlacedCue,
@@ -54,13 +51,14 @@ import {
   placedTexts,
   type Overlay,
   overlayStartAt,
-  patchSound,
-  duplicateSound,
   musicParts,
   patchMusicPart,
   removeMusicPart,
-  removeSound,
-  type Sound,
+  placeCue,
+  placedSounds,
+  type PlacedSound,
+  speakingAt,
+  voiceOf,
   placedOverlays,
   type PlacedOverlay,
   type PlacedSegment,
@@ -72,8 +70,8 @@ import {
   TextClip,
   TextLine,
   TimelineData,
-  unlinkAudio,
 } from "./model";
+import { duplicateSound, editClip, linkSound, moveSound, patchSound, playFrom, removeSound, setCuesLinked, trimSound, unlinkSound } from "./audio";
 import { formatTime, player, usePlayerTime } from "./player";
 import { patchOverlay, removeOverlay, reorderOverlay } from "./overlays";
 import { scaleCards } from "./cards";
@@ -789,28 +787,56 @@ function OverlaySection({ overlay, placed, p }: { overlay: PlacedOverlay; placed
   );
 }
 
-function SoundSection({ sound, p }: { sound: Sound; p: InspectorProps }) {
-  const patch = (change: Partial<Sound>) => p.commit(patchSound(p.timeline, sound.id, change));
-  const rest = (from: number) => Math.max(MIN_CUE, sound.duration - from);
+function SoundSection({ sound, placed, p }: { sound: PlacedSound; placed: PlacedSegment[]; p: InspectorProps }) {
+  const { timeline, commit } = p;
+  const voice = isVoice(sound);
+  const own = sound.role === "clip";
+  const clip = sound.link && placed.find((x) => x.seg.id === sound.link!.clip);
+  const patch = (change: { volume?: number; muted?: boolean }) => commit(patchSound(timeline, sound.id, change));
+  const longest = Math.max(MIN_CUE, (sound.duration - sound.trimIn) / (sound.speed || 1));
   return (
-    <Section title={sound.label}>
-      <Row label={t`Start`}>
-        <TimeField value={sound.start} min={0} onCommit={(v) => patch({ start: v })} />
+    <Section title={voice ? t`Narration` : own ? t`Original sound` : sound.label}>
+      <Row label={t`Linked to clip`}>
+        <Switch checked={!!sound.link} onChange={(on) => commit((on ? linkSound : unlinkSound)(timeline, sound.id))} label={t`Linked to clip`} />
       </Row>
+      {clip ? (
+        <Row label={t`Starts after`}>
+          <TimeField value={sound.link!.at} min={-clip.start} onCommit={(v) => commit(moveSound(timeline, sound.id, clip.start + v))} />
+        </Row>
+      ) : (
+        <Row label={t`Starts at`}>
+          <TimeField value={sound.globalStart} min={0} onCommit={(v) => commit(moveSound(timeline, sound.id, v))} />
+        </Row>
+      )}
       <Row label={t`Length`}>
-        <TimeField value={sound.length} min={MIN_CUE} max={rest(sound.trimIn)} onCommit={(v) => patch({ length: v })} />
+        <TimeField value={sound.length} min={MIN_CUE} max={longest} onCommit={(v) => commit(trimSound(timeline, sound.id, "end", sound.globalStart + v))} />
       </Row>
       <Row label={t`Play from`}>
-        <TimeField value={sound.trimIn} min={0} max={Math.max(0, sound.duration - MIN_CUE)} onCommit={(v) => patch({ trimIn: v, length: Math.min(sound.length, rest(v)) })} />
+        <TimeField value={sound.trimIn} min={0} max={Math.max(0, sound.duration - MIN_CUE)} onCommit={(v) => commit(playFrom(timeline, sound.id, v))} />
       </Row>
-      <Slider label={t`Volume`} format={percent} value={sound.volume} min={0} max={1} step={0.05} onCommit={(v) => patch({ volume: v })} />
+      <Row label={t`Volume`}>
+        <Slider label={own ? t`Original sound volume` : t`Volume`} format={percent} value={sound.volume} min={0} max={voice ? 1.5 : 1} step={0.05} onCommit={(v) => patch({ volume: v })} />
+      </Row>
+      {sound.role && (
+        <button type="button" className={iconButton} onClick={() => commit({ ...timeline, sounds: timeline.sounds!.map((s) => (s.role === sound.role ? { ...s, volume: sound.volume } : s)) })}>
+          {voice ? <Trans>Apply this volume to all clips</Trans> : <Trans>Apply this volume to all videos</Trans>}
+        </button>
+      )}
+      <Row label={t`Mute`}>
+        <Switch checked={!!sound.muted} onChange={(muted) => patch({ muted })} label={voice ? t`Mute narration` : own ? t`Mute original sound` : t`Mute`} />
+      </Row>
+      {own && (
+        <p className="text-[11px] text-zinc-400">
+          <Trans>The sound of your own video, mixed under the narration.</Trans>
+        </p>
+      )}
       <button
         type="button"
         className="flex items-center gap-2 text-[12px] text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors"
         onClick={() => {
-          const made = duplicateSound(p.timeline, sound.id);
+          const made = duplicateSound(timeline, sound.id);
           if (!made) return;
-          p.commit(made.timeline);
+          commit(made.timeline);
           p.onSelect({ type: "sound", id: made.sound.id });
         }}
       >
@@ -821,7 +847,7 @@ function SoundSection({ sound, p }: { sound: Sound; p: InspectorProps }) {
         type="button"
         className="flex items-center gap-2 text-[12px] text-zinc-500 hover:text-red-500 transition-colors"
         onClick={() => {
-          p.commit(removeSound(p.timeline, sound.id));
+          commit(removeSound(timeline, sound.id));
           p.onSelect(null);
         }}
       >
@@ -851,6 +877,7 @@ export function Inspector(p: InspectorProps) {
   const patchText = (patch: Partial<TextClip>) =>
     text && commit({ ...timeline, texts: timeline.texts.map((x) => (x.id === text.id ? { ...x, ...patch } : x)) });
 
+  const cut = (patch: Partial<Segment>) => seg && commit(editClip(timeline, seg.id, patch));
   const patchSegment = (patch: Partial<Segment>) =>
     seg && commit({ ...timeline, segments: timeline.segments.map((s) => (s.id === seg.id ? { ...s, ...patch } : s)) });
 
@@ -858,6 +885,7 @@ export function Inspector(p: InspectorProps) {
     cue && commit({ ...timeline, subtitles: timeline.subtitles.map((c) => (c.id === cue.id ? patchFn(c) : c)) });
 
   if (seg) {
+    const voice = voiceOf(timeline, seg.id);
     return (
       <div className="overflow-y-auto custom-scrollbar">
         <Section title={t`Clip`}>
@@ -870,12 +898,12 @@ export function Inspector(p: InspectorProps) {
         </Section>
         <Section title={t`Trim`}>
           <Row label={startLabel()}>
-            <TimeField value={seg.trimIn} min={0} max={seg.trimOut - MIN_SEGMENT} onCommit={(v) => patchSegment({ trimIn: v })} />
+            <TimeField value={seg.trimIn} min={0} max={seg.trimOut - MIN_SEGMENT} onCommit={(v) => cut({ trimIn: v })} />
           </Row>
           <Row label={endLabel()}>
-            <TimeField value={seg.trimOut} min={seg.trimIn + MIN_SEGMENT} max={seg.videoDuration} onCommit={(v) => patchSegment({ trimOut: v })} />
+            <TimeField value={seg.trimOut} min={seg.trimIn + MIN_SEGMENT} max={seg.videoDuration} onCommit={(v) => cut({ trimOut: v })} />
           </Row>
-          <button type="button" className={iconButton} disabled={seg.trimIn === 0 && seg.trimOut === seg.videoDuration} onClick={() => patchSegment({ trimIn: 0, trimOut: seg.videoDuration })}>
+          <button type="button" className={iconButton} disabled={seg.trimIn === 0 && seg.trimOut === seg.videoDuration} onClick={() => cut({ trimIn: 0, trimOut: seg.videoDuration })}>
             <Trans>Reset trim</Trans>
           </button>
         </Section>
@@ -891,23 +919,23 @@ export function Inspector(p: InspectorProps) {
                 defaultValue={speedOf(seg)}
                 onBlur={(e) => {
                   const v = Number(e.target.value);
-                  if (v > 0) patchSegment({ speed: clampSpeed(v) });
+                  if (v > 0) cut({ speed: clampSpeed(v) });
                 }}
                 className={`${input} tabular-nums`}
               />
             </Row>
             <div className="flex flex-wrap gap-1">
               {[0.25, 0.5, 0.75, 1, 1.5, 2, 4].map((v) => (
-                <button key={v} type="button" className={`${iconButton} ${speedOf(seg) === v ? "ring-1 ring-navi" : ""}`} onClick={() => patchSegment({ speed: v })}>
+                <button key={v} type="button" className={`${iconButton} ${speedOf(seg) === v ? "ring-1 ring-navi" : ""}`} onClick={() => cut({ speed: v })}>
                   {v}×
                 </button>
               ))}
             </div>
-            {seg.audio && !isUnlinked(seg) && (
+            {voice && (
               <button
                 type="button"
                 className={iconButton}
-                onClick={() => patchSegment({ speed: clampSpeed((seg.trimOut - seg.trimIn) / Math.max(0.5, seg.audioOffset + (seg.audioDuration ?? 0) + 0.5)) })}
+                onClick={() => cut({ speed: clampSpeed((seg.trimOut - seg.trimIn) / Math.max(0.5, voice.link!.at + voice.length + 0.5)) })}
               >
                 <Trans>Fit to narration</Trans>
               </button>
@@ -920,64 +948,6 @@ export function Inspector(p: InspectorProps) {
           return at && <PhotoBoardPanel start={at.start} length={at.length} onTitle={title && (() => p.onSelect({ type: "text", id: title.id }))} />;
         })()}
         <WalkColorSection seg={seg} />
-        {seg.audio && (
-          <Section title={t`Narration`}>
-            <Row label={t`Linked to clip`}>
-              <Switch
-                checked={!isUnlinked(seg)}
-                onChange={(on) => commit(on ? linkAudio(timeline, seg.id) : unlinkAudio(timeline, seg.id))}
-                label={t`Linked to clip`}
-              />
-            </Row>
-            {isUnlinked(seg) ? (
-              <Row label={t`Starts at`}>
-                <TimeField value={seg.audioStart!} min={0} onCommit={(v) => patchSegment({ audioStart: v })} />
-              </Row>
-            ) : (
-              <Row label={t`Starts after`}>
-                <TimeField value={seg.audioOffset} min={0} max={60} onCommit={(v) => patchSegment({ audioOffset: v })} />
-              </Row>
-            )}
-            <Row label={t`Volume`}>
-              <Slider label={t`Volume`} format={percent} value={seg.volume} min={0} max={1.5} step={0.05} onCommit={(v) => patchSegment({ volume: v })} />
-            </Row>
-            <button
-              type="button"
-              className={iconButton}
-              onClick={() => commit({ ...timeline, segments: timeline.segments.map((s) => (s.audio ? { ...s, volume: seg.volume } : s)) })}
-            >
-              <Trans>Apply this volume to all clips</Trans>
-            </button>
-            <Row label={t`Mute`}>
-              <Switch checked={seg.muted} onChange={(v) => patchSegment({ muted: v })} label={t`Mute narration`} />
-            </Row>
-            <button type="button" className={iconButton} onClick={() => patchSegment({ audio: undefined, audioDuration: undefined, audioOffset: 0, audioStart: undefined })}>
-              <Trans>Remove narration</Trans>
-            </button>
-          </Section>
-        )}
-        {seg.extraAudio && (
-          <Section title={t`Original sound`}>
-            <Row label={t`Volume`}>
-              <Slider label={t`Original sound volume`} format={percent} value={seg.extraVolume ?? DEFAULT_EXTRA_VOLUME} min={0} max={1} step={0.05} onCommit={(v) => patchSegment({ extraVolume: v })} />
-            </Row>
-            <button
-              type="button"
-              className={iconButton}
-              onClick={() =>
-                commit({ ...timeline, segments: timeline.segments.map((s) => (s.extraAudio ? { ...s, extraVolume: seg.extraVolume ?? DEFAULT_EXTRA_VOLUME } : s)) })
-              }
-            >
-              <Trans>Apply this volume to all videos</Trans>
-            </button>
-            <Row label={t`Mute`}>
-              <Switch checked={(seg.extraVolume ?? DEFAULT_EXTRA_VOLUME) === 0} onChange={(on) => patchSegment({ extraVolume: on ? 0 : 1 })} label={t`Mute original sound`} />
-            </Row>
-            <p className="text-[11px] text-zinc-400">
-              <Trans>The sound of your own video, mixed under the narration.</Trans>
-            </p>
-          </Section>
-        )}
         <Section title={t`Transition`}>
           <Row label={t`Fade into next`}>
             <Slider label={t`Fade into next`} format={(v) => `${v.toFixed(1)} ${unitLabel("sec")}`} value={seg.fadeIntoNext} min={0} max={2} step={0.1} onCommit={(v) => patchSegment({ fadeIntoNext: +v.toFixed(1) })} />
@@ -998,8 +968,8 @@ export function Inspector(p: InspectorProps) {
 
   const overlay = selection?.type === "overlay" ? placedOverlays(listed(timeline), placed, true).find((o) => o.id === selection.id) : undefined;
   if (overlay) return <OverlaySection key={overlay.id} overlay={overlay} placed={placed} p={p} />;
-  const sound = selection?.type === "sound" ? timeline.sounds?.find((s) => s.id === selection.id) : undefined;
-  if (sound) return <SoundSection key={sound.id} sound={sound} p={p} />;
+  const sound = selection?.type === "sound" ? placedSounds(timeline, placed).find((s) => s.id === selection.id) : undefined;
+  if (sound) return <SoundSection key={sound.id} sound={sound} placed={placed} p={p} />;
   const bed = selection?.type === "music" ? timeline.music && musicParts(timeline.music, p.total).find((m) => m.id === selection.id) : undefined;
   if (bed) {
     return (
@@ -1074,7 +1044,8 @@ export function Inspector(p: InspectorProps) {
   if (pickedCues.length > 1) return <MultiCueSection ids={pickedCues} timeline={timeline} commit={commit} onRemove={p.onRemoveCues} />;
 
   if (cue) {
-    const move = (g0: number, g1: number) => patchCue((c) => anchorCue(timeline, c, g0, g1, true));
+    const move = (g0: number, g1: number) => patchCue((c) => placeCue(timeline, c, g0, g1, true));
+    const speaking = !!cue.voice || !!speakingAt(placedSounds(timeline, placed).filter(isVoice), (cue.globalStart + cue.globalEnd) / 2);
     return (
       <div className="overflow-y-auto custom-scrollbar">
         <Section title={t`Subtitle`}>
@@ -1088,9 +1059,9 @@ export function Inspector(p: InspectorProps) {
             <TimeField value={cue.globalEnd} min={cue.globalStart + MIN_CUE} onCommit={(v) => move(cue.globalStart, v)} />
           </Row>
         </Section>
-        {timeline.segments.some((s) => s.audio) && (
+        {speaking && (
           <Section title={t`Voice`}>
-            <Switch checked={!cue.unlinked} onChange={(on) => commit(setCuesLinked(timeline, [cue.id], on))} label={t`Move with the voice`} />
+            <Switch checked={!!cue.voice} onChange={(on) => commit(setCuesLinked(timeline, [cue.id], on))} label={t`Move with the voice`} />
           </Section>
         )}
         <CueStyleSection cue={cue} timeline={timeline} commit={commit} />

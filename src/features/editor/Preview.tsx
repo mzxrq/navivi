@@ -3,9 +3,10 @@ import { t } from "@lingui/core/macro";
 import { Maximize, Maximize2, Minimize2, Pause, Play, SkipBack } from "../../components/ui/icons";
 import { openContextMenu } from "../../components/ui/menuItems";
 import { Tip } from "../../components/ui/Tip";
-import { cardOf, DEFAULT_EXTRA_VOLUME, fadeIns, isPending, laneOff, layout, musicVolumeAt, narrationStart, Overlay, placedCues, placedOverlays, type PlacedOverlay, placedTexts, PlacedText, segmentAt, soundLane, speedOf, trimmedLength, TimelineData, wipeShown } from "./model";
+import { cardOf, fadeIns, isHeard, isPending, laneOff, layout, musicVolumeAt, Overlay, placedCues, placedOverlays, type PlacedOverlay, placedSounds, placedTexts, PlacedText, segmentAt, speedOf, trimmedLength, TimelineData, wipeShown } from "./model";
 import { hexToRgb } from "../../utils/color";
 import { Slider } from "../../components/ui/Slider";
+import { soundPlayer } from "./soundPlayer";
 import { formatTime, mediaUrl, player, usePlayerTime, usePlaying } from "./player";
 import { clearMargin, type CardBox } from "../../utils/cardClearance";
 import { OverlayLayer } from "./overlays";
@@ -316,76 +317,14 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
   const live = useRef(new Set<number>());
   const videoRef = useRef<HTMLVideoElement>(null);
   const fadeRef = useRef<HTMLVideoElement>(null);
-  const voiceRef = useRef<HTMLAudioElement>(null);
   const musicRef = useRef<HTMLAudioElement>(null);
-  const extraRef = useRef<HTMLAudioElement>(null);
-  const loaded = useRef({ voice: "", music: "", extra: "" });
-  // Capped at 100% here; the export plays a louder clip louder. (A Web Audio gain for >100% silenced the
-  // shared narration element in the app window, every clip after the first loud one, 2026-11-13.)
-  const setLevel = (el: HTMLAudioElement, level: number) => {
-    el.volume = Math.min(1, level);
-  };
-  // Unlinked narration plays at its own timeline time, one element per clip, alongside the rest.
-  const freeVoices = useRef(new Map<string, HTMLAudioElement>());
-  const syncFree = (time: number, isPlaying: boolean) => {
-    const { placed, projectDir } = stateRef.current;
-    const active = new Set<string>();
-    for (const p of placed) {
-      const seg = p.seg;
-      if (!p.free) continue;
-      const want = time - narrationStart(p);
-      if (want < 0 || want >= (seg.audioDuration ?? 0)) continue;
-      active.add(seg.id);
-      let el = freeVoices.current.get(seg.id);
-      if (!el) {
-        el = new Audio();
-        el.crossOrigin = "anonymous";
-        el.preload = "auto";
-        freeVoices.current.set(seg.id, el);
-      }
-      const src = mediaUrl(projectDir, seg.audio);
-      if (el.dataset.src !== src) {
-        el.src = src;
-        el.dataset.src = src;
-      }
-      setLevel(el, seg.muted || laneOff(stateRef.current.timeline, "voice") ? 0 : Math.max(0, seg.volume));
-      if (Math.abs(el.currentTime - want) > (isPlaying ? 0.35 : 0.03)) el.currentTime = want;
-      if (isPlaying) el.play().catch(() => undefined);
-      else el.pause();
-    }
-    for (const [id, el] of freeVoices.current) if (!active.has(id)) el.pause();
-  };
-  const soundEls = useRef(new Map<string, HTMLAudioElement>());
-  const syncSounds = (time: number, isPlaying: boolean) => {
-    const { timeline, projectDir } = stateRef.current;
-    const active = new Set<string>();
-    for (const s of timeline.sounds ?? []) {
-      const local = time - s.start;
-      if (local < 0 || local >= s.length || laneOff(timeline, soundLane(s))) continue;
-      active.add(s.id);
-      let el = soundEls.current.get(s.id);
-      if (!el) {
-        el = new Audio();
-        el.preload = "auto";
-        soundEls.current.set(s.id, el);
-      }
-      const src = mediaUrl(projectDir, s.path);
-      if (el.dataset.src !== src) {
-        el.src = src;
-        el.dataset.src = src;
-      }
-      setLevel(el, Math.max(0, s.volume));
-      const want = s.trimIn + local;
-      if (Math.abs(el.currentTime - want) > (isPlaying ? 0.35 : 0.03)) el.currentTime = want;
-      if (isPlaying) el.play().catch(() => undefined);
-      else el.pause();
-    }
-    for (const [id, el] of soundEls.current) if (!active.has(id)) el.pause();
-  };
+  const loadedMusic = useRef("");
+  const sounds = useRef(soundPlayer());
   const playing = usePlaying();
 
   const { placed, total } = useMemo(() => layout(timeline), [timeline]);
   const cues = useMemo(() => placedCues(timeline, placed), [timeline, placed]);
+  const heard = useMemo(() => placedSounds(timeline, placed).filter((s) => isHeard(timeline, s)), [timeline, placed]);
   const cardBoxes = useMemo(() => placedOverlays(timeline, placed).filter((o) => o.card), [timeline, placed]);
   const texts = useMemo(() => placedTexts(timeline, placed), [timeline, placed]);
   const fades = useMemo(() => fadeIns(placed), [placed]);
@@ -394,27 +333,22 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
     [timeline.segments, projectDir],
   );
 
-  const stateRef = useRef({ placed, total, timeline, projectDir, fades, walks });
-  stateRef.current = { placed, total, timeline, projectDir, fades, walks };
+  const stateRef = useRef({ placed, total, timeline, projectDir, fades, walks, heard });
+  stateRef.current = { placed, total, timeline, projectDir, fades, walks, heard };
 
   const sync = (time: number, isPlaying: boolean) => {
-    const { placed, timeline, projectDir, fades, walks } = stateRef.current;
+    const { placed, timeline, projectDir, fades, walks, heard } = stateRef.current;
     const video = videoRef.current;
     const fadeVideo = fadeRef.current;
-    const voice = voiceRef.current;
     const music = musicRef.current;
-    const extra = extraRef.current;
-    if (!video || !voice || !music || !extra) return;
+    if (!video || !music) return;
 
-    syncFree(time, isPlaying);
-    syncSounds(time, isPlaying);
+    sounds.current.sync(heard, time, isPlaying, (path) => mediaUrl(projectDir, path));
     const p = segmentAt(placed, time);
     if (!p) {
       if (fadeVideo) fadeVideo.style.opacity = "0";
       video.pause();
-      voice.pause();
       music.pause();
-      extra.pause();
       return;
     }
     const seg = p.seg;
@@ -458,44 +392,12 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
     if (isPlaying && !holding && !resting) video.play().catch(() => undefined);
     else video.pause();
 
-    const audioSrc = mediaUrl(projectDir, seg.audio);
-    const wantVoice = local - seg.audioOffset;
-    const voiceActive = !!seg.audio && !p.free && wantVoice >= 0 && wantVoice < (seg.audioDuration ?? 0);
-    if (audioSrc && loaded.current.voice !== audioSrc) {
-      voice.src = audioSrc;
-      loaded.current.voice = audioSrc;
-    }
-    setLevel(voice, seg.muted || laneOff(timeline, "voice") ? 0 : Math.max(0, seg.volume)); // as the export: the picture dissolves, the sound does not fade
-    if (voiceActive) {
-      if (Math.abs(voice.currentTime - wantVoice) > (isPlaying ? 0.35 : 0.03)) voice.currentTime = wantVoice;
-      if (isPlaying) voice.play().catch(() => undefined);
-      else voice.pause();
-    } else {
-      voice.pause();
-    }
-
-    // The footage's own sound (set up by the pipeline when "keep its sound" was on) follows the
-    // trimmed picture and stops while its last frame is held.
-    const extraSrc = laneOff(timeline, "clips:sound") ? "" : mediaUrl(projectDir, seg.extraAudio);
-    if (extraSrc && !holding) {
-      if (loaded.current.extra !== extraSrc) {
-        extra.src = extraSrc;
-        loaded.current.extra = extraSrc;
-      }
-      extra.volume = Math.min(1, Math.max(0, seg.extraVolume ?? DEFAULT_EXTRA_VOLUME));
-      if (Math.abs(extra.currentTime - wantVideo) > (isPlaying ? 0.35 : 0.03)) extra.currentTime = wantVideo;
-      if (isPlaying) extra.play().catch(() => undefined);
-      else extra.pause();
-    } else {
-      extra.pause();
-    }
-
     const bed = laneOff(timeline, "music") ? null : timeline.music;
     const musicSrc = mediaUrl(projectDir, bed?.path);
     if (bed && musicSrc) {
-      if (loaded.current.music !== musicSrc) {
+      if (loadedMusic.current !== musicSrc) {
         music.src = musicSrc;
-        loaded.current.music = musicSrc;
+        loadedMusic.current = musicSrc;
       }
       music.volume = Math.min(1, Math.max(0, musicVolumeAt(bed, time)));
       const dur = bed.duration || music.duration;
@@ -530,7 +432,7 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
     raf = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(raf);
-      for (const el of soundEls.current.values()) el.pause();
+      sounds.current.pause();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playing]);
@@ -544,24 +446,13 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
       unsubscribe();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [placed, timeline.music, timeline.sounds, timeline.hidden, timeline.off]);
+  }, [placed, heard, timeline.music, timeline.hidden, timeline.off]);
 
   useEffect(() => {
     if (player.time > total) player.set({ time: total });
   }, [total]);
 
-  useEffect(() => {
-    const maps = [freeVoices.current, soundEls.current];
-    return () => {
-      for (const voices of maps) {
-        for (const el of voices.values()) {
-          el.pause();
-          el.removeAttribute("src");
-        }
-        voices.clear();
-      }
-    };
-  }, []);
+  useEffect(() => () => sounds.current.clear(), []);
 
   const toggle = () => {
     if (!placed.length) return;
@@ -631,9 +522,7 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
             />
           </ShiftedLayer>
           {laneOff(timeline, "clips") && <div className="absolute inset-0 bg-black" />}
-          <audio ref={voiceRef} preload="auto" crossOrigin="anonymous" />
           <audio ref={musicRef} preload="auto" />
-          <audio ref={extraRef} preload="auto" />
           {!placed.length && (
             <div className="absolute inset-0 flex items-center justify-center text-[13px] text-zinc-500">
               {pageLayout ? t`This project is made in one go when you export it.` : listing || stage ? t`Generating` : t`Add a video to start`}

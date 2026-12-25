@@ -7,7 +7,7 @@ import { Loader2, Music, Pause, Play, Plus, Replace } from "../../components/ui/
 import { Tip } from "../../components/ui/Tip";
 import { useUI } from "../../hooks/useUI";
 import { call } from "../../services/backend";
-import { probeDuration } from "../../services/fileSystem";
+import { hasSound, probeDuration } from "../../services/fileSystem";
 import { isPhoto, PHOTO_EXTENSIONS, preparePhotos } from "../../services/imageImport";
 import { callSidecar } from "../../services/sidecar";
 import { ClipStill } from "./ClipStill";
@@ -57,9 +57,10 @@ export async function footageFrom(dir: string, rel: string): Promise<Footage> {
     const copied = await call("copy_asset_file", { sourcePath: `${dir}/${rel}`, targetDir: `${dir}/${FOOTAGE_DIR}` });
     file = `${FOOTAGE_DIR}/${baseName(copied)}`;
   }
-  const duration = await probeDuration(convertFileSrc(`${dir}/${file}`), "video", 0);
+  const url = convertFileSrc(`${dir}/${file}`);
+  const duration = await probeDuration(url, "video", 0);
   if (!(duration > 0)) throw new Error(t`This video cannot be read.`);
-  return { rel: file, duration, name: stem(rel) };
+  return { rel: file, duration, name: stem(rel), sound: await hasSound(url) };
 }
 
 async function listSection(dir: string, section: Section): Promise<string[]> {
