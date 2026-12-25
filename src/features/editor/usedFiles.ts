@@ -1,5 +1,6 @@
 import { isPhoto } from "../../services/imageImport";
 import type { Waypoint } from "../../types";
+import { copiesOf } from "../../utils/fileNames";
 import type { TimelineData } from "./model";
 
 // Under video/user: the one video folder "Export for sharing" keeps.
@@ -13,15 +14,18 @@ function key(path: string): string {
   return p.slice(Math.max(0, p.lastIndexOf("assets/")));
 }
 
-/** Files in clips, sounds, songs, banners and stop photos. */
-export function usedFiles(t: TimelineData, waypoints: Waypoint[]): Set<string> {
+/** Files in clips, sounds, songs, banners and stops, and the logo. */
+export function usedFiles(t: TimelineData, waypoints: Waypoint[], logo?: string): Set<string> {
+  // A stop keeps a photo's outside path until the project is opened again.
+  const stops = waypoints.flatMap((w) => [...(w.images ?? []), ...(w.videos ?? []), w.customMarker]).filter((p) => p !== undefined);
   const paths = [
     ...t.segments.map((s) => s.video),
     ...(t.sounds ?? []).map((s) => s.path),
     ...(t.overlays ?? []).map((o) => o.path),
-    ...waypoints.flatMap((w) => [...(w.images ?? []), ...(w.videos ?? [])]),
+    ...stops.flatMap((p) => [p, ...copiesOf(p)]),
+    logo,
   ];
-  return new Set(paths.filter(Boolean).map(key));
+  return new Set(paths.filter((p) => !!p).map((p) => key(p!)));
 }
 
 /** Also when the timeline plays a copy of it (footageFrom, copy_asset_file).

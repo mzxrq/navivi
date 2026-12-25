@@ -160,3 +160,43 @@ test("a group of settings that opens stays in view in a small window", async ({ 
   }
   await expect(page.getByText("Appears after")).toBeInViewport({ ratio: 0.9 });
 });
+
+test("words typed in a title are kept when something in the timeline is clicked or dragged", async ({ page }) => {
+  const text = (id: string, segmentId: string, words: string) => ({ id, segmentId, start: 1, end: 4, title: { text: words }, subtitle: { text: "" } });
+  await open(page, { editor: { ...three.editor, texts: [text("t", "a", "Seaside"), text("u", "b", "Cave")] } });
+  const lane = page.locator(`[data-rowkey="text:0"]`);
+  const box = page.getByRole("textbox", { name: "Title", exact: true });
+  await lane.getByText("Seaside").first().click();
+  await box.fill("Harbor walk");
+  await lane.getByText("Cave").first().click(); // another title
+  await expect(box).toHaveValue("Cave");
+  await expect(lane.getByText("Harbor walk").first()).toBeVisible();
+  await box.fill("Blue cave");
+  await clips(page).first().click(); // a clip
+  await expect(lane.getByText("Blue cave").first()).toBeVisible();
+  await lane.getByText("Blue cave").first().click();
+  await box.fill("Old cave");
+  const at = (await lane.getByText("Harbor walk").first().boundingBox())!;
+  await page.mouse.move(at.x + 5, at.y + 5);
+  await page.mouse.down();
+  await page.mouse.move(at.x + 45, at.y + 5, { steps: 4 }); // dragging the other title
+  await page.mouse.up();
+  await expect(lane.getByText("Old cave").first()).toBeVisible();
+  expect((await lane.getByText("Harbor walk").first().boundingBox())!.x).toBeGreaterThan(at.x + 20);
+});
+
+test("Space presses the heading that the keyboard is on, and plays after a click with the mouse", async ({ page }) => {
+  await open(page, { editor: { ...three.editor, texts: [{ id: "t", segmentId: "a", start: 0, end: 5, title: { text: "Seaside" }, subtitle: { text: "" } }] } });
+  await page.locator(`[data-rowkey="text:0"]`).getByText("Seaside").first().click();
+  const head = (name: string, expanded: boolean) => page.getByRole("button", { name: new RegExp(`^${name}`), expanded });
+  await head("Look", true).focus();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Space");
+  await expect(head("Look", false)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Play", exact: true })).toBeVisible();
+  await head("Timing", false).click();
+  await page.keyboard.press("Space");
+  await expect(head("Timing", true)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
+});

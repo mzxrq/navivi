@@ -160,4 +160,14 @@ describe("the same groups elsewhere", () => {
     type(row("End").querySelector("input")!, "4");
     expect(last().overlays![0].end).toBe(4);
   });
+
+  it("a banner that is cut off says so while its Timing is closed", () => {
+    const long = film();
+    long.overlays = [{ ...banner, end: 14 }];
+    panel(long, { type: "overlay", id: "o" });
+    expect(opened()).toEqual(["Position and size"]);
+    expect(screen.getAllByText("Hidden past the end of its clip.")).toHaveLength(1);
+    openIt("Timing");
+    expect(screen.getAllByText("Hidden past the end of its clip.")).toHaveLength(1);
+  });
 });

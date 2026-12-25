@@ -490,6 +490,13 @@ function OverlaySection({ overlay, placed, p }: { overlay: PlacedOverlay; placed
           </button>
         </div>
       )}
+      {home + overlay.end > overlay.globalEnd + 0.01 && (
+        <p className="px-4 pt-3 text-[12px] text-zinc-600 dark:text-zinc-400">
+          {overlay.videoDuration && overlay.start + overlay.videoDuration - (overlay.trimIn ?? 0) < overlay.end - 0.01 && overlay.globalEnd < home + clipLength - 0.01
+            ? t`Hidden where its video runs out.`
+            : t`Hidden past the end of its clip.`}
+        </p>
+      )}
       <GroupList>
         {overlay.card && <CardGroup overlay={overlay} p={p} />}
         <Group panel={panel} id="animation" title={t`Animation`} summary={[...new Set([overlay.animIn, overlay.animOut])].map((v) => anims.find((a) => a.id === (v ?? "none"))!.label).join(" · ")}>
@@ -527,13 +534,6 @@ function OverlaySection({ overlay, placed, p }: { overlay: PlacedOverlay; placed
           <Row label={endLabel()}>
             <TimeField value={home + overlay.end} min={overlay.globalStart + MIN_CUE} onCommit={(v) => patch({ end: v - home })} />
           </Row>
-          {home + overlay.end > overlay.globalEnd + 0.01 && (
-            <p className="text-[11px] text-zinc-400">
-              {overlay.videoDuration && overlay.start + overlay.videoDuration - (overlay.trimIn ?? 0) < overlay.end - 0.01 && overlay.globalEnd < home + clipLength - 0.01
-                ? t`Hidden where its video runs out.`
-                : t`Hidden past the end of its clip.`}
-            </p>
-          )}
           {overlay.kind === "video" && (
             <Row label={t`Play the video from`}>
               <TimeField value={overlay.trimIn ?? 0} min={0} max={Math.max(0, (overlay.videoDuration ?? 0) - MIN_CUE)} onCommit={(v) => patch({ trimIn: v })} />
