@@ -128,7 +128,8 @@ def test_a_new_voice_keeps_its_exact_starts(tmp_path, monkeypatch):
     with wave.open(str(path)) as w:
         heard = np.abs(np.frombuffer(w.readframes(w.getnframes()), np.int16)) > 500
     for s in told:
-        first = np.flatnonzero(heard[int(s["start"] * RATE) - 40:])[0] - 40
+        at = int(s["start"] * RATE)
+        first = np.flatnonzero(heard[max(0, at - 40):])[0] - min(at, 40)
         assert abs(first) <= 80  # within 0.01 s of where it is heard
     assert [s["pieces"] for s in told] == [[0], [1], [2]]
 
