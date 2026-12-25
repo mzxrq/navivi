@@ -211,6 +211,13 @@ if __name__ == "__main__":
             print(json.dumps(reply, ensure_ascii=False))
             sys.exit(0 if reply.get("success") else 1)
 
+        # Noise reduction: argv[2] is a JSON payload; see services/cli/audio_commands.py.
+        from services.cli.audio_commands import AUDIO_ACTIONS, run_audio_action
+        if command_arg in AUDIO_ACTIONS:
+            reply = run_audio_action(command_arg, json.loads(sys.argv[2]))
+            print(json.dumps(reply, ensure_ascii=False))
+            sys.exit(0 if reply.get("success") else 1)
+
         # Total/free memory and core count, for the "this model is too big for this PC" hint in Settings.
         if command_arg == "system_info":
             from services.cli.system_commands import system_info

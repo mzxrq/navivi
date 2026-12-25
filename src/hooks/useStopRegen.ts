@@ -52,6 +52,9 @@ export function enqueue(job: Job): boolean | null {
   return waits;
 }
 
+/** Whether something the user asked for waits its turn. */
+export const someoneWaits = () => pending.some(asked);
+
 /** Moves waiting job `i` up (-1) or down (+1) in the queue. */
 export function moveQueued(i: number, delta: -1 | 1) {
   const j = i + delta;
@@ -121,10 +124,11 @@ export function useStopRegen() {
     try {
       await saveProject();
       const since = Date.now();
-      const { skipped } = await runRegen(`${dir}/job_config.json`, regenModes(kind, index, stop, pieces));
+      const { skipped, sentences } = await runRegen(`${dir}/job_config.json`, regenModes(kind, index, stop, pieces));
       const note = madeNote(await filesMadeSince(dir, since));
       refreshMedia();
       const next = await refreshStopMedia(liveTimeline.current, index, kind, {
+        sentences,
         probe: async (rel, mediaKind) => probeDuration(convertFileSrc(await toAbsoluteProjectPath(rel, dir)), mediaKind, 0),
         readText: async (rel) => readTextFile(await toAbsoluteProjectPath(rel, dir)),
       });
@@ -152,11 +156,12 @@ export function useStopRegen() {
     try {
       await saveProject();
       const since = Date.now();
-      const { skipped } = await runRegen(`${dir}/job_config.json`, routeClipModes(clip, kind, pieces));
+      const { skipped, sentences } = await runRegen(`${dir}/job_config.json`, routeClipModes(clip, kind, pieces));
       const note = madeNote(await filesMadeSince(dir, since));
       refreshMedia();
       const readText = async (rel: string) => readTextFile(await toAbsoluteProjectPath(rel, dir));
       const refreshed = await refreshRouteClip(liveTimeline.current, clip, kind, {
+        sentences,
         probe: async (rel, mediaKind) => probeDuration(convertFileSrc(await toAbsoluteProjectPath(rel, dir)), mediaKind, 0),
         readText,
       });

@@ -407,12 +407,21 @@ it("stops a page-layout run and can start it again", async () => {
   expect((again as HTMLButtonElement).disabled).toBe(false);
 });
 
+const bgm = { id: "m", path: "b.mp3", label: "bgm", track: -2, role: "music", start: 0, trimIn: 0, length: 5, duration: 60, volume: 1 };
+
+it("names every song and credit once, without the muted ones", () => {
+  const credit = { credit: "Song by M" };
+  render(dialog({ ...timeline, sounds: [{ ...bgm, ...credit }, { ...bgm, id: "n", start: 5, ...credit }, { ...bgm, id: "o", start: 10, label: "sea", credit: "Sea by N" }, { ...bgm, id: "p", start: 15, label: "quiet", credit: "Nobody", muted: true }] }));
+  expect(screen.getByText("bgm, sea")).toBeTruthy();
+  expect(screen.getByText(/Music credit/).textContent).toMatch(/video: Song by M · Sea by N$/);
+});
+
 it("says that hidden and muted lanes are left out, and lists only what the video will have", () => {
-  const { unmount } = render(dialog({ ...timeline, music: { path: "b.mp3", label: "bgm", volume: 1 } }));
+  const { unmount } = render(dialog({ ...timeline, sounds: [bgm] }));
   expect(screen.queryByText(/Hidden and muted lanes/)).toBeNull();
   expect(screen.getByText("bgm")).toBeTruthy();
   unmount();
-  render(dialog({ ...timeline, music: { path: "b.mp3", label: "bgm", volume: 1 }, off: ["music"] }));
+  render(dialog({ ...timeline, sounds: [bgm], off: ["music"] }));
   expect(screen.getByText("Hidden and muted lanes are left out of the video.")).toBeTruthy();
   expect(screen.queryByText("bgm")).toBeNull();
 });

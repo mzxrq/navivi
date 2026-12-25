@@ -116,6 +116,18 @@ def _center_for_fixed_screen_point(
     return center_mx / (_R * math.pi / 180.0), _inverse_mercator_y(center_my)
 
 
+_TILES_MS = 350
+# Resolves once the map shows this view with all its labels: now, when it is idle, or after `most` ms.
+_LOADED_JS = """(most) => new Promise((resolve) => {
+    const map = window.deckgl && window.deckgl.getMapboxMap && window.deckgl.getMapboxMap();
+    if (!map) return setTimeout(resolve, most);
+    map._fadeDuration = 0;
+    if (map.loaded() && !map._placementDirty) return resolve();
+    const late = setTimeout(resolve, most);
+    map.once('idle', () => { clearTimeout(late); resolve(); });
+})"""
+
+
 async def _capture_zoom_frames(
     html_path: str,
     html_dir: str,
@@ -139,8 +151,8 @@ async def _capture_zoom_frames(
                 [lon, lat, zoom],
             )
             await _wait_for_paint(page)
-            await page.wait_for_timeout(350)
-            out_frames.append(await page.screenshot())
+            await page.evaluate(_LOADED_JS, _TILES_MS)
+            out_frames.append(await page.screenshot(type="jpeg", quality=95))
 
 
 class LazyFrames(Sequence):

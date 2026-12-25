@@ -4,12 +4,12 @@ import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useAiReady } from "../../hooks/useAiReady";
 import { useAssistant } from "../../hooks/useAssistant";
-import { useBackground } from "../../hooks/useBackgroundWork";
+import { generateAll, useBackground, useWorkProgress } from "../../hooks/useBackgroundWork";
 import { useUI } from "../../hooks/useUI";
 import { useWorkspace } from "../../hooks/useWorkspace";
 import { emitAppEvent } from "../../utils/appEvents";
 import { accentPill, focusRing, mutedText, panelPill, roundButton } from "./frame";
-import { Film, Map, Redo2, Route, Settings, Sparkles, Undo2 } from "./icons";
+import { Clapperboard, Film, Map, Pause, Play, Redo2, Route, Settings, Sparkles, Undo2 } from "./icons";
 import { Tip } from "./Tip";
 
 export function savedLabel(savedAt: number | null, isDirty: boolean, now: number): string {
@@ -31,6 +31,27 @@ function Saved() {
     return () => clearInterval(id);
   }, []);
   return <p className={`truncate text-xs ${mutedText}`}>{savedLabel(savedAt, isDirty, Date.now())}</p>;
+}
+
+/** Makes everything the video lacks; while it works it shows how far that is, and pauses it. */
+function GenerateButton({ nothing }: { nothing: boolean }) {
+  const work = useBackground();
+  const progress = useWorkProgress();
+  const { isDirty } = useWorkspace();
+  const { isRendering } = useUI();
+  if (work.pageLayout) return null;
+  const paused = work.paused && (!!work.stage || work.left.length > 0); // the part being made is finished first
+  const ready = work.jobs.length > 0 && !work.toExport.length && !isDirty;
+  const [label, Icon, run] = paused ? ([t`Resume`, Play, work.resume] as const)
+    : work.stage ? ([t`Pause`, Pause, work.pause] as const)
+    : ([ready ? t`Everything is ready` : t`Generate assets`, Clapperboard, generateAll] as const);
+  return (
+    <button type="button" disabled={nothing || isRendering || (ready && !work.stage)} onClick={() => run()} aria-label={label} className={`${panelPill} group/tool relative h-10 whitespace-nowrap px-4 text-sm tabular-nums max-[1180px]:px-3`}>
+      <Icon className="size-4" />
+      {work.stage ? <span>{progress?.percent ?? 0}%</span> : <span className="max-[1180px]:hidden">{paused ? label : t`Generate assets`}</span>}
+      <Tip label={label} align="end" />
+    </button>
+  );
 }
 
 /** The editor's bar under the window strip; on a low window it is in the strip's own row. */
@@ -98,6 +119,7 @@ export function TopBar() {
           <span className="max-[1180px]:hidden"><Trans>Settings</Trans></span>
           <span className="min-[1181px]:hidden"><Tip label={t`Settings`} align="end" /></span>
         </button>
+        <GenerateButton nothing={nothing} />
         <button
           type="button"
           disabled={nothing || isRendering}

@@ -1,4 +1,4 @@
-import type { ComponentType } from "react";
+import type { ComponentType, ReactNode } from "react";
 import { emitAppEvent } from "../../utils/appEvents";
 
 export interface MenuItem {
@@ -16,7 +16,9 @@ export interface MenuItem {
 export type MenuEntry =
   | MenuItem
   | { type: "separator" }
-  | { type: "label"; label: string };
+  | { type: "label"; label: string }
+  // Fields that are used without closing the menu.
+  | { type: "panel"; render: () => ReactNode };
 
 export const separator: MenuEntry = { type: "separator" };
 

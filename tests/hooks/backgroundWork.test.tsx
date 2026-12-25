@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { i18n } from "@lingui/core";
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -13,30 +14,35 @@ vi.mock("../../src/services/backend", () => ({
   call: (name: string, args: { payload: string }) => (name === "run_python_background" ? m.make(args.payload) : m.cancel()),
 }));
 
-import { background, finishWork, regenerateParts, holdWork, refreshWork, relisted, stopWork, useBackgroundWork, workProgress } from "../../src/hooks/useBackgroundWork";
+import { background, finishWork, generateAll, regenerateParts, holdWork, refreshWork, relisted, stopWork, useBackgroundWork, workProgress } from "../../src/hooks/useBackgroundWork";
 import { enqueue } from "../../src/hooks/useStopRegen";
 import { emptyTimeline } from "../../src/features/editor/model";
 import { newRun } from "../../src/services/progress";
 
+i18n.loadAndActivate({ locale: "en", messages: {} });
+
 type State = "missing" | "stale" | "ready";
 let world: Record<string, { state: State; key: string; seconds?: number }>;
-const reply = () => ({ success: true, parts: [], jobs: Object.entries(world).map(([id, j]) => ({ id, kind: id.split(":")[0], ...j })) });
+const reply = () => ({ success: true, at: ++clock, two_at_once: two, parts: [], jobs: Object.entries(world).map(([id, j]) => ({ id, kind: id.split(":")[0], ...j })) });
 const need = (...ids: string[]) => (world = Object.fromEntries(ids.map((id) => [id, { state: "missing" as State, key: "k" }])));
 let finish: Record<string, (error?: string) => void>;
 let n = 0;
+let two = false; // the PC has room for two parts at once
+let clock = 0;
 
 beforeEach(() => {
   vi.useFakeTimers();
   vi.spyOn(console, "warn").mockImplementation(() => undefined);
   localStorage.clear();
   finish = {};
+  two = false;
   m.log = [];
   m.ws = {
     metadata: { directory_path: `C:/p${n++}` }, waypoints: [], settings: {}, timeline: emptyTimeline(), isDirty: false, isProjectLoading: false,
     saveProject: vi.fn(async () => { m.log.push("save"); m.ws.isDirty = false; }), mergeBackground: vi.fn(async () => m.ws.timeline),
     adoptRenderedOverview: vi.fn(async () => undefined),
   };
-  m.ui = { currentView: "editor", editorMode: "timeline", isRendering: false };
+  m.ui = { currentView: "editor", editorMode: "timeline", isRendering: false, showToast: vi.fn() };
   m.draft.mockReset().mockImplementation(async () => reply());
   m.cancel.mockClear();
   m.make.mockReset().mockImplementation((payload: string) => new Promise((resolve, reject) => {
@@ -78,7 +84,260 @@ it("makes the parts one after the other, and keeps the voice server for the next
   await done("clip:0");
   expect(made()).toEqual(["make voice:leg:1 --keep-server", "make voice:leg:2", "make clip:0"]);
   expect(m.ws.mergeBackground).toHaveBeenCalledTimes(4);
-  expect(background().current).toBeNull();
+  expect(background().current).toEqual([]);
+});
+
+it("makes a voice and a picture at the same time, each picture after its own voice", async () => {
+  two = true;
+  need("voice:leg:1", "voice:leg:2", "walk:1", "walk:2", "clip:0");
+  await open();
+  expect(made()).toEqual(["make voice:leg:1 --keep-server"]);
+  await done("voice:leg:1");
+  expect(made().slice(1)).toEqual(["make voice:leg:2", "make walk:1"]);
+  expect(background().current).toEqual(["voice:leg:2", "walk:1"]);
+  expect(background().stage?.kind).toBe("voice");
+  await done("walk:1");
+  expect(made()).toHaveLength(3); // the second walk waits for its voice
+  await done("voice:leg:2");
+  expect(made().slice(3)).toEqual(["make clip:0", "make walk:2"]);
+  await done("clip:0");
+  expect(background().stage?.kind).toBe("walk");
+  await done("walk:2");
+  expect(background().left).toEqual([]);
+  expect(background().current).toEqual([]);
+});
+
+it("a list that was looked up before a newer one does not undo it", async () => {
+  two = true;
+  need("clip:0", "outro");
+  let late = "";
+  m.make.mockImplementation((payload: string) => new Promise((resolve) => {
+    const id = payload.split(" ")[1];
+    m.log.push(payload);
+    finish[id] = () => { world[id].state = "ready"; resolve(id === "clip:0" ? late : JSON.stringify(reply())); };
+  }));
+  await open();
+  world["clip:0"].state = "ready";
+  late = JSON.stringify(reply()); // clip:0 looked while the outro was still being made
+  await done("outro");
+  await done("clip:0");
+  expect(made()).toEqual(["make clip:0", "make outro"]);
+  expect(background().left).toEqual([]);
+  expect(background().failed).toEqual({});
+});
+
+it("what the user asks for waits for both parts, then goes before the next ones", async () => {
+  two = true;
+  need("clip:0", "clip:1", "outro", "overview");
+  await open();
+  act(() => void enqueue({ index: 3, kind: "photo", run: async () => void m.log.push("asked") }));
+  await done("clip:0");
+  expect(m.log.filter((l) => l !== "save")).toEqual(["make clip:0", "make outro"]);
+  await done("outro");
+  await tick();
+  expect(m.log.filter((l) => l !== "save")).toEqual(["make clip:0", "make outro", "asked", "make clip:1", "make overview"]);
+});
+
+it("one failing does not stop the other, and an export waits for both", async () => {
+  two = true;
+  need("clip:0", "outro");
+  await open();
+  const over = vi.fn();
+  void finishWork().catch(over);
+  await tick();
+  await done("outro", "No map");
+  expect(over).not.toHaveBeenCalled(); // the clip is still being made
+  await done("clip:0");
+  expect(over.mock.calls[0][0].message).toBe("No map");
+  const finished = vi.fn();
+  void finishWork().then(finished);
+  await tick();
+  await done("outro");
+  expect(finished).toHaveBeenCalled();
+});
+
+it("Pause lets both parts finish and starts no other", async () => {
+  two = true;
+  need("clip:0", "clip:1", "outro", "overview");
+  await open();
+  act(() => background().pause());
+  await done("clip:0");
+  await done("outro");
+  expect(made()).toHaveLength(2);
+  act(() => background().resume());
+  await tick();
+  expect(made()).toHaveLength(4);
+});
+
+it("the time left is that of the longer lane", async () => {
+  two = true;
+  world = { "clip:0": { state: "missing", key: "k", seconds: 20 }, outro: { state: "missing", key: "k", seconds: 60 } };
+  await open();
+  await tick(10_000);
+  expect(workProgress()).toEqual({ percent: 25, left: 50 });
+});
+
+it("over the map it starts by itself once a save is half a minute old, not before the first one", async () => {
+  need("clip:0", "clip:1");
+  world["clip:1"].state = "stale"; // out of date since before: waits for the button or an export
+  m.ui = { ...m.ui, editorMode: "map" };
+  m.ws.savedAt = 1;
+  const { again } = await open();
+  await tick(60_000);
+  expect(made()).toEqual([]);
+  const save = async (savedAt: number, isDirty = false) => { m.ws = { ...m.ws, savedAt, isDirty }; await again(); };
+  await save(2);
+  await tick(20_000);
+  await save(3); // still typing
+  await tick(20_000);
+  expect(made()).toEqual([]);
+  await tick(11_000);
+  expect(made()).toEqual(["make clip:0"]);
+  expect(m.ws.mergeBackground).not.toHaveBeenCalled(); // the timeline is Video's
+  await done("clip:0");
+  expect(made()).toHaveLength(1);
+});
+
+it("over the map nothing starts in the middle of an edit, nor while paused", async () => {
+  need("clip:0");
+  m.ui = { ...m.ui, editorMode: "map" };
+  m.ws.savedAt = 1;
+  const { again } = await open();
+  m.ws = { ...m.ws, savedAt: 2 };
+  await again();
+  m.ws = { ...m.ws, isDirty: true };
+  await again();
+  await tick(40_000);
+  expect(made()).toEqual([]);
+  act(() => background().pause());
+  m.ws = { ...m.ws, savedAt: 3, isDirty: false };
+  await again();
+  await tick(40_000);
+  expect(made()).toEqual([]);
+});
+
+it("the button makes everything at once from the map: what is missing, out of date or failed", async () => {
+  need("clip:0", "clip:1", "clip:2");
+  world["clip:1"].state = "stale";
+  world["clip:2"].state = "ready";
+  m.ui = { ...m.ui, editorMode: "map" };
+  m.ws.isDirty = true;
+  await open();
+  act(() => background().pause());
+  act(() => generateAll());
+  await tick();
+  expect(m.log).toEqual(["save", "make clip:0"]);
+  expect(background().paused).toBe(false);
+  await done("clip:0", "No memory");
+  await done("clip:1");
+  act(() => generateAll());
+  await tick();
+  expect(made()).toEqual(["make clip:0", "make clip:1", "make clip:0"]);
+});
+
+it("over the map the button does not wait for the save it makes, and work that began goes on over later saves", async () => {
+  need("clip:0", "clip:1");
+  m.ui = { ...m.ui, editorMode: "map" };
+  m.ws = { ...m.ws, savedAt: 1, isDirty: true };
+  const { again } = await open();
+  m.ws.saveProject.mockImplementation(async () => { m.ws = { ...m.ws, savedAt: 2, isDirty: false }; });
+  const listed = m.draft.mock.calls.length;
+  act(() => generateAll());
+  await again();
+  expect(made()).toEqual(["make clip:0"]);
+  expect(m.draft).toHaveBeenCalledTimes(listed + 1); // its own save is no news
+  m.ws = { ...m.ws, savedAt: 3 };
+  await again();
+  await done("clip:0");
+  await tick();
+  expect(made()).toEqual(["make clip:0", "make clip:1"]);
+  await done("clip:1");
+  need("clip:2");
+  m.ws = { ...m.ws, savedAt: 4 };
+  await again();
+  await tick(20_000);
+  expect(made()).toHaveLength(2); // a new round waits again
+  await tick(11_000);
+  expect(made()).toHaveLength(3);
+});
+
+const unsaved = () => {
+  need("clip:0");
+  m.ui = { ...m.ui, editorMode: "map" };
+  m.ws = { ...m.ws, metadata: {}, savedAt: null, isDirty: true };
+};
+const firstSave = () => (m.ws = { ...m.ws, metadata: { directory_path: "C:/new" + n++ }, savedAt: 1, isDirty: false });
+
+it("a new project's first save starts the work by itself after a while", async () => {
+  unsaved();
+  const { again } = await open();
+  await tick(60_000);
+  expect(m.log).toEqual([]);
+  firstSave();
+  await again();
+  await tick(20_000);
+  expect(made()).toEqual([]);
+  await tick(11_000);
+  expect(made()).toEqual(["make clip:0"]);
+});
+
+it("the button saves a new project first and then starts at once; a save that fails is told", async () => {
+  unsaved();
+  const { again } = await open();
+  m.ws.saveProject.mockImplementation(async () => { throw new Error("disk full"); });
+  act(() => generateAll());
+  await tick();
+  expect(m.ui.showToast).toHaveBeenCalledWith(expect.any(String), "error");
+  m.ws.saveProject.mockReset().mockImplementation(async () => void firstSave());
+  act(() => { generateAll(); generateAll(); });
+  await again();
+  expect(m.ws.saveProject).toHaveBeenCalledTimes(1);
+  expect(made()).toEqual(["make clip:0"]);
+});
+
+it("opening another project from an unsaved one starts nothing", async () => {
+  unsaved();
+  const { again } = await open();
+  m.ws = { ...m.ws, isProjectLoading: true };
+  await again();
+  firstSave();
+  m.ws.isProjectLoading = false;
+  await again();
+  await tick(60_000);
+  expect(background().toExport).toHaveLength(1);
+  expect(made()).toEqual([]);
+});
+
+it("over the map a save after typing during the list's own save is not taken for that one", async () => {
+  need("clip:0");
+  m.ui = { ...m.ui, editorMode: "map" };
+  m.ws = { ...m.ws, savedAt: 1, isDirty: true };
+  m.ws.saveProject.mockImplementation(async () => { m.ws = { ...m.ws, savedAt: 2, isDirty: true }; });
+  const { again } = await open();
+  await again();
+  const listed = m.draft.mock.calls.length;
+  m.ws = { ...m.ws, savedAt: 3, isDirty: false };
+  await again();
+  expect(m.draft).toHaveBeenCalledTimes(listed + 1);
+});
+
+it("over the map Try again and Resume do not wait", async () => {
+  need("clip:0");
+  m.ui = { ...m.ui, editorMode: "map" };
+  m.ws.savedAt = 1;
+  const { again } = await open();
+  act(() => background().pause());
+  m.ws = { ...m.ws, savedAt: 2 };
+  await again();
+  act(() => background().resume());
+  await tick();
+  expect(made()).toEqual(["make clip:0"]);
+  await done("clip:0", "No memory");
+  m.ws = { ...m.ws, savedAt: 3 };
+  await again();
+  act(() => background().retry());
+  await tick();
+  expect(made()).toHaveLength(2);
 });
 
 it("does not start before Video was opened, but goes on over the map after that", async () => {
@@ -408,7 +667,7 @@ it("a new round of work starts at nothing", async () => {
   m.ws = { ...m.ws, waypoints: [{}] };
   await again();
   await tick(3100);
-  expect(background().current).toBe("clip:1");
+  expect(background().current).toEqual(["clip:1"]);
   expect(workProgress()!.percent).toBeLessThan(5);
 });
 

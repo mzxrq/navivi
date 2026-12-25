@@ -1,7 +1,7 @@
 import { readDir, stat } from "@tauri-apps/plugin-fs";
 import { runStage } from "./sidecar";
 import { withNewVoice } from "../features/editor/audio";
-import { isUnmoved, isVoice, parseTimedSrt, sourceOf, voiceOf } from "../features/editor/model";
+import { intoVoice, isUnmoved, isVoice, parseTimedSrt, sourceOf, voiceOf, type Sentence, type Sound } from "../features/editor/model";
 import type { Segment, TimedText, TimelineData } from "../features/editor/model";
 import { videoStops, type Stop } from "../utils/courses";
 
@@ -28,7 +28,7 @@ export function regenModes(kind: RegenKind, index: number, stop: RegenStop, piec
 }
 
 // main.py prints its result indented, so the reply is the block that starts at the last unindented brace.
-export function lastJson(stdout: string): { success?: boolean; error?: string; skipped?: string; video_paths?: string[] } {
+export function lastJson(stdout: string): { success?: boolean; error?: string; skipped?: string; video_paths?: string[]; sentences?: Record<string, Sentence[]> } {
   const start = stdout.lastIndexOf("\n{");
   try {
     return JSON.parse(start >= 0 ? stdout.slice(start + 1) : stdout.trim());
@@ -58,17 +58,19 @@ export const madeNote = (names: string[]) => (names.length ? ` ${names.length ==
 
 // One sidecar call at a time (a new call kills the running one), so the modes run in sequence.
 // A mode that has nothing to make for this stop answers success with `skipped`; the first such reason is returned.
-export async function runRegen(configPath: string, modes: string[], onStep?: (done: number, total: number) => void): Promise<{ skipped?: string; videos?: string[] }> {
+export async function runRegen(configPath: string, modes: string[], onStep?: (done: number, total: number) => void): Promise<{ skipped?: string; videos?: string[]; sentences?: Record<string, Sentence[]> }> {
   let skipped: string | undefined;
   let videos: string[] | undefined;
+  let sentences: Record<string, Sentence[]> | undefined;
   for (let i = 0; i < modes.length; i++) {
     onStep?.(i, modes.length);
     const reply = lastJson(await runStage(configPath, modes[i]));
     if (reply.success === false) throw new Error(reply.error ?? "The media pipeline reported an error");
     if (reply.skipped && !skipped) skipped = String(reply.skipped);
     videos = reply.video_paths ?? videos;
+    if (reply.sentences) sentences = { ...sentences, ...reply.sentences };
   }
-  return { skipped, videos };
+  return { skipped, videos, sentences };
 }
 
 type ClipFile = Pick<Segment, "video" | "replacedFrom">;
@@ -205,6 +207,7 @@ export function onlyNarration<T extends RegenStop>(stop: T, which: StopNarration
 export interface RefreshIo {
   probe: (relPath: string, kind: "video" | "audio") => Promise<number>;
   readText: (relPath: string) => Promise<string>;
+  sentences?: Record<string, Sentence[]>; // of the voices just made, by file name
 }
 
 // The timeline keeps what it read from timeline.json, so after a stop's files were remade the clips that play them are read again:
@@ -234,7 +237,8 @@ async function refreshMedia(
     } catch {
       // a narration without a readable subtitle file keeps the cues it has
     }
-    if (lines || (duration > 0 && Math.abs(duration - parts[0].duration) > 0.01)) out = withNewVoice(out, parts.map((s) => s.id), { path, duration }, lines);
+    const sentences = kind === "voice" ? io.sentences?.[base(path)] : parts[0].sentences;
+    if (lines || (duration > 0 && Math.abs(duration - parts[0].duration) > 0.01)) out = withNewVoice(out, parts.map((s) => s.id), { path, duration, sentences }, lines);
   }
 
   for (const seg of timeline.segments) {
@@ -250,8 +254,9 @@ async function refreshMedia(
         try {
           const sidecar = seg.video.replace(/(_subtitled|_padded)*\.[^./\\]+$/, ".timing.json");
           const offset = Math.max(0, Number(JSON.parse(await io.readText(sidecar)).audio_offset_seconds) || 0);
-          const at = offset + voice.trimIn;
-          if (Math.abs(at - voice.link!.at) > 0.01) out = { ...out, sounds: out.sounds!.map((s) => (s.id === voice.id ? { ...s, link: { clip: seg.id, at } } : s)) };
+          const at = offset + intoVoice(voice);
+          const unmoved = (s: Sound) => isVoice(s) && s.link?.clip === seg.id && isUnmoved(s, seg);
+          if (Math.abs(at - voice.link!.at) > 0.01) out = { ...out, sounds: out.sounds!.map((s) => (unmoved(s) ? { ...s, link: { clip: seg.id, at: offset + intoVoice(s) } } : s)) };
         } catch {
           // no readable timing.json: the voice start stays
         }

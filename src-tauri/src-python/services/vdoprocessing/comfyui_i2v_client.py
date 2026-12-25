@@ -504,7 +504,7 @@ class ComfyUII2VClient:
     def _is_server_up(self) -> bool:
         try:
             with httpx.Client() as client:
-                response = client.get(self._health_url(), timeout=3.0)
+                response = client.get(self._health_url(), timeout=httpx.Timeout(3.0, connect=0.5))
                 return response.status_code == 200
         except httpx.HTTPError:
             return False

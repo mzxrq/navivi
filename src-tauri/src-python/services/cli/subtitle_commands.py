@@ -17,7 +17,13 @@ from services.vdoprocessing.videopipeline.subtitle_step import (
     build_subtitles,
     build_waypoint_subtitle,
 )
+from services.vdoprocessing.videopipeline.timeline_step import voice_sentences
 from .helpers import _apply_pipeline_settings, _load_tts_waypoints
+
+
+def _sentences(audio_paths: list, subtitle_dir: Path) -> Dict[str, list]:
+    """The sentences of each voice by its file name, for the editor's timeline."""
+    return {Path(p).name: voice_sentences(p, str(subtitle_dir / f"{Path(p).stem}.srt")) for p in audio_paths if p}
 
 
 def _subtitle_audio_path(config_path: Path, waypoint_index: int, label: Any) -> Path:
@@ -47,7 +53,7 @@ def test_subtitle(
     result = build_waypoint_subtitle(
         waypoint, waypoint_index, str(audio_path), output_dir, force=force
     )
-    return {"success": True, **result}
+    return {"success": True, **result, "sentences": _sentences([str(audio_path)], output_dir)}
 
 
 def test_subtitles(
@@ -85,4 +91,5 @@ def test_subtitles(
         "subtitle_paths": subtitle_paths,
         "overview_subtitle_path": overview_path,
         "attraction_subtitle_paths": attraction_paths,
+        "sentences": _sentences([*audio["audio_paths"], audio.get("overview_audio_path"), intro.get("audio_path"), *audio["attraction_audio_paths"]], output_dir),
     }

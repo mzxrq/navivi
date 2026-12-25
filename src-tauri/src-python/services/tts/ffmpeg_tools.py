@@ -6,6 +6,8 @@ from __future__ import annotations
 import os
 import subprocess
 import tempfile
+import wave
+from functools import lru_cache
 from pathlib import Path
 from typing import Optional, Tuple
 
@@ -17,6 +19,17 @@ logger = setup_logger("TTSEngine")
 ATEMPO_MIN = 0.5
 ATEMPO_MAX = 2.0
 SPEED_UNCHANGED_TOLERANCE = 0.01
+
+
+def _wav_seconds(path) -> Optional[float]:
+    """From the file's own header; None when it is no plain WAV, or says more than the file holds."""
+    try:
+        with wave.open(str(path), "rb") as wav:
+            frames, rate = wav.getnframes(), wav.getframerate()
+            whole = frames * wav.getnchannels() * wav.getsampwidth() <= os.path.getsize(path)
+    except (OSError, EOFError, wave.Error):
+        return None
+    return round(frames / rate, 6) if whole and frames and rate else None
 
 
 class FFmpegManager:
@@ -48,7 +61,20 @@ class FFmpegManager:
 
     @classmethod
     def get_media_duration(cls, path: str) -> float:
-        """Queries container duration precisely via ffprobe."""
+        """Seconds of an audio or video file."""
+        try:
+            state = os.stat(path)
+        except OSError:
+            return cls._probe_duration(path)
+        return cls._known_duration(str(path), state.st_size, state.st_mtime_ns)
+
+    @classmethod
+    @lru_cache(maxsize=512)
+    def _known_duration(cls, path: str, _size: int, _mtime: int) -> float:
+        return _wav_seconds(path) or cls._probe_duration(path)
+
+    @classmethod
+    def _probe_duration(cls, path: str) -> float:
         ffprobe_cmd = cls.resolve_ffprobe_bin()
         if not ffprobe_cmd:
             raise RuntimeError("ffprobe not found; cannot determine media duration.")

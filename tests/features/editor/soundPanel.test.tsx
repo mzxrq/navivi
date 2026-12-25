@@ -47,6 +47,25 @@ describe("the panel of a voice", () => {
     expect(row("Starts after").value).toBe("1.00");
   });
 
+  it("fades in and out, up to five seconds", () => {
+    panel({ type: "sound", id: "v" });
+    const set = (name: string, value: string) => {
+      const slider = screen.getByRole("slider", { name });
+      expect(slider).toMatchObject({ min: "0", max: "5", step: "0.1" });
+      fireEvent.change(slider, { target: { value } });
+      fireEvent.keyUp(slider);
+    };
+    set("Fade in", "1.5");
+    expect(last().sounds![0].fadeIn).toBe(1.5);
+    set("Fade out", "2");
+    expect(last().sounds![0].fadeOut).toBe(2);
+    cleanup();
+    panel({ type: "sound", id: "v" }, made([voice("v", { fadeIn: 1.5 })]));
+    expect(screen.getByText("1.5 s")).toBeTruthy();
+    set("Fade in", "0");
+    expect(last().sounds![0]).not.toHaveProperty("fadeIn", 0);
+  });
+
   it("starts at a typed time, linked or not", () => {
     panel({ type: "sound", id: "v" });
     type("Starts after", "2.5");
@@ -106,12 +125,60 @@ describe("the panel of a clip", () => {
   });
 });
 
+const song = (id: string, start: number, length: number, over: Partial<Sound> = {}): Sound => ({ id, path: `${id}.mp3`, label: id, track: -2, role: "music", start, trimIn: 0, length, duration: 6, volume: 0.25, duck: true, ...over });
+
+describe("songs in the panel", () => {
+  const two = made([song("Morning", 0, 8), song("Sea", 10, 10, { toEnd: true })]);
+
+  it("one has its own settings, and can be longer than its file", () => {
+    panel({ type: "sound", id: "Morning" }, two);
+    for (const text of ["Starts at", "Length", "Play from", "Volume", "Lower under voice", "Mute", "Duplicate", "Remove"]) expect(screen.getAllByText(text).length, text).toBeGreaterThan(0);
+    for (const text of ["Linked to clip", "Whole video", "Apply this volume to all clips"]) expect(screen.queryByText(text), text).toBeNull();
+    type("Length", "9");
+    expect(last().sounds![0].length).toBe(9);
+    fireEvent.click(screen.getByRole("switch", { name: "Lower under voice" }));
+    expect(last().sounds![0].duck).toBe(false);
+  });
+
+  it("starts at a typed time, but not over the next one", () => {
+    panel({ type: "sound", id: "Morning" }, two);
+    type("Starts at", "5");
+    expect(last().sounds![0].start).toBe(2);
+  });
+
+  it("is not offered a copy where there is no room for one", () => {
+    panel({ type: "sound", id: "Sea" }, two);
+    expect(screen.queryByText("Duplicate")).toBeNull();
+  });
+
+  it("the only one can cover the whole video or not", () => {
+    panel({ type: "sound", id: "Sea" }, made([song("Sea", 4, 5)]));
+    fireEvent.click(screen.getByRole("switch", { name: "Whole video" }));
+    expect(last().sounds![0]).toMatchObject({ start: 0, toEnd: true });
+    cleanup();
+    panel({ type: "sound", id: "Sea" }, last());
+    fireEvent.click(screen.getByRole("switch", { name: "Whole video" }));
+    expect(at(last(), "Sea")).toMatchObject({ globalStart: 0, length: 6 });
+    expect(last().sounds![0].toEnd).toBeUndefined();
+  });
+
+  it("all are listed when nothing is selected", () => {
+    panel(null, two);
+    expect(screen.getByText("Songs")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Sea/ }));
+    expect(onSelect).toHaveBeenCalledWith({ type: "sound", id: "Sea" });
+    cleanup();
+    panel(null, made());
+    expect(screen.getByText("No music. Use Music in the toolbar.")).toBeTruthy();
+  });
+});
+
 describe("audio on the timeline", () => {
   const onSoundMenu = vi.fn();
-  const pane = (timeline: TimelineData, selection: any = null) =>
+  const pane = (timeline: TimelineData, selection: any = null, more = {}) =>
     show(
       <TimelinePane {...({ timeline, projectDir: "C:/p", selection, pps: 40, onSelect, commit, onSoundMenu } as any)}
-        {...Object.fromEntries(["onZoom", "setDraft", "onSegmentMenu", "onCueMenu", "onTextMenu", "onLaneMenu", "onAddText", "onMediaDrop", "onBrollDrop", "onAddLayer", "onMusicDrop", "onSoundDrop"].map((k) => [k, nothing])) as any} />,
+        {...Object.fromEntries(["onZoom", "setDraft", "onSegmentMenu", "onCueMenu", "onTextMenu", "onLaneMenu", "onAddText", "onMediaDrop", "onBrollDrop", "onAddLayer", "onMusicDrop", "onSoundDrop"].map((k) => [k, nothing])) as any} {...more} />,
     ).container;
   const block = (box: HTMLElement, id: string) => box.querySelector<HTMLElement>(`[data-sound="${id}"]`)!;
 
@@ -137,6 +204,26 @@ describe("audio on the timeline", () => {
     expect(block(box, "v").title).toBe("This voice runs into the next one");
     expect(block(box, "v").className).toContain("ring-red-500");
     expect(block(box, "w").title).not.toContain("runs into");
+  });
+
+  it("songs are on the Music lane, and dragging one stops at the next", () => {
+    const setDraft = vi.fn();
+    document.elementFromPoint = () => null; // jsdom has none
+    const box = pane(made([voice("v"), song("Morning", 0, 8), song("Sea", 10, 10, { toEnd: true })]), null, { setDraft });
+    expect(["v", "Morning", "Sea"].map((id) => block(box, id).closest("[data-rowkey]")!.getAttribute("data-rowkey"))).toEqual(["voice", "music", "music"]);
+    fireEvent.pointerDown(block(box, "Morning"), { button: 0, clientX: 0, clientY: 0 });
+    act(() => void window.dispatchEvent(new MouseEvent("pointermove", { clientX: 5 * 40, clientY: 0, altKey: true })));
+    expect(setDraft.mock.calls[0][0].sounds[1]).toMatchObject({ start: 2, track: -2 });
+    act(() => void window.dispatchEvent(new Event("pointerup")));
+  });
+
+  it("audio dropped on the Music lane starts there", () => {
+    const onMusicDrop = vi.fn();
+    const box = pane(made(), null, { onMusicDrop });
+    const drop = new Event("drop", { bubbles: true, cancelable: true });
+    Object.assign(drop, { clientX: 52 + 4 * 40, dataTransfer: { getData: () => "assets/audio/music/a.mp3", types: [] } });
+    act(() => void box.querySelector('[data-rowkey="music"]')!.dispatchEvent(drop));
+    expect(onMusicDrop).toHaveBeenCalledWith("assets/audio/music/a.mp3", expect.any(Number));
   });
 
   it("a lane says that audio can be dropped there only while it is empty", () => {

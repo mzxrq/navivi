@@ -38,6 +38,20 @@ _RAM_POLL_SECONDS = 5.0
 _ram_logger = logging.getLogger("tuning.ram")
 
 
+TWO_PARTS_RAM_GB = 12
+TWO_PARTS_CORES = 4
+
+
+def two_at_once() -> bool:
+    """Whether the app may make a voice and a map picture side by side on this PC."""
+    try:
+        import psutil
+
+        return psutil.virtual_memory().total / 2**30 >= TWO_PARTS_RAM_GB and (os.cpu_count() or 1) >= TWO_PARTS_CORES
+    except Exception:
+        return False
+
+
 def free_ram_gb() -> Optional[float]:
     """Memory available to new work, in GB (None if it can't be read)."""
     try:
@@ -1295,6 +1309,8 @@ TTS_SENTENCE_GAP_MIN_SECONDS = 0.2
 TTS_SENTENCE_GAP_MAX_SECONDS = 0.35
 TTS_EDGE_SILENCE_DB = -45.0
 TTS_EDGE_SILENCE_KEEP_SECONDS = 0.05
+# Quieter than this is a pause of a recording (Magic cut).
+SILENCE_DB = -35
 TTS_WORD_GAP_SECONDS = (0.1, 0.3, 0.04)
 TTS_VOICE = "jvs004"  # Irodori's only bundled voice preset as of writing
 # Playback speed sent to Irodori (1.0 = natural); validated against MIN/MAX before the request.

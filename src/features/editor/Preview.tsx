@@ -3,7 +3,8 @@ import { t } from "@lingui/core/macro";
 import { Maximize, Maximize2, Minimize2, Pause, Play, SkipBack } from "../../components/ui/icons";
 import { openContextMenu } from "../../components/ui/menuItems";
 import { Tip } from "../../components/ui/Tip";
-import { cardOf, fadeIns, isHeard, isPending, laneOff, layout, musicVolumeAt, Overlay, placedCues, placedOverlays, type PlacedOverlay, placedSounds, placedTexts, PlacedText, segmentAt, speedOf, trimmedLength, TimelineData, wipeShown } from "./model";
+import { asHeard, useCleaned } from "./cleanAudio";
+import { cardOf, fadeIns, heardSounds, isPending, laneOff, layout, Overlay, placedCues, placedOverlays, type PlacedOverlay, placedTexts, PlacedText, segmentAt, speedOf, trimmedLength, TimelineData, wipeShown } from "./model";
 import { hexToRgb } from "../../utils/color";
 import { Slider } from "../../components/ui/Slider";
 import { soundPlayer } from "./soundPlayer";
@@ -14,6 +15,7 @@ import { fullScreen, useFullScreen } from "./fullScreen";
 import { CardScopeSwitch } from "./CardScopeSwitch";
 import type { Selection } from "./TimelinePane";
 import { LiveWalks } from "./live/LiveWalks";
+import { blackness, leavingStyle } from "./transitions";
 import { PartCover } from "./BackgroundStatus";
 import { pieceOf, type LiveWalk } from "./live/livePage";
 import { videoStops } from "../../utils/courses";
@@ -317,14 +319,14 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
   const live = useRef(new Set<number>());
   const videoRef = useRef<HTMLVideoElement>(null);
   const fadeRef = useRef<HTMLVideoElement>(null);
-  const musicRef = useRef<HTMLAudioElement>(null);
-  const loadedMusic = useRef("");
+  const blackRef = useRef<HTMLDivElement>(null);
   const sounds = useRef(soundPlayer());
   const playing = usePlaying();
 
   const { placed, total } = useMemo(() => layout(timeline), [timeline]);
   const cues = useMemo(() => placedCues(timeline, placed), [timeline, placed]);
-  const heard = useMemo(() => placedSounds(timeline, placed).filter((s) => isHeard(timeline, s)), [timeline, placed]);
+  const cleaned = useCleaned();
+  const heard = useMemo(() => asHeard(heardSounds(timeline, placed), cleaned, projectDir), [timeline, placed, cleaned, projectDir]);
   const cardBoxes = useMemo(() => placedOverlays(timeline, placed).filter((o) => o.card), [timeline, placed]);
   const texts = useMemo(() => placedTexts(timeline, placed), [timeline, placed]);
   const fades = useMemo(() => fadeIns(placed), [placed]);
@@ -337,28 +339,28 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
   stateRef.current = { placed, total, timeline, projectDir, fades, walks, heard };
 
   const sync = (time: number, isPlaying: boolean) => {
-    const { placed, timeline, projectDir, fades, walks, heard } = stateRef.current;
+    const { placed, projectDir, fades, walks, heard } = stateRef.current;
     const video = videoRef.current;
     const fadeVideo = fadeRef.current;
-    const music = musicRef.current;
-    if (!video || !music) return;
+    if (!video) return;
 
     sounds.current.sync(heard, time, isPlaying, (path) => mediaUrl(projectDir, path));
     const p = segmentAt(placed, time);
     if (!p) {
       if (fadeVideo) fadeVideo.style.opacity = "0";
+      if (blackRef.current) blackRef.current.style.opacity = "0";
       video.pause();
-      music.pause();
       return;
     }
     const seg = p.seg;
     const local = Math.max(0, time - p.start);
-    // Dissolving in from the clip before, as the export does: its last frame fades out over this
+    // The transition from the clip before, as the export draws it: its last frame leaves over this
     // clip's opening.
     const index = placed.indexOf(p);
     const fade = fades[index] ?? 0;
     const fading = fade > 0 && local < fade;
-    const fadeIn = fading ? local / fade : 1;
+    const kind = fading ? placed[index - 1].seg.transition : undefined;
+    if (blackRef.current) blackRef.current.style.opacity = String(fading ? blackness(kind, local / fade) : 0);
     // The walk's live page is over its video, which then rests (LiveWalks).
     const liveLeg = (s: typeof seg | undefined) => {
       const leg = s && pieceOf(walks, s)?.leg;
@@ -367,7 +369,7 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
     const liveHere = liveLeg(seg);
     if (fadeVideo) {
       // The outgoing clip's last frame is loaded while that clip still plays, so it is on screen
-      // the instant the dissolve starts instead of after a load gap.
+      // the instant the transition starts instead of after a load gap.
       const from = fading ? placed[index - 1]?.seg : (fades[index + 1] ?? 0) > 0 ? seg : undefined;
       const unmade = !!from && isPending(from); // no file to ask for
       if (from && !unmade) {
@@ -378,8 +380,9 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
         if (Math.abs(fadeVideo.currentTime - last) > 0.05) fadeVideo.currentTime = last;
       }
       const leaving = fading ? liveLeg(from) : null;
-      fadeVideo.style.opacity = fading && from && (leaving === null || leaving === liveHere) ? String(1 - fadeIn) : "0";
-      if (unmade) fadeVideo.style.opacity = "0";
+      const shown = fading && from && !unmade && (leaving === null || leaving === liveHere);
+      const { opacity, transform = "", clipPath = "" } = shown ? leavingStyle(kind, local / fade) : { opacity: 0 };
+      Object.assign(fadeVideo.style, { opacity: String(opacity), transform, clipPath });
     }
 
     const resting = liveHere !== null || isPending(seg);
@@ -391,23 +394,6 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
     if (!resting && Math.abs(video.currentTime - wantVideo) > (isPlaying ? 0.35 : 0.03)) video.currentTime = wantVideo;
     if (isPlaying && !holding && !resting) video.play().catch(() => undefined);
     else video.pause();
-
-    const bed = laneOff(timeline, "music") ? null : timeline.music;
-    const musicSrc = mediaUrl(projectDir, bed?.path);
-    if (bed && musicSrc) {
-      if (loadedMusic.current !== musicSrc) {
-        music.src = musicSrc;
-        loadedMusic.current = musicSrc;
-      }
-      music.volume = Math.min(1, Math.max(0, musicVolumeAt(bed, time)));
-      const dur = bed.duration || music.duration;
-      const wantMusic = dur && Number.isFinite(dur) ? time % dur : time;
-      if (Math.abs(music.currentTime - wantMusic) > (isPlaying ? 0.6 : 0.05)) music.currentTime = wantMusic;
-      if (isPlaying) music.play().catch(() => undefined);
-      else music.pause();
-    } else {
-      music.pause();
-    }
   };
 
   useEffect(() => {
@@ -446,7 +432,7 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
       unsubscribe();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [placed, heard, timeline.music, timeline.hidden, timeline.off]);
+  }, [placed, heard]);
 
   useEffect(() => {
     if (player.time > total) player.set({ time: total });
@@ -520,9 +506,9 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
               onNeed={onNeedWalk}
               onChange={() => sync(player.time, player.playing)}
             />
+            <div ref={blackRef} className="absolute inset-0 bg-black pointer-events-none z-2" style={{ opacity: 0 }} />
           </ShiftedLayer>
           {laneOff(timeline, "clips") && <div className="absolute inset-0 bg-black" />}
-          <audio ref={musicRef} preload="auto" />
           {!placed.length && (
             <div className="absolute inset-0 flex items-center justify-center text-[13px] text-zinc-500">
               {pageLayout ? t`This project is made in one go when you export it.` : listing || stage ? t`Generating` : t`Add a video to start`}

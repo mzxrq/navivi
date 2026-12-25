@@ -1,6 +1,6 @@
 // Left out of a video that was still made: one `NAVIVI_WARNING {"code", "detail"}` line (services/logger/progress.py).
 export interface RenderWarning {
-  code: "voice" | "music" | "sound" | "subtitles" | "logo" | "overlay";
+  code: "voice" | "music" | "sound" | "subtitles" | "logo" | "overlay" | "noise";
   detail: string;
 }
 
@@ -10,7 +10,7 @@ const WARNING_PREFIX = "NAVIVI_WARNING ";
 export function addWarning(list: RenderWarning[], json: string): RenderWarning[] {
   try {
     const { code, detail = "" } = JSON.parse(json);
-    if (!["voice", "music", "sound", "subtitles", "logo", "overlay"].includes(code) || typeof detail !== "string") return list;
+    if (!["voice", "music", "sound", "subtitles", "logo", "overlay", "noise"].includes(code) || typeof detail !== "string") return list;
     return list.some((w) => w.code === code && w.detail === detail) ? list : [...list, { code, detail }];
   } catch {
     return list;

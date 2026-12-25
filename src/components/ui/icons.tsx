@@ -73,6 +73,9 @@ export {
   Check, // EngineSelect
   Pause,
   Scissors,
+  WandSparkles,
+  Slice,
+  ChevronsRightLeft,
   Magnet,
   MousePointer2,
   Type,

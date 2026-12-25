@@ -13,7 +13,7 @@ use crate::runtime;
 
 pub(crate) fn kill_tracked_children(state: &BlueprintState) {
     state.render_cancelled.store(true, Ordering::SeqCst);
-    for slot in [&state.process, &state.install_process, &state.background_process, &state.render_process] {
+    for slot in [&state.process, &state.install_process, &state.background_process, &state.picture_process, &state.render_process] {
         if let Some(mut child) = lock_slot(slot).take() {
             kill_tree(&mut child);
         }

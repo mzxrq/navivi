@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import itertools
 import os
 import random
 import subprocess
 import uuid
+import wave
 from pathlib import Path
 from typing import Any, ClassVar, Dict, Final, List, Optional, Tuple
 
@@ -35,6 +37,15 @@ VENV_ENGINE_START_TIMEOUT_SECONDS = 300.0
 PACKAGED_VOICES = {"irodori": "natural voice (Irodori)", "qwen3": "balanced voice (Qwen3)"}
 
 
+def _wav_seconds(path) -> float:
+    """0 when it cannot be read."""
+    try:
+        with wave.open(str(path), "rb") as w:
+            return w.getnframes() / w.getframerate()
+    except (wave.Error, EOFError, OSError):
+        return 0.0
+
+
 class ServerVoiceClient(_LocalServerClient):
 
     _ENGINE: ClassVar[str] = ""
@@ -47,6 +58,8 @@ class ServerVoiceClient(_LocalServerClient):
     pieces_voice: Optional[dict] = None
     redo_texts: frozenset = frozenset()
     posts: int = 0  # requests answered by the server, not by the line cache
+    spoken_pieces: List[Tuple[str, float, float]] = []  # the last file's text, piece by piece, and where each is in it
+    _takes_of: List[Tuple[str, int]] = []
     spoken_chars: int = 0  # the characters behind them, a retake not counted again
     # A line -> the spelling whose retake fixed a misread place name in it (name_check), for later retakes of that line.
     _names_spelled: Dict[str, str] = {}
@@ -223,6 +236,7 @@ class ServerVoiceClient(_LocalServerClient):
                 self.spoken_chars += len(chunk) if self.posts > before else 0
             pieces.append((chunk, chunk_takes))
             takes += chunk_takes
+        self._takes_of = [(chunk, len(chunk_takes)) for chunk, chunk_takes in pieces]
         if self.pieces_dir:
             voice_pieces.save(self.pieces_dir, self.pieces_voice, pieces)
         return takes
@@ -271,8 +285,8 @@ class ServerVoiceClient(_LocalServerClient):
                 interleaved.append(gap_path)
         return interleaved
 
-    def _join_takes(self, takes: List[bytes], file_path: Path) -> None:
-        """Joins several takes, with short pauses between them, into `file_path`."""
+    def _join_takes(self, takes: List[bytes], file_path: Path) -> List[Tuple[float, float]]:
+        """Joins several takes, with short pauses between them, into `file_path`; returns where each one is in it."""
         processor = AudioProcessor(output_dir=self.output_dir)
         parts: List[str] = []
         gaps: List[str] = []
@@ -283,6 +297,8 @@ class ServerVoiceClient(_LocalServerClient):
             processor.concatenate_files(interleaved, str(joined))
             replace_into(joined, file_path)
             self._remove_stray_bursts(file_path)
+            edges = list(itertools.accumulate((_wav_seconds(p) for p in interleaved), initial=0.0))
+            return list(zip(edges[::2], edges[1::2]))
         finally:
             for p in parts + gaps:
                 Path(p).unlink(missing_ok=True)
@@ -298,8 +314,13 @@ class ServerVoiceClient(_LocalServerClient):
         if len(takes) == 1:
             write_atomic(file_path, takes[0])
             self._remove_stray_bursts(file_path)
+            at = [(0.0, _wav_seconds(file_path))]
         else:
-            self._join_takes(takes, file_path)
+            at = self._join_takes(takes, file_path)
+        self.spoken_pieces = []
+        for chunk, count in self._takes_of if all(end > start for start, end in at) else []:
+            self.spoken_pieces.append((chunk, at[0][0], at[count - 1][1]))
+            at = at[count:]
         return str(file_path)
 
 

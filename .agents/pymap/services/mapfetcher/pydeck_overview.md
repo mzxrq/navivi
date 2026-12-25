@@ -176,3 +176,10 @@ Decodes the captures and shrinks them back to output_size.
 
 [NOTE] _capture_zoom_frames captures at 2x (device_scale_factor); INTER_AREA downsampling turns that into
 crisper text/edges, and every downstream consumer assumes exactly output_size pixels.
+
+## _capture_zoom_frames
+
+The ending and the overview's end zoom take 75 pictures of a 3840 x 2160 page. Chromium draws in software (the graphics
+chip stays off, a PC crashed on it), so each one counts: PNG took 2.0 s of the 2.7 s, JPEG 95 takes 0.9 s and differs by
+0.6 of 255 before the picture is halved. `_LOADED_JS` waits only while the map is not finished; label fading is off, so a
+picture never catches half a label (with the fixed 350 ms wait the 300 ms fade was always over too).

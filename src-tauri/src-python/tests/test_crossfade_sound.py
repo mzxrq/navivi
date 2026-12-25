@@ -17,16 +17,16 @@ def _clip(path, seconds, freq, volume):
     ], check=True)
 
 
-def test_the_next_clips_voice_starts_at_full_volume_under_the_dissolve(tmp_path):
+def test_the_new_voice_is_at_full_volume_from_the_start(tmp_path):
     first, second = tmp_path / "a.mp4", tmp_path / "b.mp4"
     _clip(first, 2.0, 440, 0.0)  # a leg whose voice has ended
     _clip(second, 2.0, 880, 0.5)  # the attraction clip's voice
-    out = VideoExporter._crossfade_pair(FFMPEG, first, second, 0.8, tmp_path, 0)
+    out = VideoExporter._transition_into(FFMPEG, first, second, 0.8, None, tmp_path, 1)
     if out is None:
         pytest.skip("ffmpeg could not build the dissolve here")
     raw = subprocess.run([FFMPEG, "-loglevel", "error", "-i", str(out), "-ac", "1", "-ar", "8000", "-f", "s16le", "-"],
                          capture_output=True, check=True).stdout
     a = np.frombuffer(raw, np.int16).astype(np.float32)
     rms = lambda s, e: float(np.sqrt((a[int(s * 8000):int(e * 8000)] ** 2).mean()))  # noqa: E731
-    full = rms(2.6, 3.4)
-    assert rms(2.05, 2.25) > 0.8 * full  # the first moment of the second clip is already loud: no fade-in
+    full = rms(0.6, 1.4)
+    assert rms(0.05, 0.25) > 0.8 * full  # the first moment of the second clip is already loud: no fade-in

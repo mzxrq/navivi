@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 import time
 from pathlib import Path
-from typing import Callable, List, Optional, Tuple
+from typing import Any, Callable, List, Optional, Tuple
 import uuid
 
 import cv2
@@ -501,6 +501,7 @@ def _replace_with_retry(src: str, dst: str) -> None:
 
 
 _TIMESCALE = 15360
+_XFADES = {"slide": "revealleft", "wipe": "wiperight"}
 
 
 class VideoExporter:
@@ -1019,49 +1020,48 @@ class VideoExporter:
         return fps if 1.0 <= fps <= 120.0 else 30.0
 
     @staticmethod
-    def _crossfade_pair(
-        ffmpeg_cmd: str, first: Path, second: Path, seconds: float, tmp_dir: Path, index: int,
+    def _transition_into(
+        ffmpeg_cmd: str, before: Path, clip: Path, seconds: float, kind: Optional[str], tmp_dir: Path, index: int,
         target_fps: Optional[float] = None,
     ) -> Optional[Path]:
+        """`clip` with the last picture of `before` leaving over its start; None is a hard cut."""
         from services.tts.ttsengine import FFmpegManager
 
         try:
-            first_len = FFmpegManager.get_media_duration(str(first))
-            second_len = FFmpegManager.get_media_duration(str(second))
+            d = min(float(seconds), FFmpegManager.get_media_duration(str(clip)) / 2.0)
         except (RuntimeError, OSError) as exc:
-            logger.warning("crossfade: could not probe '%s'/'%s': %s", first, second, exc)
+            logger.warning("transition: could not probe '%s': %s", clip, exc)
             return None
-        cap = cv2.VideoCapture(str(first))
-        width, height = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-        fps = target_fps or cap.get(cv2.CAP_PROP_FPS) or 30.0
-        cap.release()
-        d = min(float(seconds), second_len / 2.0)
-        if width <= 0 or height <= 0 or d < 0.1:
+        size = VideoExporter._video_size(clip)
+        if not size or d < 0.1:
             return None
-
+        (width, height), fps = size, target_fps or VideoExporter._video_fps(clip) or 30.0
         norm = (
             f"fps={fps:.3f},scale={width}:{height}:force_original_aspect_ratio=decrease,"
             f"pad={width}:{height}:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv420p"
         )
+        if kind == "black":
+            join = (
+                f"[a]fade=t=out:st=0:d={d / 2:.3f}[out];[b]fade=t=in:st={d / 2:.3f}:d={d / 2:.3f}[in];"
+                f"[in][out]overlay=enable='lt(t,{d / 2:.3f})':eof_action=pass,format=yuv420p[v]"
+            )
+        else:
+            join = f"[a][b]xfade=transition={_XFADES.get(kind, 'fade')}:duration={d:.3f}:offset=0[v]"
         graph = (
-            f"[0:v]{norm},tpad=stop_mode=clone:stop_duration={d:.3f}[v0];[1:v]{norm}[v1];"
-            f"[v0][v1]xfade=transition=fade:duration={d:.3f}:offset={first_len:.3f}[v];"
-            # Sound is not faded: the second clip's voice starts at full volume as its picture begins to show.
-            f"[0:a]atrim=end={first_len:.3f},asetpts=N/SR/TB,apad=whole_dur={first_len:.3f}[a0];"
-            f"[a0][1:a]concat=n=2:v=0:a=1,apad[a]"
+            f"[0:v]reverse,trim=end_frame=1,setpts=PTS-STARTPTS,{norm},tpad=stop_mode=clone:stop_duration={d:.3f}[a];"
+            f"[1:v]{norm}[b];{join}"
         )
-        out = tmp_dir / f"seg_{index:04d}_fade.mp4"
+        out = tmp_dir / f"seg_{index:04d}_in.mp4"
         cmd = [
-            ffmpeg_cmd, "-y", *tuning.ffmpeg_log_args(), "-i", str(first), "-i", str(second),
-            "-filter_complex", graph, "-map", "[v]", "-map", "[a]",
+            ffmpeg_cmd, "-y", *tuning.ffmpeg_log_args(), "-sseof", "-0.5", "-i", str(before), "-i", str(clip),
+            "-filter_complex", graph, "-map", "[v]", "-map", "1:a",
             "-c:v", "libx264", "-crf", "18", "-preset", "veryfast", "-pix_fmt", "yuv420p",
             *tuning.ffmpeg_thread_args(),
-            "-c:a", "aac", "-ar", "44100", "-ac", "2",
-            "-shortest", "-video_track_timescale", str(_TIMESCALE), str(out),
+            "-c:a", "copy", "-video_track_timescale", str(_TIMESCALE), str(out),
         ]
         result = subprocess.run(cmd, capture_output=True, encoding="utf-8", errors="replace")
         if result.returncode != 0 or not out.exists():
-            logger.warning("crossfade failed, cutting instead: %s", result.stderr[-400:])
+            logger.warning("transition failed, cutting instead: %s", result.stderr[-400:])
             return None
         return out
 
@@ -1114,29 +1114,18 @@ class VideoExporter:
         return muxed_paths
 
     @staticmethod
-    def _join_crossfades(
+    def _join_transitions(
         ffmpeg_cmd: str, tracks: list, muxed_paths: List[Path], tmp_dir: Path, target_fps: float,
         report: Callable[[float], None], mux_end: float, join_end: float,
     ) -> List[Path]:
-        joined_paths: List[Path] = []
-        skip_next = False
+        joined_paths = list(muxed_paths)
         fades = [i for i, t in enumerate(tracks[:-1]) if float(t.get("fade_into_next_seconds") or 0.0) > 0]
-        for i, muxed in enumerate(muxed_paths):
-            if skip_next:
-                skip_next = False
-                continue
-            fade = float(tracks[i].get("fade_into_next_seconds") or 0.0)
-            if fade > 0 and i + 1 < len(muxed_paths):
-                merged = VideoExporter._crossfade_pair(
-                    ffmpeg_cmd, muxed, muxed_paths[i + 1], fade, tmp_dir, i, target_fps=target_fps
-                )
-                done = sum(1 for k in fades if k <= i)
-                report(mux_end + (join_end - mux_end) * done / max(1, len(fades)))
-                if merged is not None:
-                    joined_paths.append(merged)
-                    skip_next = True
-                    continue
-            joined_paths.append(muxed)
+        for done, i in enumerate(fades, start=1):
+            joined_paths[i + 1] = VideoExporter._transition_into(
+                ffmpeg_cmd, muxed_paths[i], muxed_paths[i + 1], float(tracks[i]["fade_into_next_seconds"]),
+                tracks[i].get("transition"), tmp_dir, i + 1, target_fps=target_fps,
+            ) or muxed_paths[i + 1]
+            report(mux_end + (join_end - mux_end) * done / len(fades))
         return joined_paths
 
     @staticmethod
@@ -1211,7 +1200,7 @@ class VideoExporter:
         report(0.0)
         try:
             muxed_paths = VideoExporter._mux_all_tracks(ffmpeg_cmd, tracks, tmp_dir, target_size, target_fps, report, mux_end)
-            muxed_paths = VideoExporter._join_crossfades(
+            muxed_paths = VideoExporter._join_transitions(
                 ffmpeg_cmd, tracks, muxed_paths, tmp_dir, target_fps, report, mux_end, join_end
             )
             VideoExporter._stitch_segments(ffmpeg_cmd, muxed_paths, output_dir, partial)
@@ -1251,6 +1240,14 @@ class VideoExporter:
     _MIX_AT_ONCE = 60  # Windows takes about 32,000 characters in one command
 
     @staticmethod
+    def _fade_filters(item: dict) -> str:
+        """Its fades as [start, seconds] on the timeline, so after `adelay`."""
+        return "".join(
+            f",afade=t={way}:st={max(0.0, float(start)):.3f}:d={float(seconds):.3f}"
+            for way, key in (("in", "fadeIn"), ("out", "fadeOut")) if item.get(key) for start, seconds in [item[key]]
+        )
+
+    @staticmethod
     def _mix_unlinked_audio(
         ffmpeg_cmd: str, timeline_data: dict, output_path: str, tmp_dir: Path,
         key: str = "unlinked_audio", code: str = "voice",
@@ -1278,7 +1275,7 @@ class VideoExporter:
                 cut = ""
                 if "length" in item:
                     cut = f"atrim=start={float(item.get('trimIn') or 0):.3f}:duration={float(item['length']) * speed:.3f},asetpts=PTS-STARTPTS,"
-                chains.append(f"[{i}:a]{cut}{VideoExporter._tempo_filters(speed)}adelay={delay}:all=1,volume={max(0.0, float(item.get('volume', 1.0))):.3f}[n{i}]")
+                chains.append(f"[{i}:a]{cut}{VideoExporter._tempo_filters(speed)}adelay={delay}:all=1,volume={max(0.0, float(item.get('volume', 1.0))):.3f}{VideoExporter._fade_filters(item)}[n{i}]")
             labels = "".join(f"[n{i}]" for i in range(len(batch) + 1))
             graph = ";".join(chains) + f";{labels}amix=inputs={len(batch) + 1}:duration=first:normalize=0[a]"
             mixed = tmp_dir / "with_unlinked_audio.mp4"
@@ -1294,50 +1291,74 @@ class VideoExporter:
                 warn_user("voice" if any(warning(x) == "voice" for x in batch) else "sound")
 
     @staticmethod
+    def _songs(music: Any) -> List[dict]:
+        """The songs of a timeline; one from before 2026-12-25 has a single one, cut into parts of their own volume."""
+        if isinstance(music, list):
+            return music
+        if not music or not music.get("path"):
+            return []
+        song = {"path": music["path"], "duck": music.get("duck")}
+        parts = music.get("parts")
+        if parts is None:
+            return [{**song, "volume": music.get("volume", 0.25)}]
+        return [
+            {**song, "start": x["start"], "trimIn": x["start"], "volume": x["volume"],
+             **({"length": float(x["end"]) - float(x["start"])} if x is not parts[-1] else {})}  # the last plays on to the end
+            for x in parts
+        ]
+
+    @staticmethod
+    def _mix_songs(ffmpeg_cmd: str, songs: List[dict], output_path: str, tmp_dir: Path) -> None:
+        songs = [x for x in songs if float(x.get("volume", 0.25)) > 0.001]
+        playable = {p: bool(VideoExporter._first_codec(Path(p), "a")) for p in dict.fromkeys(x["path"] for x in songs)}
+        for path in (p for p, found in playable.items() if not found):
+            warn_user("music", Path(path).name)
+        songs = [x for x in songs if playable[x["path"]]]
+        if not songs:
+            return
+        cmd = [ffmpeg_cmd, "-y", *tuning.ffmpeg_log_args(), "-i", str(output_path)]
+        chains, plain, dipping = [], [], []
+        for i, song in enumerate(songs, start=1):
+            cmd += ["-stream_loop", "-1", "-i", str(Path(song["path"]).resolve())]
+            length = f":duration={float(song['length']):.3f}" if "length" in song else ""
+            delay = int(round(max(0.0, float(song.get("start") or 0.0)) * 1000))
+            chains.append(
+                f"[{i}:a]atrim=start={float(song.get('trimIn') or 0):.3f}{length},asetpts=PTS-STARTPTS,"
+                # mono would be pressed 3 dB deeper under a voice
+                f"aformat=channel_layouts=stereo,adelay={delay}:all=1,volume={float(song.get('volume', 0.25)):.3f}{VideoExporter._fade_filters(song)}[m{i}]"
+            )
+            (dipping if song.get("duck") else plain).append(f"[m{i}]")
+        voice = "[0:a]aresample=async=1:first_pts=0"
+        if dipping:  # the video's own sound, narration included, presses these down
+            chains += [
+                f"{voice},asplit=2[v][key]", f"{''.join(dipping)}amix=inputs={len(dipping)}:duration=longest:normalize=0[low]",
+                f"[low][key]sidechaincompress={tuning.MUSIC_DUCK_COMPRESSOR}[d]",
+            ]
+        else:
+            chains.append(f"{voice}[v]")
+        mix = ["[v]", *(["[d]"] if dipping else []), *plain]
+        chains.append(f"{''.join(mix)}amix=inputs={len(mix)}:duration=first:normalize=0[a]")
+        mixed = tmp_dir / "with_music.mp4"
+        cmd += [
+            "-filter_complex", ";".join(chains), "-map", "0:v", "-map", "[a]",
+            "-c:v", "copy", "-c:a", "aac", "-ar", "44100", "-ac", "2", "-shortest", str(mixed),
+        ]
+        result = subprocess.run(cmd, capture_output=True, encoding="utf-8", errors="replace")
+        if result.returncode == 0 and mixed.exists():
+            _replace_with_retry(str(mixed), str(output_path))
+        else:
+            logger.warning("music skipped: %s", result.stderr[-400:])
+            warn_user("music")
+
+    @staticmethod
     def _finish_timeline_output(
         ffmpeg_cmd: str, timeline_data: dict, output_path: str, tmp_dir: Path,
         on_progress: Optional[Callable[[float], None]] = None,
     ) -> None:
-        """Unlinked narration, music bed and burned subtitles, applied to the joined video in place."""
+        """Voices, sounds, songs and burned subtitles, applied to the joined video in place."""
         VideoExporter._mix_unlinked_audio(ffmpeg_cmd, timeline_data, output_path, tmp_dir)
         VideoExporter._mix_unlinked_audio(ffmpeg_cmd, timeline_data, output_path, tmp_dir, "sounds", "sound")
-        music = timeline_data.get("music") or {}
-        music_path = music.get("path")
-        if music_path and Path(music_path).exists():
-            mixed = tmp_dir / "with_music.mp4"
-            volume = max(0.0, float(music.get("volume", 0.25)))
-            parts = music.get("parts")
-            if parts is not None:  # volume per stretch of the video; outside every part the bed is silent
-                last = len(parts) - 1  # the last part plays on to the end, however long the video turned out
-                terms = [
-                    (f"gte(t,{float(x['start']):.3f})" if i == last else f"between(t,{float(x['start']):.3f},{float(x['end']):.3f})")
-                    + f"*{max(0.0, float(x['volume'])):.3f}" for i, x in enumerate(parts)
-                ]
-                volume = "'" + ("+".join(terms) or "0") + "':eval=frame"
-            else:
-                volume = f"{volume:.3f}"
-            voice, bed, ducking = "[0:a]", "[m]", ""
-            if music.get("duck"):  # the video's own sound, narration included, presses the music down
-                voice, bed = "[v]", "[d]"
-                ducking = f";[0:a]asplit=2[v][key];[m][key]sidechaincompress={tuning.MUSIC_DUCK_COMPRESSOR}[d]"
-            result = subprocess.run(
-                [
-                    ffmpeg_cmd, "-y", *tuning.ffmpeg_log_args(), "-i", str(output_path),
-                    "-stream_loop", "-1", "-i", str(music_path),
-                    "-filter_complex",
-                    f"[1:a]volume={volume}[m]{ducking};{voice}{bed}amix=inputs=2:duration=first:normalize=0[a]",
-                    "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-ar", "44100", "-ac", "2",
-                    "-shortest", str(mixed),
-                ],
-                capture_output=True, encoding="utf-8", errors="replace",
-            )
-            if result.returncode == 0 and mixed.exists():
-                _replace_with_retry(str(mixed), str(output_path))
-            else:
-                logger.warning("music bed skipped: %s", result.stderr[-400:])
-                warn_user("music")
-        elif music_path:
-            warn_user("music", Path(music_path).name)
+        VideoExporter._mix_songs(ffmpeg_cmd, VideoExporter._songs(timeline_data.get("music")), output_path, tmp_dir)
 
         cues = VideoExporter._burn_cues(timeline_data)
         # Text-track items (e.g. the intro title) burn even when subtitles are off.

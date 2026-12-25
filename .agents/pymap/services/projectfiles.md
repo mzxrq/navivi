@@ -21,3 +21,9 @@ process (the app reading it) has the file open, which Windows refuses.
 
 Checkpoint helper: True only if `path` exists and is at least `min_bytes`, so a zero-byte or truncated
 file left by a killed process is not taken for a finished output.
+
+## locked
+
+The app makes two parts of a video at once (a voice and a map picture), each in a Python of its own. Files both add to (the
+render times, `clip_inputs.json`) are read, changed and written inside `locked`. It never fails a render: past the timeout, or
+in a folder that cannot be written, it goes on without the lock.
