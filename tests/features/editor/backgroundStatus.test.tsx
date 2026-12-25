@@ -32,13 +32,13 @@ beforeEach(() => {
   m.rendering = false;
   m.progress = null;
   m.waypoints = [{ id: "s", name: "Start" }, { id: "f", name: "Falls", images: ["assets/image/falls.jpg"] }];
-  m.work = { jobs: [], parts: [part], left: [], current: null, paused: false, failed: {}, errors: {}, stage: null, pause: vi.fn(), resume: vi.fn(), retry: vi.fn() };
+  m.work = { jobs: [], parts: [part], left: [], current: [], paused: false, failed: {}, errors: {}, stage: null, pause: vi.fn(), resume: vi.fn(), retry: vi.fn() };
   act(() => player.set({ time: 1, playing: false }));
 });
 afterEach(() => (cleanup(), vi.useRealTimers(), vi.restoreAllMocks(), vi.unstubAllGlobals()));
 
 it("tells which kind of part is being made and how far it is, and can be paused", () => {
-  Object.assign(m.work, { current: "voice:stop:1", left: [job("voice:stop:1")], stage: { kind: "voice", done: 3, total: 11 } });
+  Object.assign(m.work, { current: ["voice:stop:1"], left: [job("voice:stop:1")], stage: { kind: "voice", done: 3, total: 11 } });
   m.progress = { percent: 27, left: 60 };
   show(<BackgroundStatus />);
   expect(screen.getByText("Generating voices: 3 of 11")).toBeTruthy();
@@ -50,7 +50,7 @@ it("tells which kind of part is being made and how far it is, and can be paused"
 it.each([
   ["walk", "Generating walks: 0 of 2"], ["clip", "Generating photo clips: 0 of 2"], ["overview", "Generating the overview"], ["ending", "Generating the ending"], ["intro", "Generating"],
 ])("names the stage %s", (kind, text) => {
-  Object.assign(m.work, { current: "x", left: [job("x")], stage: { kind, done: 0, total: 2 } });
+  Object.assign(m.work, { current: ["x"], left: [job("x")], stage: { kind, done: 0, total: 2 } });
   show(<BackgroundStatus />);
   expect(screen.getByText(text)).toBeTruthy();
 });
@@ -73,9 +73,9 @@ it("offers a failed part again", () => {
 
 it("says when everything is ready, then leaves", () => {
   vi.useFakeTimers();
-  Object.assign(m.work, { current: "clip:1", left: [job("clip:1")], stage: { kind: "clip", done: 0, total: 1 } });
+  Object.assign(m.work, { current: ["clip:1"], left: [job("clip:1")], stage: { kind: "clip", done: 0, total: 1 } });
   const { rerender, container } = show(<BackgroundStatus />);
-  m.work = { ...m.work, current: null, left: [], stage: null };
+  m.work = { ...m.work, current: [], left: [], stage: null };
   rerender(<I18nProvider i18n={i18n}><BackgroundStatus /></I18nProvider>);
   expect(screen.getByText("Everything is ready")).toBeTruthy();
   act(() => void vi.advanceTimersByTime(6000));
@@ -95,7 +95,7 @@ const preview = (...segments: Segment[]) =>
 const sources = (c: HTMLElement) => [...c.querySelectorAll("video, audio")].map((el) => el.getAttribute("src")).filter(Boolean);
 
 it("shows the stop's photo for a clip that is not made, and asks for no file", () => {
-  Object.assign(m.work, { current: "clip:1", left: [job("clip:1")] });
+  Object.assign(m.work, { current: ["clip:1"], left: [job("clip:1")] });
   const { container } = preview(seg({ state: "estimated", voice: "estimated" }));
   expect(sources(container)).toEqual([]);
   expect(container.querySelector("img")!.getAttribute("src")).toContain("C:/p/assets/image/falls.jpg");
@@ -103,7 +103,7 @@ it("shows the stop's photo for a clip that is not made, and asks for no file", (
 });
 
 it("plays the last version while a clip is made again", () => {
-  Object.assign(m.work, { current: "clip:1", left: [job("clip:1")] });
+  Object.assign(m.work, { current: ["clip:1"], left: [job("clip:1")] });
   const { container } = preview(seg());
   expect(sources(container)[0]).toContain(VIDEO);
   expect(container.querySelector("img")).toBeNull();
@@ -135,7 +135,7 @@ it("marks a clip whose length is a guess, and its voice as waiting or generating
   expect(container.querySelector(`[data-lane="video"] [title="${TIP}"]`)!.className).toContain("border-dashed");
   expect(container.querySelector('[data-lane="voice"]')!.textContent).toBe("Waiting");
   unmount();
-  m.work.current = "voice:stop:1";
+  m.work.current = ["voice:stop:1"];
   expect(pane(seg({ state: "estimated", voice: "estimated" })).container.querySelector('[data-lane="voice"]')!.textContent).toBe("Generating");
 });
 
@@ -152,23 +152,19 @@ it("says something is going on while the parts of a new project are listed", () 
   expect(screen.queryByRole("button")).toBeNull();
 });
 
-it("the wheel moves the timeline sideways over the lanes, and up and down over their icons", () => {
+it("the wheel moves the timeline up and down, with Shift sideways, and with Ctrl it zooms", () => {
   const { container } = pane(seg());
   const box = container.querySelector(".custom-scrollbar") as HTMLElement;
-  Object.defineProperties(box, { scrollWidth: { value: 2000, configurable: true }, clientWidth: { value: 500 } });
-  const wheel = (clientX: number, over = {}) => fireEvent.wheel(box, { clientX, deltaY: 100, ...over }); // false: the browser does not scroll as well
-  expect(wheel(300)).toBe(false);
+  const wheel = (over = {}) => fireEvent.wheel(box, { clientX: 300, deltaY: 100, ...over }); // true: the browser scrolls, up and down
+  expect(wheel()).toBe(true);
+  expect(wheel({ deltaX: 30, deltaY: 2 })).toBe(true); // a touchpad
+  expect(box.scrollLeft).toBe(0);
+  expect(wheel({ shiftKey: true })).toBe(false);
   expect(box.scrollLeft).toBe(100);
-  wheel(300, { deltaY: -40 });
+  wheel({ shiftKey: true, deltaX: -40, deltaY: 0 }); // Windows gives it as sideways already
   expect(box.scrollLeft).toBe(60);
-  expect(wheel(10)).toBe(true);
-  expect(wheel(300, { shiftKey: true })).toBe(true); // the browser's own sideways scrolling, as a touchpad's
-  expect(wheel(300, { deltaX: 30, deltaY: 2 })).toBe(true);
+  expect(wheel({ ctrlKey: true })).toBe(false); // zoom
   expect(box.scrollLeft).toBe(60);
-  expect(wheel(300, { ctrlKey: true })).toBe(false); // zoom
-  expect(box.scrollLeft).toBe(60);
-  Object.defineProperty(box, "scrollWidth", { value: 500 });
-  expect(wheel(300)).toBe(true); // nothing to the side: up and down as before
 });
 
 it("an empty video asks for a clip only when none is on its way", () => {

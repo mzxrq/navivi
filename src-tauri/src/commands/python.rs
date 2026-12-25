@@ -31,6 +31,8 @@ pub struct BlueprintState {
     pub install_process: Mutex<Option<Child>>,
     // The video editor's background parts: a script written meanwhile must not kill one, nor the next part kill the script.
     pub background_process: Mutex<Option<Child>>,
+    /// Its second lane: a map picture is made beside a voice or a photo clip (src/services/background.ts, LANES).
+    pub picture_process: Mutex<Option<Child>>,
     pub render_process: Mutex<Option<Child>>,
     pub render_cancelled: AtomicBool,
 }
@@ -120,7 +122,13 @@ pub async fn run_python_install(app: AppHandle, action: String, payload: String)
     .map_err(|e| e.to_string())?
 }
 
-/// One part of the draft timeline (`make <job>`) on the project's job_config.json, in a slot of its own.
+/// Whether `make <job>` draws a map picture, the lane beside the voices and photo clips.
+fn draws_pictures(payload: &str) -> bool {
+    let job = payload.split_whitespace().nth(1).unwrap_or("");
+    !matches!(job.split(':').next(), Some("voice" | "clip" | "photos" | "sub_course" | "idle"))
+}
+
+/// One part of the draft timeline (`make <job>`) on the project's job_config.json, in its lane's slot.
 #[tauri::command]
 pub async fn run_python_background(app: AppHandle, action: String, payload: String) -> Result<String, String> {
     if !payload.starts_with("make ") {
@@ -129,7 +137,8 @@ pub async fn run_python_background(app: AppHandle, action: String, payload: Stri
     vc_runtime_guard()?;
     tauri::async_runtime::spawn_blocking(move || {
         let state = app.state::<BlueprintState>();
-        run_in_slot(&app, &action, &payload, &state.background_process, None, true)
+        let slot = if draws_pictures(&payload) { &state.picture_process } else { &state.background_process };
+        run_in_slot(&app, &action, &payload, slot, None, true)
     })
     .await
     .map_err(|e| e.to_string())?
@@ -137,10 +146,11 @@ pub async fn run_python_background(app: AppHandle, action: String, payload: Stri
 
 #[tauri::command(async)]
 pub fn cancel_python_background(state: State<'_, BlueprintState>) -> Result<String, String> {
-    let mut lock = lock_slot(&state.background_process);
-    if let Some(mut child) = lock.take() {
-        kill_tree(&mut child);
-        let _ = child.wait();
+    for slot in [&state.background_process, &state.picture_process] {
+        if let Some(mut child) = lock_slot(slot).take() {
+            kill_tree(&mut child);
+            let _ = child.wait();
+        }
     }
     Ok("Cancelled".to_string())
 }
@@ -332,6 +342,16 @@ mod tests {
         assert_eq!(failure_text("{\"success\": false, \"error\": \"bad\"}\n", ""), "{\"success\": false, \"error\": \"bad\"}");
         assert_eq!(failure_text("", "Traceback ..."), "Traceback ...");
         assert_eq!(failure_text(" ", " "), "Process terminated");
+    }
+
+    #[test]
+    fn map_pictures_have_a_lane_of_their_own() {
+        for job in ["walk:1", "record:2", "overview --force", "intro", "ending", "outro"] {
+            assert!(draws_pictures(&format!("make {job}")), "{job}");
+        }
+        for job in ["voice:leg:1 --keep-server", "voice:script", "clip:0 --force", "photos", "sub_course", "idle"] {
+            assert!(!draws_pictures(&format!("make {job}")), "{job}");
+        }
     }
 
     #[cfg(target_os = "windows")]

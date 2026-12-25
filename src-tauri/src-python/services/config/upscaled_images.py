@@ -49,7 +49,19 @@ def load_map(project_dir) -> Dict[str, str]:
         raw = json.loads(map_path(project_dir).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
-    return raw if isinstance(raw, dict) else {}
+    return dict(_here(k, str(v), Path(project_dir)) for k, v in raw.items()) if isinstance(raw, dict) else {}
+
+
+def _here(photo: str, copy: str, project: Path) -> tuple:
+    """The entry in this project's folder: a copied or moved project's list names the old one."""
+    path = Path(copy)
+    if path.parent.parts[-3:] != ("assets", "image", "upscaled"):
+        return photo, copy
+    try:
+        photo = str(project / Path(photo).relative_to(path.parents[3]))
+    except ValueError:  # the photo lies outside the project
+        pass
+    return photo, str(upscale_dir(project) / path.name)
 
 
 def apply_upscaled_images(data: Dict[str, Any], project_dir) -> Dict[str, str]:

@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 from typing import Any, Iterable, Optional
 
-from services.projectfiles import CLIP_INPUTS, meta_file, meta_path
+from services.projectfiles import CLIP_INPUTS, locked, meta_file, meta_path, write_json_atomic
 
 from .helpers import logger
 
@@ -44,13 +44,10 @@ def reusable(project_dir: Path, clip: Path, key: str) -> bool:
 
 
 def remember(project_dir: Path, clip: Path, key: str) -> None:
-    data = _load(project_dir)
-    data[clip.name] = key
     try:
         path = meta_path(project_dir, CLIP_INPUTS)
-        tmp = path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(data, indent=2), encoding="utf-8")
-        tmp.replace(path)
+        with locked(path):
+            write_json_atomic(path, {**_load(project_dir), clip.name: key})
     except OSError as exc:  # only costs a rebuild next time
         logger.warning("Could not record %s's inputs: %s", clip.name, exc)
 

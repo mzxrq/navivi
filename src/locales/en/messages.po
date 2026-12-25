@@ -490,7 +490,7 @@ msgstr "Add at the playhead"
 msgid "Add English voices"
 msgstr "Add English voices"
 
-#: src/features/editor/TimelinePane.tsx:972
+#: src/features/editor/TimelinePane.tsx:971
 msgid "Add layer"
 msgstr "Add layer"
 
@@ -635,7 +635,7 @@ msgstr "Added {0} stops to the project."
 msgid "Added audio"
 msgstr "Added audio"
 
-#: src/hooks/useStopRegen.ts:113
+#: src/hooks/useStopRegen.ts:116
 msgid "Added to the queue. It starts when the one before it is done."
 msgstr "Added to the queue. It starts when the one before it is done."
 
@@ -863,8 +863,8 @@ msgstr "Arriving Script"
 msgid "Ask or add details…"
 msgstr "Ask or add details…"
 
-#: src/components/ui/TopBar.tsx:91
-#: src/components/ui/TopBar.tsx:93
+#: src/components/ui/TopBar.tsx:112
+#: src/components/ui/TopBar.tsx:114
 #: src/features/assistant/AssistantPanel.tsx:19
 msgid "Assistant"
 msgstr "Assistant"
@@ -964,8 +964,8 @@ msgstr "Automatic"
 msgid "B-roll (whole frame)"
 msgstr "B-roll (whole frame)"
 
-#: src/components/ui/TopBar.tsx:57
-#: src/components/ui/TopBar.tsx:59
+#: src/components/ui/TopBar.tsx:78
+#: src/components/ui/TopBar.tsx:80
 msgid "Back to projects"
 msgstr "Back to projects"
 
@@ -1016,7 +1016,7 @@ msgstr "Banner items"
 msgid "Banner theme"
 msgstr "Banner theme"
 
-#: src/features/editor/TimelinePane.tsx:816
+#: src/features/editor/TimelinePane.tsx:815
 msgid "Banners, images and video over the picture"
 msgstr "Banners, images and video over the picture"
 
@@ -1036,7 +1036,7 @@ msgstr "Before the audio update"
 msgid "Best"
 msgstr "Best"
 
-#: src/features/editor/TimelinePane.tsx:745
+#: src/features/editor/TimelinePane.tsx:744
 #: src/features/editor/TransitionFields.tsx:59
 msgid "Between {a} and {b}"
 msgstr "Between {a} and {b}"
@@ -1801,9 +1801,9 @@ msgstr "Could not import: {0}"
 msgid "Could not look for photos: {0}"
 msgstr "Could not look for photos: {0}"
 
-#: src/hooks/useStopRegen.ts:139
-#: src/hooks/useStopRegen.ts:173
-#: src/hooks/useStopRegen.ts:205
+#: src/hooks/useStopRegen.ts:142
+#: src/hooks/useStopRegen.ts:176
+#: src/hooks/useStopRegen.ts:208
 msgid "Could not make that again: {message}"
 msgstr "Could not make that again: {message}"
 
@@ -2269,11 +2269,11 @@ msgstr "Done drawing"
 msgid "Done. Tell me more, or press Create project."
 msgstr "Done. Tell me more, or press Create project."
 
-#: src/features/editor/TimelinePane.tsx:920
+#: src/features/editor/TimelinePane.tsx:919
 msgid "Double-click to add a subtitle"
 msgstr "Double-click to add a subtitle"
 
-#: src/features/editor/TimelinePane.tsx:862
+#: src/features/editor/TimelinePane.tsx:861
 msgid "Double-click to add a title"
 msgstr "Double-click to add a title"
 
@@ -2298,7 +2298,7 @@ msgstr "Downloading"
 msgid "Drafting narration..."
 msgstr "Drafting narration..."
 
-#: src/features/editor/TimelinePane.tsx:957
+#: src/features/editor/TimelinePane.tsx:956
 msgid "Drag audio here from the media panel"
 msgstr "Drag audio here from the media panel"
 
@@ -2331,7 +2331,7 @@ msgstr "Drag to shape the curve coming into this point"
 msgid "Drag to shape the curve leaving this point"
 msgstr "Drag to shape the curve leaving this point"
 
-#: src/features/editor/TimelinePane.tsx:606
+#: src/features/editor/TimelinePane.tsx:605
 msgid "Drag to shift the narration"
 msgstr "Drag to shift the narration"
 
@@ -2453,7 +2453,7 @@ msgstr "Edit Stop"
 msgid "Edit the drawn path on the map"
 msgstr "Edit the drawn path on the map"
 
-#: src/components/ui/TopBar.tsx:67
+#: src/components/ui/TopBar.tsx:88
 msgid "Editor view"
 msgstr "Editor view"
 
@@ -2576,6 +2576,7 @@ msgstr "Every stop"
 msgid "Every subtitle starts from this look"
 msgstr "Every subtitle starts from this look"
 
+#: src/components/ui/TopBar.tsx:47
 #: src/features/editor/BackgroundStatus.tsx:64
 msgid "Everything is ready"
 msgstr "Everything is ready"
@@ -2624,7 +2625,7 @@ msgstr "Export for sharing..."
 msgid "Export layout file…"
 msgstr "Export layout file…"
 
-#: src/components/ui/TopBar.tsx:110
+#: src/components/ui/TopBar.tsx:132
 #: src/components/view/ProjectManager.tsx:248
 #: src/components/view/projects/SelectedPanel.tsx:33
 #: src/features/editor/ExportDialog.tsx:271
@@ -2714,6 +2715,7 @@ msgid "Failed to rename project"
 msgstr "Failed to rename project"
 
 #: src/components/ui/TitleBar.tsx:196
+#: src/hooks/useBackgroundWork.ts:175
 msgid "Failed to save project."
 msgstr "Failed to save project."
 
@@ -2923,6 +2925,11 @@ msgstr "Full-screen photos"
 msgid "General"
 msgstr "General"
 
+#: src/components/ui/TopBar.tsx:47
+#: src/components/ui/TopBar.tsx:51
+msgid "Generate assets"
+msgstr "Generate assets"
+
 #: src/features/map/components/OverviewPanel.tsx:130
 #: src/features/map/components/OverviewPanel.tsx:131
 msgid "Generate intro video"
@@ -3052,7 +3059,7 @@ msgstr "Grid View"
 msgid "Hardware mode"
 msgstr "Hardware mode"
 
-#: src/features/editor/TimelinePane.tsx:912
+#: src/features/editor/TimelinePane.tsx:911
 msgid "Has its own style"
 msgstr "Has its own style"
 
@@ -3892,39 +3899,39 @@ msgstr "Makes the file much larger. Without them the other person renders the cl
 msgid "Making it again"
 msgstr "Making it again"
 
-#: src/hooks/useStopRegen.ts:118
+#: src/hooks/useStopRegen.ts:121
 msgid "Making the new voice for this stop. The first one can take a while."
 msgstr "Making the new voice for this stop. The first one can take a while."
 
-#: src/hooks/useStopRegen.ts:152
+#: src/hooks/useStopRegen.ts:155
 msgid "Making the overview narration again."
 msgstr "Making the overview narration again."
 
-#: src/hooks/useStopRegen.ts:118
+#: src/hooks/useStopRegen.ts:121
 msgid "Making the photo clip for this stop. This can take a few minutes."
 msgstr "Making the photo clip for this stop. This can take a few minutes."
 
-#: src/hooks/useStopRegen.ts:118
+#: src/hooks/useStopRegen.ts:121
 msgid "Making the subtitles for this stop."
 msgstr "Making the subtitles for this stop."
 
-#: src/hooks/useStopRegen.ts:196
+#: src/hooks/useStopRegen.ts:199
 msgid "Making the walking clip again. This can take a few minutes."
 msgstr "Making the walking clip again. This can take a few minutes."
 
-#: src/hooks/useStopRegen.ts:152
+#: src/hooks/useStopRegen.ts:155
 msgid "Making this clip again. This can take a few minutes."
 msgstr "Making this clip again. This can take a few minutes."
 
-#: src/features/editor/TimelinePane.tsx:726
-#: src/features/editor/TimelinePane.tsx:728
+#: src/features/editor/TimelinePane.tsx:725
+#: src/features/editor/TimelinePane.tsx:727
 #: src/features/map/components/stopEditor/StopHeader.tsx:182
 msgid "Making this stop again..."
 msgstr "Making this stop again..."
 
 #: src/components/ui/cueTags.ts:68
 #: src/components/ui/settings/AppearanceTab.tsx:109
-#: src/components/ui/TopBar.tsx:50
+#: src/components/ui/TopBar.tsx:71
 msgid "Map"
 msgstr "Map"
 
@@ -4250,7 +4257,7 @@ msgid "New stops go to the sub course"
 msgstr "New stops go to the sub course"
 
 #: src/features/editor/EditorView.tsx:845
-#: src/features/editor/TimelinePane.tsx:521
+#: src/features/editor/TimelinePane.tsx:520
 msgid "New subtitle"
 msgstr "New subtitle"
 
@@ -4304,7 +4311,7 @@ msgstr "No add-ons match your search."
 msgid "no bold"
 msgstr "no bold"
 
-#: src/features/editor/TimelinePane.tsx:771
+#: src/features/editor/TimelinePane.tsx:770
 msgid "No clips yet"
 msgstr "No clips yet"
 
@@ -4481,8 +4488,8 @@ msgstr "Nothing is installed outside Navivi's own folder."
 msgid "Nothing to add yet."
 msgstr "Nothing to add yet."
 
-#: src/hooks/useStopRegen.ts:133
-#: src/hooks/useStopRegen.ts:168
+#: src/hooks/useStopRegen.ts:136
+#: src/hooks/useStopRegen.ts:171
 msgid "Nothing was made: {skipped}"
 msgstr "Nothing was made: {skipped}"
 
@@ -4764,6 +4771,7 @@ msgstr "Paste"
 msgid "Paste your key. It is kept in this PC's credential store, never in the project or in shared files."
 msgstr "Paste your key. It is kept in this PC's credential store, never in the project or in shared files."
 
+#: src/components/ui/TopBar.tsx:46
 #: src/features/editor/BackgroundStatus.tsx:77
 #: src/features/editor/MediaPanel.tsx:110
 #: src/features/editor/MusicPicker.tsx:150
@@ -4842,7 +4850,7 @@ msgstr "Photo credits"
 msgid "Photo credits (Wikimedia Commons), to include where you publish the video:"
 msgstr "Photo credits (Wikimedia Commons), to include where you publish the video:"
 
-#: src/features/editor/TimelinePane.tsx:874
+#: src/features/editor/TimelinePane.tsx:873
 msgid "Photo credits typed in the stop editor appear here"
 msgstr "Photo credits typed in the stop editor appear here"
 
@@ -5267,7 +5275,7 @@ msgstr "Rectangle"
 msgid "Red"
 msgstr "Red"
 
-#: src/components/ui/TopBar.tsx:47
+#: src/components/ui/TopBar.tsx:68
 #: src/features/page/PageLayoutEditor.tsx:334
 #: src/features/page/PageLayoutEditor.tsx:334
 msgid "Redo"
@@ -5402,7 +5410,7 @@ msgstr "Replace"
 msgid "Replace existing voice"
 msgstr "Replace existing voice"
 
-#: src/features/editor/TimelinePane.tsx:764
+#: src/features/editor/TimelinePane.tsx:763
 msgid "Replace picture"
 msgstr "Replace picture"
 
@@ -5489,6 +5497,7 @@ msgstr "Restore {name}"
 msgid "Restore version"
 msgstr "Restore version"
 
+#: src/components/ui/TopBar.tsx:45
 #: src/features/editor/BackgroundStatus.tsx:77
 msgid "Resume"
 msgstr "Resume"
@@ -5513,11 +5522,11 @@ msgstr "Right"
 msgid "Right-click the leg to clear via points"
 msgstr "Right-click the leg to clear via points"
 
-#: src/features/editor/TimelinePane.tsx:840
+#: src/features/editor/TimelinePane.tsx:839
 msgid "Right-click to add a banner, text, an image or a video"
 msgstr "Right-click to add a banner, text, an image or a video"
 
-#: src/features/editor/TimelinePane.tsx:777
+#: src/features/editor/TimelinePane.tsx:776
 msgid "Right-click: every narration's sentences"
 msgstr "Right-click: every narration's sentences"
 
@@ -5976,9 +5985,9 @@ msgstr "Setting up…"
 
 #: src/components/ui/AppSettings.tsx:149
 #: src/components/ui/AppSettings.tsx:154
-#: src/components/ui/TopBar.tsx:96
-#: src/components/ui/TopBar.tsx:98
-#: src/components/ui/TopBar.tsx:99
+#: src/components/ui/TopBar.tsx:117
+#: src/components/ui/TopBar.tsx:119
+#: src/components/ui/TopBar.tsx:120
 #: src/components/view/projects/ProjectsRail.tsx:15
 msgid "Settings"
 msgstr "Settings"
@@ -6441,9 +6450,9 @@ msgstr "Stop-by pin"
 msgid "Stop-bys"
 msgstr "Stop-bys"
 
-#: src/hooks/useStopRegen.ts:138
-#: src/hooks/useStopRegen.ts:172
-#: src/hooks/useStopRegen.ts:204
+#: src/hooks/useStopRegen.ts:141
+#: src/hooks/useStopRegen.ts:175
+#: src/hooks/useStopRegen.ts:207
 msgid "Stopped before it finished."
 msgstr "Stopped before it finished."
 
@@ -6651,7 +6660,7 @@ msgstr "The audio clips could not be added to the video."
 msgid "The base address of a server that speaks the OpenAI API, for example https://example.com/v1"
 msgstr "The base address of a server that speaks the OpenAI API, for example https://example.com/v1"
 
-#: src/hooks/useStopRegen.ts:169
+#: src/hooks/useStopRegen.ts:172
 msgid "The clip is ready."
 msgstr "The clip is ready."
 
@@ -6714,7 +6723,7 @@ msgstr "The last stop's photo shrinks onto its pin and the camera pulls back to 
 msgid "The legs with cards in the video are drawn again. This takes about {0}."
 msgstr "The legs with cards in the video are drawn again. This takes about {0}."
 
-#: src/features/editor/TimelinePane.tsx:708
+#: src/features/editor/TimelinePane.tsx:707
 msgid "The length is an estimate until the voice is ready."
 msgstr "The length is an estimate until the voice is ready."
 
@@ -6754,7 +6763,7 @@ msgstr "The model the assistant and Auto-Write use."
 msgid "The music could not be added. The video has no music."
 msgstr "The music could not be added. The video has no music."
 
-#: src/hooks/useStopRegen.ts:169
+#: src/hooks/useStopRegen.ts:172
 msgid "The narration is ready. If its length changed, make the clip again so it fits."
 msgstr "The narration is ready. If its length changed, make the clip again so it fits."
 
@@ -6784,7 +6793,7 @@ msgstr "The overview stops at each stop while the voice describes it, then moves
 msgid "The page layout has edits that are not saved yet."
 msgstr "The page layout has edits that are not saved yet."
 
-#: src/hooks/useStopRegen.ts:135
+#: src/hooks/useStopRegen.ts:138
 msgid "The photo clip is ready."
 msgstr "The photo clip is ready."
 
@@ -6809,7 +6818,7 @@ msgstr "The sound of your own video, mixed under the narration."
 msgid "The start and destination are always included."
 msgstr "The start and destination are always included."
 
-#: src/hooks/useStopRegen.ts:135
+#: src/hooks/useStopRegen.ts:138
 msgid "The subtitles are ready."
 msgstr "The subtitles are ready."
 
@@ -6825,11 +6834,11 @@ msgstr "The video starts directly on the route. Turn the intro on to add a title
 msgid "The video's map follows the map in the editor ({editorLabel}) until you pick a style here."
 msgstr "The video's map follows the map in the editor ({editorLabel}) until you pick a style here."
 
-#: src/hooks/useStopRegen.ts:134
+#: src/hooks/useStopRegen.ts:137
 msgid "The voice is ready."
 msgstr "The voice is ready."
 
-#: src/hooks/useStopRegen.ts:134
+#: src/hooks/useStopRegen.ts:137
 msgid "The voice is ready. If its length changed, redo the photo clip so it fits."
 msgstr "The voice is ready. If its length changed, redo the photo clip so it fits."
 
@@ -6841,7 +6850,7 @@ msgstr "The voice reads every narration in this project. Changing the voice or t
 msgid "The walk reaches the stop by the time its name is spoken. Cues you type yourself always win."
 msgstr "The walk reaches the stop by the time its name is spoken. Cues you type yourself always win."
 
-#: src/hooks/useStopRegen.ts:201
+#: src/hooks/useStopRegen.ts:204
 msgid "The walking clip is ready."
 msgstr "The walking clip is ready."
 
@@ -7032,7 +7041,7 @@ msgstr "This voice is an add-on. Install it and switch it on in Settings > Add-o
 msgid "This voice is an add-on. It speaks the narration with its own settings above; the voice library below does not apply to it."
 msgstr "This voice is an add-on. It speaks the narration with its own settings above; the voice library below does not apply to it."
 
-#: src/features/editor/TimelinePane.tsx:606
+#: src/features/editor/TimelinePane.tsx:605
 msgid "This voice runs into the next one"
 msgstr "This voice runs into the next one"
 
@@ -7156,8 +7165,8 @@ msgstr "Tracks in your Music folder"
 
 #: src/features/editor/EditorView.tsx:692
 #: src/features/editor/Inspector.tsx:982
-#: src/features/editor/TimelinePane.tsx:745
-#: src/features/editor/TimelinePane.tsx:754
+#: src/features/editor/TimelinePane.tsx:744
+#: src/features/editor/TimelinePane.tsx:753
 #: src/features/editor/TransitionFields.tsx:34
 msgid "Transition"
 msgstr "Transition"
@@ -7264,7 +7273,7 @@ msgstr "Typical leg length"
 msgid "Underline"
 msgstr "Underline"
 
-#: src/components/ui/TopBar.tsx:46
+#: src/components/ui/TopBar.tsx:67
 #: src/features/page/PageLayoutEditor.tsx:333
 #: src/features/page/PageLayoutEditor.tsx:333
 msgid "Undo"
@@ -7288,7 +7297,7 @@ msgstr "Unlink from voice"
 msgid "Unlink narration"
 msgstr "Unlink narration"
 
-#: src/features/editor/TimelinePane.tsx:606
+#: src/features/editor/TimelinePane.tsx:605
 msgid "Unlinked: drag it anywhere"
 msgstr "Unlinked: drag it anywhere"
 
@@ -7440,7 +7449,7 @@ msgstr "Via point {0} of {count}"
 
 #: src/components/ui/AppSettings.tsx:115
 #: src/components/ui/setup/ComponentsChecklist.tsx:278
-#: src/components/ui/TopBar.tsx:51
+#: src/components/ui/TopBar.tsx:72
 #: src/features/editor/EditorView.tsx:96
 #: src/features/editor/EditorView.tsx:178
 #: src/features/editor/EditorView.tsx:705

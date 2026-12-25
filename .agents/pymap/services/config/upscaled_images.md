@@ -12,3 +12,8 @@ upscaled; job_config.json itself always keeps the original paths.
 
 Swaps each waypoint photo for its upscaled copy where one exists.
 Returns {upscaled: original} so the caller can undo it before saving.
+
+## _here
+
+`map.json` holds whole paths, so the list of a copied, moved or imported project named the old folder and matched nothing.
+The first photo clip then wrote it anew, the photos' paths changed, and every walk made before that was out of date.

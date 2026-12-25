@@ -76,6 +76,7 @@ pub fn run() {
             process: Mutex::new(None),
             install_process: Mutex::new(None),
             background_process: Mutex::new(None),
+            picture_process: Mutex::new(None),
             render_process: Mutex::new(None),
             render_cancelled: AtomicBool::new(false),
         })

@@ -27,7 +27,7 @@ import { askLiveWalks } from "./live/useLiveWalks";
 import { currentWalks, type LiveWalk } from "./live/livePage";
 import { exportSteps, fullSteps } from "./exportPlan";
 import { fullRender, type FullProgress } from "../../services/fullRender";
-import { newRun, type Run } from "../../services/progress";
+import { newRun, secondsOf as together, type Run } from "../../services/progress";
 import { estimateFor, fetchRenderEstimate, formatDuration, isMeasured, type RenderEstimate } from "../../services/renderEstimate";
 import { routeState } from "../../utils/routeState";
 
@@ -132,7 +132,7 @@ export function ExportDialog({ timeline, walks, projectDir, projectName, onClose
   const rough = inOneGo ? !!estimate && !isMeasured(estimate) : !work.measured;
   if (working && !toRecord) for (const { id } of steps) if (id.startsWith("record:")) planned.current.add(Number(id.slice(7)));
   const { percent, left } = (working && round.current?.at(steps)) || { percent: 0, left: 0 };
-  const time = formatDuration(steps.reduce((sum, s) => sum + s.seconds, 0));
+  const time = formatDuration(together(steps));
   const silent = settings.skip_rich_media ? [] : waypoints.filter((w) => !w.skipAssetGeneration && !w.isStub && !w.arrivingNarration?.trim() && !w.attractionNarration?.trim());
 
   /** Everything a page-layout project lacks, made in one go; the timeline with it. */

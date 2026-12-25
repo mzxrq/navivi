@@ -3,7 +3,6 @@
 from typing import Any, Final, NamedTuple, Optional, Tuple, List, Dict
 import numpy as np
 import pandas as pd
-from scipy.interpolate import make_interp_spline
 import math
 
 # [I/O] Import service dependencies for Integration
@@ -390,6 +389,8 @@ class RouteGeometryProcessor:
     # [Map] Make a cubic B-spline interpolation for smooth path generation
     @staticmethod
     def make_cubic_b_spline(t: np.ndarray, values: np.ndarray, k: int = 3) -> np.ndarray:
+        from scipy.interpolate import make_interp_spline  # half a second to load, for every part made
+
         return make_interp_spline(t, values, k=k)
 
     # [Map] Generate an animated path between waypoints

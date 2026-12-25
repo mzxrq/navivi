@@ -81,7 +81,7 @@ Rust commands (`commands/`: `python.rs`, `render.rs`, `files.rs`, `archive.rs`, 
 - `run_python_blueprint({ action, payload })` → runs `python src-python/main.py <action> <payload>` and returns stdout.
   **Naming is misleading:** `action` is the job_config path (argv[1]) and `payload` is the mode (argv[2]).
   One tracked process at a time; a new call kills the previous one. `cancel_python_blueprint` kills it.
-- `run_python_background({ action, payload })` / `cancel_python_background` → the same in a process slot of its own, for the
+- `run_python_background({ action, payload })` / `cancel_python_background` → the same in two process slots of their own (map pictures apart from voices and clips), for the
   editor's background work only (`payload` must start with `make `).
 - `start_render({ configPath, force? })` → `main.py full_pipeline <config> [--force]`, streams
   `render-log` / `render-error` events per line, then `render-finish` = `Success | Failed | Cancelled`. `cancel_render` stops it.

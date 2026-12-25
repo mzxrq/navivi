@@ -4,9 +4,9 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 
-const m = vi.hoisted(() => ({ ws: {} as any, work: { pageLayout: false } }));
+const m = vi.hoisted(() => ({ ws: {} as any, work: {} as any, percent: 0, generate: vi.fn() }));
 vi.mock("../../../src/hooks/useWorkspace", () => ({ useWorkspace: () => m.ws }));
-vi.mock("../../../src/hooks/useBackgroundWork", () => ({ useBackground: () => m.work }));
+vi.mock("../../../src/hooks/useBackgroundWork", () => ({ useBackground: () => m.work, useWorkProgress: () => ({ percent: m.percent, left: 9 }), generateAll: m.generate }));
 vi.mock("../../../src/hooks/useAssistant", () => ({ useAssistant: () => ({ panelOpen: false, setPanelOpen: vi.fn() }) }));
 vi.mock("../../../src/hooks/useAiReady", () => ({ useAiReady: () => true }));
 vi.mock("../../../src/hooks/useUpdate", () => ({ useUpdate: () => ({}) }));
@@ -40,7 +40,8 @@ const shown = () => screen.getByRole("status").textContent;
 
 beforeEach(() => {
   i18n.loadAndActivate({ locale: "en", messages: {} });
-  m.work.pageLayout = false;
+  m.work = { pageLayout: false, jobs: [{ id: "clip:0" }], left: [], toExport: [{ id: "clip:0" }], stage: null, paused: false, pause: vi.fn(), resume: vi.fn() };
+  m.generate.mockClear();
   m.ws = {
     metadata: { project_name: "Shirahama" }, waypoints: [{ id: "a" }], timeline: { segments: [{ id: "s" }] }, isDirty: false, savedAt: Date.now(),
     canUndoMap: true, canRedoMap: true, canUndoTimeline: true, canRedoTimeline: true,
@@ -76,6 +77,44 @@ it("switches between Map and Video, and undoes what is on screen", () => {
   fireEvent.click(button("Redo"));
   expect(m.ws.undoTimeline).toHaveBeenCalledTimes(1);
   expect(m.ws.redoTimeline).toHaveBeenCalledTimes(1);
+});
+
+it("Generate assets starts the work from the map, then shows how far it is and pauses it", () => {
+  show();
+  fireEvent.click(button("Generate assets"));
+  expect(m.generate).toHaveBeenCalledTimes(1);
+  expect(shown()).toBe("editor map false");
+  cleanup();
+  m.percent = 34;
+  m.work = { ...m.work, stage: { kind: "voice", done: 1, total: 3 }, left: [{ id: "clip:0" }] };
+  show();
+  expect(button("Pause").textContent).toContain("34%");
+  fireEvent.click(button("Pause"));
+  expect(m.work.pause).toHaveBeenCalled();
+  cleanup();
+  m.work = { ...m.work, stage: null, paused: true };
+  show();
+  fireEvent.click(button("Resume"));
+  expect(m.work.resume).toHaveBeenCalled();
+});
+
+it("Generate assets is off when everything is ready, and not there for a page layout", () => {
+  m.work.toExport = [];
+  show();
+  expect(button("Everything is ready").disabled).toBe(true);
+  cleanup();
+  m.ws.isDirty = true; // the list is of before this edit
+  show();
+  expect(button("Generate assets").disabled).toBe(false);
+  cleanup();
+  m.ws = { ...m.ws, isDirty: false, waypoints: [], timeline: { segments: [] } };
+  m.work.jobs = [];
+  show();
+  expect(button("Generate assets").disabled).toBe(true);
+  cleanup();
+  m.work.pageLayout = true;
+  show();
+  expect(screen.queryByRole("button", { name: "Generate assets" })).toBeNull();
 });
 
 it("Export video goes to Video with the export window open; going back to the map closes it", () => {

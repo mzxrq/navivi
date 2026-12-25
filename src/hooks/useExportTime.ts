@@ -3,6 +3,7 @@ import { exportSteps, fullSteps } from "../features/editor/exportPlan";
 import { currentWalks } from "../features/editor/live/livePage";
 import { useKnownWalks, useLiveWalks } from "../features/editor/live/useLiveWalks";
 import { layout } from "../features/editor/model";
+import { secondsOf } from "../services/progress";
 import { isMeasured } from "../services/renderEstimate";
 import { refreshWork, useBackground } from "./useBackgroundWork";
 import { useRenderEstimate } from "./useRenderEstimate";
@@ -27,10 +28,9 @@ export function useExportTime(): { seconds: number | null; rough: boolean; measu
     was.current = measuring;
   }, [measuring]);
 
-  const sum = (steps: { seconds: number }[]) => steps.reduce((all, s) => all + s.seconds, 0);
-  if (work.pageLayout) return { seconds: estimate && sum(fullSteps(estimate.stages)), rough: !!estimate && !isMeasured(estimate), measuring };
+  if (work.pageLayout) return { seconds: estimate && secondsOf(fullSteps(estimate.stages)), rough: !!estimate && !isMeasured(estimate), measuring };
   const made = timeline.segments.length > 0;
   const length = made ? layout(timeline).total : work.parts.reduce((all, p) => all + (p.video_duration ?? 0), 0);
-  const seconds = walks && work.exportRates ? sum(exportSteps(work.toExport, made ? currentWalks(walks, timeline.segments, waypoints) : walks, work, settings.default_export_resolution ?? "1080p", length)) : null;
+  const seconds = walks && work.exportRates ? secondsOf(exportSteps(work.toExport, made ? currentWalks(walks, timeline.segments, waypoints) : walks, work, settings.default_export_resolution ?? "1080p", length)) : null;
   return { seconds, rough: !work.measured, measuring };
 }

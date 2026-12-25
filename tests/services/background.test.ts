@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { doingOf, partsOf, type Job, skippedJobs, stageOf, unmadeLength, workLeft } from "../../src/services/background";
+import { doingOf, nextInLane, partsOf, type Job, skippedJobs, stageOf, unmadeLength, workLeft } from "../../src/services/background";
 import { emptyTimeline, type Segment, type TimelineData } from "../../src/features/editor/model";
 
 const job = (id: string, state: Job["state"] = "missing", key = "k"): Job => ({ id, kind: id.split(":")[0], state, key, seconds: 1 });
@@ -68,6 +68,48 @@ it("counts the parts of the same kind", () => {
   expect(stageOf([job("walk:1", "ready"), job("record:3")], [job("record:3")], "record:3")).toEqual({ kind: "walk", done: 1, total: 2 });
 });
 
+const next = (lane: "voice" | "picture", ids: string[], ready: string[] = []) => {
+  const left = ids.map((id) => job(id));
+  return nextInLane(lane, [...left, ...ready.map((id) => job(id, "ready"))], left)?.id;
+};
+
+it("the voices the pictures wait for come first, then the clips'", () => {
+  const all = ["voice:overview", "voice:stop:0", "voice:leg:1", "voice:script", "clip:0", "photos", "voice:ending"];
+  const order = [];
+  for (let left = all; left.length; ) {
+    const id = next("voice", left)!;
+    order.push(id);
+    left = left.filter((l) => l !== id);
+  }
+  expect(order).toEqual(["photos", "voice:script", "voice:leg:1", "voice:overview", "voice:ending", "voice:stop:0", "clip:0"]);
+});
+
+it("a picture waits for the voices it is as long as, and for no others", () => {
+  expect(next("picture", ["voice:leg:1", "walk:1"])).toBeUndefined();
+  expect(next("picture", ["voice:leg:2", "walk:1"], ["walk:2"])).toBe("walk:1");
+  expect(next("picture", ["voice:leg:2", "walk:1"], ["walk:3"])).toBeUndefined(); // the walk goes past stop 2
+  expect(next("picture", ["voice:leg:3", "walk:2", "walk:3"])).toBe("walk:2");
+  expect(next("picture", ["voice:leg:1", "voice:stop:1", "record:1"])).toBeUndefined();
+  expect(next("picture", ["voice:overview", "overview"])).toBeUndefined();
+  expect(next("picture", ["voice:script", "overview", "outro"])).toBe("outro");
+  expect(next("picture", ["voice:stop:1", "clip:1", "overview"])).toBe("overview");
+  expect(next("picture", ["voice:ending", "ending"])).toBeUndefined();
+  expect(next("picture", ["voice:stop:1", "ending"])).toBe("ending");
+});
+
+it("nothing is drawn before the photos are ready, the intro not before the clips, the ending not before its walk", () => {
+  expect(next("picture", ["photos", "outro"])).toBeUndefined();
+  expect(next("picture", ["clip:2", "intro", "overview"])).toBe("overview");
+  expect(next("picture", ["clip:2", "intro"])).toBeUndefined();
+  expect(next("picture", ["voice:leg:3", "record:3", "ending"])).toBeUndefined();
+});
+
+it("the second course waits for everything", () => {
+  expect(next("voice", ["sub_course", "outro"])).toBeUndefined();
+  expect(next("voice", ["sub_course"])).toBe("sub_course");
+  expect(next("picture", ["sub_course"])).toBeUndefined();
+});
+
 it("a clip that was never made comes back with its guessed length", () => {
   const parts = [{ ...part(clip, ["clip:1"]), video_duration: 7.5 }, part("04_attraction_02_Beach", ["clip:2"])];
   const mine = (file: string, state?: Segment["state"]) => seg("mine", { video: "mine.mp4", replacedFrom: `assets/video/${file}.mp4`, state });
@@ -77,9 +119,9 @@ it("a clip that was never made comes back with its guessed length", () => {
 
 it("says what is being done to a clip's voice and to its picture", () => {
   const parts = [part(clip, ["voice:stop:1", "clip:1"])];
-  const work = { parts, left: [job("voice:stop:1"), job("clip:1")], current: "voice:stop:1", failed: {} };
+  const work = { parts, left: [job("voice:stop:1"), job("clip:1")], current: ["voice:stop:1"], failed: {} };
   expect(doingOf(work, seg(clip))).toEqual({ voice: "making", video: "waiting", failed: [] });
-  expect(doingOf({ ...work, current: null, left: [job("clip:1")], failed: { "voice:stop:1": "k" } }, seg(clip))).toEqual({ voice: "failed", video: "waiting", failed: ["voice:stop:1"] });
-  expect(doingOf({ ...work, current: null, left: [] }, seg(clip))).toEqual({ voice: null, video: null, failed: [] });
+  expect(doingOf({ ...work, current: [], left: [job("clip:1")], failed: { "voice:stop:1": "k" } }, seg(clip))).toEqual({ voice: "failed", video: "waiting", failed: ["voice:stop:1"] });
+  expect(doingOf({ ...work, current: [], left: [] }, seg(clip))).toEqual({ voice: null, video: null, failed: [] });
   expect(doingOf(work, seg("other", { own: true, video: `assets/video/${clip}.mp4` })).voice).toBeNull();
 });

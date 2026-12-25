@@ -52,6 +52,9 @@ export function enqueue(job: Job): boolean | null {
   return waits;
 }
 
+/** Whether something the user asked for waits its turn. */
+export const someoneWaits = () => pending.some(asked);
+
 /** Moves waiting job `i` up (-1) or down (+1) in the queue. */
 export function moveQueued(i: number, delta: -1 | 1) {
   const j = i + delta;

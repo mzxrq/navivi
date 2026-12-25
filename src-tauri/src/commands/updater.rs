@@ -211,7 +211,7 @@ pub async fn download_update(app: AppHandle, state: State<'_, UpdaterState>) -> 
 
 fn busy(state: &BlueprintState) -> bool {
     let running = |slot| lock_slot(slot).as_mut().is_some_and(|c: &mut std::process::Child| matches!(c.try_wait(), Ok(None)));
-    running(&state.process) || running(&state.install_process) || running(&state.background_process) || running(&state.render_process) || render::export_running() || runtime::installing()
+    running(&state.process) || running(&state.install_process) || running(&state.background_process) || running(&state.picture_process) || running(&state.render_process) || render::export_running() || runtime::installing()
 }
 
 /// Closes the app and lets the downloaded setup replace it. "BUSY" while anything is still working.
