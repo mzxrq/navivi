@@ -2,6 +2,7 @@ import { join } from "@tauri-apps/api/path";
 import { exists, readTextFile } from "@tauri-apps/plugin-fs";
 import { db } from "./db";
 import { emptyTimeline } from "../features/editor/model";
+import { fromOldTimeline, isOldTimeline } from "../features/editor/oldTimeline";
 import { stripApiKeys } from "../utils/apiKeys";
 import {
     DbVersion,
@@ -79,12 +80,13 @@ function readTimeline(value: unknown): TimelineData {
     const timeline = value as Partial<TimelineData> | null;
     // Snapshots from the old multi-track editor have no segments; they restore as an empty timeline.
     if (!timeline || !Array.isArray(timeline.segments)) return emptyTimeline();
-    return {
+    const read = {
         ...emptyTimeline(),
         ...timeline,
         segments: timeline.segments,
         subtitles: Array.isArray(timeline.subtitles) ? timeline.subtitles : [],
     };
+    return isOldTimeline(read) ? fromOldTimeline(read as any) : read;
 }
 
 function normalizeSnapshot(value: unknown, projectId: string, versionId: string): ProjectVersionSnapshot | null {

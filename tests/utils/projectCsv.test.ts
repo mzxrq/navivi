@@ -84,7 +84,7 @@ describe("legsCsv", () => {
 
 describe("subtitlesCsv", () => {
   const seg = (id: string, label: string, trimOut: number): Segment => ({
-    id, label, kind: "route", video: "", videoDuration: trimOut, trimIn: 0, trimOut, audioOffset: 0, volume: 1, muted: false, fadeIntoNext: 0,
+    id, label, kind: "route", video: "", videoDuration: trimOut, trimIn: 0, trimOut, fadeIntoNext: 0,
   });
   const timeline: TimelineData = {
     ...emptyTimeline(),

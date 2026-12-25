@@ -5,19 +5,20 @@ import {
 } from "../../../src/features/editor/model";
 
 const seg = (id: string, over = {}) => ({
-  id, label: id, kind: "route", video: `${id}.mp4`, videoDuration: 5, trimIn: 0, trimOut: 5, audio: `${id}.wav`, audioDuration: 4, audioOffset: 0,
-  extraAudio: `${id}.orig.wav`, extraVolume: 0.4, volume: 1, muted: false, fadeIntoNext: 0, ...over,
+  id, label: id, kind: "route", video: `${id}.mp4`, videoDuration: 5, trimIn: 0, trimOut: 5, fadeIntoNext: 0, ...over,
 });
 const text = (id: string, over = {}) => ({ id, segmentId: "a", start: 0, end: 4, title: { text: id }, subtitle: { text: "" }, ...over });
 const overlay = (id: string, track?: number) => ({ id, kind: "image", segmentId: "a", path: `${id}.png`, start: 0, end: 4, x: 0, y: 0, width: 10, height: 10, ...(track ? { track } : {}) });
 const sound = (id: string, track: number) => ({ id, path: `${id}.mp3`, label: id, track, start: 0, trimIn: 0, length: 3, duration: 3, volume: 1 });
+const voice = (clip: string) => ({ ...sound(`${clip}.voice`, -1), role: "voice", start: undefined, link: { clip, at: 0 } });
+const original = (clip: string) => ({ ...sound(`${clip}.orig`, 1), role: "clip", follows: true, start: undefined, link: { clip, at: 0 }, volume: 0.4 });
 const full = (over = {}) => ({
   ...emptyTimeline(),
   segments: [seg("a"), seg("b")],
   subtitles: [{ id: "s", segmentId: "a", start: 0, end: 2, text: "hello" }],
   texts: [text("title"), text("photo", { kind: "credit" })],
   overlays: [overlay("banner"), overlay("card", 1)],
-  sounds: [sound("bell", 0), sound("spare voice", -2)],
+  sounds: [voice("a"), voice("b"), original("a"), original("b"), sound("bell", 0), sound("spare voice", -2)],
   music: { path: "bgm.mp3", label: "bgm", volume: 0.3 },
   ...over,
 }) as unknown as TimelineData;
@@ -33,9 +34,9 @@ it("a lane that is off is left out of the export; the rest stays", () => {
     "video:0": (m) => m.overlays.filter((o: any) => o.path === "banner.png").length,
     "video:1": (m) => m.overlays.filter((o: any) => o.path === "card.png").length,
     "audio:0": (m) => (m.sounds ?? []).filter((s: any) => s.path === "bell.mp3").length,
-    voice: (m) => m.video_tracks.filter((x: any) => !x.muted).length + (m.sounds ?? []).filter((s: any) => s.path === "spare voice.mp3").length,
+    voice: (m) => (m.sounds ?? []).filter((s: any) => s.role === "voice" || s.path === "spare voice.mp3").length,
     music: (m) => (m.music ? 1 : 0),
-    "clips:sound": (m) => m.video_tracks.filter((x: any) => x.extra_audio_path).length,
+    "clips:sound": (m) => (m.sounds ?? []).filter((s: any) => s.role === "clip").length,
     clips: (m) => m.video_tracks.filter((x: any) => !x.blank).length,
   };
   for (const key of Object.keys(expected)) {

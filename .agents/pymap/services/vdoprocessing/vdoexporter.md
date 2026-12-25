@@ -359,8 +359,12 @@ crossfades ~22%, music ~1%, subtitle burn ~50%), so the bar moves at an even pac
 
 ## VideoExporter._mix_unlinked_audio
 
-Narration the editor unlinked from its clip, or the sounds on its audio layers ("sounds", which also
-carry trimIn and length), each mixed in at its own timeline time.
+The editor's audio ("sounds": path, start, trimIn, length, volume, speed, role), or a render's own
+free narration ("unlinked_audio"), each mixed in at its own timeline time over the joined video.
+The joined video's sound is padded first (`aresample=async=1:first_pts=0`): joining clips leaves small gaps
+that made every later sound early or late by up to 0.12 s (measured on a real project, 2026-12-24; now 0).
+60 at a time (`_MIX_AT_ONCE`): Windows takes about 32,000 characters in one command.
+A file that can't be read is left out with a warning, and the others are still mixed.
 
 ## VideoExporter.burn_subtitles
 

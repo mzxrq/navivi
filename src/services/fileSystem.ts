@@ -23,7 +23,7 @@ import { readHud } from "./projectfs/hudJson";
 // Callers import these from here.
 export { SUB_TRACK, trackGpx };
 export { normalizePathSeparators, toAbsoluteProjectPath, toRelativeProjectPath, writeFileSafely } from "./projectfs/paths";
-export { loadTimelineData, loadTimelineManifest, probeDuration, saveTimelineManifest, timelineFromDraft } from "./projectfs/timeline";
+export { hasSound, loadTimelineData, loadTimelineManifest, probeDuration, saveTimelineManifest, timelineFromDraft } from "./projectfs/timeline";
 export { loadRouteCache, saveRouteCache } from "./projectfs/routeCache";
 
 // A slug id already used by a different project folder in the DB.
