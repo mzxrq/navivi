@@ -89,3 +89,43 @@ test("the razor cuts where it is clicked, and the menu sets the speed", async ({
   for (let i = 0; i < 3; i++) await page.keyboard.press("Control+z");
   await expect(clips(page)).toHaveCount(3);
 });
+
+test("Magic cut shortens the pauses of the video in one step", async ({ page }) => {
+  const sentences = [{ text: "One.", start: 0, end: 2 }, { text: "Two.", start: 3.3, end: 5 }];
+  const voice = { id: "v", path: "assets/audio/harbor.wav", label: "harbor", track: -1, role: "voice", link: { clip: "a", at: 1 }, trimIn: 0, length: 5, duration: 5, volume: 1, sentences };
+  await open(page, { editor: { ...three.editor, sounds: [voice] } });
+  const second = async () => Math.round((await page.locator("[data-sound]").nth(1).boundingBox())!.x); // one block per sentence
+  const before = await second();
+  await page.getByRole("button", { name: "Magic cut" }).click();
+  const box = page.getByRole("dialog");
+  await expect(box.getByText("1 pause, 1.0 s shorter")).toBeVisible();
+  await box.getByRole("button", { name: "Magic cut" }).click();
+  await expect(box).toBeHidden();
+  await expect.poll(second).toBeLessThan(before);
+  await page.keyboard.press("Control+z");
+  await expect.poll(second).toBe(before);
+});
+
+test("the sounds of a clip are set in its menu, which stays open, and in the panel", async ({ page }) => {
+  const voice = { id: "v", path: "assets/audio/harbor.wav", label: "harbor", track: -1, role: "voice", link: { clip: "a", at: 1 }, trimIn: 0, length: 6, duration: 6, volume: 1 };
+  const own = { ...voice, id: "o", path: "assets/video/user/Harbor.mp4", label: "Harbor", track: 0, role: "clip", follows: true, link: { clip: "a", at: 0 }, length: 10, duration: 10 };
+  await open(page, { editor: { ...three.editor, sounds: [voice, own] } });
+  await clips(page).first().click({ button: "right", position: { x: 100, y: 45 } });
+  await page.getByRole("menuitem", { name: "Audio" }).click();
+  const menu = page.getByRole("menu").last();
+  await expect(menu.getByText("Narration")).toBeVisible();
+  await expect(menu.getByText("Original sound")).toBeVisible();
+  await menu.getByRole("slider", { name: "Fade in" }).first().press("ArrowRight");
+  await expect(menu.getByText("0.1 s")).toHaveCount(1);
+  const [box, value] = [(await menu.boundingBox())!, (await menu.getByText("100%").first().boundingBox())!];
+  expect(value.x + value.width).toBeLessThan(box.x + box.width);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await page.locator(`[data-sound="v"]`).click();
+  await expect(page.getByText("0.1 s")).toBeVisible();
+  await expect(page.getByRole("switch", { name: "Noise reduction" })).toHaveCount(0);
+  await page.locator(`[data-sound="o"]`).click();
+  await page.getByRole("switch", { name: "Noise reduction" }).click();
+  await expect(page.getByRole("switch", { name: "Noise reduction" })).toHaveAttribute("aria-checked", "true");
+});

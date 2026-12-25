@@ -30,7 +30,7 @@ Split at the playhead (S), Duplicate, Reset trim, speed in the panel, a dissolve
 4. **The razor (B) stays on until B or Esc.** It cuts clips, audio and banners where you click. Titles and subtitles are not cut.
 5. **Noise reduction is for your own recordings** (sound of your videos, added audio), not for generated voices or songs. It makes steady noise, such as wind or a fan, about half as loud (measured: 6 dB) and leaves the voice as it was. It can't remove other people talking.
 6. **Magic cut shortens pauses longer than 0.6 s to 0.3 s,** both adjustable, in what is selected or in the whole video. It shows how much it will cut before you press the button. In real voices most pauses between sentences are 0.75 to 0.8 s.
-   - Your own video: picture and sound are cut together.
+   - Your own video: never cut (changed by the user on 2026-12-25: its quiet may be scenery). An added recording is cut, and its gaps close.
    - A stop's photo clip: its sentences move closer and the clip gets shorter by the same time.
    - A walk: its sentences move closer, the walk keeps its length, because cutting it would make the walker jump.
    - The course overview is left out: its cards appear when the voice names them.

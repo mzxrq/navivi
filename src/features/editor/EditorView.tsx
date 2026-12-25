@@ -4,7 +4,7 @@ import { readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import { t } from "@lingui/core/macro";
 import { useWorkspace } from "../../hooks/useWorkspace";
 import { useUI } from "../../hooks/useUI";
-import { ChevronsRightLeft, ClipboardPaste, Copy, CopyPlus, FileText, Film, Gauge, ImageIcon, Images, Layers, LinkIcon, Maximize, Mic, Music, Plus, RotateCcw, Scissors, Slice, Sparkles, Square, Subtitles, Trash2, Type, UnlinkIcon, Video, Volume2, VolumeX, Undo2, ZoomIn, ZoomOut } from "../../components/ui/icons";
+import { ChevronsRightLeft, ClipboardPaste, Copy, CopyPlus, FileText, Film, Gauge, ImageIcon, Images, Layers, LinkIcon, Maximize, Mic, Music, Plus, RotateCcw, Scissors, Slice, Sparkles, Square, Subtitles, Trash2, Type, UnlinkIcon, Video, Volume2, VolumeX, Undo2, WandSparkles, ZoomIn, ZoomOut } from "../../components/ui/icons";
 import { addOverlay, drawOverlay, makeOverlay, patchOverlay, removeOverlay, videoOverlay, type OverlayKind } from "./overlays";
 import { type Item } from "../page/pageModel";
 import { getCardScope } from "./CardScopeSwitch";
@@ -40,6 +40,7 @@ import {
   listed,
   restoreFootage,
   layout,
+  voiceKey,
   newId,
   parsePlainBlocks,
   parseTimedSrt,
@@ -55,11 +56,14 @@ import {
   TimelineData,
   voiceOf,
 } from "./model";
-import { addSong, addSound, duplicateClip, duplicateSound, editClip, linkSound, moveSentence, partsOf, patchSound, removeSentence, removeSound, sentenceSpan, sentencesOn, setCuesLinked, splitSound, unlinkSound, withoutSongs, withVoiceLines } from "./audio";
+import { addSong, addSound, duplicateClip, duplicateSound, editClip, linkedSounds, linkSound, moveSentence, partsOf, patchSound, removeSentence, removeSound, sentenceSpan, sentencesOn, setCuesLinked, splitSound, unlinkSound, withoutSongs, withVoiceLines } from "./audio";
 import { ExportDialog } from "./ExportDialog";
 import { laneName } from "./LaneHead";
 import { RegenerateDialog } from "./RegenerateDialog";
 import { TransitionMenu } from "./TransitionFields";
+import { SoundMenu } from "./SoundLevels";
+import { MagicCutDialog } from "./MagicCutDialog";
+import { hasPauses } from "./magicCut";
 import { useClipDelete } from "./DeleteAudioDialog";
 import { footageFrom, MediaPanel, MUSIC_DIR } from "./MediaPanel";
 import { copied, duplicated, pasted, withoutCopied, type Copied } from "./clipboard";
@@ -67,6 +71,7 @@ import { LibraryTrack, MusicPicker } from "./MusicPicker";
 import { Inspector, SPEED_FIELD } from "./Inspector";
 import { CardsBanner } from "./CardsBanner";
 import { useCardRedraw } from "./useCardRedraw";
+import { useCleanAudio } from "./cleanAudio";
 import { player } from "./player";
 import { Preview } from "./Preview";
 import { useLiveWalks } from "./live/useLiveWalks";
@@ -99,6 +104,7 @@ export function EditorView() {
   };
   const dir = metadata.directory_path;
   useCardRedraw();
+  useCleanAudio(dir, timeline);
 
   const [draft, setDraft] = useState<TimelineData | null>(null);
   const [selection, setSelection] = useState<Selection>(null);
@@ -108,6 +114,7 @@ export function EditorView() {
   const [mediaOpen, setMediaOpen] = useState(true);
   const [placing, setPlacing] = useState(false);
   const [razor, setRazor] = useState(false);
+  const [pausesOf, setPausesOf] = useState<{ scope: Selection } | null>(null); // the open Magic cut window
   const [timelineSize, setTimelineSize] = useState(loadTimelineSize); // px; null = automatic
   const [room, setRoom] = useState(Infinity); // the height the video and the lanes share
   const sharedRef = useRef<HTMLDivElement>(null);
@@ -690,6 +697,8 @@ export function EditorView() {
       separator,
       seg.kind !== "intro" && seg.kind !== "outro" && { label: t`Speed`, icon: Gauge, submenu: speeds(seg) },
       seg.id !== timeline.segments[timeline.segments.length - 1].id && { label: t`Transition`, icon: ChevronsRightLeft, submenu: [transitionFields(seg.id)] },
+      audioItem(linkedSounds(timeline, [seg.id])),
+      linkedSounds(timeline, [seg.id]).some(hasPauses) && magicItem({ type: "segment", id: seg.id }),
       separator,
       !!seg.replacedFrom && { label: t`Use the generated clip again`, icon: Undo2, onSelect: () => void useGeneratedAgain(seg) },
       leg !== null && { label: t`Make the walking clip again`, icon: Film, disabled: isRendering || !dir || stale, onSelect: remakeLeg },
@@ -772,6 +781,8 @@ export function EditorView() {
       },
       (!!clip || stopIndex !== null) && separator,
       !!splitSound(timeline, s.id, player.time) && { label: t`Split at the playhead`, icon: Scissors, kbd: "S", onSelect: () => splitAudio(s.id) },
+      audioItem([s]),
+      hasPauses(s) && magicItem({ type: "sound", id: s.id }),
       {
         label: voice ? (s.muted ? t`Unmute narration` : t`Mute narration`) : s.muted ? t`Unmute ${name}` : t`Mute ${name}`,
         icon: s.muted ? Volume2 : VolumeX,
@@ -801,6 +812,13 @@ export function EditorView() {
       { label: ids.length > 1 ? t`Delete ${ids.length} subtitles` : t`Delete subtitle`, icon: Trash2, danger: true, kbd: "Del", onSelect: () => removeCues(ids) },
     ]);
   };
+
+  const audioItem = (sounds: { id: string; group?: string }[]): MenuEntry | false => {
+    const ids = [...new Set(sounds.map(voiceKey))].map((key) => sounds.find((s) => voiceKey(s) === key)!.id);
+    return !!ids.length && { label: t`Audio`, icon: Volume2, submenu: [{ type: "panel", render: () => <SoundMenu ids={ids} commit={commit} /> }] };
+  };
+
+  const magicItem = (scope: Selection): MenuEntry => ({ label: t`Magic cut`, icon: WandSparkles, onSelect: () => setPausesOf({ scope }) });
 
   const transitionFields = (id: string): MenuEntry => ({ type: "panel", render: () => <TransitionMenu id={id} commit={commit} /> });
 
@@ -946,6 +964,10 @@ export function EditorView() {
             <Slice className="w-4 h-4" />
             <Tip label={t`Razor (B)`} />
           </button>
+          <button type="button" aria-label={t`Magic cut`} onClick={() => setPausesOf({ scope: selection?.type === "segment" || (selection?.type === "sound" && timeline.sounds?.some((s) => s.id === selection.id && hasPauses(s))) ? selection : null })} disabled={empty} className={toolButton}>
+            <WandSparkles className="w-4 h-4" />
+            <Tip label={t`Magic cut`} />
+          </button>
           <button type="button" aria-label={t`Auto edit`} onClick={autoEdit} disabled={empty} className={toolButton}>
             <Sparkles className="w-4 h-4" />
             <Tip label={t`Auto edit: order clips, add fades and subtitles`} />
@@ -1004,6 +1026,7 @@ export function EditorView() {
         <VoicePiecesDialog dir={dir} title={piecesFor.title} sources={piecesFor.sources} busy={voicingFiles()} onClose={() => setPiecesFor(null)} />
       )}
       {clips.question}
+      {pausesOf && <MagicCutDialog timeline={timeline} scope={pausesOf.scope} projectDir={dir} commit={commit} onClose={() => setPausesOf(null)} />}
       {regenerateOpen && <RegenerateDialog onExport={() => setExportOpen("again")} onClose={() => setRegenerateOpen(false)} />}
       {exportOpen && <ExportDialog again={exportOpen === "again"} timeline={timeline} walks={walks} projectDir={dir} projectName={metadata.project_name} onClose={() => setExportOpen(false)} />}
     </div>

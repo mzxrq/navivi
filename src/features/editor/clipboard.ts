@@ -43,7 +43,7 @@ export function copied(t: TimelineData, s: Selection): Copied | null {
   }
   if (s?.type === "sound") {
     const from = selectedSounds(t, s);
-    const alone = (x: PlacedSound): PlacedSound => (s.sentence === undefined ? x : { ...x, group: undefined, shift: undefined, only: true });
+    const alone = (x: PlacedSound): PlacedSound => (s.sentence === undefined ? x : { ...x, group: undefined, shift: undefined, fadeIn: undefined, fadeOut: undefined, only: true });
     const sounds = from ? placedSounds(from.timeline, layout(from.timeline).placed).filter((x) => from.ids.includes(x.id)).map(alone) : [];
     return sounds.length ? { type: "sound", sounds, cues: from!.timeline.subtitles.filter((c) => from!.ids.includes(c.voice!)) } : null;
   }

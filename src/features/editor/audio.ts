@@ -59,7 +59,7 @@ export function spokenSpan(s: PlacedSound): { from: number; to: number } {
 const changeParts = (t: TimelineData, id: string, change: (s: Sound, at: PlacedSound) => Sound[]): TimelineData =>
   partsOf(t, id).reduce((x, s) => changeSound(x, s.id, change), t);
 
-export function patchSound(t: TimelineData, id: string, patch: Partial<Pick<Sound, "volume" | "muted" | "track" | "duck">>): TimelineData {
+export function patchSound(t: TimelineData, id: string, patch: Partial<Pick<Sound, "volume" | "muted" | "track" | "duck" | "fadeIn" | "fadeOut" | "clean">>): TimelineData {
   const ids = partsOf(t, id).map((s) => s.id);
   return { ...t, sounds: t.sounds?.map((s) => (ids.includes(s.id) ? { ...s, ...patch } : s)) };
 }
@@ -206,7 +206,11 @@ export function splitSound(t: TimelineData, id: string, time: number): TimelineD
   if (!s) return null;
   const { timeline, part } = cutAt(t, s.id, time - s.globalStart);
   const after = ids.slice(ids.indexOf(s.id) + 1);
-  return after.length ? { ...timeline, sounds: timeline.sounds!.map((x) => (after.includes(x.id) ? { ...x, group: part } : x)) } : timeline;
+  const sounds = timeline.sounds!.map((x) => {
+    if (after.includes(x.id)) return { ...x, group: part, fadeIn: undefined };
+    return x.id === part ? { ...x, fadeIn: undefined } : ids.includes(x.id) ? { ...x, fadeOut: undefined } : x;
+  });
+  return { ...timeline, sounds };
 }
 
 export const unlinkSound = (t: TimelineData, id: string): TimelineData => changeParts(t, id, ({ link: _link, voiceStart: _render, ...s }, at) => [{ ...s, start: ms(at.globalStart) }]);
@@ -301,10 +305,12 @@ export function addSong(now: TimelineData, file: Footage & { credit?: string }, 
   return { timeline: { ...t, sounds: [...rest, sound] }, sound };
 }
 
+export const isOverviewVoice = (s: Sound) => isVoice(s) && /00_overview_narration/.test(s.path);
+
 export function linkedSounds(t: TimelineData, clipIds: string[]): Sound[] {
   const overview = t.segments.some((s) => s.kind === "overview" && !s.cont && clipIds.includes(s.id));
   // The render starts the overview's voice on the intro, so without a link; it is still the overview's.
-  const rendered = (s: Sound) => isVoice(s) && /00_overview_narration/.test(s.path) && (s.voiceStart === undefined || isUnmoved(s));
+  const rendered = (s: Sound) => isOverviewVoice(s) && (s.voiceStart === undefined || isUnmoved(s));
   return (t.sounds ?? []).filter((s) => (s.link ? clipIds.includes(s.link.clip) : overview && rendered(s)));
 }
 

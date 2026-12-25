@@ -1240,6 +1240,14 @@ class VideoExporter:
     _MIX_AT_ONCE = 60  # Windows takes about 32,000 characters in one command
 
     @staticmethod
+    def _fade_filters(item: dict) -> str:
+        """Its fades as [start, seconds] on the timeline, so after `adelay`."""
+        return "".join(
+            f",afade=t={way}:st={max(0.0, float(start)):.3f}:d={float(seconds):.3f}"
+            for way, key in (("in", "fadeIn"), ("out", "fadeOut")) if item.get(key) for start, seconds in [item[key]]
+        )
+
+    @staticmethod
     def _mix_unlinked_audio(
         ffmpeg_cmd: str, timeline_data: dict, output_path: str, tmp_dir: Path,
         key: str = "unlinked_audio", code: str = "voice",
@@ -1267,7 +1275,7 @@ class VideoExporter:
                 cut = ""
                 if "length" in item:
                     cut = f"atrim=start={float(item.get('trimIn') or 0):.3f}:duration={float(item['length']) * speed:.3f},asetpts=PTS-STARTPTS,"
-                chains.append(f"[{i}:a]{cut}{VideoExporter._tempo_filters(speed)}adelay={delay}:all=1,volume={max(0.0, float(item.get('volume', 1.0))):.3f}[n{i}]")
+                chains.append(f"[{i}:a]{cut}{VideoExporter._tempo_filters(speed)}adelay={delay}:all=1,volume={max(0.0, float(item.get('volume', 1.0))):.3f}{VideoExporter._fade_filters(item)}[n{i}]")
             labels = "".join(f"[n{i}]" for i in range(len(batch) + 1))
             graph = ";".join(chains) + f";{labels}amix=inputs={len(batch) + 1}:duration=first:normalize=0[a]"
             mixed = tmp_dir / "with_unlinked_audio.mp4"
@@ -1317,7 +1325,7 @@ class VideoExporter:
             chains.append(
                 f"[{i}:a]atrim=start={float(song.get('trimIn') or 0):.3f}{length},asetpts=PTS-STARTPTS,"
                 # mono would be pressed 3 dB deeper under a voice
-                f"aformat=channel_layouts=stereo,adelay={delay}:all=1,volume={float(song.get('volume', 0.25)):.3f}[m{i}]"
+                f"aformat=channel_layouts=stereo,adelay={delay}:all=1,volume={float(song.get('volume', 0.25)):.3f}{VideoExporter._fade_filters(song)}[m{i}]"
             )
             (dipping if song.get("duck") else plain).append(f"[m{i}]")
         voice = "[0:a]aresample=async=1:first_pts=0"
