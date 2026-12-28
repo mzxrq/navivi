@@ -276,6 +276,23 @@ def pieces_complete(files: List[Path]) -> bool:
     return nums == list(range(1, len(nums) + 1))
 
 
+def _film_plan(live, plan: "_LegPlan", mapbox_key: Optional[str]) -> Optional[List[str]]:
+    """The walk filmed from its live plan, or None when that is of other inputs or could not be filmed."""
+    if live is None or not live.is_current():
+        return None
+    from services.vdoprocessing.pydeckrecorder.plan_recording import record_plan
+
+    try:
+        clips = record_plan(live.folder, plan.output_path, mapbox_key or "")
+    except Exception as exc:
+        logger.warning("Walk %d could not be filmed from its live plan; recording it the long way. %s", plan.num, exc)
+        return None
+    for made in live.folder.glob(f"{plan.prefix}*"):
+        if made.name not in (f"{plan.prefix}pieces.json", f"{plan.prefix}nofade"):
+            shutil.copy2(made, Path(plan.output_path).with_name(made.name))
+    return clips
+
+
 def restore_leg(variant_dir: Path, inputs_name: str, leg_parts: Dict[str, str], current: List[Path], out_dir: Path) -> List[Path]:
     kept = _stored_leg_inputs(variant_dir / inputs_name).get("parts") or {}
     clips = leg_clips(variant_dir)
@@ -1015,17 +1032,19 @@ class RouteAnimator:
             return [str(p) for p in existing_leg_files]
 
         with render_timings.piece("leg", name=str(plan.num)) as timed:
-            leg_paths = render_residential_leg_pydeck(
+            live, key = self._live_plan(plan, reuse.parts), self._mapbox_token()
+            filmed = _film_plan(live, plan, key)
+            leg_paths = filmed or render_residential_leg_pydeck(
                 leg_latlon, dest_label, plan.output_path,
                 themed=plan.themed,
-                hud_card_png=hud_card_png, live=self._live_plan(plan, reuse.parts),
+                hud_card_png=hud_card_png, live=live,
                 # Not in leg_kwargs: a token change must not re-render finished legs (see the fingerprint).
-                mapbox_key=self._mapbox_token(), **leg_kwargs,
+                mapbox_key=key, **leg_kwargs,
             )
             sizes = [render_timings.clip_info(p) for p in leg_paths or []]
             timed.units = sum(seconds for seconds, _ in sizes)
             timed.variant = sizes[0][1] if sizes else ""
-        if plan.themed is not None and plan.themed.sidecar:
+        if not filmed and plan.themed is not None and plan.themed.sidecar:
             plan.themed.write_trace()  # the walked share over time, for the banners' rolling figures (page_compose)
         if leg_paths:
             keep = {Path(p).resolve() for p in leg_paths}

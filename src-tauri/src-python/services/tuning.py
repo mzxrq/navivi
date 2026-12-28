@@ -25,6 +25,7 @@ def ffmpeg_thread_args() -> List[str]:
 EXPORT_PRESET = "veryfast"
 EXPORT_CRF = 20
 EXPORT_PIECES_AT_ONCE = 3
+WALK_PAGES_AT_ONCE = 2  # browsers that film one walk; more draw no faster on 6 cores
 
 
 def export_encode_args() -> List[str]:

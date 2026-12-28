@@ -7,12 +7,12 @@ import os
 import subprocess
 import tempfile
 import wave
-from functools import lru_cache
 from pathlib import Path
 from typing import Optional, Tuple
 
 from services import runtime_paths
 from services.logger.logger import setup_logger
+from services.media_facts import remembered
 
 logger = setup_logger("TTSEngine")
 
@@ -62,16 +62,7 @@ class FFmpegManager:
     @classmethod
     def get_media_duration(cls, path: str) -> float:
         """Seconds of an audio or video file."""
-        try:
-            state = os.stat(path)
-        except OSError:
-            return cls._probe_duration(path)
-        return cls._known_duration(str(path), state.st_size, state.st_mtime_ns)
-
-    @classmethod
-    @lru_cache(maxsize=512)
-    def _known_duration(cls, path: str, _size: int, _mtime: int) -> float:
-        return _wav_seconds(path) or cls._probe_duration(path)
+        return remembered("seconds", path, lambda: _wav_seconds(path) or cls._probe_duration(path))
 
     @classmethod
     def _probe_duration(cls, path: str) -> float:

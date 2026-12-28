@@ -11,28 +11,7 @@ os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 
 try:
     from services.logger.progress import tracker as _tracker
-    from services.cli import (
-        _output_dir_from_config,
-        test_gps,
-        test_residential_video,
-        test_tts,
-        test_tts_all,
-        test_overview_tts,
-        test_attraction_tts,
-        test_attraction_tts_all,
-        test_attraction_video,
-        test_attraction_videos,
-        test_attraction_finalize,
-        test_subtitle,
-        test_subtitles,
-        test_intro_video,
-        test_outro_video,
-        test_video_concat,
-        test_mux_audio,
-        test_overview_map,
-        test_overview_video,
-        test_overview_script,
-    )
+    from services import cli
 except Exception as _exc:
     # [NOTE] [Core] A broken install (a missing package, an import-time error) still answers with the one JSON result the app parses.
     print(json.dumps({"success": False, "error": f"The media tools could not start: {_exc}", "traceback": traceback.format_exc()}))
@@ -275,7 +254,7 @@ if __name__ == "__main__":
         else:
             # [NOTE] [Core] output_dir_arg is always derived from job_config.json's directory_path here — every mode below shares the same "<project>/video" output dir, none of them take it as a separate CLI argument.
             job_config_arg = command_arg
-            output_dir_arg = _output_dir_from_config(job_config_arg)
+            output_dir_arg = cli._output_dir_from_config(job_config_arg)
             route_dir_arg = str(Path(output_dir_arg) / "route")
             attraction_dir_arg = str(Path(output_dir_arg) / "attraction")
             mode_arg = sys.argv[2] if len(sys.argv) > 2 else "overview"
@@ -283,7 +262,7 @@ if __name__ == "__main__":
 
             if mode_arg == "gps":
                 # [NOTE] [GPS] Step 1 only: parses raw_track.gpx into a cleaned route + summary, no media generated.
-                result = test_gps(job_config_arg)
+                result = cli.test_gps(job_config_arg)
             elif mode_arg == "upscale-images":
                 # Only the photo-upscale stage (ESRGAN in ComfyUI, GPU).
                 from services.vdoprocessing.videopipeline.upscale_step import upscale_waypoint_images
@@ -296,18 +275,18 @@ if __name__ == "__main__":
                 _tracker.clear()
             elif mode_arg == "map":
                 # [NOTE] [Map] Fetches only the overview's background map image (same bbox/padding/crop as the real render, no video) - a seconds-long way to check framing. Optional argv[3] is the output png path.
-                result = test_overview_map(job_config_arg, sys.argv[3] if len(sys.argv) > 3 else None)
+                result = cli.test_overview_map(job_config_arg, sys.argv[3] if len(sys.argv) > 3 else None)
             elif mode_arg == "residential":
                 # [NOTE] [Animation] Renders the per-waypoint leg-by-leg clips (the pydeck chase camera, or 2D with settings.use_pydeck_pedestrian false) — no overview map. Optional argv[3] renders just that ONE leg (0-indexed) instead of every leg.
                 leg_index_arg = int(sys.argv[3]) if len(sys.argv) > 3 else None
-                result = test_residential_video(
+                result = cli.test_residential_video(
                     job_config_arg, route_dir_arg, force=force_arg, leg_index=leg_index_arg
                 )
             elif mode_arg == "leg":
                 # [NOTE] [Animation] One walking leg made again (argv[3]: the NN of its 02_waypoint_NN_* clips), every other leg worked out but not rendered. --live: only its live plan.
                 live = "--live" in sys.argv
                 leg_file = int(next(a for a in sys.argv[3:] if a != "--live"))
-                result = test_residential_video(job_config_arg, route_dir_arg, force=force_arg, leg_file=leg_file, live_only=live)
+                result = cli.test_residential_video(job_config_arg, route_dir_arg, force=force_arg, leg_file=leg_file, live_only=live)
             elif mode_arg == "make":
                 # [NOTE] [Editor] One part of the draft timeline (argv[3]: a job id of `draft_timeline`). --keep-server: more voices follow. --force: a new one, nothing kept.
                 from services.cli.draft_commands import make
@@ -315,70 +294,70 @@ if __name__ == "__main__":
                 result = make(job_config_arg, sys.argv[3], keep_server="--keep-server" in sys.argv, force=force_arg)
             elif mode_arg == "tts":
                 waypoint_index_arg = int(sys.argv[3]) if len(sys.argv) > 3 else 0
-                result = test_tts(job_config_arg, None, waypoint_index_arg, force=force_arg, retake=retake_arg)
+                result = cli.test_tts(job_config_arg, None, waypoint_index_arg, force=force_arg, retake=retake_arg)
             elif mode_arg == "tts-all":
                 # [NOTE] [TTS] The pipeline's whole TTS step: overview, every leg and every attraction narration, plus cue times.
-                result = test_tts_all(job_config_arg, None, force=force_arg)
+                result = cli.test_tts_all(job_config_arg, None, force=force_arg)
             elif mode_arg == "overview-tts":
-                result = test_overview_tts(job_config_arg, None, force=force_arg, retake=retake_arg)
+                result = cli.test_overview_tts(job_config_arg, None, force=force_arg, retake=retake_arg)
             elif mode_arg == "attraction-tts":
                 # [NOTE] [TTS] Generates the attraction-only narration audio for ONE waypoint (index from argv[3], default 0).
                 waypoint_index_arg = int(sys.argv[3]) if len(sys.argv) > 3 else 0
-                result = test_attraction_tts(job_config_arg, None, waypoint_index_arg, force=force_arg, retake=retake_arg)
+                result = cli.test_attraction_tts(job_config_arg, None, waypoint_index_arg, force=force_arg, retake=retake_arg)
             elif mode_arg == "attraction-tts-all":
                 # [NOTE] [TTS] Generates the attraction-only narration audio for every waypoint that has one (unconnected stop-bys are skipped).
-                result = test_attraction_tts_all(job_config_arg, None, force=force_arg)
+                result = cli.test_attraction_tts_all(job_config_arg, None, force=force_arg)
             elif mode_arg == "attraction":
                 # [NOTE] [Animation] Generates ONE waypoint's attraction (pan/outpaint) video from its popup image (index from argv[3], default 0).
                 waypoint_index_arg = int(sys.argv[3]) if len(sys.argv) > 3 else 0
-                result = test_attraction_video(
+                result = cli.test_attraction_video(
                     job_config_arg, attraction_dir_arg, waypoint_index_arg, force=force_arg
                 )
             elif mode_arg == "attraction-all":
                 # [NOTE] [Animation] Generates attraction videos for every waypoint that has a popup image.
-                result = test_attraction_videos(job_config_arg, attraction_dir_arg, force=force_arg)
+                result = cli.test_attraction_videos(job_config_arg, attraction_dir_arg, force=force_arg)
             elif mode_arg == "attraction-finalize":
                 # [NOTE] [Editor] Combines a multi-image waypoint's already-generated pending clips into the final deliverable (index from argv[3], default 0) — see test_attraction_finalize's docstring.
                 waypoint_index_arg = int(sys.argv[3]) if len(sys.argv) > 3 else 0
-                result = test_attraction_finalize(
+                result = cli.test_attraction_finalize(
                     job_config_arg, attraction_dir_arg, waypoint_index_arg
                 )
             elif mode_arg == "intro":
-                result = test_intro_video(job_config_arg, output_dir_arg)
+                result = cli.test_intro_video(job_config_arg, output_dir_arg)
             elif mode_arg == "outro":
-                result = test_outro_video(job_config_arg, output_dir_arg)
+                result = cli.test_outro_video(job_config_arg, output_dir_arg)
             elif mode_arg == "subtitle":
                 # [NOTE] [Subtitle] Generates the .srt for ONE waypoint from its matching TTS audio (index from argv[3], default 0). None = the project's assets/subtitles (output_dir_arg is assets/video, which is where these used to land by mistake).
                 waypoint_index_arg = int(sys.argv[3]) if len(sys.argv) > 3 else 0
-                result = test_subtitle(
+                result = cli.test_subtitle(
                     job_config_arg, None, waypoint_index_arg, force=force_arg
                 )
             elif mode_arg == "subtitle-all":
                 # [NOTE] [Subtitle] Generates every .srt the pipeline makes (legs, overview, attractions) from the audio on disk.
-                result = test_subtitles(job_config_arg, None, force=force_arg)
+                result = cli.test_subtitles(job_config_arg, None, force=force_arg)
             elif mode_arg == "concat":
                 # [NOTE] [Editor] Joins explicit clip paths (argv[3:]) — or, with none given, every *.mp4 already in the output dir in filename order — into 03_concat.mp4.
                 clip_paths_arg = sys.argv[3:] if len(sys.argv) > 3 else None
-                result = test_video_concat(
+                result = cli.test_video_concat(
                     job_config_arg, output_dir_arg, clip_paths_arg
                 )
             elif mode_arg == "mux":
                 # [NOTE] [Editor] Muxes an existing audio file onto an existing video file: argv[3]=video path, argv[4]=audio path, optional argv[5]=output filename (else "<video-stem>_muxed.mp4", written under assets/video/). Standalone version of the mux the real pipeline runs internally — no re-render, just combines two files already on disk.
                 if len(sys.argv) < 5:
                     raise ValueError("mux requires a video path (argv[3]) and an audio path (argv[4])")
-                result = test_mux_audio(
+                result = cli.test_mux_audio(
                     job_config_arg, sys.argv[3], sys.argv[4],
                     output_dir_arg, sys.argv[5] if len(sys.argv) > 5 else None,
                 )
             elif mode_arg == "overview-script":
                 # [NOTE] [LLM] Drafts a tour-guide overview narration from the route (the way between stops, each stop described, {n}/{go} cues) into overview_script_draft.txt — never over overview_narration.
-                result = test_overview_script(job_config_arg, use_llm=not no_llm_arg)
+                result = cli.test_overview_script(job_config_arg, use_llm=not no_llm_arg)
             elif mode_arg == "leg-scripts":
                 # [NOTE] [Script] Turn-by-turn arriving scripts + opening lines for every stop, from the route alone; returned, never written.
                 from services.cli.script_commands import leg_scripts
                 result = leg_scripts(job_config_arg)
             elif mode_arg == "overview":
-                result = test_overview_video(job_config_arg, route_dir_arg, force=force_arg)
+                result = cli.test_overview_video(job_config_arg, route_dir_arg, force=force_arg)
             else:
                 # A typo must not start a long overview render over the finished clip.
                 raise ValueError(f"Unknown mode '{mode_arg}'. Run main.py with no arguments for the list.")

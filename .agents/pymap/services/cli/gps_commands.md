@@ -66,3 +66,8 @@ see render_route_video's own docstring. Leave None to render every leg.
 
 ## _estimated_voices
 A walk can be planned before its voice is made: it is then as long as the voice is expected to be.
+
+## _estimated_voices
+
+The plan of a walk and its recording must be given the same lengths, or the plan is never found up to date. So stop 0 gets no estimate
+(no walk leads to it), and a missing length stays as it is.

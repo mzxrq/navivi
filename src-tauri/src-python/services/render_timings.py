@@ -75,6 +75,13 @@ def rate(kind: str, variant: str = "", data: Optional[dict] = None) -> Tuple[flo
 
 def clip_info(path) -> Tuple[float, str]:
     """(seconds, "WxH") of a video; (0, "") when it cannot be read."""
+    from services.media_facts import remembered
+
+    seconds, size = remembered("clip", path, lambda: _clip_info(path)) or (0.0, "")
+    return seconds, size
+
+
+def _clip_info(path) -> Optional[Tuple[float, str]]:
     import cv2
 
     cap = cv2.VideoCapture(str(path))
@@ -83,7 +90,7 @@ def clip_info(path) -> Tuple[float, str]:
         w, h = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
     finally:
         cap.release()
-    return (round(frames / fps, 3), f"{w}x{h}") if fps > 0 and frames > 0 and w and h else (0.0, "")
+    return (round(frames / fps, 3), f"{w}x{h}") if fps > 0 and frames > 0 and w and h else None
 
 
 def begin_run() -> None:

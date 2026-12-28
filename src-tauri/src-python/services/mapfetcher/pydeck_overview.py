@@ -21,7 +21,7 @@ from services.mapfetcher.mapgeometry import (
     choose_route_focus_view, extent_for_view as _extent_for_view, meters_per_pixel,
 )
 from services.vdoprocessing.pydeckrecorder.common import MAPBOX_API_KEY
-from services.vdoprocessing.pydeckrecorder.browser import open_page
+from services.vdoprocessing.pydeckrecorder.browser import open_page as open_settled_page, open_quick_page as open_page
 from services.vdoprocessing.pydeckrecorder.popupsequence import _wait_for_paint
 from services.vdoprocessing.pydeckrecorder.routedata import patch_pydeck_html
 
@@ -68,7 +68,7 @@ def compute_pydeck_view(
 async def _capture_static_deck(
     html_path: str, html_dir: str, output_size: Tuple[int, int], output_path: str
 ) -> None:
-    async with open_page(html_path, html_dir, output_size) as (page, _):
+    async with open_settled_page(html_path, html_dir, output_size) as (page, _):
         await page.screenshot(path=output_path)
 
 
@@ -116,6 +116,7 @@ def _center_for_fixed_screen_point(
     return center_mx / (_R * math.pi / 180.0), _inverse_mercator_y(center_my)
 
 
+_VIEWS_FOR_TWO = 12  # fewer are taken before a second browser is ready
 _TILES_MS = 350
 # Resolves once the map shows this view with all its labels: now, when it is idle, or after `most` ms.
 _LOADED_JS = """(most) => new Promise((resolve) => {
@@ -135,7 +136,7 @@ async def _capture_zoom_frames(
     view_states: List[Tuple[float, float, float]],
     out_frames: List[bytes],
 ) -> None:
-    async with open_page(html_path, html_dir, output_size, device_scale_factor=2) as (page, _):
+    async with open_page(html_path, html_dir, output_size, map_ready=True, device_scale_factor=2) as (page, _):
         for lon, lat, zoom in view_states:
             await page.evaluate(
                 """([lon, lat, zoom]) => {
@@ -290,8 +291,19 @@ def _capture_zoom_raw(
         html_path = os.path.join(html_dir, "zoom.html")
         deck.to_html(html_path)
         patch_pydeck_html(html_path)
-        asyncio.run(_capture_zoom_frames(html_path, html_dir, output_size, view_states, raw_frames))
+        asyncio.run(_capture_shared(html_path, html_dir, output_size, view_states, raw_frames))
     return raw_frames
+
+
+async def _capture_shared(html_path: str, html_dir: str, output_size: Tuple[int, int], view_states: list, out_frames) -> None:
+    """The views shared out over two browsers; `out_frames` still gets their pictures in order."""
+    half = (len(view_states) + 1) // 2 if len(view_states) >= _VIEWS_FOR_TWO else len(view_states)
+    later: List[bytes] = []
+    parts = [(view_states[:half], out_frames), (view_states[half:], later)]
+    await asyncio.gather(*(
+        _capture_zoom_frames(html_path, html_dir, output_size, views, into) for views, into in parts if views))
+    for frame in later:
+        out_frames.append(frame)
 
 
 def _decode_zoom_frames(

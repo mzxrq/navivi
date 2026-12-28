@@ -8,7 +8,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-from services import tuning
+from services import media_facts, tuning
 from services.projectfiles import live_cache_dir, meta_dir, output_is_valid, read_json_object, write_atomic
 from services.render_estimate import Speed
 from services.render_pieces import SILENT_LEG_SECONDS, Piece, _Course, _sub_stops
@@ -186,6 +186,7 @@ def draft(config_path: str) -> Dict[str, Any]:
         parts, jobs = drafted.build()
         return {"success": True, "at": at, "two_at_once": tuning.two_at_once(), "parts": parts, "jobs": jobs, **drafted.times()}
     finally:
+        media_facts.save()
         audio_step.set_route_only_legs(switches[0])
         stopby_visits.set_visit_all_stopbys(switches[1])
 

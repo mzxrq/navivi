@@ -27,3 +27,8 @@ counts there. The folder is written as `NN.part` and swapped, so a stopped job l
 
 Notes every instruction the recorder gives. A frame is noted by the count of instructions before its picture, not before its place in
 the video: the recorder takes pictures ahead.
+
+## LivePlan.is_current
+
+Whether the kept plan can be filmed (plan_recording.py): same version, inputs and line color. A plan left by a recording
+(`"recorded"` in inputs.json) is not used: it notes frames ahead of their pictures.

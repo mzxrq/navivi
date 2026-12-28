@@ -263,7 +263,8 @@ def _fetch_overview(job_config_mgr, config_path: Path, route_df, project_config:
     tracker.show("Fetching overview map tile...")
 
     fetcher = MapFetcher(job_config=job_config_mgr or JobConfigManager(str(config_path)))
-    fetcher.downloader.extents_only = live_only
+    walks_only = render_mode == "residential"
+    fetcher.downloader.extents_only = live_only or walks_only  # walks show nothing of the overview's picture
 
     purge_map_images_on_language_change(config_path.parent, project_config.get("map_language"))
     from services.config.sub_course import sub_course_overview
@@ -273,8 +274,9 @@ def _fetch_overview(job_config_mgr, config_path: Path, route_df, project_config:
 
     map_output_path, extent, (img_w, img_h) = fetcher.fetch_image(
         bounding_box=bbox, output_filename=map_output_path,
-        raster=live_only or render_mode == "recap_frame",  # a layout preview, not the video: stays off the GPU
+        raster=live_only or walks_only or render_mode == "recap_frame",  # a layout preview, not the video: stays off the GPU
     )
+    fetcher.downloader.extents_only = live_only
     if not map_output_path:
         raise RuntimeError(
             "Map fetch failed - cannot render video without background map."

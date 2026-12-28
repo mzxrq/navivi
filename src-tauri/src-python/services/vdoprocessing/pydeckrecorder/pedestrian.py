@@ -18,7 +18,7 @@ from services.vdoprocessing.route_inputs import is_stopby_label
 
 from .common import MAPBOX_API_KEY, logger
 from .geomath import cumulative_distance_km, haversine_km
-from .browser import open_page
+from .browser import open_page, open_quick_page
 from .leg_arrival import Arrival, play_arrival
 from .leg_followers import Followers
 from .leg_view import _intro_frames, _leg_bands, _topdown_zoom
@@ -675,7 +675,7 @@ async def _record_leg(
     end_card: Dict[str, Any] = {}  # the card left up at the end (hold_end_card)
 
     try:
-        async with open_page(html_path, html_dir, output_size) as (page, port):
+        async with (open_page if pictures else open_quick_page)(html_path, html_dir, output_size) as (page, port):
             if live:
                 page = live.watch(page, port)
             clip = LegClip(page, port, html_dir, output_size, fps, _write_frame, smooth_df, end_card, hold_end_card)

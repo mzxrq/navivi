@@ -18,6 +18,7 @@ from PIL import Image
 
 from services import runtime_paths, tuning
 from services.ffconcat import concat_entry
+from services.media_facts import remembered
 from services.projectfiles import replace_into
 from services.localization.subtitle import SubtitleStyle
 from services.localization.caption_box import box_event_text, build_box, text_position_tag
@@ -1033,6 +1034,11 @@ class VideoExporter:
 
     @staticmethod
     def _video_size(path: Path) -> Optional[Tuple[int, int]]:
+        size = remembered("size", path, lambda: VideoExporter._measured_size(path))
+        return tuple(size) if size else None
+
+    @staticmethod
+    def _measured_size(path: Path) -> Optional[Tuple[int, int]]:
         cap = cv2.VideoCapture(str(path))
         try:
             w, h = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))

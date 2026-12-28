@@ -77,6 +77,11 @@ def export_cache_dir() -> Path:
     return _shared_cache_base() / "export"
 
 
+def media_facts_path() -> Path:
+    """Lengths and sizes of media files already measured (media_facts.py)."""
+    return _shared_cache_base() / "media_facts.json"
+
+
 def live_cache_dir(project_dir: "PathLike") -> Path:
     """The project's walks as the video editor plays them (pydeckrecorder/live_plan.py), one folder per walk."""
     project = os.path.abspath(project_dir)

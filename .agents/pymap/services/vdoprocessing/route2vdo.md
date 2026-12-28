@@ -286,3 +286,8 @@ to the job — swallows any read failure and just falls back to the raw route la
 ## _add_leg_joins, _end_view
 A walk planned without a recording (`leg NN --live`) leaves its cards, timing, pieces, last camera and `nofade` mark beside
 its plan in `Cache/live`. While `draft.json` lies there, the next walk opens on that camera, not on the old video's.
+
+## _film_plan
+
+Films a walk from its live plan when that is up to date, then copies what lies beside it. Any failure falls back to the recorder,
+with a warning. A module function: tests call `_run_leg` with a stand-in animator.
