@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from services import tuning
-from services.projectfiles import read_json_object
+from services.projectfiles import read_json_object, write_json_atomic
 
 from .common import logger
 from .frame_sink import FrameSink
@@ -63,7 +63,13 @@ class LivePlan:
         """Whether the plan on disk is of these inputs, its color too, with what a recording leaves beside its clip."""
         noted = read_json_object(self.folder / "inputs.json")
         return (noted.get("version") == VERSION and noted.get("inputs") == self.inputs
-                and noted.get("color") == self.color and not noted.get("recorded") and (self.folder / "plan.json").is_file())
+                and noted.get("color") == self.color and noted.get("finished") is True and (self.folder / "plan.json").is_file())
+
+    def finish(self) -> None:
+        """Said last, once everything lies beside the plan: a job stopped before that leaves a plan nobody films."""
+        path = self.folder / "inputs.json"
+        if noted := read_json_object(path):
+            write_json_atomic(path, {**noted, "finished": True}, indent=None)
 
     def watch(self, page, port: int) -> "_WatchedPage":
         self.port = port
@@ -101,7 +107,7 @@ class LivePlan:
             (part / "plan.json").write_text(text, encoding="utf-8")
             # Beside the plan, which can be 15 MB: services/live_walks.py reads this for every walk.
             (part / "inputs.json").write_text(json.dumps({
-                "version": VERSION, "inputs": self.inputs, "color": self.color, "recorded": self.pictures,
+                "version": VERSION, "inputs": self.inputs, "color": self.color,
                 "shape": {"fps": sink.fps, "size": facts.get("size"), "frames": len(self.frames), "clips": clips},
             }, ensure_ascii=False), encoding="utf-8")
             shutil.rmtree(self.folder, ignore_errors=True)

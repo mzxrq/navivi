@@ -23,3 +23,12 @@ Measured 2026-12-28 on the Shirahama sample (199 s, 1080p, 6-core processor, gra
 ## Kept pieces
 
 In the shared cache (`export_cache_dir`), forgotten 7 days after their last use. Only `render_from_timeline` keeps them.
+
+## _forget_old
+
+Pieces unused for 7 days go, and the oldest once all are over 5 GB; never the ones this export is about to join.
+
+## make_pieces.drawing
+
+A transition alone is enough to encode every clip: `_SAME_TAGS` is set only on encoded ones, and copied clips between them would
+change color at the join.

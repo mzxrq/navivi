@@ -61,9 +61,9 @@ def _shares(moves: List[bool], pages: int) -> List[slice]:
 
 
 async def _film(
-    folder: Path, key: str, size, text: str, shots: List[int], moves: List[bool], pictures: List[asyncio.Future],
+    folder: Path, key: str, size, text: str, shots: List[int], moves: List[bool], pictures: Dict[int, asyncio.Future],
 ) -> None:
-    """Pictures of the page after `shots[i]` instructions, into `pictures[i]`."""
+    """Pictures of the page after `shots[i]` instructions, into `pictures`."""
     async with open_stepped_page(f"{folder / 'leg.html'}#{key}", str(folder), size, bypass_csp=True) as (page, port):
         calls = json.loads(text.replace(FILES, f"http://127.0.0.1:{port}/"))
         done = 0
@@ -73,7 +73,7 @@ async def _film(
                 await page.evaluate(_RUN_JS, todo)
             if i == 0 or moves[i]:
                 await page.wait_for_map()
-            pictures[i].set_result(await page.screenshot(**_FRAME_SHOT))
+            pictures[count].set_result(await page.screenshot(**_FRAME_SHOT))
 
 
 async def _record(folder: Path, output_path: str, key: str, pages: int) -> List[str]:
@@ -90,6 +90,8 @@ async def _record(folder: Path, output_path: str, key: str, pages: int) -> List[
         sink = await FrameSink.open(output_path, plan["fps"])
         try:
             for n, count in enumerate(plan["frames"]):
+                if n and count != plan["frames"][n - 1]:
+                    del pictures[plan["frames"][n - 1]]  # a long walk's pictures would take a GB
                 if n in cuts:
                     await sink.cut()
                 await sink.write(ripple_frame(await pictures[count], rings, n, plan["fps"]))
@@ -102,7 +104,7 @@ async def _record(folder: Path, output_path: str, key: str, pages: int) -> List[
     async with asyncio.TaskGroup() as group:
         for share in shares:
             group.create_task(_film(
-                folder, key, plan["size"], text, shots[share], moves[share], [pictures[c] for c in shots[share]]))
+                folder, key, plan["size"], text, shots[share], moves[share], pictures))
         written = group.create_task(write())
     return written.result()
 

@@ -30,5 +30,5 @@ the video: the recorder takes pictures ahead.
 
 ## LivePlan.is_current
 
-Whether the kept plan can be filmed (plan_recording.py): same version, inputs and line color. A plan left by a recording
-(`"recorded"` in inputs.json) is not used: it notes frames ahead of their pictures.
+Whether the kept plan can be filmed (plan_recording.py): same version, inputs and line color, and `"finished"`, which `_plan_live`
+notes last, after the files that lie beside the plan. A job stopped before that, or a plan left by a recording, is not filmed.

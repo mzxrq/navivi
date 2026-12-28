@@ -294,7 +294,9 @@ def _film_plan(live, plan: "_LegPlan", mapbox_key: Optional[str], make_plan) -> 
                 raise RuntimeError("Its plan was not made.")
         clips = record_plan(live.folder, plan.output_path, mapbox_key or "")
     except Exception as exc:
-        logger.warning("Walk %d could not be filmed from its live plan; recording it the long way. %s", plan.num, exc)
+        cause = str(getattr(exc, "exceptions", [exc])[0])
+        logger.warning("Walk %d could not be filmed from its live plan; recording it the long way. %s",
+                       plan.num, cause.replace(mapbox_key, "<map key>") if mapbox_key else cause)
         return None
     for made in live.folder.glob(f"{plan.prefix}*"):
         if made.name not in (f"{plan.prefix}pieces.json", f"{plan.prefix}nofade"):
@@ -1011,6 +1013,7 @@ class RouteAnimator:
             self._write_piece_plan(plan, clips, live.folder)
             if plan.no_fade:
                 (live.folder / f"{plan.prefix}nofade").touch()
+            live.finish()
 
     def _run_leg(
         self, ctx: "_ResContext", i: int, plan: "_LegPlan", res_data: Dict[str, Any], leg_latlon: List,

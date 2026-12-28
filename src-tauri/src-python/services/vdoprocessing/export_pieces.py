@@ -18,6 +18,7 @@ from services.vdoprocessing import vdoexporter as v
 logger = setup_logger("ExportPieces")
 
 _KEEP_DAYS = 7
+_KEEP_BYTES = 5 * 1024 ** 3
 # One tag for all: clips tagged differently would change color where they join.
 _SAME_TAGS = "setsar=1,setparams=range=unknown:color_primaries=unknown:color_trc=unknown:colorspace=unknown"
 
@@ -106,10 +107,18 @@ class PieceWork:
         return key.hexdigest()
 
 
-def _forget_old(folder: Path) -> None:
-    for old in folder.glob("*.mp4"):
+def _forget_old(folder: Path, in_use: List[Path]) -> None:
+    kept = []
+    for old in set(folder.glob("*.mp4")) - set(in_use):
         try:
-            if time.time() - old.stat().st_mtime > _KEEP_DAYS * 86400:
+            kept.append((old.stat(), old))
+        except OSError:
+            pass
+    total = 0
+    for stat, old in sorted(kept, key=lambda k: -k[0].st_mtime):
+        try:
+            total += stat.st_size
+            if total > _KEEP_BYTES or time.time() - stat.st_mtime > _KEEP_DAYS * 86400:
                 old.unlink()
         except OSError:
             pass
@@ -126,12 +135,12 @@ def make_pieces(
     try:
         items = v.VideoExporter._burned_items(timeline)
         lengths = [float(t["duration"]) for t in tracks]
-        burning = any(items)
+        # One clip drawn on means every clip is encoded: copied as they are, the others would keep their own color tags.
+        drawing = any(items) or any(float(t.get("fade_into_next_seconds") or 0.0) >= 0.1 for t in tracks[:-1])
 
         def one(i: int) -> Path:
-            fading = i and float(tracks[i - 1].get("fade_into_next_seconds") or 0.0) >= 0.1
             over = PieceWork(items, tracks, i, sum(lengths[:i]), size, fps, timeline.get("caption_style"),
-                             timeline.get("overlays") or [], tmp_dir, keep_dir) if burning or fading else None
+                             timeline.get("overlays") or [], tmp_dir, keep_dir) if drawing else None
             return v.VideoExporter._mux_one(ffmpeg_cmd, tracks, i, tmp_dir, size, fps, over)
 
         pieces: List[Optional[Path]] = [None] * len(tracks)
@@ -145,7 +154,7 @@ def make_pieces(
                 pool.shutdown(cancel_futures=True)
                 raise
         if keep_dir:
-            _forget_old(keep_dir)
+            _forget_old(keep_dir, pieces)
         return pieces
     except Exception as exc:  # the long way knows how to leave out only what can't be drawn
         logger.warning("one-pass export failed, exporting step by step: %s", exc)
