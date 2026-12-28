@@ -150,3 +150,13 @@ before the cut so the NEW clip never inherits a stray leftover node.
 Hold at fullscreen size BEFORE cutting -- the grow animation used to run
 straight into the cut, leaving the photo at full size for a single frame
 before vanishing; a viewer never actually got to register it fullscreen.
+
+## _passing_card.slide
+
+A photo-only stop-by's card (and a passed landmark's): it grows out of the pin while sliding to the free spot nearest
+the middle of the frame (leg_camera._open_spot), holds, and slides back into the pin (tuning.STOPBY_PHOTO_*). No
+leader line: a line that long would cross the route and the names. A street view keeps the small card with its line.
+
+## _map_boxes
+
+The name pills and pins as drawn, read from the map's own layers, so the photo keeps off them after a camera hop too.

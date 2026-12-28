@@ -182,3 +182,9 @@ stashed on the waypoint dict ITSELF so it rides along wherever that dict is reus
 process_residential_sequence's mid_markers/landmarks: the fullscreen popup's hold must not cut away
 before the muxed narration ends ("freeze_seconds" is only the fallback with no narration;
 see pedestrian.py's `_min_hold_seconds`).
+
+## _around_photos
+
+2026-12-25, user request: after a photo-only stop-by the walker goes on at once and the voice is told while walking, so
+that piece's {start} wait is walked instead of stood (the clip stays as long). The walk to such a stop-by is shortened
+so the photo is over when the voice is, unless an {arrive}/{end} cue sets the arrival. Clip lengths stay what they were.

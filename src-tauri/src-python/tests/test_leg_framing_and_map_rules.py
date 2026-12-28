@@ -58,3 +58,14 @@ def test_photo_card_keeps_off_props_with_a_longer_leader():
     left, top = _clear_card_spot([], 960, 540, 200, 112, 26, 16, 1920, 1080, props)
     assert left + 200 <= 700 or left >= 1220 or top + 112 <= 300 or top >= 780
     assert _clear_card_spot([], 960, 540, 200, 112, 26, 16, 1920, 1080, []) == (860, 402)
+
+
+def test_a_sliding_photo_takes_the_free_spot_nearest_the_middle():
+    from services.vdoprocessing.pydeckrecorder.leg_camera import _open_spot
+
+    left, top = _open_spot([], [], 360, 202, 16, 1920, 1080)
+    assert abs(left + 180 - 960) <= 6 and abs(top + 101 - 540) <= 6
+    route, name = [(x, 540) for x in range(0, 1920, 10)], (700, 250, 500, 60)
+    left, top = _open_spot(route, [name], 360, 202, 16, 1920, 1080)
+    assert top > 540 or top + 202 < 540  # off the route
+    assert left + 360 < 700 or left > 1200 or top > 310 or top + 202 < 250  # off the name

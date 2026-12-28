@@ -171,3 +171,7 @@ file's absolute path) and `clip_start` (the k-th clip's `trace.clip_starts[k]`, 
 subtitle cues}), `targets` ({walk clip: the stop it goes to}) and `places` ({photo clip: its place name}) stand in for what
 is otherwise read from the files.
 A render passes none, and nothing changes for it.
+
+## _leg_cards.showing
+
+The boxes of a walk fade in (`anim: "fade"`) on the first clip they come up on: a new leg, or a leg going on after a stop clip.

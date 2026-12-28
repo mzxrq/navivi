@@ -3,48 +3,48 @@
     "clips": 2,
     "events": 16230,
     "frames": 5430,
-    "sha": "863a554da11b95205bc98dec69d65295a0c2df1d"
+    "sha": "5f1a0f701c76acbd7bb7e24aefb973110de8446c"
   },
   "cards_after_a_stopby": {
     "clips": 3,
-    "events": 24272,
-    "frames": 5472,
-    "sha": "197159a2b61212a89c2ed8416100f9e289c4ba20"
+    "events": 24291,
+    "frames": 5478,
+    "sha": "c7210aa21311f5de0948b8edc5c031829ebeb079"
   },
   "first_leg_with_photos": {
     "clips": 1,
     "events": 16132,
     "frames": 5389,
-    "sha": "e99513c74f62bc19e4cf4a1cc1e3c927def42075"
+    "sha": "303a104942ef36de4e0b37ef8cfeccf359da61b8"
   },
   "handoff_to_next_leg": {
     "clips": 1,
     "events": 16120,
     "frames": 5380,
-    "sha": "cae2bc198deb55de8439137f06f3fe86f093399a"
+    "sha": "828b1919a70d80ec8f9a05450120fea855b5c2c4"
   },
   "pip_stopby_and_cues": {
     "clips": 3,
-    "events": 21560,
+    "events": 21573,
     "frames": 5412,
-    "sha": "1a26dd88fa375f864bd7e29b59a55153a27fdbc4"
+    "sha": "c276d75d1a982ec9daa2029140fb12e61451544a"
   },
   "plain": {
     "clips": 1,
     "events": 16093,
     "frames": 5370,
-    "sha": "de22204592ebaf01f885bba383bec50cde84e1bd"
+    "sha": "02ee332cc085155bc4d5e2a2dabd71d2c23a4ae2"
   },
   "short_and_slow_arrival": {
     "clips": 1,
     "events": 145,
     "frames": 50,
-    "sha": "94b1fda2fbe405f38e3a0a5ee869176e71f7075d"
+    "sha": "145a8c90a572af50a7a8e1cf722119a61464cec8"
   },
   "themed_cards": {
     "clips": 2,
     "events": 32248,
     "frames": 5414,
-    "sha": "ffb6cb0bc73b2d17440ed847f6ff3b0ceb3ca7f4"
+    "sha": "7f1577d63d7c4763230a4bfd3e0e8561f682c036"
   }
 }

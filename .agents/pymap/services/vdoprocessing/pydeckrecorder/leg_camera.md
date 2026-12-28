@@ -46,7 +46,7 @@ trapezoidal visible area instead of clinging to the bottom edge.
 `padding_frac` alone only pads the path's own geographic bounding box
 by a PERCENTAGE of its span -- fine for a long leg, but the start/dest
 pins and their name pills take up a FIXED number of screen pixels
-(the pin extends ~80px above its point, its label pill another ~40px
+(the pin extends ~80px above its point, its label pill another ~70px
 below), so on a short/tight leg a percentage of a small span still
 isn't enough actual pixels to keep them on screen -- the marker at
 the bbox edge gets clipped by the frame. Subtracting this fixed pixel

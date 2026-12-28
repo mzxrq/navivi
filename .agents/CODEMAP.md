@@ -106,6 +106,7 @@ prefers lean source files). Update it when you move or rewrite something listed 
 - An export makes everything that is out of date, also what an old project left waiting (`toExport`; the background alone leaves those). A list Python could not give (`unlisted`) stops it with the reason, and a page layout found only after the click still goes through the one-go run.
 - `exportPlan.ts` lists the steps with their measured seconds; `services/progress.ts` turns them into one percentage: time done against time left, at this run's own pace. It never goes down and says 100 only when the file is there.
 - A page-layout project has no list of parts: `services/fullRender.ts` runs the whole pipeline in one go (`start_render`), and each stage counts by its time only, because the pipeline's own counters mislead.
+- A page-layout project whose timeline has clips is exported exactly as it is (`asIs`): no pipeline run, no merge, because `mergeRender` can replace the user's subtitles and titles. "Update from the map first" (off by default) and "Make everything again" run the pipeline; an empty timeline always does.
 - Hidden or muted lanes (`TimelineData.off`) are left out of the video, not of `.srt` / `.csv`.
 - The video is written to `<project>/export/` unless "Save as" names another place.
 - Narration reuse (`audio_step.py`): a clip is kept only if its file, `.wav.txt` (spoken text) and `.wav.voice.json` (voice/speed/engine) all match; otherwise the log says why (`_remake_reason`).

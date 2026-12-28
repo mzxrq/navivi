@@ -94,7 +94,7 @@ msgid "{0} characters"
 msgstr "{0} 文字"
 
 #. placeholder {0}: formatTime(elapsed, false)
-#: src/features/editor/ExportDialog.tsx:429
+#: src/features/editor/ExportDialog.tsx:445
 msgid "{0} elapsed"
 msgstr "{0} 経過"
 
@@ -134,13 +134,18 @@ msgstr "{0} 分"
 msgid "{0} of {1}"
 msgstr "{0} / {1}"
 
+#. placeholder {0}: seg.fadeIntoNext.toFixed(1)
+#: src/features/editor/Inspector.tsx:955
+#~ msgid "{0} s dissolve"
+#~ msgstr "{0}秒のディゾルブ"
+
 #. placeholder {0}: marked.size
 #: src/features/map/components/DrawBar.tsx:409
 msgid "{0} selected"
 msgstr "{0}件を選択中"
 
 #. placeholder {0}: silent.length
-#: src/features/editor/ExportDialog.tsx:337
+#: src/features/editor/ExportDialog.tsx:343
 msgid "{0} stops have no narration and will be silent"
 msgstr "{0}か所にナレーションがなく、無音になります"
 
@@ -212,11 +217,11 @@ msgstr "写真{imageCount}枚"
 msgid "{length} s"
 msgstr "{length}秒"
 
-#: src/features/editor/ExportDialog.tsx:264
+#: src/features/editor/ExportDialog.tsx:270
 msgid "{lines} lines, burned in"
 msgstr "{lines}行(映像に焼き込み)"
 
-#: src/features/editor/ExportDialog.tsx:264
+#: src/features/editor/ExportDialog.tsx:270
 msgid "{lines} lines, not burned in"
 msgstr "{lines}行(動画には焼き込まれません)"
 
@@ -229,7 +234,7 @@ msgstr "{m}分"
 msgid "{n, plural, one {# clip has audio linked to it.} other {# clips have audio linked to them.}}"
 msgstr "{n, plural, other {#個のクリップに音声がリンクされています。}}"
 
-#: src/features/editor/ExportDialog.tsx:263
+#: src/features/editor/ExportDialog.tsx:269
 msgid "{narrated} clips"
 msgstr "{narrated}クリップ"
 
@@ -299,7 +304,7 @@ msgstr "1枚の写真を変換できなかったため、スキップしまし�
 msgid "1 stop"
 msgstr "1か所"
 
-#: src/features/editor/ExportDialog.tsx:337
+#: src/features/editor/ExportDialog.tsx:343
 msgid "1 stop has no narration and will be silent"
 msgstr "1か所にナレーションがなく、無音になります"
 
@@ -390,7 +395,7 @@ msgid "About"
 msgstr "このアプリについて"
 
 #. placeholder {0}: formatTime(left, false)
-#: src/features/editor/ExportDialog.tsx:430
+#: src/features/editor/ExportDialog.tsx:446
 msgid "About {0} left"
 msgstr "残り{0}"
 
@@ -748,8 +753,8 @@ msgstr "すべてのプロジェクト"
 msgid "All projects"
 msgstr "すべてのプロジェクト"
 
-#: src/features/editor/ExportDialog.tsx:385
-#: src/features/editor/ExportDialog.tsx:389
+#: src/features/editor/ExportDialog.tsx:401
+#: src/features/editor/ExportDialog.tsx:405
 msgid "Also save subtitles as .srt"
 msgstr "字幕を .srt としても保存する"
 
@@ -1162,8 +1167,8 @@ msgstr "内蔵"
 msgid "Built-in leg cards"
 msgstr "標準のレッグカード"
 
-#: src/features/editor/ExportDialog.tsx:382
-#: src/features/editor/ExportDialog.tsx:383
+#: src/features/editor/ExportDialog.tsx:398
+#: src/features/editor/ExportDialog.tsx:399
 msgid "Burn subtitles into the video"
 msgstr "字幕を動画に焼き込む"
 
@@ -1206,7 +1211,7 @@ msgstr "キャンセル"
 #: src/components/view/ProjectSettingsModal.tsx:134
 #: src/features/editor/CardsBanner.tsx:43
 #: src/features/editor/DeleteAudioDialog.tsx:28
-#: src/features/editor/ExportDialog.tsx:287
+#: src/features/editor/ExportDialog.tsx:293
 #: src/features/editor/MagicCutDialog.tsx:59
 #: src/features/editor/RegenerateDialog.tsx:45
 #: src/features/editor/VoicePiecesDialog.tsx:120
@@ -1510,7 +1515,7 @@ msgstr "クリップ効果"
 msgid "clips"
 msgstr "クリップ"
 
-#: src/features/editor/ExportDialog.tsx:262
+#: src/features/editor/ExportDialog.tsx:268
 msgid "Clips"
 msgstr "クリップ"
 
@@ -1672,7 +1677,7 @@ msgstr "サイズ・ボックス・端からの距離をコピーします。位
 msgid "Copy"
 msgstr "コピー"
 
-#: src/features/editor/ExportDialog.tsx:439
+#: src/features/editor/ExportDialog.tsx:455
 msgid "Copy chapters"
 msgstr "チャプターをコピー"
 
@@ -1862,7 +1867,7 @@ msgstr "このバージョンを復元できませんでした"
 msgid "Could not save the lock: {0}"
 msgstr "ロックを保存できませんでした: {0}"
 
-#: src/features/editor/ExportDialog.tsx:219
+#: src/features/editor/ExportDialog.tsx:225
 #: src/hooks/useWorkspace.tsx:467
 msgid "Could not save the timeline"
 msgstr "タイムラインを保存できませんでした"
@@ -1988,6 +1993,10 @@ msgstr "カスタムマーカー"
 #: src/features/editor/EditorView.tsx:413
 msgid "Cut"
 msgstr "切り取り"
+
+#: src/features/editor/EditorView.tsx:657
+#~ msgid "Cut to next clip"
+#~ msgstr "次のクリップへカット"
 
 #: src/components/ui/NewProject.tsx:360
 #: src/components/ui/settings/HudThemePicker.tsx:77
@@ -2254,7 +2263,7 @@ msgstr "保存しない"
 #: src/components/ui/ExportCsvDialog.tsx:94
 #: src/components/ui/ExportProjectDialog.tsx:81
 #: src/components/ui/setup/SetupGate.tsx:74
-#: src/features/editor/ExportDialog.tsx:281
+#: src/features/editor/ExportDialog.tsx:287
 #: src/features/map/components/DrawBar.tsx:383
 #: src/features/map/components/MapArea.tsx:627
 #: src/features/map/components/Sidebar.tsx:236
@@ -2558,12 +2567,12 @@ msgstr "不明なエラーが発生しました"
 msgid "errorboundary_reason"
 msgstr "アプリケーションで予期しないレンダリングエラーが発生しました。保存済みのファイルは安全です"
 
-#: src/features/editor/ExportDialog.tsx:430
+#: src/features/editor/ExportDialog.tsx:446
 msgid "Estimating time left…"
 msgstr "残り時間の推定中…"
 
 #: src/components/ui/StatusBar.tsx:131
-#: src/features/editor/ExportDialog.tsx:321
+#: src/features/editor/ExportDialog.tsx:327
 msgid "Estimating…"
 msgstr "見積もり中…"
 
@@ -2606,7 +2615,7 @@ msgstr "全画面表示を終了"
 msgid "Expand"
 msgstr "展開"
 
-#: src/features/editor/ExportDialog.tsx:290
+#: src/features/editor/ExportDialog.tsx:296
 msgid "Export"
 msgstr "エクスポート"
 
@@ -2635,7 +2644,7 @@ msgstr "レイアウトファイルをエクスポート…"
 #: src/components/ui/TopBar.tsx:132
 #: src/components/view/ProjectManager.tsx:248
 #: src/components/view/projects/SelectedPanel.tsx:33
-#: src/features/editor/ExportDialog.tsx:271
+#: src/features/editor/ExportDialog.tsx:277
 msgid "Export video"
 msgstr "動画を書き出す"
 
@@ -2644,7 +2653,7 @@ msgid "Export…"
 msgstr "書き出し…"
 
 #: src/components/ui/StatusBar.tsx:131
-#: src/features/editor/ExportDialog.tsx:321
+#: src/features/editor/ExportDialog.tsx:327
 msgid "Exporting this video takes about {time}"
 msgstr "この動画の書き出しには約{time}かかります"
 
@@ -2668,6 +2677,15 @@ msgstr "フェード"
 msgid "Fade in"
 msgstr "フェードイン"
 
+#: src/features/editor/Inspector.tsx:952
+#: src/features/editor/Inspector.tsx:953
+#~ msgid "Fade into next"
+#~ msgstr "次へフェード"
+
+#: src/features/editor/EditorView.tsx:657
+#~ msgid "Fade into next clip"
+#~ msgstr "次のクリップへフェード"
+
 #: src/features/editor/SoundLevels.tsx:33
 msgid "Fade out"
 msgstr "フェードアウト"
@@ -2675,6 +2693,10 @@ msgstr "フェードアウト"
 #: src/features/editor/TransitionFields.tsx:23
 msgid "Fade through black"
 msgstr "黒を挟んでフェード"
+
+#: src/features/editor/TimelinePane.tsx:685
+#~ msgid "Fades into the next clip"
+#~ msgstr "次のクリップへフェードします"
 
 #: src/components/ui/setup/InstallToast.tsx:36
 msgid "Failed"
@@ -2882,7 +2904,7 @@ msgstr "足あと"
 msgid "Found where this photo came from: {0}. Check its license on that page and edit the credit."
 msgstr "この写真の出典が見つかりました: {0}。そのページでライセンスを確認し、クレジットを直してください。"
 
-#: src/features/editor/ExportDialog.tsx:373
+#: src/features/editor/ExportDialog.tsx:389
 msgid "Frame rate"
 msgstr "フレームレート"
 
@@ -2954,7 +2976,7 @@ msgstr "イントロ動画を生成"
 #: src/features/editor/BackgroundStatus.tsx:64
 #: src/features/editor/BackgroundStatus.tsx:101
 #: src/features/editor/BackgroundStatus.tsx:101
-#: src/features/editor/ExportDialog.tsx:415
+#: src/features/editor/ExportDialog.tsx:431
 #: src/features/editor/live/LiveWalks.tsx:213
 #: src/features/editor/Preview.tsx:514
 #: src/features/editor/SoundLevels.tsx:37
@@ -3070,6 +3092,10 @@ msgstr "グリッド"
 msgid "Grid View"
 msgstr "グリッド表示"
 
+#: src/features/editor/Inspector.tsx:955
+#~ msgid "Hard cut"
+#~ msgstr "カット"
+
 #: src/components/ui/settings/VideoTab.tsx:71
 #: src/components/ui/settings/VideoTab.tsx:75
 msgid "Hardware mode"
@@ -3099,7 +3125,7 @@ msgstr "高さ"
 msgid "Hex color"
 msgstr "16進カラーコード"
 
-#: src/features/editor/ExportDialog.tsx:330
+#: src/features/editor/ExportDialog.tsx:336
 msgid "Hidden and muted lanes are left out of the video."
 msgstr "非表示・ミュートのレーンは動画に含まれません。"
 
@@ -3656,7 +3682,7 @@ msgid "Legs"
 msgstr "区間"
 
 #: src/features/assistant/AssistantChat.tsx:20
-#: src/features/editor/ExportDialog.tsx:261
+#: src/features/editor/ExportDialog.tsx:267
 #: src/features/editor/Inspector.tsx:830
 #: src/features/editor/TransitionFields.tsx:43
 #: src/features/editor/TransitionFields.tsx:45
@@ -4125,6 +4151,10 @@ msgstr "写真に動きをつける（ゆっくりズーム・パン）"
 msgid "Move the playhead inside a clip's moving picture, at least half a second from its edges"
 msgstr "再生ヘッドを、クリップの映像が動いている部分の、端から0.5秒以上内側に移動してください"
 
+#: src/features/editor/EditorView.tsx:379
+#~ msgid "Move the playhead inside the music, away from its edges"
+#~ msgstr ""
+
 #: src/features/editor/EditorView.tsx:424
 msgid "Move the playhead inside the sound, away from its edges"
 msgstr ""
@@ -4146,14 +4176,19 @@ msgstr "タイトルの下で写真を上下に動かします。0%でタイト�
 msgid "Moving attraction videos"
 msgstr "動くアトラクション動画"
 
-#: src/features/editor/ExportDialog.tsx:265
+#: src/features/editor/ExportDialog.tsx:271
 #: src/features/editor/LaneHead.tsx:19
 msgid "Music"
 msgstr "音楽"
 
-#: src/features/editor/ExportDialog.tsx:396
+#: src/features/editor/ExportDialog.tsx:412
 msgid "Music credit, to include where you publish the video:"
 msgstr "音楽のクレジット(動画の公開先に記載してください):"
+
+#: src/features/editor/Inspector.tsx:978
+#: src/features/editor/Inspector.tsx:1110
+#~ msgid "Music volume"
+#~ msgstr "音楽の音量"
 
 #: src/features/editor/Inspector.tsx:849
 #: src/features/editor/Inspector.tsx:850
@@ -4174,6 +4209,10 @@ msgstr "ナレーションをミュート"
 msgid "Mute original sound"
 msgstr "元の音声をミュート"
 
+#: src/features/editor/Inspector.tsx:981
+#~ msgid "Mute this part"
+#~ msgstr ""
+
 #: src/components/ui/NewProject.tsx:240
 #: src/components/view/LanguageVersionDialog.tsx:122
 msgid "Name"
@@ -4192,7 +4231,7 @@ msgstr "各地点の名前、位置、移動手段、台本、写真・動画の
 #: src/features/assistant/AssistantChat.tsx:21
 #: src/features/editor/EditorView.tsx:712
 #: src/features/editor/EditorView.tsx:772
-#: src/features/editor/ExportDialog.tsx:263
+#: src/features/editor/ExportDialog.tsx:269
 #: src/features/editor/Inspector.tsx:807
 #: src/features/editor/SoundLevels.tsx:53
 #: src/features/map/components/WaypointEditor.tsx:106
@@ -4422,7 +4461,7 @@ msgstr "この地点へ向かうルートがないため、道順を書けませ
 msgid "No route leads to this stop; only its description's opening line was added."
 msgstr "この地点へ向かうルートがないため、説明の冒頭の一文だけを加えました。"
 
-#: src/features/editor/ExportDialog.tsx:200
+#: src/features/editor/ExportDialog.tsx:206
 msgid "No route was found for {failed} leg(s). They are drawn as straight lines."
 msgstr "{failed}区間のルートが見つかりませんでした。直線で描かれます。"
 
@@ -4468,9 +4507,9 @@ msgid "Noise reduction"
 msgstr "ノイズ除去"
 
 #: src/components/ui/settings/OnlineAiSettings.tsx:82
-#: src/features/editor/ExportDialog.tsx:263
-#: src/features/editor/ExportDialog.tsx:264
-#: src/features/editor/ExportDialog.tsx:265
+#: src/features/editor/ExportDialog.tsx:269
+#: src/features/editor/ExportDialog.tsx:270
+#: src/features/editor/ExportDialog.tsx:271
 #: src/features/editor/Inspector.tsx:361
 #: src/features/editor/PhotoBoardPanel.tsx:70
 #: src/features/editor/TransitionFields.tsx:21
@@ -4562,7 +4601,7 @@ msgstr "表ごとに1つのCSVファイルを、選んだフォルダーに保�
 msgid "One file you can send to someone, or keep as a backup. It holds the route, scripts, photos, your own videos, music and the narration audio. Map tiles and old versions are left out."
 msgstr "人に送ったりバックアップにしたりできる1つのファイルです。ルート、台本、写真、ご自身の動画、音楽、ナレーション音声が入ります。地図タイルと過去のバージョンは含まれません。"
 
-#: src/features/editor/ExportDialog.tsx:438
+#: src/features/editor/ExportDialog.tsx:454
 msgid "One line per stop, to paste into a YouTube description"
 msgstr "立ち寄り先ごとに1行。YouTubeの説明欄に貼り付けられます"
 
@@ -4606,7 +4645,7 @@ msgstr "API キーの設定を開く"
 msgid "Open dictionary…"
 msgstr "辞書を開く…"
 
-#: src/features/editor/ExportDialog.tsx:302
+#: src/features/editor/ExportDialog.tsx:308
 msgid "Open folder"
 msgstr "フォルダを開く"
 
@@ -4798,6 +4837,10 @@ msgstr "上へパン"
 msgid "Parsing Route Data..."
 msgstr "ルートデータを解析中..."
 
+#: src/features/editor/ExportDialog.tsx:358
+msgid "Parts you changed on the map are made again. Their subtitles and titles can be replaced."
+msgstr "地図で変更した部分を作り直します。その部分の字幕とタイトルは置き換わることがあります。"
+
 #: src/components/ui/ContextMenu.tsx:396
 #: src/features/editor/EditorView.tsx:410
 msgid "Paste"
@@ -4886,7 +4929,7 @@ msgstr "写真のクレジット"
 msgid "Photo credits"
 msgstr "写真のクレジット"
 
-#: src/features/editor/ExportDialog.tsx:402
+#: src/features/editor/ExportDialog.tsx:418
 msgid "Photo credits (Wikimedia Commons), to include where you publish the video:"
 msgstr "写真のクレジット（Wikimedia Commons）。動画を公開する場所に記載してください:"
 
@@ -5579,7 +5622,7 @@ msgid "Road and path data that drawn routes snap to in Japan."
 msgstr "日本国内で、描いたルートが沿う道路・小道のデータ。"
 
 #: src/components/ui/StatusBar.tsx:199
-#: src/features/editor/ExportDialog.tsx:324
+#: src/features/editor/ExportDialog.tsx:330
 msgid "Rough estimate from this PC's hardware. It becomes accurate after your first render."
 msgstr "このPCのハードウェアからの概算です。最初のレンダリング後に精度が上がります。"
 
@@ -5654,7 +5697,7 @@ msgstr "次の地点までの移動"
 msgid "Route videos"
 msgstr "ルート動画"
 
-#: src/features/editor/ExportDialog.tsx:198
+#: src/features/editor/ExportDialog.tsx:204
 msgid "Routes are still being calculated. Try again in a moment."
 msgstr "ルートを計算中です。少し待ってからもう一度お試しください。"
 
@@ -5720,7 +5763,7 @@ msgstr "保存 (Ctrl+Enter)"
 msgid "Save a version to create a restore point"
 msgstr "バージョンを保存して復元ポイントを作成"
 
-#: src/features/editor/ExportDialog.tsx:347
+#: src/features/editor/ExportDialog.tsx:363
 msgid "Save as"
 msgstr "保存先"
 
@@ -5925,7 +5968,7 @@ msgstr "すべて選択"
 msgid "Select an item to change its look"
 msgstr "項目を選ぶと見た目を変更できます"
 
-#: src/features/editor/ExportDialog.tsx:349
+#: src/features/editor/ExportDialog.tsx:365
 msgid "Select Path"
 msgstr ""
 
@@ -6121,7 +6164,7 @@ msgstr "点の一覧を表示"
 msgid "Show the stop-bys"
 msgstr "立ち寄りスポットを表示する"
 
-#: src/features/editor/ExportDialog.tsx:278
+#: src/features/editor/ExportDialog.tsx:284
 msgid "Show video"
 msgstr "動画を表示"
 
@@ -6172,7 +6215,7 @@ msgstr "OpenRouter でサインイン"
 
 #: src/components/ui/settings/LogoSettings.tsx:56
 #: src/components/ui/settings/LogoSettings.tsx:58
-#: src/features/editor/ExportDialog.tsx:354
+#: src/features/editor/ExportDialog.tsx:370
 #: src/features/page/ItemStyleControls.tsx:22
 #: src/features/page/ItemStyleControls.tsx:23
 msgid "Size"
@@ -6423,7 +6466,7 @@ msgstr "開始までの待ち"
 msgid "Starts at"
 msgstr "開始位置"
 
-#: src/features/editor/ExportDialog.tsx:415
+#: src/features/editor/ExportDialog.tsx:431
 msgid "Stitching clips, narration and subtitles."
 msgstr "クリップのつなぎ合わせ、ナレーション、字幕"
 
@@ -6456,7 +6499,7 @@ msgstr "経由地"
 msgid "Stop clips"
 msgstr "地点の動画"
 
-#: src/features/editor/ExportDialog.tsx:287
+#: src/features/editor/ExportDialog.tsx:293
 msgid "Stop export"
 msgstr "書き出しを中止"
 
@@ -6593,7 +6636,7 @@ msgstr "字幕レイヤー"
 #: src/features/editor/EditorView.tsx:728
 #: src/features/editor/EditorView.tsx:950
 #: src/features/editor/EditorView.tsx:952
-#: src/features/editor/ExportDialog.tsx:264
+#: src/features/editor/ExportDialog.tsx:270
 #: src/features/editor/Inspector.tsx:1105
 #: src/features/editor/LaneHead.tsx:20
 #: src/features/map/components/stopEditor/StopHeader.tsx:53
@@ -6708,7 +6751,7 @@ msgstr "OpenAI API に対応したサーバーのベースアドレス（例: ht
 msgid "The clip is ready."
 msgstr "クリップができました。"
 
-#: src/features/editor/ExportDialog.tsx:370
+#: src/features/editor/ExportDialog.tsx:386
 msgid "The clips are drawn at 1080p, so a larger size enlarges them: the file is bigger, not sharper."
 msgstr "クリップは1080pで描画されるため、サイズを大きくすると拡大されます。ファイルは大きくなりますが、鮮明にはなりません。"
 
@@ -6878,6 +6921,10 @@ msgstr "字幕ができました。"
 #: src/features/page/PageLayoutEditor.tsx:374
 msgid "The video area. Boxes show where things go."
 msgstr "動画エリア。枠は配置の位置を示します。"
+
+#: src/features/editor/ExportDialog.tsx:358
+msgid "The video is exported exactly as the timeline shows it."
+msgstr "タイムラインの内容をそのまま書き出します。"
 
 #: src/features/map/components/OverviewPanel.tsx:290
 msgid "The video starts directly on the route. Turn the intro on to add a title card."
@@ -7251,7 +7298,7 @@ msgid "Trim"
 msgstr "トリミング"
 
 #: src/components/ui/setup/SetupGate.tsx:133
-#: src/features/editor/ExportDialog.tsx:290
+#: src/features/editor/ExportDialog.tsx:296
 #: src/features/editor/PhotoBoardPanel.tsx:75
 msgid "Try again"
 msgstr "再試行"
@@ -7384,7 +7431,7 @@ msgstr "未設定の場合は、マーカーの色を暗くした色になりま
 msgid "Unset, the project name."
 msgstr "未設定の場合は、プロジェクト名になります。"
 
-#: src/features/editor/ExportDialog.tsx:339
+#: src/features/editor/ExportDialog.tsx:345
 msgid "Untitled"
 msgstr "無題"
 
@@ -7403,6 +7450,11 @@ msgstr "無題のプロジェクト"
 #: src/components/ui/TitleBar.tsx:403
 msgid "Update"
 msgstr "更新"
+
+#: src/features/editor/ExportDialog.tsx:354
+#: src/features/editor/ExportDialog.tsx:355
+msgid "Update from the map first"
+msgstr "先に地図の変更を反映する"
 
 #: src/components/ui/UpdateDialog.tsx:46
 msgid "Update now"
@@ -7510,7 +7562,7 @@ msgstr "中継点 {0} / {count}"
 msgid "Video"
 msgstr "動画"
 
-#: src/features/editor/ExportDialog.tsx:271
+#: src/features/editor/ExportDialog.tsx:277
 msgid "Video exported"
 msgstr "動画を書き出しました"
 

@@ -59,3 +59,4 @@ def test_more_labels_than_spots_stack_further_out():
     offsets = [label_offset(35.0, 135.0, 100, 30, far, MPP, 8, 64, 26, space) for _ in range(5)]
     assert len(set(offsets)) == 5
     assert all(_apart(a, b) for i, a in enumerate(space.boxes) for b in space.boxes[i + 1:])
+    assert all(abs(x) <= 26 + 50 for x, _ in offsets)  # a stacked name stays beside its point, not a width further out
