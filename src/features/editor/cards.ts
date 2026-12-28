@@ -102,7 +102,7 @@ export function carryCards(prev: Overlay[] | undefined, fresh: Overlay[]): Overl
     const resized = m.width !== dw || m.height !== dh;
     const at = m.card!.at;
     const moved = !at || m.x !== at[0] || m.y !== at[1];
-    return { ...o, ...(moved ? { x: m.x, y: m.y } : {}), ...(resized ? { width: m.width, height: m.height } : {}), ...(m.hidden ? { hidden: true } : {}) };
+    return { ...o, ...(moved ? { x: m.x, y: m.y } : {}), ...(resized ? { width: m.width, height: m.height } : {}), ...(m.hidden ? { hidden: true } : {}), ...(m.keys ? { keys: m.keys } : {}), ...(m.rotation ? { rotation: m.rotation } : {}) };
   });
 }
 

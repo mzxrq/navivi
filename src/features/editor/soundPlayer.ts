@@ -1,3 +1,4 @@
+import { volumeAt } from "./keyed";
 import { fadeAt, type HeardSound } from "./model";
 
 // A sound is loaded this long before it starts, so it does not start late.
@@ -30,7 +31,7 @@ export function soundPlayer(make: () => HTMLAudioElement = () => new Audio()) {
           el.dataset.src = src;
         }
         // Capped at 100% here; the export plays a louder one louder. (A Web Audio gain for >100% silenced elements in the app window, 2026-11-13.)
-        el.volume = Math.min(1, Math.max(0, s.volume * fadeAt(s, time)));
+        el.volume = Math.min(1, Math.max(0, volumeAt(s, time) * fadeAt(s, time)));
         const rate = s.speed || 1;
         if (el.playbackRate !== rate) el.playbackRate = rate;
         const on = playing && time >= s.globalStart;
