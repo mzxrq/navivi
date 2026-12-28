@@ -7,9 +7,11 @@ import { useBackground } from "../../hooks/useBackgroundWork";
 import { type Doing, doingOf } from "../../services/background";
 import { ChevronsRightLeft, Loader2, Plus, UnlinkIcon, VolumeX } from "../../components/ui/icons";
 import { patchOverlay } from "./overlays";
+import { type Keyed, keyedOf, type KeyedPatch, patchKeyed, removeKeys, textSpan, volumeAt, within } from "./keyed";
+import { type Keys, lifted, retimed, withKey } from "./keyframes";
+import { KeyMarks, KEYS_H, loudest, VolumeLine } from "./KeyMarks";
 import { type RouteClip, clipFiles, isBusyClip } from "../../services/stopRegen";
 import {
-  anchorCue,
   genOf,
   isPending,
   isSong,
@@ -33,7 +35,6 @@ import {
   voiceKey,
   voiceOf,
   segmentAt,
-  TextClip,
   Segment,
   SegmentKind,
   TimelineData,
@@ -77,6 +78,8 @@ interface PaneProps {
   onSelect: (s: Selection) => void;
   setDraft: (t: TimelineData | null) => void;
   commit: (t: TimelineData) => void;
+  /** A change to a walk's card, for this walk or all. */
+  onCardEdit: (id: string, patch: Partial<Overlay>) => void;
   onSegmentMenu: (e: React.MouseEvent, seg: Segment) => void;
   onRemoveClips: (ids: string[]) => void;
   onSoundMenu: (e: React.MouseEvent, sound: PlacedSound, sentence?: number) => void;
@@ -392,8 +395,8 @@ export function TimelinePane(props: PaneProps) {
     const base = timeline;
     const was = pick("text", item.id);
     const apply = (g0: number, g1: number, onto: { track: number } | null = null) => {
-      const next: TextClip = anchorCue(base, item, g0, g1, mode !== "move");
-      setDraft({ ...base, texts: base.texts.map((x) => (x.id === item.id ? { ...x, ...onto, segmentId: next.segmentId, start: next.start, end: next.end } : x)) });
+      const next = textSpan(base, item, g0, g1, mode);
+      setDraft({ ...base, texts: base.texts.map((x) => (x.id === item.id ? { ...x, ...onto, ...next } : x)) });
     };
     startDrag(
       e,
@@ -495,6 +498,62 @@ export function TimelinePane(props: PaneProps) {
       },
     );
   };
+
+  const keyed = useMemo(() => keyedOf(timeline, selection), [timeline, selection]);
+  const keyedLane = keyed && (keyed.type === "sound" ? soundLane(keyed.item as PlacedSound) : keyed.type === "text" && (keyed.item as PlacedText).kind === "credit" ? "credit" : `${keyed.type === "text" ? "text" : "video"}:${(keyed.item as Overlay).track ?? 0}`);
+  const tall = (key: string, height: number) => (key === keyedLane ? height + KEYS_H : height);
+  const saveKeyed = (k: Keyed, base: TimelineData, patch: KeyedPatch) => ((k.item as Overlay).card ? props.onCardEdit(k.id, patch) : commit(patchKeyed(base, k, patch)));
+  /** `change(px right, px down)` of what has keyframes while dragging; `clicked` when it was not dragged. */
+  const dragKeyed = (e: React.PointerEvent, change: (dt: number, dy: number, ev: PointerEvent) => KeyedPatch, clicked?: () => void) => {
+    const [base, k, y0] = [timeline, keyed!, e.clientY];
+    let patch: KeyedPatch = {};
+    startDrag(
+      e,
+      (dt, ev) => setDraft(patchKeyed(base, k, (patch = change(dt, ev.clientY - y0, ev)))),
+      (moved) => {
+        setDraft(null);
+        if (!moved) return clicked?.();
+        saveKeyed(k, base, patch);
+      },
+    );
+  };
+  const perPx = (s: PlacedSound) => loudest(s) / (tall(soundLane(s), soundLane(s).startsWith("audio") ? SOUND_LANE : LANE[soundLane(s) as "voice" | "music"]) - 8);
+  const onKeyMark = (e: React.PointerEvent, at: number) => {
+    const k = keyed!;
+    const was = k.global(at)!;
+    dragKeyed(
+      e,
+      (dt, dy, ev) => {
+        const to = k.local(within(k, was + snapped(ev, dt, [was])));
+        const keys: Keys = retimed(k.keys, at, to);
+        if (k.type !== "sound") return { keys };
+        const s = k.item as PlacedSound;
+        return { keys: { volume: withKey(keys.volume, to, [clamp(k.value("volume", was)[0] - dy * perPx(s), 0, loudest(s))]) } };
+      },
+      () => player.set({ time: was }),
+    );
+  };
+  const volumeLines = (lane: string) =>
+    lane === keyedLane && keyed!.type === "sound" && sounds.filter(isPicked).map((s) => {
+      const list = keyed!.keys.volume;
+      return (
+        <VolumeLine
+          key={s.id}
+          sound={s}
+          pps={pps}
+          onDown={(e) => {
+            const at = keyed!.local(within(keyed!, timeAt(e.clientX)));
+            dragKeyed(e, (_dt, dy) => (list?.length ? { keys: { volume: lifted(list, at, -dy * perPx(s), loudest(s)) } } : { volume: clamp(s.volume - dy * perPx(s), 0, loudest(s)) }));
+          }}
+          onAdd={(e) => {
+            const time = within(keyed!, timeAt(e.clientX));
+            commit(patchKeyed(timeline, keyed!, { keys: { volume: withKey(list, keyed!.local(time), [volumeAt(s, time)]) } }));
+          }}
+          onMenu={(e) => props.onSoundMenu(e, s)}
+        />
+      );
+    });
+  const keyMarks = (lane: string) => lane === keyedLane && <KeyMarks keyed={keyed!} pps={pps} onDown={onKeyMark} onRemove={(at) => saveKeyed(keyed!, timeline, removeKeys(keyed!, keyed!.props, keyed!.global(at)!, at))} />;
 
   // Takes a file from the media panel's Audio group.
   const soundDrop = (track?: number) => ({
@@ -773,7 +832,7 @@ export function TimelinePane(props: PaneProps) {
         </div>
 
         {on("voice") && (
-        <div className="relative shrink-0 flex border-b border-zinc-200/70 dark:border-white/5" style={{ height: LANE.voice, order: row("voice").order }} data-rowkey="voice" data-row data-layer={`audio:${NARRATION_TRACK}`} {...soundDrop(NARRATION_TRACK)}>
+        <div className="relative shrink-0 flex border-b border-zinc-200/70 dark:border-white/5" style={{ height: tall("voice", LANE.voice), order: row("voice").order }} data-rowkey="voice" data-row data-layer={`audio:${NARRATION_TRACK}`} {...soundDrop(NARRATION_TRACK)}>
           {head("voice", t`Right-click: every narration's sentences`, (e) => props.onLaneMenu(e, 0, "voice"))}
           <div className={content("voice")} data-lane="voice">
             {placed
@@ -788,6 +847,8 @@ export function TimelinePane(props: PaneProps) {
                 </div>
               ))}
             {soundBlocks("voice")}
+            {volumeLines("voice")}
+            {keyMarks("voice")}
           </div>
         </div>
         )}
@@ -796,7 +857,7 @@ export function TimelinePane(props: PaneProps) {
         <div
           key={`video:${track}`}
           className="relative shrink-0 flex border-b border-zinc-200/70 dark:border-white/5"
-          style={{ height: LANE.overlay, order: row(`video:${track}`).order }}
+          style={{ height: tall(`video:${track}`, LANE.overlay), order: row(`video:${track}`).order }}
           data-rowkey={`video:${track}`}
           data-row
           data-layer={`video:${track}`}
@@ -817,7 +878,7 @@ export function TimelinePane(props: PaneProps) {
           <div className={content(`video:${track}`)} data-lane="overlay">
             {overlayRows.rows.map(({ o, row }) => {
               const selected = selection?.type === "overlay" && selection.id === o.id;
-              const rowH = (LANE.overlay - 6) / overlayRows.count;
+              const rowH = (tall(`video:${track}`, LANE.overlay) - 6) / overlayRows.count;
               return (
                 <div
                   key={o.id}
@@ -837,6 +898,7 @@ export function TimelinePane(props: PaneProps) {
                 </div>
               );
             })}
+            {keyMarks(`video:${track}`)}
             {!overlayRows.rows.length && <div className="absolute inset-0 flex items-center px-3 text-[12px] text-zinc-400 pointer-events-none">{t`Right-click to add a banner, text, an image or a video`}</div>}
           </div>
         </div>
@@ -846,7 +908,7 @@ export function TimelinePane(props: PaneProps) {
         <div
           key={`text:${track}`}
           className="relative shrink-0 flex border-b border-zinc-200/70 dark:border-white/5"
-          style={{ height: LANE.text, order: row(`text:${track}`).order }}
+          style={{ height: tall(`text:${track}`, LANE.text), order: row(`text:${track}`).order }}
           data-rowkey={`text:${track}`}
           data-row
           data-layer={`text:${track}`}
@@ -858,6 +920,7 @@ export function TimelinePane(props: PaneProps) {
           {head(`text:${track}`)}
           <div className={content(`text:${track}`)} data-lane="text">
             {texts.filter((x) => (x.track ?? 0) === track).map((x) => textBlock(x, "fuchsia"))}
+            {keyMarks(`text:${track}`)}
 
             {!texts.some((x) => (x.track ?? 0) === track) && <div className="absolute inset-0 flex items-center px-3 text-[12px] text-zinc-400 pointer-events-none">{t`Double-click to add a title`}</div>}
           </div>
@@ -865,10 +928,11 @@ export function TimelinePane(props: PaneProps) {
         ))}
 
         {on("credit") && (
-        <div className="relative shrink-0 flex border-b border-zinc-200/70 dark:border-white/5" style={{ height: LANE.credit, order: row("credit").order }} data-rowkey="credit" data-row>
+        <div className="relative shrink-0 flex border-b border-zinc-200/70 dark:border-white/5" style={{ height: tall("credit", LANE.credit), order: row("credit").order }} data-rowkey="credit" data-row>
           {head("credit")}
           <div className={content("credit")} data-lane="credit">
             {credits.map((x) => textBlock(x, "amber"))}
+            {keyMarks("credit")}
             {!credits.length && (
               <div className="absolute inset-0 flex items-center px-3 text-[11px] text-zinc-400 pointer-events-none">
                 {t`Photo credits typed in the stop editor appear here`}
@@ -925,7 +989,7 @@ export function TimelinePane(props: PaneProps) {
         {on("music") && (
         <div
           className="relative shrink-0 flex border-b border-zinc-200/70 dark:border-white/5"
-          style={{ height: LANE.music, order: row("music").order }}
+          style={{ height: tall("music", LANE.music), order: row("music").order }}
           data-rowkey="music"
           data-row
           onContextMenu={(e) => props.onLaneMenu(e, timeAt(e.clientX), "music")}
@@ -944,15 +1008,19 @@ export function TimelinePane(props: PaneProps) {
           {head("music")}
           <div className={content("music")} data-lane="music">
             {soundBlocks("music")}
+            {volumeLines("music")}
+            {keyMarks("music")}
           </div>
         </div>
         )}
 
         {layersOf(timeline, "audio").map((layer) => (
-          <div key={`audio:${layer}`} className="relative shrink-0 flex border-b border-zinc-200/70 dark:border-white/5" style={{ height: SOUND_LANE, order: row(`audio:${layer}`).order }} data-rowkey={`audio:${layer}`} data-row data-layer={`audio:${layer}`} {...soundDrop(layer)}>
+          <div key={`audio:${layer}`} className="relative shrink-0 flex border-b border-zinc-200/70 dark:border-white/5" style={{ height: tall(`audio:${layer}`, SOUND_LANE), order: row(`audio:${layer}`).order }} data-rowkey={`audio:${layer}`} data-row data-layer={`audio:${layer}`} {...soundDrop(layer)}>
             {head(`audio:${layer}`)}
             <div className={content(`audio:${layer}`)} data-lane="sound">
               {soundBlocks(`audio:${layer}`)}
+              {volumeLines(`audio:${layer}`)}
+              {keyMarks(`audio:${layer}`)}
               {!sounds.some((s) => s.track === layer) && (
                 <div className="absolute inset-0 flex items-center px-3 text-[11px] text-zinc-400 pointer-events-none">{t`Drag audio here from the media panel`}</div>
               )}

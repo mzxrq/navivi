@@ -3,6 +3,8 @@ import { type CardRef, CARD_FRAME, cardOverlay, carryCards } from "./cards";
 import { removeClips, removeSound, withNewVoice } from "./audio";
 import { fromOldTimeline } from "./oldTimeline";
 import type { Transition } from "./transitions";
+import { type Keys, type Prop, shifted } from "./keyframes";
+import { textAnchor, volumeKeys } from "./keyed";
 
 export type SegmentKind = "intro" | "overview" | "route" | "attraction" | "outro" | "custom";
 
@@ -133,6 +135,9 @@ export interface TextClip {
   // What made it: the intro's or outro's title, an attraction's place name, or added by hand.
   kind?: "intro" | "outro" | "place" | "credit";
   picture?: TextPicture;
+  // Position is the distance from where the settings above put it (keyed.ts); `rest`: without keyframes.
+  keys?: Keys;
+  rest?: Partial<Record<Prop, number[]>>;
 }
 
 export type TextAnimation = "pop" | "fade" | "none";
@@ -140,7 +145,7 @@ export type TextAnimation = "pop" | "fade" | "none";
 // The look a text item can share with others of its kind ("Apply to all").
 export const TEXT_LOOK_KEYS = ["position", "margin_v", "align", "margin_h", "animation"] as const;
 
-export type OverlayAnim = "fade" | "slide";
+export type OverlayAnim = "fade" | "slide" | "pop";
 
 // Laid over the video by hand: an image, a banner / text drawn to a PNG, or a second video (muted). x / y / width /
 // height: px of a 1080-high frame. start / end: seconds into its clip; `end` may lie past the clip's end (hidden until
@@ -166,29 +171,31 @@ export interface Overlay {
   opacity?: number;
   animIn?: OverlayAnim;
   animOut?: OverlayAnim;
+  rotation?: number; // degrees, about its middle
+  fullWidth?: number; // the width that is 100%, once it was resized; a card's is `card.drawn`
+  keys?: Keys;
   // What a banner or text picture was drawn from, to draw it again after an edit (overlayPicture.ts).
   items?: unknown[];
 }
 
 /** An overlay's new `start` when its left edge is dragged there; a video's source is trimmed with it. */
-export function overlayStartAt(o: Pick<Overlay, "kind" | "start" | "trimIn">, start: number): Partial<Overlay> {
-  if (o.kind !== "video") return { start };
+export function overlayStartAt(o: Pick<Overlay, "kind" | "start" | "trimIn" | "keys">, start: number): Partial<Overlay> {
   const trimIn = o.trimIn ?? 0;
-  const at = Math.max(start, o.start - trimIn);
-  return { start: at, trimIn: trimIn + at - o.start };
+  const at = o.kind === "video" ? Math.max(start, o.start - trimIn) : start;
+  return { start: at, ...(o.kind === "video" ? { trimIn: trimIn + at - o.start } : {}), ...(o.keys ? { keys: shifted(o.keys, o.start - at) } : {}) };
 }
 
 // Python's tuning.CARD_ANIM_SECONDS.
-const OVERLAY_ANIM_SECONDS = 0.5;
+export const OVERLAY_ANIM_SECONDS = 0.5;
 
-/** An overlay's opacity and top `t` seconds after it appears, when it is up for `length`: vdoexporter.banner_anim. */
+/** An overlay's opacity and top (Pop is in `overlayLook`) `t` seconds after it appears, when it is up for `length`: vdoexporter.banner_anim. */
 export function overlayFrame(o: Pick<Overlay, "y" | "height" | "opacity" | "animIn" | "animOut">, t: number, length: number) {
   const took = Math.min(OVERLAY_ANIM_SECONDS, length / 2);
   const beyond = o.y + o.height / 2 < 540 ? -o.height : 1080;
   let opacity = o.opacity ?? 1;
   let y = o.y;
   for (const [how, since] of [[o.animIn, t], [o.animOut, length - t]] as const) {
-    if (!how) continue;
+    if (!how || how === "pop") continue;
     const done = Math.min(1, Math.max(0, since / took));
     opacity *= done;
     if (how === "slide") y += (beyond - o.y) * (1 - done);
@@ -223,6 +230,7 @@ export interface Sound {
   speed?: number;
   role?: "voice" | "clip" | "music"; // absent: added by the user
   toEnd?: true; // a song that plays to the end of the video, however long that gets
+  keys?: Keys; // only `volume`; their time is seconds of the file (of a song, on past its end), so a cut or a move leaves them on what is heard
   duck?: boolean; // a song that dips under the narration on export
   credit?: string;
   follows?: true; // a clip's own sound: trimIn, length and speed are its picture's
@@ -544,7 +552,7 @@ export function layout(timeline: TimelineData): { placed: PlacedSegment[]; total
 
 /** Both parts of an overlay cut `at` seconds into its clip: it comes in once and goes out once. */
 function cutOverlay(o: Overlay, at: number): [Overlay, Overlay] {
-  const further = o.kind === "video" ? { trimIn: (o.trimIn ?? 0) + at - o.start } : {};
+  const further = { ...(o.kind === "video" ? { trimIn: (o.trimIn ?? 0) + at - o.start } : {}), ...(o.keys ? { keys: shifted(o.keys, o.start - at) } : {}) };
   return [{ ...o, end: at, animOut: undefined }, { ...o, ...further, id: newId(), start: at, animIn: undefined }];
 }
 
@@ -588,7 +596,12 @@ export function splitAt(timeline: TimelineData, time: number): TimelineData | nu
     const [first, second] = cutOverlay(o, at);
     return [first, { ...second, segmentId: rest, start: 0, end: o.end - at }];
   });
-  return { ...next, subtitles: timeline.subtitles.map(place), texts: timeline.texts.map(place), ...(overlays ? { overlays } : {}) };
+  const texts = timeline.texts.map((x) => {
+    const put = place(x);
+    // One that goes to the second part begins at the cut: what it does stays at its time.
+    return put.segmentId === rest && x.keys ? { ...put, keys: shifted(x.keys, x.start - at - put.start) } : put;
+  });
+  return { ...next, subtitles: timeline.subtitles.map(place), texts, ...(overlays ? { overlays } : {}) };
 }
 
 /** `time`, or the nearest target within `tolerance` of it. */
@@ -1030,6 +1043,7 @@ export function toManifest(projectName: string, timeline: TimelineData, captionS
             start: +s.globalStart.toFixed(3),
             ...(s.length > 0 ? { trimIn: s.trimIn, length: s.length } : {}), // a length that could not be read: the whole file
             volume: s.volume,
+            ...(s.keys?.volume?.length ? { volumeKeys: volumeKeys(s) } : {}),
             ...((s.speed || 1) !== 1 ? { speed: s.speed } : {}),
             ...(s.role ? { role: s.role } : {}),
             ...fades(s),
@@ -1070,6 +1084,8 @@ export function toManifest(projectName: string, timeline: TimelineData, captionS
             ...(o.opacity !== undefined && o.opacity < 1 ? { opacity: o.opacity } : {}),
             ...(o.animIn ? { animIn: o.animIn } : {}),
             ...(o.animOut ? { animOut: o.animOut } : {}),
+            ...(o.rotation ? { rotation: o.rotation } : {}),
+            ...(o.keys ? { keys: o.keys } : {}),
           })),
         }
       : {}),
@@ -1089,6 +1105,7 @@ export function toManifest(projectName: string, timeline: TimelineData, captionS
       ...(x.burned_in ? { burned_in: true } : {}),
       ...(x.kind ? { kind: x.kind } : {}),
       ...(x.picture ? { picture: x.picture } : {}),
+      ...(x.keys || x.rest ? { anchor: textAnchor(x), ...(x.keys ? { keys: x.keys } : {}), ...(x.rest ? { rest: x.rest } : {}) } : {}),
     })),
     burn_subtitles: options.burnSubtitles ?? true,
     // Absent keys keep the export as it was: the clips' own size and 30 fps.
@@ -1099,7 +1116,7 @@ export function toManifest(projectName: string, timeline: TimelineData, captionS
     // Omitted: the export falls back to the project's saved settings.
     ...(captionStyle ? { caption_style: captionStyle } : {}),
     music: songs.length
-      ? songs.map((s) => ({ path: s.path, start: +s.globalStart.toFixed(3), trimIn: s.trimIn, ...(s.toEnd ? {} : { length: s.length }), volume: s.volume, ...(s.duck ? { duck: true } : {}), ...fades(s) }))
+      ? songs.map((s) => ({ path: s.path, start: +s.globalStart.toFixed(3), trimIn: s.trimIn, ...(s.toEnd ? {} : { length: s.length }), volume: s.volume, ...(s.keys?.volume?.length ? { volumeKeys: volumeKeys(s) } : {}), ...(s.duck ? { duck: true } : {}), ...fades(s) }))
       : null,
     // Written even when false: a saved timeline without the flag is from before it existed (timelineFromEditorState).
     editor: { version: EDITOR_VERSION, ...timeline, customized: !!timeline.customized },
@@ -1172,7 +1189,7 @@ export function carryOverLooks(prev: TimelineData, next: TimelineData): Timeline
   const sounds = [
     ...(next.sounds ?? []).map((s) => {
       const old = oldSound.get(s.id);
-      return old ? { ...s, volume: old.volume, muted: old.muted, fadeIn: old.fadeIn, fadeOut: old.fadeOut, clean: old.clean } : s;
+      return old ? { ...s, volume: old.volume, muted: old.muted, fadeIn: old.fadeIn, fadeOut: old.fadeOut, clean: old.clean, ...(old.keys ? { keys: old.keys } : {}) } : s;
     }),
     ...(prev.sounds ?? []).flatMap((s) => {
       if (isMade(s)) return [];

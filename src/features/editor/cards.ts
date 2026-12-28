@@ -1,5 +1,6 @@
 import { readTextFile } from "@tauri-apps/plugin-fs";
 import { t } from "@lingui/core/macro";
+import type { Keys, Prop } from "./keyframes";
 import type { Overlay } from "./model";
 
 export const CARD_FRAME: [number, number] = [1920, 1080];
@@ -102,7 +103,7 @@ export function carryCards(prev: Overlay[] | undefined, fresh: Overlay[]): Overl
     const resized = m.width !== dw || m.height !== dh;
     const at = m.card!.at;
     const moved = !at || m.x !== at[0] || m.y !== at[1];
-    return { ...o, ...(moved ? { x: m.x, y: m.y } : {}), ...(resized ? { width: m.width, height: m.height } : {}), ...(m.hidden ? { hidden: true } : {}) };
+    return { ...o, ...(moved ? { x: m.x, y: m.y } : {}), ...(resized ? { width: m.width, height: m.height } : {}), ...(m.hidden ? { hidden: true } : {}), ...(m.keys ? { keys: m.keys } : {}), ...(m.rotation ? { rotation: m.rotation } : {}) };
   });
 }
 
@@ -126,11 +127,37 @@ export function applyToLegs<T extends { overlays?: Overlay[] }>(timeline: T, car
   return { ...timeline, overlays: timeline.overlays.map((o) => (o.card?.name === cardName ? { ...o, ...patch } : o)) };
 }
 
+/** What `patch` changes on card `o`, for the same card of another walk: its own keyframes and place stay where the edit did not touch them. */
+function sameChange(o: Overlay, patch: Partial<Overlay>, other: Overlay): Partial<Overlay> {
+  const change = Object.fromEntries(Object.entries(patch).filter(([key, v]) => v !== o[key as keyof Overlay])) as Partial<Overlay>;
+  if ("keys" in change) {
+    const props = Object.keys({ ...o.keys, ...patch.keys }) as Prop[];
+    const keys: Keys = { ...other.keys };
+    for (const prop of props) {
+      if (patch.keys?.[prop] === o.keys?.[prop]) continue;
+      if (patch.keys?.[prop]) keys[prop] = patch.keys[prop];
+      else delete keys[prop];
+    }
+    change.keys = Object.keys(keys).length ? keys : undefined;
+  }
+  if (change.width) {
+    // The same share of the size it is drawn at, about the same middle; the cards of two walks can differ in width.
+    const width = Math.round((change.width / (o.card?.drawn[0] ?? o.width)) * (other.card?.drawn[0] ?? other.width));
+    const height = Math.round((width * other.height) / other.width);
+    const middle = (x: Overlay) => [x.x + x.width / 2, x.y + x.height / 2];
+    const [was, now] = [middle(o), middle({ ...o, ...patch })];
+    const [cx, cy] = middle(other).map((own, i) => (Math.abs(now[i] - was[i]) > 1 ? now[i] : own));
+    Object.assign(change, { width, height, x: Math.round(cx - width / 2), y: Math.round(cy - height / 2) });
+  }
+  return change;
+}
+
 /** One edit of a card as one new timeline: on its own leg, or on every card of its name (a single undo step either way). */
 export function editCard<T extends { overlays?: Overlay[] }>(timeline: T, id: string, patch: Partial<Overlay>, scope: "leg" | "all"): T {
   const o = timeline.overlays?.find((x) => x.id === id);
   if (!o) return timeline;
-  if (scope === "all" && o.card) return applyToLegs(timeline, o.card.name, patch);
+  if (scope === "all" && o.card)
+    return { ...timeline, overlays: timeline.overlays!.map((x) => (x.id === id ? { ...x, ...patch } : x.card?.name === o.card!.name ? { ...x, ...sameChange(o, patch, x) } : x)) };
   return { ...timeline, overlays: timeline.overlays!.map((x) => (x.id === id ? { ...x, ...patch } : x)) };
 }
 

@@ -27,6 +27,8 @@ def clear_margin(position: str, margin_v: float, block_h: float, cards: Sequence
 def cards_during(overlays: Sequence[Dict], start: float, end: float) -> List[Box]:
     out: List[Box] = []
     for o in overlays:
+        if o.get("card_box") and float(o["start"]) < end and float(o["end"]) > start:  # one that only pops or fades (keyframes.as_clips)
+            out.append(tuple(o["card_box"]))
         if o.get("kind") != "card" or o.get("hidden") or not (float(o["start"]) < end and float(o["end"]) > start):
             continue
         fw, fh = o.get("frame") or (FRAME_W, FRAME_H)

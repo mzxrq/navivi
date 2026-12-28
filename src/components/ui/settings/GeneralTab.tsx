@@ -6,6 +6,7 @@ import { dynamicActivate } from "../../../i18n";
 import { Row, Section } from "../SettingsParts";
 import { Select } from "../Select";
 import { Switch } from "../Switch";
+import { CardScopeSwitch } from "../../../features/editor/CardScopeSwitch";
 import { useUpdateProject } from "./useUpdateProject";
 
 export function GeneralTab() {
@@ -53,6 +54,9 @@ export function GeneralTab() {
             ]}
             className="w-40"
           />
+        </Row>
+        <Row title={t`Changes to cards`} description={t`Whether moving, sizing or animating a walk's card changes it on that walk or on every walk`}>
+          <CardScopeSwitch className="w-48" />
         </Row>
         <Row
           title={t`AI features`}

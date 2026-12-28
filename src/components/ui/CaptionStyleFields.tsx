@@ -16,7 +16,7 @@ const field =
   "h-8 w-full min-w-0 px-2 rounded-lg bg-white dark:bg-zinc-950/40 border border-zinc-200 dark:border-white/10 text-[12px] text-zinc-900 dark:text-zinc-100 outline-none focus:border-navi focus:ring-2 focus:ring-navi/20 transition";
 
 /** Whole-number input that commits on blur/Enter, clamped to [min, max]. */
-export function IntInput({ value, min, max, onCommit }: { value: number; min: number; max: number; onCommit: (v: number) => void }) {
+export function IntInput({ value, min, max, onCommit, label }: { value: number; min: number; max: number; onCommit: (v: number) => void; label?: string }) {
   const [text, setText] = useState(String(Math.round(value)));
   useEffect(() => setText(String(Math.round(value))), [value]);
   const done = () => {
@@ -36,6 +36,7 @@ export function IntInput({ value, min, max, onCommit }: { value: number; min: nu
     <div className="relative w-full">
       <input
         type="number"
+        aria-label={label}
         value={text}
         min={min}
         max={max}

@@ -1,7 +1,33 @@
-import { fadeAt, type HeardSound } from "./model";
+import { sentencesOn, sentenceSpan } from "./audio";
+import { volumeAt } from "./keyed";
+import { fadeAt, type HeardSound, isVoice } from "./model";
 
 // A sound is loaded this long before it starts, so it does not start late.
 const AHEAD = 3;
+
+const DUCKED = 0.13; // how loud the export leaves music under a voice at 100% (measured; tuning.MUSIC_DUCK_COMPRESSOR)
+const BACK = 1; // s until it is as loud as before
+
+/** What a sound's volume is multiplied by for the voices heard with it, so the preview has the balance of the export. */
+export function besideVoices(s: HeardSound, sounds: HeardSound[], time: number): number {
+  if (isVoice(s)) return 1;
+  let ducked = 1;
+  let loudest = 1; // a voice above 100% can only be played at 100% here
+  for (const v of sounds) {
+    if (!isVoice(v) || time < v.globalStart || time >= v.globalStart + v.length + BACK) continue;
+    const end = v.globalStart + v.length;
+    const level = (at: number) => volumeAt(v, at) * fadeAt(v, at);
+    if (time < end) loudest = Math.max(loudest, level(time));
+    const said = sentencesOn(v);
+    if (!s.duck) continue;
+    for (const { from, to } of said.length ? said.map((i) => sentenceSpan(v, i)) : [{ from: v.globalStart, to: end }]) {
+      if (time < from || time >= to + BACK) continue;
+      const low = Math.min(1, DUCKED * level(Math.min(time, to - 0.01)) ** -0.875);
+      ducked = Math.min(ducked, low + (1 - low) * (Math.max(0, time - to) / BACK));
+    }
+  }
+  return ducked / loudest;
+}
 
 /** Plays a timeline's sounds, each in an element of its own while it is needed. */
 export function soundPlayer(make: () => HTMLAudioElement = () => new Audio()) {
@@ -29,8 +55,8 @@ export function soundPlayer(make: () => HTMLAudioElement = () => new Audio()) {
           el.src = src;
           el.dataset.src = src;
         }
-        // Capped at 100% here; the export plays a louder one louder. (A Web Audio gain for >100% silenced elements in the app window, 2026-11-13.)
-        el.volume = Math.min(1, Math.max(0, s.volume * fadeAt(s, time)));
+        // Capped at 100% here; the export plays a louder one louder (besideVoices keeps the balance). (A Web Audio gain for >100% silenced elements in the app window, 2026-11-13.)
+        el.volume = Math.min(1, Math.max(0, volumeAt(s, time) * fadeAt(s, time) * besideVoices(s, sounds, time)));
         const rate = s.speed || 1;
         if (el.playbackRate !== rate) el.playbackRate = rate;
         const on = playing && time >= s.globalStart;

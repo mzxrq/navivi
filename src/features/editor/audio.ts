@@ -2,6 +2,7 @@ import {
   anchorCue, clipLength, freeTrack, isSong, isUnmoved, isVoice, layout, MIN_CUE, MIN_SEGMENT, newId, placeCue, placedCues, placedSounds, says, segmentAt, showTrack, soundLane, sourceOf, speedOf, trimmedLength, voiceKey,
   type Footage, type PlacedCue, type PlacedSound, type Segment, type Sentence, type Sound, type SubtitleCue, type TimedText, type TimelineData,
 } from "./model";
+import { shifted } from "./keyframes";
 
 const ms = (seconds: number) => +seconds.toFixed(3);
 const placedNow = (t: TimelineData) => placedSounds(t, layout(t).placed);
@@ -59,7 +60,7 @@ export function spokenSpan(s: PlacedSound): { from: number; to: number } {
 const changeParts = (t: TimelineData, id: string, change: (s: Sound, at: PlacedSound) => Sound[]): TimelineData =>
   partsOf(t, id).reduce((x, s) => changeSound(x, s.id, change), t);
 
-export function patchSound(t: TimelineData, id: string, patch: Partial<Pick<Sound, "volume" | "muted" | "track" | "duck" | "fadeIn" | "fadeOut" | "clean">>): TimelineData {
+export function patchSound(t: TimelineData, id: string, patch: Partial<Pick<Sound, "volume" | "muted" | "track" | "duck" | "fadeIn" | "fadeOut" | "clean" | "keys">>): TimelineData {
   const ids = partsOf(t, id).map((s) => s.id);
   return { ...t, sounds: t.sounds?.map((s) => (ids.includes(s.id) ? { ...s, ...patch } : s)) };
 }
@@ -162,8 +163,11 @@ export function removeSentence(t: TimelineData, id: string, index: number): Time
   return cut ? removePart(cut.timeline, cut.part) : t;
 }
 
-/** That second of a song's file, which starts again when it ends. */
-const inSong = (s: Sound, seconds: number) => ms(s.duration ? ((seconds % s.duration) + s.duration) % s.duration : Math.max(0, seconds));
+/** A song from that second of its file, which starts again when it ends; its keyframes stay where they are heard. */
+function fromSecond(s: Sound, seconds: number): Pick<Sound, "trimIn" | "keys"> {
+  const trimIn = ms(s.duration ? ((seconds % s.duration) + s.duration) % s.duration : Math.max(0, seconds));
+  return { trimIn, ...(s.keys ? { keys: shifted(s.keys, trimIn - seconds) } : {}) };
+}
 
 export function trimSound(t: TimelineData, id: string, edge: "start" | "end", time: number): TimelineData {
   const parts = partsOf(t, id);
@@ -174,7 +178,7 @@ export function trimSound(t: TimelineData, id: string, edge: "start" | "end", ti
       const { from, to } = roomFor(t, at);
       if (edge === "end") return [{ ...s, toEnd: undefined, length: ms(Math.max(MIN_CUE, Math.min(to, time) - at.globalStart)) }];
       const start = Math.min(end - MIN_CUE, Math.max(time, from));
-      return [{ ...s, start: ms(start), trimIn: inSong(s, s.trimIn + start - at.globalStart), length: ms(end - start) }];
+      return [{ ...s, start: ms(start), ...fromSecond(s, s.trimIn + start - at.globalStart), length: ms(end - start) }];
     }
     if (edge === "end") return [{ ...s, length: ms(Math.min((s.duration - s.trimIn) / rate, Math.max(MIN_CUE, time - at.globalStart))) }];
     const start = Math.min(end - MIN_CUE, Math.max(time, at.globalStart - s.trimIn / rate, 0));
@@ -190,10 +194,11 @@ export const playFrom = (t: TimelineData, id: string, trimIn: number): TimelineD
 function cutAt(t: TimelineData, id: string, at: number, group?: string): { timeline: TimelineData; part: string } {
   const part = newId();
   const s = placedSound(t, id)!;
-  const cut = isSong(s) ? inSong(s, s.trimIn + at) : ms(s.trimIn + at * (s.speed || 1));
+  const from = isSong(s) ? fromSecond(s, s.trimIn + at) : { trimIn: ms(s.trimIn + at * (s.speed || 1)) };
+  const cut = from.trimIn;
   const next = changeSound(t, id, (x) => [
     { ...x, toEnd: undefined, length: ms(at) },
-    { ...x, ...startingAt(t, x, s.globalStart + at), id: part, group, trimIn: cut, length: ms(s.length - at) },
+    { ...x, ...startingAt(t, x, s.globalStart + at), id: part, group, ...from, length: ms(s.length - at) },
   ]);
   return { timeline: { ...next, subtitles: t.subtitles.map((c) => (c.voice === id && (c.start + c.end) / 2 >= cut ? { ...c, voice: part } : c)) }, part };
 }

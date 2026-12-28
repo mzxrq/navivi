@@ -3,6 +3,9 @@ import { useWorkspace } from "../../hooks/useWorkspace";
 import { Slider } from "../../components/ui/Slider";
 import { Switch } from "../../components/ui/Switch";
 import { patchSound } from "./audio";
+import { keyedOf, patchKeyed, setValue, within } from "./keyed";
+import { loudest } from "./KeyMarks";
+import { usePlayerTime } from "./player";
 import { cleanKey, forgetFailure, isOwn, useCleaned } from "./cleanAudio";
 import { isVoice, type Sound, type TimelineData } from "./model";
 
@@ -14,21 +17,28 @@ const seconds = (v: number) => (v ? `${v.toFixed(1)} s` : "");
 export function SoundLevels({ timeline, id, commit, className = "" }: { timeline: TimelineData; id: string; commit: (t: TimelineData) => void; className?: string }) {
   const dir = useWorkspace().metadata.directory_path;
   const cleaned = useCleaned();
+  const time = usePlayerTime();
   const s = timeline.sounds?.find((x) => x.id === id);
   if (!s) return null;
   const state = cleaned.get(cleanKey(dir, s.path));
   const on = !!s.clean && !state?.error;
+  const k = s.keys?.volume?.length ? keyedOf(timeline, { type: "sound", id }) : null; // its volume is then the one at the playhead
   const patch = (change: Partial<Sound>) => commit(patchSound(timeline, id, change));
-  const level = (name: string, key: "volume" | "fadeIn" | "fadeOut", max: number, step: number, say: (v: number) => string, label = name) => (
+  const level = (name: string, key: "volume" | "fadeIn" | "fadeOut", max: number, step: number, say: (v: number) => string, label = name) => {
+    const keyed = key === "volume" ? k : null;
+    const value = keyed ? keyed.value("volume", within(keyed, time))[0] : (s[key] ?? 0);
+    const set = (v: number) => (keyed ? commit(patchKeyed(timeline, keyed, setValue(keyed, "volume", [v], time))) : patch({ [key]: v || (key === "volume" ? 0 : undefined) }));
+    return (
     <div className={`flex items-center gap-3 ${className}`}>
       <span className="w-20 shrink-0">{name}</span>
-      <Slider label={label} className="min-w-0 flex-1" value={s[key] ?? 0} min={0} max={max} step={step} onCommit={(v) => patch({ [key]: +v.toFixed(2) || (key === "volume" ? 0 : undefined) })} />
-      <span className="w-9 shrink-0 text-right tabular-nums">{say(s[key] ?? 0)}</span>
+      <Slider label={label} className="min-w-0 flex-1" value={value} min={0} max={max} step={step} onCommit={(v) => set(+v.toFixed(2))} />
+      <span className="w-9 shrink-0 text-right tabular-nums">{say(value)}</span>
     </div>
-  );
+    );
+  };
   return (
     <>
-      {level(t`Volume`, "volume", isVoice(s) ? 1.5 : 1, 0.05, percent, s.role === "clip" ? t`Original sound volume` : undefined)}
+      {level(t`Volume`, "volume", loudest(s), 0.05, percent, s.role === "clip" ? t`Original sound volume` : undefined)}
       {level(t`Fade in`, "fadeIn", FADE_MOST, 0.1, seconds)}
       {level(t`Fade out`, "fadeOut", FADE_MOST, 0.1, seconds)}
       {isOwn(s) && (

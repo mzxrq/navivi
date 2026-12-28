@@ -109,7 +109,7 @@ class PieceWork:
 
 def _forget_old(folder: Path, in_use: List[Path]) -> None:
     kept = []
-    for old in set(folder.glob("*.mp4")) - set(in_use):
+    for old in {*folder.glob("*.mp4"), *folder.glob("*.mov")} - set(in_use):
         try:
             kept.append((old.stat(), old))
         except OSError:
@@ -154,7 +154,7 @@ def make_pieces(
                 pool.shutdown(cancel_futures=True)
                 raise
         if keep_dir:
-            _forget_old(keep_dir, pieces)
+            _forget_old(keep_dir, [*pieces, *(Path(str(o.get("path"))) for o in timeline.get("overlays") or [])])
         return pieces
     except Exception as exc:  # the long way knows how to leave out only what can't be drawn
         logger.warning("one-pass export failed, exporting step by step: %s", exc)
