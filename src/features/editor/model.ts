@@ -4,6 +4,7 @@ import { removeClips, removeSound, withNewVoice } from "./audio";
 import { fromOldTimeline } from "./oldTimeline";
 import type { Transition } from "./transitions";
 import { type Keys, type Prop, shifted } from "./keyframes";
+import { textAnchor, volumeKeys } from "./keyed";
 
 export type SegmentKind = "intro" | "overview" | "route" | "attraction" | "outro" | "custom";
 
@@ -1037,6 +1038,7 @@ export function toManifest(projectName: string, timeline: TimelineData, captionS
             start: +s.globalStart.toFixed(3),
             ...(s.length > 0 ? { trimIn: s.trimIn, length: s.length } : {}), // a length that could not be read: the whole file
             volume: s.volume,
+            ...(s.keys?.volume?.length ? { volumeKeys: volumeKeys(s) } : {}),
             ...((s.speed || 1) !== 1 ? { speed: s.speed } : {}),
             ...(s.role ? { role: s.role } : {}),
             ...fades(s),
@@ -1077,6 +1079,8 @@ export function toManifest(projectName: string, timeline: TimelineData, captionS
             ...(o.opacity !== undefined && o.opacity < 1 ? { opacity: o.opacity } : {}),
             ...(o.animIn ? { animIn: o.animIn } : {}),
             ...(o.animOut ? { animOut: o.animOut } : {}),
+            ...(o.rotation ? { rotation: o.rotation } : {}),
+            ...(o.keys ? { keys: o.keys } : {}),
           })),
         }
       : {}),
@@ -1096,6 +1100,7 @@ export function toManifest(projectName: string, timeline: TimelineData, captionS
       ...(x.burned_in ? { burned_in: true } : {}),
       ...(x.kind ? { kind: x.kind } : {}),
       ...(x.picture ? { picture: x.picture } : {}),
+      ...(x.keys || x.rest ? { anchor: textAnchor(x), ...(x.keys ? { keys: x.keys } : {}), ...(x.rest ? { rest: x.rest } : {}) } : {}),
     })),
     burn_subtitles: options.burnSubtitles ?? true,
     // Absent keys keep the export as it was: the clips' own size and 30 fps.
@@ -1106,7 +1111,7 @@ export function toManifest(projectName: string, timeline: TimelineData, captionS
     // Omitted: the export falls back to the project's saved settings.
     ...(captionStyle ? { caption_style: captionStyle } : {}),
     music: songs.length
-      ? songs.map((s) => ({ path: s.path, start: +s.globalStart.toFixed(3), trimIn: s.trimIn, ...(s.toEnd ? {} : { length: s.length }), volume: s.volume, ...(s.duck ? { duck: true } : {}), ...fades(s) }))
+      ? songs.map((s) => ({ path: s.path, start: +s.globalStart.toFixed(3), trimIn: s.trimIn, ...(s.toEnd ? {} : { length: s.length }), volume: s.volume, ...(s.keys?.volume?.length ? { volumeKeys: volumeKeys(s) } : {}), ...(s.duck ? { duck: true } : {}), ...fades(s) }))
       : null,
     // Written even when false: a saved timeline without the flag is from before it existed (timelineFromEditorState).
     editor: { version: EDITOR_VERSION, ...timeline, customized: !!timeline.customized },

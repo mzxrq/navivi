@@ -26,6 +26,7 @@ from services.localization.card_clearance import cards_during, clear_margin
 from services.localization.text_style import TextStyle, wrap_text
 from services.logger.logger import setup_logger
 from services.logger.progress import warn_user
+from services.vdoprocessing.keyframes import as_clips, volume_filter
 
 if TYPE_CHECKING:
     from services.vdoprocessing.export_pieces import PieceWork
@@ -333,18 +334,21 @@ def track_card_overlays(tracks: list) -> list:
     return out
 
 
+def card_file(o: dict) -> str:
+    from services.vdoprocessing.card_clip import card_clip
+
+    trace_file = Path(o["card"]["trace"])
+    trace = json.loads(trace_file.read_text(encoding="utf-8"))["trace"]
+    return str(card_clip(o["card"], trace, float(o["end"]) - float(o["start"]), trace_file.parent / ".card_clips"))
+
+
 def overlay_pictures(overlays: list) -> list:
     found = []
     for o in overlays:
         video = o.get("kind") in ("video", "card")
         try:
             if o.get("kind") == "card":
-                from services.vdoprocessing.card_clip import card_clip
-
-                trace_file = Path(o["card"]["trace"])
-                trace = json.loads(trace_file.read_text(encoding="utf-8"))["trace"]
-                o = {**o, "path": str(card_clip(o["card"], trace, float(o["end"]) - float(o["start"]), trace_file.parent / ".card_clips")),
-                     "trimIn": 0}
+                o = {**o, "path": card_file(o), "trimIn": 0}
             if video:
                 if not VideoExporter._video_size(Path(o["path"])):
                     raise ValueError(f"no video in {o['path']}")
@@ -1252,6 +1256,8 @@ class VideoExporter:
         try:
             from services.vdoprocessing.export_pieces import make_pieces
 
+            timeline_data = as_clips(timeline_data, target_size or VideoExporter._video_size(Path(tracks[0]["file_path"])) or (1920, 1080), target_fps, keep_dir or tmp_dir)
+
             pieces = make_pieces(ffmpeg_cmd, timeline_data, tmp_dir, target_size, target_fps, lambda f: report(97.0 * f), keep_dir)
             if pieces:
                 mux_end, join_end, music_end = 97.0, 97.0, 99.0
@@ -1314,7 +1320,7 @@ class VideoExporter:
 
         heard = [
             x for x in timeline_data.get(key) or []
-            if x.get("path") and float(x.get("volume", 1.0)) > 0.001
+            if x.get("path") and (x.get("volumeKeys") or float(x.get("volume", 1.0)) > 0.001)
         ]
         playable = {p: bool(VideoExporter._first_codec(Path(p), "a")) for p in {x["path"] for x in heard}}
         for x in {x["path"]: x for x in heard if not playable[x["path"]]}.values():
@@ -1332,7 +1338,7 @@ class VideoExporter:
                 cut = ""
                 if "length" in item:
                     cut = f"atrim=start={float(item.get('trimIn') or 0):.3f}:duration={float(item['length']) * speed:.3f},asetpts=PTS-STARTPTS,"
-                chains.append(f"[{i}:a]{cut}{VideoExporter._tempo_filters(speed)}adelay={delay}:all=1,volume={max(0.0, float(item.get('volume', 1.0))):.3f}{VideoExporter._fade_filters(item)}[n{i}]")
+                chains.append(f"[{i}:a]{cut}{VideoExporter._tempo_filters(speed)}adelay={delay}:all=1,{volume_filter(item, 1.0)}{VideoExporter._fade_filters(item)}[n{i}]")
             labels = "".join(f"[n{i}]" for i in range(len(batch) + 1))
             graph = ";".join(chains) + f";{labels}amix=inputs={len(batch) + 1}:duration=first:normalize=0[a]"
             mixed = tmp_dir / "with_unlinked_audio.mp4"
@@ -1366,7 +1372,7 @@ class VideoExporter:
 
     @staticmethod
     def _mix_songs(ffmpeg_cmd: str, songs: List[dict], output_path: str, tmp_dir: Path) -> None:
-        songs = [x for x in songs if float(x.get("volume", 0.25)) > 0.001]
+        songs = [x for x in songs if x.get("volumeKeys") or float(x.get("volume", 0.25)) > 0.001]
         playable = {p: bool(VideoExporter._first_codec(Path(p), "a")) for p in dict.fromkeys(x["path"] for x in songs)}
         for path in (p for p, found in playable.items() if not found):
             warn_user("music", Path(path).name)
@@ -1382,7 +1388,7 @@ class VideoExporter:
             chains.append(
                 f"[{i}:a]atrim=start={float(song.get('trimIn') or 0):.3f}{length},asetpts=PTS-STARTPTS,"
                 # mono would be pressed 3 dB deeper under a voice
-                f"aformat=channel_layouts=stereo,adelay={delay}:all=1,volume={float(song.get('volume', 0.25)):.3f}{VideoExporter._fade_filters(song)}[m{i}]"
+                f"aformat=channel_layouts=stereo,adelay={delay}:all=1,{volume_filter(song, 0.25)}{VideoExporter._fade_filters(song)}[m{i}]"
             )
             (dipping if song.get("duck") else plain).append(f"[m{i}]")
         voice = "[0:a]aresample=async=1:first_pts=0"
