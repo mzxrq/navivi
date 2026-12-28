@@ -11,6 +11,7 @@ import { type Item } from "../page/pageModel";
 import { getCardScope } from "./CardScopeSwitch";
 import { editCard as editedCard } from "./cards";
 import type { Overlay } from "./model";
+import { keyedOf, patchKeyed, setValue } from "./keyed";
 import { useStopRegen } from "../../hooks/useStopRegen";
 import { useBackground } from "../../hooks/useBackgroundWork";
 import { BackgroundStatus } from "./BackgroundStatus";
@@ -522,8 +523,10 @@ export function EditorView() {
   const editCard = (id: string, patch: Partial<Overlay>) => commit(editedCard(latestTimeline.current, id, patch, getCardScope()));
 
   const nudge = (id: string, dx: number, dy: number) => {
-    const o = timeline.overlays?.find((x) => x.id === id);
-    if (o) commit(patchOverlay(timeline, id, { x: o.x + dx, y: o.y + dy }));
+    const k = keyedOf(timeline, { type: "overlay", id });
+    if (!k) return;
+    const [x, y] = k.value("position", player.time);
+    commit(patchKeyed(timeline, k, setValue(k, "position", [x + dx, y + dy], player.time)));
   };
 
   const deleteOverlay = (id: string) => {

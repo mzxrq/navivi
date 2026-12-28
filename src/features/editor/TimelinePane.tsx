@@ -7,9 +7,9 @@ import { useBackground } from "../../hooks/useBackgroundWork";
 import { type Doing, doingOf } from "../../services/background";
 import { ChevronsRightLeft, Loader2, Plus, UnlinkIcon, VolumeX } from "../../components/ui/icons";
 import { patchOverlay } from "./overlays";
+import { textSpan } from "./keyed";
 import { type RouteClip, clipFiles, isBusyClip } from "../../services/stopRegen";
 import {
-  anchorCue,
   genOf,
   isPending,
   isSong,
@@ -33,7 +33,6 @@ import {
   voiceKey,
   voiceOf,
   segmentAt,
-  TextClip,
   Segment,
   SegmentKind,
   TimelineData,
@@ -392,8 +391,8 @@ export function TimelinePane(props: PaneProps) {
     const base = timeline;
     const was = pick("text", item.id);
     const apply = (g0: number, g1: number, onto: { track: number } | null = null) => {
-      const next: TextClip = anchorCue(base, item, g0, g1, mode !== "move");
-      setDraft({ ...base, texts: base.texts.map((x) => (x.id === item.id ? { ...x, ...onto, segmentId: next.segmentId, start: next.start, end: next.end } : x)) });
+      const next = textSpan(base, item, g0, g1, mode);
+      setDraft({ ...base, texts: base.texts.map((x) => (x.id === item.id ? { ...x, ...onto, ...next } : x)) });
     };
     startDrag(
       e,

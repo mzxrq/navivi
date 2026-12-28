@@ -1,6 +1,5 @@
 // Banners, text and images laid over the video by hand (model.Overlay): making them, and dragging them on the preview.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Rnd } from "react-rnd";
 import { open as dialogOpen } from "@tauri-apps/plugin-dialog";
 import { t } from "@lingui/core/macro";
 import { call } from "../../services/backend";
@@ -8,7 +7,9 @@ import { callSidecar } from "../../services/sidecar";
 import { toRelativeProjectPath } from "../../services/fileSystem";
 import { newItem, snapBox, type Item } from "../page/pageModel";
 import { cardStateAt, cardTrace, type Trace } from "./cards";
-import { type Footage, layout, MIN_CUE, newId, Overlay, overlayFrame, placedOverlays, type PlacedOverlay, segmentAt, TimelineData } from "./model";
+import { type Change, Handles, KeyPath } from "./Handles";
+import { type Keyed, type KeyedPatch, keyedOf, overlayLook, patchKeyed, setValue } from "./keyed";
+import { type Footage, layout, MIN_CUE, newId, Overlay, placedOverlays, type PlacedOverlay, segmentAt, TimelineData } from "./model";
 import { mediaUrl, usePlayerTime, usePlaying } from "./player";
 import type { Selection } from "./TimelinePane";
 
@@ -120,12 +121,19 @@ export function reorderOverlay(timeline: TimelineData, id: string, by: 1 | -1): 
   return { ...timeline, overlays };
 }
 
-/** Where a dragged overlay lands: on the frame's edges, the safe area's or the middle when it is let go near them. */
-function dropped(o: Overlay, x: number, y: number) {
-  const w = o.width / FRAME.w;
-  const h = o.height / FRAME.h;
-  const box = snapBox({ x: x / FRAME.w, y: y / FRAME.h, w, h }, [SAFE, { x: (1 - w) / 2, y: (1 - h) / 2, w, h }]);
-  return { x: Math.round(box.x * FRAME.w), y: Math.round(box.y * FRAME.h) };
+/** Where the middle of a dragged overlay lands: on the frame's edges, the safe area's or the middle when it is let go near them. */
+function dropped({ width, height }: { width: number; height: number }, [cx, cy]: [number, number]): [number, number] {
+  const w = width / FRAME.w;
+  const h = height / FRAME.h;
+  const box = snapBox({ x: cx / FRAME.w - w / 2, y: cy / FRAME.h - h / 2, w, h }, [SAFE, { x: (1 - w) / 2, y: (1 - h) / 2, w, h }]);
+  return [Math.round((box.x + w / 2) * FRAME.w), Math.round((box.y + h / 2) * FRAME.h)];
+}
+
+/** What a gesture on the preview changes, at the playhead. */
+export function gestured(k: Keyed, change: Change, time: number): KeyedPatch {
+  if ("position" in change) return setValue(k, "position", change.position, time);
+  if ("size" in change) return setValue(k, "size", [+(k.value("size", time)[0] * change.size).toFixed(3)], time);
+  return setValue(k, "rotation", [change.rotation], time);
 }
 
 /** An overlay's video, kept on the playhead by the same rule as the main one (Preview.sync). Muted, as in the export. */
@@ -182,56 +190,51 @@ export function OverlayLayer({ timeline, projectDir, selection, onSelect, commit
     const tr = o.card && traces[o.card.trace];
     return tr ? cardStateAt(o.card!, tr, o.card!.clipStart + (at - o.globalStart) * (o.card!.speed || 1)) || o.path : o.path;
   };
-  const edit = (o: Overlay, patch: Partial<Overlay>) => (o.card && onCardEdit ? onCardEdit(o.id, patch) : commit(patchOverlay(timeline, o.id, patch)));
+  const picked = !playing && selection?.type === "overlay" ? keyedOf(timeline, selection) : null;
+  const [live, setLive] = useState<Change | null>(null);
+  const done = (keyed: Keyed, change: Change) => {
+    const patch = gestured(keyed, change, time);
+    if ((keyed.item as Overlay).card && onCardEdit) onCardEdit(keyed.id, patch);
+    else commit(patchKeyed(timeline, keyed, patch));
+  };
   return (
     <div ref={frame} className="absolute inset-0 pointer-events-none">
       {k > 0 &&
         placed.map((o) => {
           if (time < o.globalStart || time >= o.globalEnd) return null;
-          const look = overlayFrame(o, time - o.globalStart, o.globalEnd - o.globalStart);
           const src = mediaUrl(projectDir, pictureOf(o, time));
-          if (!playing && selection?.type === "overlay" && selection.id === o.id) {
-            // At its resting place whatever the animation is doing, so it can be grabbed.
+          const at = time - o.globalStart;
+          if (picked?.id === o.id) {
+            // Where its keyframes put it, whatever coming in or going out is doing, so it can be grabbed.
+            const look = overlayLook({ ...o, animIn: undefined, animOut: undefined, ...(live ? gestured(picked, live, time) : {}) }, at, o.globalEnd - o.globalStart);
+            const { width, height } = look;
+            const className = "w-full h-full max-w-none select-none pointer-events-none";
             return (
-              <Rnd
+              <Handles
                 key={o.id}
-                bounds="parent"
-                lockAspectRatio
-                minWidth={24 * k}
-                position={{ x: o.x * k, y: o.y * k }}
-                size={{ width: o.width * k, height: o.height * k }}
-                style={{ pointerEvents: "auto" }}
-                className="ring-2 ring-navi cursor-move"
-                onDragStop={(_e, d) => {
-                  if (Math.abs(d.x - o.x * k) < 1 && Math.abs(d.y - o.y * k) < 1) return;
-                  edit(o, dropped(o, d.x / k, d.y / k));
-                }}
-                onResizeStop={(_e, _dir, ref, _delta, pos) =>
-                  edit(o, {
-                    x: Math.round(pos.x / k),
-                    y: Math.round(pos.y / k),
-                    width: Math.round(ref.offsetWidth / k),
-                    height: Math.round((ref.offsetWidth / k) * (o.height / o.width)),
-                  })
-                }
+                at={{ x: look.cx, y: look.cy, left: -width / 2, top: -height / 2, width, height, rotation: look.rotation }}
+                k={k}
+                onLive={setLive}
+                onDone={(change) => done(picked, "position" in change ? { position: dropped(look, change.position) } : change)}
               >
-                {o.kind === "video" ? (
-                  <OverlayVideo o={o} src={src} className="w-full h-full pointer-events-none" style={{ opacity: o.opacity ?? 1 }} />
-                ) : (
-                  <img src={src} alt="" draggable={false} className="w-full h-full select-none" style={{ opacity: o.opacity ?? 1 }} />
-                )}
-              </Rnd>
+                {o.kind === "video" ? <OverlayVideo o={o} src={src} className={className} style={{ opacity: look.opacity }} /> : <img src={src} alt="" draggable={false} className={className} style={{ opacity: look.opacity }} />}
+              </Handles>
             );
           }
+          const look = overlayLook(o, at, o.globalEnd - o.globalStart);
           const select = () => void (!playing && onSelect({ type: "overlay", id: o.id }));
           const className = `absolute max-w-none select-none ${playing ? "" : "pointer-events-auto cursor-pointer"}`;
-          const style = { left: o.x * k, top: look.y * k, width: o.width * k, height: o.height * k, opacity: look.opacity };
+          const style = {
+            left: (look.cx - look.width / 2) * k, top: (look.cy - look.height / 2) * k, width: look.width * k, height: look.height * k, opacity: look.opacity,
+            transform: look.rotation ? `rotate(${look.rotation}deg)` : undefined,
+          };
           return o.kind === "video" ? (
             <OverlayVideo key={o.id} o={o} src={src} onPointerDown={select} className={className} style={style} />
           ) : (
             <img key={o.id} src={src} alt="" draggable={false} onPointerDown={select} className={className} style={style} />
           );
         })}
+      {k > 0 && picked && <KeyPath keyed={picked} />}
     </div>
   );
 }

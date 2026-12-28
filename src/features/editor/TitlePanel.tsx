@@ -12,7 +12,8 @@ import { useWorkspace } from "../../hooks/useWorkspace";
 import { DEFAULT_TEXT_KICKER_STYLE, DEFAULT_TEXT_SUBTITLE_STYLE, DEFAULT_TEXT_TITLE_STYLE, type LineAnimation, lineMotion, itemAnimation, TEXT_DEFAULT_MARGIN } from "../../utils/textStyle";
 import { Group, GroupList } from "./Groups";
 import { endLabel, iconButton, Row, span, startLabel, styleRow, TimeField } from "./Inspector";
-import { anchorCue, DEFAULT_TEXT_BOX, MIN_CUE, type placedTexts, TEXT_LOOK_KEYS, type TextClip, type TextLine, type TimelineData } from "./model";
+import { textSpan } from "./keyed";
+import { DEFAULT_TEXT_BOX, MIN_CUE, type placedTexts, TEXT_LOOK_KEYS, type TextClip, type TextLine, type TimelineData } from "./model";
 import type { Selection } from "./TimelinePane";
 
 /** The band behind a text item: on or off, its colour, opacity and height. */
@@ -197,10 +198,7 @@ function LineInput({ name, value, picked, onPick, onCommit }: { name: string; va
 export function TitlePanel({ text, timeline, commit, onSelect }: { text: ReturnType<typeof placedTexts>[number]; timeline: TimelineData; commit: (t: TimelineData) => void; onSelect: (s: Selection) => void }) {
   const [which, setWhich] = useState<Line>("title");
   const patch = (change: Partial<TextClip>) => commit({ ...timeline, texts: timeline.texts.map((x) => (x.id === text.id ? { ...x, ...change } : x)) });
-  const move = (g0: number, g1: number) => {
-    const { segmentId, start, end } = anchorCue(timeline, text, g0, g1, true);
-    patch({ segmentId, start, end });
-  };
+  const move = (g0: number, g1: number) => patch(textSpan(timeline, text, g0, g1, g0 === text.globalStart ? "end" : "start"));
   const names: Record<Line, string> = { kicker: t`Location line`, title: t`Title`, subtitle: t({ message: "Subtitle", context: "a title's third line" }) };
   // One that its clip's picture already shows is not drawn again, so a line it never had would not appear.
   const lines = LINES.filter((l) => l !== "kicker" || text.kicker || !text.burned_in);

@@ -1,16 +1,18 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { t } from "@lingui/core/macro";
 import { Maximize, Maximize2, Minimize2, Pause, Play, SkipBack } from "../../components/ui/icons";
 import { openContextMenu } from "../../components/ui/menuItems";
 import { Tip } from "../../components/ui/Tip";
 import { asHeard, useCleaned } from "./cleanAudio";
-import { cardOf, fadeIns, heardSounds, isPending, laneOff, layout, Overlay, placedCues, placedOverlays, type PlacedOverlay, placedTexts, PlacedText, segmentAt, speedOf, trimmedLength, TimelineData, wipeShown } from "./model";
+import { cardOf, fadeIns, heardSounds, isPending, laneOff, layout, Overlay, placedCues, placedOverlays, type PlacedOverlay, placedTexts, PlacedText, segmentAt, type TextClip, speedOf, trimmedLength, TimelineData, wipeShown } from "./model";
 import { hexToRgb } from "../../utils/color";
 import { Slider } from "../../components/ui/Slider";
 import { soundPlayer } from "./soundPlayer";
 import { formatTime, mediaUrl, player, usePlayerTime, usePlaying } from "./player";
 import { clearMargin, type CardBox } from "../../utils/cardClearance";
-import { OverlayLayer } from "./overlays";
+import { gestured, OverlayLayer } from "./overlays";
+import { type Change, Handles, KeyPath } from "./Handles";
+import { keyedOf, patchKeyed, textAnchor, textLook } from "./keyed";
 import { fullScreen, useFullScreen } from "./fullScreen";
 import { CardScopeSwitch } from "./CardScopeSwitch";
 import type { Selection } from "./TimelinePane";
@@ -163,9 +165,45 @@ export function ShiftedLayer({ texts, children }: { texts: PlacedText[]; childre
   );
 }
 
+const NO_BOX = { left: 0, top: 0, width: 0, height: 0 };
+
+/** The box round a title's lines from its anchor, in px of 1920 x 1080. What moves the lines is a transform, which offsets leave out. */
+function linesBox(root: HTMLElement, anchor: [number, number], align: TextClip["align"]) {
+  const k = root.clientHeight / 1080;
+  const boxes = [...root.querySelectorAll<HTMLElement>("[data-line]")].map((el) => {
+    const left = el.offsetLeft - (align === "left" || align === "right" || el.tagName === "IMG" ? 0 : el.offsetWidth / 2);
+    const top = el.offsetTop - (el.tagName === "IMG" ? 0 : el.offsetHeight / 2);
+    return [left, top, left + el.offsetWidth, top + el.offsetHeight];
+  });
+  if (!k || !boxes.length) return null;
+  const [left, top] = [0, 1].map((i) => Math.min(...boxes.map((b) => b[i])) / k);
+  const [right, bottom] = [2, 3].map((i) => Math.max(...boxes.map((b) => b[i])) / k);
+  return { left: left - anchor[0], top: top - anchor[1], width: right - left, height: bottom - top };
+}
+
+interface TextOverlayProps {
+  timeline: TimelineData;
+  texts: PlacedText[];
+  covers: Map<string, string>;
+  projectDir: string;
+  selection: Selection;
+  onSelect: (s: Selection) => void;
+  commit: (t: TimelineData) => void;
+}
+
 // Text-track items: centred title + subtitle, animated like the export (introclip.title_events).
-function TextOverlay({ texts, covers, projectDir }: { texts: PlacedText[]; covers: Map<string, string>; projectDir: string }) {
+export function TextOverlay({ timeline, texts, covers, projectDir, selection, onSelect, commit }: TextOverlayProps) {
   const time = usePlayerTime();
+  const playing = usePlaying();
+  const root = useRef<HTMLDivElement>(null);
+  const [live, setLive] = useState<Change | null>(null);
+  const [lines, setLines] = useState(NO_BOX);
+  const picked = !playing && selection?.type === "text" ? keyedOf(timeline, selection) : null;
+  useLayoutEffect(() => {
+    const el = picked && root.current?.querySelector<HTMLElement>(`[data-title="${picked.id}"]`);
+    const box = el && linesBox(el, textAnchor(picked.item as TextClip), (picked.item as TextClip).align);
+    if (box && (Object.keys(box) as (keyof typeof box)[]).some((side) => Math.abs(box[side] - lines[side]) > 1)) setLines(box);
+  });
   const [missing, setMissing] = useState<ReadonlySet<string>>(new Set());
   // A burned-in title is in its clip's picture; it is drawn live only over the clip's title-free band (outrocard cover).
   const cover = (x: PlacedText) => (x.burned_in ? covers.get(x.segmentId) : undefined);
@@ -175,23 +213,46 @@ function TextOverlay({ texts, covers, projectDir }: { texts: PlacedText[]; cover
   });
   if (!active.length) return null;
   const cq = (px: number) => `${(px / 1080) * 100}cqh`;
+  const touch = (x: PlacedText) => (playing || x.burned_in ? "" : "pointer-events-auto cursor-pointer select-none");
   return (
-    <div className="absolute inset-0 pointer-events-none" style={{ containerType: "size" }}>
-      {active.map((x) => {
+    <div ref={root} className="absolute inset-0 pointer-events-none" style={{ containerType: "size" }}>
+      {active.map((stored) => {
+        const x = picked?.id === stored.id && live ? { ...stored, ...gestured(picked, live, time) } : stored;
+        const pick = () => void (!playing && !x.burned_in && onSelect({ type: "text", id: x.id }));
+        const look = textLook(x, time - x.globalStart);
+        const [ax, ay] = textAnchor(x);
+        const still = x.burned_in || !(x.keys || x.rest);
+        const moved = still ? undefined : {
+          transformOrigin: `${cq(ax)} ${cq(ay)}`, opacity: look.opacity,
+          transform: `translate(${cq(look.dx)}, ${cq(look.dy)}) rotate(${look.rotation}deg) scale(${look.size})`,
+        };
+        const handles = picked?.id === x.id && root.current && (
+          <Handles
+            key={`${x.id}-handles`}
+            at={{ x: ax + look.dx, y: ay + look.dy, left: lines.left * look.size, top: lines.top * look.size, width: lines.width * look.size, height: lines.height * look.size, rotation: look.rotation }}
+            k={root.current.clientHeight / 1080}
+            onLive={setLive}
+            onDone={(change) => commit(patchKeyed(timeline, picked, gestured(picked, change, time)))}
+          />
+        );
         const card = cardOf(x);
         const cardUrl = card && mediaUrl(projectDir, card.path);
         if (card && cardUrl && !missing.has(cardUrl)) {
           const shown = wipeShown(card, time - x.globalStart, x.globalEnd - x.globalStart);
-          return (
+          return [
+            <div key={x.id} data-title={x.id} data-moved={still ? undefined : ""} className="absolute inset-0" style={moved}>
             <img
-              key={x.id}
+              data-line
+              onPointerDown={pick}
               src={cardUrl}
               alt={x.title.text}
-              className="absolute max-w-none"
+              className={`absolute max-w-none ${touch(x)}`}
               style={{ left: cq(card.x), top: cq(card.y), width: cq(card.width), height: cq(card.height), clipPath: shown < 1 ? `inset(0 ${(1 - shown) * 100}% 0 0)` : undefined }}
               onError={() => setMissing((s) => new Set(s).add(cardUrl))}
             />
-          );
+            </div>,
+            handles,
+          ];
         }
         const title = { ...DEFAULT_TEXT_TITLE_STYLE, ...(x.title.style ?? {}) };
         const sub = { ...DEFAULT_TEXT_SUBTITLE_STYLE, ...(x.subtitle.style ?? {}) };
@@ -224,13 +285,13 @@ function TextOverlay({ texts, covers, projectDir }: { texts: PlacedText[]; cover
           { kicker: x.kicker?.margin_top, title: x.title.margin_top, subtitle: x.subtitle.margin_top },
           { kicker: hasKicker, title: hasTitle, subtitle: hasSub },
         );
-        const line = "absolute whitespace-nowrap leading-none";
+        const line = `absolute whitespace-nowrap leading-none ${touch(x)}`;
         // wipe_out: an edge sweeping down from the top to the box's bottom over the item's last seconds (export: _wipe_tag).
         const wiped = x.wipe_out ? Math.min(1, Math.max(0, (t - (dur - x.wipe_out)) / x.wipe_out)) : 0;
         const reach = x.position === "top" && x.box?.height ? Math.min(1080, x.box.height + (x.box.fade ?? 56)) : 1080;
-        return (
+        return [
+          <div key={x.id} data-title={x.id} data-moved={still ? undefined : ""} className="absolute inset-0" style={moved}>
           <div
-            key={x.id}
             className="absolute inset-0"
             style={wiped > 0 ? { clipPath: `inset(${cq(wiped * reach)} 0 0 0)` } : undefined}
           >
@@ -245,6 +306,8 @@ function TextOverlay({ texts, covers, projectDir }: { texts: PlacedText[]; cover
             <TextBoxBand item={x} cq={cq} />
             {hasKicker && kf.opacity > 0 && (
               <span
+                data-line
+                onPointerDown={pick}
                 className={line}
                 style={{ ...textStyleToCss(kicker), ...place, top: cq(kickerY + kf.rise), opacity: kf.opacity * kicker.opacity, transform: `${shift} scale(${kf.scale})` }}
               >
@@ -253,6 +316,8 @@ function TextOverlay({ texts, covers, projectDir }: { texts: PlacedText[]; cover
             )}
             {hasTitle && tf.opacity > 0 && (
               <span
+                data-line
+                onPointerDown={pick}
                 className={line}
                 style={{ ...textStyleToCss(title), ...place, top: cq(titleY + tf.rise), opacity: tf.opacity * title.opacity, transform: `${shift} scale(${tf.scale})` }}
               >
@@ -261,6 +326,8 @@ function TextOverlay({ texts, covers, projectDir }: { texts: PlacedText[]; cover
             )}
             {hasSub && sf.opacity > 0 && (
               <span
+                data-line
+                onPointerDown={pick}
                 className={line}
                 style={{ ...textStyleToCss(sub), ...place, top: cq(subY + sf.rise), opacity: sf.opacity * sub.opacity, transform: `${shift} scale(${sf.scale})` }}
               >
@@ -268,8 +335,11 @@ function TextOverlay({ texts, covers, projectDir }: { texts: PlacedText[]; cover
               </span>
             )}
           </div>
-        );
+          </div>,
+          handles,
+        ];
       })}
+      {picked && <KeyPath keyed={picked} />}
     </div>
   );
 }
@@ -327,7 +397,7 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
   const cues = useMemo(() => placedCues(timeline, placed), [timeline, placed]);
   const cleaned = useCleaned();
   const heard = useMemo(() => asHeard(heardSounds(timeline, placed), cleaned, projectDir), [timeline, placed, cleaned, projectDir]);
-  const cardBoxes = useMemo(() => placedOverlays(timeline, placed).filter((o) => o.card), [timeline, placed]);
+  const cardBoxes = useMemo(() => placedOverlays(timeline, placed).filter((o) => o.card && !(o.keys?.position ?? o.keys?.size ?? o.keys?.rotation)), [timeline, placed]);
   const texts = useMemo(() => placedTexts(timeline, placed), [timeline, placed]);
   const fades = useMemo(() => fadeIns(placed), [placed]);
   const covers = useMemo(
@@ -517,7 +587,7 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
           )}
           <OverlayLayer timeline={timeline} projectDir={projectDir} selection={full ? null : selection} onSelect={full ? nothing : onSelect} commit={commit} onCardEdit={onCardEdit} />
           <SubtitleOverlay cues={cues} cards={cardBoxes} />
-          <TextOverlay texts={texts} covers={covers} projectDir={projectDir} />
+          <TextOverlay timeline={timeline} texts={texts} covers={covers} projectDir={projectDir} selection={full ? null : selection} onSelect={full ? nothing : onSelect} commit={commit} />
         </div>
       </div>
       <div
