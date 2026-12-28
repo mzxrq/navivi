@@ -72,6 +72,11 @@ def hud_cache_dir() -> Path:
     return _shared_cache_base() / "hud"
 
 
+def export_cache_dir() -> Path:
+    """Finished pieces of exported videos by content (vdoprocessing/export_pieces.py)."""
+    return _shared_cache_base() / "export"
+
+
 def live_cache_dir(project_dir: "PathLike") -> Path:
     """The project's walks as the video editor plays them (pydeckrecorder/live_plan.py), one folder per walk."""
     project = os.path.abspath(project_dir)

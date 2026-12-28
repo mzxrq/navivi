@@ -1,6 +1,7 @@
 # Notes: .agents/pymap/services/vdoprocessing/vdoexporter.md
 
 from dataclasses import replace
+from functools import lru_cache
 import json
 import os
 import shutil
@@ -8,7 +9,7 @@ import subprocess
 import tempfile
 import time
 from pathlib import Path
-from typing import Any, Callable, List, Optional, Tuple
+from typing import TYPE_CHECKING, Any, Callable, List, Optional, Tuple
 import uuid
 
 import cv2
@@ -24,6 +25,9 @@ from services.localization.card_clearance import cards_during, clear_margin
 from services.localization.text_style import TextStyle, wrap_text
 from services.logger.logger import setup_logger
 from services.logger.progress import warn_user
+
+if TYPE_CHECKING:
+    from services.vdoprocessing.export_pieces import PieceWork
 
 DEFAULT_CAPTION_STYLE = TextStyle(
     font_family="Meiryo",
@@ -400,9 +404,9 @@ def _logo_chain(video: str, index: int, logo: dict, frame: Tuple[int, int]) -> s
             f"[{video}][logo]overlay={place}[v]")
 
 
-def _overlay_graph(pictures: list, factor: float, subtitle_filter: str) -> str:
-    chains, last = [], "0:v"
-    for i, item in enumerate(pictures, start=1):
+def _overlay_graph(pictures: list, factor: float, subtitle_filter: str, video: str = "0:v", first: int = 1) -> str:
+    chains, last = [], video
+    for i, item in enumerate(pictures, start=first):
         picture, start = item["picture"], float(item["start"])
         width, height = max(1, round(picture["width"] * factor)), max(1, round(picture["height"] * factor))
         fade, place = banner_anim(picture.get("anim"), start, round(picture["x"] * factor), round(picture["y"] * factor),
@@ -429,6 +433,62 @@ def _overlay_graph(pictures: list, factor: float, subtitle_filter: str) -> str:
         last = f"v{i}"
     chains.append(f"[{last}]{subtitle_filter}[v]")
     return ";".join(chains)
+
+
+def _probe(path: Path, stream: str, entries: str) -> str:
+    """What ffprobe says of a stream, asked once for each state of the file; "" when it can't be read."""
+    try:
+        stat = os.stat(path)
+    except OSError:
+        return ""
+    return _probed(str(path), stream, entries, stat.st_mtime_ns, stat.st_size)
+
+
+@lru_cache(maxsize=1024)
+def _probed(path: str, stream: str, entries: str, _mtime: int, _size: int) -> str:
+    try:
+        return subprocess.run(
+            [runtime_paths.ffprobe_exe() or "ffprobe", "-v", "error", "-select_streams", stream,
+             "-show_entries", f"stream={entries}", "-of", "default=nk=1:nw=1", path],
+            capture_output=True, encoding="utf-8", errors="replace",
+        ).stdout
+    except OSError:
+        return ""
+
+
+def _burn_graph(
+    pictures: Optional[list], logo: Optional[dict], subtitle_filter: str, size: Tuple[int, int], video: str = "0:v", first: int = 1,
+) -> Tuple[List[str], str]:
+    """(inputs from number `first` on, filters from [video] to [v]) that draw the pictures, the captions and the logo."""
+    inputs = [arg for item in pictures or [] for arg in _picture_input(item)]
+    graph = (_overlay_graph(pictures, size[1] / 1080, subtitle_filter, *(() if (video, first) == ("0:v", 1) else (video, first)))
+             if pictures else f"[{video}]{subtitle_filter}[v]")
+    if logo:
+        inputs += ["-i", str(logo["file"])]
+        graph = graph[: -len("[v]")] + "[captioned];" + _logo_chain("captioned", len(pictures or []) + first, logo, size)
+    return inputs, graph
+
+
+def _transition_graph(
+    before: str, clip: str, size: Tuple[int, int], fps: float, d: float, kind: Optional[str], out: str = "v",
+) -> str:
+    """The last picture of [before] leaving over the first `d` seconds of [clip]."""
+    width, height = size
+    norm = (
+        f"fps={fps:.3f},scale={width}:{height}:force_original_aspect_ratio=decrease,"
+        f"pad={width}:{height}:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv420p"
+    )
+    if kind == "black":
+        join = (
+            f"[a]fade=t=out:st=0:d={d / 2:.3f}[out];[b]fade=t=in:st={d / 2:.3f}:d={d / 2:.3f}[in];"
+            f"[in][out]overlay=enable='lt(t,{d / 2:.3f})':eof_action=pass,format=yuv420p[{out}]"
+        )
+    else:
+        join = f"[a][b]xfade=transition={_XFADES.get(kind, 'fade')}:duration={d:.3f}:offset=0[{out}]"
+    return (
+        f"[{before}]reverse,trim=end_frame=1,setpts=PTS-STARTPTS,{norm},tpad=stop_mode=clone:stop_duration={d:.3f}[a];"
+        f"[{clip}]{norm}[b];{join}"
+    )
 
 
 def _run_with_progress(
@@ -782,28 +842,12 @@ class VideoExporter:
 
     @staticmethod
     def _is_full_range(path: Path) -> bool:
-        try:
-            result = subprocess.run(
-                [runtime_paths.ffprobe_exe() or "ffprobe", "-v", "error", "-select_streams", "v:0",
-                 "-show_entries", "stream=pix_fmt,color_range", "-of", "default=nk=1:nw=1", str(path)],
-                capture_output=True, encoding="utf-8", errors="replace",
-            )
-        except OSError:
-            return False
-        return any(v == "pc" or v.startswith("yuvj") for v in result.stdout.split())
+        return any(v == "pc" or v.startswith("yuvj") for v in _probe(path, "v:0", "pix_fmt,color_range").split())
 
     @staticmethod
     def _first_codec(path: Path, stream: str) -> str:
         """Codec of the first "v" or "a" stream; "" when the file has none or can't be probed."""
-        try:
-            result = subprocess.run(
-                [runtime_paths.ffprobe_exe() or "ffprobe", "-v", "error", "-select_streams", f"{stream}:0",
-                 "-show_entries", "stream=codec_name", "-of", "default=nk=1:nw=1", str(path)],
-                capture_output=True, encoding="utf-8", errors="replace",
-            )
-        except OSError:
-            return ""
-        return result.stdout.strip()
+        return _probe(path, f"{stream}:0", "codec_name").strip()
 
     @staticmethod
     def _segment_video_filters(
@@ -846,7 +890,7 @@ class VideoExporter:
     @staticmethod
     def _segment_input_args(
         video_path: Path, audio_path: Optional[str], has_audio: bool, trim_in: float, trim_out: Optional[float],
-        extra_audio: Optional[str], extra: bool,
+        extra_audio: Optional[str], extra: bool, more: Optional[List[str]] = None,
     ) -> List[str]:
         """The inputs (picture, narration or silence, the footage's own sound) and stream maps of one segment."""
         cmd: List[str] = []
@@ -866,10 +910,8 @@ class VideoExporter:
             if trim_out is not None:
                 cmd += ["-t", f"{max(0.1, trim_out - trim_in):.3f}"]
             cmd += ["-i", str(Path(extra_audio).resolve())]
-            cmd += ["-map", "0:v:0"]
-        else:
-            cmd += ["-map", "0:v:0", "-map", "1:a:0"]
-        return cmd
+        cmd += [*(more or []), "-map", "0:v:0" if more is None else "[v]"]
+        return cmd if extra else [*cmd, "-map", "1:a:0"]
 
     @staticmethod
     def _tempo_filters(speed: float) -> str:
@@ -920,7 +962,7 @@ class VideoExporter:
         extra_audio: Optional[str] = None, extra_volume: float = 0.5,
         duration: Optional[float] = None,
         end_hold: float = 0.0, fade_out: float = 0.0, content_shift: float = 0.0,
-        speed: float = 1.0, blank: bool = False,
+        speed: float = 1.0, blank: bool = False, over: Optional["PieceWork"] = None,
     ) -> Path:
         has_audio = bool(audio_path and Path(audio_path).exists())
         if audio_path and not has_audio:
@@ -942,10 +984,16 @@ class VideoExporter:
         extra = bool(extra_audio and Path(extra_audio).exists() and extra_volume > 0.001
                      and VideoExporter._first_codec(Path(extra_audio), "a"))
         cmd = [ffmpeg_cmd, "-y", *tuning.ffmpeg_log_args()]
-        cmd += VideoExporter._segment_input_args(video_path, audio_path, has_audio, trim_in, trim_out, extra_audio, extra)
+        more = graph = None
+        if over:
+            more, graph = over.graph(filters, 3 if extra else 2)
+            cmd += ["-reinit_filter", "0"]
+        cmd += VideoExporter._segment_input_args(video_path, audio_path, has_audio, trim_in, trim_out, extra_audio, extra, more)
         # The join is a stream copy, so camera footage in HEVC etc. has to become H.264 here.
         foreign = VideoExporter._first_codec(video_path, "v") not in ("", "h264")
-        if filters or foreign or trim_in > 0.01 or trim_out is not None or speed != 1.0:
+        if over:
+            cmd += ["-filter_complex", graph, *tuning.export_encode_args(), *tuning.ffmpeg_thread_args()]
+        elif filters or foreign or trim_in > 0.01 or trim_out is not None or speed != 1.0:
             if filters:
                 cmd += ["-vf", ",".join(filters)]
             cmd += [
@@ -962,6 +1010,8 @@ class VideoExporter:
         if duration:
             cmd += ["-t", f"{duration:.3f}"]
         cmd += ["-shortest", "-video_track_timescale", str(_TIMESCALE)]
+        if over:
+            return over.make(cmd, index)
         cmd.append(str(tmp_out))
 
         result = subprocess.run(cmd, capture_output=True, encoding="utf-8", errors="replace")
@@ -1035,22 +1085,7 @@ class VideoExporter:
         size = VideoExporter._video_size(clip)
         if not size or d < 0.1:
             return None
-        (width, height), fps = size, target_fps or VideoExporter._video_fps(clip) or 30.0
-        norm = (
-            f"fps={fps:.3f},scale={width}:{height}:force_original_aspect_ratio=decrease,"
-            f"pad={width}:{height}:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv420p"
-        )
-        if kind == "black":
-            join = (
-                f"[a]fade=t=out:st=0:d={d / 2:.3f}[out];[b]fade=t=in:st={d / 2:.3f}:d={d / 2:.3f}[in];"
-                f"[in][out]overlay=enable='lt(t,{d / 2:.3f})':eof_action=pass,format=yuv420p[v]"
-            )
-        else:
-            join = f"[a][b]xfade=transition={_XFADES.get(kind, 'fade')}:duration={d:.3f}:offset=0[v]"
-        graph = (
-            f"[0:v]reverse,trim=end_frame=1,setpts=PTS-STARTPTS,{norm},tpad=stop_mode=clone:stop_duration={d:.3f}[a];"
-            f"[1:v]{norm}[b];{join}"
-        )
+        graph = _transition_graph("0:v", "1:v", size, target_fps or VideoExporter._video_fps(clip) or 30.0, d, kind)
         out = tmp_dir / f"seg_{index:04d}_in.mp4"
         cmd = [
             ffmpeg_cmd, "-y", *tuning.ffmpeg_log_args(), "-sseof", "-0.5", "-i", str(before), "-i", str(clip),
@@ -1085,6 +1120,31 @@ class VideoExporter:
                 pass
 
     @staticmethod
+    def _mux_one(
+        ffmpeg_cmd: str, tracks: list, i: int, tmp_dir: Path, target_size: Optional[Tuple[int, int]], target_fps: float,
+        over: Optional["PieceWork"] = None,
+    ) -> Path:
+        track = tracks[i]
+        return VideoExporter._mux_track_for_concat(
+            ffmpeg_cmd, Path(track["file_path"]).resolve(), track.get("audio_path"), tmp_dir, i,
+            audio_offset=float(track.get("audio_offset") or 0.0), target_size=target_size,
+            target_fps=target_fps,
+            trim_in=float(track.get("trim_in") or 0.0),
+            trim_out=float(track["trim_out"]) if track.get("trim_out") else None,
+            speed=float(track.get("speed") or 1.0), blank=bool(track.get("blank")),
+            volume=float(track.get("volume", 1.0)), muted=bool(track.get("muted")),
+            extra_audio=track.get("extra_audio_path"),
+            extra_volume=float(track.get("extra_audio_volume") if track.get("extra_audio_volume") is not None else 0.5),
+            duration=float(track["duration"]) if track.get("duration") else None,
+            content_shift=float(track.get("content_shift") or 0.0),
+            end_hold=tuning.ENDING_HOLD_SECONDS
+            if i == len(tracks) - 2 and Path(tracks[-1]["file_path"]).name == tuning.OUTRO_OUTPUT_FILENAME
+            and Path(track["file_path"]).name != tuning.FINALE_OUTPUT_FILENAME else 0.0,
+            fade_out=tuning.VIDEO_END_FADE_SECONDS if i == len(tracks) - 1 else 0.0,
+            over=over,
+        )
+
+    @staticmethod
     def _mux_all_tracks(
         ffmpeg_cmd: str, tracks: list, tmp_dir: Path, target_size: Optional[Tuple[int, int]],
         target_fps: float, report: Callable[[float], None], mux_end: float,
@@ -1092,24 +1152,8 @@ class VideoExporter:
         """Every track's video muxed with its own audio into one segment file each."""
         weights = [float(t.get("duration") or 0.0) or 1.0 for t in tracks]
         muxed_paths: List[Path] = []
-        for i, track in enumerate(tracks):
-            muxed_paths.append(VideoExporter._mux_track_for_concat(
-                ffmpeg_cmd, Path(track["file_path"]).resolve(), track.get("audio_path"), tmp_dir, i,
-                audio_offset=float(track.get("audio_offset") or 0.0), target_size=target_size,
-                target_fps=target_fps,
-                trim_in=float(track.get("trim_in") or 0.0),
-                trim_out=float(track["trim_out"]) if track.get("trim_out") else None,
-                speed=float(track.get("speed") or 1.0), blank=bool(track.get("blank")),
-                volume=float(track.get("volume", 1.0)), muted=bool(track.get("muted")),
-                extra_audio=track.get("extra_audio_path"),
-                extra_volume=float(track.get("extra_audio_volume") if track.get("extra_audio_volume") is not None else 0.5),
-                duration=float(track["duration"]) if track.get("duration") else None,
-                content_shift=float(track.get("content_shift") or 0.0),
-                end_hold=tuning.ENDING_HOLD_SECONDS
-                if i == len(tracks) - 2 and Path(tracks[-1]["file_path"]).name == tuning.OUTRO_OUTPUT_FILENAME
-                and Path(track["file_path"]).name != tuning.FINALE_OUTPUT_FILENAME else 0.0,
-                fade_out=tuning.VIDEO_END_FADE_SECONDS if i == len(tracks) - 1 else 0.0,
-            ))
+        for i in range(len(tracks)):
+            muxed_paths.append(VideoExporter._mux_one(ffmpeg_cmd, tracks, i, tmp_dir, target_size, target_fps))
             report(mux_end * sum(weights[: i + 1]) / sum(weights))
         return muxed_paths
 
@@ -1174,6 +1218,7 @@ class VideoExporter:
     def concat_from_timeline(
         timeline_data: dict, output_path: str,
         on_progress: Optional[Callable[[float], None]] = None,
+        keep_dir: Optional[Path] = None,
     ) -> str:
         tracks = timeline_data.get("video_tracks", [])
         if not tracks:
@@ -1199,16 +1244,22 @@ class VideoExporter:
         mux_end, join_end, music_end = (26.0, 49.0, 50.0) if burning else (53.0, 97.0, 99.0)
         report(0.0)
         try:
-            muxed_paths = VideoExporter._mux_all_tracks(ffmpeg_cmd, tracks, tmp_dir, target_size, target_fps, report, mux_end)
-            muxed_paths = VideoExporter._join_transitions(
-                ffmpeg_cmd, tracks, muxed_paths, tmp_dir, target_fps, report, mux_end, join_end
-            )
-            VideoExporter._stitch_segments(ffmpeg_cmd, muxed_paths, output_dir, partial)
+            from services.vdoprocessing.export_pieces import make_pieces
+
+            pieces = make_pieces(ffmpeg_cmd, timeline_data, tmp_dir, target_size, target_fps, lambda f: report(97.0 * f), keep_dir)
+            if pieces:
+                mux_end, join_end, music_end = 97.0, 97.0, 99.0
+            else:
+                pieces = VideoExporter._mux_all_tracks(ffmpeg_cmd, tracks, tmp_dir, target_size, target_fps, report, mux_end)
+                pieces = VideoExporter._join_transitions(
+                    ffmpeg_cmd, tracks, pieces, tmp_dir, target_fps, report, mux_end, join_end
+                )
+            VideoExporter._stitch_segments(ffmpeg_cmd, pieces, output_dir, partial)
 
             report(join_end)
             VideoExporter._finish_timeline_output(
                 ffmpeg_cmd, timeline_data, str(partial), tmp_dir,
-                on_progress=lambda f: report(music_end + (100.0 - music_end) * f),
+                on_progress=lambda f: report(music_end + (100.0 - music_end) * f), burned=join_end == mux_end,
             )
             replace_into(partial, output_path)
             VideoExporter._write_srt_beside(timeline_data, output_path)
@@ -1351,16 +1402,8 @@ class VideoExporter:
             warn_user("music")
 
     @staticmethod
-    def _finish_timeline_output(
-        ffmpeg_cmd: str, timeline_data: dict, output_path: str, tmp_dir: Path,
-        on_progress: Optional[Callable[[float], None]] = None,
-    ) -> None:
-        """Voices, sounds, songs and burned subtitles, applied to the joined video in place."""
-        VideoExporter._mix_unlinked_audio(ffmpeg_cmd, timeline_data, output_path, tmp_dir)
-        VideoExporter._mix_unlinked_audio(ffmpeg_cmd, timeline_data, output_path, tmp_dir, "sounds", "sound")
-        VideoExporter._mix_songs(ffmpeg_cmd, VideoExporter._songs(timeline_data.get("music")), output_path, tmp_dir)
-
-        cues = VideoExporter._burn_cues(timeline_data)
+    def _burned_items(timeline_data: dict) -> Tuple[list, list, list, Optional[dict]]:
+        """(captions, titles, pictures, logo) drawn into the video."""
         # Text-track items (e.g. the intro title) burn even when subtitles are off.
         pictures, texts = split_card_texts(timeline_data.get("texts") or [])
         pictures = overlay_pictures(timeline_data.get("overlays") or []) + pictures  # under the cards, as the preview draws them
@@ -1369,7 +1412,21 @@ class VideoExporter:
             if str((x.get("title") or {}).get("text", "")).strip()
             or str((x.get("subtitle") or {}).get("text", "")).strip()
         ]
-        logo = _usable_logo(timeline_data.get("logo"))
+        return VideoExporter._burn_cues(timeline_data), texts, pictures, _usable_logo(timeline_data.get("logo"))
+
+    @staticmethod
+    def _finish_timeline_output(
+        ffmpeg_cmd: str, timeline_data: dict, output_path: str, tmp_dir: Path,
+        on_progress: Optional[Callable[[float], None]] = None, burned: bool = False,
+    ) -> None:
+        """Voices, sounds, songs and burned subtitles (unless `burned` already), applied to the joined video in place."""
+        VideoExporter._mix_unlinked_audio(ffmpeg_cmd, timeline_data, output_path, tmp_dir)
+        VideoExporter._mix_unlinked_audio(ffmpeg_cmd, timeline_data, output_path, tmp_dir, "sounds", "sound")
+        VideoExporter._mix_songs(ffmpeg_cmd, VideoExporter._songs(timeline_data.get("music")), output_path, tmp_dir)
+        if burned:
+            return
+
+        cues, texts, pictures, logo = VideoExporter._burned_items(timeline_data)
         if cues or texts or pictures or logo:
             ass = None
             if cues or texts or pictures:
@@ -1438,12 +1495,7 @@ class VideoExporter:
                 sub_filter = f"subtitles=filename='{safe_sub_path}':force_style='{style.to_force_style()}'"
 
         if pictures or logo:
-            size = VideoExporter._video_size(video_path) or (1920, 1080)
-            inputs = [arg for item in pictures or [] for arg in _picture_input(item)]
-            graph = _overlay_graph(pictures, size[1] / 1080, sub_filter) if pictures else f"[0:v]{sub_filter}[v]"
-            if logo:
-                inputs += ["-i", str(logo["file"])]
-                graph = graph[: -len("[v]")] + "[captioned];" + _logo_chain("captioned", len(pictures or []) + 1, logo, size)
+            inputs, graph = _burn_graph(pictures, logo, sub_filter, VideoExporter._video_size(video_path) or (1920, 1080))
             filters = ["-filter_complex", graph, "-map", "[v]", "-map", "0:a?"]
         else:
             inputs, filters = [], ["-vf", sub_filter]

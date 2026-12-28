@@ -15,6 +15,7 @@ from services.render_pieces import pieces, wrong_guesses
 from services.config.job_config import JobConfigManager
 from services.config.upscaled_images import upscale_enabled
 from services.ollama_memory import unload_ollama_models
+from services.projectfiles import export_cache_dir
 from services.logger.progress import tracker, warn_user
 from services.localization.overview_script import overview_style
 from services.vdoprocessing import clean_audio
@@ -511,7 +512,7 @@ def render_from_timeline(
     with render_timings.piece("export", name="export") as timed:
         final_path = VideoExporter.concat_from_timeline(
             timeline_data=timeline_data, output_path=output_video_path,
-            on_progress=progress,
+            on_progress=progress, keep_dir=export_cache_dir(),
         )
         timed.video(final_path)
 
