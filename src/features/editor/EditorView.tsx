@@ -1036,6 +1036,7 @@ export function EditorView() {
           onSelect={setSelection}
           setDraft={setDraft}
           commit={commit}
+          onCardEdit={editCard}
           onSegmentMenu={segmentMenu}
           onJoinMenu={(e, id) => openContextMenu(e, [transitionFields(id)])}
           onRemoveClips={clips.remove}

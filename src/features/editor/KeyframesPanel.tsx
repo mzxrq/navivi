@@ -9,8 +9,9 @@ import { Tip } from "../../components/ui/Tip";
 import { cardLabel } from "./cards";
 import { type Curve, CurveEditor } from "./CurveEditor";
 import { type Ease, keyAt, type Keys, type Prop, SAME, withKey, withoutKey } from "./keyframes";
+import { loudest } from "./KeyMarks";
 import { type Keyed, keyedOf, type KeyedPatch, patchKeyed, settled, setValue, within } from "./keyed";
-import { isVoice, type Overlay, type Sound, type TextClip, type TimelineData } from "./model";
+import { type Overlay, type Sound, type TextClip, type TimelineData } from "./model";
 import { formatTime, player, usePlayerTime } from "./player";
 import type { Selection } from "./TimelinePane";
 
@@ -67,13 +68,12 @@ export function KeyframesPanel({ timeline, selection, commit, onCardEdit, onClos
     save({ keys: { ...k.keys, [prop]: withoutKey(list, local) } });
   };
 
-  const loudest = k.type === "sound" && isVoice(k.item as Sound) ? 150 : 100;
   const ROWS: Record<Prop, { name: string; unit: string; times: number; min: number; max: number }> = {
     position: { name: t`Position`, unit: "", times: 1, min: -1920, max: 3840 },
     size: { name: t`Size`, unit: "%", times: 100, min: 1, max: 1000 },
     rotation: { name: t`Rotation`, unit: "°", times: 1, min: -3600, max: 3600 },
     opacity: { name: t`Opacity`, unit: "%", times: 100, min: 0, max: 100 },
-    volume: { name: t`Volume`, unit: "%", times: 100, min: 0, max: loudest },
+    volume: { name: t`Volume`, unit: "%", times: 100, min: 0, max: k.type === "sound" ? loudest(k.item as Sound) * 100 : 100 },
   };
   const step = `relative flex h-11 w-7 shrink-0 items-center justify-center rounded-lg hover:bg-zinc-500/15 disabled:opacity-30 ${focusRing}`;
   const ease = going[0]?.[1].ease;

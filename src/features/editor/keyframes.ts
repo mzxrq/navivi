@@ -63,6 +63,13 @@ export const retimed = (keys: Keys, from: number, to: number): Keys =>
     return moved.length ? inOrder([...withoutKey(list.filter((k) => !same(k.t, from)), to), ...moved]) : list;
   });
 
+/** The keyframes on both sides of `t` changed by `by`, so what is between them moves as one. */
+export function lifted(list: Key[], t: number, by: number, max: number): Key[] {
+  const next = list.findIndex((k) => k.t > t);
+  const ends = next < 0 ? [list.length - 1] : [Math.max(0, next - 1), next];
+  return list.map((k, i) => (ends.includes(i) ? { ...k, v: [Math.min(max, Math.max(0, k.v[0] + by))] } : k));
+}
+
 export const shifted = (keys: Keys | undefined, by: number): Keys | undefined => keys && each(keys, (list) => list.map((k) => ({ ...k, t: ms(k.t + by) })));
 
 /** The size of something popping in, from 0 past 1 back to 1. */
