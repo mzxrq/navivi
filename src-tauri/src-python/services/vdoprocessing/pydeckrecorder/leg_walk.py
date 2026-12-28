@@ -150,13 +150,13 @@ class Walker:
             const newHalo = new deck.ScatterplotLayer({{
                 id: 'walker-halo', data: {walker_json},
                 getPosition: d => [d.lon, d.lat], getFillColor: {c_glow},
-                getRadius: 6, radiusMinPixels: 26
+                getRadius: 6, radiusMinPixels: 26, radiusMaxPixels: 26
             }});
             const newDot = new deck.ScatterplotLayer({{
                 id: 'walker-dot', data: {walker_json},
                 getPosition: d => [d.lon, d.lat], getFillColor: [255, 255, 255, 255],
-                getLineColor: {c_trail}, stroked: true, lineWidthMinPixels: 4,
-                getRadius: 2, radiusMinPixels: 12
+                getLineColor: {c_trail}, stroked: true, lineWidthMinPixels: 4, lineWidthMaxPixels: 4,
+                getRadius: 2, radiusMinPixels: 12, radiusMaxPixels: 12
             }});
             // Camera is locked for the whole leg (see the intro's
             // zoom-in above) -- no viewState here, so deck.gl just
@@ -188,7 +188,8 @@ class Walker:
         clip = self.clip
         return await _play_stopby_photo_pause(
             clip.page, clip.write_frame, self.cut, clip.fps, clip.html_dir, clip.port,
-            lm, *self.state.camera, clip.output_size, index, pitch=self.pitch, **kwargs)
+            lm, *self.state.camera, clip.output_size, index, pitch=self.pitch,
+            hud_boxes=self.themed.cards_room(clip.output_size) if self.themed else (), **kwargs)
 
     async def _stop_at(self, stopby_lm: Dict, index: int) -> None:
         """A connected stop-by: its photo, the cards that pop up after it, then the hop to the next stretch."""
@@ -197,6 +198,7 @@ class Walker:
         cuts_before = frame_state["cuts"]
         await self._pause(
             stopby_lm, index,
+            avoid_lonlat=self.route_lonlat if stopby_lm.get("quiet") else None,
             **_quiet_card(stopby_lm),
             small_hold_seconds=voice.card_hold(
                 wait_s if wait_s > 0 else None, stopby_lm.get("narration_audio_seconds"),

@@ -29,7 +29,7 @@ def _banner_window(stop_items: List[int], last_item: int, passed: int) -> Tuple[
 def _quiet_card(lm: Dict) -> Dict:
     if not lm.get("quiet"):
         return {}
-    return {"pip_only": True, "hold_seconds": float(lm.get("freeze_seconds") or tuning.POPUP_MIN_DISPLAY_SECONDS)}
+    return {"pip_only": True, "hold_seconds": max(float(lm.get("freeze_seconds") or 0.0), tuning.STOPBY_PHOTO_SECONDS)}
 
 
 @dataclass
@@ -118,7 +118,8 @@ class Followers:
             await _play_stopby_photo_pause(
                 clip.page, clip.write_frame, self.cut, clip.fps, clip.html_dir, clip.port,
                 lm, *view, output_size, f"{tag}_{k}",
-                pitch=self.pitch,
+                pitch=self.pitch, hud_boxes=self.themed.cards_room(output_size) if self.themed else (),
+                avoid_lonlat=list(zip(clip.smooth_df["lon"], clip.smooth_df["lat"])) if lm.get("quiet") else None,
                 **_quiet_card(lm),
                 small_hold_seconds=self.voice.card_hold(
                     wait_s if wait_s > 0 else None, lm.get("narration_audio_seconds")),

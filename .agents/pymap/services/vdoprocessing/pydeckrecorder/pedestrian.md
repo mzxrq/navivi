@@ -322,3 +322,9 @@ waypoint's map pin (pin_icons' numbered teardrop), not a fresh number of our own
 `wait_spots`: [(walk seconds, card, hold seconds)] for {view wait} street views (see _wait_view_plan).
 `hold_end_card`: the arrival photo card (pip) stays up at the end instead of fading: the next leg slides on with it
 (its box goes into the end view file, `opening_view["card"]` of that leg).
+
+## _leg_framing.max_zoom
+
+A walk whose whole length is a few dozen metres (tuning.LEG_FRAME_TINY_SPAN_KM) was about 90 px long at the usual zoom cap, so it gets a
+closer one. The walker and the stop dots are capped in pixels because their sizes are in metres. The cap is not in a
+walk's fingerprint: one made before keeps its old zoom until it is made again.

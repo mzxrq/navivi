@@ -320,7 +320,7 @@ it("a project that turns out to have a page layout after the click is still made
   inOneGo();
   m.work.pageLayout = false; // Python has not answered yet
   m.finish = async () => void (m.work = { ...m.work, pageLayout: true });
-  render(dialog());
+  render(dialog(emptyTimeline()));
   start();
   await waitFor(() => expect(m.full).toBeTruthy());
   await act(async () => m.full.resolve());
@@ -328,6 +328,37 @@ it("a project that turns out to have a page layout after the click is still made
   expect(m.log.indexOf("full C:/p")).toBeLessThan(m.log.indexOf("export_video"));
   expect(m.log).toContain("load");
   expect(m.log.filter((l) => l === "hold")).toHaveLength(m.log.filter((l) => l === "release").length);
+});
+
+const edited = { ...timeline, subtitles: [{ id: "s", segmentId: "B", start: 0, end: 1, text: "my own words" }] };
+
+it("exports a page-layout timeline exactly as it is, without making or merging anything", async () => {
+  inOneGo();
+  render(dialog(edited));
+  await screen.findByText("Exporting this video takes about 1 min");
+  start();
+  await screen.findByText("Video exported");
+  expect(m.log).toEqual(["save", "hold", "save", "manifest", "export_video", "release"]);
+  expect(m.saved).toBe(edited);
+});
+
+it("the same when the page layout is only known after the click", async () => {
+  inOneGo();
+  m.work.pageLayout = false;
+  m.finish = async () => void (m.work = { ...m.work, pageLayout: true });
+  render(dialog(edited));
+  start();
+  await screen.findByText("Video exported");
+  expect(m.full).toBeNull();
+  expect(m.saved).toBe(edited);
+});
+
+it("makes a page-layout project's changed parts only when asked to", async () => {
+  inOneGo();
+  render(dialog(edited));
+  fireEvent.click(await screen.findByRole("switch", { name: "Update from the map first" }));
+  start();
+  await waitFor(() => expect(m.log).toContain("full C:/p"));
 });
 
 it("Stop between the last part and the file is not lost", async () => {

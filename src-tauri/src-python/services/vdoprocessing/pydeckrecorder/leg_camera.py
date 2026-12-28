@@ -5,7 +5,10 @@ from __future__ import annotations
 import math
 from typing import List, Tuple
 
+import numpy as np
+
 from services import tuning
+from .pin_icons import NAME_PX
 
 _R = 6378137.0
 _EARTH_CIRCUMFERENCE_M = 2 * math.pi * _R
@@ -216,13 +219,28 @@ def _clear_card_spot(
     return min(placed, key=lambda p: (hidden(*p[1]), covered(*p[1]), p[0]))[1]
 
 
-_PIN_BOX_HALF_W = 150.0  # a place name pill is at most about this wide on each side of its pin
+def _open_spot(route_px, boxes, w, h, margin, out_w, out_h) -> Tuple[float, float]:
+    """(left, top) nearest the middle of the frame where a w x h card covers no box (x, y, w, h) and none of the route."""
+    gap, step = 14.0, 12.0
+    lefts, tops = np.meshgrid(np.arange(margin, out_w - w - margin + 1, step), np.arange(margin, out_h - h - margin + 1, step))
+    hidden, covered = np.zeros(lefts.shape), np.zeros(lefts.shape)
+    for x, y, bw, bh in boxes:
+        hidden += (np.clip(np.minimum(lefts + w + gap, x + bw) - np.maximum(lefts - gap, x), 0, None)
+                   * np.clip(np.minimum(tops + h + gap, y + bh) - np.maximum(tops - gap, y), 0, None))
+    for x, y in route_px:
+        covered += (lefts - gap <= x) & (x <= lefts + w + gap) & (tops - gap <= y) & (y <= tops + h + gap)
+    away = np.hypot(lefts + w / 2 - out_w / 2, tops + h / 2 - out_h / 2)
+    best = np.lexsort((away.ravel(), covered.ravel(), hidden.ravel()))[0]
+    return float(lefts.ravel()[best]), float(tops.ravel()[best])
+
+
+_PIN_BOX_HALF_W = 180.0  # a place name pill is at most about this wide on each side of its pin
 
 
 def _pin_boxes(start_xy, end_xy):
     """Where the two end pins and their name pills are drawn: the start's pill under its point, the end's above its pin."""
     (sx, sy), (ex, ey) = start_xy, end_xy
-    return (sx - _PIN_BOX_HALF_W, sy - 60, sx + _PIN_BOX_HALF_W, sy + 50), (ex - _PIN_BOX_HALF_W, ey - 110, ex + _PIN_BOX_HALF_W, ey)
+    return (sx - _PIN_BOX_HALF_W, sy - 60, sx + _PIN_BOX_HALF_W, sy + 16 + NAME_PX), (ex - _PIN_BOX_HALF_W, ey - 76 - NAME_PX, ex + _PIN_BOX_HALF_W, ey)
 
 
 def _clear_of(boxes, cards, gap: float = 10.0) -> bool:

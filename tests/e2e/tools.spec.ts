@@ -103,8 +103,7 @@ test("Magic cut shortens the pauses of the video in one step", async ({ page }) 
   await expect(box).toBeHidden();
   await expect.poll(second).toBeLessThan(before - 20);
   await page.keyboard.press("Control+z");
-  // The timeline may still settle by a pixel after `before` was read; the cut moves it 34.
-  await expect.poll(async () => Math.abs((await second()) - before)).toBeLessThanOrEqual(2);
+  await expect.poll(second).toBe(before);
 });
 
 test("the sounds of a clip are set in its menu, which stays open, and in the panel", async ({ page }) => {

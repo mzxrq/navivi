@@ -14,6 +14,7 @@ from services.mapfetcher.graphicengine.pinimage import marker_for
 from services.vdoprocessing.route_inputs import route_inputs_hash, same_place, stopby_labels
 from services.vdoprocessing.stopby_visits import visits_stopby
 
+from .audio_step import no_narration_stop
 from .helpers import (
     _project_route_to_pixels,
     _resolve_leg_geometry_from_cache,
@@ -26,6 +27,7 @@ from .render_look import _is_return_stop, _leg_pin, _returns_to, overview_pin_gl
 _MIN_FERRY_SAMPLE_POINTS = 2
 _MAX_FERRY_SAMPLE_POINTS = 120
 _DEFAULT_LEG_SECONDS = 10.0  # a leg or piece with no measured duration walks this long
+_MIN_WALK_TO_PHOTO = 2.0  # the shortest walk to a stop-by that only shows its photo
 
 def _same_spot(point: dict, waypoint) -> bool:
     """A project's start/end point that is its first/last stop (the app saves both): no extra leg between them."""
@@ -280,6 +282,22 @@ def _piece_plan(cue_store, waypoints: list, target: int, audio_durations: list, 
     return plan, False
 
 
+def _photo_only(waypoint: dict) -> bool:
+    return bool(waypoint.get("popup_image")) and no_narration_stop(waypoint)
+
+
+def _around_photos(plan: tuple, after_photo: bool, to_photo: bool) -> tuple:
+    """The (walk, start, wait) of a piece beside a stop-by that only shows its photo: the walker leaves it at once (no
+    {start} wait) and gets there early enough for the photo to be over when the voice is."""
+    walk, start, wait = plan
+    if after_photo and start:
+        walk, start = walk + start, None
+    if to_photo:
+        walk = max(_MIN_WALK_TO_PHOTO, walk + max(wait, tuning.POPUP_MIN_DISPLAY_SECONDS) - tuning.STOPBY_PHOTO_SECONDS)
+        wait = 0.0
+    return walk, start, wait
+
+
 def _plan_pieces(cue_store, waypoints: list, start_pos: int, piece_targets: list, audio_durations: list,
                  seg_durations: list, use_cues: bool, max_wait: float, at_start: set) -> tuple:
     """(plans by target, silent targets, log lines) for a leg cut into pieces, each walked toward its own stop."""
@@ -292,6 +310,10 @@ def _plan_pieces(cue_store, waypoints: list, start_pos: int, piece_targets: list
         plan, is_silent = _piece_plan(
             cue_store, waypoints, target, audio_durations, natural, k, use_cues, max_wait, at_start,
         )
+        if plan is not None and not is_silent and target not in at_start:
+            timed = use_cues and {"arrive", "end"} & set(cue_store.cue_times_for(waypoint_cue_key(waypoints[target], target)))
+            plan = _around_photos(plan, k > 0 and _photo_only(waypoints[piece_targets[k - 1]]),
+                                  target != piece_targets[-1] and _photo_only(waypoints[target]) and not timed)
         piece_plans[target] = plan
         if is_silent:
             silent.add(target)

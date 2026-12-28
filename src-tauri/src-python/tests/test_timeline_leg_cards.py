@@ -35,8 +35,9 @@ def test_every_clip_of_a_clean_leg_carries_its_cards_and_where_it_starts_in_the_
     card = first["cards"][0]
     assert card["trace"].endswith("02_waypoint_10_x.cards.json") and Path(card["trace"]).is_file()
     assert Path(card["states"]["0"]).is_absolute() and card["states"]["0"].endswith(CARD["states"]["0"])
-    assert {k: card[k] for k in ("name", "by", "x", "y", "width", "height", "anim")} == {k: CARD[k] for k in ("name", "by", "x", "y", "width", "height", "anim")}
-    assert second["cards"] == first["cards"]
+    assert {k: card[k] for k in ("name", "by", "x", "y", "width", "height")} == {k: CARD[k] for k in ("name", "by", "x", "y", "width", "height")}
+    assert (card["anim"], second["cards"][0]["anim"]) == ("fade", "none")  # the boxes come up once per leg
+    assert {**second["cards"][0], "anim": "fade"} == card
     assert "cards" not in tracks["02_waypoint_01_x.mp4"]  # stop 1 is not stop 10
 
 

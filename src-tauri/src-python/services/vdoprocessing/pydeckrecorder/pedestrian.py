@@ -42,7 +42,7 @@ from .leg_hud import (
     _DEFAULT_MODE_HUD, _MODE_HUD, _localized_hud,
 )
 from .pin_icons import (
-    _DEST_PIN_URL, _START_PIN_URL, _TEARDROP_PIN_H, _TEARDROP_PIN_W, LabelSpace, _label_pill_layer, _landmark_layers,
+    _DEST_PIN_URL, _START_PIN_URL, _TEARDROP_PIN_H, _TEARDROP_PIN_W, LabelSpace, NAME_PX, _label_pill_layer, _landmark_layers,
     _leg_pin_url,
 )
 from .ripple import Ring, ripple_frame
@@ -309,7 +309,7 @@ def _leg_layers(
     start_names = _label_pill_layer(
         [{"lon": start_lon, "lat": start_lat, "text": start_label}],
         "leg-start-label",
-        size_px=34,
+        size_px=NAME_PX,
         pixel_offset_y=8, avoid=route_pts, clear_above=64, clear_side=26, mpp=label_mpp, space=label_space,
     )
     base_layers.extend(start_names)
@@ -332,7 +332,7 @@ def _leg_layers(
     dest_names = _label_pill_layer(
         [{"lon": dest_lon, "lat": dest_lat, "text": dest_label or ""}],
         "leg-dest-label",
-        size_px=34,
+        size_px=NAME_PX,
         pixel_offset_y=8, avoid=route_pts, clear_above=64, clear_side=26, mpp=label_mpp, space=label_space,
     )
     base_layers.extend(dest_names)
@@ -341,7 +341,7 @@ def _leg_layers(
             _label_pill_layer(
                 [{"lon": prior_trail[0][1], "lat": prior_trail[0][0], "text": prior_label}],
                 "prior-trail-label",
-                size_px=34,
+                size_px=NAME_PX,
                 pixel_offset_y=8, avoid=route_pts, clear_above=64, clear_side=26, mpp=label_mpp, space=label_space,
             )
         )
@@ -369,6 +369,9 @@ def _leg_framing(
 
     top_px, bottom_px = _leg_bands(themed, output_size, bottom_reserve_px)
 
+    tiny = haversine_km(df_raw["lon"].min(), df_raw["lat"].min(), df_raw["lon"].max(), df_raw["lat"].max()) <= tuning.LEG_FRAME_TINY_SPAN_KM
+    max_zoom = tuning.LEG_FRAME_MAX_ZOOM_TINY if tiny else tuning.LEG_FRAME_MAX_ZOOM
+
     def fit(end):
         lons, lats = _framed_points(df_raw, 0, end, landmarks)
         span_km = haversine_km(min(lons), min(lats), max(lons), max(lats))
@@ -377,7 +380,7 @@ def _leg_framing(
         lon, lat, zoom = _fit_view_for_path(
             lons, lats, output_size, padding_frac=padding, pitch=follow_pitch, bottom_margin_px=bottom_px, top_margin_px=top_px)
         # Capped so a very short leg doesn't zoom to an abstract block-level crop.
-        return lons, lats, padding, (lon, lat, min(zoom, tuning.LEG_FRAME_MAX_ZOOM))
+        return lons, lats, padding, (lon, lat, min(zoom, max_zoom))
 
     fit_lons, fit_lats, leg_padding, (locked_lon, locked_lat, locked_zoom) = fit(fit_end)
     if fit_end < len(df_raw):
