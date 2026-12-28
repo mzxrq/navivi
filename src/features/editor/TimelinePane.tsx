@@ -7,7 +7,7 @@ import { useBackground } from "../../hooks/useBackgroundWork";
 import { type Doing, doingOf } from "../../services/background";
 import { ChevronsRightLeft, Loader2, Plus, UnlinkIcon, VolumeX } from "../../components/ui/icons";
 import { patchOverlay } from "./overlays";
-import { keyedOf, type KeyedPatch, patchKeyed, textSpan, volumeAt, within } from "./keyed";
+import { type Keyed, keyedOf, type KeyedPatch, patchKeyed, removeKeys, textSpan, volumeAt, within } from "./keyed";
 import { type Keys, lifted, retimed, withKey } from "./keyframes";
 import { KeyMarks, KEYS_H, loudest, VolumeLine } from "./KeyMarks";
 import { type RouteClip, clipFiles, isBusyClip } from "../../services/stopRegen";
@@ -502,6 +502,7 @@ export function TimelinePane(props: PaneProps) {
   const keyed = useMemo(() => keyedOf(timeline, selection), [timeline, selection]);
   const keyedLane = keyed && (keyed.type === "sound" ? soundLane(keyed.item as PlacedSound) : keyed.type === "text" && (keyed.item as PlacedText).kind === "credit" ? "credit" : `${keyed.type === "text" ? "text" : "video"}:${(keyed.item as Overlay).track ?? 0}`);
   const tall = (key: string, height: number) => (key === keyedLane ? height + KEYS_H : height);
+  const saveKeyed = (k: Keyed, base: TimelineData, patch: KeyedPatch) => ((k.item as Overlay).card ? props.onCardEdit(k.id, patch) : commit(patchKeyed(base, k, patch)));
   /** `change(px right, px down)` of what has keyframes while dragging; `clicked` when it was not dragged. */
   const dragKeyed = (e: React.PointerEvent, change: (dt: number, dy: number, ev: PointerEvent) => KeyedPatch, clicked?: () => void) => {
     const [base, k, y0] = [timeline, keyed!, e.clientY];
@@ -512,8 +513,7 @@ export function TimelinePane(props: PaneProps) {
       (moved) => {
         setDraft(null);
         if (!moved) return clicked?.();
-        if ((k.item as Overlay).card) props.onCardEdit(k.id, patch);
-        else commit(patchKeyed(base, k, patch));
+        saveKeyed(k, base, patch);
       },
     );
   };
@@ -553,7 +553,7 @@ export function TimelinePane(props: PaneProps) {
         />
       );
     });
-  const keyMarks = (lane: string) => lane === keyedLane && <KeyMarks keyed={keyed!} pps={pps} onDown={onKeyMark} />;
+  const keyMarks = (lane: string) => lane === keyedLane && <KeyMarks keyed={keyed!} pps={pps} onDown={onKeyMark} onRemove={(at) => saveKeyed(keyed!, timeline, removeKeys(keyed!, keyed!.props, keyed!.global(at)!, at))} />;
 
   // Takes a file from the media panel's Audio group.
   const soundDrop = (track?: number) => ({

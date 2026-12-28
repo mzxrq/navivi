@@ -195,3 +195,28 @@ def test_a_drawn_curve_and_a_jump_in_the_volume():
     assert heard[int(1.5 * 44100)] / full == pytest.approx(0.871, abs=0.05)
     assert heard[int(3.5 * 44100)] / full == pytest.approx(0.2, abs=0.01)
     assert keyframes.volume_filter({"volume": 0.3}, 1.0) == "volume=0.300"
+
+
+@pytest.mark.parametrize("where", ["sounds", "music"])
+def test_many_volume_points_do_not_silence_the_sound(clips, tmp_path, where):
+    subprocess.run([ffmpeg_exe(), "-y", "-loglevel", "error", "-f", "lavfi", "-i", "sine=f=440:d=4", "-ac", "2", str(tmp_path / "tone.wav")], check=True)
+    keys = [{"t": i * 0.02, "v": [i % 2], "ease": [0.3, 0.1, 0.6, 1.2]} for i in range(180)] + [{"t": 3.6, "v": [1]}]
+    out = _export(clips, tmp_path, **{where: [{"path": str(tmp_path / "tone.wav"), "start": 0, "trimIn": 0, "length": 4, "volumeKeys": keys}]})
+    assert _loudness(out, 3.7) > 1000
+    assert 300 < _loudness(out, 1.0, 1.0) < _loudness(out, 3.7)
+
+
+def test_a_moving_title_is_over_the_subtitles_as_in_the_preview(clips, tmp_path):
+    cue = {"start": 0.0, "end": 2.0, "text": "■■■■■■■■■■■■■■", "style": {"color": "#00FF00", "font_size": 90, "outline_width": 0, "shadow": 0}}
+    item = {**TITLE, "position": "bottom", "anchor": [960, 960], "keys": {"opacity": [{"t": 0, "v": [1]}]}}
+    red = lambda out: int(((_frame(out, 1.0)[..., 2] > 150) & (_frame(out, 1.0)[..., 1] < 90)).sum())
+    alone = red(_export(clips, tmp_path, texts=[item]))
+    together = red(_export(clips, tmp_path, texts=[item], subtitles=[cue], burn_subtitles=True))
+    assert alone > 1000 and together == pytest.approx(alone, rel=0.02)
+
+
+def test_a_huge_size_reads_the_video_at_its_own_size(tmp_path, square):
+    subprocess.run([ffmpeg_exe(), "-y", "-loglevel", "error", "-f", "lavfi", "-i", "color=c=red:s=200x200:r=30:d=1", "-pix_fmt", "yuv420p", str(tmp_path / "pip.mp4")], check=True)
+    item = {**square, "path": str(tmp_path / "pip.mp4"), "kind": "video", "width": 1920, "height": 1920, "end": 0.2}
+    source, _ = keyframes._overlay_source(item, [keyframes.Look(960, 540, 19200, 19200, 1, 0)], 1, FPS, 0.2)
+    assert source.size == (200, 200)

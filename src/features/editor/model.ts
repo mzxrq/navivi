@@ -596,7 +596,12 @@ export function splitAt(timeline: TimelineData, time: number): TimelineData | nu
     const [first, second] = cutOverlay(o, at);
     return [first, { ...second, segmentId: rest, start: 0, end: o.end - at }];
   });
-  return { ...next, subtitles: timeline.subtitles.map(place), texts: timeline.texts.map(place), ...(overlays ? { overlays } : {}) };
+  const texts = timeline.texts.map((x) => {
+    const put = place(x);
+    // One that goes to the second part begins at the cut: what it does stays at its time.
+    return put.segmentId === rest && x.keys ? { ...put, keys: shifted(x.keys, x.start - at - put.start) } : put;
+  });
+  return { ...next, subtitles: timeline.subtitles.map(place), texts, ...(overlays ? { overlays } : {}) };
 }
 
 /** `time`, or the nearest target within `tolerance` of it. */

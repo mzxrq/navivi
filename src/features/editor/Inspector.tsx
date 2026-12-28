@@ -25,6 +25,7 @@ import { resolveCaptionStyle } from "../../utils/textStyle";
 import {
   clipLength,
   isMade,
+  voiceKey,
   isSong,
   isVoice,
   layout,
@@ -53,7 +54,7 @@ import {
 import { duplicateSound, editClip, linkSound, moveSound, patchSound, partsOf, playFrom, removeSentence, removeSound, sentencesOn, setWholeVideo, setCuesLinked, trimSound, unlinkSound } from "./audio";
 import { formatTime, player, usePlayerTime } from "./player";
 import { patchOverlay, removeOverlay, reorderOverlay } from "./overlays";
-import { keyedOf, setValue, within } from "./keyed";
+import { keyedOf, setValue, volumeAt, within } from "./keyed";
 import { scaleCards } from "./cards";
 import { useUI } from "../../hooks/useUI";
 import { type CardLook, type CardLookName, type Corners, lookOf, saveMyLook } from "./cardLook";
@@ -628,7 +629,7 @@ function SoundSection({ sound, sentence, placed, p }: { sound: PlacedSound; sent
         </Row>
       )}
       {isMade(sound) && (
-        <button type="button" className={iconButton} onClick={() => commit({ ...timeline, sounds: timeline.sounds!.map((s) => (s.role === sound.role ? { ...s, volume: sound.volume } : s)) })}>
+        <button type="button" className={iconButton} onClick={() => commit({ ...timeline, sounds: timeline.sounds!.map((s) => (s.role === sound.role && voiceKey(s) !== voiceKey(sound) ? { ...s, volume: volumeAt(sound, player.time), keys: undefined } : s)) })}>
           {voice ? <Trans>Apply this volume to all clips</Trans> : <Trans>Apply this volume to all videos</Trans>}
         </button>
       )}

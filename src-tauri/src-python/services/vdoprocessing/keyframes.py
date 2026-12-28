@@ -250,9 +250,10 @@ def _overlay_source(o: dict, looks: List[Look], factor: float, fps: float, lengt
         h, w = picture.shape[:2]
         return _Source(picture, [], (w, h), (w / 2, h / 2)), o["path"]
     path = v.card_file(o) if o["kind"] == "card" else o["path"]
-    if not v.VideoExporter._video_size(Path(path)):
+    own_size = v.VideoExporter._video_size(Path(path))
+    if not own_size:
         raise ValueError(f"no video in {path}")
-    w, h = (max(2, math.ceil(max(getattr(look, side) for look in looks) * factor)) for side in ("width", "height"))
+    w, h = (max(2, min(own, math.ceil(max(getattr(look, side) for look in looks) * factor))) for own, side in zip(own_size, ("width", "height")))
     trim = 0.0 if o["kind"] == "card" else float(o.get("trimIn") or 0)
     return _Source(None, ["-ss", f"{trim:.3f}", "-t", f"{length:.3f}", "-i", str(path), "-vf", f"fps={fps:g},scale={w}:{h},format=rgba"], (w, h), (w / 2, h / 2)), str(path)
 
@@ -322,7 +323,8 @@ def _made(item: dict, text: bool, size: Tuple[int, int], fps: float, folder: Pat
         return None
     factor = size[1] / 1080
     stays = item.get("kind") == "card" and not any((item.get("keys") or {}).get(p) for p in ("position", "size", "rotation"))
-    return {"kind": "video", "path": str(out), "trimIn": 0, "start": item["start"], "end": item["end"],
+    above = {"above": True} if text and not item.get("picture") else {}
+    return {"kind": "video", **above, "path": str(out), "trimIn": 0, "start": item["start"], "end": item["end"],
             **dict(zip(("x", "y", "width", "height"), (v / factor for v in box))),
             **({"card_box": next(iter(cards_during([item], float(item["start"]), float(item["end"]))), None)} if stays and not item.get("hidden") else {})}
 
@@ -359,8 +361,7 @@ def volume_filter(item: dict, otherwise: float) -> str:
     keys = item.get("volumeKeys")
     if not keys:
         return f"volume={max(0.0, float(item.get('volume', otherwise))):.3f}"
-    first, last = keys[0], keys[-1]
-    parts = [f"lt(t,{first['t']:.3f})*{first['v'][0]:.3f}", f"gte(t,{last['t']:.3f})*{last['v'][0]:.3f}"]
+    parts = [(-math.inf, f"{keys[0]['v'][0]:.3f}")]  # from when, and how loud
     for a, b in zip(keys, keys[1:]):
         ease, steps = a.get("ease"), _CURVE_STEPS if isinstance(a.get("ease"), list) else 1
         for i in range(steps):
@@ -371,5 +372,14 @@ def volume_filter(item: dict, otherwise: float) -> str:
             share = f"(t-{t0:.3f})/{t1 - t0:.3f}"
             if not ease:
                 share = f"st(0,{share})*ld(0)*(3-2*ld(0))"
-            parts.append(f"gte(t,{t0:.3f})*lt(t,{t1:.3f})*({v0:.3f}" + (")" if ease == "jump" else f"+({v1 - v0:.3f})*{share})"))
-    return f"asetnsamples=512:p=0,volume='{'+'.join(parts)}':eval=frame"  # else it changes in steps of up to 0.1 s
+            parts.append((t0, f"{v0:.3f}" + ("" if ease == "jump" else f"+({v1 - v0:.3f})*{share}")))
+    parts.append((keys[-1]["t"], f"{keys[-1]['v'][0]:.3f}"))
+
+    def choose(some: list) -> str:
+        """Halves, and halves of them: FFmpeg reads neither a long sum nor deep nesting."""
+        if len(some) == 1:
+            return some[0][1]
+        half = len(some) // 2
+        return f"if(lt(t,{some[half][0]:.3f}),{choose(some[:half])},{choose(some[half:])})"
+
+    return f"asetnsamples=512:p=0,volume='{choose(parts)}':eval=frame"  # else it changes in steps of up to 0.1 s

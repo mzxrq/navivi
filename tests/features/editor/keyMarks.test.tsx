@@ -144,3 +144,13 @@ describe("the volume line", () => {
     expect(t.sounds![0].volume).toBe(0.5);
   });
 });
+
+it("Delete on a diamond takes that keyframe away, not the item", () => {
+  const all = vi.fn();
+  window.addEventListener("keydown", all);
+  show(made({ overlays: [banner()] }), { type: "overlay", id: "o" });
+  fireEvent.keyDown(marks()[0], { key: "Delete" });
+  expect(kept.overlays![0].keys!.size!.map((k) => k.t)).toEqual([3]);
+  expect(all).not.toHaveBeenCalled();
+  window.removeEventListener("keydown", all);
+});

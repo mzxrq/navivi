@@ -359,7 +359,7 @@ def overlay_pictures(overlays: list) -> list:
             logger.warning("overlay skipped: %s", exc)
             warn_user("overlay", Path(str(o.get("path"))).name)
             continue
-        found.append({"start": o["start"], "end": o["end"], "picture": {
+        found.append({"start": o["start"], "end": o["end"], **({"above": True} if o.get("above") else {}), "picture": {
             "path": o["path"], "x": o["x"], "y": o["y"], "width": o["width"], "height": o["height"],
             "opacity": o.get("opacity", 1), "anim": o.get("animIn"), "animOut": o.get("animOut"),
             **({"trimIn": float(o.get("trimIn", 0))} if video else {})}})
@@ -411,7 +411,11 @@ def _logo_chain(video: str, index: int, logo: dict, frame: Tuple[int, int]) -> s
 
 def _overlay_graph(pictures: list, factor: float, subtitle_filter: str, video: str = "0:v", first: int = 1) -> str:
     chains, last = [], video
+    captioned = False
     for i, item in enumerate(pictures, start=first):
+        if item.get("above") and not captioned:
+            chains.append(f"[{last}]{subtitle_filter}[captions]")
+            last, captioned = "captions", True
         picture, start = item["picture"], float(item["start"])
         width, height = max(1, round(picture["width"] * factor)), max(1, round(picture["height"] * factor))
         fade, place = banner_anim(picture.get("anim"), start, round(picture["x"] * factor), round(picture["y"] * factor),
@@ -436,8 +440,17 @@ def _overlay_graph(pictures: list, factor: float, subtitle_filter: str, video: s
         chains.append(f"[{last}][c{i}]overlay={place}:{ending}"
                       f"enable='gte(t,{start:.3f})*lt(t,{float(item['end']):.3f})'[v{i}]")
         last = f"v{i}"
-    chains.append(f"[{last}]{subtitle_filter}[v]")
+    chains.append(f"[{last}]{'null' if captioned else subtitle_filter}[v]")
     return ";".join(chains)
+
+
+def _graph_args(graph: str, tmp_dir: Path) -> List[str]:
+    """The filters for FFmpeg; from a file when they are too long for a Windows command."""
+    if len(graph) < 8000:
+        return ["-filter_complex", graph]
+    file = tmp_dir / f"filters_{uuid.uuid4().hex}.txt"
+    file.write_text(graph, encoding="utf-8")
+    return ["-/filter_complex", str(file)]
 
 
 def _probe(path: Path, stream: str, entries: str) -> str:
@@ -1343,7 +1356,7 @@ class VideoExporter:
             graph = ";".join(chains) + f";{labels}amix=inputs={len(batch) + 1}:duration=first:normalize=0[a]"
             mixed = tmp_dir / "with_unlinked_audio.mp4"
             cmd += [
-                "-filter_complex", graph, "-map", "0:v", "-map", "[a]",
+                *_graph_args(graph, tmp_dir), "-map", "0:v", "-map", "[a]",
                 "-c:v", "copy", "-c:a", "aac", "-ar", "44100", "-ac", "2", str(mixed),
             ]
             result = subprocess.run(cmd, capture_output=True, encoding="utf-8", errors="replace")
@@ -1403,7 +1416,7 @@ class VideoExporter:
         chains.append(f"{''.join(mix)}amix=inputs={len(mix)}:duration=first:normalize=0[a]")
         mixed = tmp_dir / "with_music.mp4"
         cmd += [
-            "-filter_complex", ";".join(chains), "-map", "0:v", "-map", "[a]",
+            *_graph_args(";".join(chains), tmp_dir), "-map", "0:v", "-map", "[a]",
             "-c:v", "copy", "-c:a", "aac", "-ar", "44100", "-ac", "2", "-shortest", str(mixed),
         ]
         result = subprocess.run(cmd, capture_output=True, encoding="utf-8", errors="replace")
@@ -1419,6 +1432,7 @@ class VideoExporter:
         # Text-track items (e.g. the intro title) burn even when subtitles are off.
         pictures, texts = split_card_texts(timeline_data.get("texts") or [])
         pictures = overlay_pictures(timeline_data.get("overlays") or []) + pictures  # under the cards, as the preview draws them
+        pictures.sort(key=lambda x: bool(x.get("above")))  # titles that move go over the subtitles, as titles do
         texts = [
             x for x in texts
             if str((x.get("title") or {}).get("text", "")).strip()

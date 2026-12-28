@@ -8,9 +8,9 @@ import { Segmented } from "../../components/ui/Segmented";
 import { Tip } from "../../components/ui/Tip";
 import { cardLabel } from "./cards";
 import { type Curve, CurveEditor } from "./CurveEditor";
-import { type Ease, keyAt, type Keys, type Prop, SAME, withKey, withoutKey } from "./keyframes";
+import { type Ease, keyAt, type Prop, SAME, withKey } from "./keyframes";
 import { loudest } from "./KeyMarks";
-import { type Keyed, keyedOf, type KeyedPatch, patchKeyed, settled, setValue, within } from "./keyed";
+import { type Keyed, keyedOf, type KeyedPatch, patchKeyed, removeKeys, setValue, within } from "./keyed";
 import { type Overlay, type Sound, type TextClip, type TimelineData } from "./model";
 import { formatTime, player, usePlayerTime } from "./player";
 import type { Selection } from "./TimelinePane";
@@ -55,17 +55,10 @@ export function KeyframesPanel({ timeline, selection, commit, onCardEdit, onClos
         ...Object.fromEntries(going.map(([prop, from]) => [prop, k.keys[prop]!.map(({ ease: was, ...x }) => ({ ...x, ...(x.t === from.t ? ease && { ease } : was && { ease: was }) }))])),
       },
     });
-  /** Without those keyframes; what they show now stays. */
-  const without = (props: Prop[]) => {
-    const keys: Keys = { ...k.keys };
-    props.forEach((prop) => delete keys[prop]);
-    save({ ...settled(k, Object.fromEntries(props.map((prop) => [prop, k.value(prop, within(k, time))]))), keys: Object.keys(keys).length ? keys : undefined });
-  };
   const toggle = (prop: Prop) => {
     const list = k.keys[prop];
-    if (!keyAt(list, local)) return save({ keys: { ...k.keys, [prop]: withKey(list, local, k.stored(prop, k.value(prop, within(k, time)))) } });
-    if (list!.length === 1) return without([prop]);
-    save({ keys: { ...k.keys, [prop]: withoutKey(list, local) } });
+    if (keyAt(list, local)) save(removeKeys(k, [prop], time, local));
+    else save({ keys: { ...k.keys, [prop]: withKey(list, local, k.stored(prop, k.value(prop, within(k, time)))) } });
   };
 
   const ROWS: Record<Prop, { name: string; unit: string; times: number; min: number; max: number }> = {
@@ -152,7 +145,7 @@ export function KeyframesPanel({ timeline, selection, commit, onCardEdit, onClos
       )}
       <div className="flex-1" />
       {lists.length > 0 && (
-        <button type="button" onClick={() => without(lists.map(([prop]) => prop))} className={`${raisedPill} h-10 text-[13px]`}>
+        <button type="button" onClick={() => save(removeKeys(k, k.props, time))} className={`${raisedPill} h-10 text-[13px]`}>
           {t`Remove all keyframes`}
         </button>
       )}

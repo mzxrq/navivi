@@ -13,4 +13,4 @@ Only as large as the box the thing moves in. Colors are multiplied by alpha whil
 A title is drawn by libass on a transparent picture, so its own line animations stay. libass output is already multiplied by alpha. `_letters` first draws it small to find the part in use: 10 s became 2 s for a title of 6 s.
 
 ## volume_filter
-A flat sum of `gte*lt*(…)` terms, not nested `if`s: FFmpeg limits how deep an expression goes. `asetnsamples` first, because `eval=frame` sets the volume once per block and a block is up to 0.1 s.
+Nested halves (`if(lt(t,…),…,…)`): FFmpeg refuses a sum of about 100 terms, and then every sound of the batch is lost. `asetnsamples` first, because `eval=frame` sets the volume once per block and a block is up to 0.1 s. Long filters go to FFmpeg in a file (`_graph_args`): a Windows command has a limit.

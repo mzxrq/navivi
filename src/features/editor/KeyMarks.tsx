@@ -17,9 +17,10 @@ interface KeyMarksProps {
   keyed: Keyed;
   pps: number;
   onDown: (e: React.PointerEvent, at: number) => void;
+  onRemove: (at: number) => void;
 }
 
-export function KeyMarks({ keyed: k, pps, onDown }: KeyMarksProps) {
+export function KeyMarks({ keyed: k, pps, onDown, onRemove }: KeyMarksProps) {
   const max = k.type === "sound" ? loudest(k.item as PlacedSound) : 1;
   return keyTimes(k.keys).map((at) => {
     const time = k.global(at);
@@ -30,6 +31,11 @@ export function KeyMarks({ keyed: k, pps, onDown }: KeyMarksProps) {
         type="button"
         aria-label={t`Keyframe at ${formatTime(time)}`}
         onPointerDown={(e) => onDown(e, at)}
+        onKeyDown={(e) => {
+          if (e.key !== "Delete" && e.key !== "Backspace") return;
+          e.stopPropagation(); // it would delete the whole item
+          onRemove(at);
+        }}
         onClick={(e) => e.detail === 0 && player.set({ time })} // from the keyboard; the mouse goes by onDown
         className={`absolute z-20 size-3 -translate-x-1/2 rotate-45 cursor-ew-resize rounded-[2px] border-2 border-white bg-navi shadow-sm dark:border-zinc-900 ${focusRing}`}
         style={{ left: time * pps, ...(k.type === "sound" ? { top: down(k.value("volume", time)[0], max), translate: "0 -50%" } : { bottom: 7 }) }}

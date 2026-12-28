@@ -1,7 +1,7 @@
 // What has keyframes in a timeline: an overlay, a title or a sound, read and changed the same way.
 import { DEFAULT_TEXT_KICKER_STYLE, DEFAULT_TEXT_SUBTITLE_STYLE, DEFAULT_TEXT_TITLE_STYLE, TEXT_DEFAULT_MARGIN, textBlockCenterY } from "../../utils/textStyle";
 import { partsOf, patchSound } from "./audio";
-import { type Keys, pop, type Prop, shifted, valueAt, withKey } from "./keyframes";
+import { type Keys, pop, type Prop, shifted, valueAt, withKey, withoutKey } from "./keyframes";
 import {
   anchorCue, cardOf, layout, type Overlay, OVERLAY_ANIM_SECONDS, overlayFrame, placedOverlays, placedSounds, type PlacedSound, placedTexts, type PlacedText, type Sound, type TextClip, type TimelineData,
 } from "./model";
@@ -42,12 +42,18 @@ const onVideo = (s: PlacedSound, t: number) => s.globalStart + (t - s.trimIn) / 
 export const volumeAt = (s: PlacedSound, time: number) => Math.max(0, valueAt(s.keys?.volume, inFile(s, time))?.[0] ?? s.volume);
 
 /** A sound's volume keyframes in seconds of the video, as the export takes them. */
-export const volumeKeys = (s: PlacedSound) => s.keys?.volume?.map((k) => ({ ...k, t: +onVideo(s, k.t).toFixed(3) }));
+export function volumeKeys(s: PlacedSound) {
+  const list = s.keys?.volume?.map((k) => ({ ...k, t: +onVideo(s, k.t).toFixed(3) }));
+  const end = s.globalStart + s.length;
+  // Of a voice in parts, each part takes those it plays between.
+  return list?.filter((_, i) => !(list[i + 1]?.t <= s.globalStart) && !(list[i - 1]?.t >= end));
+}
 
 /** A title from `g0` to `g1` on the timeline. Its keyframes stay where they are when only its start is dragged. */
 export function textSpan(t: TimelineData, x: PlacedText, g0: number, g1: number, mode: "move" | "start" | "end"): Pick<TextClip, "segmentId" | "start" | "end" | "keys"> {
   const { segmentId, start, end } = anchorCue(t, x, g0, g1, mode !== "move");
-  return { segmentId, start, end, ...(mode === "start" && x.keys ? { keys: shifted(x.keys, x.globalStart - g0) } : {}) };
+  const from = (layout(t).placed.find((p) => p.seg.id === segmentId)?.start ?? 0) + start; // not before its clip
+  return { segmentId, start, end, ...(mode === "start" && x.keys ? { keys: shifted(x.keys, x.globalStart - from) } : {}) };
 }
 
 export interface Keyed {
@@ -148,6 +154,22 @@ export function settled(k: Keyed, values: Partial<Record<Prop, number[]>>): Keye
     ...(values.rotation ? { rotation: values.rotation[0] || undefined } : {}),
     ...(values.opacity ? { opacity: values.opacity[0] } : {}),
   };
+}
+
+/** Without those keyframes (all, or those at `at`); a property that loses its last one keeps the value it has at `time`. */
+export function removeKeys(k: Keyed, props: Prop[], time: number, at?: number): KeyedPatch {
+  const keys: Keys = { ...k.keys };
+  const values: Partial<Record<Prop, number[]>> = {};
+  for (const prop of props) {
+    if (!keys[prop]?.length) continue;
+    const left = at === undefined ? [] : withoutKey(keys[prop], at);
+    if (left.length) keys[prop] = left;
+    else {
+      delete keys[prop];
+      values[prop] = k.value(prop, within(k, time));
+    }
+  }
+  return { ...settled(k, values), keys: Object.keys(keys).length ? keys : undefined };
 }
 
 export function patchKeyed(t: TimelineData, k: Pick<Keyed, "type" | "id">, patch: KeyedPatch): TimelineData {
