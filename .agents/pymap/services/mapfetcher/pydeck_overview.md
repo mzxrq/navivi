@@ -183,3 +183,8 @@ The ending and the overview's end zoom take 75 pictures of a 3840 x 2160 page. C
 chip stays off, a PC crashed on it), so each one counts: PNG took 2.0 s of the 2.7 s, JPEG 95 takes 0.9 s and differs by
 0.6 of 255 before the picture is halved. `_LOADED_JS` waits only while the map is not finished; label fading is off, so a
 picture never catches half a label (with the fixed 350 ms wait the 300 ms fade was always over too).
+
+## _capture_shared
+
+Two browsers side by side took 26 s for 48 pictures instead of 33 (one ordinary browser: 38). The first half goes straight to
+`out_frames`, which may write to disk; only the second half is held in memory.

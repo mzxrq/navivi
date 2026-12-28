@@ -22,6 +22,16 @@ def ffmpeg_thread_args() -> List[str]:
     return ["-threads", str(FFMPEG_THREADS)]
 
 
+EXPORT_PRESET = "veryfast"
+EXPORT_CRF = 20
+EXPORT_PIECES_AT_ONCE = 3
+WALK_PAGES_AT_ONCE = 2  # browsers that film one walk; more draw no faster on 6 cores
+
+
+def export_encode_args() -> List[str]:
+    return ["-c:v", "libx264", "-preset", EXPORT_PRESET, "-crf", str(EXPORT_CRF), "-pix_fmt", "yuv420p"]
+
+
 def ffmpeg_log_args() -> List[str]:
     """Quiet ffmpeg output: no banner, errors only, plus a progress line."""
     return ["-hide_banner", "-loglevel", "error", "-stats"]

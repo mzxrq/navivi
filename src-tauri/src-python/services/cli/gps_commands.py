@@ -57,7 +57,7 @@ def _estimated_voices(config_path: str, audio: dict) -> None:
 
     voices, had = read_course(config_path).leg_voices, audio.get("audio_durations") or []
     lengths = [had[i] if i < len(had) else 0.0 for i in range(max([len(had), *(i + 1 for i in voices)]))]
-    audio["audio_durations"] = [seconds or (voices[i].seconds if i in voices else 0.0) for i, seconds in enumerate(lengths)]
+    audio["audio_durations"] = [seconds or (voices[i].seconds if i and i in voices else seconds) for i, seconds in enumerate(lengths)]  # no walk leads to 0: never said
 
 
 def test_overview_video(

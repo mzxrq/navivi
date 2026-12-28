@@ -103,7 +103,7 @@ def concat_clips(paths: List[str], output_path: str, width: int, height: int, fp
     result = subprocess.run(
         [FFmpegManager.resolve_ffmpeg_bin(), "-y", *tuning.ffmpeg_log_args(), *inputs,
          "-filter_complex", graph, "-map", "[out]",
-         "-c:v", "libx264", *tuning.ffmpeg_thread_args(), "-crf", "18", "-preset", "fast",
+         "-c:v", "libx264", *tuning.ffmpeg_thread_args(), "-crf", "14", "-preset", "ultrafast",  # always encoded once more
          "-pix_fmt", "yuv420p", output_path],
         capture_output=True, encoding="utf-8", errors="replace",
     )
