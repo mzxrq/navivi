@@ -8,7 +8,7 @@ import { useUI } from "../../hooks/useUI";
 import { ChevronsRightLeft, ClipboardPaste, Copy, CopyPlus, FileText, Film, Gauge, ImageIcon, Images, Layers, LinkIcon, Maximize, Mic, Music, Plus, RotateCcw, Scissors, Slice, Sparkles, Square, Subtitles, Trash2, Type, UnlinkIcon, Video, Volume2, VolumeX, Undo2, WandSparkles, ZoomIn, ZoomOut } from "../../components/ui/icons";
 import { addOverlay, drawOverlay, makeOverlay, patchOverlay, removeOverlay, videoOverlay, type OverlayKind } from "./overlays";
 import { type Item } from "../page/pageModel";
-import { getCardScope } from "./CardScopeSwitch";
+import { useCardEdit } from "./CardScopeSwitch";
 import { editCard as editedCard } from "./cards";
 import type { Overlay } from "./model";
 import { keyedOf, patchKeyed, setValue } from "./keyed";
@@ -69,6 +69,7 @@ import { MagicCutDialog } from "./MagicCutDialog";
 import { hasPauses } from "./magicCut";
 import { useClipDelete } from "./DeleteAudioDialog";
 import { footageFrom, MediaPanel } from "./MediaPanel";
+import { KeyframesPanel } from "./KeyframesPanel";
 import { MUSIC_DIR, usedFiles } from "./usedFiles";
 import { copied, duplicated, pasted, withoutCopied, type Copied } from "./clipboard";
 import { LibraryTrack, MusicPicker } from "./MusicPicker";
@@ -520,13 +521,15 @@ export function EditorView() {
     ]);
 
   // A card moved, resized or hidden lands as one commit (one undo step), on its leg or on every leg as the "Apply to" switch says.
-  const editCard = (id: string, patch: Partial<Overlay>) => commit(editedCard(latestTimeline.current, id, patch, getCardScope()));
+  const [editCard, cardQuestion] = useCardEdit((id, patch, scope) => commit(editedCard(latestTimeline.current, id, patch, scope)));
 
   const nudge = (id: string, dx: number, dy: number) => {
     const k = keyedOf(timeline, { type: "overlay", id });
     if (!k) return;
     const [x, y] = k.value("position", player.time);
-    commit(patchKeyed(timeline, k, setValue(k, "position", [x + dx, y + dy], player.time)));
+    const patch = setValue(k, "position", [x + dx, y + dy], player.time);
+    if (patch.keys && (k.item as Overlay).card) editCard(id, patch);
+    else commit(patchKeyed(timeline, k, patch));
   };
 
   const deleteOverlay = (id: string) => {
@@ -910,15 +913,18 @@ export function EditorView() {
     );
 
   const empty = timeline.segments.length === 0;
+  const animated = useMemo(() => !!keyedOf(timeline, selection), [timeline, selection]);
   const used = useMemo(() => usedFiles(timeline, waypoints, settings?.logo?.file), [timeline.segments, timeline.sounds, timeline.overlays, waypoints, settings?.logo?.file]);
 
   return (
     <div className="flex flex-col h-full w-full px-4 pb-1">
       <CardsBanner />
+      {cardQuestion}
 
       <div ref={sharedRef} className="flex-1 min-h-0 flex flex-col">
       <div className="flex flex-1 min-h-0 gap-3">
-        {mediaOpen && dir && (
+        {animated && <KeyframesPanel timeline={timeline} selection={selection} commit={commit} onCardEdit={editCard} onClose={() => setSelection(null)} />}
+        {!animated && mediaOpen && dir && (
           <MediaPanel
             dir={dir}
             refreshKey={used}

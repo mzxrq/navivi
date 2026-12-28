@@ -53,6 +53,7 @@ import {
 import { duplicateSound, editClip, linkSound, moveSound, patchSound, partsOf, playFrom, removeSentence, removeSound, sentencesOn, setWholeVideo, setCuesLinked, trimSound, unlinkSound } from "./audio";
 import { formatTime, player, usePlayerTime } from "./player";
 import { patchOverlay, removeOverlay, reorderOverlay } from "./overlays";
+import { keyedOf, setValue, within } from "./keyed";
 import { scaleCards } from "./cards";
 import { useUI } from "../../hooks/useUI";
 import { type CardLook, type CardLookName, type Corners, lookOf, saveMyLook } from "./cardLook";
@@ -457,6 +458,15 @@ function OverlaySection({ overlay, placed, p }: { overlay: PlacedOverlay; placed
   const [designing, setDesigning] = useState(false);
   const patch = (change: Partial<Overlay>) => p.commit(patchOverlay(p.timeline, overlay.id, change));
   const place = (change: Partial<Overlay>) => (overlay.card ? p.onCardEdit(overlay.id, change) : patch(change)); // a card's place goes to this leg or all, as "Apply to" says
+  // The place and size it has now, which its keyframes may change.
+  const time = usePlayerTime();
+  const k = keyedOf(p.timeline, { type: "overlay", id: overlay.id })!;
+  const now = within(k, time);
+  const [[cx, cy], [size], [opacity]] = [k.value("position", now), k.value("size", now), k.value("opacity", now)];
+  const full = overlay.fullWidth ?? overlay.card?.drawn[0] ?? overlay.width;
+  const width = Math.round(full * size);
+  const [left, top] = [Math.round(cx - width / 2), Math.round(cy - (width * overlay.height) / overlay.width / 2)];
+  const reposition = (x: number, y: number) => place(setValue(k, "position", [cx + x - left, cy + y - top], now));
   const { start: home, length: clipLength } = placed.find((x) => x.seg.id === overlay.segmentId)!;
   const items = (overlay.items ?? []) as Item[];
   const words = items.find((i) => i.type === "text" && !i.source);
@@ -466,9 +476,10 @@ function OverlaySection({ overlay, placed, p }: { overlay: PlacedOverlay; placed
     { id: "none", label: t`At once` },
     { id: "fade", label: t`Fade` },
     { id: "slide", label: t`Slide` },
+    { id: "pop", label: t`Pop` },
   ];
   const panel = overlay.card ? "card" : "banner";
-  const anim = (value: string) => (value === "fade" || value === "slide" ? value : undefined);
+  const anim = (value: string) => (value === "fade" || value === "slide" || value === "pop" ? value : undefined);
   return (
     <div className="overflow-y-auto custom-scrollbar">
       {words && (
@@ -505,16 +516,16 @@ function OverlaySection({ overlay, placed, p }: { overlay: PlacedOverlay; placed
         </Group>
         <Group panel={panel} id="position" title={t`Position and size`}>
           <Row label="X">
-            <IntInput value={overlay.x} min={0} max={1920} onCommit={(v) => place({ x: v })} />
+            <IntInput value={left} min={0} max={1920} onCommit={(v) => reposition(v, top)} />
           </Row>
           <Row label="Y">
-            <IntInput value={overlay.y} min={0} max={1080} onCommit={(v) => place({ y: v })} />
+            <IntInput value={top} min={0} max={1080} onCommit={(v) => reposition(left, v)} />
           </Row>
           <Row label={t`Width`}>
-            <IntInput value={overlay.width} min={24} max={1920} onCommit={(v) => place({ width: v, height: Math.round((v * overlay.height) / overlay.width) })} />
+            <IntInput value={width} min={24} max={1920} onCommit={(v) => place(setValue(k, "size", [v / full], now))} />
           </Row>
           <Row label={t`Opacity`}>
-            <Slider label={t`Opacity`} format={percent} value={overlay.opacity ?? 1} min={0.1} max={1} step={0.05} onCommit={(v) => patch({ opacity: v })} />
+            <Slider label={t`Opacity`} format={percent} value={opacity} min={0.1} max={1} step={0.05} onCommit={(v) => place(setValue(k, "opacity", [v], now))} />
           </Row>
         </Group>
         <Group panel={panel} id="layer" title={t`Layer`}>

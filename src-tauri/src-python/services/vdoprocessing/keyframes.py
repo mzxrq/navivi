@@ -79,7 +79,7 @@ def _first(keys: Optional[dict], prop: str, t: float, otherwise: float) -> float
 
 def overlay_look(o: dict, t: float, length: float) -> Look:
     keys = o.get("keys") or {}
-    size = _first(keys, "size", t, 1)
+    size = max(0.0, _first(keys, "size", t, 1))  # a curve of one's own can go past the ends
     width, height = o["width"] * size, o["height"] * size
     x, y = value_at(keys.get("position"), t) or (o["x"] + o["width"] / 2, o["y"] + o["height"] / 2)
     opacity, top, popped = _first(keys, "opacity", t, o.get("opacity", 1)), y - height / 2, 1.0
@@ -104,7 +104,7 @@ def text_look(item: dict, t: float) -> Look:
     def at(prop: str, none: list) -> list:
         return value_at(keys.get(prop), t) or rest.get(prop) or none
 
-    (dx, dy), size = at("position", [0, 0]), at("size", [1])[0]
+    (dx, dy), size = at("position", [0, 0]), max(0.0, at("size", [1])[0])
     return Look(item["anchor"][0] + dx, item["anchor"][1] + dy, 1920 * size, 1080 * size, at("opacity", [1])[0], at("rotation", [0])[0])
 
 
@@ -367,7 +367,7 @@ def volume_filter(item: dict, otherwise: float) -> str:
             t0, t1 = (a["t"] + (b["t"] - a["t"]) * n / steps for n in (i, i + 1))
             if t1 - t0 < 0.001:
                 continue
-            v0, v1 = (a["v"][0] + (b["v"][0] - a["v"][0]) * (eased(ease, n / steps) if steps > 1 else n) for n in (i, i + 1))
+            v0, v1 = (max(0.0, a["v"][0] + (b["v"][0] - a["v"][0]) * (eased(ease, n / steps) if steps > 1 else n)) for n in (i, i + 1))
             share = f"(t-{t0:.3f})/{t1 - t0:.3f}"
             if not ease:
                 share = f"st(0,{share})*ld(0)*(3-2*ld(0))"

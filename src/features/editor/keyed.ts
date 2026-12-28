@@ -9,7 +9,7 @@ import type { Selection } from "./TimelinePane";
 
 /** Where an overlay is `t` seconds after it appears, when it is up for `length`. Its twin: keyframes.overlay_look. */
 export function overlayLook(o: Pick<Overlay, "x" | "y" | "width" | "height" | "opacity" | "rotation" | "animIn" | "animOut" | "keys">, t: number, length: number) {
-  const size = valueAt(o.keys?.size, t)?.[0] ?? 1;
+  const size = Math.max(0, valueAt(o.keys?.size, t)?.[0] ?? 1); // a curve of one's own can go past the ends
   const [cx, middle] = valueAt(o.keys?.position, t) ?? [o.x + o.width / 2, o.y + o.height / 2];
   const height = o.height * size;
   const { opacity, y } = overlayFrame({ ...o, y: middle - height / 2, height, opacity: valueAt(o.keys?.opacity, t)?.[0] ?? o.opacity }, t, length);
@@ -22,7 +22,7 @@ export function overlayLook(o: Pick<Overlay, "x" | "y" | "width" | "height" | "o
 export function textLook(x: Pick<TextClip, "keys" | "rest">, t: number) {
   const of = (prop: Prop, none: number[]) => valueAt(x.keys?.[prop], t) ?? x.rest?.[prop] ?? none;
   const [dx, dy] = of("position", [0, 0]);
-  return { dx, dy, size: of("size", [1])[0], rotation: of("rotation", [0])[0], opacity: of("opacity", [1])[0] };
+  return { dx, dy, size: Math.max(0, of("size", [1])[0]), rotation: of("rotation", [0])[0], opacity: of("opacity", [1])[0] };
 }
 
 /** The point a title is placed by: the middle of its lines, at the edge it is aligned to. */
@@ -39,7 +39,7 @@ export function textAnchor(x: TextClip): [number, number] {
 const inFile = (s: PlacedSound, time: number) => s.trimIn + (time - s.globalStart) * (s.speed || 1);
 const onVideo = (s: PlacedSound, t: number) => s.globalStart + (t - s.trimIn) / (s.speed || 1);
 
-export const volumeAt = (s: PlacedSound, time: number) => valueAt(s.keys?.volume, inFile(s, time))?.[0] ?? s.volume;
+export const volumeAt = (s: PlacedSound, time: number) => Math.max(0, valueAt(s.keys?.volume, inFile(s, time))?.[0] ?? s.volume);
 
 /** A sound's volume keyframes in seconds of the video, as the export takes them. */
 export const volumeKeys = (s: PlacedSound) => s.keys?.volume?.map((k) => ({ ...k, t: +onVideo(s, k.t).toFixed(3) }));
@@ -120,10 +120,13 @@ export function keyedOf(timeline: TimelineData, selection: Selection): Keyed | n
   };
 }
 
+/** The nearest time at which it is there. */
+export const within = (k: Pick<Keyed, "from" | "to">, time: number) => Math.min(k.to, Math.max(k.from, time));
+
 /** The change that gives `prop` that value: a keyframe at `time` when it has some, else the value for the whole time. */
 export function setValue(k: Keyed, prop: Prop, v: number[], time: number): KeyedPatch {
   const stored = k.stored(prop, v);
-  if (k.keys[prop]?.length) return { keys: { ...k.keys, [prop]: withKey(k.keys[prop], k.local(time), stored) } };
+  if (k.keys[prop]?.length) return { keys: { ...k.keys, [prop]: withKey(k.keys[prop], k.local(within(k, time)), stored) } };
   return settled(k, { [prop]: v });
 }
 
