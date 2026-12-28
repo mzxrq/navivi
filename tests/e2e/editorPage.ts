@@ -45,4 +45,6 @@ export const open = async (page: Page, timeline: unknown) => {
   await page.goto("/");
   await page.getByText("Walk", { exact: true }).first().dblclick();
   await page.getByRole("tab", { name: "Video" }).click();
+  // The editor zooms in as it opens: a position read before that ends is a few pixels off.
+  await page.locator(".animate-in").evaluateAll((all) => Promise.allSettled(all.flatMap((x) => x.getAnimations()).map((x) => x.finished)));
 };
