@@ -289,5 +289,9 @@ its plan in `Cache/live`. While `draft.json` lies there, the next walk opens on 
 
 ## _film_plan
 
-Films a walk from its live plan when that is up to date, then copies what lies beside it. Any failure falls back to the recorder,
-with a warning. A module function: tests call `_run_leg` with a stand-in animator.
+Films a walk from its live plan, then copies what lies beside it. Any failure falls back to the recorder, with a warning. A module
+function: tests call `_run_leg` with a stand-in animator.
+
+The plan is often of older inputs by then, and made again first (about 8 s): walks are planned before the stops' clips are made, and once
+a clip exists the walk opens on that clip's own last frame instead of the photo. `_plan_live` points the themed cards' files at its
+own folder, so they are put back.
