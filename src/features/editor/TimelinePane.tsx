@@ -643,6 +643,7 @@ export function TimelinePane(props: PaneProps) {
   return (
     <div
       ref={scroller}
+      data-saves-typing
       className={`relative flex-1 min-h-0 overflow-auto custom-scrollbar select-none ${props.razor ? "[&_:is([data-clip],[data-sound],[data-overlay])]:cursor-crosshair! [&_:is([data-clip],[data-sound],[data-overlay])_*]:cursor-crosshair!" : ""}`}
       onPointerDownCapture={cutHere}
       // A press on empty space (no clip, cue or title under it) clears the selection.

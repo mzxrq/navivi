@@ -47,7 +47,7 @@ for (const [width, height] of [[1440, 900], [1000, 600]]) {
 for (const [width, height] of [[1440, 900], [1000, 600]]) {
   test(`the video screen's panels fit a ${width} x ${height} window`, async ({ page }) => {
     await open(page, width, height);
-    await page.getByRole("tab", { name: "Video" }).click();
+    await page.getByRole("tab", { name: "Video", exact: true }).click();
     const timeline = page.getByRole("region", { name: "Timeline" });
     const bar = page.getByRole("separator", { name: "Drag to resize the video" });
     const at = async () => ({ settings: await box(page, "aside"), bar: (await bar.boundingBox())!, timeline: (await timeline.boundingBox())!, bottom: await box(page, "footer") });

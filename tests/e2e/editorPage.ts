@@ -2,15 +2,16 @@ import type { Page } from "@playwright/test";
 
 export const clip = (id: string, name: string, over = {}) => ({ id, label: name, kind: "custom", video: `assets/video/user/${name}.mp4`, videoDuration: 10, trimIn: 0, trimOut: 10, audioOffset: 0, volume: 1, muted: false, fadeIntoNext: 0, ...over });
 
-/** Opens a project with this timeline in the video editor, in a browser without the desktop app. */
-export const open = async (page: Page, timeline: unknown) => {
-  await page.addInitScript((timeline) => {
+/** Opens a project with this timeline (and these files in it) in the video editor, in a browser without the desktop app. */
+export const open = async (page: Page, timeline: unknown, more: string[] = []) => {
+  await page.addInitScript(([timeline, more]) => {
     const dir = "/docs/Navivi/Workspaces/walk";
     const project = { id: "walk", name: "Walk", directoryPath: dir, updatedAt: 1, createdAt: 1, lastOpenedAt: 1, path: dir, status: "saved" };
     const files = new Map<string, string>([
       [`${dir}/job_config.json`, JSON.stringify({ project_id: "walk", project_name: "Walk", waypoints: [], settings: {} })],
       [`${dir}/timeline.json`, JSON.stringify(timeline)],
       ["/docs/Navivi/Music/Sea.wav", ""],
+      ...more.map((f): [string, string] => [`${dir}/${f}`, ""]),
     ]);
     const versions: any[] = ((window as any).__versions = []);
     (window as any).__files = files;
@@ -24,7 +25,7 @@ export const open = async (page: Page, timeline: unknown) => {
         if (cmd === "plugin:path|join") return a.paths.join("/").replace(/\/+/g, "/");
         if (cmd === "plugin:path|dirname") return a.path.replace(/\/[^/]*$/, "");
         if (cmd === "plugin:path|basename") return a.path.split("/").pop();
-        if (cmd === "plugin:fs|exists") return a.path === dir || files.has(a.path);
+        if (cmd === "plugin:fs|exists") return a.path === dir || files.has(a.path) || [...files.keys()].some((f) => f.startsWith(`${a.path}/`));
         if (cmd === "plugin:fs|read_dir") return [...files.keys()].filter((f) => f.replace(/\/[^/]*$/, "") === a.path).map((f) => ({ name: f.split("/").pop(), isFile: true, isDirectory: false, isSymlink: false }));
         if (cmd === "plugin:fs|read_text_file") return [...new TextEncoder().encode(files.get(a.path) ?? "")];
         if (cmd === "plugin:fs|write_text_file") return void files.set(decodeURIComponent(o?.headers?.path ?? ""), new TextDecoder().decode(a));
@@ -41,10 +42,10 @@ export const open = async (page: Page, timeline: unknown) => {
         return null;
       },
     };
-  }, timeline as { editor: object });
+  }, [timeline as { editor: object }, more] as const);
   await page.goto("/");
   await page.getByText("Walk", { exact: true }).first().dblclick();
-  await page.getByRole("tab", { name: "Video" }).click();
+  await page.getByRole("tab", { name: /^(Video|動画)$/ }).click();
   // The editor zooms in as it opens: a position read before that ends is a few pixels off.
   await page.locator(".animate-in").evaluateAll((all) => Promise.allSettled(all.flatMap((x) => x.getAnimations()).map((x) => x.finished)));
 };

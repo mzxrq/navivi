@@ -2,12 +2,6 @@ import { ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import {
-  AlignCenter,
-  AlignLeft,
-  AlignRight,
-  AlignVerticalJustifyCenter,
-  AlignVerticalJustifyEnd,
-  AlignVerticalJustifyStart,
   ArrowDown,
   ArrowUp,
   Copy,
@@ -19,29 +13,17 @@ import {
   VolumeX,
 } from "../../components/ui/icons";
 import { Segmented } from "../../components/ui/Segmented";
-import { Select } from "../../components/ui/Select";
 import { Slider } from "../../components/ui/Slider";
 import { StepButtons } from "../../components/ui/StepButtons";
 import { Switch } from "../../components/ui/Switch";
-import { ColorPicker } from "../../components/ui/ColorPicker";
 import { CaptionRow, CaptionStyleFields, IntInput } from "../../components/ui/CaptionStyleFields";
 import { useWorkspace } from "../../hooks/useWorkspace";
 import type { TextStyle } from "../../types";
 import { videoStops } from "../../utils/courses";
 import { formatTimeValue, parseTime } from "../../utils/timeInput";
+import { resolveCaptionStyle } from "../../utils/textStyle";
 import {
-  DEFAULT_TEXT_KICKER_STYLE,
-  DEFAULT_TEXT_SUBTITLE_STYLE,
-  DEFAULT_TEXT_TITLE_STYLE,
-  LineAnimation,
-  lineMotion,
-  itemAnimation,
-  resolveCaptionStyle,
-  TEXT_DEFAULT_MARGIN,
-} from "../../utils/textStyle";
-import {
-  anchorCue,
-  DEFAULT_TEXT_BOX,
+  clipLength,
   isMade,
   isSong,
   isVoice,
@@ -66,9 +48,6 @@ import {
   clampSpeed,
   speedOf,
   SubtitleCue,
-  TEXT_LOOK_KEYS,
-  TextClip,
-  TextLine,
   TimelineData,
 } from "./model";
 import { duplicateSound, editClip, linkSound, moveSound, patchSound, partsOf, playFrom, removeSentence, removeSound, sentencesOn, setWholeVideo, setCuesLinked, trimSound, unlinkSound } from "./audio";
@@ -87,7 +66,9 @@ import { ARTBOARD, hudWithCardBox, type Item } from "../page/pageModel";
 import { selectedCueIds, type Selection } from "./TimelinePane";
 import { VoiceSentences, type VoiceRedo } from "./VoiceSentences";
 import { PhotoBoardPanel } from "./PhotoBoardPanel";
-import { TransitionFields } from "./TransitionFields";
+import { TransitionFields, transitionName } from "./TransitionFields";
+import { Group, GroupList } from "./Groups";
+import { TitlePanel } from "./TitlePanel";
 import { SoundLevels } from "./SoundLevels";
 
 const percent = (v: number) => `${Math.round(v * 100)}%`;
@@ -111,7 +92,7 @@ const input =
   "h-8 w-full px-2 rounded-lg bg-white dark:bg-zinc-950/40 border border-zinc-200 dark:border-white/10 text-[12px] text-zinc-900 dark:text-zinc-100 outline-none focus:border-navi focus:ring-2 focus:ring-navi/20 transition tabular-nums";
 
 export const SPEED_FIELD = "clip-speed";
-const iconButton =
+export const iconButton =
   "flex items-center justify-center gap-1.5 h-8 px-2.5 rounded-lg text-[12px] font-medium text-zinc-700 dark:text-zinc-200 hover:bg-raised transition-colors";
 
 export function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -133,10 +114,13 @@ export function Row({ label, children }: { label: string; children: ReactNode })
 }
 
 // "Start" and "End" here are moments on the timeline; the same words elsewhere mean a route's start (the Japanese differs).
-const startLabel = () => t({ message: "Start", context: "a moment on the timeline" });
-const endLabel = () => t({ message: "End", context: "a moment on the timeline" });
+export const startLabel = () => t({ message: "Start", context: "a moment on the timeline" });
+export const endLabel = () => t({ message: "End", context: "a moment on the timeline" });
 const unitLabel = (unit: "sec" | "min") =>
   unit === "min" ? t({ message: "min", context: "unit of time" }) : t({ message: "sec", context: "unit of time" });
+
+/** From when to when, for a closed Timing group. */
+export const span = (from: number, to: number) => `${formatTime(from)} – ${formatTime(to)}`;
 
 // A time in seconds, written the way people read it: `12.50 sec` under a minute, `1:06.00 min` from a minute on. Typing
 // "75", "1:15", "1m15s" or "1.5m" all work; the unit shown in the box says which one you are looking at.
@@ -239,7 +223,7 @@ function CueList({ cues, onPick }: { cues: PlacedCue[]; onPick: (id: string) => 
 }
 
 // The panel is narrow, so a style control gets the full width under its label (a switch stays beside it).
-const styleRow: CaptionRow = (key, label, control, hint) =>
+export const styleRow: CaptionRow = (key, label, control, hint) =>
   key === "box" ? (
     <div key={key} className="flex items-center justify-between gap-3">
       <span className="text-[12px] text-zinc-600 dark:text-zinc-300">{label}</span>
@@ -314,216 +298,6 @@ function MultiCueSection({ ids, timeline, commit, onRemove }: { ids: string[]; t
         </button>
       </div>
     </div>
-  );
-}
-
-/** One line of a text clip (title or subtitle): its words and its own look. */
-function TextLineSection({
-  title,
-  line,
-  defaults,
-  motion,
-  onChange,
-}: {
-  title: string;
-  line: TextLine;
-  defaults: Required<TextStyle>;
-  motion: { animation: LineAnimation; delay: number };
-  onChange: (line: TextLine) => void;
-}) {
-  const [text, setText] = useState(line.text);
-  useEffect(() => setText(line.text), [line.text]);
-  return (
-    <Section title={title}>
-      <div>
-        <span className="mb-1 block text-[12px] text-zinc-600 dark:text-zinc-300">{t`Text`}</span>
-        <textarea
-          value={text}
-          rows={2}
-          aria-label={title}
-          onChange={(e) => setText(e.target.value.replace(/\n/g, " "))}
-          onBlur={() => text !== line.text && onChange({ ...line, text })}
-          onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLTextAreaElement).blur()}
-          placeholder={t`Type the words here`}
-          className="w-full px-2.5 py-2 rounded-lg bg-white dark:bg-zinc-950/40 border border-zinc-200 dark:border-white/10 text-[13px] leading-snug text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 outline-none focus:border-navi focus:ring-2 focus:ring-navi/20 transition resize-none"
-        />
-        <p className="mt-1 text-[11px] text-zinc-400">{t`Leave empty to hide this line`}</p>
-      </div>
-      <Row label={t`Animation`}>
-        <Select<LineAnimation>
-          label={t`Animation`}
-          value={motion.animation}
-          onChange={(animation) => onChange({ ...line, animation })}
-          options={[
-            { value: "pop", label: t`Pop in` },
-            { value: "rise", label: t`Rise` },
-            { value: "fade", label: t`Fade` },
-            { value: "none", label: t`None` },
-          ]}
-        />
-      </Row>
-      <Row label={t`Space above`}>
-        <div className="w-24">
-          <IntInput value={line.margin_top ?? 0} min={-300} max={600} onCommit={(v) => onChange({ ...line, margin_top: v || undefined })} />
-        </div>
-      </Row>
-      <Row label={t`Appears after`}>
-        <TimeField value={motion.delay} min={0} max={60} onCommit={(v) => onChange({ ...line, delay: +v.toFixed(2) })} />
-      </Row>
-      <p className="-mt-1 text-[11px] text-zinc-400">{t`Seconds after the title item starts. It leaves the same time before the end.`}</p>
-      <CaptionStyleFields
-        kind="text"
-        fallbackFont={defaults.font_family}
-        style={{ ...defaults, ...(line.style ?? {}) }}
-        onChange={(patch) => onChange({ ...line, style: { ...(line.style ?? {}), ...patch } })}
-        row={styleRow}
-      />
-      {(line.style || line.animation || line.delay !== undefined || line.margin_top !== undefined) && (
-        <button type="button" className={iconButton} onClick={() => onChange({ text: line.text })}>
-          <Trans>Reset style</Trans>
-        </button>
-      )}
-    </Section>
-  );
-}
-
-/** The band behind a text item: on or off, its colour, opacity and height. */
-function TextBoxSection({ text, timeline, commit }: { text: TextClip; timeline: TimelineData; commit: (t: TimelineData) => void }) {
-  const patch = (box: TextClip["box"]) =>
-    commit({ ...timeline, texts: timeline.texts.map((x) => (x.id === text.id ? { ...x, box } : x)) });
-  const box = text.box;
-  return (
-    <Section title={t`Box behind`}>
-      <Row label={t`Show a box`}>
-        <Switch checked={!!box} onChange={(on) => patch(on ? DEFAULT_TEXT_BOX : undefined)} label={t`Show a box`} />
-      </Row>
-      {box && (
-        <>
-          <Row label={t`Color`}>
-            <ColorPicker label={t`Box color`} value={box.color} onChange={(color) => patch({ ...box, color })} />
-          </Row>
-          <Row label={t`Opacity`}>
-            <div className="w-24">
-              <IntInput value={Math.round(box.opacity * 100)} min={0} max={100} onCommit={(v) => patch({ ...box, opacity: v / 100 })} />
-            </div>
-          </Row>
-          <Row label={t`Height`}>
-            <div className="w-24">
-              <IntInput value={box.height} min={20} max={1080} onCommit={(v) => patch({ ...box, height: v })} />
-            </div>
-          </Row>
-          {(text.position === "top" || text.position === "bottom") && (
-            <Row label={t`Soft edge`}>
-              <div className="w-24">
-                <IntInput value={box.fade ?? 56} min={0} max={400} onCommit={(v) => patch({ ...box, fade: v })} />
-              </div>
-            </Row>
-          )}
-          <p className="-mt-1 text-[11px] text-zinc-400">{t`Full width, at the edge the text sits on. Heights are pixels on a 1080p frame. The soft edge fades what scrolls under the box.`}</p>
-          {typeof box.base === "number" && (
-            <p className="-mt-1 text-[11px] text-zinc-400">{t`A taller box pushes the outro's content down by the same amount when you export; a shorter one pulls it up.`}</p>
-          )}
-        </>
-      )}
-    </Section>
-  );
-}
-
-/** Where a text item sits and how it moves, plus sharing that look with others of its kind. */
-function TextLookSection({ text, timeline, commit }: { text: TextClip; timeline: TimelineData; commit: (t: TimelineData) => void }) {
-  const { updateSettings, setIsDirty } = useWorkspace();
-  const patch = (change: Partial<TextClip>) =>
-    commit({ ...timeline, texts: timeline.texts.map((x) => (x.id === text.id ? { ...x, ...change } : x)) });
-  const sameKind = (x: TextClip) => (x.kind ?? "custom") === (text.kind ?? "custom");
-  const peers = timeline.texts.filter((x) => x.id !== text.id && sameKind(x));
-
-  const applyToAll = () => {
-    const look: Partial<TextClip> = {};
-    for (const k of TEXT_LOOK_KEYS) (look as any)[k] = text[k];
-    if (text.kind === "credit") delete look.align;
-    commit({
-      ...timeline,
-      texts: timeline.texts.map((x) =>
-        x.id === text.id || !sameKind(x)
-          ? x
-          : { ...x, ...look, title: { ...text.title, text: x.title.text }, subtitle: { ...text.subtitle, text: x.subtitle.text } },
-      ),
-    });
-    // Place names and photo credits come from the pipeline: keep the look for its next run too.
-    if (text.kind === "place" || text.kind === "credit") {
-      const saved: Record<string, unknown> = {};
-      for (const which of ["title", "subtitle"] as const) {
-        saved[`${which}_style`] = text[which].style;
-        saved[`${which}_animation`] = text[which].animation;
-        saved[`${which}_delay`] = text[which].delay;
-        saved[`${which}_margin_top`] = text[which].margin_top;
-      }
-      for (const k of TEXT_LOOK_KEYS) saved[k] = text[k];
-      if (text.kind === "credit") delete saved.align; // each photo keeps its own corner
-      updateSettings({ [text.kind === "place" ? "place_label_look" : "photo_credit_look"]: JSON.parse(JSON.stringify(saved)) });
-      setIsDirty(true);
-    }
-  };
-
-  return (
-    <Section title={t`Position`}>
-      <Row label={t`Place`}>
-        <Segmented<NonNullable<TextClip["position"]>>
-          compact
-          iconOnly
-          value={text.position ?? "middle"}
-          onChange={(v) => patch({ position: v === "middle" ? undefined : v })}
-          options={[
-            { id: "top", label: t`Top`, icon: <AlignVerticalJustifyStart className="w-3.5 h-3.5" /> },
-            { id: "middle", label: t`Middle`, icon: <AlignVerticalJustifyCenter className="w-3.5 h-3.5" /> },
-            { id: "bottom", label: t`Bottom`, icon: <AlignVerticalJustifyEnd className="w-3.5 h-3.5" /> },
-          ]}
-        />
-      </Row>
-      {text.position && text.position !== "middle" && (
-        <Row label={text.position === "top" ? t`Distance from top` : t`Distance from bottom`}>
-          <IntInput value={text.margin_v ?? TEXT_DEFAULT_MARGIN} min={0} max={500} onCommit={(v) => patch({ margin_v: v })} />
-        </Row>
-      )}
-      <Row label={t`Align`}>
-        <Segmented<NonNullable<TextClip["align"]>>
-          compact
-          iconOnly
-          value={text.align ?? "center"}
-          onChange={(v) => patch({ align: v === "center" ? undefined : v })}
-          options={[
-            { id: "left", label: t`Left`, icon: <AlignLeft className="w-3.5 h-3.5" /> },
-            { id: "center", label: t`Centre`, icon: <AlignCenter className="w-3.5 h-3.5" /> },
-            { id: "right", label: t`Right`, icon: <AlignRight className="w-3.5 h-3.5" /> },
-          ]}
-        />
-      </Row>
-      {text.align && text.align !== "center" && (
-        <Row label={text.align === "left" ? t`Distance from left` : t`Distance from right`}>
-          <IntInput value={text.margin_h ?? TEXT_DEFAULT_MARGIN} min={0} max={900} onCommit={(v) => patch({ margin_h: v })} />
-        </Row>
-      )}
-      {(peers.length > 0 || text.kind === "place" || text.kind === "credit") && (
-        <>
-          <button type="button" className={iconButton} onClick={applyToAll}>
-            {text.kind === "place" ? (
-              <Trans>Apply to all place names</Trans>
-            ) : text.kind === "credit" ? (
-              <Trans>Apply to all photo credits</Trans>
-            ) : (
-              <Trans>Apply to all titles like this</Trans>
-            )}
-          </button>
-          <p className="text-[11px] text-zinc-400">
-            {text.kind === "place"
-              ? t`Copies position and both lines' animation and style. Place names made later use it too.`
-              : text.kind === "credit"
-                ? t`Copies size, box and distance from the edges; each keeps its own corner. Credits made later use it too.`
-                : t`Copies position and both lines' animation and style; the words stay.`}
-          </p>
-        </>
-      )}
-    </Section>
   );
 }
 
@@ -634,11 +408,11 @@ export function CardLookGroup({ next }: { next: boolean }) {
 }
 
 /** A leg card: hide it, and the text size of every card (one setting, `hud.text_scale`; the pictures follow at once and are redrawn sharper at the next render). */
-function CardSection({ overlay, p }: { overlay: PlacedOverlay; p: InspectorProps }) {
+function CardGroup({ overlay, p }: { overlay: PlacedOverlay; p: InspectorProps }) {
   const { settings, updateSettings, setIsDirty } = useWorkspace();
   const scale = Number(settings.hud?.text_scale) || 1;
   return (
-    <Section title={t`Card`}>
+    <Group panel="card" id="card" title={t`Card`}>
       <div className="space-y-1.5">
         <div className="text-[12px] text-zinc-500 dark:text-zinc-400">{t`Apply to`}</div>
         <CardScopeSwitch className="w-full" />
@@ -675,7 +449,7 @@ function CardSection({ overlay, p }: { overlay: PlacedOverlay; p: InspectorProps
           <Trans>Set as default for new projects</Trans>
         </button>
       )}
-    </Section>
+    </Group>
   );
 }
 
@@ -693,6 +467,7 @@ function OverlaySection({ overlay, placed, p }: { overlay: PlacedOverlay; placed
     { id: "fade", label: t`Fade` },
     { id: "slide", label: t`Slide` },
   ];
+  const panel = overlay.card ? "card" : "banner";
   const anim = (value: string) => (value === "fade" || value === "slide" ? value : undefined);
   return (
     <div className="overflow-y-auto custom-scrollbar">
@@ -708,7 +483,6 @@ function OverlaySection({ overlay, placed, p }: { overlay: PlacedOverlay; placed
           />
         </Section>
       )}
-      {overlay.card && <CardSection overlay={overlay} p={p} />}
       {(overlay.kind === "banner" || overlay.kind === "text") && (
         <div className="px-1.5">
           <button type="button" className={iconButton} onClick={() => setDesigning(true)}>
@@ -716,56 +490,57 @@ function OverlaySection({ overlay, placed, p }: { overlay: PlacedOverlay; placed
           </button>
         </div>
       )}
-      <Section title={t`Timing`}>
-        <Row label={startLabel()}>
-          <TimeField value={overlay.globalStart} min={home} max={overlay.globalEnd - MIN_CUE} onCommit={(v) => patch(overlayStartAt(overlay, v - home))} />
-        </Row>
-        <Row label={endLabel()}>
-          <TimeField value={home + overlay.end} min={overlay.globalStart + MIN_CUE} onCommit={(v) => patch({ end: v - home })} />
-        </Row>
-        {home + overlay.end > overlay.globalEnd + 0.01 && (
-          <p className="text-[11px] text-zinc-400">
-            {overlay.videoDuration && overlay.start + overlay.videoDuration - (overlay.trimIn ?? 0) < overlay.end - 0.01 && overlay.globalEnd < home + clipLength - 0.01
-              ? t`Hidden where its video runs out.`
-              : t`Hidden past the end of its clip.`}
-          </p>
-        )}
-        {overlay.kind === "video" && (
-          <Row label={t`Play the video from`}>
-            <TimeField value={overlay.trimIn ?? 0} min={0} max={Math.max(0, (overlay.videoDuration ?? 0) - MIN_CUE)} onCommit={(v) => patch({ trimIn: v })} />
+      {home + overlay.end > overlay.globalEnd + 0.01 && (
+        <p className="px-4 pt-3 text-[12px] text-zinc-600 dark:text-zinc-400">
+          {overlay.videoDuration && overlay.start + overlay.videoDuration - (overlay.trimIn ?? 0) < overlay.end - 0.01 && overlay.globalEnd < home + clipLength - 0.01
+            ? t`Hidden where its video runs out.`
+            : t`Hidden past the end of its clip.`}
+        </p>
+      )}
+      <GroupList>
+        {overlay.card && <CardGroup overlay={overlay} p={p} />}
+        <Group panel={panel} id="animation" title={t`Animation`} summary={[...new Set([overlay.animIn, overlay.animOut])].map((v) => anims.find((a) => a.id === (v ?? "none"))!.label).join(" · ")}>
+          {styleRow("in", t`Comes in`, <Segmented<string> compact label={t`Comes in`} value={overlay.animIn ?? "none"} onChange={(v) => patch({ animIn: anim(v) })} options={anims} />)}
+          {styleRow("out", t`Goes out`, <Segmented<string> compact label={t`Goes out`} value={overlay.animOut ?? "none"} onChange={(v) => patch({ animOut: anim(v) })} options={anims} />)}
+        </Group>
+        <Group panel={panel} id="position" title={t`Position and size`}>
+          <Row label="X">
+            <IntInput value={overlay.x} min={0} max={1920} onCommit={(v) => place({ x: v })} />
           </Row>
-        )}
-      </Section>
-      <Section title={t`Position and size`}>
-        <Row label="X">
-          <IntInput value={overlay.x} min={0} max={1920} onCommit={(v) => place({ x: v })} />
-        </Row>
-        <Row label="Y">
-          <IntInput value={overlay.y} min={0} max={1080} onCommit={(v) => place({ y: v })} />
-        </Row>
-        <Row label={t`Width`}>
-          <IntInput value={overlay.width} min={24} max={1920} onCommit={(v) => place({ width: v, height: Math.round((v * overlay.height) / overlay.width) })} />
-        </Row>
-        <Row label={t`Opacity`}>
-          <Slider label={t`Opacity`} format={percent} value={overlay.opacity ?? 1} min={0.1} max={1} step={0.05} onCommit={(v) => patch({ opacity: v })} />
-        </Row>
-      </Section>
-      <Section title={t`Comes in`}>
-        <Segmented<string> compact value={overlay.animIn ?? "none"} onChange={(v) => patch({ animIn: anim(v) })} options={anims} />
-      </Section>
-      <Section title={t`Goes out`}>
-        <Segmented<string> compact value={overlay.animOut ?? "none"} onChange={(v) => patch({ animOut: anim(v) })} options={anims} />
-      </Section>
-      <Section title={t`Layer`}>
-        <div className="flex items-center gap-1 -mx-1">
-          <button type="button" className={iconButton} onClick={() => p.commit(reorderOverlay(p.timeline, overlay.id, 1))}>
-            <ArrowUp className="w-3.5 h-3.5" /> <Trans>Bring forward</Trans>
-          </button>
-          <button type="button" className={iconButton} onClick={() => p.commit(reorderOverlay(p.timeline, overlay.id, -1))}>
-            <ArrowDown className="w-3.5 h-3.5" /> <Trans>Send backward</Trans>
-          </button>
-        </div>
-      </Section>
+          <Row label="Y">
+            <IntInput value={overlay.y} min={0} max={1080} onCommit={(v) => place({ y: v })} />
+          </Row>
+          <Row label={t`Width`}>
+            <IntInput value={overlay.width} min={24} max={1920} onCommit={(v) => place({ width: v, height: Math.round((v * overlay.height) / overlay.width) })} />
+          </Row>
+          <Row label={t`Opacity`}>
+            <Slider label={t`Opacity`} format={percent} value={overlay.opacity ?? 1} min={0.1} max={1} step={0.05} onCommit={(v) => patch({ opacity: v })} />
+          </Row>
+        </Group>
+        <Group panel={panel} id="layer" title={t`Layer`}>
+          <div className="flex items-center gap-1 -mx-1">
+            <button type="button" className={iconButton} onClick={() => p.commit(reorderOverlay(p.timeline, overlay.id, 1))}>
+              <ArrowUp className="w-3.5 h-3.5" /> <Trans>Bring forward</Trans>
+            </button>
+            <button type="button" className={iconButton} onClick={() => p.commit(reorderOverlay(p.timeline, overlay.id, -1))}>
+              <ArrowDown className="w-3.5 h-3.5" /> <Trans>Send backward</Trans>
+            </button>
+          </div>
+        </Group>
+        <Group panel={panel} id="timing" title={t`Timing`} summary={span(overlay.globalStart, overlay.globalEnd)}>
+          <Row label={startLabel()}>
+            <TimeField value={overlay.globalStart} min={home} max={overlay.globalEnd - MIN_CUE} onCommit={(v) => patch(overlayStartAt(overlay, v - home))} />
+          </Row>
+          <Row label={endLabel()}>
+            <TimeField value={home + overlay.end} min={overlay.globalStart + MIN_CUE} onCommit={(v) => patch({ end: v - home })} />
+          </Row>
+          {overlay.kind === "video" && (
+            <Row label={t`Play the video from`}>
+              <TimeField value={overlay.trimIn ?? 0} min={0} max={Math.max(0, (overlay.videoDuration ?? 0) - MIN_CUE)} onCommit={(v) => patch({ trimIn: v })} />
+            </Row>
+          )}
+        </Group>
+      </GroupList>
       <div className="flex items-center gap-1 px-3 py-3">
         <button
           type="button"
@@ -900,8 +675,6 @@ export function Inspector(p: InspectorProps) {
   const pickedCues = selectedCueIds(selection);
   const cue = selection?.type === "cue" && pickedCues.length === 1 ? cues.find((c) => c.id === selection.id) : undefined;
   const text = selection?.type === "text" ? placedTexts(listed(timeline), placed).find((x) => x.id === selection.id) : undefined;
-  const patchText = (patch: Partial<TextClip>) =>
-    text && commit({ ...timeline, texts: timeline.texts.map((x) => (x.id === text.id ? { ...x, ...patch } : x)) });
 
   const cut = (patch: Partial<Segment>) => seg && commit(editClip(timeline, seg.id, patch));
   const patchSegment = (patch: Partial<Segment>) =>
@@ -922,68 +695,70 @@ export function Inspector(p: InspectorProps) {
             className={`${input} tabular-nums`}
           />
         </Section>
-        <Section title={t`Trim`}>
-          <Row label={startLabel()}>
-            <TimeField value={seg.trimIn} min={0} max={seg.trimOut - MIN_SEGMENT} onCommit={(v) => cut({ trimIn: v })} />
-          </Row>
-          <Row label={endLabel()}>
-            <TimeField value={seg.trimOut} min={seg.trimIn + MIN_SEGMENT} max={seg.videoDuration} onCommit={(v) => cut({ trimOut: v })} />
-          </Row>
-          <button type="button" className={iconButton} disabled={seg.trimIn === 0 && seg.trimOut === seg.videoDuration} onClick={() => cut({ trimIn: 0, trimOut: seg.videoDuration })}>
-            <Trans>Reset trim</Trans>
-          </button>
-        </Section>
-        {seg.kind !== "intro" && seg.kind !== "outro" && (
-          <Section title={t`Speed`}>
-            <Row label={t`Speed`}>
-              <input
-                key={`${seg.id}-${speedOf(seg)}`}
-                id={SPEED_FIELD}
-                type="number"
-                min={0.25}
-                max={4}
-                step={0.05}
-                defaultValue={speedOf(seg)}
-                onBlur={(e) => {
-                  const v = clampSpeed(Number(e.target.value));
-                  if (Number(e.target.value) > 0 && v !== speedOf(seg)) cut({ speed: v });
-                }}
-                onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-                className={`${input} tabular-nums`}
-              />
+        <WalkColorSection seg={seg} />
+        <GroupList>
+          <Group panel="clip" id="trim" title={t`Trim`} summary={`${clipLength(timeline, seg).toFixed(1)} s`}>
+            <Row label={startLabel()}>
+              <TimeField value={seg.trimIn} min={0} max={seg.trimOut - MIN_SEGMENT} onCommit={(v) => cut({ trimIn: v })} />
             </Row>
-            <div className="flex flex-wrap gap-1">
-              {[0.25, 0.5, 0.75, 1, 1.5, 2, 4].map((v) => (
-                <button key={v} type="button" className={`${iconButton} ${speedOf(seg) === v ? "ring-1 ring-navi" : ""}`} onClick={() => cut({ speed: v })}>
-                  {v}×
+            <Row label={endLabel()}>
+              <TimeField value={seg.trimOut} min={seg.trimIn + MIN_SEGMENT} max={seg.videoDuration} onCommit={(v) => cut({ trimOut: v })} />
+            </Row>
+            <button type="button" className={iconButton} disabled={seg.trimIn === 0 && seg.trimOut === seg.videoDuration} onClick={() => cut({ trimIn: 0, trimOut: seg.videoDuration })}>
+              <Trans>Reset trim</Trans>
+            </button>
+          </Group>
+          {seg.kind !== "intro" && seg.kind !== "outro" && (
+            <Group panel="clip" id="speed" title={t`Speed`} summary={`${speedOf(seg)}×`}>
+              <Row label={t`Speed`}>
+                <input
+                  key={`${seg.id}-${speedOf(seg)}`}
+                  id={SPEED_FIELD}
+                  type="number"
+                  min={0.25}
+                  max={4}
+                  step={0.05}
+                  defaultValue={speedOf(seg)}
+                  onBlur={(e) => {
+                    const v = clampSpeed(Number(e.target.value));
+                    if (Number(e.target.value) > 0 && v !== speedOf(seg)) cut({ speed: v });
+                  }}
+                  onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+                  className={`${input} tabular-nums`}
+                />
+              </Row>
+              <div className="flex flex-wrap gap-1">
+                {[0.25, 0.5, 0.75, 1, 1.5, 2, 4].map((v) => (
+                  <button key={v} type="button" className={`${iconButton} ${speedOf(seg) === v ? "ring-1 ring-navi" : ""}`} onClick={() => cut({ speed: v })}>
+                    {v}×
+                  </button>
+                ))}
+              </div>
+              <p className="text-[11px] text-zinc-500 dark:text-zinc-400">{t`This does not affect audio narration.`}</p>
+              {voice && (
+                <button
+                  type="button"
+                  className={iconButton}
+                  onClick={() => cut({ speed: clampSpeed((seg.trimOut - seg.trimIn) / Math.max(0.5, voice.link!.at + voice.length + 0.5)) })}
+                >
+                  <Trans>Fit to narration</Trans>
                 </button>
-              ))}
-            </div>
-            <p className="text-[11px] text-zinc-500 dark:text-zinc-400">{t`This does not affect audio narration.`}</p>
-            {voice && (
-              <button
-                type="button"
-                className={iconButton}
-                onClick={() => cut({ speed: clampSpeed((seg.trimOut - seg.trimIn) / Math.max(0.5, voice.link!.at + voice.length + 0.5)) })}
-              >
-                <Trans>Fit to narration</Trans>
-              </button>
-            )}
-          </Section>
-        )}
+              )}
+            </Group>
+          )}
+          {seg.id !== timeline.segments[timeline.segments.length - 1].id && (
+            <Group panel="clip" id="transition" title={t`Transition`} summary={transitionName(seg)}>
+              <div className="-mx-2.5">
+                <TransitionFields timeline={timeline} id={seg.id} commit={commit} />
+              </div>
+            </Group>
+          )}
+        </GroupList>
         {seg.kind === "outro" && (() => {
           const at = placed.find((x) => x.seg.id === seg.id);
           const title = timeline.texts.find((x) => x.kind === "outro");
           return at && <PhotoBoardPanel start={at.start} length={at.length} onTitle={title && (() => p.onSelect({ type: "text", id: title.id }))} />;
         })()}
-        <WalkColorSection seg={seg} />
-        {seg.id !== timeline.segments[timeline.segments.length - 1].id && (
-          <Section title={t`Transition`}>
-            <div className="-mx-2.5">
-              <TransitionFields timeline={timeline} id={seg.id} commit={commit} />
-            </div>
-          </Section>
-        )}
         <div className="flex items-center gap-1 px-3 py-3">
           <button type="button" className={iconButton} onClick={() => p.onDuplicate(seg.id)}>
             <Copy className="w-3.5 h-3.5" /> <Trans>Duplicate</Trans>
@@ -1003,62 +778,7 @@ export function Inspector(p: InspectorProps) {
   const sound = picked && placedSounds(timeline, placed).find((s) => s.id === picked.id);
   if (sound) return <SoundSection sentence={sentence} key={sound.id} sound={sound} placed={placed} p={p} />;
 
-  if (text) {
-    const paired = !!text.title.text.trim() && !!text.subtitle.text.trim();
-    const move = (g0: number, g1: number) => {
-      const next = anchorCue(timeline, text, g0, g1, true);
-      patchText({ segmentId: next.segmentId, start: next.start, end: next.end });
-    };
-    return (
-      <div className="overflow-y-auto custom-scrollbar">
-        <Section title={t`Timing`}>
-          <Row label={startLabel()}>
-            <TimeField value={text.globalStart} min={0} max={text.globalEnd - MIN_CUE} onCommit={(v) => move(v, text.globalEnd)} />
-          </Row>
-          <Row label={endLabel()}>
-            <TimeField value={text.globalEnd} min={text.globalStart + MIN_CUE} onCommit={(v) => move(text.globalStart, v)} />
-          </Row>
-        </Section>
-        <TextLookSection text={text} timeline={timeline} commit={commit} />
-        <TextBoxSection text={text} timeline={timeline} commit={commit} />
-        {(text.kind === "intro" || text.kicker) && (
-          <TextLineSection
-            title={t`Location line`}
-            line={text.kicker ?? { text: "" }}
-            defaults={DEFAULT_TEXT_KICKER_STYLE}
-            motion={lineMotion("kicker", text.kicker?.animation, text.kicker?.delay, itemAnimation(text), text.globalEnd - text.globalStart, paired)}
-            onChange={(kicker) => patchText({ kicker })}
-          />
-        )}
-        <TextLineSection
-          title={t`Title`}
-          line={text.title}
-          defaults={DEFAULT_TEXT_TITLE_STYLE}
-          motion={lineMotion("title", text.title.animation, text.title.delay, itemAnimation(text), text.globalEnd - text.globalStart, paired)}
-          onChange={(title) => patchText({ title })}
-        />
-        <TextLineSection
-          title={t`Subtitle`}
-          line={text.subtitle}
-          defaults={DEFAULT_TEXT_SUBTITLE_STYLE}
-          motion={lineMotion("subtitle", text.subtitle.animation, text.subtitle.delay, itemAnimation(text), text.globalEnd - text.globalStart, paired)}
-          onChange={(subtitle) => patchText({ subtitle })}
-        />
-        <div className="flex items-center gap-1 px-3 py-3">
-          <button
-            type="button"
-            className={`${iconButton} text-red-500 dark:text-red-400`}
-            onClick={() => {
-              commit({ ...timeline, texts: timeline.texts.filter((x) => x.id !== text.id) });
-              p.onSelect(null);
-            }}
-          >
-            <Trash2 className="w-3.5 h-3.5" /> <Trans>Delete</Trans>
-          </button>
-        </div>
-      </div>
-    );
-  }
+  if (text) return <TitlePanel key={text.id} text={text} timeline={timeline} commit={commit} onSelect={p.onSelect} />;
 
   if (pickedCues.length > 1) return <MultiCueSection ids={pickedCues} timeline={timeline} commit={commit} onRemove={p.onRemoveCues} />;
 

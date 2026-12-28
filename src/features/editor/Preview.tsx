@@ -481,6 +481,7 @@ export function Preview({ timeline, projectDir, selection, onSelect, commit, onC
     // Only classes change for full screen: a moved <video> would load again. z: the title bar's own, so page order puts this over it and under the menus.
     <div
       data-idle={idle}
+      data-saves-typing
       onPointerMove={full ? wake : undefined}
       onFocus={full ? wake : undefined}
       className={full ? `dark fixed inset-0 z-100000 flex flex-col bg-black ${idle ? "cursor-none" : ""}` : "flex flex-col min-h-0 flex-1"}

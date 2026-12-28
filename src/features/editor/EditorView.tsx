@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { open as dialogOpen, save as dialogSave } from "@tauri-apps/plugin-dialog";
 import { readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import { t } from "@lingui/core/macro";
@@ -62,10 +63,12 @@ import { laneName } from "./LaneHead";
 import { RegenerateDialog } from "./RegenerateDialog";
 import { TransitionMenu } from "./TransitionFields";
 import { SoundMenu } from "./SoundLevels";
+import { showGroup } from "./Groups";
 import { MagicCutDialog } from "./MagicCutDialog";
 import { hasPauses } from "./magicCut";
 import { useClipDelete } from "./DeleteAudioDialog";
-import { footageFrom, MediaPanel, MUSIC_DIR } from "./MediaPanel";
+import { footageFrom, MediaPanel } from "./MediaPanel";
+import { MUSIC_DIR, usedFiles } from "./usedFiles";
 import { copied, duplicated, pasted, withoutCopied, type Copied } from "./clipboard";
 import { LibraryTrack, MusicPicker } from "./MusicPicker";
 import { Inspector, SPEED_FIELD } from "./Inspector";
@@ -94,7 +97,7 @@ const toolButton =
   "group/tool relative flex shrink-0 items-center justify-center size-9 rounded-full text-zinc-700 dark:text-zinc-300 hover:bg-raised disabled:opacity-40 disabled:pointer-events-none transition-colors";
 
 export function EditorView() {
-  const { timeline, setTimeline, metadata, autoLoadTimeline, waypoints } = useWorkspace();
+  const { timeline, setTimeline, metadata, autoLoadTimeline, waypoints, settings } = useWorkspace();
   const { showToast, isRendering, exportOpen, setExportOpen } = useUI();
   const { busy: regenBusy, waiting: regenWaiting, regenerate, regenerateClip, regenerateLeg, makeLive, stopInfo } = useStopRegen();
   const regenLabel = ({ index, kind }: { index: number | RouteClip; kind: string }) => {
@@ -541,14 +544,29 @@ export function EditorView() {
   const keyRef = useRef({ selection, removeSegment, removeCues, removeText, deleteOverlay, deleteSound, stepSentence, split, nudge, timeline, total, commit, copySelected, cutSelected, duplicateSelected, show, pasteNow });
   keyRef.current = { selection, commit, copySelected, cutSelected, duplicateSelected, show, pasteNow, removeSegment, removeCues, removeText, deleteOverlay, deleteSound, stepSentence, split, nudge, timeline, total };
 
+  const byTab = useRef(false); // how the focus last moved: with Tab, or with the mouse
+  // A press in the timeline or the preview changes the selection before the field being typed in loses focus, which would drop its words.
+  useEffect(() => {
+    const onDown = (e: PointerEvent) => {
+      byTab.current = false;
+      const field = document.activeElement;
+      if (field instanceof HTMLElement && field.matches("input, textarea") && field !== e.target && (e.target as Element).closest?.("[data-saves-typing]")) flushSync(() => field.blur());
+    };
+    window.addEventListener("pointerdown", onDown, true);
+    return () => window.removeEventListener("pointerdown", onDown, true);
+  }, []);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Tab") byTab.current = true;
       const target = e.target as HTMLElement | null;
       // In full screen the only input is the time slider, and Space, arrows, F and Esc go on working from it.
       if (!fullScreen.on && target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
       // Behind an open dialog or menu these keys belong to it: Delete must not remove the selected clip under the Export window.
       if (document.querySelector('[role="dialog"], [role="menu"]')) return;
       if (fullScreen.on && !keyAllowedInFullScreen(e.key)) return;
+      // Space presses the button the keyboard went to; after a mouse click it plays.
+      if (e.key === " " && !fullScreen.on && byTab.current && target?.closest?.("button")) return;
       const k = keyRef.current;
       if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && "xcvd".includes(e.key.toLowerCase())) {
         const key = e.key.toLowerCase();
@@ -662,6 +680,7 @@ export function EditorView() {
       label: t`Set speed…`,
       onSelect: () => {
         setSelection({ type: "segment", id: seg.id });
+        showGroup("clip", "speed");
         // The panel shows this clip's fields in the next frame.
         requestAnimationFrame(() => {
           const field = document.getElementById(SPEED_FIELD) as HTMLInputElement | null;
@@ -888,6 +907,7 @@ export function EditorView() {
     );
 
   const empty = timeline.segments.length === 0;
+  const used = useMemo(() => usedFiles(timeline, waypoints, settings?.logo?.file), [timeline.segments, timeline.sounds, timeline.overlays, waypoints, settings?.logo?.file]);
 
   return (
     <div className="flex flex-col h-full w-full px-4 pb-1">
@@ -898,13 +918,18 @@ export function EditorView() {
         {mediaOpen && dir && (
           <MediaPanel
             dir={dir}
-            refreshKey={timeline.segments}
+            refreshKey={used}
+            used={used}
+            empty={empty}
             canReplace={selection?.type === "segment"}
             busy={placing}
             onAdd={(rel) => void placeMedia(rel, { insert: timeline.segments.length })}
             onReplace={(rel) => selection?.type === "segment" && void placeMedia(rel, { replace: selection.id })}
             onMusic={(rel) => void useProjectAudio(rel)}
             onSound={(rel) => void addProjectSound(rel, player.time)}
+            onTitle={() => addTextAt(player.time)}
+            onSubtitles={subtitleMenu}
+            onBanner={() => void newOverlay("banner", player.time)}
           />
         )}
         <div className="flex-1 min-w-0 flex flex-col">

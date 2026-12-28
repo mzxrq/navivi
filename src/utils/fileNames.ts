@@ -13,6 +13,9 @@ const samePath = (a: string, b: string) => {
 // comparing a multi-GB clip with its copy again on every autosave would be slow.
 const imported = new Map<string, string>();
 
+/** The project's copies of an outside file made this session. */
+export const copiesOf = (src: string) => [...imported].filter(([key]) => key.endsWith(`|${src}`)).map(([, copy]) => copy);
+
 // The file name each source has inside `destDir`, copying it in when needed. copy_asset_file reuses a file there with
 // the same bytes and otherwise picks "name (2).ext", so a different file of the same name is never overwritten or
 // mistaken for this one. One at a time: two same-named files copied at once would both take the free name.
